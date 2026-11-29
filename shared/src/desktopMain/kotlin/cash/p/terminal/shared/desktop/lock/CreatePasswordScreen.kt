@@ -12,6 +12,7 @@ import cash.p.terminal.resources.desktop_create_password_failed
 import cash.p.terminal.resources.desktop_create_password_title
 import cash.p.terminal.resources.desktop_create_password_warning
 import cash.p.terminal.resources.desktop_password_mismatch
+import cash.p.terminal.resources.desktop_password_risk_create
 import cash.p.terminal.resources.desktop_password_repeat_hint
 import cash.p.terminal.ui_compose.components.ButtonPrimaryYellow
 import cash.p.terminal.ui_compose.components.TextImportantWarning
@@ -25,12 +26,20 @@ import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 internal fun CreatePasswordScreen(viewModel: CreatePasswordViewModel = koinViewModel()) {
-    CreatePasswordContent(
-        uiState = viewModel.uiState,
-        onPasswordChange = viewModel::onPasswordChange,
-        onConfirmationChange = viewModel::onConfirmationChange,
-        onUnderstoodChange = viewModel::onUnderstoodChange,
-        onCreateClick = viewModel::onCreateClick,
+    // A new language recreates this form, so it must not change while the vault is being created.
+    WithLanguageSelector(enabled = !viewModel.uiState.inProgress) {
+        CreatePasswordContent(
+            uiState = viewModel.uiState,
+            onPasswordChange = viewModel::onPasswordChange,
+            onConfirmationChange = viewModel::onConfirmationChange,
+            onUnderstoodChange = viewModel::onUnderstoodChange,
+            onCreateClick = viewModel::onCreateClick,
+        )
+    }
+    PasswordRiskDialog(
+        consent = viewModel.riskConsent,
+        confirmTitle = stringResource(Res.string.desktop_password_risk_create),
+        onConfirm = viewModel::onCreateClick,
     )
 }
 

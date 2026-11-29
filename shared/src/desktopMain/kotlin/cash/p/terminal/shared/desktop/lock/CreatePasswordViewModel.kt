@@ -23,8 +23,7 @@ data class CreatePasswordUiState(
     val mismatch: Boolean get() = confirmation.isNotEmpty() && confirmation != password
 
     val canSubmit: Boolean
-        get() = unmetRequirements.isEmpty() &&
-            !invalidCharacters &&
+        get() = !invalidCharacters &&
             confirmation == password &&
             understood &&
             !inProgress
@@ -37,6 +36,8 @@ class CreatePasswordViewModel(
 
     var uiState by mutableStateOf(CreatePasswordUiState())
         private set
+
+    val riskConsent = PasswordRiskConsent()
 
     fun onPasswordChange(value: String) {
         uiState = uiState.copy(
@@ -56,7 +57,7 @@ class CreatePasswordViewModel(
     }
 
     fun onCreateClick() {
-        if (!uiState.canSubmit) return
+        if (!uiState.canSubmit || !riskConsent.allows(uiState.password, uiState.unmetRequirements)) return
         uiState = uiState.copy(inProgress = true, failed = false)
         viewModelScope.launch {
             // The vault takes ownership of the array and wipes it, whatever the outcome.

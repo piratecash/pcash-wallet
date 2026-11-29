@@ -32,6 +32,9 @@ import io.horizontalsystems.core.ICurrentDateProvider
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import cash.p.terminal.wallet.managers.TransactionDisplayLevel
+import cash.p.terminal.wallet.managers.TransactionHiddenState
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -49,6 +52,11 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import cash.p.terminal.shared.main.ScreenCaptureProtection
+import cash.p.terminal.shared.desktop.lock.ChangePasswordPage
+import cash.p.terminal.shared.desktop.lock.ChangePasswordViewModel
+import cash.p.terminal.shared.desktop.lock.rememberEnsurePasswordSet
+import cash.p.terminal.wallet.PassphraseValidator
+import cash.p.terminal.shared.desktop.vault.ChangePasswordOutcome
 
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
 class DesktopSecretActionAuthorizerTest {
@@ -56,8 +64,10 @@ class DesktopSecretActionAuthorizerTest {
     private val navigation = HSNavigation(NavBackStack<HSPage>(BlankPage()))
     private val arguments = mutableListOf<String>()
     private var transferPasswordEnabled = false
+    private val passwordEmpty = MutableStateFlow(false)
     private val authorizer = DesktopSecretActionAuthorizer(
-        mockk<TransactionSettingsStorage> { every { transferPasscodeEnabled } answers { transferPasswordEnabled } }
+        mockk<TransactionSettingsStorage> { every { transferPasscodeEnabled } answers { transferPasswordEnabled } },
+        mockk<DesktopVault> { every { passwordEmpty } returns this@DesktopSecretActionAuthorizerTest.passwordEmpty },
     )
     private val systemLocale: Locale = Locale.getDefault()
 
@@ -135,7 +145,7 @@ class DesktopSecretActionAuthorizerTest {
         waitForIdle()
     }
 
-    private enum class Kind { SECRET, TRANSFER, HIDDEN_TRANSACTIONS }
+    private enum class Kind { SECRET, TRANSFER, HIDDEN_TRANSACTIONS, ENSURE_PASSWORD }
 
     private inner class AuthorizationCallerPage(private val kind: Kind = Kind.SECRET) : HSPage() {
         lateinit var authorize: (String) -> Unit
@@ -149,6 +159,8 @@ class DesktopSecretActionAuthorizerTest {
                 Kind.HIDDEN_TRANSACTIONS -> authorizer.rememberHiddenTransactionsAuthorization(navigation) {
                     record(ARGUMENT)
                 }.let { show -> { _: String -> show() } }
+                Kind.ENSURE_PASSWORD -> navigation.rememberEnsurePasswordSet({ record(ARGUMENT) })
+                    .let { run -> { _: String -> run() } }
             }
             SideEffect { authorize = authorization }
         }
@@ -207,6 +219,53 @@ class DesktopSecretActionAuthorizerTest {
             assertEquals(listOf(ARGUMENT), arguments)
         }
 
+    @Test
+    fun rememberAuthorization_passwordEmpty_runsTheActionWithoutThePasswordPage() = runDesktopComposeUiTest {
+        passwordEmpty.value = true
+        launchAuthorization(Kind.SECRET)
+
+        assertEquals(listOf(ARGUMENT), arguments)
+        assertIs<AuthorizationCallerPage>(navigation.lastOrNull())
+    }
+
+    @Test
+    fun rememberEnsurePasswordSet_passwordSet_runsTheActionAtOnce() = runDesktopComposeUiTest {
+        launchAuthorization(Kind.ENSURE_PASSWORD)
+
+        assertEquals(listOf(ARGUMENT), arguments)
+        assertIs<AuthorizationCallerPage>(navigation.lastOrNull())
+    }
+
+    @Test
+    fun rememberEnsurePasswordSet_passwordEmptyThenSet_runsTheActionOnce() = runDesktopComposeUiTest {
+        passwordEmpty.value = true
+        launchAuthorization(Kind.ENSURE_PASSWORD)
+        assertIs<ChangePasswordPage>(navigation.lastOrNull())
+        onNodeWithText(SET_PASSWORD_REQUIRED).assertExists()
+
+        onAllNodes(hasSetTextAction()).apply {
+            get(0).performTextInput(PASSWORD)
+            get(1).performTextInput(PASSWORD)
+        }
+        onNodeWithText(SAVE).performClick()
+        waitForIdle()
+
+        assertEquals(listOf(ARGUMENT), arguments)
+        assertIs<AuthorizationCallerPage>(navigation.lastOrNull())
+    }
+
+    @Test
+    fun rememberEnsurePasswordSet_settingCancelled_doesNotRunTheAction() = runDesktopComposeUiTest {
+        passwordEmpty.value = true
+        launchAuthorization(Kind.ENSURE_PASSWORD)
+        assertIs<ChangePasswordPage>(navigation.lastOrNull())
+
+        runOnIdle { navigation.navigateUp() }
+        waitForIdle()
+
+        assertEquals(emptyList(), arguments)
+    }
+
     /** Leaves the check pending until the returned deferred completes. */
     private fun ComposeUiTest.submitPasswordOnThePage(): CompletableDeferred<UnlockOutcome> {
         val check = CompletableDeferred<UnlockOutcome>()
@@ -240,13 +299,26 @@ class DesktopSecretActionAuthorizerTest {
         val vault = mockk<DesktopVault> {
             coEvery { lockedOutUntil() } returns null
             coEvery { verifyPassword(any()) } coAnswers { check.await() }
+            every { passwordEmpty } returns this@DesktopSecretActionAuthorizerTest.passwordEmpty
+            coEvery { changePassword(any(), any()) } returns ChangePasswordOutcome.SUCCESS
         }
         startKoin {
             modules(
                 connectedWithoutTorModule,
                 module {
                     single { vault }
-                    single<TransactionHiddenManager> { mockk(relaxed = true) }
+                    single<TransactionHiddenManager> {
+                        mockk(relaxed = true) {
+                            every { transactionHiddenFlow } returns MutableStateFlow(
+                                TransactionHiddenState(
+                                    transactionHidden = false,
+                                    transactionHideEnabled = false,
+                                    transactionDisplayLevel = TransactionDisplayLevel.NOTHING,
+                                    transactionAutoHidePinExists = false,
+                                )
+                            )
+                        }
+                    }
                     single<ICurrentDateProvider> {
                         object : ICurrentDateProvider {
                             override val currentDate: Date get() = Date()
@@ -255,6 +327,7 @@ class DesktopSecretActionAuthorizerTest {
                     viewModel { (check: ConfirmPasswordPage.Check) ->
                         ConfirmPasswordViewModel(check, get(), get(), get())
                     }
+                    viewModel { ChangePasswordViewModel(get(), PassphraseValidator(), get()) }
                 }
             )
         }
@@ -264,6 +337,8 @@ class DesktopSecretActionAuthorizerTest {
         const val PASSWORD = "Correct-horse1"
         const val CONFIRM = "Confirm"
         const val ARGUMENT = "argument"
+        const val SAVE = "Save"
+        const val SET_PASSWORD_REQUIRED = "Set an app password to use this feature."
         const val TRANSACTIONS_HIDE_PROMPT = "Enter the password for “Transaction Auto Hide”"
     }
 }

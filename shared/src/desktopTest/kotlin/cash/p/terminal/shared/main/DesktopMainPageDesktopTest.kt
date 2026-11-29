@@ -18,6 +18,7 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.navigation3.runtime.NavBackStack
@@ -299,7 +300,7 @@ class DesktopMainPageDesktopTest {
     }
 
     @Test
-    fun settingsTab_accountWithoutBackup_showsAlertDot() = runDesktopComposeUiTest {
+    fun settingsTab_accountWithoutBackup_showsAlertDotOnTheIconCorner() = runDesktopComposeUiTest {
         val termsManager = mockk<ITermsManager>(relaxed = true) {
             every { allTermsAccepted } returns true
             every { termsAcceptedSignalFlow } returns emptyFlow()
@@ -311,7 +312,10 @@ class DesktopMainPageDesktopTest {
 
         runOnIdle { accountList.value = listOf(mnemonicAccount(isBackedUp = false)) }
 
-        onNodeWithTag(MAIN_DESTINATION_ALERT_TAG, useUnmergedTree = true).assertExists()
+        val dot = onNodeWithTag(MAIN_DESTINATION_ALERT_TAG, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val icon = onNodeWithContentDescription(SETTINGS, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals(icon.right.value, ((dot.left + dot.right) / 2).value, CORNER_TOLERANCE)
+        assertEquals(icon.top.value, ((dot.top + dot.bottom) / 2).value, CORNER_TOLERANCE)
     }
 
     @Test
@@ -410,6 +414,7 @@ class DesktopMainPageDesktopTest {
         const val APPEARANCE = "Appearance"
         const val BLOCKCHAIN_SETTINGS = "Blockchain Settings"
         const val MANAGE_WALLETS = "Manage Wallets"
+        const val CORNER_TOLERANCE = 0.5f
         const val BACKUP_MANAGER = "Backup Manager"
         const val ABOUT_PREMIUM = "About Premium"
         const val ABOUT_APP = "About App"

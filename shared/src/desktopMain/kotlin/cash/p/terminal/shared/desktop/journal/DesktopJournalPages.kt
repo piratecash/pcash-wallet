@@ -19,22 +19,26 @@ import cash.p.terminal.resources.desktop_journal_password_disable_description
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
+import cash.p.terminal.shared.desktop.lock.rememberEnsurePasswordSet
+import cash.p.terminal.shared.desktop.lock.rememberEnsurePasswordSetToggle
 
 class DesktopLoginLoggingPage : HSPage() {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {
         val viewModel: LoggingSettingsViewModel = koinViewModel()
-        val enableJournalPassword = navigation.rememberPremiumAction {
-            navigation.slideFromRight(SetJournalSecretPage(JournalSecretKind.JOURNAL_PASSWORD))
-        }
+        val enableJournalPassword = navigation.rememberPremiumAction(
+            navigation.rememberEnsurePasswordSet({
+                navigation.slideFromRight(SetJournalSecretPage(JournalSecretKind.JOURNAL_PASSWORD))
+            })
+        )
         val disableJournalPassword = navigation.rememberJournalAccessAction(
             Res.string.desktop_journal_password_disable_description,
             viewModel::disablePasscodeLoggingPin,
         )
-        val openDeleteContactsTerms = navigation.rememberPremiumAction {
-            navigation.slideFromRight(DesktopDeleteContactsTermsPage())
-        }
+        val openDeleteContactsTerms = navigation.rememberPremiumAction(
+            navigation.rememberEnsurePasswordSet({ navigation.slideFromRight(DesktopDeleteContactsTermsPage()) })
+        )
         val disableDeleteContacts = {
             navigation.slideFromRight(
                 ConfirmJournalSecretPage(
@@ -47,22 +51,24 @@ class DesktopLoginLoggingPage : HSPage() {
         LoggingSettingsScreen(
             uiState = viewModel.uiState,
             cameraAccess = koinInject(),
-            onLogSuccessfulLoginsToggle = navigation.rememberPremiumToggle(viewModel::setLogSuccessfulLoginsEnabled),
+            onLogSuccessfulLoginsToggle =
+                navigation.rememberLoginLoggingToggle(viewModel::setLogSuccessfulLoginsEnabled),
             onSelfieOnSuccessfulLoginToggle =
-                navigation.rememberPremiumToggle(viewModel::setSelfieOnSuccessfulLoginEnabled),
+                navigation.rememberLoginLoggingToggle(viewModel::setSelfieOnSuccessfulLoginEnabled),
             onLogUnsuccessfulLoginsToggle =
-                navigation.rememberPremiumToggle(viewModel::setLogUnsuccessfulLoginsEnabled),
+                navigation.rememberLoginLoggingToggle(viewModel::setLogUnsuccessfulLoginsEnabled),
             onSelfieOnUnsuccessfulLoginToggle =
-                navigation.rememberPremiumToggle(viewModel::setSelfieOnUnsuccessfulLoginEnabled),
-            onLogIntoDuressModeToggle = navigation.rememberPremiumToggle(viewModel::setLogIntoDuressModeEnabled),
-            onSelfieOnDuressLoginToggle = navigation.rememberPremiumToggle(viewModel::onSelfieOnDuressLoginEnabled),
+                navigation.rememberLoginLoggingToggle(viewModel::setSelfieOnUnsuccessfulLoginEnabled),
+            onLogIntoDuressModeToggle = navigation.rememberLoginLoggingToggle(viewModel::setLogIntoDuressModeEnabled),
+            onSelfieOnDuressLoginToggle =
+                navigation.rememberLoginLoggingToggle(viewModel::onSelfieOnDuressLoginEnabled),
             onPasscodeToggle = { enabled -> if (enabled) enableJournalPassword() else disableJournalPassword() },
             onDeleteAllContactsPasscodeToggle = { enabled ->
                 if (enabled) openDeleteContactsTerms() else disableDeleteContacts()
             },
             onSendLoginNotificationClick = null,
             onDeleteAllAuthDataOnDuressToggle =
-                navigation.rememberPremiumToggle(viewModel::setDeleteAllAuthDataOnDuressEnabled),
+                navigation.rememberLoginLoggingToggle(viewModel::setDeleteAllAuthDataOnDuressEnabled),
             onAutoDeletePeriodChanged = viewModel::setAutoDeletePeriod,
             onDeleteAllLogs = viewModel::deleteAllLogs,
             onClose = navigation::navigateUpSafely,
@@ -96,3 +102,8 @@ class DesktopAuthorizationDetailPage(private val initialRecordId: Long) : HSPage
         LoggingDetailScreen(viewModel = viewModel, onClose = navigation::navigateUpSafely)
     }
 }
+
+/** As Android: turning on needs premium and the app password. */
+@Composable
+private fun HSNavigation.rememberLoginLoggingToggle(setter: (Boolean) -> Unit): (Boolean) -> Unit =
+    rememberPremiumToggle(rememberEnsurePasswordSetToggle(setter))

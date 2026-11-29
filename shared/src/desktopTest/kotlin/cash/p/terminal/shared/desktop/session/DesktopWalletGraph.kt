@@ -31,6 +31,7 @@ import io.horizontalsystems.core.BaseCurrencyStorage
 import io.horizontalsystems.core.DesktopSettingsStore
 import io.horizontalsystems.core.DispatcherProvider
 import io.horizontalsystems.core.ILockoutStorage
+import io.horizontalsystems.core.PasswordlessMarkStorage
 import io.horizontalsystems.core.MarketSettingsStore
 import io.horizontalsystems.ethereumkit.core.EthereumKit
 import io.mockk.coEvery
@@ -133,8 +134,12 @@ internal class DesktopWalletGraph(
     private fun testModule() = module {
         // The vault of a test never leaves the temp directory: the real one holds the user's wallets.
         single { DesktopVaultFiles(dataDirectory) }
-        single { settingsStore } binds
-            arrayOf(MarketSettingsStore::class, BaseCurrencyStorage::class, ILockoutStorage::class)
+        single { settingsStore } binds arrayOf(
+            MarketSettingsStore::class,
+            BaseCurrencyStorage::class,
+            ILockoutStorage::class,
+            PasswordlessMarkStorage::class,
+        )
         single<DesktopPreferencesReset> { mockk(relaxed = true) }
         single<DispatcherProvider> { TestDispatcherProvider(Dispatchers.Unconfined, scope) }
         single { piratePlaceRepository }

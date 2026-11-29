@@ -7,6 +7,7 @@ import cash.p.terminal.modules.pin.core.UptimeProvider
 import cash.p.terminal.vault.PasswordVault
 import io.horizontalsystems.core.CurrentDateProvider
 import io.horizontalsystems.core.ILockoutStorage
+import io.horizontalsystems.core.PasswordlessMarkStorage
 import io.mockk.mockk
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -14,10 +15,17 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import java.io.File
 import kotlin.io.path.createTempDirectory
+import io.horizontalsystems.sqlcipher.SqlCipherDriver
+import io.mockk.every
+import java.io.IOException
 
 internal class FakeLockoutStorage : ILockoutStorage {
     override var failedAttempts: Int? = null
     override var lockoutUptime: Long? = null
+}
+
+internal class FakePasswordlessMark : PasswordlessMarkStorage {
+    override var mainPasswordEmpty: Boolean = false
 }
 
 internal class FixedUptimeProvider(var current: Long = 1_000) : UptimeProvider {
@@ -34,6 +42,7 @@ internal class DesktopVaultFixture(
 ) {
     val files = DesktopVaultFiles(dataDirectory)
     val uptimeProvider = FixedUptimeProvider()
+    val passwordlessMark = FakePasswordlessMark()
     val lockoutManager = LockoutManager(
         lockoutStorage,
         uptimeProvider,
@@ -51,6 +60,7 @@ internal class DesktopVaultFixture(
         files = files,
         passwordVault = passwordVault,
         lockoutManager = lockoutManager,
+        passwordlessMark = passwordlessMark,
         preferencesReset = preferencesReset,
         dispatcherProvider = TestDispatcherProvider(Dispatchers.Unconfined, scope, io = io),
         driverFactory = driverFactory,
@@ -96,4 +106,12 @@ internal fun password(value: String = PASSWORD) = value.toCharArray()
 /** Waits until the levels the last narrowing left behind are closed. */
 internal suspend fun DesktopVault.awaitLevelRelease() {
     levelRelease?.join()
+}
+
+internal fun failingDriverFactory() = driverFactoryFailingWith(IOException("no space left on device"))
+
+internal fun driverFactoryFailingWith(failure: Throwable) = object : SqlCipherDriverFactory {
+    override fun create(key: ByteArray): SqlCipherDriver = mockk(relaxed = true) {
+        every { open(any()) } throws failure
+    }
 }

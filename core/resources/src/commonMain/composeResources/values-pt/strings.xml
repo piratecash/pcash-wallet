@@ -2421,6 +2421,15 @@
     <string name="desktop_password_switch_layout">Mude o layout do teclado: a senha só pode conter caracteres latinos</string>
     <string name="desktop_create_password_warning">Sem esta senha, os dados deste computador não podem ser abertos, e ninguém poderá recuperá-los. Guarde uma cópia de segurança de cada frase de recuperação.</string>
     <string name="desktop_create_password_failed">Não foi possível salvar a senha. Verifique o espaço livre em disco e as permissões de acesso</string>
+    <string name="desktop_password_risk_weak_title">Senha fraca</string>
+    <string name="desktop_password_risk_empty_title">Sem senha</string>
+    <string name="desktop_password_risk_weak_text">Se alguém copiar os ficheiros da base de dados da carteira ou a sua cópia de segurança, poderá adivinhar a senha no seu próprio dispositivo. Ao adivinhar uma senha simples, pode obter as chaves privadas e transferir para si todos os fundos das carteiras cujas chaves estão guardadas neste computador.</string>
+    <string name="desktop_password_risk_empty_text">Qualquer pessoa que aceda à carteira neste computador ou obtenha uma cópia dos ficheiros da sua base de dados pode obter as chaves privadas e transferir para si todos os fundos destas carteiras. Para isso, não precisará da senha da carteira.</string>
+    <string name="desktop_password_risk_common_text">A P.CASH não pode cancelar uma transferência confirmada. Alterar a senha depois do roubo das chaves privadas não protegerá os fundos.</string>
+    <string name="desktop_password_risk_accept">Compreendo que posso perder todos os fundos destas carteiras e aceito este risco</string>
+    <string name="desktop_password_risk_back">Voltar à senha</string>
+    <string name="desktop_password_risk_create">Criar mesmo assim</string>
+    <string name="desktop_password_risk_change">Alterar mesmo assim</string>
     <string name="desktop_unlock_title">Digite sua senha</string>
     <string name="desktop_unlock_wrong_password">Senha incorreta</string>
     <string name="desktop_unlock_data_unreadable">Não foi possível abrir seus dados</string>
@@ -2441,6 +2450,10 @@
     <string name="desktop_change_password_in_use">Esta senha já está a ser utilizada</string>
     <string name="desktop_change_password_corrupted">O arquivo de chave está danificado: depois de a app ser bloqueada, não poderá entrar. Guarde uma cópia de segurança de cada frase de recuperação.</string>
     <string name="desktop_change_password_success">Senha alterada</string>
+    <string name="desktop_set_password_title">Definir senha</string>
+    <string name="desktop_set_password_required">Defina uma senha da aplicação para usar esta função.</string>
+    <string name="desktop_set_password_success">Senha definida</string>
+    <string name="desktop_password_risk_set">Definir mesmo assim</string>
     <string name="desktop_security_lock_now">Bloquear agora</string>
     <string name="swap_progress_title">Progresso do swap</string>
     <string name="swap_progress_step_of">Passo %1$d de %2$d</string>

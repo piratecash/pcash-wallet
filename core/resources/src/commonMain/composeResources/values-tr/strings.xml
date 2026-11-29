@@ -2421,6 +2421,15 @@ Uygulama, kolaylık sağlaması için basit bir şifreyle yedek oluşturmanıza 
     <string name="desktop_password_switch_layout">Klavye düzenini değiştirin: şifre yalnızca Latin karakterler içerebilir</string>
     <string name="desktop_create_password_warning">Bu şifre olmadan bu bilgisayardaki veriler açılamaz ve kimse onları kurtaramaz. Her kurtarma ifadesinin bir yedeğini saklayın.</string>
     <string name="desktop_create_password_failed">Şifre kaydedilemedi. Boş disk alanını ve erişim izinlerini kontrol edin</string>
+    <string name="desktop_password_risk_weak_title">Zayıf şifre</string>
+    <string name="desktop_password_risk_empty_title">Şifre yok</string>
+    <string name="desktop_password_risk_weak_text">Biri cüzdan veritabanı dosyalarını veya yedeğini kopyalarsa şifreyi kendi cihazında tahmin etmeye çalışabilir. Basit bir şifreyi tahmin eden kişi özel anahtarları ele geçirebilir ve anahtarları bu bilgisayarda saklanan cüzdanlardaki tüm fonları kendine aktarabilir.</string>
+    <string name="desktop_password_risk_empty_text">Bu bilgisayardaki cüzdana erişen veya veritabanı dosyalarının bir kopyasını ele geçiren herkes özel anahtarları alabilir ve bu cüzdanlardaki tüm fonları kendine aktarabilir. Bunun için cüzdan şifresine ihtiyacı olmaz.</string>
+    <string name="desktop_password_risk_common_text">P.CASH onaylanmış bir transferi iptal edemez. Özel anahtarlar çalındıktan sonra şifreyi değiştirmek fonları korumaz.</string>
+    <string name="desktop_password_risk_accept">Bu cüzdanlardaki tüm fonları kaybedebileceğimi anlıyorum ve bu riski kabul ediyorum</string>
+    <string name="desktop_password_risk_back">Şifreye geri dön</string>
+    <string name="desktop_password_risk_create">Yine de oluştur</string>
+    <string name="desktop_password_risk_change">Yine de değiştir</string>
     <string name="desktop_unlock_title">Şifrenizi girin</string>
     <string name="desktop_unlock_wrong_password">Yanlış şifre</string>
     <string name="desktop_unlock_data_unreadable">Verileriniz açılamadı</string>
@@ -2441,6 +2450,10 @@ Uygulama, kolaylık sağlaması için basit bir şifreyle yedek oluşturmanıza 
     <string name="desktop_change_password_in_use">Bu şifre zaten kullanılıyor</string>
     <string name="desktop_change_password_corrupted">Anahtar dosyası zarar görmüş: uygulama kilitlendiğinde oturum açamayacaksınız. Her kurtarma ifadesinin bir yedeğini kaydedin.</string>
     <string name="desktop_change_password_success">Şifre değiştirildi</string>
+    <string name="desktop_set_password_title">Şifre belirle</string>
+    <string name="desktop_set_password_required">Bu özelliği kullanmak için bir uygulama şifresi belirleyin.</string>
+    <string name="desktop_set_password_success">Şifre belirlendi</string>
+    <string name="desktop_password_risk_set">Yine de belirle</string>
     <string name="desktop_security_lock_now">Şimdi kilitle</string>
     <string name="swap_progress_title">Takas ilerlemesi</string>
     <string name="swap_progress_step_of">Adım %1$d / %2$d</string>

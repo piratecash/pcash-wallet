@@ -81,6 +81,7 @@ import io.horizontalsystems.core.ICurrentDateProvider
 import io.horizontalsystems.core.IEncryptionManager
 import io.horizontalsystems.core.ILanguageManager
 import io.horizontalsystems.core.ILockoutStorage
+import io.horizontalsystems.core.PasswordlessMarkStorage
 import io.horizontalsystems.core.MarketSettingsStore
 import cash.p.terminal.core.ITorManager
 import cash.p.terminal.core.managers.TorManager
@@ -118,7 +119,12 @@ val desktopFeatureModule = module {
     )
 
     single { DesktopSettingsStore(desktopAppDataFile("settings.preferences_pb")) } binds
-        arrayOf(MarketSettingsStore::class, BaseCurrencyStorage::class, ILockoutStorage::class)
+        arrayOf(
+            MarketSettingsStore::class,
+            BaseCurrencyStorage::class,
+            ILockoutStorage::class,
+            PasswordlessMarkStorage::class,
+        )
     singleOf(::DesktopAppearanceSettingsStore) binds arrayOf(AppearanceSettingsStore::class, MainTabStorage::class)
     single {
         DesktopChartIndicatorStorage(desktopAppDataFile("chart_indicators.preferences_pb"), Gson(), get())
@@ -155,7 +161,7 @@ val desktopFeatureModule = module {
     single {
         // Lazy: the wallet session is built over this vault.
         DesktopVault(
-            get(), get(), get(), get(), get(), get(), get(),
+            get(), get(), get(), get(), get(), get(), get(), get(),
             lazy { get<DesktopWalletLayer>() },
             lazy { get<VaultLoginEvents>() },
         )

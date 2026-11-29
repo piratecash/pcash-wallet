@@ -2424,6 +2424,15 @@
     <string name="desktop_password_switch_layout">چیدمان صفحه‌کلید را تغییر دهید: رمز عبور فقط می‌تواند شامل حروف لاتین باشد</string>
     <string name="desktop_create_password_warning">بدون این رمز عبور، داده‌های این کامپیوتر باز نمی‌شوند و هیچ‌کس نمی‌تواند آن‌ها را بازیابی کند. از هر عبارت بازیابی یک نسخه پشتیبان نگه دارید.</string>
     <string name="desktop_create_password_failed">ذخیره رمز عبور ممکن نشد. فضای خالی دیسک و دسترسی‌ها را بررسی کنید</string>
+    <string name="desktop_password_risk_weak_title">رمز عبور ضعیف</string>
+    <string name="desktop_password_risk_empty_title">بدون رمز عبور</string>
+    <string name="desktop_password_risk_weak_text">اگر کسی از فایل‌های پایگاه داده کیف پول یا نسخه پشتیبان آن‌ها کپی بگیرد، می‌تواند رمز عبور را روی دستگاه خودش حدس بزند. با حدس زدن یک رمز عبور ساده، می‌تواند کلیدهای خصوصی را به دست آورد و تمام موجودی کیف پول‌هایی را که کلیدهایشان روی این کامپیوتر نگهداری می‌شود به خودش منتقل کند.</string>
+    <string name="desktop_password_risk_empty_text">هر کسی که به کیف پول روی این کامپیوتر دسترسی پیدا کند یا نسخه‌ای از فایل‌های پایگاه داده آن را به دست آورد، می‌تواند کلیدهای خصوصی را به دست آورد و تمام موجودی این کیف پول‌ها را به خودش منتقل کند. برای این کار به رمز عبور کیف پول نیازی ندارد.</string>
+    <string name="desktop_password_risk_common_text">P.CASH نمی‌تواند انتقال تأییدشده را لغو کند. تغییر رمز عبور پس از سرقت کلیدهای خصوصی از موجودی محافظت نمی‌کند.</string>
+    <string name="desktop_password_risk_accept">می‌فهمم که ممکن است تمام موجودی این کیف پول‌ها را از دست بدهم و این خطر را می‌پذیرم</string>
+    <string name="desktop_password_risk_back">بازگشت به رمز عبور</string>
+    <string name="desktop_password_risk_create">با این حال ایجاد شود</string>
+    <string name="desktop_password_risk_change">با این حال تغییر کند</string>
     <string name="desktop_unlock_title">رمز عبور خود را وارد کنید</string>
     <string name="desktop_unlock_wrong_password">رمز عبور اشتباه است</string>
     <string name="desktop_unlock_data_unreadable">باز کردن داده‌های شما ممکن نشد</string>
@@ -2444,6 +2453,10 @@
     <string name="desktop_change_password_in_use">این رمز عبور قبلاً استفاده شده است</string>
     <string name="desktop_change_password_corrupted">فایل کلید آسیب دیده است: پس از قفل شدن برنامه نمی‌توانید وارد شوید. از هر عبارت بازیابی یک نسخه پشتیبان ذخیره کنید.</string>
     <string name="desktop_change_password_success">رمز عبور تغییر یافت</string>
+    <string name="desktop_set_password_title">تعیین رمز عبور</string>
+    <string name="desktop_set_password_required">برای استفاده از این قابلیت، یک رمز عبور برای برنامه تعیین کنید.</string>
+    <string name="desktop_set_password_success">رمز عبور تعیین شد</string>
+    <string name="desktop_password_risk_set">با این حال تعیین شود</string>
     <string name="desktop_security_lock_now">اکنون قفل کن</string>
     <string name="swap_progress_title">پیشرفت سواپ</string>
     <string name="swap_progress_step_of">مرحله %1$d از %2$d</string>

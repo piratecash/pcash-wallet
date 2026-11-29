@@ -170,6 +170,14 @@ class ConfirmPasswordViewModelTest {
         coVerify(exactly = 0) { vault.verifyPassword(any(), isNull(inverse = true)) }
     }
 
+    @Test
+    fun canSubmit_emptyInput_isFalse() = runTest(dispatcher) {
+        val viewModel = createViewModel()
+        runCurrent()
+
+        assertFalse(viewModel.uiState.canSubmit)
+    }
+
     private fun createViewModel(check: ConfirmPasswordPage.Check = ConfirmPasswordPage.Check.APP_PASSWORD) =
         ConfirmPasswordViewModel(check, vault, transactionHiddenManager, currentDateProvider)
 

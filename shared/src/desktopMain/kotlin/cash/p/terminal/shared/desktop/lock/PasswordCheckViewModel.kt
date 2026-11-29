@@ -15,21 +15,24 @@ data class PasswordCheckUiState(
     val password: String = "",
     val inProgress: Boolean = false,
     val outcome: UnlockOutcome? = null,
+    val emptyPasswordAllowed: Boolean = false,
 ) {
     val lockedOut: UnlockOutcome.LockedOut? get() = outcome as? UnlockOutcome.LockedOut
 
     val attemptsLeft: Int? get() = (outcome as? UnlockOutcome.WrongPassword)?.attemptsLeft
 
-    val canSubmit: Boolean get() = password.isNotEmpty() && !inProgress && lockedOut == null
+    val canSubmit: Boolean
+        get() = (password.isNotEmpty() || emptyPasswordAllowed) && !inProgress && lockedOut == null
 }
 
 /** A password form under the vault's shared attempt lockout. */
 abstract class PasswordCheckViewModel(
     private val vault: DesktopVault,
     private val currentDateProvider: ICurrentDateProvider,
+    emptyPasswordAllowed: Boolean = false,
 ) : ViewModel() {
 
-    var uiState by mutableStateOf(PasswordCheckUiState())
+    var uiState by mutableStateOf(PasswordCheckUiState(emptyPasswordAllowed = emptyPasswordAllowed))
         protected set
 
     /** The vault takes ownership of [password] and wipes it, whatever the outcome. */
@@ -57,7 +60,7 @@ abstract class PasswordCheckViewModel(
             val outcome = check(uiState.password.toCharArray())
             // The app can relock before this screen goes away, and the password must not outlive the check.
             if (outcome == UnlockOutcome.Success) {
-                uiState = PasswordCheckUiState()
+                uiState = PasswordCheckUiState(emptyPasswordAllowed = uiState.emptyPasswordAllowed)
                 onPasswordAccepted()
             } else {
                 uiState = uiState.copy(inProgress = false, outcome = outcome)

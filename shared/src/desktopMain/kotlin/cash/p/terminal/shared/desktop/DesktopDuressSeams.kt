@@ -151,9 +151,9 @@ class DesktopDuressSecretPages : DuressSecretPages {
         remember(navigation) { { navigation.slideFromRight(HiddenWalletPasswordPage()) } }
 }
 
-/** The password is the only secret on desktop, and it always exists while a session is open. */
+/** The password is the only secret on desktop; it is empty only when the wallet was created without one. */
 class DesktopPinStateInfo(private val vault: DesktopVault) : PinStateInfo {
-    override val isPinSet = true
+    override val isPinSet: Boolean get() = !vault.passwordEmpty.value
 
     override fun isDuressPinSet() = vault.openSession()?.levels?.duressAvailability == DuressAvailability.SET
 

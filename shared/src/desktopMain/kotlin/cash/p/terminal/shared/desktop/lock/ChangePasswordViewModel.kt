@@ -14,6 +14,8 @@ import kotlinx.coroutines.launch
 import java.util.Date
 
 data class ChangePasswordUiState(
+    /** No password yet: nothing to ask for, the form sets the first one. */
+    val settingFirst: Boolean = false,
     val currentPassword: String = "",
     val newPassword: String = "",
     val confirmation: String = "",
@@ -26,9 +28,8 @@ data class ChangePasswordUiState(
     val mismatch: Boolean get() = confirmation.isNotEmpty() && confirmation != newPassword
 
     val canSubmit: Boolean
-        get() = currentPassword.isNotEmpty() &&
+        get() = (settingFirst || currentPassword.isNotEmpty()) &&
             newPassword.isNotEmpty() &&
-            unmetRequirements.isEmpty() &&
             !invalidCharacters &&
             confirmation == newPassword &&
             !inProgress &&
@@ -41,8 +42,10 @@ class ChangePasswordViewModel(
     private val currentDateProvider: ICurrentDateProvider,
 ) : ViewModel() {
 
-    var uiState by mutableStateOf(ChangePasswordUiState())
+    var uiState by mutableStateOf(ChangePasswordUiState(settingFirst = vault.passwordEmpty.value))
         private set
+
+    val riskConsent = PasswordRiskConsent()
 
     init {
         viewModelScope.launch { showLockout() }
@@ -66,7 +69,7 @@ class ChangePasswordViewModel(
     }
 
     fun onChangeClick() {
-        if (!uiState.canSubmit) return
+        if (!uiState.canSubmit || !riskConsent.allows(uiState.newPassword, uiState.unmetRequirements)) return
         uiState = uiState.copy(inProgress = true, outcome = null)
         viewModelScope.launch {
             // The vault takes ownership of both arrays and wipes them, whatever the outcome.

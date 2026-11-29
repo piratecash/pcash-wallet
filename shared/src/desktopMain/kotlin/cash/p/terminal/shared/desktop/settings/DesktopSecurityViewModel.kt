@@ -33,6 +33,7 @@ class DesktopSecurityViewModel(
             balanceAutoHideEnabled = balanceHiddenManager.balanceAutoHidden,
             transferPasswordEnabled = transactionSettings.transferPasscodeEnabled,
             transactionHidden = transactionHiddenManager.transactionHiddenFlow.value,
+            passwordEmpty = vault.passwordEmpty.value,
         )
     )
         private set
@@ -41,6 +42,10 @@ class DesktopSecurityViewModel(
         // The display level is changed on its own page, the separate password on another.
         viewModelScope.launch {
             transactionHiddenManager.transactionHiddenFlow.collect { uiState = uiState.copy(transactionHidden = it) }
+        }
+        // A password set from this page brings the lock rows back without leaving it.
+        viewModelScope.launch {
+            vault.passwordEmpty.collect { uiState = uiState.copy(passwordEmpty = it) }
         }
     }
 
@@ -83,6 +88,7 @@ data class DesktopSecurityUiState(
     val balanceAutoHideEnabled: Boolean,
     val transferPasswordEnabled: Boolean,
     private val transactionHidden: TransactionHiddenState,
+    val passwordEmpty: Boolean = false,
     val restartManually: Boolean = false,
 ) {
     val transactionAutoHideEnabled: Boolean get() = transactionHidden.transactionHideEnabled

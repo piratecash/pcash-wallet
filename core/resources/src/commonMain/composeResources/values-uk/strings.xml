@@ -2570,6 +2570,15 @@
     <string name="desktop_password_switch_layout">Перемкніть розкладку клавіатури: пароль може містити лише латинські символи</string>
     <string name="desktop_create_password_warning">Без цього пароля дані на цьому комп\u0027ютері неможливо відкрити, і відновити їх неможливо. Зберігайте резервну копію кожної фрази відновлення.</string>
     <string name="desktop_create_password_failed">Не вдалося зберегти пароль. Перевірте вільне місце на диску та права доступу</string>
+    <string name="desktop_password_risk_weak_title">Слабкий пароль</string>
+    <string name="desktop_password_risk_empty_title">Пароль не задано</string>
+    <string name="desktop_password_risk_weak_text">Якщо хтось скопіює файли бази даних гаманця або їхню резервну копію, він зможе підбирати пароль на своєму пристрої. Підібравши простий пароль, він може отримати приватні ключі та переказати собі всі кошти гаманців, ключі яких зберігаються на цьому комп\u0027ютері.</string>
+    <string name="desktop_password_risk_empty_text">Будь-хто, хто отримає доступ до гаманця на цьому комп\u0027ютері або заволодіє копією файлів його бази даних, може отримати приватні ключі та переказати собі всі кошти цих гаманців. Для цього йому не знадобиться пароль гаманця.</string>
+    <string name="desktop_password_risk_common_text">P.CASH не зможе скасувати підтверджений переказ. Зміна пароля після крадіжки приватних ключів не захистить кошти.</string>
+    <string name="desktop_password_risk_accept">Я розумію, що можу втратити всі кошти цих гаманців, і приймаю цей ризик</string>
+    <string name="desktop_password_risk_back">Повернутися до пароля</string>
+    <string name="desktop_password_risk_create">Усе одно створити</string>
+    <string name="desktop_password_risk_change">Усе одно змінити</string>
     <string name="desktop_unlock_title">Введіть пароль</string>
     <string name="desktop_unlock_wrong_password">Неправильний пароль</string>
     <string name="desktop_unlock_data_unreadable">Не вдалося відкрити ваші дані</string>
@@ -2590,6 +2599,10 @@
     <string name="desktop_change_password_in_use">Цей пароль уже використовується</string>
     <string name="desktop_change_password_corrupted">Файл ключа пошкоджено: після блокування застосунку ви не зможете увійти. Збережіть резервну копію кожної фрази відновлення.</string>
     <string name="desktop_change_password_success">Пароль змінено</string>
+    <string name="desktop_set_password_title">Задати пароль</string>
+    <string name="desktop_set_password_required">Щоб користуватися цією функцією, задайте пароль застосунку.</string>
+    <string name="desktop_set_password_success">Пароль задано</string>
+    <string name="desktop_password_risk_set">Усе одно задати</string>
     <string name="desktop_security_lock_now">Заблокувати зараз</string>
     <string name="swap_progress_title">Хід обміну</string>
     <string name="swap_progress_step_of">Крок %1$d з %2$d</string>

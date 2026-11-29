@@ -136,6 +136,16 @@ class JournalSecretViewModelsTest {
         assertEquals(LevelOutcome.FAILED, viewModel.uiState.outcome)
     }
 
+    @Test
+    fun canSubmit_emptyJournalSecret_isFalse() = runTest(dispatcher) {
+        JournalSecretKind.entries.forEach { kind ->
+            val viewModel = checkViewModel(kind)
+            dispatcher.scheduler.runCurrent()
+
+            assertFalse(viewModel.uiState.canSubmit)
+        }
+    }
+
     private fun checkViewModel(kind: JournalSecretKind) =
         JournalSecretCheckViewModel(kind, secrets, vault, dateProvider)
 

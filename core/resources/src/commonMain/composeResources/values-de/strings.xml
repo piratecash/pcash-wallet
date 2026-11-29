@@ -2412,6 +2412,15 @@ Die App ermöglicht es Ihnen, aus Bequemlichkeit ein Backup mit einem einfachen 
     <string name="desktop_password_switch_layout">Tastaturlayout wechseln: Das Passwort darf nur lateinische Zeichen enthalten</string>
     <string name="desktop_create_password_warning">Ohne dieses Passwort können die Daten auf diesem Computer nicht geöffnet werden, und niemand kann sie wiederherstellen. Bewahren Sie eine Sicherungskopie jeder Wiederherstellungsphrase auf.</string>
     <string name="desktop_create_password_failed">Das Passwort konnte nicht gespeichert werden. Prüfen Sie den freien Speicherplatz und die Zugriffsrechte</string>
+    <string name="desktop_password_risk_weak_title">Schwaches Passwort</string>
+    <string name="desktop_password_risk_empty_title">Kein Passwort</string>
+    <string name="desktop_password_risk_weak_text">Wenn jemand die Datenbankdateien der Wallet oder deren Sicherungskopie kopiert, kann er das Passwort auf seinem eigenen Gerät erraten. Hat er ein einfaches Passwort erraten, kann er an die privaten Schlüssel gelangen und sich das gesamte Guthaben der Wallets überweisen, deren Schlüssel auf diesem Computer gespeichert sind.</string>
+    <string name="desktop_password_risk_empty_text">Jeder, der Zugriff auf die Wallet auf diesem Computer erhält oder eine Kopie ihrer Datenbankdateien besitzt, kann an die privaten Schlüssel gelangen und sich das gesamte Guthaben dieser Wallets überweisen. Das Wallet-Passwort braucht er dafür nicht.</string>
+    <string name="desktop_password_risk_common_text">P.CASH kann eine bestätigte Überweisung nicht rückgängig machen. Eine Passwortänderung nach dem Diebstahl der privaten Schlüssel schützt das Guthaben nicht.</string>
+    <string name="desktop_password_risk_accept">Ich verstehe, dass ich das gesamte Guthaben dieser Wallets verlieren kann, und akzeptiere dieses Risiko</string>
+    <string name="desktop_password_risk_back">Zurück zum Passwort</string>
+    <string name="desktop_password_risk_create">Trotzdem erstellen</string>
+    <string name="desktop_password_risk_change">Trotzdem ändern</string>
     <string name="desktop_unlock_title">Passwort eingeben</string>
     <string name="desktop_unlock_wrong_password">Falsches Passwort</string>
     <string name="desktop_unlock_data_unreadable">Ihre Daten konnten nicht geöffnet werden</string>
@@ -2432,6 +2441,10 @@ Die App ermöglicht es Ihnen, aus Bequemlichkeit ein Backup mit einem einfachen 
     <string name="desktop_change_password_in_use">Dieses Passwort wird bereits verwendet</string>
     <string name="desktop_change_password_corrupted">Die Schlüsseldatei ist beschädigt: Sobald die App gesperrt ist, können Sie sich nicht mehr anmelden. Speichern Sie eine Sicherungskopie jeder Wiederherstellungsphrase.</string>
     <string name="desktop_change_password_success">Passwort geändert</string>
+    <string name="desktop_set_password_title">Passwort festlegen</string>
+    <string name="desktop_set_password_required">Legen Sie ein App-Passwort fest, um diese Funktion zu nutzen.</string>
+    <string name="desktop_set_password_success">Passwort festgelegt</string>
+    <string name="desktop_password_risk_set">Trotzdem festlegen</string>
     <string name="desktop_security_lock_now">Jetzt sperren</string>
     <string name="swap_progress_title">Swap-Fortschritt</string>
     <string name="swap_progress_step_of">Schritt %1$d von %2$d</string>

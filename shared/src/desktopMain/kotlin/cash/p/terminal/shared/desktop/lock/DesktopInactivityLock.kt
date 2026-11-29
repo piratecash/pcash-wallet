@@ -44,10 +44,14 @@ class DesktopInactivityLock(
     fun start(scope: CoroutineScope): Job = scope.launch(dispatcherProvider.io) {
         vault.state.collectLatest { state ->
             if (state !is DesktopVaultState.Unlocked) return@collectLatest
-            // A new interval restarts the wait: the chosen timeout must hold without user activity.
-            settingsStore.autoLockIntervalFlow.collectLatest { interval ->
-                awaitLockCondition(interval)
-                vault.lock()
+            // As on Android without a PIN: there is nothing to lock with until a password is set.
+            vault.passwordEmpty.collectLatest { empty ->
+                if (empty) return@collectLatest
+                // A new interval restarts the wait: the chosen timeout must hold without user activity.
+                settingsStore.autoLockIntervalFlow.collectLatest { interval ->
+                    awaitLockCondition(interval)
+                    vault.lock()
+                }
             }
         }
     }
