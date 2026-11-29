@@ -34,7 +34,7 @@ class ZcashBalanceDataTest {
     }
 
     @Test
-    fun toBalanceData_reservedBalance_mapsToTimeLockedWithoutChangingTotal() {
+    fun toBalanceData_reservedBalance_excludedFromTotal() {
         val balanceData = Balance(
             available = 100_000_000,
             locked = 200_000_000,
@@ -42,9 +42,17 @@ class ZcashBalanceDataTest {
         ).toBalanceData()
 
         assertBigDecimalEquals("1", balanceData.available)
-        assertBigDecimalEquals("2", balanceData.timeLocked)
+        assertBigDecimalEquals("0", balanceData.timeLocked)
         assertBigDecimalEquals("0.3", balanceData.pending)
-        assertBigDecimalEquals("3.3", balanceData.total)
+        assertBigDecimalEquals("1.3", balanceData.total)
+    }
+
+    @Test
+    fun toBalanceData_wholeBalanceReserved_totalIsZero() {
+        val balanceData = Balance(available = 0, locked = 59_990_000).toBalanceData()
+
+        assertBigDecimalEquals("0", balanceData.timeLocked)
+        assertBigDecimalEquals("0", balanceData.total)
     }
 
     private fun assertBigDecimalEquals(expected: String, actual: BigDecimal) {
