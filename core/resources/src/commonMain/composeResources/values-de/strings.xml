@@ -182,6 +182,16 @@
     <string name="Restore_By">Von</string>
     <string name="Restore_RestoreBy">Wiederherstellen von</string>
     <string name="Restore_RecoveryPhrase">Wiederherstellungsphrase</string>
+    <string name="restore_ledger_recovery_phrase">Ledger-Wiederherstellungsphrase</string>
+    <string name="restore_ledger_warning">Die Adressen für Solana, TON und Monero stimmen mit denen Ihres Ledger-Geräts überein. Stellen Sie diese Phrase immer auf dieselbe Weise wieder her, sonst zeigen diese Netzwerke ein Guthaben von null an.</string>
+    <string name="restore_ledger_phrase_hint">Geben Sie die 12, 18 oder 24 Wörter Ihres Ledger ein</string>
+    <string name="ledger_phrase_info_text">Wählen Sie diese Option, wenn die Phrase von einem Ledger-Gerät stammt und Sie dessen Wallet ohne das Gerät öffnen möchten.\n\nDie Adressen für Solana, TON und Monero sind dieselben wie auf dem Ledger. Mit einer gewöhnlichen Wiederherstellungsphrase haben diese Netzwerke andere Adressen. Alle anderen Netzwerke sind gleich.\n\nMerken Sie sich, wie Sie die Wallet wiederhergestellt haben. Wenn Sie beim nächsten Mal die gewöhnliche Wiederherstellungsphrase wählen, zeigen Solana, TON und Monero ein Guthaben von null an.</string>
+    <string name="manage_account_n_words_ledger">%1$d Wörter (Ledger)</string>
+    <string name="manage_account_n_words_ledger_with_passphrase">%1$d Wörter (Ledger) mit Passphrase</string>
+    <string name="manage_account_ledger_note">Aus einer Ledger-Wiederherstellungsphrase wiederhergestellt. Die Adressen für Solana, TON und Monero stimmen mit Ledger überein.</string>
+    <string name="recovery_phrase_ledger_warning">Wählen Sie beim Importieren: Erweitert → Von → Ledger-Wiederherstellungsphrase. Andernfalls zeigen Solana, TON und Monero ein Guthaben von null an.</string>
+    <string name="restore_error_ledger_phrase">Dies ist die Phrase einer Ledger-Wallet. Wählen Sie Erweitert → Von → Ledger-Wiederherstellungsphrase.</string>
+    <string name="restore_error_standard_phrase">Dies ist die Phrase einer gewöhnlichen Wallet. Wählen Sie Von → Wiederherstellungsphrase.</string>
     <string name="Restore_PrivateKey">Privater Schlüssel</string>
     <string name="Restore_PrivateKeyHint">Geben Sie EVM privaten Schlüssel, BIP32 Root-Schlüssel, Account Extended Private Key oder ZCash Sapling Spending Key ein</string>
     <string name="Restore_PhraseHint">12, 15, 18, 21 oder 24 Wörter eingeben</string>

@@ -40,6 +40,7 @@ import cash.p.terminal.resources.CreateWallet_Error_InvalidConfirmation
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.create_wallet_error_failed
 import org.jetbrains.compose.resources.StringResource
+import cash.p.terminal.wallet.MnemonicScheme
 
 /** What the create screen generates; BIP-39 lengths stay in [MnemonicKind], which also classifies restores. */
 sealed interface WalletKind {
@@ -252,7 +253,7 @@ class CreateAdvancedAccountViewModel(
     private fun mnemonicAccountType(wordCount: Int): AccountType.Mnemonic {
         val words = wordsManager.generateWords(wordCount, selectedLanguage)
             .map { it.normalizeNFKD() }
-        return AccountType.Mnemonic(words, passphrase.normalizeNFKD())
+        return AccountType.Mnemonic(words, passphrase.normalizeNFKD(), MnemonicScheme.Standard)
     }
 
     private companion object {

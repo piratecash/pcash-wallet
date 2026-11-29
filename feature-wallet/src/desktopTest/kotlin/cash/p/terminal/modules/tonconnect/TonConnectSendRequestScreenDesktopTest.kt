@@ -49,6 +49,7 @@ import java.math.BigDecimal
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import cash.p.terminal.wallet.MnemonicScheme
 
 @OptIn(ExperimentalTestApi::class)
 class TonConnectSendRequestScreenDesktopTest {
@@ -151,7 +152,7 @@ class TonConnectSendRequestScreenDesktopTest {
             type = TokenType.Native,
             decimals = 9,
         )
-        val account = Account("account-id", "Account", AccountType.Mnemonic(listOf("word"), ""), AccountOrigin.Created, 0)
+        val account = Account("account-id", "Account", AccountType.Mnemonic(listOf("word"), "", MnemonicScheme.Standard), AccountOrigin.Created, 0)
         val record = TonTransactionRecord(
             source = TransactionSource(token.blockchain, account, TokenType.Native.meta),
             event = Event("e", 1L, 1_715_000_000L, false, true, -5_000_000L, emptyList()),

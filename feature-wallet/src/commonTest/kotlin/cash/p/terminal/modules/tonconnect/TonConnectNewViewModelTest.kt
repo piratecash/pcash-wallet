@@ -48,6 +48,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import cash.p.terminal.wallet.MnemonicScheme
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TonConnectNewViewModelTest {
@@ -431,7 +432,7 @@ class TonConnectNewViewModelTest {
     private fun tonAccount(id: String) = Account(
         id = id,
         name = "Ton $id",
-        type = AccountType.Mnemonic(mnemonicWords, ""),
+        type = AccountType.Mnemonic(mnemonicWords, "", MnemonicScheme.Standard),
         origin = AccountOrigin.Created,
         level = 1,
         isBackedUp = true

@@ -7,6 +7,7 @@ import cash.p.terminal.core.TestDispatcherProvider
 import cash.p.terminal.core.managers.SeedPhraseQrCrypto
 import cash.p.terminal.core.managers.TimePasswordProvider
 import cash.p.terminal.core.utils.Bip39LanguageDetector
+import cash.p.terminal.wallet.MnemonicScheme
 import io.horizontalsystems.hdwalletkit.Language
 import java.io.IOException
 import java.io.File
@@ -85,7 +86,23 @@ class ImportWalletViewModelTest {
         assertEquals(words12, openEvent.words)
         assertEquals("myPass", openEvent.passphrase)
         assertNull(openEvent.moneroHeight)
+        assertEquals(MnemonicScheme.Standard, openEvent.scheme)
         assertNull(viewModel.errorMessage)
+    }
+
+    @Test
+    fun handleScannedData_ledgerQr_emitsLedgerScheme() = runTest(dispatcher) {
+        val viewModel = ImportWalletViewModel(crypto, dispatcherProvider)
+        val encrypted = crypto.encrypt(words12, "", kind = SeedPhraseQrCrypto.KIND_LEDGER)
+
+        viewModel.handleScannedData(encrypted)
+        advanceUntilIdle()
+
+        val openEvent = withTimeout(1_000) {
+            viewModel.navigationEvents.first()
+        } as ImportWalletViewModel.NavigationEvent.OpenRestoreFromQr
+        assertEquals(words12, openEvent.words)
+        assertEquals(MnemonicScheme.Ledger, openEvent.scheme)
     }
 
     @Test
@@ -118,6 +135,7 @@ class ImportWalletViewModelTest {
             assertEquals("", openEvent.passphrase)
             assertNull(openEvent.moneroHeight)
             assertEquals(Language.Portuguese, openEvent.language)
+            assertNull(openEvent.scheme)
             assertNull(viewModel.errorMessage)
         }
 

@@ -28,13 +28,14 @@ import org.junit.Test
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
+import cash.p.terminal.wallet.MnemonicScheme
 
 class AddTokenServiceTonW5Test {
 
     private val account = Account(
         id = "account-id",
         name = "Account",
-        type = AccountType.Mnemonic(List(12) { "abandon" }, ""),
+        type = AccountType.Mnemonic(List(12) { "abandon" }, "", MnemonicScheme.Standard),
         origin = AccountOrigin.Created,
         level = 0,
     )

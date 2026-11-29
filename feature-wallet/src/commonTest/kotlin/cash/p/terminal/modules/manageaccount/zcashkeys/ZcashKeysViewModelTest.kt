@@ -36,6 +36,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.math.BigInteger
+import cash.p.terminal.wallet.MnemonicScheme
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ZcashKeysViewModelTest {
@@ -287,7 +288,7 @@ class ZcashKeysViewModelTest {
         assertEquals(ZcashPrivateKeyType.Shielded, viewModel.uiState.showError)
     }
 
-    private fun createViewModel(type: AccountType = AccountType.Mnemonic(WORDS, "")): ZcashKeysViewModel {
+    private fun createViewModel(type: AccountType = AccountType.Mnemonic(WORDS, "", MnemonicScheme.Standard)): ZcashKeysViewModel {
         every { accountManager.account(ACCOUNT_ID) } returns Account(
             id = ACCOUNT_ID,
             name = "name",

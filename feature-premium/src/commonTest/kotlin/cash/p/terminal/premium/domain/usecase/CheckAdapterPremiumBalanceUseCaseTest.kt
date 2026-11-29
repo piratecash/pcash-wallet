@@ -30,6 +30,7 @@ import java.math.BigDecimal
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import cash.p.terminal.wallet.MnemonicScheme
 
 class CheckAdapterPremiumBalanceUseCaseTest {
 
@@ -205,7 +206,8 @@ class CheckAdapterPremiumBalanceUseCaseTest {
         name = "Account",
         type = AccountType.Mnemonic(
             words = List(12) { "abandon" },
-            passphrase = ""
+            passphrase = "",
+            scheme = MnemonicScheme.Standard
         ),
         origin = AccountOrigin.Created,
         level = 1,

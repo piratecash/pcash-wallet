@@ -36,6 +36,7 @@ import org.junit.Before
 import org.junit.Test
 import java.io.IOException
 import kotlin.test.assertFailsWith
+import cash.p.terminal.wallet.MnemonicScheme
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AccountCleanerTest {
@@ -396,7 +397,8 @@ class AccountCleanerTest {
         name = "Account-$id",
         type = AccountType.Mnemonic(
             words = List(12) { "word$it" },
-            passphrase = ""
+            passphrase = "",
+            scheme = MnemonicScheme.Standard
         ),
         origin = AccountOrigin.Created,
         level = 0,

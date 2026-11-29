@@ -17,6 +17,7 @@ import io.mockk.mockk
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import cash.p.terminal.wallet.MnemonicScheme
 
 class DesktopNoHardwareWalletsTest {
 
@@ -30,7 +31,7 @@ class DesktopNoHardwareWalletsTest {
         }
         val resolver = OfflineBroadcastTokenResolver(marketKit, btcBlockchainManager, mockk(), DesktopNoHardwareWallets)
 
-        val token = resolver.resolveTokenToEnable(BlockchainType.Dogecoin, account(AccountType.Mnemonic(listOf("word"), "")))
+        val token = resolver.resolveTokenToEnable(BlockchainType.Dogecoin, account(AccountType.Mnemonic(listOf("word"), "", MnemonicScheme.Standard)))
 
         assertEquals(BlockchainType.Dogecoin, token?.blockchainType)
     }

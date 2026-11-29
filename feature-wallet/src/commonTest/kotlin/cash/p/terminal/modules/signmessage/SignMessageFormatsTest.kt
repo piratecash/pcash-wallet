@@ -26,10 +26,11 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import cash.p.terminal.wallet.MnemonicScheme
 
 class SignMessageFormatsTest {
 
-    private val software = AccountType.Mnemonic(MNEMONIC.split(" "), "")
+    private val software = AccountType.Mnemonic(MNEMONIC.split(" "), "", MnemonicScheme.Standard)
     private val trezor = AccountType.TrezorDevice("device", "T3T1", "2.8.0", "xpub")
 
     @Test

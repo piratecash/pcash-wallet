@@ -18,6 +18,7 @@ import io.horizontalsystems.ethereumkit.core.signer.Signer
 import io.horizontalsystems.ethereumkit.models.Chain
 import cash.p.terminal.wallet.AccountOrigin
 import cash.p.terminal.wallet.AccountType
+import cash.p.terminal.wallet.MnemonicScheme
 import cash.p.terminal.modules.restoreaccount.restoreshamir.Slip39TestShares
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.hdwalletkit.Language
@@ -286,6 +287,39 @@ class RecoveryPhraseViewModelTest {
     }
 
     @Test
+    fun init_ledgerMnemonicAccount_qrRestoresAsLedger() {
+        val viewModel = createViewModel(ledgerAccount(), RecoveryPhrasePage.RecoveryPhraseType.Mnemonic)
+        val decrypted = crypto.decrypt(awaitEncryptedContent(viewModel)).getOrNull()
+            ?: error("Decrypt must succeed")
+
+        assertEquals(bip39Words.split(" "), decrypted.words)
+        assertEquals(MnemonicScheme.Ledger, decrypted.scheme)
+    }
+
+    @Test
+    fun init_ledgerMnemonicAsMoneroExport_exportsLedgerMoneroSeedWithoutLedgerKind() {
+        val account = ledgerAccount()
+        every { restoreSettingsManager.settings(account, BlockchainType.Monero) } returns
+            RestoreSettings().also { it.birthdayHeight = 1_234_567L }
+
+        val viewModel = createViewModel(account, RecoveryPhrasePage.RecoveryPhraseType.Monero)
+        val decrypted = crypto.decrypt(awaitEncryptedContent(viewModel)).getOrNull()
+            ?: error("Decrypt must succeed")
+
+        assertEquals(MoneroWalletSeedConverter.getLegacySeed(account.type as AccountType.Mnemonic), decrypted.words)
+        assertNotEquals(MoneroWalletSeedConverter.getLegacySeedFromBip39(bip39Words.split(" ")), decrypted.words)
+        assertNull(decrypted.kind)
+    }
+
+    private fun ledgerAccount() = Account(
+        id = "ledger",
+        name = "Ledger",
+        type = AccountType.Mnemonic(bip39Words.split(" "), "", MnemonicScheme.Ledger),
+        origin = AccountOrigin.Restored,
+        level = 0
+    )
+
+    @Test
     fun regenerateEncryptedQrContent_producesNewCiphertextButSamePlaintext() {
         val account = mnemonicAccount(words = bip39Words.split(" "), passphrase = "p")
         every { restoreSettingsManager.settings(any(), any()) } returns RestoreSettings()
@@ -334,7 +368,7 @@ class RecoveryPhraseViewModelTest {
     private fun mnemonicAccount(words: List<String>, passphrase: String): Account = Account(
         id = "id-${words.size}-${passphrase.length}",
         name = "Test",
-        type = AccountType.Mnemonic(words, passphrase),
+        type = AccountType.Mnemonic(words, passphrase, MnemonicScheme.Standard),
         origin = AccountOrigin.Created,
         level = 0
     )

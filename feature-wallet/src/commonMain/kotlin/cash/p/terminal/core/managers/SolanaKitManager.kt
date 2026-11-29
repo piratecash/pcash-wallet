@@ -9,9 +9,14 @@ import cash.p.terminal.core.providers.SharedAppConfig
 import cash.p.terminal.wallet.IHardwarePublicKeyStorage
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountType
+import cash.p.terminal.wallet.isLedgerMnemonic
 import cash.p.terminal.wallet.SeedAccountType
 import cash.p.terminal.wallet.entities.HardwarePublicKey
+import com.solana.core.HotAccount
 import com.solana.core.PublicKey
+import com.solana.vendor.TweetNaclFast
+import com.solana.vendor.bip32.wallet.DerivableType
+import com.solana.vendor.bip32.wallet.SolanaBip44
 import io.horizontalsystems.core.IBackgroundManager
 import io.horizontalsystems.core.BackgroundManagerState
 import io.horizontalsystems.core.entities.BlockchainType
@@ -98,7 +103,7 @@ class SolanaKitManager(
     }
 
     suspend fun getAddress(account: Account): String = when (val accountType = account.type) {
-        is SeedAccountType -> Signer.address(accountType.seed)
+        is SeedAccountType -> solanaHotAccount(accountType.seed, account.type.isLedgerMnemonic).publicKey.toBase58()
         is AccountType.SolanaAddress -> accountType.address
         is AccountType.HardwareCard,
         is AccountType.HardwareDevice -> {
@@ -160,10 +165,15 @@ class SolanaKitManager(
         accountType: SeedAccountType,
         account: Account
     ): SolanaKitWrapper {
-        val seed = accountType.seed
-        val address = Signer.address(seed)
-        val signer = Signer.getInstance(seed)
-        return SolanaKitWrapper(createKit(address, account.id), signer)
+        val hotAccount = solanaHotAccount(accountType.seed, account.type.isLedgerMnemonic)
+        return SolanaKitWrapper(createKit(hotAccount.publicKey.toBase58(), account.id), Signer(hotAccount))
+    }
+
+    // Ledger Live derives m/44'/501'/0'; the kit's own Signer derives m/44'/501'/0'/0'.
+    private fun solanaHotAccount(seed: ByteArray, isLedger: Boolean): HotAccount {
+        val derivableType = if (isLedger) DerivableType.BIP44 else DerivableType.BIP44CHANGE
+        val privateKey = SolanaBip44().getPrivateKeyFromSeed(seed, derivableType)
+        return HotAccount(TweetNaclFast.Signature.keyPair_fromSeed(privateKey).secretKey)
     }
 
     private suspend fun createKitInstance(

@@ -37,6 +37,7 @@ import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.ic_card
 import cash.p.terminal.resources.ic_switch_wallet_24
 import cash.p.terminal.resources.icon_binocule_20
+import cash.p.terminal.wallet.MnemonicScheme
 
 /**
  * Material3 ModalBottomSheet for wallet selection.
@@ -285,14 +286,14 @@ private fun WalletSwitchContentPreview() {
         Account(
             id = "1",
             name = "Wallet 1",
-            type = AccountType.Mnemonic(words = listOf(), passphrase = ""),
+            type = AccountType.Mnemonic(words = listOf(), passphrase = "", scheme = MnemonicScheme.Standard),
             origin = AccountOrigin.Created,
             level = 0
         ),
         Account(
             id = "2",
             name = "Wallet 2",
-            type = AccountType.Mnemonic(words = listOf(), passphrase = ""),
+            type = AccountType.Mnemonic(words = listOf(), passphrase = "", scheme = MnemonicScheme.Standard),
             origin = AccountOrigin.Restored,
             level = 0
         )

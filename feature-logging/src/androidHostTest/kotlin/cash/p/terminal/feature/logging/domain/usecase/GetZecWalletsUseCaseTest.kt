@@ -15,6 +15,7 @@ import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import kotlin.test.assertEquals
+import cash.p.terminal.wallet.MnemonicScheme
 
 class GetZecWalletsUseCaseTest {
 
@@ -97,7 +98,7 @@ class GetZecWalletsUseCaseTest {
     }
 
     private companion object {
-        val mnemonicType = AccountType.Mnemonic(List(24) { "word$it" }, passphrase = "")
+        val mnemonicType = AccountType.Mnemonic(List(24) { "word$it" }, passphrase = "", scheme = MnemonicScheme.Standard)
         const val saplingSpendingKey = "secret-extended-key-main1qsaplingspendingkey"
         const val saplingViewingKey = "zxviews1qsaplingviewingkey"
     }

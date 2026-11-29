@@ -28,6 +28,7 @@ import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 import java.math.BigDecimal
 import kotlin.test.assertFailsWith
+import cash.p.terminal.wallet.MnemonicScheme
 
 class SwapHelperTest {
 
@@ -75,7 +76,7 @@ class SwapHelperTest {
 
     @Test
     fun getReceiveAddressForToken_thorchainWithoutWalletMnemonic_returnsKitAddress() = runTest {
-        val account = account(AccountType.Mnemonic(List(11) { "abandon" } + "about", ""))
+        val account = account(AccountType.Mnemonic(List(11) { "abandon" } + "about", "", MnemonicScheme.Standard))
         mockActiveAccount(account)
         coEvery { thorchainKitManagers.forType(BlockchainType.Thorchain).getAddress(account) } returns THOR_ADDRESS
 

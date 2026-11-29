@@ -41,6 +41,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import kotlin.test.assertFailsWith
+import cash.p.terminal.wallet.MnemonicScheme
 
 class TonKitManagerDatabaseTest {
 
@@ -307,6 +308,7 @@ class TonKitManagerDatabaseTest {
         type = AccountType.Mnemonic(
             "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about".split(" "),
             "",
+            MnemonicScheme.Standard,
         ),
         origin = AccountOrigin.Created,
         level = 0,

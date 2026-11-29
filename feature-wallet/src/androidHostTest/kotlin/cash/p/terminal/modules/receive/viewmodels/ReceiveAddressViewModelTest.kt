@@ -60,6 +60,7 @@ import java.util.concurrent.TimeUnit
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.beam_receive_regular_alert
 import cash.p.terminal.resources.tron_controlled_by_others_warning
+import cash.p.terminal.wallet.MnemonicScheme
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ReceiveAddressViewModelTest {
@@ -682,7 +683,7 @@ class ReceiveAddressViewModelTest {
     @Test
     fun init_sameMnemonicDifferentAccounts_keepsAddressRequestsIsolated() = runTest(dispatcher) {
         every { token.blockchainType } returns BlockchainType.Beam
-        val mnemonic = AccountType.Mnemonic(List(12) { "word$it" }, "")
+        val mnemonic = AccountType.Mnemonic(List(12) { "word$it" }, "", MnemonicScheme.Standard)
         val firstAccount = account("first-account", mnemonic)
         val secondAccount = account("second-account", mnemonic)
         val provider = beamProvider()
@@ -727,7 +728,7 @@ class ReceiveAddressViewModelTest {
 
     @Test
     fun init_tonSeedAccount_showsWalletVersion() = runTest(dispatcher) {
-        val viewModel = createViewModel(tonNativeWallet(AccountType.Mnemonic(List(12) { "word$it" }, "")))
+        val viewModel = createViewModel(tonNativeWallet(AccountType.Mnemonic(List(12) { "word$it" }, "", MnemonicScheme.Standard)))
 
         assertEquals(TonWalletVersion.V4R2.title, viewModel.uiState.addressFormat)
     }

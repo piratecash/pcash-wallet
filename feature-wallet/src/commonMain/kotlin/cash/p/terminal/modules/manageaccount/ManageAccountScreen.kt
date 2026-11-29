@@ -72,6 +72,7 @@ import cash.p.terminal.ui_compose.components.HsImage
 import cash.p.terminal.ui_compose.components.InfoText
 import cash.p.terminal.ui_compose.components.MenuItem
 import cash.p.terminal.ui_compose.components.RowUniversal
+import cash.p.terminal.ui_compose.components.TextImportantInfo
 import cash.p.terminal.ui_compose.components.VSpacer
 import cash.p.terminal.ui_compose.components.body_leah
 import cash.p.terminal.ui_compose.components.body_lucian
@@ -115,6 +116,7 @@ import cash.p.terminal.resources.reset_to_factory_settings
 import cash.p.terminal.resources.signed
 import cash.p.terminal.resources.spend_key
 import cash.p.terminal.resources.view_key
+import cash.p.terminal.resources.manage_account_ledger_note
 
 @Composable
 internal fun ManageAccountScreen(
@@ -168,6 +170,11 @@ internal fun ManageAccountScreen(
                 hint = "",
                 onValueChange = onNameChanged
             )
+
+            if (viewState.isLedgerMnemonic) {
+                VSpacer(24.dp)
+                LedgerAccountNote(Modifier.padding(horizontal = 16.dp))
+            }
 
             viewState.signedHashes?.let {
                 VSpacer(32.dp)
@@ -498,6 +505,22 @@ private fun BackupActions(
         it.invoke()
     }
 
+}
+
+@Composable
+private fun LedgerAccountNote(modifier: Modifier = Modifier) {
+    TextImportantInfo(
+        text = stringResource(Res.string.manage_account_ledger_note),
+        modifier = modifier,
+    )
+}
+
+@Preview
+@Composable
+private fun LedgerAccountNotePreview() {
+    ComposeAppTheme {
+        LedgerAccountNote()
+    }
 }
 
 @Composable

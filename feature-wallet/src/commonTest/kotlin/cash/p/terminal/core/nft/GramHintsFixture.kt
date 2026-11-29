@@ -21,11 +21,12 @@ import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableStateFlow
+import cash.p.terminal.wallet.MnemonicScheme
 
 /** A real [NftGramHintsRepository] over mocked chain access, shared by the GRAM hint tests. */
 internal class GramHintsFixture {
 
-    val account = account("account", AccountType.Mnemonic(listOf("word"), ""))
+    val account = account("account", AccountType.Mnemonic(listOf("word"), "", MnemonicScheme.Standard))
     val supportedVersions = TonWalletVersion.entries.toMutableSet()
     val nftCounts = mutableMapOf<TonWalletVersion, Int?>()
     var networkPaused = false

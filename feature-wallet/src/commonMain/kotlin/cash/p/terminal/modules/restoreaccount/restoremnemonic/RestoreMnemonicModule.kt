@@ -2,6 +2,7 @@ package cash.p.terminal.modules.restoreaccount.restoremnemonic
 
 import cash.p.terminal.modules.restoreaccount.restoreshamir.ShamirPrefill
 import cash.p.terminal.wallet.AccountType
+import cash.p.terminal.wallet.MnemonicScheme
 import io.horizontalsystems.hdwalletkit.Language
 
 object RestoreMnemonicModule {
@@ -28,7 +29,8 @@ object RestoreMnemonicModule {
             val words: List<String>,
             val passphrase: String,
             val moneroHeight: Long?,
-            val language: Language?
+            val language: Language?,
+            val scheme: MnemonicScheme?
         ) : QrScanResult()
 
         data class Shamir(val prefill: ShamirPrefill) : QrScanResult()

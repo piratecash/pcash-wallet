@@ -444,7 +444,8 @@ fun BalanceItems(
                     prefillWords = restore.words,
                     prefillPassphrase = restore.passphrase,
                     prefillMoneroHeight = restore.moneroHeight,
-                    prefillMnemonicLanguageName = restore.language?.name
+                    prefillMnemonicLanguageName = restore.language?.name,
+                    prefillScheme = restore.scheme
                 )
             )
         )

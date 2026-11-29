@@ -183,6 +183,16 @@
     <string name="Restore_By">Por</string>
     <string name="Restore_RestoreBy">Restaurar por</string>
     <string name="Restore_RecoveryPhrase">Frase de Recuperação</string>
+    <string name="restore_ledger_recovery_phrase">Frase de Recuperação do Ledger</string>
+    <string name="restore_ledger_warning">Os endereços de Solana, TON e Monero corresponderão aos do seu dispositivo Ledger. Restaure sempre esta frase da mesma forma; caso contrário, essas redes mostrarão saldo zero.</string>
+    <string name="restore_ledger_phrase_hint">Insira as 12, 18 ou 24 palavras do seu Ledger</string>
+    <string name="ledger_phrase_info_text">Escolha esta opção se a frase for de um dispositivo Ledger e você quiser abrir a carteira dele sem o dispositivo.\n\nOs endereços de Solana, TON e Monero serão os mesmos do Ledger. Com uma frase de recuperação comum, essas redes têm endereços diferentes. Todas as outras redes são iguais.\n\nLembre-se de como você restaurou a carteira. Se da próxima vez você escolher a frase de recuperação comum, Solana, TON e Monero mostrarão saldo zero.</string>
+    <string name="manage_account_n_words_ledger">%1$d palavras (Ledger)</string>
+    <string name="manage_account_n_words_ledger_with_passphrase">%1$d palavras (Ledger) com senha</string>
+    <string name="manage_account_ledger_note">Restaurada a partir de uma frase de recuperação do Ledger. Os endereços de Solana, TON e Monero correspondem aos do Ledger.</string>
+    <string name="recovery_phrase_ledger_warning">Ao importar, escolha: Avançado → Por → Frase de Recuperação do Ledger. Caso contrário, Solana, TON e Monero mostrarão saldo zero.</string>
+    <string name="restore_error_ledger_phrase">Esta é a frase de uma carteira Ledger. Escolha Avançado → Por → Frase de Recuperação do Ledger.</string>
+    <string name="restore_error_standard_phrase">Esta é a frase de uma carteira comum. Escolha Por → Frase de Recuperação.</string>
     <string name="Restore_PrivateKey">Chave Privada</string>
     <string name="Restore_PrivateKeyHint">Insira a Chave Privada EVM, a Chave Raiz BIP32, a Chave Privada Estendida de Conta ou a Chave de Gasto ZCash Sapling</string>
     <string name="Restore_PhraseHint">Insira 12, 15, 18, 21 ou 24 palavras</string>

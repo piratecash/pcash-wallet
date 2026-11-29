@@ -24,6 +24,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import kotlin.test.assertEquals
+import cash.p.terminal.wallet.MnemonicScheme
 
 class TrialPremiumPersistenceTest {
 
@@ -34,7 +35,7 @@ class TrialPremiumPersistenceTest {
     private val account = Account(
         id = "account-id",
         name = "Account",
-        type = AccountType.Mnemonic(words = List(11) { "abandon" } + "about", passphrase = ""),
+        type = AccountType.Mnemonic(words = List(11) { "abandon" } + "about", passphrase = "", scheme = MnemonicScheme.Standard),
         origin = AccountOrigin.Created,
         level = 0,
         isBackedUp = true

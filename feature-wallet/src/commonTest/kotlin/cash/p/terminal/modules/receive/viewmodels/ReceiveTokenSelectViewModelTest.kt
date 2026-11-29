@@ -36,6 +36,7 @@ import org.koin.dsl.module
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import cash.p.terminal.wallet.MnemonicScheme
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ReceiveTokenSelectViewModelTest {
@@ -44,7 +45,7 @@ class ReceiveTokenSelectViewModelTest {
         every { getWallet(any<Token>()) } returns null
     }
     private val account = mockk<Account>(relaxed = true) {
-        every { type } returns AccountType.Mnemonic(listOf("word"), "")
+        every { type } returns AccountType.Mnemonic(listOf("word"), "", MnemonicScheme.Standard)
     }
     private val walletManager = mockk<IWalletManager>(relaxed = true) {
         every { activeWallets } returns emptyList()

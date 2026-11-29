@@ -22,6 +22,7 @@ import org.junit.After
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import cash.p.terminal.wallet.MnemonicScheme
 
 class ZcashAddressSpecsTest {
 
@@ -153,7 +154,7 @@ class ZcashAddressSpecsTest {
         every { this@mockk.type } returns tokenType
     }
 
-    private val mnemonic = AccountType.Mnemonic(List(12) { "abandon" }, passphrase = "")
+    private val mnemonic = AccountType.Mnemonic(List(12) { "abandon" }, passphrase = "", scheme = MnemonicScheme.Standard)
 
     private companion object {
         const val ZCASH_SDK_EXTENSIONS = "cash.p.zcash.ZcashSdkKt"

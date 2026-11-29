@@ -20,6 +20,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import cash.p.terminal.wallet.MnemonicScheme
 
 class TonFallbackAddressProviderTest {
 
@@ -29,6 +30,7 @@ class TonFallbackAddressProviderTest {
         type = AccountType.Mnemonic(
             "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about".split(" "),
             "",
+            MnemonicScheme.Standard,
         ),
         origin = AccountOrigin.Created,
         level = 0,

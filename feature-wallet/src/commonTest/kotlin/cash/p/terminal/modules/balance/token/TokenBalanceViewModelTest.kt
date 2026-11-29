@@ -126,6 +126,7 @@ import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 import org.koin.test.KoinTest
 import org.koin.test.KoinTestRule
+import cash.p.terminal.wallet.MnemonicScheme
 
 /**
  * Unit tests for TokenBalanceViewModel focusing on the auto-hide transactions feature.
@@ -738,7 +739,7 @@ class TokenBalanceViewModelTest : KoinTest {
 
     @Test
     fun isShowShieldFunds_mnemonicAccount_showsShieldFunds() = runTest(dispatcher) {
-        assertShieldFundsOffer(AccountType.Mnemonic(List(12) { "word$it" }, ""), expected = true)
+        assertShieldFundsOffer(AccountType.Mnemonic(List(12) { "word$it" }, "", MnemonicScheme.Standard), expected = true)
     }
 
     @Test
@@ -2331,7 +2332,7 @@ class TokenBalanceViewModelTest : KoinTest {
         val account = Account(
             id = "zcash-account",
             name = "Zcash",
-            type = AccountType.Mnemonic(emptyList(), ""),
+            type = AccountType.Mnemonic(emptyList(), "", MnemonicScheme.Standard),
             origin = AccountOrigin.Restored,
             level = 0,
         )
@@ -2365,7 +2366,7 @@ class TokenBalanceViewModelTest : KoinTest {
         val account = Account(
             id = "monero-account",
             name = "Monero",
-            type = AccountType.Mnemonic(emptyList(), ""),
+            type = AccountType.Mnemonic(emptyList(), "", MnemonicScheme.Standard),
             origin = AccountOrigin.Created,
             level = 0,
         )

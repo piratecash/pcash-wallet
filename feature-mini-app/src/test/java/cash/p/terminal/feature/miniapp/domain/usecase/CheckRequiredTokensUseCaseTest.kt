@@ -24,6 +24,7 @@ import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import cash.p.terminal.wallet.MnemonicScheme
 
 class CheckRequiredTokensUseCaseTest {
 
@@ -81,7 +82,7 @@ class CheckRequiredTokensUseCaseTest {
     private val mnemonicAccount = Account(
         id = "mnemonic-1",
         name = "Mnemonic",
-        type = AccountType.Mnemonic(words = listOf("a", "b"), passphrase = ""),
+        type = AccountType.Mnemonic(words = listOf("a", "b"), passphrase = "", scheme = MnemonicScheme.Standard),
         origin = AccountOrigin.Created,
         level = 0
     )

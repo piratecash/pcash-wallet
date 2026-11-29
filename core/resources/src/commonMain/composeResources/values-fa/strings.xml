@@ -183,6 +183,16 @@
     <string name="Restore_By">By</string>
     <string name="Restore_RestoreBy">Restore By</string>
     <string name="Restore_RecoveryPhrase">Recovery Phrase</string>
+    <string name="restore_ledger_recovery_phrase">عبارت بازیابی Ledger</string>
+    <string name="restore_ledger_warning">نشانی‌های Solana، TON و Monero با دستگاه Ledger شما یکسان خواهند بود. همیشه این عبارت را به همین روش بازیابی کنید، در غیر این صورت این شبکه‌ها موجودی صفر نشان می‌دهند.</string>
+    <string name="restore_ledger_phrase_hint">۱۲، ۱۸ یا ۲۴ کلمه Ledger خود را وارد کنید</string>
+    <string name="ledger_phrase_info_text">اگر این عبارت از دستگاه Ledger است و می‌خواهید کیف پول آن را بدون خود دستگاه باز کنید، این گزینه را انتخاب کنید.\n\nنشانی‌های Solana، TON و Monero همانند Ledger خواهند بود. با عبارت بازیابی معمولی، این شبکه‌ها نشانی‌های متفاوتی دارند. سایر شبکه‌ها یکسان هستند.\n\nبه خاطر بسپارید که کیف پول را چگونه بازیابی کرده‌اید. اگر دفعه بعد عبارت بازیابی معمولی را انتخاب کنید، Solana، TON و Monero موجودی صفر نشان می‌دهند.</string>
+    <string name="manage_account_n_words_ledger">%1$d کلمه (Ledger)</string>
+    <string name="manage_account_n_words_ledger_with_passphrase">%1$d کلمه (Ledger) با عبارت عبور</string>
+    <string name="manage_account_ledger_note">با عبارت بازیابی Ledger بازیابی شده است. نشانی‌های Solana، TON و Monero با Ledger یکسان هستند.</string>
+    <string name="recovery_phrase_ledger_warning">هنگام وارد کردن، این مسیر را انتخاب کنید: Advanced → By → عبارت بازیابی Ledger. در غیر این صورت Solana، TON و Monero موجودی صفر نشان می‌دهند.</string>
+    <string name="restore_error_ledger_phrase">این عبارت یک کیف پول Ledger است. Advanced → By → عبارت بازیابی Ledger را انتخاب کنید.</string>
+    <string name="restore_error_standard_phrase">این عبارت یک کیف پول معمولی است. By → Recovery Phrase را انتخاب کنید.</string>
     <string name="Restore_PrivateKey">Private Key</string>
     <string name="Restore_PrivateKeyHint">کلید خصوصی EVM، BIP32 Root Key، Stellar Secret Key، Account Extended Private Key یا ZCash Sapling Spending Key را وارد کنید</string>
     <string name="Restore_PhraseHint">Enter 12, 15, 18, 21 or 24 words</string>

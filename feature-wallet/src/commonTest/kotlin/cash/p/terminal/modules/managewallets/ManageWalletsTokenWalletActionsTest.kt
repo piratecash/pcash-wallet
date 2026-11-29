@@ -14,6 +14,7 @@ import io.mockk.mockk
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import cash.p.terminal.wallet.MnemonicScheme
 
 class ManageWalletsTokenWalletActionsTest {
 
@@ -45,6 +46,6 @@ class ManageWalletsTokenWalletActionsTest {
 
     @Test
     fun supports_mnemonicAccount_ignoresHardwarePolicy() {
-        assertTrue(actions.supports(ethereum, AccountType.Mnemonic(List(12) { "word$it" }, "")))
+        assertTrue(actions.supports(ethereum, AccountType.Mnemonic(List(12) { "word$it" }, "", MnemonicScheme.Standard)))
     }
 }

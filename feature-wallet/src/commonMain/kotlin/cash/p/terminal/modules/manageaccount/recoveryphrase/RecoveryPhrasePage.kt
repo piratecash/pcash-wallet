@@ -27,6 +27,7 @@ import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.rememberResultLauncher
 import cash.p.terminal.navigation.slideFromBottom
 import cash.p.terminal.modules.manageaccount.ui.ActionButton
+import cash.p.terminal.modules.manageaccount.ui.LedgerPhraseWarning
 import cash.p.terminal.modules.manageaccount.ui.PassphraseCell
 import cash.p.terminal.modules.manageaccount.ui.SeedPhraseList
 import cash.p.terminal.modules.manageaccount.ui.SeedPhraseQrCard
@@ -45,6 +46,7 @@ import cash.p.terminal.ui_compose.components.VSpacer
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountType
+import cash.p.terminal.wallet.isLedgerMnemonic
 import kotlinx.coroutines.launch
 import io.horizontalsystems.core.common.CommonParcelize
 import cash.p.terminal.navigation.navigateUpSafely
@@ -158,6 +160,12 @@ private fun RecoveryPhraseScreen(
                     modifier = Modifier.padding(horizontal = 16.dp),
                     text = stringResource(Res.string.PrivateKeys_NeverShareWarning)
                 )
+                // The derived Monero seed is not a Ledger phrase: it restores as Monero.
+                val ledgerPhrase = account.type.isLedgerMnemonic &&
+                    recoveryPhraseType != RecoveryPhrasePage.RecoveryPhraseType.Monero
+                if (ledgerPhrase) {
+                    LedgerPhraseWarning(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp))
+                }
                 if (recoveryPhraseType == RecoveryPhrasePage.RecoveryPhraseType.Monero) {
                     (account.type as? AccountType.Mnemonic)?.words?.size?.let {
                         TextImportantWarning(

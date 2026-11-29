@@ -42,6 +42,7 @@ import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 import kotlin.test.assertNotNull
+import cash.p.terminal.wallet.MnemonicScheme
 
 /** Backup files written by the Android app before the split restore through the common provider on desktop. */
 class GoldenBackupRestoreDesktopTest {
@@ -254,11 +255,12 @@ class GoldenBackupRestoreDesktopTest {
         const val USDT_QUERY_ID = "ethereum|eip20:0xdac17f958d2ee523a2206206994597c13d831ec7"
         const val ZCASH_QUERY_ID = "zcash|native"
 
-        val MNEMONIC = AccountType.Mnemonic(List(11) { "abandon" } + "about", "golden-passphrase")
+        val MNEMONIC = AccountType.Mnemonic(List(11) { "abandon" } + "about", "golden-passphrase", MnemonicScheme.Standard)
         val WATCH = AccountType.EvmAddress("0x000000000000000000000000000000000000dEaD")
         val HIDDEN = AccountType.Mnemonic(
             "legal winner thank year wave sausage worth useful legal winner thank yellow".split(" "),
-            ""
+            "",
+            MnemonicScheme.Standard
         )
         val PRIMARY_WALLETS = listOf(
             MNEMONIC_NAME to ETH_QUERY_ID,

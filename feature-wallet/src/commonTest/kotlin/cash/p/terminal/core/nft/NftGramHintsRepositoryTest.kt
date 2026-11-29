@@ -12,6 +12,7 @@ import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import cash.p.terminal.wallet.MnemonicScheme
 
 class NftGramHintsRepositoryTest {
 
@@ -59,7 +60,7 @@ class NftGramHintsRepositoryTest {
 
     @Test
     fun dismiss_oneVersion_hidesOnlyThatVersionOfThatAccount() {
-        val other = fixture.account("other", AccountType.Mnemonic(listOf("word"), ""))
+        val other = fixture.account("other", AccountType.Mnemonic(listOf("word"), "", MnemonicScheme.Standard))
 
         repository.dismiss(account, TonWalletVersion.W5)
 

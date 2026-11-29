@@ -29,6 +29,7 @@ import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 import java.math.BigInteger
+import cash.p.terminal.wallet.MnemonicScheme
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ManageAccountViewModelTest {
@@ -122,7 +123,7 @@ class ManageAccountViewModelTest {
     @Test
     fun getBackupItems_mnemonicWithoutBackup_offersManualBackup() {
         val viewModel = createViewModel(
-            account("mnemonic", AccountType.Mnemonic(MNEMONIC_WORDS, ""), isBackedUp = false)
+            account("mnemonic", AccountType.Mnemonic(MNEMONIC_WORDS, "", MnemonicScheme.Standard), isBackedUp = false)
         )
 
         assertTrue(viewModel.viewState.backupActions.any { it is BackupItem.ManualBackup })
@@ -157,7 +158,7 @@ class ManageAccountViewModelTest {
     @Test
     fun getBackupItems_mnemonic_offersNoShamirBackup() {
         val viewModel = createViewModel(
-            account("mnemonic", AccountType.Mnemonic(MNEMONIC_WORDS, ""), isBackedUp = false)
+            account("mnemonic", AccountType.Mnemonic(MNEMONIC_WORDS, "", MnemonicScheme.Standard), isBackedUp = false)
         )
 
         assertEquals(
