@@ -143,6 +143,10 @@ import cash.p.terminal.core.managers.AndroidTonConnectStorage
 import cash.p.terminal.core.managers.TonKitDatabaseKeyProvider
 import cash.p.terminal.core.managers.AndroidTonKitDatabaseKeyProvider
 import cash.p.terminal.core.managers.TorManager
+import cash.p.terminal.core.tor.AndroidTorPlatform
+import cash.p.terminal.core.tor.TorGateway
+import cash.p.terminal.core.tor.TorPlatform
+import cash.p.terminal.core.tor.TorSettings
 import cash.p.terminal.core.tor.TorServiceGateway
 import cash.p.terminal.core.tor.TorSyncCoordinator
 import cash.p.terminal.core.tor.TorSyncState
@@ -163,10 +167,6 @@ import cash.p.terminal.modules.softwareupdate.domain.ShouldAutoCheckUseCase
 import cash.p.terminal.modules.softwareupdate.domain.SystemTimeProvider
 import cash.p.terminal.modules.softwareupdate.domain.TimeProvider
 import cash.p.terminal.network.github.data.GithubApiConfig
-import cash.p.terminal.core.providers.CompositeFallbackAddressProvider
-import cash.p.terminal.core.providers.TonFallbackAddressProvider
-import cash.p.terminal.core.providers.ZcashFallbackAddressProvider
-import cash.p.terminal.wallet.FallbackAddressProvider
 import cash.p.terminal.feature.miniapp.domain.storage.IUniqueCodeStorage
 import cash.p.terminal.feature.miniapp.domain.usecase.CreateRequiredTokensUseCase
 import cash.p.terminal.feature.miniapp.domain.usecase.EvmPersonalSigner
@@ -297,15 +297,6 @@ val managerModule = module {
     singleOf(::CrashlyticsNonFatalReporter) bind NonFatalReporter::class
     singleOf(::ZcashDbKeyProviderImpl) bind ZcashDbKeyProvider::class
     singleOf(::AndroidZcashBlockDownloadPolicy) bind ZcashBlockDownloadPolicy::class
-    singleOf(::TonFallbackAddressProvider)
-    single<FallbackAddressProvider> {
-        CompositeFallbackAddressProvider(
-            providers = listOf(
-                get<TonFallbackAddressProvider>(),
-                get<ZcashFallbackAddressProvider>()
-            )
-        )
-    }
     singleOf(::EffectiveMonitoredChains)
     singleOf(::LocalStorageManager) {
         bind<ILocalStorage>()
@@ -322,6 +313,7 @@ val managerModule = module {
         bind<BalanceSettingsStorage>()
         bind<TransactionSettingsStorage>()
         bind<NetworkSettingsStorage>()
+        bind<TorSettings>()
         bind<ReleaseNotesStorage>()
         bind<AppVersionStorage>()
     }
@@ -475,7 +467,8 @@ val managerModule = module {
     singleOf(::BalanceViewTypeManager)
     singleOf(::DeviceFlipDetector)
     singleOf(::BalanceHideOnFlipManager) { createdAtStart() } bind BalanceHideOnFlipHandler::class
-    singleOf(::TorServiceGateway)
+    singleOf(::TorServiceGateway) bind TorGateway::class
+    singleOf(::AndroidTorPlatform) bind TorPlatform::class
     singleOf(::TorManager) { createdAtStart() } bind ITorManager::class
     // Lazy wallet stack: eager creation would open the wallet databases on the main thread inside startKoin
     single(createdAtStart = true) {

@@ -10,7 +10,6 @@ import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.Swap_ErrorInsufficientBalance
 import cash.p.terminal.resources.send_error_address_unavailable
 import cash.p.terminal.resources.send_error_amount_unavailable
-import cash.p.terminal.resources.swap_insufficient_fee_balance
 import io.horizontalsystems.core.collectWith
 import cash.p.terminal.modules.send.hardwareWalletCaution
 import cash.p.terminal.modules.send.isHardwareWalletCancelled
@@ -172,17 +171,17 @@ class SendSolanaViewModel(
 
     // The confirmation can stay open while another transaction spends either balance.
     private fun checkBalancesAtSend() {
-        val available = adapterManager.getAdjustedBalanceData(wallet)?.available
         if (sendToken.type == TokenType.Native) {
-            if (decimalAmount + SolanaKit.fee > (available ?: solBalance)) throw EvmError.InsufficientBalanceWithFee
+            if (decimalAmount + SolanaKit.fee > availableSolBalance()) throw EvmError.InsufficientBalanceWithFee
             return
         }
+        val available = adapterManager.getAdjustedBalanceData(wallet)?.available
         if (available != null && decimalAmount > available) {
             throw LocalizedException(Res.string.Swap_ErrorInsufficientBalance)
         }
         refreshFeeCoinBalance(feeToken)
         if (tokenTransferFeeStatus() == TokenFeeStatus.CertainlyShort) {
-            throw LocalizedException(Res.string.swap_insufficient_fee_balance, feeToken.coin.code)
+            throw EvmError.InsufficientBalanceWithFee
         }
     }
 
@@ -226,6 +225,12 @@ class SendSolanaViewModel(
             producer = ::signedOfflineTransaction,
             draftBuilder = ::offlineSignedTransactionDraft,
         )
+    }
+
+    private fun availableSolBalance(): BigDecimal = if (sendToken.type == TokenType.Native) {
+        adapterManager.getAdjustedBalanceData(wallet)?.available ?: solBalance
+    } else {
+        feeCoinBalance ?: BigDecimal.ZERO
     }
 
     fun hasConnection(): Boolean {
@@ -318,7 +323,7 @@ class SendSolanaViewModel(
         is UnknownHostException -> HSCaution(TranslatableString.ResString(Res.string.Hud_Text_NoInternet))
         is LocalizedException -> HSCaution(TranslatableString.ResString(error.errorTextRes, *error.formatArgs))
         is EvmError.InsufficientBalanceWithFee -> SendErrorInsufficientBalance(
-            feeToken.coin.code, solBalance.toPlainString()
+            feeToken.coin.code, availableSolBalance().toPlainString()
         )
 
         else -> HSCaution(TranslatableString.PlainString(error.cause?.message ?: error.message ?: ""))

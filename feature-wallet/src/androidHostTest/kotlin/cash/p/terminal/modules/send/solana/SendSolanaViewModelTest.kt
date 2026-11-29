@@ -28,7 +28,6 @@ import cash.p.terminal.modules.send.offline.OfflineTransactionFormat
 import cash.p.terminal.modules.xrate.XRateService
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.Swap_ErrorInsufficientBalance
-import cash.p.terminal.resources.swap_insufficient_fee_balance
 import cash.p.terminal.strings.helpers.TranslatableString
 import cash.p.terminal.trezor.domain.TrezorCancelledException
 import cash.p.terminal.wallet.Account
@@ -317,7 +316,7 @@ class SendSolanaViewModelTest : KoinTest {
         viewModel.onClickSend()
         advanceUntilIdle()
 
-        assertEquals(Res.string.swap_insufficient_fee_balance, viewModel.sendResult.cautionResource())
+        assertEquals(listOf("SOL", "0"), viewModel.failureArgs())
         coVerify(exactly = 0) { adapter.send(any(), any()) }
     }
 
@@ -419,6 +418,62 @@ class SendSolanaViewModelTest : KoinTest {
         every { adapterManager.getAdapterForToken<IBalanceAdapter>(splToken()) } returns null
         every { adapterManager.getAdjustedBalanceDataForToken(solanaToken) } returns BalanceData(balance)
         return fetchedFlow
+    }
+
+    @Test
+    fun send_splTokenBalanceBelowFeeWithEnoughSol_sends() = runTest(dispatcher) {
+        val splWallet = createWallet(splToken())
+        every { adapterManager.getAdjustedBalanceData(splWallet) } returns BalanceData(BigDecimal("0.0001"))
+        every { adapterManager.getAdjustedBalanceDataForToken(solanaToken) } returns BalanceData(BigDecimal.ONE)
+
+        send(splWallet, BigDecimal("0.0001"))
+
+        coVerify(exactly = 1) { adapter.send(BigDecimal("0.0001"), any()) }
+    }
+
+    @Test
+    fun send_solAmountAboveBalance_failsShowingActualSolBalance() = runTest(dispatcher) {
+        mockkObject(Translator)
+        every { Translator.getString(any(), *anyVararg()) } answers { firstArg<StringResource>().key }
+        every { adapterManager.getAdjustedBalanceData(wallet) } returns BalanceData(BigDecimal("0.5"))
+
+        val viewModel = send(wallet, amount)
+
+        coVerify(exactly = 0) { adapter.send(any(), any()) }
+        assertEquals(listOf("SOL", "0.5"), viewModel.failureArgs())
+    }
+
+    private fun SendSolanaViewModel.failureArgs(): List<Any> =
+        ((sendResult as SendResult.Failed).caution.description as TranslatableString.ResString).formatArgs.toList()
+
+    @Test
+    fun send_splTokenSolWalletHidden_usesNativeBalanceOfSplAdapter() = runTest(dispatcher) {
+        val splWallet = createWallet(splToken())
+        val splAdapter = mockk<IBalanceAdapter>(relaxed = true, moreInterfaces = arrayOf(INativeBalanceProvider::class))
+        every { (splAdapter as INativeBalanceProvider).nativeBalanceData } returns BalanceData(BigDecimal.ONE)
+        every { adapterManager.getAdjustedBalanceDataForToken(solanaToken) } returns null
+        every { adapterManager.getAdapterForToken<IBalanceAdapter>(splWallet.token) } returns splAdapter
+        every { adapterManager.getAdjustedBalanceData(splWallet) } returns BalanceData(amount)
+
+        val viewModel = send(splWallet, amount)
+
+        coVerify(exactly = 1) { adapter.send(amount, any()) }
+        assertEquals(BigDecimal.ONE, viewModel.feeCoinBalance)
+    }
+
+    private fun TestScope.send(fromWallet: Wallet, value: BigDecimal): SendSolanaViewModel {
+        every { connectivityManager.isConnected } returns MutableStateFlow(true)
+        // The base view model reads feeToken after yield(), which does not suspend on an unconfined Main.
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        every { adapterManager.getAdapterForToken<IBalanceAdapter>(solanaToken) } returns null
+        val viewModel = createViewModel(wallet = fromWallet, feeToken = solanaToken)
+        viewModel.onEnterAddress(address)
+        viewModel.onEnterAmount(value)
+        advanceUntilIdle()
+
+        viewModel.onClickSend()
+        advanceUntilIdle()
+        return viewModel
     }
 
     private fun createViewModel(

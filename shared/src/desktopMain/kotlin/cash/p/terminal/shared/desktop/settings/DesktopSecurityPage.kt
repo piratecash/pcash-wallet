@@ -8,6 +8,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -15,6 +16,8 @@ import cash.p.terminal.core.rememberPremiumAction
 import cash.p.terminal.feature.wallet.rememberSecretAction
 import cash.p.terminal.modules.pin.SetDuressPinIntroPage
 import cash.p.terminal.modules.settings.advancedsecurity.HiddenWalletTermsPage
+import cash.p.terminal.modules.settings.security.tor.SecurityTorSettingsViewModel
+import cash.p.terminal.modules.settings.security.ui.TorBlock
 import cash.p.terminal.modules.settings.security.autolock.AutoLockInterval
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
@@ -31,6 +34,7 @@ import cash.p.terminal.resources.desktop_change_password_title
 import cash.p.terminal.resources.desktop_duress_password_disable
 import cash.p.terminal.resources.desktop_duress_password_edit
 import cash.p.terminal.resources.desktop_duress_password_set
+import cash.p.terminal.resources.desktop_restart_manually
 import cash.p.terminal.resources.desktop_security_lock_now
 import cash.p.terminal.resources.desktop_transfer_password
 import cash.p.terminal.resources.desktop_transfer_password_description
@@ -39,6 +43,7 @@ import cash.p.terminal.resources.ic_delete_20
 import cash.p.terminal.resources.ic_switch_wallet_24
 import cash.p.terminal.shared.desktop.lock.ChangePasswordPage
 import cash.p.terminal.shared.desktop.lock.EditDuressPasswordPage
+import cash.p.terminal.shared.desktop.lock.RestartManuallyDialog
 import cash.p.terminal.ui_compose.components.AppBar
 import cash.p.terminal.ui_compose.components.CellUniversalLawrenceSection
 import cash.p.terminal.ui_compose.components.HSpacer
@@ -56,6 +61,18 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import cash.p.terminal.feature.wallet.SecretActionAuthorizer
+import cash.p.terminal.modules.settings.displaytransactions.DisplayTransactionsPage
+import cash.p.terminal.modules.settings.security.ui.TransactionAutoHideBlock
+import cash.p.terminal.modules.settings.security.ui.TransactionAutoHideTexts
+import cash.p.terminal.resources.desktop_transactions_hide_delete_password
+import cash.p.terminal.resources.desktop_transactions_hide_description
+import cash.p.terminal.resources.desktop_transactions_hide_edit_password
+import cash.p.terminal.resources.desktop_transactions_hide_set_password
+import cash.p.terminal.shared.desktop.lock.TransactionsHidePasswordPage
+import cash.p.terminal.wallet.managers.TransactionDisplayLevel
+import cash.p.terminal.wallet.managers.TransactionHiddenState
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 class DesktopSecurityPage : HSPage() {
@@ -64,6 +81,16 @@ class DesktopSecurityPage : HSPage() {
     override fun GetContent(navigation: HSNavigation) {
         val viewModel: DesktopSecurityViewModel = koinViewModel()
         val duressViewModel: DesktopDuressSectionViewModel = koinViewModel()
+        val torViewModel: SecurityTorSettingsViewModel = koinViewModel()
+        LaunchedEffect(torViewModel.restartApp) {
+            if (torViewModel.restartApp) {
+                torViewModel.appRestarted()
+                viewModel.restartApp()
+            }
+        }
+        if (viewModel.uiState.restartManually) {
+            RestartManuallyDialog(listOf(Res.string.desktop_restart_manually), viewModel::onRestartManuallyConfirmed)
+        }
         val manageDuress = navigation.rememberSecretAction<Boolean> { duressSet ->
             navigation.slideFromRight(if (duressSet) EditDuressPasswordPage() else SetDuressPinIntroPage())
         }
@@ -71,6 +98,7 @@ class DesktopSecurityPage : HSPage() {
         val openHiddenWalletTerms = navigation.rememberPremiumAction {
             navigation.slideFromRight(HiddenWalletTermsPage())
         }
+        val transactionsHideActions = rememberTransactionsHideActions(navigation, viewModel)
         // The interval and the duress state are changed on other pages, so they are re-read when this one comes back.
         PageResumeEffect(
             onResume = {
@@ -84,6 +112,7 @@ class DesktopSecurityPage : HSPage() {
             duressState = duressViewModel.uiState,
             actions = DesktopSecurityActions(
                 onBalanceAutoHideChange = viewModel::onBalanceAutoHideChange,
+                transactionsHide = transactionsHideActions,
                 onTransferPasswordChange = viewModel::onTransferPasswordChange,
                 onAutoLockClick = { navigation.slideFromRight(DesktopAutoLockIntervalsPage()) },
                 onChangePasswordClick = { navigation.slideFromRight(ChangePasswordPage()) },
@@ -92,13 +121,49 @@ class DesktopSecurityPage : HSPage() {
                 onDuressDisableClick = disableDuress,
                 onHiddenWalletClick = openHiddenWalletTerms,
             ),
+            torSection = { TorBlock(torViewModel, navigation) },
             onBack = navigation::navigateUpSafely,
         )
     }
 }
 
+/** As Android: only turning auto-hide on, and setting the first separate password, skip its own check. */
+@Composable
+private fun rememberTransactionsHideActions(
+    navigation: HSNavigation,
+    viewModel: DesktopSecurityViewModel,
+): TransactionsHideActions {
+    val authorizer = koinInject<SecretActionAuthorizer>()
+    val disable = authorizer.rememberHiddenTransactionsAuthorization(navigation) {
+        viewModel.onTransactionAutoHideChange(false)
+    }
+    val openDisplay = authorizer.rememberHiddenTransactionsAuthorization(navigation) {
+        navigation.slideFromRight(DisplayTransactionsPage())
+    }
+    val setPassword = navigation.rememberSecretAction { navigation.slideFromRight(TransactionsHidePasswordPage()) }
+    val editPassword = authorizer.rememberHiddenTransactionsAuthorization(navigation) {
+        navigation.slideFromRight(TransactionsHidePasswordPage())
+    }
+    val deletePassword =
+        authorizer.rememberHiddenTransactionsAuthorization(navigation, viewModel::onDeleteSeparatePassword)
+    return TransactionsHideActions(
+        onEnabledChange = { enabled -> if (enabled) viewModel.onTransactionAutoHideChange(true) else disable() },
+        onDisplayClick = openDisplay,
+        onPasswordClick = { if (viewModel.uiState.separatePasswordExists) editPassword() else setPassword() },
+        onDeletePasswordClick = deletePassword,
+    )
+}
+
+internal class TransactionsHideActions(
+    val onEnabledChange: (Boolean) -> Unit,
+    val onDisplayClick: () -> Unit,
+    val onPasswordClick: () -> Unit,
+    val onDeletePasswordClick: () -> Unit,
+)
+
 internal class DesktopSecurityActions(
     val onBalanceAutoHideChange: (Boolean) -> Unit,
+    val transactionsHide: TransactionsHideActions,
     val onTransferPasswordChange: (Boolean) -> Unit,
     val onAutoLockClick: () -> Unit,
     val onChangePasswordClick: () -> Unit,
@@ -113,6 +178,7 @@ internal fun DesktopSecurityContent(
     uiState: DesktopSecurityUiState,
     duressState: DuressSectionUiState,
     actions: DesktopSecurityActions,
+    torSection: @Composable () -> Unit,
     onBack: () -> Unit,
 ) {
     Scaffold(
@@ -135,12 +201,24 @@ internal fun DesktopSecurityContent(
                 onCheckedChange = actions.onBalanceAutoHideChange,
             )
             VSpacer(20.dp)
+            TransactionAutoHideBlock(
+                transactionAutoHideEnabled = uiState.transactionAutoHideEnabled,
+                displayLevel = uiState.displayLevel,
+                transactionAutoHideSeparatePinExists = uiState.separatePasswordExists,
+                onTransactionAutoHideEnabledChange = actions.transactionsHide.onEnabledChange,
+                onPinClick = actions.transactionsHide.onPasswordClick,
+                onDisablePinClick = actions.transactionsHide.onDeletePasswordClick,
+                onChangeDisplayClick = actions.transactionsHide.onDisplayClick,
+                texts = DESKTOP_TRANSACTION_AUTO_HIDE_TEXTS,
+            )
             SwitchSection(
                 title = stringResource(Res.string.desktop_transfer_password),
                 description = stringResource(Res.string.desktop_transfer_password_description),
                 checked = uiState.transferPasswordEnabled,
                 onCheckedChange = actions.onTransferPasswordChange,
             )
+            VSpacer(20.dp)
+            torSection()
             if (duressState.available) {
                 VSpacer(20.dp)
                 DuressSection(duressState.set, actions.onDuressManageClick, actions.onDuressDisableClick)
@@ -157,6 +235,13 @@ internal fun DesktopSecurityContent(
         }
     }
 }
+
+private val DESKTOP_TRANSACTION_AUTO_HIDE_TEXTS = TransactionAutoHideTexts(
+    setCode = Res.string.desktop_transactions_hide_set_password,
+    editCode = Res.string.desktop_transactions_hide_edit_password,
+    deleteCode = Res.string.desktop_transactions_hide_delete_password,
+    description = Res.string.desktop_transactions_hide_description,
+)
 
 @Composable
 private fun AccessSection(uiState: DesktopSecurityUiState, actions: DesktopSecurityActions) {
@@ -258,9 +343,16 @@ private fun DesktopSecurityContentPreview() {
                 autoLockInterval = AutoLockInterval.AFTER_1_MIN,
                 balanceAutoHideEnabled = true,
                 transferPasswordEnabled = false,
+                transactionHidden = TransactionHiddenState(
+                    transactionHidden = true,
+                    transactionHideEnabled = true,
+                    transactionDisplayLevel = TransactionDisplayLevel.LAST_2_TRANSACTIONS,
+                    transactionAutoHidePinExists = true,
+                ),
             ),
             duressState = DuressSectionUiState(available = true, set = true),
-            actions = DesktopSecurityActions({}, {}, {}, {}, {}, {}, {}, {}),
+            actions = DesktopSecurityActions({}, TransactionsHideActions({}, {}, {}, {}), {}, {}, {}, {}, {}, {}, {}),
+            torSection = {},
             onBack = {},
         )
     }
