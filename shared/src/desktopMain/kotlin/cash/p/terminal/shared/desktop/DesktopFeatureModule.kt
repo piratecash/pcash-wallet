@@ -23,6 +23,8 @@ import cash.p.terminal.shared.desktop.journal.JournalSecretPasswordViewModel
 import cash.p.terminal.shared.desktop.lock.ChangePasswordViewModel
 import cash.p.terminal.shared.desktop.lock.DuressPasswordViewModel
 import cash.p.terminal.shared.desktop.lock.HiddenWalletPasswordViewModel
+import cash.p.terminal.shared.desktop.lock.TransactionsHidePasswordViewModel
+import cash.p.terminal.shared.desktop.lock.ConfirmPasswordPage
 import cash.p.terminal.shared.desktop.lock.ConfirmPasswordViewModel
 import cash.p.terminal.shared.desktop.lock.CreatePasswordViewModel
 import cash.p.terminal.shared.desktop.lock.DesktopInactivityLock
@@ -80,6 +82,19 @@ import io.horizontalsystems.core.IEncryptionManager
 import io.horizontalsystems.core.ILanguageManager
 import io.horizontalsystems.core.ILockoutStorage
 import io.horizontalsystems.core.MarketSettingsStore
+import cash.p.terminal.core.ITorManager
+import cash.p.terminal.core.managers.TorManager
+import cash.p.terminal.core.tor.TorGateway
+import cash.p.terminal.core.tor.TorPlatform
+import cash.p.terminal.core.tor.TorSettings
+import cash.p.terminal.manager.ITorConnectionStatusUseCase
+import cash.p.terminal.modules.settings.security.tor.SecurityTorSettingsViewModel
+import cash.p.terminal.modules.tor.TorConnectionStatusUseCase
+import cash.p.terminal.shared.desktop.qrscanner.DesktopOs
+import cash.p.terminal.shared.desktop.tor.DesktopTorPlatform
+import cash.p.terminal.shared.desktop.tor.DesktopTorSettings
+import cash.p.terminal.shared.desktop.tor.ProcessTorGateway
+import java.io.File
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
 import org.koin.core.module.dsl.viewModel
@@ -117,6 +132,14 @@ val desktopFeatureModule = module {
     singleOf(::DesktopBackgroundManager) bind IBackgroundManager::class
     single<NetworkInterfaceProbe> { SystemNetworkInterfaceProbe }
     singleOf(::DesktopConnectivityManager) bind IConnectivityManager::class
+    single { DesktopTorPlatform(DesktopOs.current) } bind TorPlatform::class
+    singleOf(::DesktopTorSettings) bind TorSettings::class
+    single {
+        val resources = System.getProperty("compose.application.resources.dir")
+        ProcessTorGateway(resources?.let { File(it, "tor/tor") }, desktopAppDataFile("tor"), DesktopOs.current)
+    } bind TorGateway::class
+    singleOf(::TorManager) bind ITorManager::class
+    singleOf(::TorConnectionStatusUseCase) bind ITorConnectionStatusUseCase::class
     singleOf(::DesktopClipboardManager) bind IClipboardManager::class
     singleOf(::DefaultDispatcherProvider) bind DispatcherProvider::class
 
@@ -151,11 +174,13 @@ val desktopFeatureModule = module {
     viewModelOf(::UnlockViewModel)
     viewModelOf(::ForgotPasswordViewModel)
     viewModelOf(::ChangePasswordViewModel)
-    viewModelOf(::ConfirmPasswordViewModel)
+    viewModel { (check: ConfirmPasswordPage.Check) -> ConfirmPasswordViewModel(check, get(), get(), get()) }
     viewModelOf(::DesktopSecurityViewModel)
+    viewModelOf(::SecurityTorSettingsViewModel)
     viewModelOf(::DesktopDuressSectionViewModel)
     viewModel { (accountIds: List<String>) -> DuressPasswordViewModel(accountIds, get(), get(), get(), get()) }
     viewModelOf(::HiddenWalletPasswordViewModel)
+    viewModelOf(::TransactionsHidePasswordViewModel)
     viewModelOf(::LoggingSettingsViewModel)
     viewModelOf(::LoggingListViewModel)
     viewModelOf(::LoggingDetailViewModel)

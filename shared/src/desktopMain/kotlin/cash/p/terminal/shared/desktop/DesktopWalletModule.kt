@@ -48,7 +48,6 @@ import cash.p.terminal.core.managers.TonKitDatabaseKeyProvider
 import cash.p.terminal.core.managers.TronKitDatabaseKeyProvider
 import cash.p.terminal.core.managers.TrezorAttachments
 import cash.p.terminal.core.providers.AddressResolutionConfig
-import cash.p.terminal.core.providers.ZcashFallbackAddressProvider
 import cash.p.terminal.core.NonFatalReporter
 import cash.p.terminal.core.adapters.zcash.session.DesktopZcashBlockDownloadPolicy
 import cash.p.terminal.core.adapters.zcash.session.ZcashBlockDownloadPolicy
@@ -74,12 +73,12 @@ import cash.p.terminal.feature.logging.settings.LoginJournalSecrets
 import cash.p.terminal.modules.contacts.ContactsRepository
 import io.horizontalsystems.core.ILoggingSettings
 import io.horizontalsystems.core.ILoginRecordRepository
-import cash.p.terminal.wallet.FallbackAddressProvider
 import cash.p.terminal.core.storage.AccountsStorage
 import cash.p.terminal.core.storage.StorageRouter
 import cash.p.terminal.core.storage.sessionLevel
 import io.horizontalsystems.core.logger.LogScope
 import io.horizontalsystems.core.storage.LogsDao
+import cash.p.terminal.core.tor.TorSyncCoordinator
 import cash.p.terminal.core.tor.TorSyncState
 import cash.p.terminal.core.storage.BlockchainSettingsStorage
 import cash.p.terminal.core.storage.EnabledWalletsStorage
@@ -140,9 +139,6 @@ import cash.p.terminal.wallet.useCases.ScanToAddUseCase
 import io.horizontalsystems.core.ISystemInfoManager
 import io.horizontalsystems.core.IThirdKeyboard
 import io.horizontalsystems.hdwalletkit.Mnemonic
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
@@ -293,19 +289,14 @@ internal val desktopWalletModule = module {
     singleOf(::DesktopZcashBlockDownloadPolicy) bind ZcashBlockDownloadPolicy::class
     singleOf(::DesktopBeamKitDatabaseKeyProvider) bind BeamKitDatabaseKeyProvider::class
     single<NonFatalReporter> { DesktopNonFatalReporter }
-    single<TorSyncState> { DesktopTorSyncState }
-    // The TON fallback address provider stays in the Android app; desktop has none for TON.
-    single<FallbackAddressProvider> { get<ZcashFallbackAddressProvider>() }
+    single {
+        // Lazy: the wallet stack opens the storage, which exists only after the first unlock.
+        TorSyncCoordinator(get(), lazy { get() }, lazy { get() }, lazy { get() }, get())
+    } bind TorSyncState::class
 }
 
 /** Desktop has no Trezor accounts, so nothing is ever plugged in for them. */
 private object DesktopNoTrezorAttachments : TrezorAttachments {
     override val attached = emptyFlow<Unit>()
     override val detached = emptyFlow<Unit>()
-}
-
-/** Desktop has no Tor. */
-private object DesktopTorSyncState : TorSyncState {
-    override val syncErrorsHidden: StateFlow<Boolean> = MutableStateFlow(false).asStateFlow()
-    override suspend fun requestNewCircuits() = Unit
 }

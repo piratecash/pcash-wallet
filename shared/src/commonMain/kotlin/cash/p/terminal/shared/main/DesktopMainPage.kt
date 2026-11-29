@@ -1,6 +1,7 @@
 package cash.p.terminal.shared.main
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,6 +26,7 @@ import cash.p.terminal.core.ITermsManager
 import cash.p.terminal.core.managers.AppVersionManager
 import cash.p.terminal.core.managers.ReleaseNotesManager
 import cash.p.terminal.core.providers.SharedAppConfig
+import cash.p.terminal.feature.wallet.SecretActionAuthorizer
 import cash.p.terminal.entities.LaunchPage
 import cash.p.terminal.modules.backuplocal.fullbackup.BackupManagerPage
 import cash.p.terminal.modules.balance.ui.BalanceScreen
@@ -62,10 +64,10 @@ import cash.p.terminal.modules.settings.main.settingsAlertPainter
 import cash.p.terminal.shared.settings.appShareText
 import cash.p.terminal.shared.settings.SettingsPages
 import cash.p.terminal.shared.settings.currentLanguageName
+import cash.p.terminal.ui_compose.components.ConnectionStatusView
 import cash.p.terminal.ui_compose.components.LocalHudMessenger
 import cash.p.terminal.ui_compose.components.LocalUrlOpener
 import cash.p.terminal.ui_compose.components.UrlOpener
-import cash.p.terminal.ui_compose.components.showNotSupportedOnPlatform
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import cash.p.terminal.wallet.IAccountManager
 import io.horizontalsystems.core.CurrencyManager
@@ -86,7 +88,8 @@ private val DESKTOP_HIDDEN_SETTINGS = setOf(
 )
 
 /** Root of the desktop back stack: the main tabs; pages opened from them stack above it. */
-class DesktopMainPage : HSPage() {
+// Draws the connection panel itself, above the bottom navigation, as the Android main page does
+class DesktopMainPage : HSPage(showConnectionPanel = false) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {
@@ -107,6 +110,10 @@ class DesktopMainPage : HSPage() {
         }
         val selectedDestination = selected.takeIf { it in destinations } ?: MainDestination.Balance
         val transactionsViewModel = rememberMainPageTransactionsViewModel(navigation)
+        LaunchedEffect(selectedDestination) {
+            if (selectedDestination != MainDestination.Transactions) transactionsViewModel.showAllTransactions(false)
+        }
+        val settingsAlert = rememberSettingsAlert()
         ShowReleaseNotesAfterUpdate(navigation)
         MainNavigation(
             destinations = destinations,
@@ -119,12 +126,18 @@ class DesktopMainPage : HSPage() {
                 selected = it
             },
             modifier = Modifier.fillMaxSize(),
+            alertDestinations = setOfNotNull(MainDestination.Settings.takeIf { settingsAlert }),
         ) { destination ->
-            when (destination) {
-                MainDestination.Balance -> BalancePane(navigation)
-                MainDestination.Market -> MarketScreen(navigation, PaddingValues())
-                MainDestination.Transactions -> TransactionsPane(navigation)
-                MainDestination.Settings -> SettingsPane(navigation)
+            Column {
+                Box(Modifier.weight(1f)) {
+                    when (destination) {
+                        MainDestination.Balance -> BalancePane(navigation)
+                        MainDestination.Market -> MarketScreen(navigation, PaddingValues())
+                        MainDestination.Transactions -> TransactionsPane(navigation)
+                        MainDestination.Settings -> SettingsPane(navigation)
+                    }
+                }
+                ConnectionStatusView()
             }
         }
     }
@@ -150,14 +163,23 @@ private fun BalancePane(navigation: HSNavigation) {
 
 @Composable
 private fun TransactionsPane(navigation: HSNavigation) {
-    val hud = LocalHudMessenger.current
+    val viewModel = rememberMainPageTransactionsViewModel(navigation)
+    val authorizer = koinInject<SecretActionAuthorizer>()
     TransactionsScreen(
         navigation = navigation,
         paddingValues = PaddingValues(),
-        viewModel = rememberMainPageTransactionsViewModel(navigation),
-        onShowAllTransactionsClicked = hud::showNotSupportedOnPlatform,
-        onHiddenCalendarClick = hud::showNotSupportedOnPlatform,
-        onHiddenSearchClick = hud::showNotSupportedOnPlatform,
+        viewModel = viewModel,
+        onShowAllTransactionsClicked = authorizer.rememberHiddenTransactionsAuthorization(navigation) {
+            viewModel.showAllTransactions(true)
+        },
+        onHiddenCalendarClick = authorizer.rememberHiddenTransactionsAuthorization(navigation) {
+            viewModel.showAllTransactions(true)
+            viewModel.onCalendarClick()
+        },
+        onHiddenSearchClick = authorizer.rememberHiddenTransactionsAuthorization(navigation) {
+            viewModel.showAllTransactions(true)
+            viewModel.onSearchClick()
+        },
     )
 }
 
@@ -259,6 +281,30 @@ private fun openAboutSetting(
 }
 
 @Composable
+private fun rememberSettingsAlert(): Boolean {
+    val (allBackedUp, hasNonStandardAccount) = rememberBackupState()
+    return !allBackedUp || !rememberAllTermsAccepted() || hasNonStandardAccount
+}
+
+@Composable
+private fun rememberAllTermsAccepted(): Boolean {
+    val termsManager = koinInject<ITermsManager>()
+    return remember(termsManager) {
+        termsManager.termsAcceptedSignalFlow.map { termsManager.allTermsAccepted }
+    }.collectAsStateWithLifecycle(termsManager.allTermsAccepted).value
+}
+
+/** `allBackedUp` to `hasNonStandardAccount`; as Android, both are re-read whenever the accounts change. */
+@Composable
+private fun rememberBackupState(): Pair<Boolean, Boolean> {
+    val backupManager = koinInject<IBackupManager>()
+    val accountManager = koinInject<IAccountManager>()
+    return remember(backupManager, accountManager) {
+        backupManager.allBackedUpFlow.map { backupManager.allBackedUp to accountManager.hasNonStandardAccount }
+    }.collectAsStateWithLifecycle(backupManager.allBackedUp to accountManager.hasNonStandardAccount).value
+}
+
+@Composable
 private fun rememberSettingsUiState(): MainSettingUiState {
     val currencyManager = koinInject<CurrencyManager>()
     val languageManager = koinInject<ILanguageManager>()
@@ -266,16 +312,8 @@ private fun rememberSettingsUiState(): MainSettingUiState {
     val baseCurrencyCode by remember(currencyManager) {
         currencyManager.baseCurrencyUpdatedFlow.map { currencyManager.baseCurrency.code }
     }.collectAsStateWithLifecycle(currencyManager.baseCurrency.code)
-    val termsManager = koinInject<ITermsManager>()
-    val allTermsAccepted by remember(termsManager) {
-        termsManager.termsAcceptedSignalFlow.map { termsManager.allTermsAccepted }
-    }.collectAsStateWithLifecycle(termsManager.allTermsAccepted)
-    val backupManager = koinInject<IBackupManager>()
-    val accountManager = koinInject<IAccountManager>()
-    // As Android: both are re-read whenever the accounts change.
-    val (allBackedUp, hasNonStandardAccount) = remember(backupManager, accountManager) {
-        backupManager.allBackedUpFlow.map { backupManager.allBackedUp to accountManager.hasNonStandardAccount }
-    }.collectAsStateWithLifecycle(backupManager.allBackedUp to accountManager.hasNonStandardAccount).value
+    val allTermsAccepted = rememberAllTermsAccepted()
+    val (allBackedUp, hasNonStandardAccount) = rememberBackupState()
     return MainSettingUiState(
         isUpdateAvailable = false,
         currentLanguage = currentLanguage,
