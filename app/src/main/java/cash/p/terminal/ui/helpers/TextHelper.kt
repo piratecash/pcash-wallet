@@ -32,6 +32,10 @@ object TextHelper : IClipboardManager {
         secretCleaner?.check()
     }
 
+    override fun copySensitive(text: String) {
+        clipboard?.setPrimaryClip(sensitivePlainClip(text))
+    }
+
     /** Android lets only the focused window read the clipboard, so a deadline missed without focus waits for it. */
     fun clearCopiedSecretIfExpired() {
         secretCleaner?.check()

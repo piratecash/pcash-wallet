@@ -15,14 +15,8 @@ import cash.p.terminal.core.CopiedSecretState
 class AndroidCopiedSecretClipboard(private val clipboard: ClipboardManager) : CopiedSecretClipboard {
 
     fun copy(text: String) {
-        val clip = ClipData.newPlainText("", text).apply {
-            description.extras = PersistableBundle().apply {
-                // Named, not ClipDescription.EXTRA_IS_SENSITIVE: that constant is API 33, Gboard honours it earlier.
-                putBoolean(EXTRA_IS_SENSITIVE, true)
-                putLong(EXTRA_EXPIRES_AT, System.currentTimeMillis() + COPIED_SECRET_LIFETIME_MILLIS)
-            }
-        }
-        clipboard.setPrimaryClip(clip)
+        val expiresAt = System.currentTimeMillis() + COPIED_SECRET_LIFETIME_MILLIS
+        clipboard.setPrimaryClip(sensitivePlainClip(text) { putLong(EXTRA_EXPIRES_AT, expiresAt) })
     }
 
     override fun copiedSecretState(): CopiedSecretState {
@@ -45,7 +39,18 @@ class AndroidCopiedSecretClipboard(private val clipboard: ClipboardManager) : Co
     }
 
     private companion object {
-        const val EXTRA_IS_SENSITIVE = "android.content.extra.IS_SENSITIVE"
         const val EXTRA_EXPIRES_AT = "cash.p.terminal.COPIED_SECRET_EXPIRES_AT"
     }
 }
+
+// Named, not ClipDescription.EXTRA_IS_SENSITIVE: that constant is API 33, Gboard honours it earlier.
+private const val EXTRA_IS_SENSITIVE = "android.content.extra.IS_SENSITIVE"
+
+/** A clip the system clipboard preview and keyboards do not show. */
+internal fun sensitivePlainClip(text: String, extras: PersistableBundle.() -> Unit = {}): ClipData =
+    ClipData.newPlainText("", text).apply {
+        description.extras = PersistableBundle().apply {
+            putBoolean(EXTRA_IS_SENSITIVE, true)
+            extras()
+        }
+    }

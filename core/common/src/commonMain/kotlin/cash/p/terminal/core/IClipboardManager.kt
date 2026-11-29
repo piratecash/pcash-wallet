@@ -5,6 +5,9 @@ interface IClipboardManager {
 
     /** For seeds and private keys: marked sensitive, cleared after a minute if still there. Main thread only. */
     fun copySecret(text: String)
+
+    /** For values masked on screen: kept out of the system clipboard preview where there is one, never cleared. */
+    fun copySensitive(text: String) = copyText(text)
     fun getCopiedText(): String
     val hasPrimaryClip: Boolean
 }
