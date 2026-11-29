@@ -243,6 +243,7 @@ class DesktopSecretActionAuthorizerTest {
         }
         startKoin {
             modules(
+                connectedWithoutTorModule,
                 module {
                     single { vault }
                     single<TransactionHiddenManager> { mockk(relaxed = true) }
