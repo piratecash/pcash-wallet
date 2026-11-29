@@ -577,8 +577,9 @@
 
     <!--Network Fee Warning-->
     <string name="network_fee_warning_title">Comisión de red %1$s</string>
-    <string name="token_balance_need_native_coin_title">Necesitas %1$s para usar %2$s</string>
-    <string name="token_balance_need_native_coin_body">%2$s funciona en %3$s.\nLa comisión de red se paga en %1$s.\nTu saldo de %1$s: %4$s</string>
+    <string name="token_balance_need_native_coin_title">Para enviar %2$s en la red %3$s necesitas %1$s en la misma red</string>
+    <string name="token_balance_need_native_coin_body">Para pagar la comisión, recarga tu saldo de %1$s en la red %2$s. %3$s\nTu saldo de %1$s en la red %2$s: %4$s</string>
+    <string name="token_balance_need_native_coin_other_network_hint">%1$s en la red %2$s no sirve para esta comisión.</string>
     <string name="network_fee_warning_body_protocol">El protocolo de la red %1$s establece que se requiere al menos %2$s para pagar la comisión de red de esta transacción.</string>
     <string name="network_fee_warning_body_balance">Tiene menos de %1$s en su saldo.</string>
     <string name="network_fee_warning_body_protocol_bold">al menos %1$s</string>

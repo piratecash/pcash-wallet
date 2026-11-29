@@ -89,12 +89,15 @@ import com.piratecash.monero.signer.HardwareWalletErrorCode
 import com.piratecash.monero.signer.HardwareWalletOperationException
 import io.horizontalsystems.core.entities.Blockchain
 import io.horizontalsystems.core.entities.BlockchainType
+import io.horizontalsystems.core.Translator
+import org.jetbrains.compose.resources.StringResource
 import io.mockk.clearMocks
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
+import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import io.mockk.verify
@@ -968,8 +971,18 @@ class TokenBalanceViewModelTest : KoinTest {
         assertFeeBannerShown(BalanceWarning.TronInactiveAccountWarning, expected = true)
     }
 
-    private fun TestScope.assertFeeBannerShown(warning: BalanceWarning, expected: Boolean) {
+    @Test
+    fun networkFeeWarning_watchAccount_hidesBanner() = runTest(dispatcher) {
+        assertFeeBannerShown(warning = null, expected = false, watchAccount = true)
+    }
+
+    private fun TestScope.assertFeeBannerShown(
+        warning: BalanceWarning?,
+        expected: Boolean,
+        watchAccount: Boolean = false
+    ) {
         val bep20Wallet = createBep20Wallet()
+        every { bep20Wallet.account.isWatchAccount } returns watchAccount
         testWallet = bep20Wallet
         setupFeeWarningMocks()
 
@@ -1205,6 +1218,81 @@ class TokenBalanceViewModelTest : KoinTest {
     }
 
     @Test
+    fun networkFeeWarning_ethL2Token_bodyHasOtherNetworkHint() = runTest(dispatcher) {
+        val warning = feeWarningFor(
+            BlockchainType.ArbitrumOne,
+            "Arbitrum",
+            nativeCoinUid = "ethereum",
+            nativeCoinCode = "ETH"
+        )
+
+        assertEquals("token_balance_need_native_coin_title[ETH|USDC|Arbitrum]", warning?.title)
+        assertEquals(
+            "token_balance_need_native_coin_body[ETH|Arbitrum|" +
+                "token_balance_need_native_coin_other_network_hint[ETH|Ethereum]|0]",
+            warning?.body
+        )
+    }
+
+    @Test
+    fun networkFeeWarning_nonEthNetworkToken_bodyHasNoOtherNetworkHint() = runTest(dispatcher) {
+        val warning = feeWarningFor(
+            BlockchainType.BinanceSmartChain,
+            "BNB Smart Chain",
+            nativeCoinUid = "binancecoin",
+            nativeCoinCode = "BNB"
+        )
+
+        assertEquals("token_balance_need_native_coin_body[BNB|BNB Smart Chain||0]", warning?.body)
+    }
+
+    @Test
+    fun networkFeeWarning_ethereumToken_bodyHasNoOtherNetworkHint() = runTest(dispatcher) {
+        val warning = feeWarningFor(
+            BlockchainType.Ethereum,
+            "Ethereum",
+            nativeCoinUid = "ethereum",
+            nativeCoinCode = "ETH"
+        )
+
+        assertEquals("token_balance_need_native_coin_body[ETH|Ethereum||0]", warning?.body)
+    }
+
+    private fun TestScope.feeWarningFor(
+        blockchainType: BlockchainType,
+        blockchainName: String,
+        nativeCoinUid: String,
+        nativeCoinCode: String
+    ): TokenBalanceModule.NetworkFeeWarningBannerData? {
+        val usdcWallet = createUsdcWallet(Blockchain(blockchainType, blockchainName, null))
+        testWallet = usdcWallet
+        setupNativeBalanceMocks(
+            nativeBalance = BigDecimal.ZERO,
+            nativeCoinCode = nativeCoinCode,
+            blockchainType = blockchainType,
+            blockchainName = blockchainName,
+            nativeCoinUid = nativeCoinUid
+        )
+        every {
+            balanceViewItemFactory.viewItem(
+                any(), any(), any(), any(), any(), any(), any()
+            )
+        } returns createBalanceViewItem()
+        mockkObject(Translator)
+        every { Translator.getString(any(), *anyVararg()) } answers {
+            "${firstArg<StringResource>().key}[" + (args[1] as Array<*>).joinToString("|") + "]"
+        }
+
+        val viewModel = createViewModel()
+        val balanceItem = createBalanceItem(wallet = usdcWallet)
+        every { balanceService.balanceItem } returns balanceItem
+        balanceItemFlow.value = balanceItem
+        advanceUntilIdle()
+
+        return viewModel.uiState.networkFeeWarning
+    }
+
+    @Test
     fun proposeShielding_success_registersPendingRowForShieldedTarget() = runTest(dispatcher) {
         testWallet = createTestWallet(
             coin = Coin(uid = "zcash", name = "Zcash", code = "ZEC"),
@@ -1255,17 +1343,22 @@ class TokenBalanceViewModelTest : KoinTest {
         nativeBalance: BigDecimal,
         nativeCoinCode: String = "BNB",
         blockchainType: BlockchainType = BlockchainType.BinanceSmartChain,
-        blockchainName: String = "BNB Smart Chain"
+        blockchainName: String = "BNB Smart Chain",
+        nativeCoinUid: String = nativeCoinCode.lowercase()
     ) {
         val nativeToken = mockk<Token>(relaxed = true) {
-            every { coin } returns Coin(uid = nativeCoinCode.lowercase(), name = nativeCoinCode, code = nativeCoinCode)
+            every { coin } returns Coin(uid = nativeCoinUid, name = nativeCoinCode, code = nativeCoinCode)
             every { decimals } returns 18
         }
         val mockMarketKit = getKoin().get<MarketKitWrapper>()
         every { mockMarketKit.token(any()) } returns nativeToken
-        every { mockMarketKit.blockchain(any<String>()) } returns Blockchain(
-            type = blockchainType, name = blockchainName, eip3091url = null
-        )
+        every { mockMarketKit.blockchain(any<String>()) } answers {
+            when (firstArg<String>()) {
+                blockchainType.uid -> Blockchain(blockchainType, blockchainName, null)
+                BlockchainType.Ethereum.uid -> Blockchain(BlockchainType.Ethereum, "Ethereum", null)
+                else -> null
+            }
+        }
         nativeBalanceData = BalanceData(available = nativeBalance)
 
         val mockAdapterManager = getKoin().get<IAdapterManager>()
@@ -2524,9 +2617,17 @@ class TokenBalanceViewModelTest : KoinTest {
             type = TokenType.Eip20("0x1234567890abcdef1234567890abcdef12345678"),
             decimals = 18
         )
-        val account = mockk<Account>(relaxed = true)
-        val walletFactory = WalletFactory(mockk(relaxed = true))
-        return checkNotNull(walletFactory.create(token, account, null))
+        return createWallet(token)
+    }
+
+    private fun createUsdcWallet(blockchain: Blockchain): Wallet {
+        val token = Token(
+            coin = Coin(uid = "usd-coin", name = "USD Coin", code = "USDC"),
+            blockchain = blockchain,
+            type = TokenType.Eip20("0xaf88d065e77c8cc2239327c5edb3a432268e5831"),
+            decimals = 6
+        )
+        return createWallet(token)
     }
 
     private fun createTrc20Wallet(): Wallet {
@@ -2541,9 +2642,13 @@ class TokenBalanceViewModelTest : KoinTest {
             type = TokenType.Eip20("TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"),
             decimals = 6
         )
+        return createWallet(usdtToken)
+    }
+
+    private fun createWallet(token: Token): Wallet {
         val account = mockk<Account>(relaxed = true)
         val walletFactory = WalletFactory(mockk(relaxed = true))
-        return checkNotNull(walletFactory.create(usdtToken, account, null))
+        return checkNotNull(walletFactory.create(token, account, null))
     }
 
     private fun createBalanceItem(

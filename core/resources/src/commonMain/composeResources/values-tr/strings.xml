@@ -582,8 +582,9 @@
 
     <!--Network Fee Warning-->
     <string name="network_fee_warning_title">%1$s Ağ Komisyonu</string>
-    <string name="token_balance_need_native_coin_title">%2$s kullanmak için %1$s gereklidir</string>
-    <string name="token_balance_need_native_coin_body">%2$s, %3$s üzerinde çalışır.\nAğ ücreti %1$s ile ödenir.\n%1$s bakiyeniz: %4$s</string>
+    <string name="token_balance_need_native_coin_title">%3$s ağında %2$s göndermek için aynı ağda %1$s gerekir</string>
+    <string name="token_balance_need_native_coin_body">Ücreti ödemek için %2$s ağındaki %1$s bakiyenizi yükleyin. %3$s\n%2$s ağındaki %1$s bakiyeniz: %4$s</string>
+    <string name="token_balance_need_native_coin_other_network_hint">%2$s ağındaki %1$s bu ücret için kullanılamaz.</string>
     <string name="network_fee_warning_body_protocol">%1$s ağ protokolü, bu işlemin ağ komisyonunu ödemek için en az %2$s gerektiğini belirtmektedir.</string>
     <string name="network_fee_warning_body_balance">Bakiyenizde %1$s tutarından az bulunmaktadır.</string>
     <string name="network_fee_warning_body_protocol_bold">en az %1$s</string>

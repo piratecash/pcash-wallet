@@ -707,8 +707,9 @@ Proceed only if you\u0027re sure.</string>
 
     <!--Network Fee Warning-->
     <string name="network_fee_warning_title">%1$s Network Fee</string>
-    <string name="token_balance_need_native_coin_title">You need %1$s to use %2$s</string>
-    <string name="token_balance_need_native_coin_body">%2$s runs on %3$s.\nNetwork fee is paid in %1$s.\nYour %1$s balance: %4$s</string>
+    <string name="token_balance_need_native_coin_title">To send %2$s on %3$s, you need %1$s on the same network</string>
+    <string name="token_balance_need_native_coin_body">To pay the fee, top up your %1$s balance on %2$s. %3$s\nYour %1$s balance on %2$s: %4$s</string>
+    <string name="token_balance_need_native_coin_other_network_hint">%1$s on %2$s cannot be used for this fee.</string>
     <string name="network_fee_warning_body_protocol">The %1$s network protocol states that at least %2$s is required to pay the network fee for this transaction.</string>
     <string name="network_fee_warning_body_balance">You have less than %1$s in your balance.</string>
     <string name="network_fee_warning_body_protocol_bold">at least %1$s</string>

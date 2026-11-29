@@ -578,8 +578,9 @@
 
     <!--Network Fee Warning-->
     <string name="network_fee_warning_title">%1$s 网络手续费</string>
-    <string name="token_balance_need_native_coin_title">您需要 %1$s 才能使用 %2$s</string>
-    <string name="token_balance_need_native_coin_body">%2$s 运行在 %3$s 上。\n网络费用以 %1$s 支付。\n您的 %1$s 余额：%4$s</string>
+    <string name="token_balance_need_native_coin_title">要在 %3$s 网络上发送 %2$s，需要同一网络上的 %1$s</string>
+    <string name="token_balance_need_native_coin_body">要支付手续费，请充值 %2$s 网络上的 %1$s 余额。%3$s\n您在 %2$s 网络上的 %1$s 余额：%4$s</string>
+    <string name="token_balance_need_native_coin_other_network_hint">%2$s 网络上的 %1$s 不能用于支付此手续费。</string>
     <string name="network_fee_warning_body_protocol">%1$s 网络协议规定，支付此交易的网络手续费至少需要 %2$s。</string>
     <string name="network_fee_warning_body_balance">您的余额不足 %1$s。</string>
     <string name="network_fee_warning_body_protocol_bold">至少需要 %1$s</string>

@@ -79,6 +79,7 @@ import cash.p.terminal.premium.domain.PremiumSettings
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.hardware_connect_device_to_sync
 import cash.p.terminal.resources.token_balance_need_native_coin_body
+import cash.p.terminal.resources.token_balance_need_native_coin_other_network_hint
 import cash.p.terminal.resources.token_balance_need_native_coin_title
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountType
@@ -787,6 +788,7 @@ class TokenBalanceViewModel(
 
     private fun updateNetworkFeeWarning() {
         val topUpNotAdvised = networkFeeWarningDismissed ||
+            wallet.account.isWatchAccount ||
             balanceService.balanceItem?.warning == BalanceWarning.TronControlledByOthersWarning
         if (wallet.token.type.isNative || topUpNotAdvised || !hasReachedSyncedState()) {
             networkFeeWarning = null
@@ -805,7 +807,7 @@ class TokenBalanceViewModel(
             networkFeeWarning = null
             return
         }
-        val blockchainName = marketKit.blockchain(blockchainType.uid)?.name ?: blockchainType.uid
+        val blockchainName = blockchainName(blockchainType)
         val nativeCoinCode = nativeToken.coin.code
         val tokenName = wallet.token.coin.code
         val formattedBalance = numberFormatter.formatCoinShort(
@@ -815,16 +817,32 @@ class TokenBalanceViewModel(
             title = Translator.getString(
                 Res.string.token_balance_need_native_coin_title,
                 nativeCoinCode,
-                tokenName
+                tokenName,
+                blockchainName
             ),
             body = Translator.getString(
                 Res.string.token_balance_need_native_coin_body,
                 nativeCoinCode,
-                tokenName,
                 blockchainName,
+                otherNetworkCoinHint(nativeToken.coin.uid, nativeCoinCode),
                 formattedBalance
             ),
             formattedBalance = formattedBalance
+        )
+    }
+
+    private fun blockchainName(type: BlockchainType): String =
+        marketKit.blockchain(type.uid)?.name ?: type.uid
+
+    // Native ETH of L2 networks is the same coin as Ethereum's ETH, which cannot pay the L2 fee.
+    private fun otherNetworkCoinHint(nativeCoinUid: String, nativeCoinCode: String): String {
+        if (nativeCoinUid != ETHEREUM_COIN_UID || wallet.token.blockchainType == BlockchainType.Ethereum) {
+            return ""
+        }
+        return Translator.getString(
+            Res.string.token_balance_need_native_coin_other_network_hint,
+            nativeCoinCode,
+            blockchainName(BlockchainType.Ethereum)
         )
     }
 
@@ -1228,3 +1246,4 @@ class TokenBalanceViewModel(
 
 /** Enough for [ZcashAddressSearch.MAX_MORE]. */
 private const val ADDRESS_SEARCH_MORE_DIGITS = 6
+private const val ETHEREUM_COIN_UID = "ethereum"
