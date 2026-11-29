@@ -1,6 +1,7 @@
 package cash.p.terminal.shared.main
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -64,6 +65,7 @@ import cash.p.terminal.modules.settings.main.settingsAlertPainter
 import cash.p.terminal.shared.settings.appShareText
 import cash.p.terminal.shared.settings.SettingsPages
 import cash.p.terminal.shared.settings.currentLanguageName
+import cash.p.terminal.ui_compose.components.ConnectionStatusView
 import cash.p.terminal.ui_compose.components.LocalHudMessenger
 import cash.p.terminal.ui_compose.components.LocalUrlOpener
 import cash.p.terminal.ui_compose.components.UrlOpener
@@ -92,7 +94,8 @@ private val DESKTOP_HIDDEN_SETTINGS = setOf(
  * Root of the desktop back stack: the main tabs; pages opened from them stack above it.
  * The page lives as long as its back stack, so the chosen tab survives a lock without saved state.
  */
-class DesktopMainPage : HSPage() {
+// Draws the connection panel itself, above the bottom navigation, as the Android main page does
+class DesktopMainPage : HSPage(showConnectionPanel = false) {
 
     private val launchTab by lazy {
         val appearanceStore = getKoinInstance<AppearanceSettingsStore>()
@@ -150,11 +153,16 @@ class DesktopMainPage : HSPage() {
             modifier = Modifier.fillMaxSize(),
             alertDestinations = setOfNotNull(MainDestination.Settings.takeIf { settingsAlert }),
         ) { destination ->
-            when (destination) {
-                MainDestination.Balance -> BalancePane(navigation, balanceRefreshRequests)
-                MainDestination.Market -> MarketScreen(navigation, PaddingValues())
-                MainDestination.Transactions -> TransactionsPane(navigation)
-                MainDestination.Settings -> SettingsPane(navigation)
+            Column {
+                Box(Modifier.weight(1f)) {
+                    when (destination) {
+                        MainDestination.Balance -> BalancePane(navigation, balanceRefreshRequests)
+                        MainDestination.Market -> MarketScreen(navigation, PaddingValues())
+                        MainDestination.Transactions -> TransactionsPane(navigation)
+                        MainDestination.Settings -> SettingsPane(navigation)
+                    }
+                }
+                ConnectionStatusView()
             }
         }
     }

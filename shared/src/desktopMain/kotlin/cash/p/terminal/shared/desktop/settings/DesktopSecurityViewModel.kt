@@ -8,6 +8,8 @@ import androidx.lifecycle.viewModelScope
 import cash.p.terminal.core.TransactionSettingsStorage
 import cash.p.terminal.core.managers.TransactionHiddenManager
 import cash.p.terminal.modules.settings.security.autolock.AutoLockInterval
+import cash.p.terminal.shared.desktop.DesktopAppExit
+import cash.p.terminal.shared.desktop.DesktopAppRelauncher
 import cash.p.terminal.shared.desktop.vault.DesktopVault
 import cash.p.terminal.wallet.managers.IBalanceHiddenManager
 import cash.p.terminal.wallet.managers.TransactionDisplayLevel
@@ -21,6 +23,8 @@ class DesktopSecurityViewModel(
     private val balanceHiddenManager: IBalanceHiddenManager,
     private val transactionSettings: TransactionSettingsStorage,
     private val transactionHiddenManager: TransactionHiddenManager,
+    private val relauncher: DesktopAppRelauncher,
+    private val appExit: DesktopAppExit,
 ) : ViewModel() {
 
     var uiState by mutableStateOf(
@@ -61,6 +65,17 @@ class DesktopSecurityViewModel(
     fun onLockClick() {
         viewModelScope.launch { vault.lock() }
     }
+
+    // Tor routing is fixed at process start, so a failed relaunch must not leave this process running
+    fun restartApp() {
+        if (relauncher.relaunch(wipeFailed = false)) {
+            appExit.request()
+        } else {
+            uiState = uiState.copy(restartManually = true)
+        }
+    }
+
+    fun onRestartManuallyConfirmed() = appExit.request()
 }
 
 data class DesktopSecurityUiState(
@@ -68,6 +83,7 @@ data class DesktopSecurityUiState(
     val balanceAutoHideEnabled: Boolean,
     val transferPasswordEnabled: Boolean,
     private val transactionHidden: TransactionHiddenState,
+    val restartManually: Boolean = false,
 ) {
     val transactionAutoHideEnabled: Boolean get() = transactionHidden.transactionHideEnabled
     val displayLevel: TransactionDisplayLevel get() = transactionHidden.transactionDisplayLevel
