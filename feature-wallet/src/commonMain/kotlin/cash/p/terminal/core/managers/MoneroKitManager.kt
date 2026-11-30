@@ -2742,14 +2742,10 @@ class MoneroKitWrapper(
     fun getTransactions(): List<TransactionInfo> {
         if (!isStarted) return emptyList()
         return try {
-            var transactions = moneroWalletService.wallet?.history?.all ?: emptyList()
-            if (transactions.isEmpty()) {
-                moneroWalletService.wallet?.let {
-                    moneroWalletService.wallet?.history?.refreshWithNotes(it)
-                    transactions = moneroWalletService.wallet?.history?.all ?: emptyList()
-                }
-            }
-            transactions
+            val wallet = moneroWalletService.wallet ?: return emptyList()
+            val history = wallet.history
+            if (history.all.isEmpty()) history.refreshWithNotes(wallet)
+            history.all
         } catch (e: Exception) {
             logger.warning("getTransactions: failed to fetch transactions", e)
             moneroLogger.d { "getTransactions: Failed to get transactions" }
