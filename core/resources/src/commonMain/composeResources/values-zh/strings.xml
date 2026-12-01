@@ -683,6 +683,7 @@
     <string name="Swap_Price">价格</string>
     <string name="Swap_AvailableBalance">可用余额</string>
     <string name="swap_insufficient_fee_balance">当前 %1$s 余额低于处理此交易所需的金额（包括交易手续费）。</string>
+    <string name="swap_fee_balance_may_be_short">%1$s 可能不足以支付网络费用。转账大约需要 %2$s。</string>
     <string name="insufficient_balance_required_available">%1$s 不足。此交易需要至少 %2$s（包含网络手续费），当前可用 %3$s。</string>
     <string name="fee_warning_low_balance">余额低于所需水平。手续费可能高达 %1$s。</string>
     <string name="swap_balance_for_fees">手续费余额</string>
@@ -1542,7 +1543,7 @@
     <string name="Bip32RootKey">BIP32 Root Key</string>
     <!-- Account Extended Keys -->
     <string name="ExtendedKey_TapToShowPrivateKey">点击显示私钥</string>
-    <string name="ExtendedKey_AccountInfo">To do</string>
+    <string name="ExtendedKey_AccountInfo">一个恢复码中的账户编号。一个恢复码可以包含多个相互独立的账户，每个账户都有自己的密钥和地址。大多数钱包使用账户 0。只有当您的资金位于其他账户时，才选择其他编号。</string>
     <!-- Private Keys -->
     <string name="PrivateKeys_Title">私钥</string>
     <string name="PrivateKeys_EvmPrivateKey">EVM 私钥</string>
@@ -2423,6 +2424,15 @@
     <string name="desktop_change_password_corrupted">密钥文件已损坏：应用锁定后您将无法登录。请为每个恢复短语保存备份。</string>
     <string name="desktop_change_password_success">密码已更改</string>
     <string name="desktop_security_lock_now">立即锁定</string>
+    <string name="desktop_menu_file">文件</string>
+    <string name="desktop_menu_wallet">钱包</string>
+    <string name="desktop_menu_view">视图</string>
+    <string name="desktop_menu_window">窗口</string>
+    <string name="desktop_menu_help">帮助</string>
+    <string name="desktop_menu_quit">退出</string>
+    <string name="desktop_menu_minimize">最小化</string>
+    <string name="desktop_menu_wallet_settings">钱包设置</string>
+    <string name="desktop_menu_whats_new">新功能</string>
     <string name="swap_progress_title">兑换进度</string>
     <string name="swap_progress_step_of">第 %1$d 步，共 %2$d 步</string>
     <string name="swap_progress_step_header">第 %1$d 步 · %2$s</string>

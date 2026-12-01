@@ -1275,10 +1275,10 @@ internal fun AddressSpecType?.pools(): PoolSet = when (this) {
 internal fun PoolBalance.forSpec(spec: AddressSpecType?): Balance =
     spec.pools().toList().fold(Balance()) { total, pool -> total + get(pool) }
 
+// `locked` holds inputs of our own unconfirmed sends: they may already be spent, so they are not shown.
 internal fun Balance.toBalanceData() = BalanceData(
     available = available.convertZatoshiToZec(),
     pending = pending.convertZatoshiToZec(),
-    timeLocked = locked.convertZatoshiToZec(),
 )
 
 private operator fun Balance.plus(other: Balance) = Balance(

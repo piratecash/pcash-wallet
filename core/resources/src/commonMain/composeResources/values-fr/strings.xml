@@ -683,6 +683,7 @@
     <string name="Swap_Price">Prix</string>
     <string name="Swap_AvailableBalance">Solde disponible</string>
     <string name="swap_insufficient_fee_balance">Le solde actuel de %1$s est inférieur au montant requis pour traiter cette transaction, y compris les frais.</string>
+    <string name="swap_fee_balance_may_be_short">Vous n’avez peut-être pas assez de %1$s pour les frais de réseau. Un transfert nécessite environ %2$s.</string>
     <string name="insufficient_balance_required_available">%1$s insuffisant. Cette transaction nécessite au moins %2$s, frais de réseau inclus ; solde disponible : %3$s.</string>
     <string name="fee_warning_low_balance">Le solde est inférieur au niveau nécessaire. Les frais pourraient atteindre %1$s.</string>
     <string name="swap_balance_for_fees">Solde pour les frais</string>
@@ -1551,7 +1552,7 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <string name="Bip32RootKey">BIP32 Root Key</string>
     <!-- Account Extended Keys -->
     <string name="ExtendedKey_TapToShowPrivateKey">Appuyez pour afficher la clé privée</string>
-    <string name="ExtendedKey_AccountInfo">To do</string>
+    <string name="ExtendedKey_AccountInfo">Le numéro de compte au sein d\u0027une phrase de récupération. Une même phrase peut contenir plusieurs comptes indépendants, chacun avec ses propres clés et adresses. La plupart des portefeuilles utilisent le compte 0. Choisissez un autre numéro uniquement si vos fonds se trouvent sur un autre compte.</string>
     <!-- Private Keys -->
     <string name="PrivateKeys_Title">Clés privées</string>
     <string name="PrivateKeys_EvmPrivateKey">Clé privée EVM</string>
@@ -2440,6 +2441,15 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <string name="desktop_change_password_corrupted">Le fichier de clé est endommagé : une fois l\u0027application verrouillée, vous ne pourrez plus vous connecter. Enregistrez une sauvegarde de chaque phrase de récupération.</string>
     <string name="desktop_change_password_success">Mot de passe modifié</string>
     <string name="desktop_security_lock_now">Verrouiller maintenant</string>
+    <string name="desktop_menu_file">Fichier</string>
+    <string name="desktop_menu_wallet">Portefeuille</string>
+    <string name="desktop_menu_view">Affichage</string>
+    <string name="desktop_menu_window">Fenêtre</string>
+    <string name="desktop_menu_help">Aide</string>
+    <string name="desktop_menu_quit">Quitter</string>
+    <string name="desktop_menu_minimize">Réduire</string>
+    <string name="desktop_menu_wallet_settings">Paramètres du portefeuille</string>
+    <string name="desktop_menu_whats_new">Nouveautés</string>
     <string name="swap_progress_title">Progression du swap</string>
     <string name="swap_progress_step_of">Étape %1$d sur %2$d</string>
     <string name="swap_progress_step_header">Étape %1$d · %2$s</string>

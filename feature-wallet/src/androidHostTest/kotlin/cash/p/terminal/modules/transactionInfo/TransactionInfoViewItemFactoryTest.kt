@@ -18,6 +18,7 @@ import io.horizontalsystems.core.Translator
 import cash.p.terminal.core.managers.AddressLabelManager
 import cash.p.terminal.core.managers.AddressMetadataManager
 import cash.p.terminal.core.managers.EvmKitWrapper
+import cash.p.terminal.core.managers.NumberFormatter
 import cash.p.terminal.entities.transactionrecords.LiquidityOperation
 import cash.p.terminal.entities.transactionrecords.TransactionRecordType
 import cash.p.terminal.entities.transactionrecords.bitcoin.BitcoinTransactionRecord
@@ -69,6 +70,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.math.BigDecimal
+import java.util.Locale
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.Swap_ErrorInsufficientBalance
 import cash.p.terminal.resources.TransactionInfo_ExecutedRate
@@ -153,7 +155,24 @@ class TransactionInfoViewItemFactoryTest {
             )
         }
         every { numberFormatter.formatCoinFull(any(), any(), any()) } answers {
-            "${firstArg<BigDecimal>().stripTrailingZeros().toPlainString()} ${secondArg<String>()}"
+            plainCoinAmount(firstArg(), secondArg())
+        }
+        every { numberFormatter.formatCoinNotRounded(any(), any(), any()) } answers {
+            plainCoinAmount(firstArg(), secondArg())
+        }
+    }
+
+    private fun plainCoinAmount(value: BigDecimal, code: String?) =
+        "${value.stripTrailingZeros().toPlainString()} $code"
+
+    // Both methods go to the real formatter, so a call site that rounds fails the assertion.
+    private fun useRealCoinFormatter() {
+        val formatter = NumberFormatter(mockk { every { currentLocale } returns Locale.US })
+        every { numberFormatter.formatCoinFull(any(), any(), any()) } answers {
+            formatter.formatCoinFull(firstArg(), secondArg(), thirdArg())
+        }
+        every { numberFormatter.formatCoinNotRounded(any(), any(), any()) } answers {
+            formatter.formatCoinNotRounded(firstArg(), secondArg(), thirdArg())
         }
     }
 
@@ -285,6 +304,38 @@ class TransactionInfoViewItemFactoryTest {
         val address = items.filterIsInstance<TransactionInfoViewItem.Address>().single()
         assertEquals(true, address.title.endsWith(" · Token Bridge"))
         assertEquals(false, address.showAdd)
+    }
+
+    @Test
+    fun getSendSectionItems_moneroAmountWithSixDecimals_showsExactAmount() {
+        useRealCoinFormatter()
+
+        val items = TransactionViewItemFactoryHelper.getSendSectionItems(
+            value = TransactionValue.CoinValue(moneroToken, BigDecimal("-0.044909")),
+            toAddress = null,
+            coinPrice = null,
+            hideAmount = false,
+            blockchainType = BlockchainType.Monero,
+        )
+
+        val amount = items.filterIsInstance<TransactionInfoViewItem.Amount>().single()
+        assertEquals("-0.044909 XMR", amount.coinValue.value)
+    }
+
+    @Test
+    fun getApproveSectionItems_finiteAmountWithSixDecimals_showsExactAmount() {
+        useRealCoinFormatter()
+
+        val items = TransactionViewItemFactoryHelper.getApproveSectionItems(
+            value = tokenValue(value = BigDecimal("12.345678")),
+            coinPrice = null,
+            spenderAddress = BRIDGE_ADDRESS,
+            hideAmount = false,
+            blockchainType = BlockchainType.BinanceSmartChain,
+        )
+
+        val amount = items.filterIsInstance<TransactionInfoViewItem.Amount>().single()
+        assertEquals("12.345678 COSA", amount.coinValue.value)
     }
 
     @Test
@@ -823,10 +874,11 @@ class TransactionInfoViewItemFactoryTest {
     }
 
     @Test
-    fun getViewItemSections_beamHidden_masksAmountsAndIdentifiers() {
+    fun getViewItemSections_beamHidden_masksAmountsAndIdentifiersButKeepsCopyableHash() {
         val items = beamItems(beamHistoryRecord(failureReason = "Transaction expired"), hideAmount = true)
         assertEquals("*****", items.filterIsInstance<TransactionInfoViewItem.Amount>().single().coinValue.value)
-        assertEquals("*****",
+        // The hash row masks itself on screen, but copy and share need the real value.
+        assertEquals("transaction-id",
             items.filterIsInstance<TransactionInfoViewItem.TransactionHash>().single().transactionHash)
         val sensitiveTitles = listOf(
             Res.string.TransactionInfo_Fee, Res.string.beam_history_kernel_id, Res.string.beam_history_failure_reason
@@ -1314,6 +1366,13 @@ class TransactionInfoViewItemFactoryTest {
         blockchain = Blockchain(BlockchainType.Thorchain, "THORChain", null),
         type = TokenType.Native,
         decimals = 8,
+    )
+
+    private val moneroToken = Token(
+        coin = Coin(uid = "monero", name = "Monero", code = "XMR"),
+        blockchain = Blockchain(BlockchainType.Monero, "Monero", null),
+        type = TokenType.Native,
+        decimals = 12,
     )
 
     private companion object {

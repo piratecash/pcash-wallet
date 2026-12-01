@@ -667,6 +667,7 @@
     <string name="Swap_Price">Цена</string>
     <string name="Swap_AvailableBalance">Доступный баланс</string>
     <string name="swap_insufficient_fee_balance">Текущий баланс %1$s ниже суммы, необходимой для проведения этой транзакции, включая комиссию.</string>
+    <string name="swap_fee_balance_may_be_short">Может не хватить %1$s на комиссию сети. Для перевода нужно около %2$s.</string>
     <string name="insufficient_balance_required_available">Недостаточно %1$s. Для этой транзакции нужно не менее %2$s с учётом комиссий сети, доступно %3$s.</string>
     <string name="fee_warning_low_balance">Баланс ниже необходимого уровня. Комиссия может составить до %1$s.</string>
     <string name="swap_balance_for_fees">Баланс для комиссий</string>
@@ -1373,7 +1374,7 @@
     <string name="SettingsTerms_Bugs">В процессе работы кода могут возникнуть проблемы с программным обеспечением, что может привести к сбоям приложения.</string>
     <!--Setting_Tell Friends-->
     <string name="SettingsShare_Title">Поделиться</string>
-    <string name="SettingsShare_Text">Продолжить</string>
+    <string name="SettingsShare_Text">Будь свободен</string>
     <!--Setting_Contact-->
     <string name="SettingsContact_Title">Свяжитесь с нами</string>
 
@@ -1576,7 +1577,7 @@
     <string name="Bip32RootKey">Корневой ключ BIP32</string>
     <!-- Account Extended Keys -->
     <string name="ExtendedKey_TapToShowPrivateKey">Нажмите, чтобы показать приватный ключ</string>
-    <string name="ExtendedKey_AccountInfo">Сделать</string>
+    <string name="ExtendedKey_AccountInfo">Номер аккаунта внутри одной фразы восстановления. Одна фраза может содержать несколько независимых аккаунтов, у каждого свои ключи и адреса. Большинство кошельков используют аккаунт 0. Выбирайте другой номер, только если ваши средства лежат в другом аккаунте.</string>
     <!-- Private Keys -->
     <string name="PrivateKeys_Title">Приватные ключи</string>
     <string name="PrivateKeys_EvmPrivateKey">Приватный ключ EVM</string>
@@ -2616,6 +2617,15 @@
     <string name="desktop_change_password_corrupted">Файл ключа повреждён: после блокировки приложения вы не сможете войти. Сохраните резервную копию каждой фразы восстановления.</string>
     <string name="desktop_change_password_success">Пароль изменён</string>
     <string name="desktop_security_lock_now">Заблокировать сейчас</string>
+    <string name="desktop_menu_file">Файл</string>
+    <string name="desktop_menu_wallet">Кошелек</string>
+    <string name="desktop_menu_view">Вид</string>
+    <string name="desktop_menu_window">Окно</string>
+    <string name="desktop_menu_help">Справка</string>
+    <string name="desktop_menu_quit">Выход</string>
+    <string name="desktop_menu_minimize">Свернуть</string>
+    <string name="desktop_menu_wallet_settings">Настройки кошелька</string>
+    <string name="desktop_menu_whats_new">Что нового</string>
     <string name="swap_progress_title">Ход обмена</string>
     <string name="swap_progress_step_of">Шаг %1$d из %2$d</string>
     <string name="swap_progress_step_header">%1$d шаг · %2$s</string>

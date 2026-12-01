@@ -687,6 +687,7 @@
     <string name="Swap_Price">금액</string>
     <string name="Swap_AvailableBalance">사용 가능한 잔액</string>
     <string name="swap_insufficient_fee_balance">현재 %1$s 잔액이 거래 수수료를 포함하여 이 거래를 처리하는 데 필요한 금액보다 부족합니다.</string>
+    <string name="swap_fee_balance_may_be_short">네트워크 수수료로 쓸 %1$s이(가) 부족할 수 있습니다. 전송에는 약 %2$s이(가) 필요합니다.</string>
     <string name="insufficient_balance_required_available">%1$s이(가) 부족합니다. 이 거래에는 네트워크 수수료를 포함하여 최소 %2$s이(가) 필요하며, 사용 가능한 금액은 %3$s입니다.</string>
     <string name="fee_warning_low_balance">잔액이 필요 수준보다 낮습니다. 수수료가 최대 %1$s까지 발생할 수 있습니다.</string>
     <string name="swap_balance_for_fees">수수료용 잔액</string>
@@ -1552,7 +1553,7 @@
     <string name="Bip32RootKey">BIP32 Root Key</string>
     <!-- Account Extended Keys -->
     <string name="ExtendedKey_TapToShowPrivateKey">개인 키 보기</string>
-    <string name="ExtendedKey_AccountInfo">To do</string>
+    <string name="ExtendedKey_AccountInfo">하나의 복구 문구 안의 계정 번호입니다. 하나의 문구에는 각각 고유한 키와 주소를 가진 여러 개의 독립된 계정이 있을 수 있습니다. 대부분의 지갑은 계정 0을 사용합니다. 자금이 다른 계정에 있는 경우에만 다른 번호를 선택하세요.</string>
     <!-- Private Keys -->
     <string name="PrivateKeys_Title">개인 암호</string>
     <string name="PrivateKeys_EvmPrivateKey">EVM 개인 키</string>
@@ -2432,6 +2433,15 @@
     <string name="desktop_change_password_corrupted">키 파일이 손상되었습니다. 앱이 잠기면 로그인할 수 없게 됩니다. 모든 복구 문구의 백업을 저장하세요.</string>
     <string name="desktop_change_password_success">비밀번호가 변경되었습니다</string>
     <string name="desktop_security_lock_now">지금 잠금</string>
+    <string name="desktop_menu_file">파일</string>
+    <string name="desktop_menu_wallet">지갑</string>
+    <string name="desktop_menu_view">보기</string>
+    <string name="desktop_menu_window">창</string>
+    <string name="desktop_menu_help">도움말</string>
+    <string name="desktop_menu_quit">종료</string>
+    <string name="desktop_menu_minimize">최소화</string>
+    <string name="desktop_menu_wallet_settings">지갑 설정</string>
+    <string name="desktop_menu_whats_new">새로운 기능</string>
     <string name="swap_progress_title">스왑 진행 상황</string>
     <string name="swap_progress_step_of">%2$d단계 중 %1$d단계</string>
     <string name="swap_progress_step_header">%1$d단계 · %2$s</string>

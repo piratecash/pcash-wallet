@@ -664,6 +664,7 @@
     <string name="Swap_Price">Ціна</string>
     <string name="Swap_AvailableBalance">Доступний баланс</string>
     <string name="swap_insufficient_fee_balance">Поточний баланс %1$s нижчий за суму, необхідну для проведення цієї транзакції, включаючи комісію.</string>
+    <string name="swap_fee_balance_may_be_short">Може не вистачити %1$s на комісію мережі. Для переказу потрібно близько %2$s.</string>
     <string name="insufficient_balance_required_available">Недостатньо %1$s. Для цієї транзакції потрібно щонайменше %2$s з урахуванням комісій мережі, доступно %3$s.</string>
     <string name="fee_warning_low_balance">Баланс нижчий за необхідний рівень. Комісія може становити до %1$s.</string>
     <string name="swap_balance_for_fees">Баланс для комісій</string>
@@ -1353,7 +1354,7 @@
     <string name="SettingsTerms_Bugs">У процесі роботи коду можуть виникнути проблеми з програмним забезпеченням, що може призвести до збоїв програми.</string>
     <!--Setting_Tell Friends-->
     <string name="SettingsShare_Title">Поділитися</string>
-    <string name="SettingsShare_Text">Продовжити</string>
+    <string name="SettingsShare_Text">Будь вільним</string>
     <!--Setting_Contact-->
     <string name="SettingsContact_Title">Зв\u0027яжіться з нами</string>
 
@@ -1556,7 +1557,7 @@
     <string name="Bip32RootKey">Кореневий ключ BIP32</string>
     <!-- Account Extended Keys -->
     <string name="ExtendedKey_TapToShowPrivateKey">Натисніть, щоб показати приватний ключ</string>
-    <string name="ExtendedKey_AccountInfo">Зробити</string>
+    <string name="ExtendedKey_AccountInfo">Номер акаунта всередині однієї фрази відновлення. Одна фраза може містити кілька незалежних акаунтів, кожен зі своїми ключами та адресами. Більшість гаманців використовують акаунт 0. Обирайте інший номер, лише якщо ваші кошти зберігаються в іншому акаунті.</string>
     <!-- Private Keys -->
     <string name="PrivateKeys_Title">Приватні ключі</string>
     <string name="PrivateKeys_EvmPrivateKey">Приватний ключ EVM</string>
@@ -2591,6 +2592,15 @@
     <string name="desktop_change_password_corrupted">Файл ключа пошкоджено: після блокування застосунку ви не зможете увійти. Збережіть резервну копію кожної фрази відновлення.</string>
     <string name="desktop_change_password_success">Пароль змінено</string>
     <string name="desktop_security_lock_now">Заблокувати зараз</string>
+    <string name="desktop_menu_file">Файл</string>
+    <string name="desktop_menu_wallet">Гаманець</string>
+    <string name="desktop_menu_view">Вигляд</string>
+    <string name="desktop_menu_window">Вікно</string>
+    <string name="desktop_menu_help">Довідка</string>
+    <string name="desktop_menu_quit">Вихід</string>
+    <string name="desktop_menu_minimize">Згорнути</string>
+    <string name="desktop_menu_wallet_settings">Налаштування гаманця</string>
+    <string name="desktop_menu_whats_new">Що нового</string>
     <string name="swap_progress_title">Хід обміну</string>
     <string name="swap_progress_step_of">Крок %1$d з %2$d</string>
     <string name="swap_progress_step_header">%1$d крок · %2$s</string>

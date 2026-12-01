@@ -682,6 +682,7 @@
     <string name="Swap_Price">Precio</string>
     <string name="Swap_AvailableBalance">Saldo disponible</string>
     <string name="swap_insufficient_fee_balance">El saldo actual de %1$s es inferior al monto requerido para procesar esta transacción, incluida la comisión.</string>
+    <string name="swap_fee_balance_may_be_short">Puede que no tengas suficiente %1$s para la comisión de red. Una transferencia requiere unos %2$s.</string>
     <string name="insufficient_balance_required_available">No hay suficiente %1$s. Esta transacción requiere al menos %2$s incluyendo las comisiones de red; disponible %3$s.</string>
     <string name="fee_warning_low_balance">El saldo es menor de lo necesario. Podrías pagar hasta %1$s en comisiones.</string>
     <string name="swap_balance_for_fees">Saldo para comisiones</string>
@@ -1545,7 +1546,7 @@ La aplicación le permite crear una copia de seguridad con una contraseña senci
     <string name="Bip32RootKey">BIP32 Root Key</string>
     <!-- Account Extended Keys -->
     <string name="ExtendedKey_TapToShowPrivateKey">Toca para mostrar la clave privada</string>
-    <string name="ExtendedKey_AccountInfo">To do</string>
+    <string name="ExtendedKey_AccountInfo">El número de cuenta dentro de una frase de recuperación. Una misma frase puede contener varias cuentas independientes, cada una con sus propias claves y direcciones. La mayoría de las billeteras usan la cuenta 0. Elige otro número solo si tus fondos están en otra cuenta.</string>
     <!-- Private Keys -->
     <string name="PrivateKeys_Title">Claves privadas</string>
     <string name="PrivateKeys_EvmPrivateKey">Clave Privada EVM</string>
@@ -2434,6 +2435,15 @@ La aplicación le permite crear una copia de seguridad con una contraseña senci
     <string name="desktop_change_password_corrupted">El archivo de claves está dañado: una vez que la aplicación se bloquee, no podrás iniciar sesión. Guarda una copia de seguridad de cada frase de recuperación.</string>
     <string name="desktop_change_password_success">Contraseña cambiada</string>
     <string name="desktop_security_lock_now">Bloquear ahora</string>
+    <string name="desktop_menu_file">Archivo</string>
+    <string name="desktop_menu_wallet">Monedero</string>
+    <string name="desktop_menu_view">Ver</string>
+    <string name="desktop_menu_window">Ventana</string>
+    <string name="desktop_menu_help">Ayuda</string>
+    <string name="desktop_menu_quit">Salir</string>
+    <string name="desktop_menu_minimize">Minimizar</string>
+    <string name="desktop_menu_wallet_settings">Ajustes del monedero</string>
+    <string name="desktop_menu_whats_new">Novedades</string>
     <string name="swap_progress_title">Progreso del swap</string>
     <string name="swap_progress_step_of">Paso %1$d de %2$d</string>
     <string name="swap_progress_step_header">Paso %1$d · %2$s</string>

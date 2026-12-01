@@ -687,6 +687,7 @@
     <string name="Swap_Price">قیمت</string>
     <string name="Swap_AvailableBalance">موجودی در دسترس</string>
     <string name="swap_insufficient_fee_balance">موجودی فعلی %1$s کمتر از مبلغ مورد نیاز برای پردازش این تراکنش، شامل کارمزد تراکنش، است.</string>
+    <string name="swap_fee_balance_may_be_short">ممکن است %1$s برای کارمزد شبکه کافی نباشد. برای انتقال حدود %2$s لازم است.</string>
     <string name="insufficient_balance_required_available">%1$s کافی نیست. این تراکنش به حداقل %2$s شامل کارمزد شبکه نیاز دارد؛ موجودی %3$s است.</string>
     <string name="fee_warning_low_balance">موجودی کمتر از حد لازم است. ممکن است تا %1$s کارمزد پرداخت کنید.</string>
     <string name="swap_balance_for_fees">موجودی برای کارمزدها</string>
@@ -1557,7 +1558,7 @@
     <string name="Bip32RootKey">BIP32 Root Key</string>
     <!-- Account Extended Keys -->
     <string name="ExtendedKey_TapToShowPrivateKey">Tap to show private key</string>
-    <string name="ExtendedKey_AccountInfo">To do</string>
+    <string name="ExtendedKey_AccountInfo">شماره حساب در یک عبارت بازیابی. یک عبارت می‌تواند چند حساب مستقل داشته باشد که هر کدام کلیدها و آدرس‌های خود را دارند. بیشتر کیف پول‌ها از حساب 0 استفاده می‌کنند. فقط اگر دارایی شما در حساب دیگری است، شماره دیگری انتخاب کنید.</string>
     <!-- Private Keys -->
     <string name="PrivateKeys_Title">Private Keys</string>
     <string name="PrivateKeys_EvmPrivateKey">EVM Private Key</string>
@@ -2445,6 +2446,15 @@
     <string name="desktop_change_password_corrupted">فایل کلید آسیب دیده است: پس از قفل شدن برنامه نمی‌توانید وارد شوید. از هر عبارت بازیابی یک نسخه پشتیبان ذخیره کنید.</string>
     <string name="desktop_change_password_success">رمز عبور تغییر یافت</string>
     <string name="desktop_security_lock_now">اکنون قفل کن</string>
+    <string name="desktop_menu_file">فایل</string>
+    <string name="desktop_menu_wallet">کیف پول</string>
+    <string name="desktop_menu_view">نما</string>
+    <string name="desktop_menu_window">پنجره</string>
+    <string name="desktop_menu_help">راهنما</string>
+    <string name="desktop_menu_quit">خروج</string>
+    <string name="desktop_menu_minimize">کوچک کردن</string>
+    <string name="desktop_menu_wallet_settings">تنظیمات کیف پول</string>
+    <string name="desktop_menu_whats_new">تازه‌ها</string>
     <string name="swap_progress_title">پیشرفت سواپ</string>
     <string name="swap_progress_step_of">مرحله %1$d از %2$d</string>
     <string name="swap_progress_step_header">مرحله %1$d · %2$s</string>

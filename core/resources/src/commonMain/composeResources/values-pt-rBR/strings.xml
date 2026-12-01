@@ -687,6 +687,7 @@
     <string name="Swap_Price">Preço</string>
     <string name="Swap_AvailableBalance">Saldo Disponível</string>
     <string name="swap_insufficient_fee_balance">O saldo atual de %1$s é inferior ao valor necessário para processar esta transação, incluindo a taxa de transação.</string>
+    <string name="swap_fee_balance_may_be_short">Você pode não ter %1$s suficiente para a taxa de rede. Uma transferência precisa de cerca de %2$s.</string>
     <string name="insufficient_balance_required_available">%1$s insuficiente. Esta transação precisa de pelo menos %2$s, incluindo as taxas de rede; disponível %3$s.</string>
     <string name="fee_warning_low_balance">O saldo é inferior ao necessário. Você poderá pagar até %1$s em taxas.</string>
     <string name="swap_balance_for_fees">Saldo para taxas</string>
@@ -1553,7 +1554,7 @@ O aplicativo permite que você crie um backup com uma senha simples para sua con
     <string name="Bip32RootKey">Chave Raiz BIP32</string>
     <!-- Account Extended Keys -->
     <string name="ExtendedKey_TapToShowPrivateKey">Toque para mostrar a chave privada</string>
-    <string name="ExtendedKey_AccountInfo">To do</string>
+    <string name="ExtendedKey_AccountInfo">O número da conta dentro de uma frase de recuperação. Uma frase pode conter várias contas independentes, cada uma com suas próprias chaves e endereços. A maioria das carteiras usa a conta 0. Escolha outro número somente se seus fundos estiverem em outra conta.</string>
     <!-- Private Keys -->
     <string name="PrivateKeys_Title">Chave Privada</string>
     <string name="PrivateKeys_EvmPrivateKey">Chave Privada EVM</string>
@@ -2442,6 +2443,15 @@ O aplicativo permite que você crie um backup com uma senha simples para sua con
     <string name="desktop_change_password_corrupted">O arquivo de chave está danificado: depois que o app for bloqueado, você não conseguirá entrar. Salve um backup de cada frase de recuperação.</string>
     <string name="desktop_change_password_success">Senha alterada</string>
     <string name="desktop_security_lock_now">Bloquear agora</string>
+    <string name="desktop_menu_file">Arquivo</string>
+    <string name="desktop_menu_wallet">Carteira</string>
+    <string name="desktop_menu_view">Exibir</string>
+    <string name="desktop_menu_window">Janela</string>
+    <string name="desktop_menu_help">Ajuda</string>
+    <string name="desktop_menu_quit">Sair</string>
+    <string name="desktop_menu_minimize">Minimizar</string>
+    <string name="desktop_menu_wallet_settings">Configurações da carteira</string>
+    <string name="desktop_menu_whats_new">Novidades</string>
     <string name="swap_progress_title">Progresso do swap</string>
     <string name="swap_progress_step_of">Etapa %1$d de %2$d</string>
     <string name="swap_progress_step_header">Etapa %1$d · %2$s</string>

@@ -49,6 +49,15 @@ class AndroidCopiedSecretClipboardTest {
     }
 
     @Test
+    fun sensitivePlainClip_onClipboard_sensitiveButNeverCleared() {
+        clipboard.setPrimaryClip(sensitivePlainClip(SECRET))
+
+        val extras = requireNotNull(clipboard.primaryClip).description.extras
+        assertTrue(extras.getBoolean("android.content.extra.IS_SENSITIVE"))
+        assertEquals(CopiedSecretState.NotOurs, secretClipboard.copiedSecretState())
+    }
+
+    @Test
     fun copiedSecretState_emptyClipboard_unreadable() {
         assertEquals(CopiedSecretState.Unreadable, secretClipboard.copiedSecretState())
     }
