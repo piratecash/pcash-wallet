@@ -823,10 +823,11 @@ class TransactionInfoViewItemFactoryTest {
     }
 
     @Test
-    fun getViewItemSections_beamHidden_masksAmountsAndIdentifiers() {
+    fun getViewItemSections_beamHidden_masksAmountsAndIdentifiersButKeepsCopyableHash() {
         val items = beamItems(beamHistoryRecord(failureReason = "Transaction expired"), hideAmount = true)
         assertEquals("*****", items.filterIsInstance<TransactionInfoViewItem.Amount>().single().coinValue.value)
-        assertEquals("*****",
+        // The hash row masks itself on screen, but copy and share need the real value.
+        assertEquals("transaction-id",
             items.filterIsInstance<TransactionInfoViewItem.TransactionHash>().single().transactionHash)
         val sensitiveTitles = listOf(
             Res.string.TransactionInfo_Fee, Res.string.beam_history_kernel_id, Res.string.beam_history_failure_reason

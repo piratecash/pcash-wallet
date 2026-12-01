@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,9 +72,13 @@ import cash.p.terminal.resources.ic_attention_24
 import cash.p.terminal.resources.ic_key_phrase_20
 import cash.p.terminal.resources.tap_to_show_qr_code
 
-/** Copies text and confirms it with the standard "Copied" HUD. */
+/** Copies text and confirms it with the standard "Copied" HUD; [sensitive] for a value masked on screen. */
 @Composable
-fun rememberCopyWithHud(): (String) -> Unit = rememberHudCopy(IClipboardManager::copyText)
+fun rememberCopyWithHud(sensitive: Boolean = false): (String) -> Unit {
+    // Read at copy time: a sheet still closing holds an older callback, and the screen may have been hidden since.
+    val currentSensitive by rememberUpdatedState(sensitive)
+    return rememberHudCopy { text -> if (currentSensitive) copySensitive(text) else copyText(text) }
+}
 
 /** Same for a recovery phrase or private key: a sensitive clip that is cleared after a minute. */
 @Composable

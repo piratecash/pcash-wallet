@@ -794,13 +794,7 @@ object TransactionViewItemFactoryHelper {
             }
         }
 
-        items.add(
-            TransactionInfoViewItem.TransactionHash(
-                transaction.transactionHash.orHide(
-                    hideSensitiveInfo
-                )
-            )
-        )
+        items.add(TransactionInfoViewItem.TransactionHash(transaction.transactionHash))
 
         return items
     }
