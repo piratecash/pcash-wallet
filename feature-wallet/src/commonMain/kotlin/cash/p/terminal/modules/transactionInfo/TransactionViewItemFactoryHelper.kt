@@ -196,7 +196,7 @@ object TransactionViewItemFactoryHelper {
                 else -> ""
             }
             val valueWithCoinCode =
-                numberFormatter.formatCoinFull(decimalValue.abs(), value.coinCode, 8)
+                numberFormatter.formatCoinNotRounded(decimalValue.abs(), value.coinCode, 8)
             "$sign$valueWithCoinCode"
         }
 
@@ -236,7 +236,7 @@ object TransactionViewItemFactoryHelper {
                     else -> ""
                 }
                 val valueWithCoinCode =
-                    numberFormatter.formatCoinFull(decimalValue.abs(), value.coinCode, 8)
+                    numberFormatter.formatCoinNotRounded(decimalValue.abs(), value.coinCode, 8)
                 if (amount is EvmTransactionRecord.Amount.Extremum && incoming != null) {
                     val suffix =
                         if (incoming) Translator.getString(Res.string.Swap_AmountMin) else Translator.getString(
@@ -564,7 +564,7 @@ object TransactionViewItemFactoryHelper {
         } ?: "---"
 
         val coinAmountFormatted = value.decimalValue?.let { decimalValue ->
-            numberFormatter.formatCoinFull(
+            numberFormatter.formatCoinNotRounded(
                 decimalValue,
                 value.coinCode,
                 8
