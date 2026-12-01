@@ -42,6 +42,7 @@ import cash.p.terminal.entities.transactionrecords.TransactionRecord
 import cash.p.terminal.entities.transactionrecords.TransactionRecordType
 import cash.p.terminal.entities.transactionrecords.bitcoin.BitcoinTransactionRecord
 import cash.p.terminal.modules.transactions.FilterTransactionType
+import cash.p.terminal.modules.transactions.TimestampRange
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.Swap_ErrorInsufficientBalance
 import cash.p.terminal.resources.send_trezor_zcash_firmware_required
@@ -1103,12 +1104,19 @@ class ZcashAdapter(
         limit: Int,
         transactionType: FilterTransactionType,
         address: String?,
+        period: TimestampRange?,
     ): List<TransactionRecord> {
         val fromParams = from?.let { Triple(it.transactionHash, it.timestamp, it.transactionIndex) }
         return transactionsProvider
-            .getTransactions(fromParams, transactionType, address, limit)
+            .getTransactions(fromParams, transactionType, address, limit, period)
             .map(::getTransactionRecord)
     }
+
+    override suspend fun getOldestTransactionTimestamp(
+        token: Token?,
+        transactionType: FilterTransactionType,
+        address: String?,
+    ): Long? = transactionsProvider.oldestTimestamp(transactionType, address)
 
     override fun getTransactionRecordsFlow(
         token: Token?,
@@ -1267,10 +1275,10 @@ internal fun AddressSpecType?.pools(): PoolSet = when (this) {
 internal fun PoolBalance.forSpec(spec: AddressSpecType?): Balance =
     spec.pools().toList().fold(Balance()) { total, pool -> total + get(pool) }
 
+// `locked` holds inputs of our own unconfirmed sends: they may already be spent, so they are not shown.
 internal fun Balance.toBalanceData() = BalanceData(
     available = available.convertZatoshiToZec(),
     pending = pending.convertZatoshiToZec(),
-    timeLocked = locked.convertZatoshiToZec(),
 )
 
 private operator fun Balance.plus(other: Balance) = Balance(

@@ -315,6 +315,30 @@
     <string name="transactions_search_not_found_in_last">Not found among the last %1$s transactions</string>
     <string name="transactions_search_no_more_in_last">No other matches among the last %1$s transactions</string>
     <string name="transactions_search_continue">Search further</string>
+    <string name="transactions_calendar_title">Calendar</string>
+    <string name="transactions_calendar_mode_to_date">To date</string>
+    <string name="transactions_calendar_mode_period">Period</string>
+    <string name="transactions_calendar_show_up_to">Show up to</string>
+    <string name="transactions_calendar_to_date_hint">The list starts with the last transaction of this day. If there were none that day, with the nearest earlier one.</string>
+    <string name="transactions_calendar_from">From</string>
+    <string name="transactions_calendar_to">To</string>
+    <string name="transactions_calendar_show">Show transactions</string>
+    <string name="transactions_calendar_back_to_latest">Back to latest</string>
+    <string name="transactions_calendar_period_range">From %1$s\nto %2$s</string>
+    <string name="transactions_calendar_period_day">On %1$s</string>
+    <string name="transactions_calendar_period_up_to">Up to %1$s</string>
+    <string name="transactions_calendar_period_end">These are all transactions for the selected period</string>
+    <string name="transactions_calendar_period_empty_all">No transactions for the selected period</string>
+    <string name="transactions_calendar_period_empty_incoming">No received transactions for the selected period</string>
+    <string name="transactions_calendar_period_empty_outgoing">No sent transactions for the selected period</string>
+    <string name="transactions_calendar_period_empty_swap">No swaps for the selected period</string>
+    <string name="transactions_calendar_period_empty_approve">No approvals for the selected period</string>
+    <string name="transactions_calendar_change_period">Change period</string>
+    <string name="transactions_calendar_previous_month">Previous month</string>
+    <string name="transactions_calendar_next_month">Next month</string>
+    <string name="transactions_calendar_period_selected">Calendar, period selected</string>
+    <string name="transactions_search_not_found_in_period">Not found among %1$s transactions of the selected period</string>
+    <string name="transactions_search_no_more_in_period">No other matches among %1$s transactions of the selected period</string>
     <string name="Market_Filters">Filters</string>
     <string name="Market_AdvancedSearch_Results">Results</string>
     <string name="Market_Search_Hint">Search</string>
@@ -851,6 +875,7 @@ Proceed only if you\u0027re sure.</string>
     <string name="Swap_Price">Price</string>
     <string name="Swap_AvailableBalance">Available Balance</string>
     <string name="swap_insufficient_fee_balance">The current %1$s balance is lower than the amount required to process this transaction, including the transaction fee.</string>
+    <string name="swap_fee_balance_may_be_short">You may not have enough %1$s for the network fee. A transfer needs about %2$s.</string>
     <string name="insufficient_balance_required_available">Not enough %1$s. This transaction needs at least %2$s including network fees; available %3$s.</string>
     <string name="fee_warning_low_balance">Balance is lower than necessary. You might pay up to %1$s in fees.</string>
     <string name="swap_balance_for_fees">Balance for Fees</string>
@@ -1943,7 +1968,7 @@ Proceed only if you\u0027re sure.</string>
     <string name="ExtendedKey_Purpose" translatable="false">Purpose</string>
     <string name="ExtendedKey_Account" translatable="false">Account</string>
     <string name="ExtendedKey_TapToShowPrivateKey">Tap to show private key</string>
-    <string name="ExtendedKey_AccountInfo">To do</string>
+    <string name="ExtendedKey_AccountInfo">The account number inside one recovery phrase. A single phrase can hold several independent accounts, each with its own keys and addresses. Most wallets use account 0. Pick another number only if your funds are in a different account.</string>
 
     <string name="AccountExtendedPrivateKey_Short" translatable="false">Account xPrivKey</string>
     <string name="AccountExtendedPublicKey_Short" translatable="false">Account xPubKey</string>
@@ -2522,7 +2547,7 @@ Proceed only if you\u0027re sure.</string>
     <string name="auth_info_successful">Successful</string>
     <string name="auth_info_unsuccessful">Unsuccessful</string>
     <string name="auth_info_duress_mode">(Duress Mode)</string>
-    <string name="auth_info_entrance_to">Entrance to the %s</string>
+    <string name="auth_info_entrance_to">Entrance to the %1$s</string>
     <string name="auth_info_seconds_ago">(%d sec ago)</string>
     <string name="auth_info_minutes_ago">(%d min ago)</string>
     <string name="auth_info_hours_ago">(%d hours ago)</string>
@@ -2827,6 +2852,7 @@ Proceed only if you\u0027re sure.</string>
     <string name="desktop_wipe_restart_manually">Data deleted. Start the app again</string>
     <string name="desktop_restart_manually">Start the app again</string>
     <string name="platform_not_supported_yet">Not supported in the desktop version yet</string>
+    <string name="tor_not_supported_windows">Tor is not supported in the Windows version yet</string>
     <string name="desktop_change_password_title">Change password</string>
     <string name="desktop_change_password_current_hint">Current password</string>
     <string name="desktop_change_password_new_hint">New password</string>
@@ -2835,6 +2861,15 @@ Proceed only if you\u0027re sure.</string>
     <string name="desktop_change_password_corrupted">The key file is damaged: once the app is locked you will not be able to sign in. Save a backup of every recovery phrase.</string>
     <string name="desktop_change_password_success">Password changed</string>
     <string name="desktop_security_lock_now">Lock now</string>
+    <string name="desktop_menu_file">File</string>
+    <string name="desktop_menu_wallet">Wallet</string>
+    <string name="desktop_menu_view">View</string>
+    <string name="desktop_menu_window">Window</string>
+    <string name="desktop_menu_help">Help</string>
+    <string name="desktop_menu_quit">Exit</string>
+    <string name="desktop_menu_minimize">Minimize</string>
+    <string name="desktop_menu_wallet_settings">Wallet Settings</string>
+    <string name="desktop_menu_whats_new">What\u0027s New</string>
     <string name="swap_progress_title">Swap progress</string>
     <string name="swap_progress_step_of">Step %1$d of %2$d</string>
     <string name="swap_progress_step_header">Step %1$d · %2$s</string>
@@ -3110,6 +3145,12 @@ Proceed only if you\u0027re sure.</string>
     <string name="desktop_duress_password_edit_description">Enter a new password for Duress Mode</string>
     <string name="desktop_hidden_wallet_password_title">Hidden Wallet Password</string>
     <string name="desktop_hidden_wallet_password_description">Create a password for the Hidden Wallet</string>
+    <string name="desktop_transactions_hide_set_password">Set a Separate Password</string>
+    <string name="desktop_transactions_hide_edit_password">Edit Password</string>
+    <string name="desktop_transactions_hide_delete_password">Delete a Separate Password</string>
+    <string name="desktop_transactions_hide_description">Security Mode: hides transactions and allows you to set a separate password for unlocking them.</string>
+    <string name="desktop_transactions_hide_password_description">Set a password for the “Transaction Auto Hide” mode</string>
+    <string name="desktop_transactions_hide_password_enter">Enter the password for “Transaction Auto Hide”</string>
     <string name="desktop_hidden_wallet_password_terms_warning">The global wallet will not see this wallet, and if you forget its password, you can restore access to the wallet using the seed phrase.</string>
     <string-array name="desktop_hidden_wallet_password_terms">
         <item>The user understands that the wallet will not be visible among other wallets.</item>
@@ -3119,6 +3160,19 @@ Proceed only if you\u0027re sure.</string>
     <string name="desktop_password_save_failed">Could not save the password. Please try again</string>
     <string name="tron_controlled_by_others_title">Others may control this account</string>
     <string name="tron_controlled_by_others_warning">The permissions on this account have been changed: other keys may control it. Funds you send to it can be withdrawn without your involvement. Top it up only if you know whose keys these are.</string>
+    <string name="login_logging_selfie_unsuccessful_shared">This switch is shared by all wallets on this computer</string>
+    <string name="desktop_journal_password_title">Journal password</string>
+    <string name="desktop_journal_password_set_description">Set a password that protects the login journal. It must differ from the passwords that unlock your wallets</string>
+    <string name="desktop_journal_password_access_description">Enter the journal password to open the login journal</string>
+    <string name="desktop_journal_password_disable_description">Enter the journal password to turn it off</string>
+    <string name="desktop_delete_contacts_password_title">Delete contacts password</string>
+    <string name="desktop_delete_contacts_password_set_description">Entering this password on the unlock screen immediately deletes your address book from this computer. It must differ from your other passwords</string>
+    <string name="desktop_delete_contacts_password_disable_description">Enter the delete contacts password to turn it off</string>
+    <string name="desktop_delete_contacts_terms_warning">By setting this password you confirm that you understand its purpose: protecting your privacy. Entering it on the unlock screen immediately and irreversibly deletes the crypto-address book stored on this computer. The address book is stored only locally and cannot be restored without a backup.</string>
+    <string-array name="desktop_delete_contacts_terms">
+        <item>I understand that this password is used to immediately delete the crypto-address book.</item>
+        <item>I understand that after entering this password the address book will be deleted and cannot be restored without a backup copy.</item>
+    </string-array>
     <string name="sign_message_title">Sign Message</string>
     <string name="sign_message_intro">The signature proves that the address belongs to you. Exchanges ask for it when you add a withdrawal address. It gives no access to your funds.</string>
     <string name="sign_message_message">Message</string>

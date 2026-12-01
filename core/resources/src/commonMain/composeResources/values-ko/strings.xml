@@ -283,6 +283,30 @@
     <string name="transactions_search_not_found_in_last">최근 거래 %1$s건에서 찾을 수 없습니다</string>
     <string name="transactions_search_no_more_in_last">최근 거래 %1$s건에서 더 이상 일치하는 항목이 없습니다</string>
     <string name="transactions_search_continue">계속 검색</string>
+    <string name="transactions_calendar_title">캘린더</string>
+    <string name="transactions_calendar_mode_to_date">날짜까지</string>
+    <string name="transactions_calendar_mode_period">기간</string>
+    <string name="transactions_calendar_show_up_to">표시 기준일</string>
+    <string name="transactions_calendar_to_date_hint">목록은 해당 날짜의 마지막 거래부터 시작됩니다. 그날 거래가 없으면 그 이전의 가장 가까운 거래부터 시작됩니다.</string>
+    <string name="transactions_calendar_from">시작</string>
+    <string name="transactions_calendar_to">종료</string>
+    <string name="transactions_calendar_show">거래 보기</string>
+    <string name="transactions_calendar_back_to_latest">최신으로</string>
+    <string name="transactions_calendar_period_range">%1$s부터\n%2$s까지</string>
+    <string name="transactions_calendar_period_day">%1$s</string>
+    <string name="transactions_calendar_period_up_to">%1$s까지</string>
+    <string name="transactions_calendar_period_end">선택한 기간의 모든 거래입니다</string>
+    <string name="transactions_calendar_period_empty_all">선택한 기간에 거래가 없습니다</string>
+    <string name="transactions_calendar_period_empty_incoming">선택한 기간에 받은 거래가 없습니다</string>
+    <string name="transactions_calendar_period_empty_outgoing">선택한 기간에 보낸 거래가 없습니다</string>
+    <string name="transactions_calendar_period_empty_swap">선택한 기간에 스왑이 없습니다</string>
+    <string name="transactions_calendar_period_empty_approve">선택한 기간에 승인이 없습니다</string>
+    <string name="transactions_calendar_change_period">기간 변경</string>
+    <string name="transactions_calendar_previous_month">이전 달</string>
+    <string name="transactions_calendar_next_month">다음 달</string>
+    <string name="transactions_calendar_period_selected">캘린더, 기간 선택됨</string>
+    <string name="transactions_search_not_found_in_period">선택한 기간의 거래 %1$s건에서 찾을 수 없습니다</string>
+    <string name="transactions_search_no_more_in_period">선택한 기간의 거래 %1$s건에서 다른 일치 항목이 없습니다</string>
     <string name="Market_Filters">필터</string>
     <string name="Market_AdvancedSearch_Results">결과</string>
     <string name="Market_Search_Hint">검색</string>
@@ -663,6 +687,7 @@
     <string name="Swap_Price">금액</string>
     <string name="Swap_AvailableBalance">사용 가능한 잔액</string>
     <string name="swap_insufficient_fee_balance">현재 %1$s 잔액이 거래 수수료를 포함하여 이 거래를 처리하는 데 필요한 금액보다 부족합니다.</string>
+    <string name="swap_fee_balance_may_be_short">네트워크 수수료로 쓸 %1$s이(가) 부족할 수 있습니다. 전송에는 약 %2$s이(가) 필요합니다.</string>
     <string name="insufficient_balance_required_available">%1$s이(가) 부족합니다. 이 거래에는 네트워크 수수료를 포함하여 최소 %2$s이(가) 필요하며, 사용 가능한 금액은 %3$s입니다.</string>
     <string name="fee_warning_low_balance">잔액이 필요 수준보다 낮습니다. 수수료가 최대 %1$s까지 발생할 수 있습니다.</string>
     <string name="swap_balance_for_fees">수수료용 잔액</string>
@@ -1528,7 +1553,7 @@
     <string name="Bip32RootKey">BIP32 Root Key</string>
     <!-- Account Extended Keys -->
     <string name="ExtendedKey_TapToShowPrivateKey">개인 키 보기</string>
-    <string name="ExtendedKey_AccountInfo">To do</string>
+    <string name="ExtendedKey_AccountInfo">하나의 복구 문구 안의 계정 번호입니다. 하나의 문구에는 각각 고유한 키와 주소를 가진 여러 개의 독립된 계정이 있을 수 있습니다. 대부분의 지갑은 계정 0을 사용합니다. 자금이 다른 계정에 있는 경우에만 다른 번호를 선택하세요.</string>
     <!-- Private Keys -->
     <string name="PrivateKeys_Title">개인 암호</string>
     <string name="PrivateKeys_EvmPrivateKey">EVM 개인 키</string>
@@ -2152,7 +2177,7 @@
     <string name="auth_info_successful">성공</string>
     <string name="auth_info_unsuccessful">실패</string>
     <string name="auth_info_duress_mode">(강압 모드)</string>
-    <string name="auth_info_entrance_to">%s 접속</string>
+    <string name="auth_info_entrance_to">%1$s 접속</string>
     <string name="auth_info_seconds_ago">(%d초 전)</string>
     <string name="auth_info_minutes_ago">(%d분 전)</string>
     <string name="auth_info_hours_ago">(%d시간 전)</string>
@@ -2399,6 +2424,7 @@
     <string name="desktop_wipe_restart_manually">데이터가 삭제되었습니다. 앱을 다시 시작하세요</string>
     <string name="desktop_restart_manually">앱을 다시 시작하세요</string>
     <string name="platform_not_supported_yet">데스크톱 버전에서는 아직 지원되지 않습니다</string>
+    <string name="tor_not_supported_windows">Windows 버전에서는 아직 Tor를 지원하지 않습니다</string>
     <string name="desktop_change_password_title">비밀번호 변경</string>
     <string name="desktop_change_password_current_hint">현재 비밀번호</string>
     <string name="desktop_change_password_new_hint">새 비밀번호</string>
@@ -2407,6 +2433,15 @@
     <string name="desktop_change_password_corrupted">키 파일이 손상되었습니다. 앱이 잠기면 로그인할 수 없게 됩니다. 모든 복구 문구의 백업을 저장하세요.</string>
     <string name="desktop_change_password_success">비밀번호가 변경되었습니다</string>
     <string name="desktop_security_lock_now">지금 잠금</string>
+    <string name="desktop_menu_file">파일</string>
+    <string name="desktop_menu_wallet">지갑</string>
+    <string name="desktop_menu_view">보기</string>
+    <string name="desktop_menu_window">창</string>
+    <string name="desktop_menu_help">도움말</string>
+    <string name="desktop_menu_quit">종료</string>
+    <string name="desktop_menu_minimize">최소화</string>
+    <string name="desktop_menu_wallet_settings">지갑 설정</string>
+    <string name="desktop_menu_whats_new">새로운 기능</string>
     <string name="swap_progress_title">스왑 진행 상황</string>
     <string name="swap_progress_step_of">%2$d단계 중 %1$d단계</string>
     <string name="swap_progress_step_header">%1$d단계 · %2$s</string>
@@ -2669,6 +2704,12 @@
     <string name="desktop_duress_password_edit_description">긴급 상황 모드의 새 비밀번호를 입력하세요</string>
     <string name="desktop_hidden_wallet_password_title">숨겨진 지갑 비밀번호</string>
     <string name="desktop_hidden_wallet_password_description">숨겨진 지갑의 비밀번호를 만드세요</string>
+    <string name="desktop_transactions_hide_set_password">별도 비밀번호 설정</string>
+    <string name="desktop_transactions_hide_edit_password">비밀번호 변경</string>
+    <string name="desktop_transactions_hide_delete_password">별도 비밀번호 삭제</string>
+    <string name="desktop_transactions_hide_description">보안 모드: 거래 내역을 숨기고, 이를 표시할 별도 비밀번호를 설정할 수 있습니다.</string>
+    <string name="desktop_transactions_hide_password_description">“Transaction Auto Hide” 모드의 비밀번호를 설정하세요</string>
+    <string name="desktop_transactions_hide_password_enter">“Transaction Auto Hide” 비밀번호를 입력하세요</string>
     <string name="desktop_hidden_wallet_password_terms_warning">전체 지갑에서는 이 지갑이 보이지 않으며, 비밀번호를 잊어버려도 시드 문구로 지갑에 다시 접근할 수 있습니다.</string>
     <string-array name="desktop_hidden_wallet_password_terms">
         <item>사용자는 이 지갑이 다른 지갑 목록에 표시되지 않는다는 점을 이해합니다.</item>
@@ -2678,6 +2719,19 @@
     <string name="desktop_password_save_failed">비밀번호를 저장할 수 없습니다. 다시 시도하세요</string>
     <string name="tron_controlled_by_others_title">다른 사람이 이 계정을 제어할 수 있습니다</string>
     <string name="tron_controlled_by_others_warning">이 계정의 권한이 변경되어 다른 키가 이 계정을 제어할 수 있습니다. 이 계정으로 보낸 자금은 회원님의 동의 없이 인출될 수 있습니다. 이 키가 누구의 것인지 아는 경우에만 입금하세요.</string>
+    <string name="login_logging_selfie_unsuccessful_shared">이 스위치는 이 컴퓨터의 모든 지갑에 공통으로 적용됩니다</string>
+    <string name="desktop_journal_password_title">기록 비밀번호</string>
+    <string name="desktop_journal_password_set_description">로그인 기록을 보호하는 비밀번호를 설정하세요. 지갑을 잠금 해제하는 비밀번호와 달라야 합니다</string>
+    <string name="desktop_journal_password_access_description">로그인 기록을 열려면 기록 비밀번호를 입력하세요</string>
+    <string name="desktop_journal_password_disable_description">기록 비밀번호를 끄려면 입력하세요</string>
+    <string name="desktop_delete_contacts_password_title">연락처 삭제 비밀번호</string>
+    <string name="desktop_delete_contacts_password_set_description">잠금 해제 화면에서 이 비밀번호를 입력하면 이 컴퓨터의 주소록이 즉시 삭제됩니다. 다른 비밀번호와 달라야 합니다</string>
+    <string name="desktop_delete_contacts_password_disable_description">연락처 삭제 비밀번호를 끄려면 입력하세요</string>
+    <string name="desktop_delete_contacts_terms_warning">이 비밀번호를 설정하면 그 목적, 즉 개인정보 보호를 위한 것임을 이해했다고 확인하는 것입니다. 잠금 해제 화면에서 이 비밀번호를 입력하면 이 컴퓨터에 저장된 암호화폐 주소록이 즉시 영구적으로 삭제됩니다. 주소록은 로컬에만 저장되며 백업 없이는 복구할 수 없습니다.</string>
+    <string-array name="desktop_delete_contacts_terms">
+        <item>이 비밀번호가 암호화폐 주소록을 즉시 삭제하는 데 쓰인다는 것을 이해합니다.</item>
+        <item>이 비밀번호를 입력하면 주소록이 삭제되며 백업 없이는 복구할 수 없다는 것을 이해합니다.</item>
+    </string-array>
     <string name="sign_message_title">메시지 서명</string>
     <string name="sign_message_intro">서명은 주소가 본인 소유임을 증명합니다. 거래소에서 출금 주소를 추가할 때 요구합니다. 서명으로는 자금에 접근할 수 없습니다.</string>
     <string name="sign_message_message">메시지</string>

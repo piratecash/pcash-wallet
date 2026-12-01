@@ -283,6 +283,30 @@
     <string name="transactions_search_not_found_in_last">在最近的 %1$s 笔交易中未找到</string>
     <string name="transactions_search_no_more_in_last">在最近的 %1$s 笔交易中没有其他匹配项</string>
     <string name="transactions_search_continue">继续搜索</string>
+    <string name="transactions_calendar_title">日历</string>
+    <string name="transactions_calendar_mode_to_date">截至日期</string>
+    <string name="transactions_calendar_mode_period">时间段</string>
+    <string name="transactions_calendar_show_up_to">显示至</string>
+    <string name="transactions_calendar_to_date_hint">列表从当天的最后一笔交易开始。若当天没有交易，则从之前最近的一笔开始。</string>
+    <string name="transactions_calendar_from">从</string>
+    <string name="transactions_calendar_to">至</string>
+    <string name="transactions_calendar_show">显示交易</string>
+    <string name="transactions_calendar_back_to_latest">返回最新</string>
+    <string name="transactions_calendar_period_range">从 %1$s\n至 %2$s</string>
+    <string name="transactions_calendar_period_day">在 %1$s</string>
+    <string name="transactions_calendar_period_up_to">截至 %1$s</string>
+    <string name="transactions_calendar_period_end">这是所选时间段内的全部交易</string>
+    <string name="transactions_calendar_period_empty_all">所选时间段内没有交易</string>
+    <string name="transactions_calendar_period_empty_incoming">所选时间段内没有收到的交易</string>
+    <string name="transactions_calendar_period_empty_outgoing">所选时间段内没有发送的交易</string>
+    <string name="transactions_calendar_period_empty_swap">所选时间段内没有兑换</string>
+    <string name="transactions_calendar_period_empty_approve">所选时间段内没有授权</string>
+    <string name="transactions_calendar_change_period">更改时间段</string>
+    <string name="transactions_calendar_previous_month">上个月</string>
+    <string name="transactions_calendar_next_month">下个月</string>
+    <string name="transactions_calendar_period_selected">日历，已选择时间段</string>
+    <string name="transactions_search_not_found_in_period">在所选时间段的 %1$s 笔交易中未找到</string>
+    <string name="transactions_search_no_more_in_period">在所选时间段的 %1$s 笔交易中没有其他匹配项</string>
     <string name="Market_Filters">高级搜索</string>
     <string name="Market_AdvancedSearch_Results">搜索结果</string>
     <string name="Market_Search_Hint">搜索</string>
@@ -659,6 +683,7 @@
     <string name="Swap_Price">价格</string>
     <string name="Swap_AvailableBalance">可用余额</string>
     <string name="swap_insufficient_fee_balance">当前 %1$s 余额低于处理此交易所需的金额（包括交易手续费）。</string>
+    <string name="swap_fee_balance_may_be_short">%1$s 可能不足以支付网络费用。转账大约需要 %2$s。</string>
     <string name="insufficient_balance_required_available">%1$s 不足。此交易需要至少 %2$s（包含网络手续费），当前可用 %3$s。</string>
     <string name="fee_warning_low_balance">余额低于所需水平。手续费可能高达 %1$s。</string>
     <string name="swap_balance_for_fees">手续费余额</string>
@@ -1518,7 +1543,7 @@
     <string name="Bip32RootKey">BIP32 Root Key</string>
     <!-- Account Extended Keys -->
     <string name="ExtendedKey_TapToShowPrivateKey">点击显示私钥</string>
-    <string name="ExtendedKey_AccountInfo">To do</string>
+    <string name="ExtendedKey_AccountInfo">一个恢复码中的账户编号。一个恢复码可以包含多个相互独立的账户，每个账户都有自己的密钥和地址。大多数钱包使用账户 0。只有当您的资金位于其他账户时，才选择其他编号。</string>
     <!-- Private Keys -->
     <string name="PrivateKeys_Title">私钥</string>
     <string name="PrivateKeys_EvmPrivateKey">EVM 私钥</string>
@@ -2143,7 +2168,7 @@
     <string name="auth_info_successful">成功</string>
     <string name="auth_info_unsuccessful">失败</string>
     <string name="auth_info_duress_mode">(胁迫模式)</string>
-    <string name="auth_info_entrance_to">进入 %s</string>
+    <string name="auth_info_entrance_to">进入 %1$s</string>
     <string name="auth_info_seconds_ago">(%d秒前)</string>
     <string name="auth_info_minutes_ago">(%d分钟前)</string>
     <string name="auth_info_hours_ago">(%d小时前)</string>
@@ -2390,6 +2415,7 @@
     <string name="desktop_wipe_restart_manually">数据已删除。请重新启动应用</string>
     <string name="desktop_restart_manually">请重新启动应用</string>
     <string name="platform_not_supported_yet">桌面版暂不支持</string>
+    <string name="tor_not_supported_windows">Windows 版本暂不支持 Tor</string>
     <string name="desktop_change_password_title">更改密码</string>
     <string name="desktop_change_password_current_hint">当前密码</string>
     <string name="desktop_change_password_new_hint">新密码</string>
@@ -2398,6 +2424,15 @@
     <string name="desktop_change_password_corrupted">密钥文件已损坏：应用锁定后您将无法登录。请为每个恢复短语保存备份。</string>
     <string name="desktop_change_password_success">密码已更改</string>
     <string name="desktop_security_lock_now">立即锁定</string>
+    <string name="desktop_menu_file">文件</string>
+    <string name="desktop_menu_wallet">钱包</string>
+    <string name="desktop_menu_view">视图</string>
+    <string name="desktop_menu_window">窗口</string>
+    <string name="desktop_menu_help">帮助</string>
+    <string name="desktop_menu_quit">退出</string>
+    <string name="desktop_menu_minimize">最小化</string>
+    <string name="desktop_menu_wallet_settings">钱包设置</string>
+    <string name="desktop_menu_whats_new">新功能</string>
     <string name="swap_progress_title">兑换进度</string>
     <string name="swap_progress_step_of">第 %1$d 步，共 %2$d 步</string>
     <string name="swap_progress_step_header">第 %1$d 步 · %2$s</string>
@@ -2660,6 +2695,12 @@
     <string name="desktop_duress_password_edit_description">为压力模式输入新密码</string>
     <string name="desktop_hidden_wallet_password_title">隐藏钱包密码</string>
     <string name="desktop_hidden_wallet_password_description">为隐藏钱包创建密码</string>
+    <string name="desktop_transactions_hide_set_password">设置单独密码</string>
+    <string name="desktop_transactions_hide_edit_password">修改密码</string>
+    <string name="desktop_transactions_hide_delete_password">删除单独密码</string>
+    <string name="desktop_transactions_hide_description">安全模式：隐藏交易，并可设置单独的密码来解锁显示。</string>
+    <string name="desktop_transactions_hide_password_description">为“Transaction Auto Hide”模式设置密码</string>
+    <string name="desktop_transactions_hide_password_enter">输入“Transaction Auto Hide”的密码</string>
     <string name="desktop_hidden_wallet_password_terms_warning">全局钱包将看不到此钱包，如果您忘记其密码，可以使用助记词恢复对该钱包的访问。</string>
     <string-array name="desktop_hidden_wallet_password_terms">
         <item>用户明白该钱包不会显示在其他钱包之中。</item>
@@ -2669,6 +2710,19 @@
     <string name="desktop_password_save_failed">无法保存密码，请重试</string>
     <string name="tron_controlled_by_others_title">其他人可能控制此账户</string>
     <string name="tron_controlled_by_others_warning">此账户的权限已被更改：其他密钥可能控制该账户。您转入的资金可能在未经您同意的情况下被提取。仅当您知道这些密钥属于谁时才向其充值。</string>
+    <string name="login_logging_selfie_unsuccessful_shared">此开关对这台电脑上的所有钱包通用</string>
+    <string name="desktop_journal_password_title">日志密码</string>
+    <string name="desktop_journal_password_set_description">设置一个用于保护登录日志的密码。它必须与用于解锁钱包的密码不同</string>
+    <string name="desktop_journal_password_access_description">输入日志密码以打开登录日志</string>
+    <string name="desktop_journal_password_disable_description">输入日志密码以将其关闭</string>
+    <string name="desktop_delete_contacts_password_title">删除联系人密码</string>
+    <string name="desktop_delete_contacts_password_set_description">在解锁界面输入此密码会立即从这台电脑上删除您的地址簿。它必须与您的其他密码不同</string>
+    <string name="desktop_delete_contacts_password_disable_description">输入删除联系人密码以将其关闭</string>
+    <string name="desktop_delete_contacts_terms_warning">设置此密码即表示您明白其用途：保护您的隐私。在解锁界面输入它会立即且不可恢复地删除这台电脑上保存的加密地址簿。地址簿仅保存在本地，没有备份就无法恢复。</string>
+    <string-array name="desktop_delete_contacts_terms">
+        <item>我明白此密码用于立即删除加密地址簿。</item>
+        <item>我明白输入此密码后地址簿将被删除，没有备份就无法恢复。</item>
+    </string-array>
     <string name="sign_message_title">签名消息</string>
     <string name="sign_message_intro">签名可以证明该地址属于您。交易所在您添加提现地址时会要求提供签名。签名不会授予对您资金的任何访问权限。</string>
     <string name="sign_message_message">消息</string>

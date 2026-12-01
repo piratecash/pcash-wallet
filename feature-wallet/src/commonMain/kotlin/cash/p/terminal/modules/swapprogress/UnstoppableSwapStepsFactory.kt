@@ -106,7 +106,7 @@ class UnstoppableSwapStepsFactory(
             add(TransactionInfoViewItem.Status(leg.status.toTransactionStatus()))
             addAll(amountRows(leg, expectedOut(swap, payout, legs, index), hideAmount))
             legs.hashAt(index, swap.depositTransactionHash)?.let { hash ->
-                add(TransactionInfoViewItem.TransactionHash(hash.orHide(hideAmount)))
+                add(TransactionInfoViewItem.TransactionHash(hash))
                 legExplorer.explorer(leg.chainId, swap.accountId, hash)?.let {
                     addAll(TransactionViewItemFactoryHelper.getExplorerSectionItems(it))
                 }

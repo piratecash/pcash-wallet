@@ -282,6 +282,30 @@
     <string name="transactions_search_not_found_in_last">Nicht gefunden unter den letzten %1$s Transaktionen</string>
     <string name="transactions_search_no_more_in_last">Keine weiteren Treffer unter den letzten %1$s Transaktionen</string>
     <string name="transactions_search_continue">Weiter suchen</string>
+    <string name="transactions_calendar_title">Kalender</string>
+    <string name="transactions_calendar_mode_to_date">Bis Datum</string>
+    <string name="transactions_calendar_mode_period">Zeitraum</string>
+    <string name="transactions_calendar_show_up_to">Anzeigen bis</string>
+    <string name="transactions_calendar_to_date_hint">Die Liste beginnt mit der letzten Transaktion dieses Tages. Gab es an diesem Tag keine, mit der nächsten früheren.</string>
+    <string name="transactions_calendar_from">Von</string>
+    <string name="transactions_calendar_to">Bis</string>
+    <string name="transactions_calendar_show">Transaktionen anzeigen</string>
+    <string name="transactions_calendar_back_to_latest">Zu den neuesten</string>
+    <string name="transactions_calendar_period_range">Von %1$s\nbis %2$s</string>
+    <string name="transactions_calendar_period_day">Am %1$s</string>
+    <string name="transactions_calendar_period_up_to">Bis %1$s</string>
+    <string name="transactions_calendar_period_end">Das sind alle Transaktionen des gewählten Zeitraums</string>
+    <string name="transactions_calendar_period_empty_all">Keine Transaktionen im gewählten Zeitraum</string>
+    <string name="transactions_calendar_period_empty_incoming">Keine erhaltenen Transaktionen im gewählten Zeitraum</string>
+    <string name="transactions_calendar_period_empty_outgoing">Keine gesendeten Transaktionen im gewählten Zeitraum</string>
+    <string name="transactions_calendar_period_empty_swap">Keine Tausche im gewählten Zeitraum</string>
+    <string name="transactions_calendar_period_empty_approve">Keine Bestätigungen im gewählten Zeitraum</string>
+    <string name="transactions_calendar_change_period">Zeitraum ändern</string>
+    <string name="transactions_calendar_previous_month">Vorheriger Monat</string>
+    <string name="transactions_calendar_next_month">Nächster Monat</string>
+    <string name="transactions_calendar_period_selected">Kalender, Zeitraum gewählt</string>
+    <string name="transactions_search_not_found_in_period">Nicht gefunden unter %1$s Transaktionen des gewählten Zeitraums</string>
+    <string name="transactions_search_no_more_in_period">Keine weiteren Treffer unter %1$s Transaktionen des gewählten Zeitraums</string>
     <string name="Market_Filters">Filter</string>
     <string name="Market_AdvancedSearch_Results">Ergebnisse</string>
     <string name="Market_Search_Hint">Suchen</string>
@@ -657,6 +681,7 @@
     <string name="Swap_Price">Preis</string>
     <string name="Swap_AvailableBalance">Verfügbares Guthaben</string>
     <string name="swap_insufficient_fee_balance">Das aktuelle %1$s-Guthaben ist niedriger als der für diese Transaktion erforderliche Betrag einschließlich der Transaktionsgebühr.</string>
+    <string name="swap_fee_balance_may_be_short">Möglicherweise reicht %1$s nicht für die Netzwerkgebühr. Eine Überweisung benötigt etwa %2$s.</string>
     <string name="insufficient_balance_required_available">Nicht genug %1$s. Für diese Transaktion sind mindestens %2$s einschließlich Netzwerkgebühren erforderlich; verfügbar sind %3$s.</string>
     <string name="fee_warning_low_balance">Das Guthaben ist niedriger als erforderlich. Die Gebühren könnten bis zu %1$s betragen.</string>
     <string name="swap_balance_for_fees">Guthaben für Gebühren</string>
@@ -1521,7 +1546,7 @@ Die App ermöglicht es Ihnen, aus Bequemlichkeit ein Backup mit einem einfachen 
     <string name="Bip32RootKey">BIP32 Root Key</string>
     <!-- Account Extended Keys -->
     <string name="ExtendedKey_TapToShowPrivateKey">Tippen um privaten Schlüssel anzuzeigen</string>
-    <string name="ExtendedKey_AccountInfo">To do</string>
+    <string name="ExtendedKey_AccountInfo">Die Kontonummer innerhalb einer Wiederherstellungsphrase. Eine Phrase kann mehrere unabhängige Konten enthalten, jedes mit eigenen Schlüsseln und Adressen. Die meisten Wallets verwenden Konto 0. Wählen Sie eine andere Nummer nur, wenn sich Ihr Guthaben in einem anderen Konto befindet.</string>
     <!-- Private Keys -->
     <string name="PrivateKeys_Title">Private Schlüssel</string>
     <string name="PrivateKeys_EvmPrivateKey">EVM privater Schlüssel</string>
@@ -2152,7 +2177,7 @@ Die App ermöglicht es Ihnen, aus Bequemlichkeit ein Backup mit einem einfachen 
     <string name="auth_info_successful">Erfolgreich</string>
     <string name="auth_info_unsuccessful">Nicht erfolgreich</string>
     <string name="auth_info_duress_mode">(Zwangsmodus)</string>
-    <string name="auth_info_entrance_to">Zugang zum %s</string>
+    <string name="auth_info_entrance_to">Zugang zum %1$s</string>
     <string name="auth_info_seconds_ago">(vor %d Sek)</string>
     <string name="auth_info_minutes_ago">(vor %d Min)</string>
     <string name="auth_info_hours_ago">(vor %d Std)</string>
@@ -2400,6 +2425,7 @@ Die App ermöglicht es Ihnen, aus Bequemlichkeit ein Backup mit einem einfachen 
     <string name="desktop_wipe_restart_manually">Daten gelöscht. Starten Sie die App erneut</string>
     <string name="desktop_restart_manually">Starten Sie die App erneut</string>
     <string name="platform_not_supported_yet">In der Desktop-Version noch nicht unterstützt</string>
+    <string name="tor_not_supported_windows">Tor wird in der Windows-Version noch nicht unterstützt</string>
     <string name="desktop_change_password_title">Passwort ändern</string>
     <string name="desktop_change_password_current_hint">Aktuelles Passwort</string>
     <string name="desktop_change_password_new_hint">Neues Passwort</string>
@@ -2408,6 +2434,15 @@ Die App ermöglicht es Ihnen, aus Bequemlichkeit ein Backup mit einem einfachen 
     <string name="desktop_change_password_corrupted">Die Schlüsseldatei ist beschädigt: Sobald die App gesperrt ist, können Sie sich nicht mehr anmelden. Speichern Sie eine Sicherungskopie jeder Wiederherstellungsphrase.</string>
     <string name="desktop_change_password_success">Passwort geändert</string>
     <string name="desktop_security_lock_now">Jetzt sperren</string>
+    <string name="desktop_menu_file">Datei</string>
+    <string name="desktop_menu_wallet">Wallet</string>
+    <string name="desktop_menu_view">Ansicht</string>
+    <string name="desktop_menu_window">Fenster</string>
+    <string name="desktop_menu_help">Hilfe</string>
+    <string name="desktop_menu_quit">Beenden</string>
+    <string name="desktop_menu_minimize">Minimieren</string>
+    <string name="desktop_menu_wallet_settings">Wallet-Einstellungen</string>
+    <string name="desktop_menu_whats_new">Neuigkeiten</string>
     <string name="swap_progress_title">Swap-Fortschritt</string>
     <string name="swap_progress_step_of">Schritt %1$d von %2$d</string>
     <string name="swap_progress_step_header">Schritt %1$d · %2$s</string>
@@ -2683,6 +2718,12 @@ Die App ermöglicht es Ihnen, aus Bequemlichkeit ein Backup mit einem einfachen 
     <string name="desktop_duress_password_edit_description">Neues Passwort für den Duress-Modus eingeben</string>
     <string name="desktop_hidden_wallet_password_title">Passwort der versteckten Wallet</string>
     <string name="desktop_hidden_wallet_password_description">Passwort für die versteckte Wallet erstellen</string>
+    <string name="desktop_transactions_hide_set_password">Separates Passwort festlegen</string>
+    <string name="desktop_transactions_hide_edit_password">Passwort ändern</string>
+    <string name="desktop_transactions_hide_delete_password">Separates Passwort löschen</string>
+    <string name="desktop_transactions_hide_description">Sicherheitsmodus: blendet Transaktionen aus und ermöglicht ein separates Passwort, um sie wieder anzuzeigen.</string>
+    <string name="desktop_transactions_hide_password_description">Passwort für den Modus „Transaction Auto Hide“ festlegen</string>
+    <string name="desktop_transactions_hide_password_enter">Passwort für „Transaction Auto Hide“ eingeben</string>
     <string name="desktop_hidden_wallet_password_terms_warning">Die globale Wallet wird diese Wallet nicht sehen, und wenn Sie das Passwort vergessen, können Sie den Zugriff auf die Wallet mit der Seed-Phrase wiederherstellen.</string>
     <string-array name="desktop_hidden_wallet_password_terms">
         <item>Der Benutzer versteht, dass die Wallet nicht unter den anderen Wallets sichtbar ist.</item>
@@ -2692,6 +2733,19 @@ Die App ermöglicht es Ihnen, aus Bequemlichkeit ein Backup mit einem einfachen 
     <string name="desktop_password_save_failed">Das Passwort konnte nicht gespeichert werden. Bitte versuchen Sie es erneut</string>
     <string name="tron_controlled_by_others_title">Andere können dieses Konto kontrollieren</string>
     <string name="tron_controlled_by_others_warning">Die Berechtigungen für dieses Konto wurden geändert: Andere Schlüssel können es möglicherweise kontrollieren. Gelder, die Sie dorthin senden, können ohne Ihr Zutun abgehoben werden. Laden Sie es nur auf, wenn Sie wissen, wem diese Schlüssel gehören.</string>
+    <string name="login_logging_selfie_unsuccessful_shared">Dieser Schalter gilt für alle Wallets auf diesem Computer</string>
+    <string name="desktop_journal_password_title">Journal-Passwort</string>
+    <string name="desktop_journal_password_set_description">Legen Sie ein Passwort fest, das das Anmeldejournal schützt. Es muss sich von den Passwörtern unterscheiden, mit denen Ihre Wallets entsperrt werden</string>
+    <string name="desktop_journal_password_access_description">Geben Sie das Journal-Passwort ein, um das Anmeldejournal zu öffnen</string>
+    <string name="desktop_journal_password_disable_description">Geben Sie das Journal-Passwort ein, um es auszuschalten</string>
+    <string name="desktop_delete_contacts_password_title">Passwort zum Löschen der Kontakte</string>
+    <string name="desktop_delete_contacts_password_set_description">Die Eingabe dieses Passworts auf dem Entsperrbildschirm löscht Ihr Adressbuch sofort von diesem Computer. Es muss sich von Ihren anderen Passwörtern unterscheiden</string>
+    <string name="desktop_delete_contacts_password_disable_description">Geben Sie das Passwort zum Löschen der Kontakte ein, um es auszuschalten</string>
+    <string name="desktop_delete_contacts_terms_warning">Mit dem Festlegen dieses Passworts bestätigen Sie, dass Sie seinen Zweck verstehen: den Schutz Ihrer Privatsphäre. Die Eingabe auf dem Entsperrbildschirm löscht das auf diesem Computer gespeicherte Krypto-Adressbuch sofort und unwiderruflich. Das Adressbuch wird nur lokal gespeichert und kann ohne Backup nicht wiederhergestellt werden.</string>
+    <string-array name="desktop_delete_contacts_terms">
+        <item>Ich verstehe, dass dieses Passwort dazu dient, das Krypto-Adressbuch sofort zu löschen.</item>
+        <item>Ich verstehe, dass das Adressbuch nach Eingabe dieses Passworts gelöscht wird und ohne Backup nicht wiederhergestellt werden kann.</item>
+    </string-array>
     <string name="sign_message_title">Nachricht signieren</string>
     <string name="sign_message_intro">Die Signatur beweist, dass die Adresse Ihnen gehört. Börsen verlangen sie, wenn Sie eine Auszahlungsadresse hinzufügen. Zugriff auf Ihr Guthaben gibt sie nicht.</string>
     <string name="sign_message_message">Nachricht</string>

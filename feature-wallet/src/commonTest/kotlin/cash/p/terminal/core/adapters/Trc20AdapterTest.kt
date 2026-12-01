@@ -14,11 +14,8 @@ import io.horizontalsystems.tronkit.transaction.Fee
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -30,7 +27,6 @@ import org.koin.dsl.module
 import java.math.BigDecimal
 import java.math.BigInteger
 
-// The fee is estimated on Dispatchers.Default, so these tests wait in real time.
 class Trc20AdapterTest {
 
     private val ownAddress = Address.fromBase58(OWN_ADDRESS)
@@ -69,12 +65,11 @@ class Trc20AdapterTest {
     }
 
     @Test
-    fun fee_estimate_simulatesTransferToFreshAddressEachTime() = runBlocking {
-        adapter.resumeNetwork()
-        withTimeout(TIMEOUT_MS) { adapter.fee.first { it.compareTo(BigDecimal("13.3735")) == 0 } }
-        balanceFlow.value = balance + BigInteger.ONE
-        verify(timeout = TIMEOUT_MS, atLeast = 2) { tronKit.transferTrc20TriggerSmartContract(any(), any(), any()) }
+    fun estimateTransferCost_simulatesTransferToFreshAddressEachTime() = runBlocking {
+        val cost = adapter.estimateTransferCost()
+        adapter.estimateTransferCost()
 
+        assertEquals(0, BigDecimal("13.3735").compareTo(cost.fee))
         val (first, second) = recipients
         assertNotEquals(ownAddress, first)
         assertNotEquals(first, second)
@@ -84,6 +79,5 @@ class Trc20AdapterTest {
     private companion object {
         const val OWN_ADDRESS = "TLa2f6VPqDgRE67v1736s7bJ8Ray5wYjU7"
         const val USDT_CONTRACT = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
-        const val TIMEOUT_MS = 10_000L
     }
 }
