@@ -6,6 +6,8 @@ import cash.p.terminal.core.managers.OfflineModeManager
 import cash.p.terminal.core.managers.WalletActivator
 import cash.p.terminal.core.managers.isNetworkPaused
 import cash.p.terminal.wallet.Account
+import cash.p.terminal.wallet.ActiveAccountState
+import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.IDeletedWalletRestorer
 import cash.p.terminal.wallet.MarketKitWrapper
 import cash.p.terminal.wallet.Wallet
@@ -14,11 +16,20 @@ import cash.p.terminal.wallet.entities.TonAsset
 import cash.p.terminal.wallet.entities.TonWalletVersion
 import cash.p.terminal.wallet.entities.tokenQuery
 import cash.p.terminal.wallet.entities.tonAsset
+import io.horizontalsystems.core.DispatcherProvider
 import io.horizontalsystems.core.entities.BlockchainType
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /** GRAM versions an account can add, and the NFTs found on the ones it has not added. */
 class NftGramHintsRepository(
@@ -29,13 +40,32 @@ class NftGramHintsRepository(
     private val settings: BalanceSettingsStorage,
     private val walletActivator: WalletActivator,
     private val deletedWalletRestorer: IDeletedWalletRestorer,
+    private val accountManager: IAccountManager,
+    private val dispatcherProvider: DispatcherProvider,
 ) {
     // Successful counts only, kept until the process restarts; a failed read is retried next time.
     private val counts = MutableStateFlow<Map<CountKey, Int>>(emptyMap())
     private val countMutex = Mutex()
 
-    fun eligibleVersions(account: Account): List<TonWalletVersion> = TonWalletVersion.entries.filter { version ->
-        marketKit.token(version.nativeTokenQuery)?.let { accountTokenSupport.supports(it, account.type) } == true
+    /** The active account's versions: null until read for a newly active account, then re-read on each [rechecks]. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun eligibleVersions(rechecks: Flow<*> = flowOf(Unit)): Flow<AccountVersions?> =
+        accountManager.activeAccountStateFlow
+            .filterIsInstance<ActiveAccountState.ActiveAccount>()
+            .flatMapLatest { state ->
+                val account = state.account ?: return@flatMapLatest flowOf(null)
+                flow {
+                    emit(AccountVersions(account, null))
+                    rechecks.collect { emit(AccountVersions(account, readEligibleVersions(account))) }
+                }.distinctUntilChanged()
+            }
+
+    // The coin database blocks while the coin list is being replaced, so it is never read on the main thread.
+    private suspend fun readEligibleVersions(account: Account) = withContext(dispatcherProvider.io) {
+        TonWalletVersion.entries.filter { version ->
+            val token = marketKit.token(version.nativeTokenQuery)
+            token != null && accountTokenSupport.supports(token, account.type)
+        }
     }
 
     fun addedVersions(wallets: List<Wallet>): Set<TonWalletVersion> =
@@ -68,18 +98,20 @@ class NftGramHintsRepository(
     }
 
     /** False when the version needs the coin manager, e.g. a hardware card that has no TON key yet. */
-    suspend fun add(account: Account, version: TonWalletVersion): Boolean {
-        if (!tonNftProvider.hasAddress(account, version)) return false
+    suspend fun add(account: Account, version: TonWalletVersion): Boolean = withContext(dispatcherProvider.io) {
+        if (!tonNftProvider.hasAddress(account, version)) return@withContext false
         val query = version.nativeTokenQuery
         deletedWalletRestorer.unmarkAsDeleted(account.id, listOf(query.id))
         walletActivator.activateWalletsSuspended(account, listOf(query))
-        return true
+        true
     }
 
     private fun dismissKey(account: Account, version: TonWalletVersion) = "${account.id}:${version.name}"
 
     private data class CountKey(val accountId: String, val version: TonWalletVersion)
 }
+
+data class AccountVersions(val account: Account, val eligible: List<TonWalletVersion>?)
 
 private val TonWalletVersion.nativeTokenQuery: TokenQuery
     get() = TonAsset.Native(this).tokenQuery
