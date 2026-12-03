@@ -220,6 +220,7 @@ internal fun UnderstandCheckRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    text: String = stringResource(Res.string.Button_Understand),
 ) {
     Row(
         modifier = modifier.toggleable(value = checked, role = Role.Checkbox, onValueChange = onCheckedChange),
@@ -227,7 +228,7 @@ internal fun UnderstandCheckRow(
     ) {
         HsCheckbox(checked = checked, onCheckedChange = null)
         HSpacer(8.dp)
-        body_leah(text = stringResource(Res.string.Button_Understand))
+        body_leah(text = text)
     }
 }
 

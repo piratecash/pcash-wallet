@@ -588,8 +588,9 @@
 
     <!--Network Fee Warning-->
     <string name="network_fee_warning_title">%1$s 网络手续费</string>
-    <string name="token_balance_need_native_coin_title">您需要 %1$s 才能使用 %2$s</string>
-    <string name="token_balance_need_native_coin_body">%2$s 运行在 %3$s 上。\n网络费用以 %1$s 支付。\n您的 %1$s 余额：%4$s</string>
+    <string name="token_balance_need_native_coin_title">要在 %3$s 网络上发送 %2$s，需要同一网络上的 %1$s</string>
+    <string name="token_balance_need_native_coin_body">要支付手续费，请充值 %2$s 网络上的 %1$s 余额。%3$s\n您在 %2$s 网络上的 %1$s 余额：%4$s</string>
+    <string name="token_balance_need_native_coin_other_network_hint">%2$s 网络上的 %1$s 不能用于支付此手续费。</string>
     <string name="network_fee_warning_body_protocol">%1$s 网络协议规定，支付此交易的网络手续费至少需要 %2$s。</string>
     <string name="network_fee_warning_body_balance">您的余额不足 %1$s。</string>
     <string name="network_fee_warning_body_protocol_bold">至少需要 %1$s</string>
@@ -693,6 +694,7 @@
     <string name="Swap_Price">价格</string>
     <string name="Swap_AvailableBalance">可用余额</string>
     <string name="swap_insufficient_fee_balance">当前 %1$s 余额低于处理此交易所需的金额（包括交易手续费）。</string>
+    <string name="swap_fee_balance_may_be_short">%1$s 可能不足以支付网络费用。转账大约需要 %2$s。</string>
     <string name="insufficient_balance_required_available">%1$s 不足。此交易需要至少 %2$s（包含网络手续费），当前可用 %3$s。</string>
     <string name="fee_warning_low_balance">余额低于所需水平。手续费可能高达 %1$s。</string>
     <string name="swap_balance_for_fees">手续费余额</string>
@@ -1552,7 +1554,7 @@
     <string name="Bip32RootKey">BIP32 Root Key</string>
     <!-- Account Extended Keys -->
     <string name="ExtendedKey_TapToShowPrivateKey">点击显示私钥</string>
-    <string name="ExtendedKey_AccountInfo">To do</string>
+    <string name="ExtendedKey_AccountInfo">一个恢复码中的账户编号。一个恢复码可以包含多个相互独立的账户，每个账户都有自己的密钥和地址。大多数钱包使用账户 0。只有当您的资金位于其他账户时，才选择其他编号。</string>
     <!-- Private Keys -->
     <string name="PrivateKeys_Title">私钥</string>
     <string name="PrivateKeys_EvmPrivateKey">EVM 私钥</string>
@@ -2412,6 +2414,15 @@
     <string name="desktop_password_switch_layout">请切换键盘布局：密码只能包含拉丁字符</string>
     <string name="desktop_create_password_warning">没有此密码，此计算机上的数据将无法打开，任何人都无法恢复。请为每个恢复短语保留备份。</string>
     <string name="desktop_create_password_failed">无法保存密码。请检查磁盘可用空间和访问权限</string>
+    <string name="desktop_password_risk_weak_title">弱密码</string>
+    <string name="desktop_password_risk_empty_title">未设置密码</string>
+    <string name="desktop_password_risk_weak_text">如果有人复制了钱包数据库文件或其备份，就可以在自己的设备上猜测密码。猜出简单密码后，他可以获取私钥，并将密钥保存在此计算机上的钱包中的全部资金转给自己。</string>
+    <string name="desktop_password_risk_empty_text">任何能够访问此计算机上的钱包或获得其数据库文件副本的人，都可以获取私钥，并将这些钱包中的全部资金转给自己。为此他不需要钱包密码。</string>
+    <string name="desktop_password_risk_common_text">P.CASH 无法撤销已确认的转账。私钥被盗后更改密码无法保护资金。</string>
+    <string name="desktop_password_risk_accept">我明白我可能会失去这些钱包中的全部资金，并接受此风险</string>
+    <string name="desktop_password_risk_back">返回密码</string>
+    <string name="desktop_password_risk_create">仍然创建</string>
+    <string name="desktop_password_risk_change">仍然更改</string>
     <string name="desktop_unlock_title">输入您的密码</string>
     <string name="desktop_unlock_wrong_password">密码错误</string>
     <string name="desktop_unlock_data_unreadable">无法打开您的数据</string>
@@ -2424,6 +2435,7 @@
     <string name="desktop_wipe_restart_manually">数据已删除。请重新启动应用</string>
     <string name="desktop_restart_manually">请重新启动应用</string>
     <string name="platform_not_supported_yet">桌面版暂不支持</string>
+    <string name="tor_not_supported_windows">Windows 版本暂不支持 Tor</string>
     <string name="desktop_change_password_title">更改密码</string>
     <string name="desktop_change_password_current_hint">当前密码</string>
     <string name="desktop_change_password_new_hint">新密码</string>
@@ -2431,7 +2443,20 @@
     <string name="desktop_change_password_in_use">此密码已被使用</string>
     <string name="desktop_change_password_corrupted">密钥文件已损坏：应用锁定后您将无法登录。请为每个恢复短语保存备份。</string>
     <string name="desktop_change_password_success">密码已更改</string>
+    <string name="desktop_set_password_title">设置密码</string>
+    <string name="desktop_set_password_required">请设置应用密码以使用此功能。</string>
+    <string name="desktop_set_password_success">密码已设置</string>
+    <string name="desktop_password_risk_set">仍然设置</string>
     <string name="desktop_security_lock_now">立即锁定</string>
+    <string name="desktop_menu_file">文件</string>
+    <string name="desktop_menu_wallet">钱包</string>
+    <string name="desktop_menu_view">视图</string>
+    <string name="desktop_menu_window">窗口</string>
+    <string name="desktop_menu_help">帮助</string>
+    <string name="desktop_menu_quit">退出</string>
+    <string name="desktop_menu_minimize">最小化</string>
+    <string name="desktop_menu_wallet_settings">钱包设置</string>
+    <string name="desktop_menu_whats_new">新功能</string>
     <string name="swap_progress_title">兑换进度</string>
     <string name="swap_progress_step_of">第 %1$d 步，共 %2$d 步</string>
     <string name="swap_progress_step_header">第 %1$d 步 · %2$s</string>
@@ -2694,6 +2719,12 @@
     <string name="desktop_duress_password_edit_description">为压力模式输入新密码</string>
     <string name="desktop_hidden_wallet_password_title">隐藏钱包密码</string>
     <string name="desktop_hidden_wallet_password_description">为隐藏钱包创建密码</string>
+    <string name="desktop_transactions_hide_set_password">设置单独密码</string>
+    <string name="desktop_transactions_hide_edit_password">修改密码</string>
+    <string name="desktop_transactions_hide_delete_password">删除单独密码</string>
+    <string name="desktop_transactions_hide_description">安全模式：隐藏交易，并可设置单独的密码来解锁显示。</string>
+    <string name="desktop_transactions_hide_password_description">为“Transaction Auto Hide”模式设置密码</string>
+    <string name="desktop_transactions_hide_password_enter">输入“Transaction Auto Hide”的密码</string>
     <string name="desktop_hidden_wallet_password_terms_warning">全局钱包将看不到此钱包，如果您忘记其密码，可以使用助记词恢复对该钱包的访问。</string>
     <string-array name="desktop_hidden_wallet_password_terms">
         <item>用户明白该钱包不会显示在其他钱包之中。</item>

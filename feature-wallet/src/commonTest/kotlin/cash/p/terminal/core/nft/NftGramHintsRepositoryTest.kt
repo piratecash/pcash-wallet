@@ -7,6 +7,15 @@ import cash.p.terminal.wallet.entities.tokenQuery
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.coVerifyOrder
+import io.mockk.verify
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import kotlin.test.assertEquals
@@ -22,10 +31,35 @@ class NftGramHintsRepositoryTest {
     private val bothVersions = TonWalletVersion.entries
 
     @Test
-    fun eligibleVersions_versionNotSupportedByAccount_isLeftOut() {
+    fun eligibleVersions_versionNotSupportedByAccount_isLeftOut() = runTest {
         fixture.supportedVersions -= TonWalletVersion.W5
 
-        assertEquals(listOf(TonWalletVersion.V4R2), repository.eligibleVersions(account))
+        assertEquals(listOf(TonWalletVersion.V4R2), repository.eligibleVersions().first { it?.eligible != null }?.eligible)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun eligibleVersions_called_readsCoinDatabaseOnIoDispatcherOnly() = runTest(UnconfinedTestDispatcher()) {
+        val ioFixture = GramHintsFixture(io = StandardTestDispatcher(testScheduler))
+
+        val versions = async { ioFixture.repository.eligibleVersions().take(2).toList() }
+        verify(exactly = 0) { ioFixture.marketKit.token(any()) }
+
+        advanceUntilIdle()
+        assertEquals(listOf(null, bothVersions), versions.await().map { it?.eligible })
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun add_called_activatesWalletOnIoDispatcherOnly() = runTest(UnconfinedTestDispatcher()) {
+        val ioFixture = GramHintsFixture(io = StandardTestDispatcher(testScheduler))
+
+        val added = async { ioFixture.repository.add(ioFixture.account, TonWalletVersion.W5) }
+        coVerify(exactly = 0) { ioFixture.walletActivator.activateWalletsSuspended(any(), any()) }
+
+        advanceUntilIdle()
+        assertTrue(added.await())
+        coVerify(exactly = 1) { ioFixture.walletActivator.activateWalletsSuspended(ioFixture.account, any()) }
     }
 
     @Test

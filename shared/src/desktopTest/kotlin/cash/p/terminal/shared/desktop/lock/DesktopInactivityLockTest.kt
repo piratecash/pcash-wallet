@@ -31,8 +31,10 @@ class DesktopInactivityLockTest {
     private val vaultState = MutableStateFlow<DesktopVaultState>(
         DesktopVaultState.Unlocked(mockk<DesktopStorageSession>(relaxed = true))
     )
+    private val passwordEmpty = MutableStateFlow(false)
     private val vault = mockk<DesktopVault> {
         every { state } returns vaultState
+        every { passwordEmpty } returns this@DesktopInactivityLockTest.passwordEmpty
         coEvery { lock() } returns Unit
     }
     private val foreground = MutableStateFlow(true)
@@ -157,6 +159,37 @@ class DesktopInactivityLockTest {
         interval.value = AutoLockInterval.IMMEDIATE
         runCurrent()
         foreground.value = false
+        runCurrent()
+
+        coVerify(exactly = 1) { vault.lock() }
+    }
+
+    @Test
+    fun start_passwordEmpty_neverLocks() = runTest {
+        passwordEmpty.value = true
+        interval.value = AutoLockInterval.IMMEDIATE
+        startLock()
+
+        foreground.value = false
+        advanceTimeBy(120_000)
+        runCurrent()
+
+        coVerify(exactly = 0) { vault.lock() }
+    }
+
+    @Test
+    fun start_passwordSetInTheSession_locksAfterTheInterval() = runTest {
+        passwordEmpty.value = true
+        startLock()
+        advanceTimeBy(120_000)
+        runCurrent()
+        coVerify(exactly = 0) { vault.lock() }
+
+        passwordEmpty.value = false
+        advanceTimeBy(59_000)
+        runCurrent()
+        coVerify(exactly = 0) { vault.lock() }
+        advanceTimeBy(2_000)
         runCurrent()
 
         coVerify(exactly = 1) { vault.lock() }

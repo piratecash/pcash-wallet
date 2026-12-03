@@ -5,6 +5,7 @@ import cash.p.terminal.shared.desktop.journal.DesktopLoggingSettings
 import cash.p.terminal.shared.desktop.vault.VaultLevelsFixture.Companion.DURESS_ACCOUNT
 import cash.p.terminal.shared.desktop.vault.VaultLevelsFixture.Companion.MAIN_ACCOUNT
 import io.horizontalsystems.core.DesktopSettingsStore
+import io.mockk.mockk
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -32,7 +33,11 @@ class DesktopPlainSettingsKeysTest {
     fun levelAndAccountSettings_written_leaveNoKeyInTheOpenSettingsFile() = runBlocking<Unit> {
         fixture.mainWithDuress()
         val settingsStore = DesktopSettingsStore(settingsFile, scope)
-        val storage = DesktopWalletSettingsStorage(settingsStore, DesktopAccountSettings(fixture.vault))
+        val storage = DesktopWalletSettingsStorage(
+            settingsStore,
+            DesktopAccountSettings(fixture.vault),
+            mockk(relaxed = true),
+        )
         val logging = DesktopLoggingSettings(fixture.vault, settingsStore)
 
         storage.zcashAccountIds = setOf(MAIN_ACCOUNT, DURESS_ACCOUNT)

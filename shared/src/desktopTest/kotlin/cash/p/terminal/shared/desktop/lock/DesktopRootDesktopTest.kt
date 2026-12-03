@@ -14,6 +14,8 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runDesktopComposeUiTest
@@ -27,6 +29,7 @@ import cash.p.terminal.shared.DesktopTestGraph
 import cash.p.terminal.shared.desktop.DesktopAppRestarter
 import cash.p.terminal.shared.TestWindowHost
 import cash.p.terminal.shared.desktop.vault.DesktopStorageSession
+import cash.p.terminal.shared.desktop.vault.DesktopVault
 import cash.p.terminal.shared.desktop.vault.DesktopVaultState
 import cash.p.terminal.ui_compose.components.body_leah
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
@@ -40,6 +43,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.runBlocking
 import org.koin.compose.koinInject
 import org.koin.core.context.GlobalContext
 import cash.p.terminal.shared.main.ScreenCaptureProtection
@@ -188,6 +192,57 @@ class DesktopRootDesktopTest {
     }
 
     @Test
+    fun noVault_firstRunScreens_showTheLanguageButton() = runDesktopComposeUiTest {
+        setContent { Root(DesktopVaultState.NoVault) }
+        onNodeWithText(LANGUAGE_EN).assertExists()
+
+        finishIntro()
+
+        onNodeWithText(LANGUAGE_EN).assertIsEnabled()
+    }
+
+    @Test
+    fun locked_unlockScreen_hasNoLanguageButton() = runDesktopComposeUiTest {
+        setContent { Root(DesktopVaultState.Locked) }
+        onNodeWithText(PASSWORD_EN).assertExists()
+
+        onNodeWithText(LANGUAGE_EN).assertDoesNotExist()
+    }
+
+    @Test
+    fun locked_passwordlessHintTheVaultRefuses_showsTheUnlockScreen() = runDesktopComposeUiTest {
+        val vault = GlobalContext.get().get<DesktopVault>()
+        runBlocking {
+            vault.create("password".toCharArray())
+            vault.lock()
+        }
+        // A stale hint: the vault has a password, so the silent attempt cannot open it.
+        GlobalContext.get().get<DesktopSettingsStore>().mainPasswordEmpty = true
+
+        setContent { Root(DesktopVaultState.Locked) }
+
+        waitUntil(timeoutMillis = 10_000) { onAllNodesWithText(PASSWORD_EN).fetchSemanticsNodes().isNotEmpty() }
+        assertFalse(GlobalContext.get().get<DesktopSettingsStore>().mainPasswordEmpty)
+    }
+
+    @Test
+    fun locked_passwordlessVault_opensTheAppWithoutTheUnlockScreen() = runDesktopComposeUiTest {
+        val vault = GlobalContext.get().get<DesktopVault>()
+        runBlocking {
+            vault.create(CharArray(0))
+            vault.lock()
+        }
+
+        setContent {
+            val vaultState by vault.state.collectAsStateWithLifecycle()
+            Root(vaultState)
+        }
+
+        waitUntil(timeoutMillis = 10_000) { onAllNodesWithText(MARKER).fetchSemanticsNodes().isNotEmpty() }
+        onNodeWithText(PASSWORD_EN).assertDoesNotExist()
+    }
+
+    @Test
     fun noVault_afterAWipe_showsTheIntroAgain() = runDesktopComposeUiTest {
         var vaultState by mutableStateOf<DesktopVaultState>(DesktopVaultState.NoVault)
         setContent { Root(vaultState) }
@@ -300,5 +355,6 @@ class DesktopRootDesktopTest {
         const val PASSWORD_RU = "Пароль"
         const val INTRO_TITLE = "DEX Messenger"
         const val CREATE_TITLE = "Create a password"
+        const val LANGUAGE_EN = "English"
     }
 }

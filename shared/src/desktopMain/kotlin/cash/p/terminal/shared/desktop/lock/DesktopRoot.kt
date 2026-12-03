@@ -61,7 +61,11 @@ import org.koin.compose.koinInject
  * above the two, so unlocking returns to the screen the user left, within one storage session.
  */
 @Composable
-fun DesktopRoot(wipeFailed: Boolean, modifier: Modifier = Modifier) {
+fun DesktopRoot(
+    wipeFailed: Boolean,
+    modifier: Modifier = Modifier,
+    menu: @Composable (DesktopVaultState, HSNavigation) -> Unit = { _, _ -> },
+) {
     val vault = koinInject<DesktopVault>()
     val languageManager = koinInject<DesktopLanguageManager>()
     val vaultState by vault.state.collectAsStateWithLifecycle()
@@ -87,9 +91,10 @@ fun DesktopRoot(wipeFailed: Boolean, modifier: Modifier = Modifier) {
         wipeFailed = wipeFailed,
         enteringHiddenWallet = enteringHiddenWallet,
         modifier = modifier,
+        menu = menu,
     )
     (wipeProgress as? WipeProgress.RestartManually)?.let {
-        RestartManuallyDialog(outcome = it.outcome, onConfirm = appExit::request)
+        RestartManuallyDialog(messages = restartManuallyMessages(it.outcome), onConfirm = appExit::request)
     }
 }
 
@@ -104,6 +109,7 @@ internal fun DesktopRootContent(
     wipeFailed: Boolean,
     modifier: Modifier = Modifier,
     enteringHiddenWallet: Boolean = false,
+    menu: @Composable (DesktopVaultState, HSNavigation) -> Unit = { _, _ -> },
 ) {
     var vaultGeneration by remember { mutableIntStateOf(0) }
     LaunchedEffect(vaultState) {
@@ -128,6 +134,8 @@ internal fun DesktopRootContent(
                             // As on Android: a level change while the app is up returns to the main screen.
                             levelChanges.collect { navigation.removeLastUntil(root::class, inclusive = false) }
                         }
+                        // In every vault state: one menu bar per session, never swapped on lock or unlock.
+                        menu(vaultState, navigation)
                         val appState = rememberSaveableStateHolder()
                         if (vaultState is DesktopVaultState.Unlocked) {
                             appState.SaveableStateProvider(APP_STATE_KEY) { appContent(navigation) }
@@ -141,7 +149,7 @@ internal fun DesktopRootContent(
                 when (vaultState) {
                     DesktopVaultState.NoVault -> LockScreen { FirstRunGate() }
                     DesktopVaultState.Locked ->
-                        if (enteringHiddenWallet) EnteringHiddenWallet() else LockScreen { UnlockGate(wipeFailed) }
+                        if (enteringHiddenWallet) EnteringWallet() else LockScreen { UnlockGate(wipeFailed) }
                     is DesktopVaultState.Unlocked -> Unit
                 }
             }
@@ -170,9 +178,9 @@ private fun OpenCreateWalletForNewHiddenWallet(navigation: HSNavigation) {
     }
 }
 
-/** Instead of the unlock form: the user typed the password already, and the new wallet opens on its own. */
+/** Instead of the unlock form while a wallet opens on its own: a new hidden wallet, or one without a password. */
 @Composable
-private fun EnteringHiddenWallet() {
+private fun EnteringWallet() {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         HSCircularProgressIndicator()
     }
@@ -197,7 +205,9 @@ private fun FirstRunGate() {
     // Read each time the gate appears: the wipe clears the flag with the other plain settings.
     var introPending by remember { mutableStateOf(!onboardingStorage.mainShowedOnce) }
     if (introPending) {
-        IntroScreen(nightMode = rememberDesktopDarkTheme(), onFinish = { introPending = false })
+        WithLanguageSelector(enabled = true) {
+            IntroScreen(nightMode = rememberDesktopDarkTheme(), onFinish = { introPending = false })
+        }
     } else {
         CreatePasswordScreen()
     }
@@ -205,6 +215,16 @@ private fun FirstRunGate() {
 
 @Composable
 private fun UnlockGate(wipeFailed: Boolean) {
+    val vault = koinInject<DesktopVault>()
+    // Once per lock screen: a wallet created without a password opens without it, as on Android without a PIN.
+    var enteringWithoutPassword by remember { mutableStateOf(vault.passwordlessHinted) }
+    if (enteringWithoutPassword) {
+        LaunchedEffect(Unit) {
+            enteringWithoutPassword = vault.unlock(CharArray(0), silent = true) == UnlockOutcome.Success
+        }
+        EnteringWallet()
+        return
+    }
     var unusable by remember { mutableStateOf<UnlockOutcome?>(null) }
     var forgotPassword by remember { mutableStateOf(false) }
     if (forgotPassword) {

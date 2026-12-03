@@ -47,6 +47,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cash.p.terminal.core.managers.EvmKitWrapper
+import cash.p.terminal.core.orHide
 import cash.p.terminal.modules.contacts.ContactsModule
 import cash.p.terminal.modules.contacts.ContactsPage
 import cash.p.terminal.modules.contacts.Mode
@@ -395,8 +396,9 @@ fun TransactionInfoAddressCell(
     showCopyWarning: Boolean = false,
     collapseAddress: Boolean = false,
     collapsedMaxLines: Int = 1,
+    hidden: Boolean = false,
 ) {
-    val copyWithHud = rememberCopyWithHud()
+    val copyWithHud = rememberCopyWithHud(sensitive = hidden)
     var dialogState by remember { mutableStateOf<AddressDialogState>(AddressDialogState.Hidden) }
     val copyAddress: () -> Unit = {
         copyWithHud(value)
@@ -422,7 +424,7 @@ fun TransactionInfoAddressCell(
         },
     ) {
         ExpandableAddressValue(
-            text = value,
+            text = value.orHide(hidden),
             textAlign = textAlign,
             onValueClick = onValueClick,
             collapsible = collapseAddress,
@@ -862,8 +864,9 @@ fun TransactionInfoRbfCell(
 fun TransactionInfoTransactionHashCell(
     transactionHash: String,
     title: StringResource = Res.string.TransactionInfo_Id,
+    hidden: Boolean = false,
 ) {
-    val copyWithHud = rememberCopyWithHud()
+    val copyWithHud = rememberCopyWithHud(sensitive = hidden)
     val textShare = rememberTextShare()
 
     RowUniversal(
@@ -879,7 +882,7 @@ fun TransactionInfoTransactionHashCell(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ButtonSecondaryDefault(
-                title = transactionHash.shorten(),
+                title = transactionHash.shorten().orHide(hidden),
                 modifier = Modifier
                     .weight(1f, fill = false)
                     .height(28.dp),

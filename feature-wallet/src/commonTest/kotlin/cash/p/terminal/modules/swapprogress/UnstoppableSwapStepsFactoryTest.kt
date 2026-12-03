@@ -270,11 +270,11 @@ class UnstoppableSwapStepsFactoryTest {
     }
 
     @Test
-    fun sections_hideAmount_masksLegHash() {
+    fun sections_hideAmount_keepsRealLegHashForCopy() {
         val card = factory.sections(swap(), threeLegs, emptyList(), hideAmount = true)
             .first { it.first() is TransactionInfoViewItem.Status }
 
-        assertEquals("*****", card.filterIsInstance<TransactionInfoViewItem.TransactionHash>().single().transactionHash)
+        assertEquals("ltc-hash", card.filterIsInstance<TransactionInfoViewItem.TransactionHash>().single().transactionHash)
     }
 
     @Test

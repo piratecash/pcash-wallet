@@ -592,8 +592,9 @@
 
     <!--Network Fee Warning-->
     <string name="network_fee_warning_title">%1$s Ağ Komisyonu</string>
-    <string name="token_balance_need_native_coin_title">%2$s kullanmak için %1$s gereklidir</string>
-    <string name="token_balance_need_native_coin_body">%2$s, %3$s üzerinde çalışır.\nAğ ücreti %1$s ile ödenir.\n%1$s bakiyeniz: %4$s</string>
+    <string name="token_balance_need_native_coin_title">%3$s ağında %2$s göndermek için aynı ağda %1$s gerekir</string>
+    <string name="token_balance_need_native_coin_body">Ücreti ödemek için %2$s ağındaki %1$s bakiyenizi yükleyin. %3$s\n%2$s ağındaki %1$s bakiyeniz: %4$s</string>
+    <string name="token_balance_need_native_coin_other_network_hint">%2$s ağındaki %1$s bu ücret için kullanılamaz.</string>
     <string name="network_fee_warning_body_protocol">%1$s ağ protokolü, bu işlemin ağ komisyonunu ödemek için en az %2$s gerektiğini belirtmektedir.</string>
     <string name="network_fee_warning_body_balance">Bakiyenizde %1$s tutarından az bulunmaktadır.</string>
     <string name="network_fee_warning_body_protocol_bold">en az %1$s</string>
@@ -697,6 +698,7 @@
     <string name="Swap_Price">Fiyat</string>
     <string name="Swap_AvailableBalance">Mevcut Bakiye</string>
     <string name="swap_insufficient_fee_balance">Mevcut %1$s bakiyesi, işlem ücreti dahil bu işlemi gerçekleştirmek için gereken tutardan düşüktür.</string>
+    <string name="swap_fee_balance_may_be_short">Ağ ücreti için yeterli %1$s olmayabilir. Bir transfer için yaklaşık %2$s gerekir.</string>
     <string name="insufficient_balance_required_available">Yeterli %1$s yok. Bu işlem, ağ ücretleri dahil en az %2$s gerektiriyor; kullanılabilir bakiye %3$s.</string>
     <string name="fee_warning_low_balance">Bakiye gerekli seviyenin altında. Ücretler %1$s\u0027ye kadar çıkabilir.</string>
     <string name="swap_balance_for_fees">Ücretler için bakiye</string>
@@ -1565,7 +1567,7 @@ Uygulama, kolaylık sağlaması için basit bir şifreyle yedek oluşturmanıza 
     <string name="Bip32RootKey">BIP32 Root Key</string>
     <!-- Account Extended Keys -->
     <string name="ExtendedKey_TapToShowPrivateKey">Özel anahtarı göstermek için dokunun</string>
-    <string name="ExtendedKey_AccountInfo">To do</string>
+    <string name="ExtendedKey_AccountInfo">Bir kurtarma cümlesi içindeki hesap numarası. Tek bir cümle, her biri kendi anahtarlarına ve adreslerine sahip birden fazla bağımsız hesap içerebilir. Çoğu cüzdan 0 numaralı hesabı kullanır. Yalnızca fonlarınız başka bir hesaptaysa farklı bir numara seçin.</string>
     <!-- Private Keys -->
     <string name="PrivateKeys_Title">Gizli Anahtar</string>
     <string name="PrivateKeys_EvmPrivateKey">EVM Özel anahtar</string>
@@ -2431,6 +2433,15 @@ Uygulama, kolaylık sağlaması için basit bir şifreyle yedek oluşturmanıza 
     <string name="desktop_password_switch_layout">Klavye düzenini değiştirin: şifre yalnızca Latin karakterler içerebilir</string>
     <string name="desktop_create_password_warning">Bu şifre olmadan bu bilgisayardaki veriler açılamaz ve kimse onları kurtaramaz. Her kurtarma ifadesinin bir yedeğini saklayın.</string>
     <string name="desktop_create_password_failed">Şifre kaydedilemedi. Boş disk alanını ve erişim izinlerini kontrol edin</string>
+    <string name="desktop_password_risk_weak_title">Zayıf şifre</string>
+    <string name="desktop_password_risk_empty_title">Şifre yok</string>
+    <string name="desktop_password_risk_weak_text">Biri cüzdan veritabanı dosyalarını veya yedeğini kopyalarsa şifreyi kendi cihazında tahmin etmeye çalışabilir. Basit bir şifreyi tahmin eden kişi özel anahtarları ele geçirebilir ve anahtarları bu bilgisayarda saklanan cüzdanlardaki tüm fonları kendine aktarabilir.</string>
+    <string name="desktop_password_risk_empty_text">Bu bilgisayardaki cüzdana erişen veya veritabanı dosyalarının bir kopyasını ele geçiren herkes özel anahtarları alabilir ve bu cüzdanlardaki tüm fonları kendine aktarabilir. Bunun için cüzdan şifresine ihtiyacı olmaz.</string>
+    <string name="desktop_password_risk_common_text">P.CASH onaylanmış bir transferi iptal edemez. Özel anahtarlar çalındıktan sonra şifreyi değiştirmek fonları korumaz.</string>
+    <string name="desktop_password_risk_accept">Bu cüzdanlardaki tüm fonları kaybedebileceğimi anlıyorum ve bu riski kabul ediyorum</string>
+    <string name="desktop_password_risk_back">Şifreye geri dön</string>
+    <string name="desktop_password_risk_create">Yine de oluştur</string>
+    <string name="desktop_password_risk_change">Yine de değiştir</string>
     <string name="desktop_unlock_title">Şifrenizi girin</string>
     <string name="desktop_unlock_wrong_password">Yanlış şifre</string>
     <string name="desktop_unlock_data_unreadable">Verileriniz açılamadı</string>
@@ -2443,6 +2454,7 @@ Uygulama, kolaylık sağlaması için basit bir şifreyle yedek oluşturmanıza 
     <string name="desktop_wipe_restart_manually">Veriler silindi. Uygulamayı yeniden başlatın</string>
     <string name="desktop_restart_manually">Uygulamayı yeniden başlatın</string>
     <string name="platform_not_supported_yet">Masaüstü sürümünde henüz desteklenmiyor</string>
+    <string name="tor_not_supported_windows">Tor, Windows sürümünde henüz desteklenmiyor</string>
     <string name="desktop_change_password_title">Şifreyi değiştir</string>
     <string name="desktop_change_password_current_hint">Mevcut şifre</string>
     <string name="desktop_change_password_new_hint">Yeni şifre</string>
@@ -2450,7 +2462,20 @@ Uygulama, kolaylık sağlaması için basit bir şifreyle yedek oluşturmanıza 
     <string name="desktop_change_password_in_use">Bu şifre zaten kullanılıyor</string>
     <string name="desktop_change_password_corrupted">Anahtar dosyası zarar görmüş: uygulama kilitlendiğinde oturum açamayacaksınız. Her kurtarma ifadesinin bir yedeğini kaydedin.</string>
     <string name="desktop_change_password_success">Şifre değiştirildi</string>
+    <string name="desktop_set_password_title">Şifre belirle</string>
+    <string name="desktop_set_password_required">Bu özelliği kullanmak için bir uygulama şifresi belirleyin.</string>
+    <string name="desktop_set_password_success">Şifre belirlendi</string>
+    <string name="desktop_password_risk_set">Yine de belirle</string>
     <string name="desktop_security_lock_now">Şimdi kilitle</string>
+    <string name="desktop_menu_file">Dosya</string>
+    <string name="desktop_menu_wallet">Cüzdan</string>
+    <string name="desktop_menu_view">Görünüm</string>
+    <string name="desktop_menu_window">Pencere</string>
+    <string name="desktop_menu_help">Yardım</string>
+    <string name="desktop_menu_quit">Çıkış</string>
+    <string name="desktop_menu_minimize">Simge durumuna küçült</string>
+    <string name="desktop_menu_wallet_settings">Cüzdan ayarları</string>
+    <string name="desktop_menu_whats_new">Yenilikler</string>
     <string name="swap_progress_title">Takas ilerlemesi</string>
     <string name="swap_progress_step_of">Adım %1$d / %2$d</string>
     <string name="swap_progress_step_header">Adım %1$d · %2$s</string>
@@ -2726,6 +2751,12 @@ Uygulama, kolaylık sağlaması için basit bir şifreyle yedek oluşturmanıza 
     <string name="desktop_duress_password_edit_description">Baskı Modu için yeni bir şifre girin</string>
     <string name="desktop_hidden_wallet_password_title">Gizli Cüzdan Şifresi</string>
     <string name="desktop_hidden_wallet_password_description">Gizli cüzdan için bir şifre oluşturun</string>
+    <string name="desktop_transactions_hide_set_password">Ayrı şifre belirle</string>
+    <string name="desktop_transactions_hide_edit_password">Şifreyi değiştir</string>
+    <string name="desktop_transactions_hide_delete_password">Ayrı şifreyi sil</string>
+    <string name="desktop_transactions_hide_description">Güvenlik modu: işlemleri gizler ve bunları göstermek için ayrı bir şifre belirlemenizi sağlar.</string>
+    <string name="desktop_transactions_hide_password_description">“Transaction Auto Hide” modu için bir şifre belirleyin</string>
+    <string name="desktop_transactions_hide_password_enter">“Transaction Auto Hide” şifresini girin</string>
     <string name="desktop_hidden_wallet_password_terms_warning">Genel cüzdan bu cüzdanı görmez; şifresini unutursanız cüzdana erişimi kurtarma ifadesiyle geri alabilirsiniz.</string>
     <string-array name="desktop_hidden_wallet_password_terms">
         <item>Kullanıcı, cüzdanın diğer cüzdanlar arasında görünmeyeceğini anlar.</item>

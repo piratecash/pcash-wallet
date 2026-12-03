@@ -26,6 +26,7 @@ import cash.p.terminal.navigation.QrScannerInput
 import cash.p.terminal.navigation.rememberResultLauncher
 import cash.p.terminal.shared.desktop.lock.ConfirmPasswordPage
 import cash.p.terminal.shared.desktop.qrscanner.DesktopQrScannerPage
+import cash.p.terminal.shared.desktop.vault.DesktopVault
 import cash.p.terminal.shared.main.DesktopMainPage
 import cash.p.terminal.ui_compose.CoinFragmentInput
 import cash.p.terminal.ui_compose.components.UrlOpener
@@ -78,21 +79,18 @@ class DesktopWalletPages(private val urlOpener: UrlOpener) :
         MultiSwapExchangesPage(pendingMultiSwapId)
 }
 
-/** Desktop always has a password, so it is asked again before every secret (Android asks for a set PIN). */
+/** As Android with a PIN: the password is asked again before every secret; without one nothing is asked. */
 class DesktopSecretActionAuthorizer(
     private val settings: TransactionSettingsStorage,
+    private val vault: DesktopVault,
 ) : SecretActionAuthorizer {
     @Composable
-    override fun <A> rememberAuthorization(navigation: HSNavigation, action: (A) -> Unit): (A) -> Unit {
-        val launcher = navigation.rememberResultLauncher<ConfirmPasswordPage.Result, A> { result, arg ->
-            if (result.success) action(arg)
-        }
-        return { arg -> launcher.slideFromBottom(ConfirmPasswordPage(), arg) }
-    }
+    override fun <A> rememberAuthorization(navigation: HSNavigation, action: (A) -> Unit): (A) -> Unit =
+        rememberCheck(navigation, ConfirmPasswordPage.Check.APP_PASSWORD, action)
 
     @Composable
     override fun rememberHiddenTransactionsAuthorization(navigation: HSNavigation, action: () -> Unit): () -> Unit {
-        val authorized = rememberAuthorization<Unit>(navigation) { action() }
+        val authorized = rememberCheck<Unit>(navigation, ConfirmPasswordPage.Check.TRANSACTIONS_HIDE) { action() }
         return { authorized(Unit) }
     }
 
@@ -100,6 +98,20 @@ class DesktopSecretActionAuthorizer(
     override fun <A> rememberTransferAuthorization(navigation: HSNavigation, action: (A) -> Unit): (A) -> Unit {
         val authorized = rememberAuthorization(navigation, action)
         return { arg -> if (settings.transferPasscodeEnabled) authorized(arg) else action(arg) }
+    }
+
+    @Composable
+    private fun <A> rememberCheck(
+        navigation: HSNavigation,
+        check: ConfirmPasswordPage.Check,
+        action: (A) -> Unit,
+    ): (A) -> Unit {
+        val launcher = navigation.rememberResultLauncher<ConfirmPasswordPage.Result, A> { result, arg ->
+            if (result.success) action(arg)
+        }
+        return { arg ->
+            if (vault.passwordEmpty.value) action(arg) else launcher.slideFromBottom(ConfirmPasswordPage(check), arg)
+        }
     }
 }
 

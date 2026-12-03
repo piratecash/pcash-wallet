@@ -10,6 +10,7 @@ import cash.p.terminal.vault.UnlockResult
 import cash.p.terminal.vault.VaultSession
 import co.touchlab.kermit.Logger
 import io.horizontalsystems.core.DispatcherProvider
+import io.horizontalsystems.core.PasswordlessMarkStorage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -39,6 +40,7 @@ class DesktopVault(
     private val files: DesktopVaultFiles,
     private val passwordVault: PasswordVault,
     private val lockoutManager: ILockoutManager,
+    private val passwordlessMark: PasswordlessMarkStorage,
     private val preferencesReset: DesktopPreferencesReset,
     private val dispatcherProvider: DispatcherProvider,
     driverFactory: SqlCipherDriverFactory,
@@ -72,25 +74,60 @@ class DesktopVault(
     )
     val state: StateFlow<DesktopVaultState> = _state.asStateFlow()
 
+    private val _passwordEmpty = MutableStateFlow(false)
+
+    /** Whether the last accepted password was empty; written before the session it opens is published. */
+    val passwordEmpty: StateFlow<Boolean> = _passwordEmpty.asStateFlow()
+
+    /** Lets the lock screen skip the silent attempt, and its spinner, when there is nothing to try. */
+    val passwordlessHinted: Boolean get() = passwordlessMark.mainPasswordEmpty
+
     suspend fun create(password: CharArray): CreateOutcome =
         operation("create", CreateOutcome.FAILED, password) { createInternal(password) }
 
-    suspend fun unlock(password: CharArray): UnlockOutcome {
+    /**
+     * [silent] tries a password the lock screen did not ask for and leaves no trace when it does not open:
+     * no lockout check or reset, no failed attempt, no journal entry, no contact erase.
+     */
+    suspend fun unlock(password: CharArray, silent: Boolean = false): UnlockOutcome {
         var admission: Admission = Admission.Done(UnlockOutcome.Failed)
         val outcome: UnlockOutcome
         try {
-            operation("unlock", Unit, password) { admission = admit(password) }
+            operation("unlock", Unit, password) {
+                // Silently: only the empty password, only from the lock screen, only after an empty one was accepted.
+                val silentRefused = silent && (
+                    password.isNotEmpty() ||
+                        _state.value !is DesktopVaultState.Locked ||
+                        !passwordlessMark.mainPasswordEmpty
+                    )
+                admission = if (silentRefused) {
+                    Admission.Done(UnlockOutcome.Failed)
+                } else {
+                    admit(password, silent)
+                }
+            }
         } finally {
-            // A password already accepted owns a key and maybe a half-made level change: it always finishes.
-            outcome = withContext(NonCancellable + dispatcherProvider.io) { complete(admission) }
-            if (outcome == UnlockOutcome.Success && admission.enters) session.value?.let(loginEvents.value::onEntered)
+            // A password already accepted owns a key and maybe a half-made level change: it always finishes,
+            // journal entry included, even when the published Unlocked state cancels the caller.
+            outcome = withContext(NonCancellable + dispatcherProvider.io) {
+                complete(admission).also { outcome ->
+                    if (outcome == UnlockOutcome.Success && admission.enters) {
+                        if (!silent && _passwordEmpty.value) markPasswordless(true)
+                        session.value?.let(loginEvents.value::onEntered)
+                    }
+                }
+            }
         }
         return outcome
     }
 
-    /** Re-asks the password inside the app, of this level only; failures count into the same lockout as unlock. */
-    suspend fun verifyPassword(password: CharArray): UnlockOutcome =
+    /**
+     * Re-asks the password inside the app, of this level only, or, with [matches], a secret kept outside the vault.
+     * Failures count into the same lockout as unlock.
+     */
+    suspend fun verifyPassword(password: CharArray, matches: ((CharArray) -> Boolean)? = null): UnlockOutcome =
         operation("verifyPassword", UnlockOutcome.Failed, password) {
+            if (matches != null) return@operation checkSecret(password, matches)
             when (val check = checkPassword(password, ::opensCurrentLevel)) {
                 is PasswordCheck.Correct -> {
                     check.vaultSession.close()
@@ -147,13 +184,16 @@ class DesktopVault(
 
     private fun requireLevels(): LevelProvisioner = (session.value ?: throw StorageLockedException()).levels
 
-    private fun resealEnvelope(old: CharArray, new: CharArray): ChangePasswordOutcome =
-        when (val check = checkPassword(old, ::opensCurrentLevel)) {
+    /** An empty password is possible only at creation. */
+    private fun resealEnvelope(old: CharArray, new: CharArray): ChangePasswordOutcome {
+        if (new.isEmpty()) return ChangePasswordOutcome.FAILED
+        return when (val check = checkPassword(old, ::opensCurrentLevel)) {
             is PasswordCheck.Correct -> check.vaultSession.use { reseal(it, new) }
             is PasswordCheck.Wrong -> ChangePasswordOutcome.WRONG_PASSWORD
             is PasswordCheck.LockedOut -> ChangePasswordOutcome.LOCKED_OUT
             PasswordCheck.Corrupted, PasswordCheck.LegacyFormat -> ChangePasswordOutcome.CORRUPTED
         }
+    }
 
     /** An unopened level below may hold a journal password the new one must not equal. */
     private fun reseal(current: VaultSession, new: CharArray): ChangePasswordOutcome {
@@ -163,6 +203,8 @@ class DesktopVault(
             return ChangePasswordOutcome.PASSWORD_IN_USE
         }
         checkNotNull(current.payload()).use { passwordVault.sealEnvelope(current.envelopeIndex, new, it) }
+        _passwordEmpty.value = false
+        markPasswordless(false)
         return ChangePasswordOutcome.SUCCESS
     }
 
@@ -194,7 +236,9 @@ class DesktopVault(
         val result = passwordVault.create(password) { created -> opened = createStorage(created) }
         val storage = opened
         if (result is CreateResult.Created && storage != null) {
+            _passwordEmpty.value = password.isEmpty()
             publish(storage)
+            markPasswordless(password.isEmpty())
             return CreateOutcome.SUCCESS
         }
         storage?.close()
@@ -220,13 +264,23 @@ class DesktopVault(
     }
 
     /** Same work for every password up to here; what the accepted one means decides what follows. */
-    private fun admit(password: CharArray): Admission {
+    private fun admit(password: CharArray, silent: Boolean): Admission {
         // A second press after a successful first one must not open a second session over the open one.
         if (_state.value is DesktopVaultState.Unlocked) return Admission.Done(UnlockOutcome.Success)
-        val vaultSession = when (val check = checkPassword(password, rejected = ::refusedAtLockScreen)) {
+        val check = if (silent) {
+            checkPassword(password, counted = false) {
+                markPasswordless(false)
+                PasswordCheck.Wrong(attemptsLeft = null)
+            }
+        } else {
+            checkPassword(password, rejected = ::refusedAtLockScreen)
+        }
+        val vaultSession = when (check) {
             is PasswordCheck.Correct -> check.vaultSession
             is PasswordCheck.Rejected -> return Admission.Done(check.outcome())
         }
+        // Before any publish below: whoever sees the session must see which password opened it.
+        _passwordEmpty.value = password.isEmpty()
         val open = session.value ?: return Admission.Done(
             startSession(vaultSession, UnlockOutcome.Success, UnlockOutcome.StorageUnavailable),
             enters = true,
@@ -314,26 +368,49 @@ class DesktopVault(
 
     /**
      * The slot check under the shared lockout counter; a correct password hands over its vault session.
-     * Only the lock screen passes a [rejected] that acts on the delete-contacts password.
+     * Only the lock screen passes a [rejected] that acts on the delete-contacts password; an uncounted check
+     * neither waits for nor resets the lockout.
      */
     private fun checkPassword(
         password: CharArray,
         accepts: (VaultSession) -> Boolean = { true },
+        counted: Boolean = true,
         rejected: (erasesContacts: Boolean) -> PasswordCheck.Rejected = { failedAttempt() },
     ): PasswordCheck {
         // Covers a request queued on the mutex before the lockout began.
-        (lockoutManager.currentState as? LockoutState.Locked)?.let { return PasswordCheck.LockedOut(it.until) }
+        if (counted) {
+            (lockoutManager.currentState as? LockoutState.Locked)?.let { return PasswordCheck.LockedOut(it.until) }
+        }
         return when (val result = passwordVault.unlock(password)) {
-            is UnlockResult.Success -> if (accepts(result.session)) {
-                passwordAccepted(result.session)
-            } else {
+            is UnlockResult.Success -> if (!accepts(result.session)) {
                 result.session.close()
                 failedAttempt()
+            } else if (counted) {
+                passwordAccepted(result.session)
+            } else {
+                PasswordCheck.Correct(result.session)
             }
             UnlockResult.WrongPassword -> rejected(false)
             UnlockResult.EraseContacts -> rejected(true)
             UnlockResult.Corrupted -> PasswordCheck.Corrupted
             UnlockResult.LegacyFormat -> PasswordCheck.LegacyFormat
+        }
+    }
+
+    private fun checkSecret(secret: CharArray, matches: (CharArray) -> Boolean): UnlockOutcome {
+        (lockoutManager.currentState as? LockoutState.Locked)?.let { return UnlockOutcome.LockedOut(it.until) }
+        if (!matches(secret)) return failedAttempt().outcome()
+        lockoutManager.dropFailedAttempts()
+        return UnlockOutcome.Success
+    }
+
+    /** The hint was wrong: the empty password does not open the main level. */
+    /** Only a hint, so a failed write leaves at most one extra unlock screen or one extra silent attempt. */
+    private fun markPasswordless(empty: Boolean) {
+        try {
+            passwordlessMark.mainPasswordEmpty = empty
+        } catch (e: Exception) {
+            logger.w(e) { "Storing the passwordless hint failed" }
         }
     }
 
@@ -410,6 +487,7 @@ class DesktopVault(
 
     private suspend fun wipeInternal(): WipeOutcome {
         wipeStarted = true
+        _passwordEmpty.value = false
         closeSession()
         _state.value = DesktopVaultState.Locked
         // Before the erase: a restart without slots must not find the old preferences.

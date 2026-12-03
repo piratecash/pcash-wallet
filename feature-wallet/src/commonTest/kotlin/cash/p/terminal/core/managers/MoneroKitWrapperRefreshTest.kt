@@ -14,6 +14,8 @@ import cash.p.terminal.core.storage.MoneroFileDao
 import cash.p.terminal.core.storage.AccountDaos
 import cash.p.terminal.core.storage.StorageRouter
 import cash.p.terminal.entities.MoneroFileRecord
+import com.m2049r.xmrwallet.model.TransactionHistory
+import com.m2049r.xmrwallet.model.TransactionInfo
 import com.m2049r.xmrwallet.model.Wallet
 import com.m2049r.xmrwallet.model.Wallet.ConnectionStatus
 import com.m2049r.xmrwallet.service.DaemonConnectResult
@@ -38,6 +40,7 @@ import io.mockk.runs
 import io.mockk.spyk
 import io.mockk.unmockkStatic
 import io.mockk.verify
+import io.mockk.Called
 import io.mockk.verifyOrder
 import java.io.File
 import kotlin.time.Duration.Companion.minutes
@@ -247,6 +250,34 @@ class MoneroKitWrapperRefreshTest {
         assertFalse(wrapper.isNetworkOnline)
         assertTrue(wrapper.getTransactions().isEmpty())
         assertFalse(openedWithoutNode(wrapper))
+    }
+
+    @Test
+    fun getTransactions_walletReplacedDuringCall_refreshesFirstWalletOnly() {
+        val first = nativeWallet()
+        val second = nativeWallet()
+        // TransactionHistory's static initializer loads libmonerujo.
+        mockkStatic(MoneroNative::class)
+        try {
+            every { MoneroNative.load() } just runs
+            val refreshed = listOf(mockk<TransactionInfo>())
+            val firstHistory = mockk<TransactionHistory>(relaxed = true) {
+                every { all } returnsMany listOf(emptyList(), refreshed)
+            }
+            val secondHistory = mockk<TransactionHistory>(relaxed = true)
+            every { first.history } returns firstHistory
+            every { second.history } returns secondHistory
+            val service = mockService()
+            every { service.wallet } returnsMany listOf(first, second)
+            val wrapper = createWrapper(service)
+            setStarted(wrapper)
+
+            assertEquals(refreshed, wrapper.getTransactions())
+            verify(exactly = 1) { firstHistory.refreshWithNotes(first) }
+            verify { secondHistory wasNot Called }
+        } finally {
+            unmockkStatic(MoneroNative::class)
+        }
     }
 
     @Test

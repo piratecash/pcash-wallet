@@ -2,7 +2,6 @@ package cash.p.terminal.modules.nft
 
 import cash.p.terminal.core.nft.GramHintsFixture
 import cash.p.terminal.wallet.ActiveAccountState
-import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.IWalletManager
 import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.wallet.entities.TonAsset
@@ -19,7 +18,9 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -36,10 +37,6 @@ class NftGramHintsViewModelTest {
     private val dispatcher = UnconfinedTestDispatcher()
     private val fixture = GramHintsFixture()
     private val wallets = MutableStateFlow<List<Wallet>>(emptyList())
-    private val activeAccountState = MutableStateFlow<ActiveAccountState>(ActiveAccountState.ActiveAccount(fixture.account))
-    private val accountManager = mockk<IAccountManager> {
-        every { activeAccountStateFlow } returns activeAccountState
-    }
     private val walletManager = mockk<IWalletManager> {
         every { activeWalletsFlow } returns wallets
     }
@@ -57,8 +54,10 @@ class NftGramHintsViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun createViewModel() =
-        NftGramHintsViewModel(accountManager, walletManager, fixture.repository, fixture.settings, hiddenManager)
+    private fun createViewModel(fixture: GramHintsFixture = this.fixture) =
+        NftGramHintsViewModel(
+            fixture.accountManager, walletManager, fixture.repository, fixture.settings, hiddenManager,
+        )
 
     @Test
     fun uiState_noGramAndNoNfts_showsAddBlockOnly() = runTest(dispatcher) {
@@ -187,7 +186,7 @@ class NftGramHintsViewModelTest {
         val viewModel = createViewModel()
         val other = fixture.account("other", fixture.account.type)
 
-        activeAccountState.value = ActiveAccountState.ActiveAccount(other)
+        fixture.activeAccountState.value = ActiveAccountState.ActiveAccount(other)
         wallets.value = listOf(fixture.wallet(TonWalletVersion.V4R2, owner = other))
         viewModel.addDefault()
 
@@ -195,6 +194,51 @@ class NftGramHintsViewModelTest {
         coVerify(exactly = 1) { fixture.walletActivator.activateWalletsSuspended(other, any()) }
         coVerify(exactly = 0) { fixture.walletActivator.activateWalletsSuspended(fixture.account, any()) }
         gate.complete(0)
+    }
+
+    @Test
+    fun addDefault_newAccountEligibilityPending_addsNothingToOldAccount() = runTest(dispatcher) {
+        val slowIo = GramHintsFixture(io = StandardTestDispatcher(testScheduler))
+        val viewModel = createViewModel(slowIo)
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.showAddGramBlock)
+
+        slowIo.activeAccountState.value = ActiveAccountState.ActiveAccount(slowIo.account("other", slowIo.account.type))
+        viewModel.addDefault()
+        assertFalse(viewModel.uiState.showAddGramBlock)
+
+        advanceUntilIdle()
+        coVerify(exactly = 0) { slowIo.walletActivator.activateWalletsSuspended(slowIo.account, any()) }
+    }
+
+    @Test
+    fun addAndDismiss_hintsStillOfPreviousAccount_changeNothing() = runTest(dispatcher) {
+        val viewModel = createViewModel()
+        assertTrue(viewModel.uiState.showAddGramBlock)
+        val other = fixture.account("other", fixture.account.type)
+        // The switch is visible to the action but not yet to the hints, as while a coin database read is blocked.
+        every { fixture.accountManager.activeAccount } returns other
+
+        viewModel.addDefault()
+        viewModel.add(TonWalletVersion.W5)
+        viewModel.dismiss(TonWalletVersion.W5)
+
+        coVerify(exactly = 0) { fixture.walletActivator.activateWalletsSuspended(any(), any()) }
+        assertTrue(fixture.settings.dismissedNftVersionHints.isEmpty())
+    }
+
+    @Test
+    fun onResume_versionAddedToCatalogLater_showsItsRow() = runTest(dispatcher) {
+        wallets.value = listOf(fixture.wallet(TonWalletVersion.V4R2))
+        fixture.supportedVersions -= TonWalletVersion.W5
+        fixture.nftCounts[TonWalletVersion.W5] = 7
+        val viewModel = createViewModel()
+        assertEquals(emptyList(), viewModel.uiState.rows)
+
+        fixture.supportedVersions += TonWalletVersion.W5
+        viewModel.onResume()
+
+        assertEquals(listOf(NftVersionHint(TonWalletVersion.W5, 7)), viewModel.uiState.rows)
     }
 
     @Test

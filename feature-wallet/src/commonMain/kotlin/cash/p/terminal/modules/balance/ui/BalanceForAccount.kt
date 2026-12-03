@@ -1,8 +1,8 @@
 package cash.p.terminal.modules.balance.ui
 
-import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -68,6 +68,7 @@ import cash.p.terminal.ui_compose.components.title3_leah
 import cash.p.terminal.ui_compose.entities.ViewState
 import cash.p.terminal.ui_compose.rememberDebouncedAction
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -79,8 +80,12 @@ fun BalanceForAccount(
     navigation: HSNavigation,
     accountViewItem: AccountViewItem,
     paddingValuesParent: PaddingValues,
+    refreshRequests: Flow<Unit>,
 ) {
     val viewModel = koinViewModel<BalanceViewModel>()
+    LaunchedEffect(viewModel, refreshRequests) {
+        refreshRequests.collect { viewModel.onRefresh() }
+    }
 
     LifecycleEventEffect(event = Lifecycle.Event.ON_RESUME) {
         viewModel.onResume()
@@ -161,17 +166,15 @@ fun BalanceForAccount(
             navigation.slideFromRight(TokenBalancePage(item.wallet))
         }
 
-        Crossfade(
-            targetState = uiState.viewState,
+        Box(
             modifier = Modifier
                 .padding(
                     top = paddingValues.calculateTopPadding(),
                     bottom = paddingValuesParent.calculateBottomPadding()
                 )
-                .fillMaxSize(),
-            label = ""
-        ) { viewState ->
-            when (viewState) {
+                .fillMaxSize()
+        ) {
+            when (uiState.viewState) {
                 ViewState.Success -> {
                     val balanceViewItems = uiState.balanceViewItems
                     BalanceItems(

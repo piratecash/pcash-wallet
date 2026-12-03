@@ -1,12 +1,18 @@
 package cash.p.terminal.shared.main
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.offset
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
 import cash.p.terminal.resources.Balance_Title
 import cash.p.terminal.resources.Market_Title
 import cash.p.terminal.resources.Res
@@ -16,6 +22,7 @@ import cash.p.terminal.resources.ic_market_24
 import cash.p.terminal.resources.ic_settings
 import cash.p.terminal.resources.ic_transactions
 import cash.p.terminal.resources.ic_wallet_24
+import cash.p.terminal.ui_compose.components.AlertDot
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
@@ -45,6 +52,21 @@ private val MainDestination.resources: MainDestinationResources
         )
     }
 
+internal const val MAIN_DESTINATION_ALERT_TAG = "main_destination_alert"
+
+/** On the icon's top-end corner as on Android; M3 BadgedBox takes an 8dp dot for a text badge. */
+@Composable
+private fun BoxScope.MainDestinationAlertDot() {
+    AlertDot(
+        Modifier
+            .align(Alignment.TopEnd)
+            .offset(x = ALERT_DOT_OVERHANG, y = -ALERT_DOT_OVERHANG)
+            .testTag(MAIN_DESTINATION_ALERT_TAG)
+    )
+}
+
+private val ALERT_DOT_OVERHANG = 4.dp
+
 private data class MainDestinationResources(
     val title: StringResource,
     val icon: DrawableResource,
@@ -73,6 +95,7 @@ fun MainNavigation(
     selectedDestination: MainDestination,
     onDestinationSelect: (MainDestination) -> Unit,
     modifier: Modifier = Modifier,
+    alertDestinations: Set<MainDestination> = emptySet(),
     content: @Composable (MainDestination) -> Unit = {},
 ) {
     val colors = ComposeAppTheme.colors
@@ -98,7 +121,10 @@ fun MainNavigation(
                     selected = destination == selectedDestination,
                     onClick = { onDestinationSelect(destination) },
                     icon = {
-                        MainDestinationIcon(destination, MainDestinationTitle(destination))
+                        Box {
+                            MainDestinationIcon(destination, MainDestinationTitle(destination))
+                            if (destination in alertDestinations) MainDestinationAlertDot()
+                        }
                     },
                     colors = itemColors,
                 )

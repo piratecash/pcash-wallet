@@ -7,7 +7,7 @@ import io.horizontalsystems.core.ICurrentDateProvider
 class UnlockViewModel(
     private val vault: DesktopVault,
     currentDateProvider: ICurrentDateProvider,
-) : PasswordCheckViewModel(vault, currentDateProvider) {
+) : PasswordCheckViewModel(vault, currentDateProvider, emptyPasswordAllowed = true) {
 
     override suspend fun check(password: CharArray): UnlockOutcome = vault.unlock(password)
 

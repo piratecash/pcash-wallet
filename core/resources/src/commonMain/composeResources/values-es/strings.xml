@@ -587,8 +587,9 @@
 
     <!--Network Fee Warning-->
     <string name="network_fee_warning_title">Comisión de red %1$s</string>
-    <string name="token_balance_need_native_coin_title">Necesitas %1$s para usar %2$s</string>
-    <string name="token_balance_need_native_coin_body">%2$s funciona en %3$s.\nLa comisión de red se paga en %1$s.\nTu saldo de %1$s: %4$s</string>
+    <string name="token_balance_need_native_coin_title">Para enviar %2$s en la red %3$s necesitas %1$s en la misma red</string>
+    <string name="token_balance_need_native_coin_body">Para pagar la comisión, recarga tu saldo de %1$s en la red %2$s. %3$s\nTu saldo de %1$s en la red %2$s: %4$s</string>
+    <string name="token_balance_need_native_coin_other_network_hint">%1$s en la red %2$s no sirve para esta comisión.</string>
     <string name="network_fee_warning_body_protocol">El protocolo de la red %1$s establece que se requiere al menos %2$s para pagar la comisión de red de esta transacción.</string>
     <string name="network_fee_warning_body_balance">Tiene menos de %1$s en su saldo.</string>
     <string name="network_fee_warning_body_protocol_bold">al menos %1$s</string>
@@ -692,6 +693,7 @@
     <string name="Swap_Price">Precio</string>
     <string name="Swap_AvailableBalance">Saldo disponible</string>
     <string name="swap_insufficient_fee_balance">El saldo actual de %1$s es inferior al monto requerido para procesar esta transacción, incluida la comisión.</string>
+    <string name="swap_fee_balance_may_be_short">Puede que no tengas suficiente %1$s para la comisión de red. Una transferencia requiere unos %2$s.</string>
     <string name="insufficient_balance_required_available">No hay suficiente %1$s. Esta transacción requiere al menos %2$s incluyendo las comisiones de red; disponible %3$s.</string>
     <string name="fee_warning_low_balance">El saldo es menor de lo necesario. Podrías pagar hasta %1$s en comisiones.</string>
     <string name="swap_balance_for_fees">Saldo para comisiones</string>
@@ -1555,7 +1557,7 @@ La aplicación le permite crear una copia de seguridad con una contraseña senci
     <string name="Bip32RootKey">BIP32 Root Key</string>
     <!-- Account Extended Keys -->
     <string name="ExtendedKey_TapToShowPrivateKey">Toca para mostrar la clave privada</string>
-    <string name="ExtendedKey_AccountInfo">To do</string>
+    <string name="ExtendedKey_AccountInfo">El número de cuenta dentro de una frase de recuperación. Una misma frase puede contener varias cuentas independientes, cada una con sus propias claves y direcciones. La mayoría de las billeteras usan la cuenta 0. Elige otro número solo si tus fondos están en otra cuenta.</string>
     <!-- Private Keys -->
     <string name="PrivateKeys_Title">Claves privadas</string>
     <string name="PrivateKeys_EvmPrivateKey">Clave Privada EVM</string>
@@ -2423,6 +2425,15 @@ La aplicación le permite crear una copia de seguridad con una contraseña senci
     <string name="desktop_password_switch_layout">Cambia la distribución del teclado: la contraseña solo puede contener caracteres latinos</string>
     <string name="desktop_create_password_warning">Sin esta contraseña no se pueden abrir los datos de este equipo y nadie podrá recuperarlos. Guarda una copia de seguridad de cada frase de recuperación.</string>
     <string name="desktop_create_password_failed">No se pudo guardar la contraseña. Comprueba el espacio libre en disco y los permisos de acceso</string>
+    <string name="desktop_password_risk_weak_title">Contraseña débil</string>
+    <string name="desktop_password_risk_empty_title">Sin contraseña</string>
+    <string name="desktop_password_risk_weak_text">Si alguien copia los archivos de la base de datos de la billetera o su copia de seguridad, podrá adivinar la contraseña en su propio dispositivo. Tras adivinar una contraseña sencilla, puede obtener las claves privadas y transferirse todos los fondos de las billeteras cuyas claves se guardan en este equipo.</string>
+    <string name="desktop_password_risk_empty_text">Cualquiera que acceda a la billetera en este equipo o consiga una copia de los archivos de su base de datos puede obtener las claves privadas y transferirse todos los fondos de estas billeteras. Para ello no necesitará la contraseña de la billetera.</string>
+    <string name="desktop_password_risk_common_text">P.CASH no puede cancelar una transferencia confirmada. Cambiar la contraseña después del robo de las claves privadas no protegerá los fondos.</string>
+    <string name="desktop_password_risk_accept">Entiendo que puedo perder todos los fondos de estas billeteras y acepto este riesgo</string>
+    <string name="desktop_password_risk_back">Volver a la contraseña</string>
+    <string name="desktop_password_risk_create">Crear de todos modos</string>
+    <string name="desktop_password_risk_change">Cambiar de todos modos</string>
     <string name="desktop_unlock_title">Introduce tu contraseña</string>
     <string name="desktop_unlock_wrong_password">Contraseña incorrecta</string>
     <string name="desktop_unlock_data_unreadable">No se pudieron abrir tus datos</string>
@@ -2435,6 +2446,7 @@ La aplicación le permite crear una copia de seguridad con una contraseña senci
     <string name="desktop_wipe_restart_manually">Datos eliminados. Vuelva a iniciar la aplicación</string>
     <string name="desktop_restart_manually">Vuelva a iniciar la aplicación</string>
     <string name="platform_not_supported_yet">Aún no es compatible con la versión de escritorio</string>
+    <string name="tor_not_supported_windows">Tor aún no es compatible con la versión para Windows</string>
     <string name="desktop_change_password_title">Cambiar contraseña</string>
     <string name="desktop_change_password_current_hint">Contraseña actual</string>
     <string name="desktop_change_password_new_hint">Nueva contraseña</string>
@@ -2442,7 +2454,20 @@ La aplicación le permite crear una copia de seguridad con una contraseña senci
     <string name="desktop_change_password_in_use">Esta contraseña ya está en uso</string>
     <string name="desktop_change_password_corrupted">El archivo de claves está dañado: una vez que la aplicación se bloquee, no podrás iniciar sesión. Guarda una copia de seguridad de cada frase de recuperación.</string>
     <string name="desktop_change_password_success">Contraseña cambiada</string>
+    <string name="desktop_set_password_title">Establecer contraseña</string>
+    <string name="desktop_set_password_required">Establece una contraseña de la aplicación para usar esta función.</string>
+    <string name="desktop_set_password_success">Contraseña establecida</string>
+    <string name="desktop_password_risk_set">Establecer de todos modos</string>
     <string name="desktop_security_lock_now">Bloquear ahora</string>
+    <string name="desktop_menu_file">Archivo</string>
+    <string name="desktop_menu_wallet">Monedero</string>
+    <string name="desktop_menu_view">Ver</string>
+    <string name="desktop_menu_window">Ventana</string>
+    <string name="desktop_menu_help">Ayuda</string>
+    <string name="desktop_menu_quit">Salir</string>
+    <string name="desktop_menu_minimize">Minimizar</string>
+    <string name="desktop_menu_wallet_settings">Ajustes del monedero</string>
+    <string name="desktop_menu_whats_new">Novedades</string>
     <string name="swap_progress_title">Progreso del swap</string>
     <string name="swap_progress_step_of">Paso %1$d de %2$d</string>
     <string name="swap_progress_step_header">Paso %1$d · %2$s</string>
@@ -2730,6 +2755,12 @@ La aplicación le permite crear una copia de seguridad con una contraseña senci
     <string name="desktop_duress_password_edit_description">Introduce una nueva contraseña para el modo Duress</string>
     <string name="desktop_hidden_wallet_password_title">Contraseña de la billetera oculta</string>
     <string name="desktop_hidden_wallet_password_description">Crea una contraseña para la billetera oculta</string>
+    <string name="desktop_transactions_hide_set_password">Establecer una contraseña aparte</string>
+    <string name="desktop_transactions_hide_edit_password">Cambiar la contraseña</string>
+    <string name="desktop_transactions_hide_delete_password">Eliminar la contraseña aparte</string>
+    <string name="desktop_transactions_hide_description">Modo de seguridad: oculta las transacciones y permite establecer una contraseña aparte para desbloquearlas.</string>
+    <string name="desktop_transactions_hide_password_description">Establece una contraseña para el modo «Transaction Auto Hide»</string>
+    <string name="desktop_transactions_hide_password_enter">Introduce la contraseña de «Transaction Auto Hide»</string>
     <string name="desktop_hidden_wallet_password_terms_warning">La billetera global no verá esta billetera y, si olvidas su contraseña, puedes recuperar el acceso con la frase semilla.</string>
     <string-array name="desktop_hidden_wallet_password_terms">
         <item>El usuario entiende que la billetera no será visible entre las demás billeteras.</item>

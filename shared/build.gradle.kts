@@ -5,12 +5,6 @@ plugins {
     id("com.android.kotlin.multiplatform.library")
     alias(libs.plugins.compose.multiplatform)
     alias(libs.plugins.compose.compiler)
-    id("io.gitlab.arturbosch.detekt")
-}
-
-// KMP source directories must be configured explicitly or Detekt reports NO-SOURCE.
-detekt {
-    source.setFrom("src/commonMain/kotlin", "src/commonTest/kotlin", "src/desktopMain/kotlin")
 }
 
 kotlin {
@@ -57,11 +51,12 @@ kotlin {
                 implementation(libs.koin.compose.viewmodel)
                 implementation(libs.kotlinx.coroutines.core)
                 implementation(libs.kermit)
+                implementation(libs.jtorctl)
+                implementation(libs.compose.multiplatform.ui.tooling.preview)
             }
         }
         val desktopMain by getting {
             dependencies {
-                implementation(libs.compose.multiplatform.ui.tooling.preview)
                 implementation(project(":core:vault"))
                 implementation(project(":feature-premium"))
                 implementation(project(":feature-logging"))

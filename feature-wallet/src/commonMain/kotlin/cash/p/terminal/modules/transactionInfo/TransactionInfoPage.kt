@@ -29,7 +29,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import cash.p.terminal.core.managers.AmlStatusManager
-import cash.p.terminal.core.orHide
 import cash.p.terminal.modules.settings.addresschecker.AddressCheckPage
 import cash.p.terminal.modules.transactions.AmlCheckInfoBottomSheet
 import cash.p.terminal.modules.transactions.AmlStatus
@@ -500,7 +499,7 @@ fun TransactionInfoSection(
                         add {
                             TransactionInfoAddressCell(
                                 title = viewItem.title,
-                                value = viewItem.value.orHide(hideSensitiveInfo),
+                                value = viewItem.value,
                                 showAdd = viewItem.showAdd,
                                 blockchainType = viewItem.blockchainType,
                                 navigation = navigation,
@@ -514,6 +513,7 @@ fun TransactionInfoSection(
                                 onValueClick = onSensitiveValueClick.takeIf { hideSensitiveInfo },
                                 showCopyWarning = viewItem.showCopyWarning,
                                 collapseAddress = viewItem.collapseAddress,
+                                hidden = hideSensitiveInfo,
                             )
                         }
                     }
@@ -554,7 +554,7 @@ fun TransactionInfoSection(
                                 navigation = navigation
                             )
                         }
-                        // MOBILE-593
+                        // Cancel transaction is temporarily disabled.
                         /*add {
                             TransactionInfoCancelCell(
                                 transactionHash = viewItem.transactionHash,
@@ -570,6 +570,7 @@ fun TransactionInfoSection(
                                 TransactionInfoTransactionHashCell(
                                     transactionHash = viewItem.transactionHash,
                                     title = viewItem.title,
+                                    hidden = hideSensitiveInfo,
                                 )
                             }
                         }

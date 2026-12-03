@@ -22,11 +22,16 @@ import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
+/** A hint only: says that an empty password is worth trying silently before the unlock screen. */
+interface PasswordlessMarkStorage {
+    var mainPasswordEmpty: Boolean
+}
+
 /** Both contracts are synchronous, so reads and writes block on DataStore (a small local file). */
 class DesktopSettingsStore(
     file: File,
     scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-) : MarketSettingsStore, BaseCurrencyStorage, ILockoutStorage {
+) : MarketSettingsStore, BaseCurrencyStorage, ILockoutStorage, PasswordlessMarkStorage {
 
     private val dataStore: DataStore<Preferences> = PreferenceDataStoreFactory.create(
         corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
@@ -86,6 +91,10 @@ class DesktopSettingsStore(
     override var lockoutUptime: Long?
         get() = read(LOCKOUT_UPTIME)
         set(value) = write(LOCKOUT_UPTIME, value)
+
+    override var mainPasswordEmpty: Boolean
+        get() = read(MAIN_PASSWORD_EMPTY) ?: false
+        set(value) = write(MAIN_PASSWORD_EMPTY, value.takeIf { it })
 
     var languageTag: String?
         get() = read(LANGUAGE_TAG)
@@ -171,6 +180,7 @@ class DesktopSettingsStore(
         val FAILED_ATTEMPTS = intPreferencesKey("failedAttempts")
         val LOCKOUT_UPTIME = longPreferencesKey("lockoutUptime")
         val LANGUAGE_TAG = stringPreferencesKey("languageTag")
+        val MAIN_PASSWORD_EMPTY = booleanPreferencesKey("mainPasswordEmpty")
         val AUTO_LOCK_INTERVAL = stringPreferencesKey("autoLockInterval")
     }
 }

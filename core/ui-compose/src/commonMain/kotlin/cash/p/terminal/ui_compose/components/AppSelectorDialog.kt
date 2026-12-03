@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 
@@ -32,15 +33,21 @@ fun <T> AppSelectorDialog(
     items: List<AppSelectorItem<T>>,
     onSelect: (T) -> Unit,
     onDismiss: () -> Unit,
+    width: Dp = 280.dp,
+    row: @Composable (AppSelectorItem<T>) -> Unit = { SelectorRow(it) },
 ) {
-    AppDialog(onDismissRequest = onDismiss, modifier = Modifier.width(280.dp)) {
+    AppDialog(onDismissRequest = onDismiss, modifier = Modifier.width(width)) {
         title?.let { SelectorHeader(it) }
         Column(modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
             items.forEachIndexed { index, item ->
                 if (index != 0 || title != null) HsDivider(thickness = 1.dp)
-                SelectorRow(item) {
-                    if (!item.selected) onSelect(item.item)
-                    onDismiss()
+                Box(
+                    modifier = Modifier.fillMaxWidth().clickable {
+                        if (!item.selected) onSelect(item.item)
+                        onDismiss()
+                    },
+                ) {
+                    row(item)
                 }
             }
         }
@@ -59,12 +66,11 @@ private fun SelectorHeader(title: String) {
 }
 
 @Composable
-private fun <T> SelectorRow(item: AppSelectorItem<T>, onClick: () -> Unit) {
+private fun <T> SelectorRow(item: AppSelectorItem<T>) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

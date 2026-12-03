@@ -572,8 +572,9 @@
 
     <!--Network Fee Warning-->
     <string name="network_fee_warning_title">Комісія мережі %1$s</string>
-    <string name="token_balance_need_native_coin_title">Вам потрібен %1$s для використання %2$s</string>
-    <string name="token_balance_need_native_coin_body">%2$s працює на %3$s.\nКомісія мережі сплачується в %1$s.\nВаш баланс %1$s: %4$s</string>
+    <string name="token_balance_need_native_coin_title">Для надсилання %2$s у мережі %3$s потрібен %1$s у цій самій мережі</string>
+    <string name="token_balance_need_native_coin_body">Щоб сплатити комісію, поповніть баланс %1$s у мережі %2$s. %3$s\nВаш баланс %1$s у мережі %2$s: %4$s</string>
+    <string name="token_balance_need_native_coin_other_network_hint">%1$s у мережі %2$s для цієї комісії не підійде.</string>
     <string name="network_fee_warning_body_protocol">Протокол мережі %1$s передбачає, що для сплати комісії мережі за цю транзакцію необхідно щонайменше %2$s.</string>
     <string name="network_fee_warning_body_balance">На вашому балансі менше ніж %1$s.</string>
     <string name="network_fee_warning_body_protocol_bold">щонайменше %1$s</string>
@@ -674,6 +675,7 @@
     <string name="Swap_Price">Ціна</string>
     <string name="Swap_AvailableBalance">Доступний баланс</string>
     <string name="swap_insufficient_fee_balance">Поточний баланс %1$s нижчий за суму, необхідну для проведення цієї транзакції, включаючи комісію.</string>
+    <string name="swap_fee_balance_may_be_short">Може не вистачити %1$s на комісію мережі. Для переказу потрібно близько %2$s.</string>
     <string name="insufficient_balance_required_available">Недостатньо %1$s. Для цієї транзакції потрібно щонайменше %2$s з урахуванням комісій мережі, доступно %3$s.</string>
     <string name="fee_warning_low_balance">Баланс нижчий за необхідний рівень. Комісія може становити до %1$s.</string>
     <string name="swap_balance_for_fees">Баланс для комісій</string>
@@ -1363,7 +1365,7 @@
     <string name="SettingsTerms_Bugs">У процесі роботи коду можуть виникнути проблеми з програмним забезпеченням, що може призвести до збоїв програми.</string>
     <!--Setting_Tell Friends-->
     <string name="SettingsShare_Title">Поділитися</string>
-    <string name="SettingsShare_Text">Продовжити</string>
+    <string name="SettingsShare_Text">Будь вільним</string>
     <!--Setting_Contact-->
     <string name="SettingsContact_Title">Зв\u0027яжіться з нами</string>
 
@@ -1566,7 +1568,7 @@
     <string name="Bip32RootKey">Кореневий ключ BIP32</string>
     <!-- Account Extended Keys -->
     <string name="ExtendedKey_TapToShowPrivateKey">Натисніть, щоб показати приватний ключ</string>
-    <string name="ExtendedKey_AccountInfo">Зробити</string>
+    <string name="ExtendedKey_AccountInfo">Номер акаунта всередині однієї фрази відновлення. Одна фраза може містити кілька незалежних акаунтів, кожен зі своїми ключами та адресами. Більшість гаманців використовують акаунт 0. Обирайте інший номер, лише якщо ваші кошти зберігаються в іншому акаунті.</string>
     <!-- Private Keys -->
     <string name="PrivateKeys_Title">Приватні ключі</string>
     <string name="PrivateKeys_EvmPrivateKey">Приватний ключ EVM</string>
@@ -2580,6 +2582,15 @@
     <string name="desktop_password_switch_layout">Перемкніть розкладку клавіатури: пароль може містити лише латинські символи</string>
     <string name="desktop_create_password_warning">Без цього пароля дані на цьому комп\u0027ютері неможливо відкрити, і відновити їх неможливо. Зберігайте резервну копію кожної фрази відновлення.</string>
     <string name="desktop_create_password_failed">Не вдалося зберегти пароль. Перевірте вільне місце на диску та права доступу</string>
+    <string name="desktop_password_risk_weak_title">Слабкий пароль</string>
+    <string name="desktop_password_risk_empty_title">Пароль не задано</string>
+    <string name="desktop_password_risk_weak_text">Якщо хтось скопіює файли бази даних гаманця або їхню резервну копію, він зможе підбирати пароль на своєму пристрої. Підібравши простий пароль, він може отримати приватні ключі та переказати собі всі кошти гаманців, ключі яких зберігаються на цьому комп\u0027ютері.</string>
+    <string name="desktop_password_risk_empty_text">Будь-хто, хто отримає доступ до гаманця на цьому комп\u0027ютері або заволодіє копією файлів його бази даних, може отримати приватні ключі та переказати собі всі кошти цих гаманців. Для цього йому не знадобиться пароль гаманця.</string>
+    <string name="desktop_password_risk_common_text">P.CASH не зможе скасувати підтверджений переказ. Зміна пароля після крадіжки приватних ключів не захистить кошти.</string>
+    <string name="desktop_password_risk_accept">Я розумію, що можу втратити всі кошти цих гаманців, і приймаю цей ризик</string>
+    <string name="desktop_password_risk_back">Повернутися до пароля</string>
+    <string name="desktop_password_risk_create">Усе одно створити</string>
+    <string name="desktop_password_risk_change">Усе одно змінити</string>
     <string name="desktop_unlock_title">Введіть пароль</string>
     <string name="desktop_unlock_wrong_password">Неправильний пароль</string>
     <string name="desktop_unlock_data_unreadable">Не вдалося відкрити ваші дані</string>
@@ -2592,6 +2603,7 @@
     <string name="desktop_wipe_restart_manually">Дані видалено. Запустіть застосунок знову</string>
     <string name="desktop_restart_manually">Запустіть застосунок знову</string>
     <string name="platform_not_supported_yet">Поки що не підтримується в настільній версії</string>
+    <string name="tor_not_supported_windows">Tor поки не підтримується у версії для Windows</string>
     <string name="desktop_change_password_title">Змінити пароль</string>
     <string name="desktop_change_password_current_hint">Поточний пароль</string>
     <string name="desktop_change_password_new_hint">Новий пароль</string>
@@ -2599,7 +2611,20 @@
     <string name="desktop_change_password_in_use">Цей пароль уже використовується</string>
     <string name="desktop_change_password_corrupted">Файл ключа пошкоджено: після блокування застосунку ви не зможете увійти. Збережіть резервну копію кожної фрази відновлення.</string>
     <string name="desktop_change_password_success">Пароль змінено</string>
+    <string name="desktop_set_password_title">Задати пароль</string>
+    <string name="desktop_set_password_required">Щоб користуватися цією функцією, задайте пароль застосунку.</string>
+    <string name="desktop_set_password_success">Пароль задано</string>
+    <string name="desktop_password_risk_set">Усе одно задати</string>
     <string name="desktop_security_lock_now">Заблокувати зараз</string>
+    <string name="desktop_menu_file">Файл</string>
+    <string name="desktop_menu_wallet">Гаманець</string>
+    <string name="desktop_menu_view">Вигляд</string>
+    <string name="desktop_menu_window">Вікно</string>
+    <string name="desktop_menu_help">Довідка</string>
+    <string name="desktop_menu_quit">Вихід</string>
+    <string name="desktop_menu_minimize">Згорнути</string>
+    <string name="desktop_menu_wallet_settings">Налаштування гаманця</string>
+    <string name="desktop_menu_whats_new">Що нового</string>
     <string name="swap_progress_title">Хід обміну</string>
     <string name="swap_progress_step_of">Крок %1$d з %2$d</string>
     <string name="swap_progress_step_header">%1$d крок · %2$s</string>
@@ -2901,6 +2926,12 @@
     <string name="desktop_duress_password_edit_description">Введіть новий пароль для режиму Duress</string>
     <string name="desktop_hidden_wallet_password_title">Пароль прихованого гаманця</string>
     <string name="desktop_hidden_wallet_password_description">Створіть пароль для прихованого гаманця</string>
+    <string name="desktop_transactions_hide_set_password">Встановити окремий пароль</string>
+    <string name="desktop_transactions_hide_edit_password">Змінити пароль</string>
+    <string name="desktop_transactions_hide_delete_password">Видалити окремий пароль</string>
+    <string name="desktop_transactions_hide_description">Режим безпеки: приховує транзакції та дозволяє встановити окремий пароль для їх розблокування.</string>
+    <string name="desktop_transactions_hide_password_description">Задайте пароль для режиму «Автоприховування транзакцій»</string>
+    <string name="desktop_transactions_hide_password_enter">Введіть пароль для «Автоприховування транзакцій»</string>
     <string name="desktop_hidden_wallet_password_terms_warning">Глобальний гаманець не бачитиме цей гаманець, а якщо ви забудете його пароль, доступ до гаманця можна відновити за seed-фразою.</string>
     <string-array name="desktop_hidden_wallet_password_terms">
         <item>Користувач розуміє, що гаманець не буде видно серед інших гаманців.</item>

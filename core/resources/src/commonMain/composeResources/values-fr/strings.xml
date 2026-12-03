@@ -588,8 +588,9 @@
 
     <!--Network Fee Warning-->
     <string name="network_fee_warning_title">Frais de réseau %1$s</string>
-    <string name="token_balance_need_native_coin_title">Vous avez besoin de %1$s pour utiliser %2$s</string>
-    <string name="token_balance_need_native_coin_body">%2$s fonctionne sur %3$s.\nLes frais de réseau sont payés en %1$s.\nVotre solde %1$s : %4$s</string>
+    <string name="token_balance_need_native_coin_title">Pour envoyer des %2$s sur le réseau %3$s, vous avez besoin de %1$s sur ce même réseau</string>
+    <string name="token_balance_need_native_coin_body">Pour payer les frais, approvisionnez votre solde %1$s sur le réseau %2$s. %3$s\nVotre solde %1$s sur le réseau %2$s : %4$s</string>
+    <string name="token_balance_need_native_coin_other_network_hint">Les %1$s du réseau %2$s ne peuvent pas servir à payer ces frais.</string>
     <string name="network_fee_warning_body_protocol">Le protocole du réseau %1$s stipule qu\u0027au moins %2$s est nécessaire pour payer les frais de réseau de cette transaction.</string>
     <string name="network_fee_warning_body_balance">Vous avez moins de %1$s dans votre solde.</string>
     <string name="network_fee_warning_body_protocol_bold">au moins %1$s</string>
@@ -693,6 +694,7 @@
     <string name="Swap_Price">Prix</string>
     <string name="Swap_AvailableBalance">Solde disponible</string>
     <string name="swap_insufficient_fee_balance">Le solde actuel de %1$s est inférieur au montant requis pour traiter cette transaction, y compris les frais.</string>
+    <string name="swap_fee_balance_may_be_short">Vous n’avez peut-être pas assez de %1$s pour les frais de réseau. Un transfert nécessite environ %2$s.</string>
     <string name="insufficient_balance_required_available">%1$s insuffisant. Cette transaction nécessite au moins %2$s, frais de réseau inclus ; solde disponible : %3$s.</string>
     <string name="fee_warning_low_balance">Le solde est inférieur au niveau nécessaire. Les frais pourraient atteindre %1$s.</string>
     <string name="swap_balance_for_fees">Solde pour les frais</string>
@@ -1561,7 +1563,7 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <string name="Bip32RootKey">BIP32 Root Key</string>
     <!-- Account Extended Keys -->
     <string name="ExtendedKey_TapToShowPrivateKey">Appuyez pour afficher la clé privée</string>
-    <string name="ExtendedKey_AccountInfo">To do</string>
+    <string name="ExtendedKey_AccountInfo">Le numéro de compte au sein d\u0027une phrase de récupération. Une même phrase peut contenir plusieurs comptes indépendants, chacun avec ses propres clés et adresses. La plupart des portefeuilles utilisent le compte 0. Choisissez un autre numéro uniquement si vos fonds se trouvent sur un autre compte.</string>
     <!-- Private Keys -->
     <string name="PrivateKeys_Title">Clés privées</string>
     <string name="PrivateKeys_EvmPrivateKey">Clé privée EVM</string>
@@ -2429,6 +2431,15 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <string name="desktop_password_switch_layout">Changez la disposition du clavier : le mot de passe ne peut contenir que des caractères latins</string>
     <string name="desktop_create_password_warning">Sans ce mot de passe, les données de cet ordinateur ne peuvent pas être ouvertes, et personne ne peut les récupérer. Conservez une sauvegarde de chaque phrase de récupération.</string>
     <string name="desktop_create_password_failed">Impossible d\u0027enregistrer le mot de passe. Vérifiez l\u0027espace disque disponible et les droits d\u0027accès</string>
+    <string name="desktop_password_risk_weak_title">Mot de passe faible</string>
+    <string name="desktop_password_risk_empty_title">Aucun mot de passe</string>
+    <string name="desktop_password_risk_weak_text">Si quelqu\u0027un copie les fichiers de la base de données du portefeuille ou leur sauvegarde, il pourra deviner le mot de passe sur son propre appareil. Après avoir deviné un mot de passe simple, il peut obtenir les clés privées et se transférer tous les fonds des portefeuilles dont les clés sont conservées sur cet ordinateur.</string>
+    <string name="desktop_password_risk_empty_text">Toute personne qui accède au portefeuille sur cet ordinateur ou obtient une copie des fichiers de sa base de données peut obtenir les clés privées et se transférer tous les fonds de ces portefeuilles. Le mot de passe du portefeuille ne lui sera pas nécessaire.</string>
+    <string name="desktop_password_risk_common_text">P.CASH ne peut pas annuler un transfert confirmé. Changer le mot de passe après le vol des clés privées ne protégera pas les fonds.</string>
+    <string name="desktop_password_risk_accept">Je comprends que je peux perdre tous les fonds de ces portefeuilles et j\u0027accepte ce risque</string>
+    <string name="desktop_password_risk_back">Revenir au mot de passe</string>
+    <string name="desktop_password_risk_create">Créer quand même</string>
+    <string name="desktop_password_risk_change">Modifier quand même</string>
     <string name="desktop_unlock_title">Saisissez votre mot de passe</string>
     <string name="desktop_unlock_wrong_password">Mot de passe incorrect</string>
     <string name="desktop_unlock_data_unreadable">Impossible d\u0027ouvrir vos données</string>
@@ -2441,6 +2452,7 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <string name="desktop_wipe_restart_manually">Données supprimées. Relancez l\u0027application</string>
     <string name="desktop_restart_manually">Relancez l\u0027application</string>
     <string name="platform_not_supported_yet">Pas encore pris en charge dans la version de bureau</string>
+    <string name="tor_not_supported_windows">Tor n’est pas encore pris en charge dans la version Windows</string>
     <string name="desktop_change_password_title">Changer le mot de passe</string>
     <string name="desktop_change_password_current_hint">Mot de passe actuel</string>
     <string name="desktop_change_password_new_hint">Nouveau mot de passe</string>
@@ -2448,7 +2460,20 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <string name="desktop_change_password_in_use">Ce mot de passe est déjà utilisé</string>
     <string name="desktop_change_password_corrupted">Le fichier de clé est endommagé : une fois l\u0027application verrouillée, vous ne pourrez plus vous connecter. Enregistrez une sauvegarde de chaque phrase de récupération.</string>
     <string name="desktop_change_password_success">Mot de passe modifié</string>
+    <string name="desktop_set_password_title">Définir un mot de passe</string>
+    <string name="desktop_set_password_required">Définissez un mot de passe pour l\u0027application afin d\u0027utiliser cette fonction.</string>
+    <string name="desktop_set_password_success">Mot de passe défini</string>
+    <string name="desktop_password_risk_set">Définir quand même</string>
     <string name="desktop_security_lock_now">Verrouiller maintenant</string>
+    <string name="desktop_menu_file">Fichier</string>
+    <string name="desktop_menu_wallet">Portefeuille</string>
+    <string name="desktop_menu_view">Affichage</string>
+    <string name="desktop_menu_window">Fenêtre</string>
+    <string name="desktop_menu_help">Aide</string>
+    <string name="desktop_menu_quit">Quitter</string>
+    <string name="desktop_menu_minimize">Réduire</string>
+    <string name="desktop_menu_wallet_settings">Paramètres du portefeuille</string>
+    <string name="desktop_menu_whats_new">Nouveautés</string>
     <string name="swap_progress_title">Progression du swap</string>
     <string name="swap_progress_step_of">Étape %1$d sur %2$d</string>
     <string name="swap_progress_step_header">Étape %1$d · %2$s</string>
@@ -2736,6 +2761,12 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <string name="desktop_duress_password_edit_description">Saisissez un nouveau mot de passe pour le mode Duress</string>
     <string name="desktop_hidden_wallet_password_title">Mot de passe du portefeuille caché</string>
     <string name="desktop_hidden_wallet_password_description">Créez un mot de passe pour le portefeuille caché</string>
+    <string name="desktop_transactions_hide_set_password">Définir un mot de passe distinct</string>
+    <string name="desktop_transactions_hide_edit_password">Modifier le mot de passe</string>
+    <string name="desktop_transactions_hide_delete_password">Supprimer le mot de passe distinct</string>
+    <string name="desktop_transactions_hide_description">Mode sécurité : masque les transactions et permet de définir un mot de passe distinct pour les afficher.</string>
+    <string name="desktop_transactions_hide_password_description">Définissez un mot de passe pour le mode « Transaction Auto Hide »</string>
+    <string name="desktop_transactions_hide_password_enter">Saisissez le mot de passe de « Transaction Auto Hide »</string>
     <string name="desktop_hidden_wallet_password_terms_warning">Le portefeuille global ne verra pas ce portefeuille, et si vous oubliez son mot de passe, vous pourrez restaurer l\u0027accès au portefeuille avec la phrase de récupération.</string>
     <string-array name="desktop_hidden_wallet_password_terms">
         <item>L\u0027utilisateur comprend que le portefeuille ne sera pas visible parmi les autres portefeuilles.</item>

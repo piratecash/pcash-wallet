@@ -104,6 +104,8 @@ internal class VaultLevelsFixture {
     val driverFactory = RecordingDriverFactory()
     val walletLayer = base.walletLayer
     val lockoutManager = base.lockoutManager
+    val lockoutStorage = base.lockoutStorage
+    val passwordlessMark = base.passwordlessMark
     val passwordVault: PasswordVault = PasswordVault(files.vaultFile, cheapArgon2, files.actionsFile)
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     val dispatcherProvider = TestDispatcherProvider(Dispatchers.Unconfined, scope)
@@ -132,9 +134,14 @@ internal class VaultLevelsFixture {
     }
 
     suspend fun relogin(password: String = MAIN_PASSWORD): UnlockOutcome {
+        restart()
+        return vault.unlock(password(password))
+    }
+
+    /** A new process at the lock screen. */
+    suspend fun restart() {
         vault.close()
         vault = newVault()
-        return vault.unlock(password(password))
     }
 
     suspend fun reloginOk(password: String = MAIN_PASSWORD) = assertEquals(UnlockOutcome.Success, relogin(password))
@@ -242,6 +249,7 @@ internal class VaultLevelsFixture {
         files = files,
         passwordVault = passwordVault,
         lockoutManager = lockoutManager,
+        passwordlessMark = base.passwordlessMark,
         preferencesReset = base.preferencesReset,
         dispatcherProvider = dispatcherProvider,
         driverFactory = driverFactory,

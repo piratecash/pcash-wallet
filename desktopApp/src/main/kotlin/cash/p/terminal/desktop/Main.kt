@@ -30,10 +30,13 @@ import cash.p.terminal.shared.desktop.WindowCaptureProtectionEffect
 import cash.p.terminal.shared.desktop.desktopFeatureModule
 import cash.p.terminal.shared.desktop.rememberDesktopDarkTheme
 import cash.p.terminal.shared.desktop.lock.DesktopInactivityLock
-import cash.p.terminal.shared.desktop.lock.DesktopRoot
+import cash.p.terminal.shared.desktop.menu.DesktopRootWithMenu
+import cash.p.terminal.shared.desktop.qrscanner.DesktopOs
 import cash.p.terminal.shared.desktop.vault.DesktopVault
 import cash.p.terminal.shared.desktop.vault.SingleInstanceLock
 import cash.p.terminal.shared.market.MarketCatalogSyncer
+import cash.p.terminal.core.ITorManager
+import cash.p.terminal.core.tor.TorSyncState
 import cash.p.terminal.ui_compose.components.body_leah
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import cash.p.terminal.wallet.di.marketModule
@@ -65,6 +68,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.core.context.startKoin
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
+import javax.swing.UIManager
 import kotlin.system.exitProcess
 
 private const val APPLICATION_NAME = "P.CASH"
@@ -83,16 +87,9 @@ private val applicationScope = MainScope()
 private var instanceLock: SingleInstanceLock? = null
 
 fun main(args: Array<String>) {
+    configureSwingLook()
     val launchArguments = DesktopLaunchArguments.parse(args)
-    // The packager re-signs natives inside jars, so every kit native and JNA load their copies from the app resources.
-    System.getProperty("compose.application.resources.dir")?.let {
-        NATIVE_DIR_PROPERTIES.forEach { property -> System.setProperty(property, it) }
-        System.setProperty(BEAM_NATIVE_PATH_PROPERTY, File(it, System.mapLibraryName("beam_sdk_kmp")).path)
-        System.setProperty("jna.boot.library.path", it)
-        System.setProperty("jna.library.path", it)
-        // Never unpack a jar's copy into a temp directory: only the packaged natives may load.
-        System.setProperty("jna.nounpack", "true")
-    }
+    useBundledNatives()
     secureDesktopAppDataDirectory()
     launchArguments.awaitPreviousInstance()
     instanceLock = SingleInstanceLock.acquire(desktopAppDataFile(INSTANCE_LOCK_FILE))
@@ -110,6 +107,9 @@ fun main(args: Array<String>) {
     installRxErrorHandler(koin.get())
     // Applies the stored language before the first request reads Locale.getDefault() for its headers.
     koin.get<DesktopLanguageManager>()
+    // Sets the SOCKS proxy before the first request, as createdAtStart does on Android.
+    koin.get<ITorManager>()
+    koin.get<TorSyncState>()
     SingletonImageLoader.setSafe(::buildImageLoader)
     koin.get<MarketCatalogSyncer>().start(applicationScope)
     koin.get<DesktopWalletSession>().start(applicationScope)
@@ -141,11 +141,31 @@ fun main(args: Array<String>) {
             DesktopTonConnectAttentionEffect(windowState)
             WindowCaptureProtectionEffect(window, koin.get())
             ComposeAppTheme(darkTheme = rememberDesktopDarkTheme()) {
-                DesktopRoot(launchArguments.wipeFailed)
+                DesktopRootWithMenu(launchArguments.wipeFailed)
             }
         }
     }
     closeAndExit(vault, koin.get())
+}
+
+/** The packager re-signs natives inside jars, so every kit native and JNA load their copies from the app resources. */
+private fun useBundledNatives() {
+    val resourcesDir = System.getProperty("compose.application.resources.dir") ?: return
+    NATIVE_DIR_PROPERTIES.forEach { property -> System.setProperty(property, resourcesDir) }
+    System.setProperty(BEAM_NATIVE_PATH_PROPERTY, File(resourcesDir, System.mapLibraryName("beam_sdk_kmp")).path)
+    System.setProperty("jna.boot.library.path", resourcesDir)
+    System.setProperty("jna.library.path", resourcesDir)
+    // Never unpack a jar's copy into a temp directory: only the packaged natives may load.
+    System.setProperty("jna.nounpack", "true")
+}
+
+/** Before anything touches AWT: macOS reads the menu bar placement once, at toolkit start. */
+private fun configureSwingLook() {
+    when (DesktopOs.current) {
+        DesktopOs.MacOs -> System.setProperty("apple.laf.useScreenMenuBar", "true")
+        DesktopOs.Windows -> UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName())
+        DesktopOs.Linux -> Unit
+    }
 }
 
 /** macOS Quit (Cmd+Q, menu, Dock) would otherwise exit at once and skip closing the vault. */

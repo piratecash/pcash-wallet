@@ -576,8 +576,9 @@
 
     <!--Network Fee Warning-->
     <string name="network_fee_warning_title">Комиссия сети %1$s</string>
-    <string name="token_balance_need_native_coin_title">Вам нужен %1$s для использования %2$s</string>
-    <string name="token_balance_need_native_coin_body">%2$s работает на %3$s.\nКомиссия сети оплачивается в %1$s.\nВаш баланс %1$s: %4$s</string>
+    <string name="token_balance_need_native_coin_title">Для отправки %2$s в сети %3$s нужен %1$s в этой же сети</string>
+    <string name="token_balance_need_native_coin_body">Чтобы оплатить комиссию, пополните баланс %1$s в сети %2$s. %3$s\nВаш баланс %1$s в сети %2$s: %4$s</string>
+    <string name="token_balance_need_native_coin_other_network_hint">%1$s в сети %2$s для этой комиссии не подойдёт.</string>
     <string name="network_fee_warning_body_protocol">Протокол сети %1$s сообщает, что для выполнения данной транзакции требуется не менее %2$s для оплаты сетевой комиссии.</string>
     <string name="network_fee_warning_body_balance">На вашем балансе менее %1$s.</string>
     <string name="network_fee_warning_body_protocol_bold">не менее %1$s</string>
@@ -677,6 +678,7 @@
     <string name="Swap_Price">Цена</string>
     <string name="Swap_AvailableBalance">Доступный баланс</string>
     <string name="swap_insufficient_fee_balance">Текущий баланс %1$s ниже суммы, необходимой для проведения этой транзакции, включая комиссию.</string>
+    <string name="swap_fee_balance_may_be_short">Может не хватить %1$s на комиссию сети. Для перевода нужно около %2$s.</string>
     <string name="insufficient_balance_required_available">Недостаточно %1$s. Для этой транзакции нужно не менее %2$s с учётом комиссий сети, доступно %3$s.</string>
     <string name="fee_warning_low_balance">Баланс ниже необходимого уровня. Комиссия может составить до %1$s.</string>
     <string name="swap_balance_for_fees">Баланс для комиссий</string>
@@ -1383,7 +1385,7 @@
     <string name="SettingsTerms_Bugs">В процессе работы кода могут возникнуть проблемы с программным обеспечением, что может привести к сбоям приложения.</string>
     <!--Setting_Tell Friends-->
     <string name="SettingsShare_Title">Поделиться</string>
-    <string name="SettingsShare_Text">Продолжить</string>
+    <string name="SettingsShare_Text">Будь свободен</string>
     <!--Setting_Contact-->
     <string name="SettingsContact_Title">Свяжитесь с нами</string>
 
@@ -1586,7 +1588,7 @@
     <string name="Bip32RootKey">Корневой ключ BIP32</string>
     <!-- Account Extended Keys -->
     <string name="ExtendedKey_TapToShowPrivateKey">Нажмите, чтобы показать приватный ключ</string>
-    <string name="ExtendedKey_AccountInfo">Сделать</string>
+    <string name="ExtendedKey_AccountInfo">Номер аккаунта внутри одной фразы восстановления. Одна фраза может содержать несколько независимых аккаунтов, у каждого свои ключи и адреса. Большинство кошельков используют аккаунт 0. Выбирайте другой номер, только если ваши средства лежат в другом аккаунте.</string>
     <!-- Private Keys -->
     <string name="PrivateKeys_Title">Приватные ключи</string>
     <string name="PrivateKeys_EvmPrivateKey">Приватный ключ EVM</string>
@@ -2605,6 +2607,15 @@
     <string name="desktop_password_switch_layout">Переключите раскладку клавиатуры: пароль может содержать только латинские символы</string>
     <string name="desktop_create_password_warning">Без этого пароля данные на этом компьютере нельзя открыть, и восстановить их невозможно. Сохраните резервную копию каждой фразы восстановления.</string>
     <string name="desktop_create_password_failed">Не удалось сохранить пароль. Проверьте свободное место на диске и права доступа</string>
+    <string name="desktop_password_risk_weak_title">Слабый пароль</string>
+    <string name="desktop_password_risk_empty_title">Пароль не задан</string>
+    <string name="desktop_password_risk_weak_text">Если кто-то скопирует файлы базы данных кошелька или их резервную копию, он сможет подбирать пароль на своём устройстве. Подобрав простой пароль, он может получить приватные ключи и перевести себе все средства кошельков, ключи которых хранятся на этом компьютере.</string>
+    <string name="desktop_password_risk_empty_text">Любой, кто получит доступ к кошельку на этом компьютере или завладеет копией файлов его базы данных, может получить приватные ключи и перевести себе все средства этих кошельков. Для этого ему не потребуется пароль кошелька.</string>
+    <string name="desktop_password_risk_common_text">P.CASH не сможет отменить подтверждённый перевод. Смена пароля после кражи приватных ключей не защитит средства.</string>
+    <string name="desktop_password_risk_accept">Я понимаю, что могу потерять все средства этих кошельков, и принимаю этот риск</string>
+    <string name="desktop_password_risk_back">Вернуться к паролю</string>
+    <string name="desktop_password_risk_create">Всё равно создать</string>
+    <string name="desktop_password_risk_change">Всё равно изменить</string>
     <string name="desktop_unlock_title">Введите пароль</string>
     <string name="desktop_unlock_wrong_password">Неверный пароль</string>
     <string name="desktop_unlock_data_unreadable">Не удалось открыть ваши данные</string>
@@ -2617,6 +2628,7 @@
     <string name="desktop_wipe_restart_manually">Данные удалены. Запустите приложение заново</string>
     <string name="desktop_restart_manually">Запустите приложение заново</string>
     <string name="platform_not_supported_yet">Пока не поддерживается в версии для компьютера</string>
+    <string name="tor_not_supported_windows">Tor пока не поддерживается в версии для Windows</string>
     <string name="desktop_change_password_title">Изменить пароль</string>
     <string name="desktop_change_password_current_hint">Текущий пароль</string>
     <string name="desktop_change_password_new_hint">Новый пароль</string>
@@ -2624,7 +2636,20 @@
     <string name="desktop_change_password_in_use">Этот пароль уже используется</string>
     <string name="desktop_change_password_corrupted">Файл ключа повреждён: после блокировки приложения вы не сможете войти. Сохраните резервную копию каждой фразы восстановления.</string>
     <string name="desktop_change_password_success">Пароль изменён</string>
+    <string name="desktop_set_password_title">Задать пароль</string>
+    <string name="desktop_set_password_required">Чтобы пользоваться этой функцией, задайте пароль приложения.</string>
+    <string name="desktop_set_password_success">Пароль задан</string>
+    <string name="desktop_password_risk_set">Всё равно задать</string>
     <string name="desktop_security_lock_now">Заблокировать сейчас</string>
+    <string name="desktop_menu_file">Файл</string>
+    <string name="desktop_menu_wallet">Кошелек</string>
+    <string name="desktop_menu_view">Вид</string>
+    <string name="desktop_menu_window">Окно</string>
+    <string name="desktop_menu_help">Справка</string>
+    <string name="desktop_menu_quit">Выход</string>
+    <string name="desktop_menu_minimize">Свернуть</string>
+    <string name="desktop_menu_wallet_settings">Настройки кошелька</string>
+    <string name="desktop_menu_whats_new">Что нового</string>
     <string name="swap_progress_title">Ход обмена</string>
     <string name="swap_progress_step_of">Шаг %1$d из %2$d</string>
     <string name="swap_progress_step_header">%1$d шаг · %2$s</string>
@@ -2926,6 +2951,12 @@
     <string name="desktop_duress_password_edit_description">Введите новый пароль для режима Duress</string>
     <string name="desktop_hidden_wallet_password_title">Пароль скрытого кошелька</string>
     <string name="desktop_hidden_wallet_password_description">Создайте пароль для скрытого кошелька</string>
+    <string name="desktop_transactions_hide_set_password">Установить отдельный пароль</string>
+    <string name="desktop_transactions_hide_edit_password">Изменить пароль</string>
+    <string name="desktop_transactions_hide_delete_password">Удалить отдельный пароль</string>
+    <string name="desktop_transactions_hide_description">Режим безопасности: скрывает транзакции и позволяет установить отдельный пароль для их разблокировки.</string>
+    <string name="desktop_transactions_hide_password_description">Задайте пароль для режима «Автоскрытие транзакций»</string>
+    <string name="desktop_transactions_hide_password_enter">Введите пароль для «Автоскрытия транзакций»</string>
     <string name="desktop_hidden_wallet_password_terms_warning">Глобальный кошелёк не увидит этот кошелёк, а если вы забудете его пароль, доступ к кошельку можно восстановить по seed-фразе.</string>
     <string-array name="desktop_hidden_wallet_password_terms">
         <item>Пользователь понимает, что кошелёк не будет виден среди других кошельков.</item>

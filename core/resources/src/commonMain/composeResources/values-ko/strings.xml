@@ -592,8 +592,9 @@
 
     <!--Network Fee Warning-->
     <string name="network_fee_warning_title">%1$s 네트워크 수수료</string>
-    <string name="token_balance_need_native_coin_title">%2$s을(를) 사용하려면 %1$s이(가) 필요합니다</string>
-    <string name="token_balance_need_native_coin_body">%2$s은(는) %3$s에서 작동합니다.\n네트워크 수수료는 %1$s로 지불됩니다.\n귀하의 %1$s 잔액: %4$s</string>
+    <string name="token_balance_need_native_coin_title">%3$s 네트워크에서 %2$s을(를) 보내려면 같은 네트워크의 %1$s이(가) 필요합니다</string>
+    <string name="token_balance_need_native_coin_body">수수료를 지불하려면 %2$s 네트워크의 %1$s 잔액을 충전하세요. %3$s\n%2$s 네트워크의 %1$s 잔액: %4$s</string>
+    <string name="token_balance_need_native_coin_other_network_hint">%2$s 네트워크의 %1$s(으)로는 이 수수료를 지불할 수 없습니다.</string>
     <string name="network_fee_warning_body_protocol">%1$s 네트워크 프로토콜에 따르면 이 거래의 네트워크 수수료를 지불하려면 최소 %2$s이(가) 필요합니다.</string>
     <string name="network_fee_warning_body_balance">잔액이 %1$s 미만입니다.</string>
     <string name="network_fee_warning_body_protocol_bold">최소 %1$s</string>
@@ -697,6 +698,7 @@
     <string name="Swap_Price">금액</string>
     <string name="Swap_AvailableBalance">사용 가능한 잔액</string>
     <string name="swap_insufficient_fee_balance">현재 %1$s 잔액이 거래 수수료를 포함하여 이 거래를 처리하는 데 필요한 금액보다 부족합니다.</string>
+    <string name="swap_fee_balance_may_be_short">네트워크 수수료로 쓸 %1$s이(가) 부족할 수 있습니다. 전송에는 약 %2$s이(가) 필요합니다.</string>
     <string name="insufficient_balance_required_available">%1$s이(가) 부족합니다. 이 거래에는 네트워크 수수료를 포함하여 최소 %2$s이(가) 필요하며, 사용 가능한 금액은 %3$s입니다.</string>
     <string name="fee_warning_low_balance">잔액이 필요 수준보다 낮습니다. 수수료가 최대 %1$s까지 발생할 수 있습니다.</string>
     <string name="swap_balance_for_fees">수수료용 잔액</string>
@@ -1562,7 +1564,7 @@
     <string name="Bip32RootKey">BIP32 Root Key</string>
     <!-- Account Extended Keys -->
     <string name="ExtendedKey_TapToShowPrivateKey">개인 키 보기</string>
-    <string name="ExtendedKey_AccountInfo">To do</string>
+    <string name="ExtendedKey_AccountInfo">하나의 복구 문구 안의 계정 번호입니다. 하나의 문구에는 각각 고유한 키와 주소를 가진 여러 개의 독립된 계정이 있을 수 있습니다. 대부분의 지갑은 계정 0을 사용합니다. 자금이 다른 계정에 있는 경우에만 다른 번호를 선택하세요.</string>
     <!-- Private Keys -->
     <string name="PrivateKeys_Title">개인 암호</string>
     <string name="PrivateKeys_EvmPrivateKey">EVM 개인 키</string>
@@ -2421,6 +2423,15 @@
     <string name="desktop_password_switch_layout">키보드 레이아웃을 전환하세요: 비밀번호는 라틴 문자만 사용할 수 있습니다</string>
     <string name="desktop_create_password_warning">이 비밀번호가 없으면 이 컴퓨터의 데이터를 열 수 없으며, 아무도 복구할 수 없습니다. 모든 복구 문구의 백업을 보관하세요.</string>
     <string name="desktop_create_password_failed">비밀번호를 저장할 수 없습니다. 디스크 여유 공간과 접근 권한을 확인하세요</string>
+    <string name="desktop_password_risk_weak_title">약한 비밀번호</string>
+    <string name="desktop_password_risk_empty_title">비밀번호 없음</string>
+    <string name="desktop_password_risk_weak_text">누군가 지갑 데이터베이스 파일이나 그 백업을 복사하면 자신의 기기에서 비밀번호를 추측할 수 있습니다. 단순한 비밀번호를 알아내면 개인 키를 얻어 이 컴퓨터에 키가 보관된 지갑의 모든 자금을 자신에게 이체할 수 있습니다.</string>
+    <string name="desktop_password_risk_empty_text">이 컴퓨터의 지갑에 접근하거나 데이터베이스 파일의 사본을 손에 넣은 사람은 누구나 개인 키를 얻어 이 지갑들의 모든 자금을 자신에게 이체할 수 있습니다. 이때 지갑 비밀번호는 필요하지 않습니다.</string>
+    <string name="desktop_password_risk_common_text">P.CASH는 확인된 이체를 취소할 수 없습니다. 개인 키가 도난된 후 비밀번호를 변경해도 자금을 보호할 수 없습니다.</string>
+    <string name="desktop_password_risk_accept">이 지갑들의 모든 자금을 잃을 수 있음을 이해하며 이 위험을 감수합니다</string>
+    <string name="desktop_password_risk_back">비밀번호로 돌아가기</string>
+    <string name="desktop_password_risk_create">그래도 만들기</string>
+    <string name="desktop_password_risk_change">그래도 변경</string>
     <string name="desktop_unlock_title">비밀번호를 입력하세요</string>
     <string name="desktop_unlock_wrong_password">비밀번호가 올바르지 않습니다</string>
     <string name="desktop_unlock_data_unreadable">데이터를 열 수 없습니다</string>
@@ -2433,6 +2444,7 @@
     <string name="desktop_wipe_restart_manually">데이터가 삭제되었습니다. 앱을 다시 시작하세요</string>
     <string name="desktop_restart_manually">앱을 다시 시작하세요</string>
     <string name="platform_not_supported_yet">데스크톱 버전에서는 아직 지원되지 않습니다</string>
+    <string name="tor_not_supported_windows">Windows 버전에서는 아직 Tor를 지원하지 않습니다</string>
     <string name="desktop_change_password_title">비밀번호 변경</string>
     <string name="desktop_change_password_current_hint">현재 비밀번호</string>
     <string name="desktop_change_password_new_hint">새 비밀번호</string>
@@ -2440,7 +2452,20 @@
     <string name="desktop_change_password_in_use">이미 사용 중인 비밀번호입니다</string>
     <string name="desktop_change_password_corrupted">키 파일이 손상되었습니다. 앱이 잠기면 로그인할 수 없게 됩니다. 모든 복구 문구의 백업을 저장하세요.</string>
     <string name="desktop_change_password_success">비밀번호가 변경되었습니다</string>
+    <string name="desktop_set_password_title">비밀번호 설정</string>
+    <string name="desktop_set_password_required">이 기능을 사용하려면 앱 비밀번호를 설정하세요.</string>
+    <string name="desktop_set_password_success">비밀번호가 설정되었습니다</string>
+    <string name="desktop_password_risk_set">그래도 설정</string>
     <string name="desktop_security_lock_now">지금 잠금</string>
+    <string name="desktop_menu_file">파일</string>
+    <string name="desktop_menu_wallet">지갑</string>
+    <string name="desktop_menu_view">보기</string>
+    <string name="desktop_menu_window">창</string>
+    <string name="desktop_menu_help">도움말</string>
+    <string name="desktop_menu_quit">종료</string>
+    <string name="desktop_menu_minimize">최소화</string>
+    <string name="desktop_menu_wallet_settings">지갑 설정</string>
+    <string name="desktop_menu_whats_new">새로운 기능</string>
     <string name="swap_progress_title">스왑 진행 상황</string>
     <string name="swap_progress_step_of">%2$d단계 중 %1$d단계</string>
     <string name="swap_progress_step_header">%1$d단계 · %2$s</string>
@@ -2703,6 +2728,12 @@
     <string name="desktop_duress_password_edit_description">긴급 상황 모드의 새 비밀번호를 입력하세요</string>
     <string name="desktop_hidden_wallet_password_title">숨겨진 지갑 비밀번호</string>
     <string name="desktop_hidden_wallet_password_description">숨겨진 지갑의 비밀번호를 만드세요</string>
+    <string name="desktop_transactions_hide_set_password">별도 비밀번호 설정</string>
+    <string name="desktop_transactions_hide_edit_password">비밀번호 변경</string>
+    <string name="desktop_transactions_hide_delete_password">별도 비밀번호 삭제</string>
+    <string name="desktop_transactions_hide_description">보안 모드: 거래 내역을 숨기고, 이를 표시할 별도 비밀번호를 설정할 수 있습니다.</string>
+    <string name="desktop_transactions_hide_password_description">“Transaction Auto Hide” 모드의 비밀번호를 설정하세요</string>
+    <string name="desktop_transactions_hide_password_enter">“Transaction Auto Hide” 비밀번호를 입력하세요</string>
     <string name="desktop_hidden_wallet_password_terms_warning">전체 지갑에서는 이 지갑이 보이지 않으며, 비밀번호를 잊어버려도 시드 문구로 지갑에 다시 접근할 수 있습니다.</string>
     <string-array name="desktop_hidden_wallet_password_terms">
         <item>사용자는 이 지갑이 다른 지갑 목록에 표시되지 않는다는 점을 이해합니다.</item>

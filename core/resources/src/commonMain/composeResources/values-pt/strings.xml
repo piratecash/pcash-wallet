@@ -592,8 +592,9 @@
 
     <!--Network Fee Warning-->
     <string name="network_fee_warning_title">Comissão da rede %1$s</string>
-    <string name="token_balance_need_native_coin_title">Você precisa de %1$s para usar %2$s</string>
-    <string name="token_balance_need_native_coin_body">%2$s funciona na %3$s.\nA taxa de rede é paga em %1$s.\nSeu saldo de %1$s: %4$s</string>
+    <string name="token_balance_need_native_coin_title">Para enviar %2$s na rede %3$s, precisa de %1$s na mesma rede</string>
+    <string name="token_balance_need_native_coin_body">Para pagar a taxa, carregue o seu saldo de %1$s na rede %2$s. %3$s\nO seu saldo de %1$s na rede %2$s: %4$s</string>
+    <string name="token_balance_need_native_coin_other_network_hint">%1$s na rede %2$s não serve para esta taxa.</string>
     <string name="network_fee_warning_body_protocol">O protocolo da rede %1$s estabelece que é necessário pelo menos %2$s para pagar a comissão de rede desta transação.</string>
     <string name="network_fee_warning_body_balance">O seu saldo é inferior a %1$s.</string>
     <string name="network_fee_warning_body_protocol_bold">pelo menos %1$s</string>
@@ -697,6 +698,7 @@
     <string name="Swap_Price">Preço</string>
     <string name="Swap_AvailableBalance">Available Balance</string>
     <string name="swap_insufficient_fee_balance">O saldo atual de %1$s é inferior ao valor necessário para processar esta transação, incluindo a taxa de transação.</string>
+    <string name="swap_fee_balance_may_be_short">Pode não ter %1$s suficiente para a taxa de rede. Uma transferência precisa de cerca de %2$s.</string>
     <string name="insufficient_balance_required_available">%1$s insuficiente. Esta transação precisa de, pelo menos, %2$s, incluindo as taxas de rede; disponível %3$s.</string>
     <string name="fee_warning_low_balance">O saldo é inferior ao necessário. Poderá pagar até %1$s em taxas.</string>
     <string name="swap_balance_for_fees">Saldo para taxas</string>
@@ -1563,7 +1565,7 @@
     <string name="Bip32RootKey">BIP32 Root Key</string>
     <!-- Account Extended Keys -->
     <string name="ExtendedKey_TapToShowPrivateKey">Toque para mostrar a chave privada</string>
-    <string name="ExtendedKey_AccountInfo">To do</string>
+    <string name="ExtendedKey_AccountInfo">O número da conta dentro de uma frase de recuperação. Uma frase pode conter várias contas independentes, cada uma com as suas próprias chaves e endereços. A maioria das carteiras utiliza a conta 0. Escolha outro número apenas se os seus fundos estiverem noutra conta.</string>
     <!-- Private Keys -->
     <string name="PrivateKeys_Title">Chave Privada</string>
     <string name="PrivateKeys_EvmPrivateKey">Chave Privada EVM</string>
@@ -2431,6 +2433,15 @@
     <string name="desktop_password_switch_layout">Mude o layout do teclado: a senha só pode conter caracteres latinos</string>
     <string name="desktop_create_password_warning">Sem esta senha, os dados deste computador não podem ser abertos, e ninguém poderá recuperá-los. Guarde uma cópia de segurança de cada frase de recuperação.</string>
     <string name="desktop_create_password_failed">Não foi possível salvar a senha. Verifique o espaço livre em disco e as permissões de acesso</string>
+    <string name="desktop_password_risk_weak_title">Senha fraca</string>
+    <string name="desktop_password_risk_empty_title">Sem senha</string>
+    <string name="desktop_password_risk_weak_text">Se alguém copiar os ficheiros da base de dados da carteira ou a sua cópia de segurança, poderá adivinhar a senha no seu próprio dispositivo. Ao adivinhar uma senha simples, pode obter as chaves privadas e transferir para si todos os fundos das carteiras cujas chaves estão guardadas neste computador.</string>
+    <string name="desktop_password_risk_empty_text">Qualquer pessoa que aceda à carteira neste computador ou obtenha uma cópia dos ficheiros da sua base de dados pode obter as chaves privadas e transferir para si todos os fundos destas carteiras. Para isso, não precisará da senha da carteira.</string>
+    <string name="desktop_password_risk_common_text">A P.CASH não pode cancelar uma transferência confirmada. Alterar a senha depois do roubo das chaves privadas não protegerá os fundos.</string>
+    <string name="desktop_password_risk_accept">Compreendo que posso perder todos os fundos destas carteiras e aceito este risco</string>
+    <string name="desktop_password_risk_back">Voltar à senha</string>
+    <string name="desktop_password_risk_create">Criar mesmo assim</string>
+    <string name="desktop_password_risk_change">Alterar mesmo assim</string>
     <string name="desktop_unlock_title">Digite sua senha</string>
     <string name="desktop_unlock_wrong_password">Senha incorreta</string>
     <string name="desktop_unlock_data_unreadable">Não foi possível abrir seus dados</string>
@@ -2443,6 +2454,7 @@
     <string name="desktop_wipe_restart_manually">Dados eliminados. Inicie a aplicação novamente</string>
     <string name="desktop_restart_manually">Inicie a aplicação novamente</string>
     <string name="platform_not_supported_yet">Ainda não suportado na versão para computador</string>
+    <string name="tor_not_supported_windows">O Tor ainda não é suportado na versão para Windows</string>
     <string name="desktop_change_password_title">Alterar senha</string>
     <string name="desktop_change_password_current_hint">Senha atual</string>
     <string name="desktop_change_password_new_hint">Nova senha</string>
@@ -2450,7 +2462,20 @@
     <string name="desktop_change_password_in_use">Esta senha já está a ser utilizada</string>
     <string name="desktop_change_password_corrupted">O arquivo de chave está danificado: depois de a app ser bloqueada, não poderá entrar. Guarde uma cópia de segurança de cada frase de recuperação.</string>
     <string name="desktop_change_password_success">Senha alterada</string>
+    <string name="desktop_set_password_title">Definir senha</string>
+    <string name="desktop_set_password_required">Defina uma senha da aplicação para usar esta função.</string>
+    <string name="desktop_set_password_success">Senha definida</string>
+    <string name="desktop_password_risk_set">Definir mesmo assim</string>
     <string name="desktop_security_lock_now">Bloquear agora</string>
+    <string name="desktop_menu_file">Ficheiro</string>
+    <string name="desktop_menu_wallet">Carteira</string>
+    <string name="desktop_menu_view">Ver</string>
+    <string name="desktop_menu_window">Janela</string>
+    <string name="desktop_menu_help">Ajuda</string>
+    <string name="desktop_menu_quit">Sair</string>
+    <string name="desktop_menu_minimize">Minimizar</string>
+    <string name="desktop_menu_wallet_settings">Configurações da carteira</string>
+    <string name="desktop_menu_whats_new">Novidades</string>
     <string name="swap_progress_title">Progresso do swap</string>
     <string name="swap_progress_step_of">Passo %1$d de %2$d</string>
     <string name="swap_progress_step_header">Passo %1$d · %2$s</string>
@@ -2738,6 +2763,12 @@
     <string name="desktop_duress_password_edit_description">Introduza uma nova senha para o modo Duress</string>
     <string name="desktop_hidden_wallet_password_title">Senha da carteira oculta</string>
     <string name="desktop_hidden_wallet_password_description">Crie uma senha para a carteira oculta</string>
+    <string name="desktop_transactions_hide_set_password">Definir uma senha separada</string>
+    <string name="desktop_transactions_hide_edit_password">Alterar a senha</string>
+    <string name="desktop_transactions_hide_delete_password">Eliminar a senha separada</string>
+    <string name="desktop_transactions_hide_description">Modo de segurança: oculta as transações e permite definir uma senha separada para as desbloquear.</string>
+    <string name="desktop_transactions_hide_password_description">Defina uma senha para o modo “Transaction Auto Hide”</string>
+    <string name="desktop_transactions_hide_password_enter">Introduza a senha do “Transaction Auto Hide”</string>
     <string name="desktop_hidden_wallet_password_terms_warning">A carteira global não verá esta carteira e, se esquecer a respetiva senha, pode recuperar o acesso com a frase semente.</string>
     <string-array name="desktop_hidden_wallet_password_terms">
         <item>O utilizador compreende que a carteira não ficará visível entre as outras carteiras.</item>

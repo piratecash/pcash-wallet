@@ -3,6 +3,7 @@ package cash.p.terminal.modules.displayoptions
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cash.p.terminal.core.BalanceSettingsStorage
+import cash.p.terminal.core.nft.AccountVersions
 import cash.p.terminal.core.nft.NftGramHintsRepository
 import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.IAccountManager
@@ -30,7 +31,12 @@ internal class DisplayOptionsViewModel(
     init {
         loadSettings()
         viewModelScope.launch {
-            combine(walletManager.activeWalletsFlow, localStorage.showNftCollectionsFlow, ::nftSection)
+            combine(
+                gramHints.eligibleVersions(),
+                walletManager.activeWalletsFlow,
+                localStorage.showNftCollectionsFlow,
+                ::nftSection,
+            )
                 .collect { section -> updateUiState { it.copy(nftSection = section) } }
         }
     }
@@ -84,9 +90,9 @@ internal class DisplayOptionsViewModel(
     }
 
     /** Null for an account that cannot hold GRAM at all. */
-    private fun nftSection(wallets: List<Wallet>, show: Boolean): NftDisplaySection? {
-        val account = accountManager.activeAccount ?: return null
-        if (gramHints.eligibleVersions(account).isEmpty()) return null
+    private fun nftSection(versions: AccountVersions?, wallets: List<Wallet>, show: Boolean): NftDisplaySection? {
+        val (account, eligible) = versions ?: return null
+        if (eligible.isNullOrEmpty()) return null
         val added = gramHints.addedVersions(wallets.filter { it.account.id == account.id })
         return NftDisplaySection(show = show, hasGram = added.isNotEmpty())
     }

@@ -8,7 +8,6 @@ import cash.p.terminal.core.storage.ActiveAccountDao
 import cash.p.terminal.core.storage.AppDatabase
 import cash.p.terminal.core.storage.SingleDatabaseStorageRouter
 import cash.p.terminal.core.storage.StaticAppDatabaseProvider
-import cash.p.terminal.core.storage.UserDeletedWalletDao
 import cash.p.terminal.entities.ActiveAccount
 import cash.p.terminal.wallet.entities.AccountRecord
 import cash.p.terminal.wallet.managers.IBalanceHiddenManager
@@ -196,6 +195,9 @@ private class InMemoryAccountsDao : AccountsDao {
     }
 
     override fun loadAccount(id: String): AccountRecord? = accounts[id]?.copy()
+
+    override fun loadVisibleAccount(id: String, accountsMinLevel: Int): AccountRecord? =
+        getAll(accountsMinLevel).find { it.id == id }
 
     override fun delete(id: String) {
         accounts[id]?.let { accounts[id] = it.apply { deleted = true } }

@@ -592,8 +592,9 @@
 
     <!--Network Fee Warning-->
     <string name="network_fee_warning_title">کارمزد شبکه %1$s</string>
-    <string name="token_balance_need_native_coin_title">برای استفاده از %2$s به %1$s نیاز دارید</string>
-    <string name="token_balance_need_native_coin_body">%2$s روی %3$s اجرا می‌شود.\nکارمزد شبکه با %1$s پرداخت می‌شود.\nموجودی %1$s شما: %4$s</string>
+    <string name="token_balance_need_native_coin_title">برای ارسال %2$s در شبکه %3$s، به %1$s در همین شبکه نیاز دارید</string>
+    <string name="token_balance_need_native_coin_body">برای پرداخت کارمزد، موجودی %1$s خود را در شبکه %2$s افزایش دهید. %3$s\nموجودی %1$s شما در شبکه %2$s: %4$s</string>
+    <string name="token_balance_need_native_coin_other_network_hint">%1$s در شبکه %2$s برای این کارمزد قابل استفاده نیست.</string>
     <string name="network_fee_warning_body_protocol">پروتکل شبکه %1$s مقرر می‌کند که حداقل %2$s برای پرداخت کارمزد شبکه این تراکنش لازم است.</string>
     <string name="network_fee_warning_body_balance">موجودی شما کمتر از %1$s است.</string>
     <string name="network_fee_warning_body_protocol_bold">حداقل %1$s</string>
@@ -697,6 +698,7 @@
     <string name="Swap_Price">قیمت</string>
     <string name="Swap_AvailableBalance">موجودی در دسترس</string>
     <string name="swap_insufficient_fee_balance">موجودی فعلی %1$s کمتر از مبلغ مورد نیاز برای پردازش این تراکنش، شامل کارمزد تراکنش، است.</string>
+    <string name="swap_fee_balance_may_be_short">ممکن است %1$s برای کارمزد شبکه کافی نباشد. برای انتقال حدود %2$s لازم است.</string>
     <string name="insufficient_balance_required_available">%1$s کافی نیست. این تراکنش به حداقل %2$s شامل کارمزد شبکه نیاز دارد؛ موجودی %3$s است.</string>
     <string name="fee_warning_low_balance">موجودی کمتر از حد لازم است. ممکن است تا %1$s کارمزد پرداخت کنید.</string>
     <string name="swap_balance_for_fees">موجودی برای کارمزدها</string>
@@ -1567,7 +1569,7 @@
     <string name="Bip32RootKey">BIP32 Root Key</string>
     <!-- Account Extended Keys -->
     <string name="ExtendedKey_TapToShowPrivateKey">Tap to show private key</string>
-    <string name="ExtendedKey_AccountInfo">To do</string>
+    <string name="ExtendedKey_AccountInfo">شماره حساب در یک عبارت بازیابی. یک عبارت می‌تواند چند حساب مستقل داشته باشد که هر کدام کلیدها و آدرس‌های خود را دارند. بیشتر کیف پول‌ها از حساب 0 استفاده می‌کنند. فقط اگر دارایی شما در حساب دیگری است، شماره دیگری انتخاب کنید.</string>
     <!-- Private Keys -->
     <string name="PrivateKeys_Title">Private Keys</string>
     <string name="PrivateKeys_EvmPrivateKey">EVM Private Key</string>
@@ -2434,6 +2436,15 @@
     <string name="desktop_password_switch_layout">چیدمان صفحه‌کلید را تغییر دهید: رمز عبور فقط می‌تواند شامل حروف لاتین باشد</string>
     <string name="desktop_create_password_warning">بدون این رمز عبور، داده‌های این کامپیوتر باز نمی‌شوند و هیچ‌کس نمی‌تواند آن‌ها را بازیابی کند. از هر عبارت بازیابی یک نسخه پشتیبان نگه دارید.</string>
     <string name="desktop_create_password_failed">ذخیره رمز عبور ممکن نشد. فضای خالی دیسک و دسترسی‌ها را بررسی کنید</string>
+    <string name="desktop_password_risk_weak_title">رمز عبور ضعیف</string>
+    <string name="desktop_password_risk_empty_title">بدون رمز عبور</string>
+    <string name="desktop_password_risk_weak_text">اگر کسی از فایل‌های پایگاه داده کیف پول یا نسخه پشتیبان آن‌ها کپی بگیرد، می‌تواند رمز عبور را روی دستگاه خودش حدس بزند. با حدس زدن یک رمز عبور ساده، می‌تواند کلیدهای خصوصی را به دست آورد و تمام موجودی کیف پول‌هایی را که کلیدهایشان روی این کامپیوتر نگهداری می‌شود به خودش منتقل کند.</string>
+    <string name="desktop_password_risk_empty_text">هر کسی که به کیف پول روی این کامپیوتر دسترسی پیدا کند یا نسخه‌ای از فایل‌های پایگاه داده آن را به دست آورد، می‌تواند کلیدهای خصوصی را به دست آورد و تمام موجودی این کیف پول‌ها را به خودش منتقل کند. برای این کار به رمز عبور کیف پول نیازی ندارد.</string>
+    <string name="desktop_password_risk_common_text">P.CASH نمی‌تواند انتقال تأییدشده را لغو کند. تغییر رمز عبور پس از سرقت کلیدهای خصوصی از موجودی محافظت نمی‌کند.</string>
+    <string name="desktop_password_risk_accept">می‌فهمم که ممکن است تمام موجودی این کیف پول‌ها را از دست بدهم و این خطر را می‌پذیرم</string>
+    <string name="desktop_password_risk_back">بازگشت به رمز عبور</string>
+    <string name="desktop_password_risk_create">با این حال ایجاد شود</string>
+    <string name="desktop_password_risk_change">با این حال تغییر کند</string>
     <string name="desktop_unlock_title">رمز عبور خود را وارد کنید</string>
     <string name="desktop_unlock_wrong_password">رمز عبور اشتباه است</string>
     <string name="desktop_unlock_data_unreadable">باز کردن داده‌های شما ممکن نشد</string>
@@ -2446,6 +2457,7 @@
     <string name="desktop_wipe_restart_manually">داده‌ها حذف شد. برنامه را دوباره اجرا کنید</string>
     <string name="desktop_restart_manually">برنامه را دوباره اجرا کنید</string>
     <string name="platform_not_supported_yet">هنوز در نسخه دسکتاپ پشتیبانی نمی‌شود</string>
+    <string name="tor_not_supported_windows">Tor هنوز در نسخه ویندوز پشتیبانی نمی‌شود</string>
     <string name="desktop_change_password_title">تغییر رمز عبور</string>
     <string name="desktop_change_password_current_hint">رمز عبور فعلی</string>
     <string name="desktop_change_password_new_hint">رمز عبور جدید</string>
@@ -2453,7 +2465,20 @@
     <string name="desktop_change_password_in_use">این رمز عبور قبلاً استفاده شده است</string>
     <string name="desktop_change_password_corrupted">فایل کلید آسیب دیده است: پس از قفل شدن برنامه نمی‌توانید وارد شوید. از هر عبارت بازیابی یک نسخه پشتیبان ذخیره کنید.</string>
     <string name="desktop_change_password_success">رمز عبور تغییر یافت</string>
+    <string name="desktop_set_password_title">تعیین رمز عبور</string>
+    <string name="desktop_set_password_required">برای استفاده از این قابلیت، یک رمز عبور برای برنامه تعیین کنید.</string>
+    <string name="desktop_set_password_success">رمز عبور تعیین شد</string>
+    <string name="desktop_password_risk_set">با این حال تعیین شود</string>
     <string name="desktop_security_lock_now">اکنون قفل کن</string>
+    <string name="desktop_menu_file">فایل</string>
+    <string name="desktop_menu_wallet">کیف پول</string>
+    <string name="desktop_menu_view">نما</string>
+    <string name="desktop_menu_window">پنجره</string>
+    <string name="desktop_menu_help">راهنما</string>
+    <string name="desktop_menu_quit">خروج</string>
+    <string name="desktop_menu_minimize">کوچک کردن</string>
+    <string name="desktop_menu_wallet_settings">تنظیمات کیف پول</string>
+    <string name="desktop_menu_whats_new">تازه‌ها</string>
     <string name="swap_progress_title">پیشرفت سواپ</string>
     <string name="swap_progress_step_of">مرحله %1$d از %2$d</string>
     <string name="swap_progress_step_header">مرحله %1$d · %2$s</string>
@@ -2729,6 +2754,12 @@
     <string name="desktop_duress_password_edit_description">رمز عبور جدید حالت اجبار را وارد کنید</string>
     <string name="desktop_hidden_wallet_password_title">رمز عبور کیف‌پول مخفی</string>
     <string name="desktop_hidden_wallet_password_description">یک رمز عبور برای کیف‌پول مخفی ایجاد کنید</string>
+    <string name="desktop_transactions_hide_set_password">تنظیم رمز عبور جداگانه</string>
+    <string name="desktop_transactions_hide_edit_password">تغییر رمز عبور</string>
+    <string name="desktop_transactions_hide_delete_password">حذف رمز عبور جداگانه</string>
+    <string name="desktop_transactions_hide_description">حالت امنیتی: تراکنش‌ها را پنهان می‌کند و امکان تنظیم رمز عبور جداگانه برای نمایش آن‌ها را می‌دهد.</string>
+    <string name="desktop_transactions_hide_password_description">برای حالت «Transaction Auto Hide» رمز عبور تنظیم کنید</string>
+    <string name="desktop_transactions_hide_password_enter">رمز عبور «Transaction Auto Hide» را وارد کنید</string>
     <string name="desktop_hidden_wallet_password_terms_warning">کیف‌پول سراسری این کیف‌پول را نمی‌بیند و اگر رمز عبور آن را فراموش کنید، می‌توانید با عبارت بازیابی دوباره به آن دسترسی پیدا کنید.</string>
     <string-array name="desktop_hidden_wallet_password_terms">
         <item>کاربر می‌داند که این کیف‌پول میان سایر کیف‌پول‌ها نمایش داده نمی‌شود.</item>

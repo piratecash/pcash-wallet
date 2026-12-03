@@ -3,11 +3,13 @@ package cash.p.terminal.core
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.os.Process
 import android.view.View
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import cash.p.terminal.strings.helpers.LocaleHelper
 import io.horizontalsystems.core.CoreApp
+import java.io.File
 
 abstract class BaseActivity : AppCompatActivity() {
 
@@ -15,7 +17,12 @@ abstract class BaseActivity : AppCompatActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            window.setHideOverlayWindows(true)
+            try {
+                window.setHideOverlayWindows(true)
+            } catch (e: SecurityException) {
+                // Some devices deny this normal permission (app cloners, broken package state): run unprotected.
+                logError(e, "HIDE_OVERLAY_WINDOWS not granted: ${containerSigns()}")
+            }
         }
 
         // Check if SQLCipher failed to load - redirect to error screen
@@ -30,5 +37,17 @@ abstract class BaseActivity : AppCompatActivity() {
         LocaleHelper.syncDefaultLocales(this)
         window.decorView.layoutDirection =
             if (CoreApp.instance.isLocaleRTL()) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+    }
+
+    /** App cloners fake Process.myUid() and keep our data under their own dir; the kernel uid and the path show it. */
+    private fun containerSigns(): String {
+        val kernelUid = tryOrNull {
+            File("/proc/self/status").useLines { lines -> lines.first { it.startsWith("Uid:") } }
+                .split(Regex("\\s+"))[1].toInt()
+        }
+        val standardDataDir = applicationInfo.dataDir?.removeSuffix("/$packageName")
+            ?.matches(Regex("/data/(data|user/\\d+)|/mnt/expand/[^/]+/user/\\d+"))
+        return "uidSpoofed=${kernelUid?.let { it != Process.myUid() } ?: "unknown"}" +
+                " foreignDataDir=${standardDataDir?.not() ?: "unknown"}"
     }
 }

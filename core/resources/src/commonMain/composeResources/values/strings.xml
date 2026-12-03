@@ -717,8 +717,9 @@ Proceed only if you\u0027re sure.</string>
 
     <!--Network Fee Warning-->
     <string name="network_fee_warning_title">%1$s Network Fee</string>
-    <string name="token_balance_need_native_coin_title">You need %1$s to use %2$s</string>
-    <string name="token_balance_need_native_coin_body">%2$s runs on %3$s.\nNetwork fee is paid in %1$s.\nYour %1$s balance: %4$s</string>
+    <string name="token_balance_need_native_coin_title">To send %2$s on %3$s, you need %1$s on the same network</string>
+    <string name="token_balance_need_native_coin_body">To pay the fee, top up your %1$s balance on %2$s. %3$s\nYour %1$s balance on %2$s: %4$s</string>
+    <string name="token_balance_need_native_coin_other_network_hint">%1$s on %2$s cannot be used for this fee.</string>
     <string name="network_fee_warning_body_protocol">The %1$s network protocol states that at least %2$s is required to pay the network fee for this transaction.</string>
     <string name="network_fee_warning_body_balance">You have less than %1$s in your balance.</string>
     <string name="network_fee_warning_body_protocol_bold">at least %1$s</string>
@@ -885,6 +886,7 @@ Proceed only if you\u0027re sure.</string>
     <string name="Swap_Price">Price</string>
     <string name="Swap_AvailableBalance">Available Balance</string>
     <string name="swap_insufficient_fee_balance">The current %1$s balance is lower than the amount required to process this transaction, including the transaction fee.</string>
+    <string name="swap_fee_balance_may_be_short">You may not have enough %1$s for the network fee. A transfer needs about %2$s.</string>
     <string name="insufficient_balance_required_available">Not enough %1$s. This transaction needs at least %2$s including network fees; available %3$s.</string>
     <string name="fee_warning_low_balance">Balance is lower than necessary. You might pay up to %1$s in fees.</string>
     <string name="swap_balance_for_fees">Balance for Fees</string>
@@ -1977,7 +1979,7 @@ Proceed only if you\u0027re sure.</string>
     <string name="ExtendedKey_Purpose" translatable="false">Purpose</string>
     <string name="ExtendedKey_Account" translatable="false">Account</string>
     <string name="ExtendedKey_TapToShowPrivateKey">Tap to show private key</string>
-    <string name="ExtendedKey_AccountInfo">To do</string>
+    <string name="ExtendedKey_AccountInfo">The account number inside one recovery phrase. A single phrase can hold several independent accounts, each with its own keys and addresses. Most wallets use account 0. Pick another number only if your funds are in a different account.</string>
 
     <string name="AccountExtendedPrivateKey_Short" translatable="false">Account xPrivKey</string>
     <string name="AccountExtendedPublicKey_Short" translatable="false">Account xPubKey</string>
@@ -2849,6 +2851,15 @@ Proceed only if you\u0027re sure.</string>
     <string name="desktop_password_switch_layout">Switch the keyboard layout: the password may only contain Latin characters</string>
     <string name="desktop_create_password_warning">Without this password the data on this computer cannot be opened, and nobody can restore it. Keep a backup of every recovery phrase.</string>
     <string name="desktop_create_password_failed">Could not save the password. Check the free disk space and the access rights</string>
+    <string name="desktop_password_risk_weak_title">Weak password</string>
+    <string name="desktop_password_risk_empty_title">No password</string>
+    <string name="desktop_password_risk_weak_text">If someone copies the wallet database files or their backup, they can guess the password on their own device. Once they guess a simple password, they can get the private keys and transfer to themselves all funds of the wallets whose keys are kept on this computer.</string>
+    <string name="desktop_password_risk_empty_text">Anyone who gets access to the wallet on this computer or obtains a copy of its database files can get the private keys and transfer to themselves all funds of these wallets. They will not need the wallet password for this.</string>
+    <string name="desktop_password_risk_common_text">P.CASH cannot cancel a confirmed transfer. Changing the password after the private keys are stolen will not protect the funds.</string>
+    <string name="desktop_password_risk_accept">I understand that I may lose all funds of these wallets and accept this risk</string>
+    <string name="desktop_password_risk_back">Back to password</string>
+    <string name="desktop_password_risk_create">Create anyway</string>
+    <string name="desktop_password_risk_change">Change anyway</string>
     <string name="desktop_unlock_title">Enter your password</string>
     <string name="desktop_unlock_wrong_password">Wrong password</string>
     <string name="desktop_unlock_data_unreadable">Could not open your data</string>
@@ -2861,6 +2872,7 @@ Proceed only if you\u0027re sure.</string>
     <string name="desktop_wipe_restart_manually">Data deleted. Start the app again</string>
     <string name="desktop_restart_manually">Start the app again</string>
     <string name="platform_not_supported_yet">Not supported in the desktop version yet</string>
+    <string name="tor_not_supported_windows">Tor is not supported in the Windows version yet</string>
     <string name="desktop_change_password_title">Change password</string>
     <string name="desktop_change_password_current_hint">Current password</string>
     <string name="desktop_change_password_new_hint">New password</string>
@@ -2868,7 +2880,20 @@ Proceed only if you\u0027re sure.</string>
     <string name="desktop_change_password_in_use">This password is already in use</string>
     <string name="desktop_change_password_corrupted">The key file is damaged: once the app is locked you will not be able to sign in. Save a backup of every recovery phrase.</string>
     <string name="desktop_change_password_success">Password changed</string>
+    <string name="desktop_set_password_title">Set password</string>
+    <string name="desktop_set_password_required">Set an app password to use this feature.</string>
+    <string name="desktop_set_password_success">Password set</string>
+    <string name="desktop_password_risk_set">Set anyway</string>
     <string name="desktop_security_lock_now">Lock now</string>
+    <string name="desktop_menu_file">File</string>
+    <string name="desktop_menu_wallet">Wallet</string>
+    <string name="desktop_menu_view">View</string>
+    <string name="desktop_menu_window">Window</string>
+    <string name="desktop_menu_help">Help</string>
+    <string name="desktop_menu_quit">Exit</string>
+    <string name="desktop_menu_minimize">Minimize</string>
+    <string name="desktop_menu_wallet_settings">Wallet Settings</string>
+    <string name="desktop_menu_whats_new">What\u0027s New</string>
     <string name="swap_progress_title">Swap progress</string>
     <string name="swap_progress_step_of">Step %1$d of %2$d</string>
     <string name="swap_progress_step_header">Step %1$d · %2$s</string>
@@ -3144,6 +3169,12 @@ Proceed only if you\u0027re sure.</string>
     <string name="desktop_duress_password_edit_description">Enter a new password for Duress Mode</string>
     <string name="desktop_hidden_wallet_password_title">Hidden Wallet Password</string>
     <string name="desktop_hidden_wallet_password_description">Create a password for the Hidden Wallet</string>
+    <string name="desktop_transactions_hide_set_password">Set a Separate Password</string>
+    <string name="desktop_transactions_hide_edit_password">Edit Password</string>
+    <string name="desktop_transactions_hide_delete_password">Delete a Separate Password</string>
+    <string name="desktop_transactions_hide_description">Security Mode: hides transactions and allows you to set a separate password for unlocking them.</string>
+    <string name="desktop_transactions_hide_password_description">Set a password for the “Transaction Auto Hide” mode</string>
+    <string name="desktop_transactions_hide_password_enter">Enter the password for “Transaction Auto Hide”</string>
     <string name="desktop_hidden_wallet_password_terms_warning">The global wallet will not see this wallet, and if you forget its password, you can restore access to the wallet using the seed phrase.</string>
     <string-array name="desktop_hidden_wallet_password_terms">
         <item>The user understands that the wallet will not be visible among other wallets.</item>

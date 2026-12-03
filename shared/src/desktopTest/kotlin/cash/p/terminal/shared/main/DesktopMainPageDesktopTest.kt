@@ -1,6 +1,10 @@
 package cash.p.terminal.shared.main
 
 import androidx.compose.runtime.remember
+import kotlinx.coroutines.flow.emptyFlow
+import cash.p.terminal.core.managers.TransactionHiddenManager
+import cash.p.terminal.core.ITermsManager
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.ComposeUiTest
@@ -14,6 +18,7 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.navigation3.runtime.NavBackStack
@@ -284,6 +289,27 @@ class DesktopMainPageDesktopTest {
     }
 
     @Test
+    fun selectTab_settings_showsSettingsWithoutRememberingIt() = runDesktopComposeUiTest {
+        tabStorage().mainTab = MainDestination.Transactions
+        showApp()
+
+        runOnIdle { mainPage().selectTab(MainDestination.Settings) }
+
+        onNodeWithContentDescription(SETTINGS).assertIsSelected()
+        assertEquals(MainDestination.Transactions, tabStorage().mainTab)
+    }
+
+    @Test
+    fun selectTab_transactions_remembersIt() = runDesktopComposeUiTest {
+        tabStorage().mainTab = MainDestination.Balance
+        showApp()
+
+        runOnIdle { mainPage().selectTab(MainDestination.Transactions) }
+
+        assertEquals(MainDestination.Transactions, tabStorage().mainTab)
+    }
+
+    @Test
     fun settings_accountWithoutBackup_flagsManageWallets() = runDesktopComposeUiTest {
         showApp()
         onNodeWithContentDescription(SETTINGS).performClick()
@@ -292,6 +318,39 @@ class DesktopMainPageDesktopTest {
         runOnIdle { accountList.value = listOf(mnemonicAccount(isBackedUp = false)) }
 
         assertTrue(onNodeWithText(MANAGE_WALLETS).shows(statusError))
+    }
+
+    @Test
+    fun settingsTab_accountWithoutBackup_showsAlertDotOnTheIconCorner() = runDesktopComposeUiTest {
+        val termsManager = mockk<ITermsManager>(relaxed = true) {
+            every { allTermsAccepted } returns true
+            every { termsAcceptedSignalFlow } returns emptyFlow()
+        }
+        loadKoinModules(module { single<ITermsManager> { termsManager } })
+        accountList.value = listOf(mnemonicAccount(isBackedUp = true))
+        showApp()
+        onNodeWithTag(MAIN_DESTINATION_ALERT_TAG, useUnmergedTree = true).assertDoesNotExist()
+
+        runOnIdle { accountList.value = listOf(mnemonicAccount(isBackedUp = false)) }
+
+        val dot = onNodeWithTag(MAIN_DESTINATION_ALERT_TAG, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val icon = onNodeWithContentDescription(SETTINGS, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals(icon.right.value, ((dot.left + dot.right) / 2).value, CORNER_TOLERANCE)
+        assertEquals(icon.top.value, ((dot.top + dot.bottom) / 2).value, CORNER_TOLERANCE)
+    }
+
+    @Test
+    fun transactionsTab_leftAfterShowingAll_hidesTheTransactionsAgain() = runDesktopComposeUiTest {
+        val hiddenManager = transactionHiddenManager().apply { setTransactionHideEnabled(true) }
+        showApp()
+        onNodeWithContentDescription(TRANSACTIONS).performClick()
+        runOnIdle { hiddenManager.showAllTransactions(true) }
+        assertFalse(hiddenManager.transactionHiddenFlow.value.transactionHidden)
+
+        onNodeWithContentDescription(BALANCE).performClick()
+        waitForIdle()
+
+        assertTrue(hiddenManager.transactionHiddenFlow.value.transactionHidden)
     }
 
     @Test
@@ -351,6 +410,12 @@ class DesktopMainPageDesktopTest {
 
     private fun appearanceStore() = GlobalContext.get().get<AppearanceSettingsStore>()
 
+    private fun tabStorage() = GlobalContext.get().get<MainTabStorage>()
+
+    private fun mainPage() = navigation.backStack.first() as DesktopMainPage
+
+    private fun transactionHiddenManager() = GlobalContext.get().get<TransactionHiddenManager>()
+
     private fun ComposeUiTest.showApp() = setContent {
         TestWindowHost {
             ComposeAppTheme {
@@ -368,10 +433,13 @@ class DesktopMainPageDesktopTest {
     private companion object {
         const val NEW_WALLET = "New Wallet"
         const val SETTINGS = "Settings"
+        const val BALANCE = "Balance"
+        const val TRANSACTIONS = "Transactions"
         const val MARKETS = "Markets"
         const val APPEARANCE = "Appearance"
         const val BLOCKCHAIN_SETTINGS = "Blockchain Settings"
         const val MANAGE_WALLETS = "Manage Wallets"
+        const val CORNER_TOLERANCE = 0.5f
         const val BACKUP_MANAGER = "Backup Manager"
         const val ABOUT_PREMIUM = "About Premium"
         const val ABOUT_APP = "About App"
