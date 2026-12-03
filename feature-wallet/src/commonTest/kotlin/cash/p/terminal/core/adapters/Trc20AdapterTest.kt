@@ -38,7 +38,9 @@ class Trc20AdapterTest {
         every { network } returns Network.Mainnet
         every { getTrc20Balance(USDT_CONTRACT) } returns balance
         every { getTrc20BalanceFlow(USDT_CONTRACT) } returns balanceFlow
-        every { transferTrc20TriggerSmartContract(any(), capture(recipients), any()) } returns mockk<TriggerSmartContract>()
+        every {
+            transferTrc20TriggerSmartContract(any(), capture(recipients), any())
+        } returns mockk<TriggerSmartContract>()
         coEvery { estimateFee(any<Contract>()) } returns listOf(
             Fee.Energy(required = 130_285, price = 100),
             Fee.Bandwidth(points = 345, price = 1_000),
@@ -55,7 +57,12 @@ class Trc20AdapterTest {
             })
         }
         val wallet = mockk<Wallet>(relaxed = true) { every { decimal } returns 6 }
-        adapter = Trc20Adapter(TronKitWrapper(tronKit, signer = null), USDT_CONTRACT, wallet, mockk<Token>(relaxed = true))
+        adapter = Trc20Adapter(
+            TronKitWrapper(tronKit, signer = null),
+            USDT_CONTRACT,
+            wallet,
+            mockk<Token>(relaxed = true),
+        )
     }
 
     @After

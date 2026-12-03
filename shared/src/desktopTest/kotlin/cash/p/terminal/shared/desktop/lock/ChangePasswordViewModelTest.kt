@@ -34,7 +34,9 @@ class ChangePasswordViewModelTest {
         override val currentDate: Date get() = Date(START + dispatcher.scheduler.currentTime)
     }
     private val passwordEmpty = MutableStateFlow(false)
-    private val vault = mockk<DesktopVault> { every { passwordEmpty } returns this@ChangePasswordViewModelTest.passwordEmpty }
+    private val vault = mockk<DesktopVault> {
+        every { passwordEmpty } returns this@ChangePasswordViewModelTest.passwordEmpty
+    }
 
     @BeforeTest
     fun setUp() {

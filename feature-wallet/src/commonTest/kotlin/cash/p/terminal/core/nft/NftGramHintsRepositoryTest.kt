@@ -33,7 +33,10 @@ class NftGramHintsRepositoryTest {
     fun eligibleVersions_versionNotSupportedByAccount_isLeftOut() = runTest {
         fixture.supportedVersions -= TonWalletVersion.W5
 
-        assertEquals(listOf(TonWalletVersion.V4R2), repository.eligibleVersions().first { it?.eligible != null }?.eligible)
+        assertEquals(
+            listOf(TonWalletVersion.V4R2),
+            repository.eligibleVersions().first { it?.eligible != null }?.eligible,
+        )
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)

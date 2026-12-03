@@ -79,7 +79,8 @@ internal class GramHintsFixture(io: CoroutineDispatcher = Dispatchers.Unconfined
 
     val repository = NftGramHintsRepository(
         marketKit, accountTokenSupport, tonNftProvider, offlineModeManager, settings, walletActivator,
-        deletedWalletRestorer, accountManager, TestDispatcherProvider(Dispatchers.Unconfined, CoroutineScope(Dispatchers.Unconfined), io),
+        deletedWalletRestorer, accountManager,
+        TestDispatcherProvider(Dispatchers.Unconfined, CoroutineScope(Dispatchers.Unconfined), io),
     )
 
     fun wallet(version: TonWalletVersion, owner: Account = account): Wallet = wallet(tokens.getValue(version), owner)

@@ -2967,6 +2967,7 @@
     <ID>TooManyFunctions:DeclinedTokensSheetsTest.kt$DeclinedTokensSheetsTest</ID>
     <ID>TooManyFunctions:DesktopLevelChangeTest.kt$DesktopLevelChangeTest</ID>
     <ID>TooManyFunctions:DesktopMainPageDesktopTest.kt$DesktopMainPageDesktopTest</ID>
+    <ID>TooManyFunctions:DesktopRootDesktopTest.kt$DesktopRootDesktopTest</ID>
     <ID>TooManyFunctions:DesktopVaultLevelChangeTest.kt$DesktopVaultLevelChangeTest</ID>
     <ID>TooManyFunctions:DesktopVaultTest.kt$DesktopVaultTest</ID>
     <ID>TooManyFunctions:DesktopWalletSessionTest.kt$DesktopWalletSessionTest</ID>
