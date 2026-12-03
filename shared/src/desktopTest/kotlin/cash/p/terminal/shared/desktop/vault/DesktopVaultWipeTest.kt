@@ -274,7 +274,7 @@ class DesktopVaultWipeTest {
         balanceViewTypeManager: BalanceViewTypeManager = mockk(relaxed = true),
     ) = DesktopVault(
         files = fixture.files,
-        passwordVault = PasswordVault(fixture.files.vaultFile),
+        passwordVault = PasswordVault(fixture.files.vaultFile, TEST_ARGON2),
         lockoutManager = fixture.lockoutManager,
         passwordlessMark = settingsStore,
         preferencesReset = DesktopPreferencesReset(
@@ -291,6 +291,7 @@ class DesktopVaultWipeTest {
         driverFactory = DefaultSqlCipherDriverFactory(),
         checkpoints = NoStorageCheckpoints,
         walletLayer = lazyOf(fixture.walletLayer),
+        noise = TEST_NOISE,
     )
 
     private fun session(vault: DesktopVault): DesktopStorageSession =

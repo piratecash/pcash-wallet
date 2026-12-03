@@ -70,7 +70,6 @@ class DesktopLockFlowDesktopTest {
     }
 
     @Test
-    // Three Argon2id derivations with the production parameters: the default test timeout is too tight.
     fun firstRun_passwordCreated_opensTheAppAndUnlocksItAgainAfterALock() = runDesktopComposeUiTest(
         testTimeout = TEST_TIMEOUT,
     ) {

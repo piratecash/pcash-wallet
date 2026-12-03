@@ -5,7 +5,6 @@ import cash.p.terminal.core.storage.AccountsStorage
 import cash.p.terminal.entities.MoneroFileRecord
 import cash.p.terminal.entities.PendingMultiSwap
 import cash.p.terminal.modules.pin.LevelOutcome
-import cash.p.terminal.vault.Argon2Params
 import cash.p.terminal.vault.PasswordVault
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountOrigin
@@ -16,7 +15,6 @@ import io.horizontalsystems.core.IEncryptionManager
 import io.horizontalsystems.sqlcipher.SqlCipherDriver
 import cash.p.terminal.core.TestDispatcherProvider
 import io.mockk.every
-import io.mockk.mockk
 import io.mockk.spyk
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -92,12 +90,6 @@ internal fun levelsScenario(block: suspend (VaultLevelsFixture) -> Unit) = runBl
 /** A vault on real SQLCipher files; [relogin] is a new process, as after a crash. */
 internal class VaultLevelsFixture {
     private val base = DesktopVaultFixture()
-    private val cheapArgon2 = mockk<Argon2Params> {
-        every { memoryKib } returns 8
-        every { iterations } returns 1
-        every { parallelism } returns 1
-    }
-
     val files = base.files
     val dataDirectory = base.dataDirectory
     val checkpoints = TestCheckpoints()
@@ -106,7 +98,7 @@ internal class VaultLevelsFixture {
     val lockoutManager = base.lockoutManager
     val lockoutStorage = base.lockoutStorage
     val passwordlessMark = base.passwordlessMark
-    val passwordVault: PasswordVault = PasswordVault(files.vaultFile, cheapArgon2, files.actionsFile)
+    val passwordVault: PasswordVault = PasswordVault(files.vaultFile, TEST_ARGON2, files.actionsFile)
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     val dispatcherProvider = TestDispatcherProvider(Dispatchers.Unconfined, scope)
 
@@ -260,6 +252,7 @@ internal class VaultLevelsFixture {
             override fun onFailedUnlock() = loginEvents.onFailedUnlock()
             override fun onEraseContacts() = loginEvents.onEraseContacts()
         }),
+        noise = TEST_NOISE,
     )
 
     private fun account(id: String) = Account(

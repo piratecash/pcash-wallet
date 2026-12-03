@@ -53,7 +53,7 @@ internal class DesktopVaultFixture(
 
     fun vault(
         driverFactory: SqlCipherDriverFactory = DefaultSqlCipherDriverFactory(),
-        passwordVault: PasswordVault = PasswordVault(files.vaultFile),
+        passwordVault: PasswordVault = PasswordVault(files.vaultFile, TEST_ARGON2),
         io: CoroutineDispatcher = Dispatchers.Unconfined,
         checkpoints: StorageCheckpoints = NoStorageCheckpoints,
     ): DesktopVault = DesktopVault(
@@ -66,6 +66,7 @@ internal class DesktopVaultFixture(
         driverFactory = driverFactory,
         checkpoints = checkpoints,
         walletLayer = lazyOf(walletLayer),
+        noise = TEST_NOISE,
     )
 
     fun tearDown() {

@@ -19,9 +19,11 @@ import cash.p.terminal.modules.pin.LevelOutcome
 import cash.p.terminal.shared.desktop.vault.MAIN_PASSWORD
 import cash.p.terminal.shared.desktop.vault.NESTED_PASSWORD
 import cash.p.terminal.shared.desktop.vault.StorageCheckpoint
+import cash.p.terminal.shared.desktop.vault.TEST_ARGON2
 import cash.p.terminal.shared.desktop.vault.UnlockOutcome
 import cash.p.terminal.shared.desktop.vault.awaitLevelRelease
 import cash.p.terminal.shared.desktop.vault.password
+import cash.p.terminal.vault.Argon2Params
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.ActiveAccountState
 import cash.p.terminal.wallet.IAdapter
@@ -39,6 +41,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import org.junit.Rule
+import org.junit.rules.TestName
 import org.koin.core.annotation.KoinInternalApi
 import org.koin.core.instance.ResolutionContext
 import org.koin.core.instance.SingleInstanceFactory
@@ -46,6 +50,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -57,10 +62,21 @@ import kotlin.test.assertTrue
 
 /** The real graph, kits and adapters, offline: a password entered under the lock changes the running wallet. */
 class DesktopLevelChangeTest {
-    private val graph = DesktopWalletGraph(createTempDirectory("desktop-level-change").toFile()).start()
+    @get:Rule
+    val testName = TestName()
+    private lateinit var graph: DesktopWalletGraph
     private val adapterManager get() = graph.koin.get<IAdapterManager>()
     private val userManager get() = graph.koin.get<UserManager>()
     private val session get() = checkNotNull(graph.vault.openSession())
+
+    @BeforeTest
+    fun setUp() {
+        // The Argon2 share of an unlock is measurable only at the production cost.
+        val timed =
+            testName.methodName == ::unlock_responseOfWrongSameLevelAndNarrowing_differsLessThanTheArgon2Share.name
+        val argon2 = if (timed) Argon2Params.DEFAULT else TEST_ARGON2
+        graph = DesktopWalletGraph(createTempDirectory("desktop-level-change").toFile(), argon2 = argon2).start()
+    }
 
     @AfterTest
     fun tearDown() = runBlocking<Unit> {

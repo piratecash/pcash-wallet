@@ -66,7 +66,7 @@ class DesktopVaultSessionLifetimeTest {
 
     @Test
     fun unlock_openSession_checksThePasswordAndKeepsTheSameSession() = runTest {
-        val passwordVault = spyk(PasswordVault(fixture.files.vaultFile))
+        val passwordVault = spyk(PasswordVault(fixture.files.vaultFile, TEST_ARGON2))
         val vault = fixture.vault(driverFactory = driverFactory, passwordVault = passwordVault)
         val unlockResults = mutableListOf<UnlockResult>()
         every { passwordVault.unlock(any()) } answers { (callOriginal() as UnlockResult).also(unlockResults::add) }
@@ -171,7 +171,8 @@ class DesktopVaultSessionLifetimeTest {
 
     private fun replaceSlotWithAnotherVault() {
         val otherSlot = File(File(fixture.dataDirectory, "other").apply { mkdirs() }, "vault")
-        assertIs<CreateResult.Created>(PasswordVault(otherSlot).create(password(NEW_PASSWORD))).session.close()
+        val created = PasswordVault(otherSlot, TEST_ARGON2).create(password(NEW_PASSWORD))
+        assertIs<CreateResult.Created>(created).session.close()
         otherSlot.copyTo(fixture.files.vaultFile, overwrite = true)
     }
 

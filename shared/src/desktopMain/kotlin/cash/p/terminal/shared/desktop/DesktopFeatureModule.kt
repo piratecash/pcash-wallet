@@ -51,6 +51,7 @@ import cash.p.terminal.shared.desktop.vault.StorageCheckpoints
 import cash.p.terminal.shared.desktop.vault.DesktopVaultFiles
 import cash.p.terminal.shared.desktop.vault.SqlCipherDriverFactory
 import cash.p.terminal.shared.desktop.vault.VaultLoginEvents
+import cash.p.terminal.shared.desktop.vault.VaultNoise
 import cash.p.terminal.vault.PasswordVault
 import cash.p.terminal.shared.main.DesktopHudMessenger
 import cash.p.terminal.shared.main.ScreenCaptureProtection
@@ -158,12 +159,14 @@ val desktopFeatureModule = module {
     singleOf(::DefaultSqlCipherDriverFactory) bind SqlCipherDriverFactory::class
     singleOf(::DesktopPreferencesReset)
     single<StorageCheckpoints> { NoStorageCheckpoints }
+    single { VaultNoise() }
     single {
         // Lazy: the wallet session is built over this vault.
         DesktopVault(
             get(), get(), get(), get(), get(), get(), get(), get(),
             lazy { get<DesktopWalletLayer>() },
             lazy { get<VaultLoginEvents>() },
+            get(),
         )
     }
     singleOf(::DesktopAppExit)

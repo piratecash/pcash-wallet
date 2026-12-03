@@ -85,12 +85,13 @@ class DesktopStorageSessionTest {
         }
         val environment = StorageEnvironment(
             fixture.files,
-            PasswordVault(fixture.files.vaultFile),
+            PasswordVault(fixture.files.vaultFile, TEST_ARGON2),
             driverFactory(driver),
             NoStorageCheckpoints,
             object : VaultLock {
                 override fun <T> exclusive(block: () -> T): T = block()
             },
+            TEST_NOISE,
         )
 
         val thrown = assertFailsWith<Throwable> { DesktopStorageSession.open(vaultSession, environment) }

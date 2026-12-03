@@ -26,6 +26,8 @@ import cash.p.terminal.shared.desktop.vault.CreateOutcome
 import cash.p.terminal.shared.desktop.vault.DesktopPreferencesReset
 import cash.p.terminal.shared.desktop.vault.DesktopVault
 import cash.p.terminal.shared.desktop.vault.DesktopVaultFiles
+import cash.p.terminal.shared.desktop.vault.TEST_ARGON2
+import cash.p.terminal.shared.desktop.vault.TEST_NOISE
 import cash.p.terminal.vault.PasswordVault
 import cash.p.terminal.wallet.MarketKitWrapper
 import cash.p.terminal.wallet.entities.Coin
@@ -119,7 +121,8 @@ internal object DesktopTestGraph {
             )
         // The vault of a test never leaves the temp directory: the real one holds the user's wallets.
         single { DesktopVaultFiles(dataDir) }
-        single { PasswordVault(get<DesktopVaultFiles>().vaultFile) }
+        single { PasswordVault(get<DesktopVaultFiles>().vaultFile, TEST_ARGON2) }
+        single { TEST_NOISE }
         single<DesktopPreferencesReset> { mockk(relaxed = true) }
         single {
             DesktopChartIndicatorStorage(File(dataDir, "indicators.preferences_pb"), Gson(), DefaultDispatcherProvider())
