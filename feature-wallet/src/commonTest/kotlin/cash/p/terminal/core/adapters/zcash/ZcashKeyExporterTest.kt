@@ -66,7 +66,9 @@ class ZcashKeyExporterTest {
         coEvery { ZcashSdk.deriveTransparentAccountKey(any(), any(), any()) } throws
                 IllegalStateException("native failure")
 
-        assertNull(exporter.export(AccountType.Mnemonic(WORDS, "", MnemonicScheme.Standard), ZcashPrivateKeyType.Transparent))
+        assertNull(
+            exporter.export(AccountType.Mnemonic(WORDS, "", MnemonicScheme.Standard), ZcashPrivateKeyType.Transparent)
+        )
     }
 
     @Test
@@ -93,7 +95,10 @@ class ZcashKeyExporterTest {
     fun export_shieldedDerivationSucceeds_returnsSaplingKey() = runTest {
         coEvery { ZcashSdk.deriveSpendingKey(any(), any(), any(), any()) } returns usk()
 
-        val key = exporter.export(AccountType.Mnemonic(WORDS, "", MnemonicScheme.Standard), ZcashPrivateKeyType.Shielded)
+        val key = exporter.export(
+            AccountType.Mnemonic(WORDS, "", MnemonicScheme.Standard),
+            ZcashPrivateKeyType.Shielded,
+        )
 
         assertTrue(key?.startsWith("secret-extended-key-main1") == true)
     }
@@ -103,7 +108,9 @@ class ZcashKeyExporterTest {
         coEvery { ZcashSdk.deriveSpendingKey(any(), any(), any(), any()) } throws
                 IllegalStateException("native failure")
 
-        assertNull(exporter.export(AccountType.Mnemonic(WORDS, "", MnemonicScheme.Standard), ZcashPrivateKeyType.Shielded))
+        assertNull(
+            exporter.export(AccountType.Mnemonic(WORDS, "", MnemonicScheme.Standard), ZcashPrivateKeyType.Shielded)
+        )
     }
 
     @Test
@@ -122,7 +129,10 @@ class ZcashKeyExporterTest {
 
     @Test
     fun privateKeyTypes_mnemonic_returnsAllEntries() {
-        assertEquals(ZcashPrivateKeyType.entries, exporter.privateKeyTypes(AccountType.Mnemonic(WORDS, "", MnemonicScheme.Standard)))
+        assertEquals(
+            ZcashPrivateKeyType.entries,
+            exporter.privateKeyTypes(AccountType.Mnemonic(WORDS, "", MnemonicScheme.Standard)),
+        )
     }
 
     @Test

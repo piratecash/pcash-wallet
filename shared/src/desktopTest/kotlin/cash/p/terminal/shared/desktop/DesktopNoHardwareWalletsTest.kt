@@ -31,7 +31,10 @@ class DesktopNoHardwareWalletsTest {
         }
         val resolver = OfflineBroadcastTokenResolver(marketKit, btcBlockchainManager, mockk(), DesktopNoHardwareWallets)
 
-        val token = resolver.resolveTokenToEnable(BlockchainType.Dogecoin, account(AccountType.Mnemonic(listOf("word"), "", MnemonicScheme.Standard)))
+        val token = resolver.resolveTokenToEnable(
+            BlockchainType.Dogecoin,
+            account(AccountType.Mnemonic(listOf("word"), "", MnemonicScheme.Standard)),
+        )
 
         assertEquals(BlockchainType.Dogecoin, token?.blockchainType)
     }

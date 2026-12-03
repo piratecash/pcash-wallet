@@ -46,6 +46,8 @@ class ManageWalletsTokenWalletActionsTest {
 
     @Test
     fun supports_mnemonicAccount_ignoresHardwarePolicy() {
-        assertTrue(actions.supports(ethereum, AccountType.Mnemonic(List(12) { "word$it" }, "", MnemonicScheme.Standard)))
+        assertTrue(
+            actions.supports(ethereum, AccountType.Mnemonic(List(12) { "word$it" }, "", MnemonicScheme.Standard))
+        )
     }
 }

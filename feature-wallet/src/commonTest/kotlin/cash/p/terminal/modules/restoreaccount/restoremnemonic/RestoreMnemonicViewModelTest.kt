@@ -427,7 +427,10 @@ class RestoreMnemonicViewModelTest {
             viewModel.onProceed(MnemonicScheme.Standard)
             advanceUntilIdle()
 
-            assertEquals(AccountType.Mnemonic(englishPhrase, "", MnemonicScheme.Standard), viewModel.uiState.accountType)
+            assertEquals(
+                AccountType.Mnemonic(englishPhrase, "", MnemonicScheme.Standard),
+                viewModel.uiState.accountType,
+            )
         }
 
     @Test
@@ -472,7 +475,10 @@ class RestoreMnemonicViewModelTest {
             advanceUntilIdle()
 
             assertEquals(edited, viewModel.displayedPhrase(prefill))
-            assertEquals(AccountType.Mnemonic(englishPhrase, "", MnemonicScheme.Standard), viewModel.uiState.accountType)
+            assertEquals(
+                AccountType.Mnemonic(englishPhrase, "", MnemonicScheme.Standard),
+                viewModel.uiState.accountType,
+            )
         }
 
     @Test

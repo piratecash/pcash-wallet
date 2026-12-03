@@ -288,7 +288,9 @@ class ZcashKeysViewModelTest {
         assertEquals(ZcashPrivateKeyType.Shielded, viewModel.uiState.showError)
     }
 
-    private fun createViewModel(type: AccountType = AccountType.Mnemonic(WORDS, "", MnemonicScheme.Standard)): ZcashKeysViewModel {
+    private fun createViewModel(
+        type: AccountType = AccountType.Mnemonic(WORDS, "", MnemonicScheme.Standard),
+    ): ZcashKeysViewModel {
         every { accountManager.account(ACCOUNT_ID) } returns Account(
             id = ACCOUNT_ID,
             name = "name",

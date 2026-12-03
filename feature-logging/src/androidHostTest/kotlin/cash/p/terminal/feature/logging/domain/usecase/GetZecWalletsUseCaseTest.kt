@@ -98,7 +98,11 @@ class GetZecWalletsUseCaseTest {
     }
 
     private companion object {
-        val mnemonicType = AccountType.Mnemonic(List(24) { "word$it" }, passphrase = "", scheme = MnemonicScheme.Standard)
+        val mnemonicType = AccountType.Mnemonic(
+            List(24) { "word$it" },
+            passphrase = "",
+            scheme = MnemonicScheme.Standard,
+        )
         const val saplingSpendingKey = "secret-extended-key-main1qsaplingspendingkey"
         const val saplingViewingKey = "zxviews1qsaplingviewingkey"
     }

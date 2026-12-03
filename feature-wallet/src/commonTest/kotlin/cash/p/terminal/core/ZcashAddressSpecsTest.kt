@@ -154,7 +154,8 @@ class ZcashAddressSpecsTest {
         every { this@mockk.type } returns tokenType
     }
 
-    private val mnemonic = AccountType.Mnemonic(List(12) { "abandon" }, passphrase = "", scheme = MnemonicScheme.Standard)
+    private val mnemonic =
+        AccountType.Mnemonic(List(12) { "abandon" }, passphrase = "", scheme = MnemonicScheme.Standard)
 
     private companion object {
         const val ZCASH_SDK_EXTENSIONS = "cash.p.zcash.ZcashSdkKt"

@@ -742,7 +742,10 @@ class TokenBalanceViewModelTest : KoinTest {
 
     @Test
     fun isShowShieldFunds_mnemonicAccount_showsShieldFunds() = runTest(dispatcher) {
-        assertShieldFundsOffer(AccountType.Mnemonic(List(12) { "word$it" }, "", MnemonicScheme.Standard), expected = true)
+        assertShieldFundsOffer(
+            AccountType.Mnemonic(List(12) { "word$it" }, "", MnemonicScheme.Standard),
+            expected = true,
+        )
     }
 
     @Test

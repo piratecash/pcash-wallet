@@ -16,7 +16,10 @@ class GetBnbAddressUseCaseImplTest {
 
     @Test
     fun getAddress_mnemonicAccount_keepsAddressDerivedFromPhrase() = runTest {
-        val address = useCase.getAddress(account(AccountType.Mnemonic(WORDS, "", MnemonicScheme.Standard)), requestScanTangemIfNotFound = false)
+        val address = useCase.getAddress(
+            account(AccountType.Mnemonic(WORDS, "", MnemonicScheme.Standard)),
+            requestScanTangemIfNotFound = false,
+        )
 
         assertEquals(PHRASE_ADDRESS, address?.lowercase())
     }

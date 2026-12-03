@@ -728,7 +728,9 @@ class ReceiveAddressViewModelTest {
 
     @Test
     fun init_tonSeedAccount_showsWalletVersion() = runTest(dispatcher) {
-        val viewModel = createViewModel(tonNativeWallet(AccountType.Mnemonic(List(12) { "word$it" }, "", MnemonicScheme.Standard)))
+        val viewModel = createViewModel(
+            tonNativeWallet(AccountType.Mnemonic(List(12) { "word$it" }, "", MnemonicScheme.Standard))
+        )
 
         assertEquals(TonWalletVersion.V4R2.title, viewModel.uiState.addressFormat)
     }

@@ -133,7 +133,9 @@ class RestoreSettingsManagerTest {
         val settings = RestoreSettings().apply {
             birthdayHeight = MONERO_HEIGHT
         }
-        val account = ACCOUNT.copy(type = AccountType.Mnemonic(words = listOf("word"), passphrase = "", scheme = MnemonicScheme.Standard))
+        val account = ACCOUNT.copy(
+            type = AccountType.Mnemonic(words = listOf("word"), passphrase = "", scheme = MnemonicScheme.Standard)
+        )
 
         manager.save(settings, account, BlockchainType.Monero)
 

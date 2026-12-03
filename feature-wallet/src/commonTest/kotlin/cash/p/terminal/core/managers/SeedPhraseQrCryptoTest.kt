@@ -813,7 +813,8 @@ class SeedPhraseQrCryptoTest {
 
     @Test
     fun decrypt_version4WithoutLedgerKind_failsAsDecryptFailed() {
-        val encrypted = crypto.encryptRawForTest("""{"v":4,"words":${words12.joinToString(",", "[", "]") { "\"$it\"" }}}""")
+        val wordsJson = words12.joinToString(",", "[", "]") { "\"$it\"" }
+        val encrypted = crypto.encryptRawForTest("""{"v":4,"words":$wordsJson}""")
 
         assertTrue(crypto.decrypt(encrypted).exceptionOrNull() is SeedPhraseQrCrypto.QrDecodeError.DecryptFailed)
     }
