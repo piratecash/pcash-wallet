@@ -1,5 +1,6 @@
 package cash.p.terminal.shared.desktop.vault
 
+import cash.p.terminal.feature.logging.journal.JournalStore
 import cash.p.terminal.vault.PasswordVault
 import java.util.Random
 import kotlin.io.path.createTempDirectory
@@ -27,6 +28,17 @@ class VaultSlotsNoiseTest {
             val count = counts[bucket] ?: 0
             assertTrue(count in expected * 8 / 10..expected * 12 / 10, "bucket $bucket holds $count of $DRAWS")
         }
+    }
+
+    @Test
+    fun journalNoisePages_seededSource_staysInTheJournalRangeAndReachesItsTop() {
+        val slots = VaultSlots(DesktopVaultFiles(createTempDirectory("noise").toFile()), Random(SEED))
+
+        val pages = List(DRAWS) { slots.journalNoisePages() }
+
+        val top = (JournalStore.MAX_BYTES / PAGE_SIZE).toInt()
+        assertTrue(pages.all { it in VaultSlots.JOURNAL_MIN_PAGES..top }, "${pages.min()}..${pages.max()}")
+        assertTrue(pages.max() > top * 9 / 10, "largest draw ${pages.max()}")
     }
 
     @Test

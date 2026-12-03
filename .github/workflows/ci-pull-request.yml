@@ -77,8 +77,9 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.m2/repository/org/robolectric
-          key: robolectric-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
-          restore-keys: robolectric-${{ runner.os }}-
+          # Per group: each saves only the SDK jars its own tests downloaded.
+          key: robolectric-${{ runner.os }}-${{ matrix.group }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: robolectric-${{ runner.os }}-${{ matrix.group }}-
       - name: Run unit tests
         env:
           TASKS: ${{ matrix.tasks }}
@@ -135,7 +136,7 @@ jobs:
           retention-days: 90
   distribute:
     # Testers get only a build whose tests passed.
-    needs: [unit-tests, qa]
+    needs: [detekt, unit-tests, qa]
     runs-on: ubuntu-latest
     steps:
       - name: Download QA APK
