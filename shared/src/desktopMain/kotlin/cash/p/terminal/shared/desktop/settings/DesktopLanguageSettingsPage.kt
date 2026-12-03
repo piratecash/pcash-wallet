@@ -7,9 +7,11 @@ import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.navigateUpSafely
 import cash.p.terminal.shared.settings.LanguageSettingsItem
 import cash.p.terminal.shared.settings.LanguageSettingsContent
+import cash.p.terminal.shared.settings.currentLanguageName
 import cash.p.terminal.shared.settings.languageSettingsItems
 import cash.p.terminal.strings.helpers.LocaleType
 import io.horizontalsystems.core.DesktopLanguageManager
+import org.jetbrains.compose.resources.DrawableResource
 import org.koin.compose.viewmodel.koinViewModel
 
 class DesktopLanguageSettingsPage : HSPage() {
@@ -38,6 +40,10 @@ class DesktopLanguageSettingsViewModel(
 ) : ViewModel() {
 
     val items: List<LanguageSettingsItem> = languageSettingsItems(languageManager)
+
+    val currentFlag: DrawableResource? = items.firstOrNull { it.current }?.flag
+
+    val currentName: String = currentLanguageName(languageManager)
 
     fun isCurrent(localeTag: String): Boolean =
         localeTag == LocaleType.of(languageManager.currentLocaleTag)?.tag

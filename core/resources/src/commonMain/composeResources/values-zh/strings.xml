@@ -2403,6 +2403,15 @@
     <string name="desktop_password_switch_layout">请切换键盘布局：密码只能包含拉丁字符</string>
     <string name="desktop_create_password_warning">没有此密码，此计算机上的数据将无法打开，任何人都无法恢复。请为每个恢复短语保留备份。</string>
     <string name="desktop_create_password_failed">无法保存密码。请检查磁盘可用空间和访问权限</string>
+    <string name="desktop_password_risk_weak_title">弱密码</string>
+    <string name="desktop_password_risk_empty_title">未设置密码</string>
+    <string name="desktop_password_risk_weak_text">如果有人复制了钱包数据库文件或其备份，就可以在自己的设备上猜测密码。猜出简单密码后，他可以获取私钥，并将密钥保存在此计算机上的钱包中的全部资金转给自己。</string>
+    <string name="desktop_password_risk_empty_text">任何能够访问此计算机上的钱包或获得其数据库文件副本的人，都可以获取私钥，并将这些钱包中的全部资金转给自己。为此他不需要钱包密码。</string>
+    <string name="desktop_password_risk_common_text">P.CASH 无法撤销已确认的转账。私钥被盗后更改密码无法保护资金。</string>
+    <string name="desktop_password_risk_accept">我明白我可能会失去这些钱包中的全部资金，并接受此风险</string>
+    <string name="desktop_password_risk_back">返回密码</string>
+    <string name="desktop_password_risk_create">仍然创建</string>
+    <string name="desktop_password_risk_change">仍然更改</string>
     <string name="desktop_unlock_title">输入您的密码</string>
     <string name="desktop_unlock_wrong_password">密码错误</string>
     <string name="desktop_unlock_data_unreadable">无法打开您的数据</string>
@@ -2423,6 +2432,10 @@
     <string name="desktop_change_password_in_use">此密码已被使用</string>
     <string name="desktop_change_password_corrupted">密钥文件已损坏：应用锁定后您将无法登录。请为每个恢复短语保存备份。</string>
     <string name="desktop_change_password_success">密码已更改</string>
+    <string name="desktop_set_password_title">设置密码</string>
+    <string name="desktop_set_password_required">请设置应用密码以使用此功能。</string>
+    <string name="desktop_set_password_success">密码已设置</string>
+    <string name="desktop_password_risk_set">仍然设置</string>
     <string name="desktop_security_lock_now">立即锁定</string>
     <string name="desktop_menu_file">文件</string>
     <string name="desktop_menu_wallet">钱包</string>

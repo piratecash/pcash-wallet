@@ -276,6 +276,7 @@ class DesktopVaultWipeTest {
         files = fixture.files,
         passwordVault = PasswordVault(fixture.files.vaultFile),
         lockoutManager = fixture.lockoutManager,
+        passwordlessMark = settingsStore,
         preferencesReset = DesktopPreferencesReset(
             settingsStore = settingsStore,
             favoritesManager = favoritesManager,

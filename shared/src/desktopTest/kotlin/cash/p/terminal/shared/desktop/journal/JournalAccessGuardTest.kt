@@ -21,12 +21,22 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import cash.p.terminal.core.TransactionSettingsStorage
+import cash.p.terminal.feature.wallet.SecretActionAuthorizer
+import cash.p.terminal.shared.desktop.DesktopSecretActionAuthorizer
+import cash.p.terminal.shared.desktop.vault.DesktopVault
+import kotlinx.coroutines.flow.MutableStateFlow
 
 @OptIn(ExperimentalTestApi::class)
 class JournalAccessGuardTest {
 
     private val navigation = HSNavigation(NavBackStack<HSPage>(BlankPage()))
     private val secrets = mockk<LoginJournalSecrets>()
+    private val passwordEmpty = MutableStateFlow(false)
+    private val authorizer = DesktopSecretActionAuthorizer(
+        mockk<TransactionSettingsStorage>(),
+        mockk<DesktopVault> { every { passwordEmpty } returns this@JournalAccessGuardTest.passwordEmpty },
+    )
     private var runs = 0
 
     @AfterTest
@@ -50,6 +60,17 @@ class JournalAccessGuardTest {
 
         assertIs<ConfirmPasswordPage>(navigation.lastOrNull())
         assertEquals(0, runs)
+    }
+
+    @Test
+    fun rememberJournalAccessAction_noJournalPasswordWalletWithoutPassword_runsAtOnce() = runDesktopComposeUiTest {
+        passwordEmpty.value = true
+        val guarded = hostGuardedAction(journalPasswordSet = false)
+
+        runOnIdle { guarded() }
+
+        assertIs<GuardedCallerPage>(navigation.lastOrNull())
+        assertEquals(1, runs)
     }
 
     @Test
@@ -80,7 +101,14 @@ class JournalAccessGuardTest {
 
     private fun ComposeUiTest.hostGuardedAction(journalPasswordSet: Boolean): () -> Unit {
         every { secrets.isJournalSecretSet() } returns journalPasswordSet
-        startKoin { modules(module { single { secrets } }) }
+        startKoin {
+            modules(
+                module {
+                    single { secrets }
+                    single<SecretActionAuthorizer> { authorizer }
+                }
+            )
+        }
         val caller = GuardedCallerPage()
         navigation.slideFromRight(caller)
         setContent { TestWindowHost { caller.Content(navigation) } }

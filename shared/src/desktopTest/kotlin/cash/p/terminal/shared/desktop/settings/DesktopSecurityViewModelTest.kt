@@ -62,6 +62,17 @@ class DesktopSecurityViewModelTest {
     }
 
     @Test
+    fun passwordEmpty_passwordSetWhileOpen_showsTheLockRows() {
+        passwordEmpty.value = true
+        val viewModel = viewModel()
+        assertTrue(viewModel.uiState.passwordEmpty)
+
+        passwordEmpty.value = false
+
+        assertFalse(viewModel.uiState.passwordEmpty)
+    }
+
+    @Test
     fun restartApp_relaunched_requestsExit() {
         every { relauncher.relaunch(wipeFailed = false) } returns true
         val viewModel = viewModel()
@@ -146,8 +157,10 @@ class DesktopSecurityViewModelTest {
         assertTrue(viewModel.uiState.separatePasswordExists)
     }
 
+    private val passwordEmpty = MutableStateFlow(false)
+
     private fun viewModel() = DesktopSecurityViewModel(
-        vault = mockk(),
+        vault = mockk { every { passwordEmpty } returns this@DesktopSecurityViewModelTest.passwordEmpty },
         settingsStore = settingsStore,
         balanceHiddenManager = balanceHiddenManager(settingsStore, dispatcherProvider),
         transactionSettings = transactionSettings,

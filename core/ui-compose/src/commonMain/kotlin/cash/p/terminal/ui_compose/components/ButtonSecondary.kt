@@ -1,6 +1,7 @@
 package cash.p.terminal.ui_compose.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -115,19 +116,27 @@ fun ButtonSecondaryWithIcon(
     title: String,
     iconRight: Painter,
     onClick: () -> Unit,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    leadingImage: Painter? = null,
 ) {
     ButtonSecondary(
         modifier = modifier,
         onClick = onClick,
         contentPadding = PaddingValues(
-            start = 16.dp,
+            start = if (leadingImage == null) 16.dp else 8.dp,
             end = 8.dp,
         ),
         content = {
             Row(
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                leadingImage?.let {
+                    Image(
+                        modifier = Modifier.padding(end = 6.dp).size(20.dp),
+                        painter = it,
+                        contentDescription = null,
+                    )
+                }
                 D1(
                     text = title,
                     maxLines = 1,

@@ -1,13 +1,9 @@
 package cash.p.terminal.shared.desktop.vault
 
 import cash.p.terminal.entities.SyncerState
-import io.mockk.every
-import io.mockk.mockk
-import io.horizontalsystems.sqlcipher.SqlCipherDriver
 import kotlinx.coroutines.test.runTest
 import org.junit.Assume.assumeTrue
 import java.io.File
-import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.attribute.PosixFileAttributeView
 import java.nio.file.attribute.PosixFilePermission
@@ -198,6 +194,26 @@ class DesktopVaultTest {
     }
 
     @Test
+    fun create_emptyPassword_unlocksWithEmptyPasswordOnly() = runTest {
+        assertEquals(CreateOutcome.SUCCESS, vault.create(password("")))
+        vault.lock()
+
+        assertEquals(UnlockOutcome.WrongPassword(4), vault.unlock(password()))
+        assertEquals(UnlockOutcome.Success, vault.unlock(password("")))
+    }
+
+    @Test
+    fun changePassword_emptyCurrentToStrong_newPasswordOpens() = runTest {
+        vault.create(password(""))
+
+        assertEquals(ChangePasswordOutcome.SUCCESS, vault.changePassword(password(""), password(NEW_PASSWORD)))
+        vault.lock()
+
+        assertEquals(UnlockOutcome.WrongPassword(4), vault.unlock(password("")))
+        assertEquals(UnlockOutcome.Success, vault.unlock(password(NEW_PASSWORD)))
+    }
+
+    @Test
     fun changePassword_wrongOldPassword_isRejectedAndKeepsTheOldPassword() = runTest {
         vault.create(password())
         val session = unlockedSession()
@@ -269,16 +285,8 @@ class DesktopVaultTest {
     private fun unlockedSession(): DesktopStorageSession =
         assertIs<DesktopVaultState.Unlocked>(vault.state.value).session
 
-    private fun failingDriverFactory() = driverFactoryFailingWith(IOException("no space left on device"))
-
     private fun nativeLoadFailureDriverFactory() =
         driverFactoryFailingWith(ExceptionInInitializerError(UnsatisfiedLinkError("no sqlcipher_jni")))
-
-    private fun driverFactoryFailingWith(failure: Throwable) = object : SqlCipherDriverFactory {
-        override fun create(key: ByteArray): SqlCipherDriver = mockk(relaxed = true) {
-            every { open(any()) } throws failure
-        }
-    }
 
     private companion object {
         const val SECRET = "Separate-secret3"

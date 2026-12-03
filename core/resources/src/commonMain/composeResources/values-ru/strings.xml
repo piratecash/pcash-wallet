@@ -2596,6 +2596,15 @@
     <string name="desktop_password_switch_layout">Переключите раскладку клавиатуры: пароль может содержать только латинские символы</string>
     <string name="desktop_create_password_warning">Без этого пароля данные на этом компьютере нельзя открыть, и восстановить их невозможно. Сохраните резервную копию каждой фразы восстановления.</string>
     <string name="desktop_create_password_failed">Не удалось сохранить пароль. Проверьте свободное место на диске и права доступа</string>
+    <string name="desktop_password_risk_weak_title">Слабый пароль</string>
+    <string name="desktop_password_risk_empty_title">Пароль не задан</string>
+    <string name="desktop_password_risk_weak_text">Если кто-то скопирует файлы базы данных кошелька или их резервную копию, он сможет подбирать пароль на своём устройстве. Подобрав простой пароль, он может получить приватные ключи и перевести себе все средства кошельков, ключи которых хранятся на этом компьютере.</string>
+    <string name="desktop_password_risk_empty_text">Любой, кто получит доступ к кошельку на этом компьютере или завладеет копией файлов его базы данных, может получить приватные ключи и перевести себе все средства этих кошельков. Для этого ему не потребуется пароль кошелька.</string>
+    <string name="desktop_password_risk_common_text">P.CASH не сможет отменить подтверждённый перевод. Смена пароля после кражи приватных ключей не защитит средства.</string>
+    <string name="desktop_password_risk_accept">Я понимаю, что могу потерять все средства этих кошельков, и принимаю этот риск</string>
+    <string name="desktop_password_risk_back">Вернуться к паролю</string>
+    <string name="desktop_password_risk_create">Всё равно создать</string>
+    <string name="desktop_password_risk_change">Всё равно изменить</string>
     <string name="desktop_unlock_title">Введите пароль</string>
     <string name="desktop_unlock_wrong_password">Неверный пароль</string>
     <string name="desktop_unlock_data_unreadable">Не удалось открыть ваши данные</string>
@@ -2616,6 +2625,10 @@
     <string name="desktop_change_password_in_use">Этот пароль уже используется</string>
     <string name="desktop_change_password_corrupted">Файл ключа повреждён: после блокировки приложения вы не сможете войти. Сохраните резервную копию каждой фразы восстановления.</string>
     <string name="desktop_change_password_success">Пароль изменён</string>
+    <string name="desktop_set_password_title">Задать пароль</string>
+    <string name="desktop_set_password_required">Чтобы пользоваться этой функцией, задайте пароль приложения.</string>
+    <string name="desktop_set_password_success">Пароль задан</string>
+    <string name="desktop_password_risk_set">Всё равно задать</string>
     <string name="desktop_security_lock_now">Заблокировать сейчас</string>
     <string name="desktop_menu_file">Файл</string>
     <string name="desktop_menu_wallet">Кошелек</string>

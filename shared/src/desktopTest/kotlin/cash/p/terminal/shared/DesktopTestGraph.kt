@@ -38,6 +38,7 @@ import io.horizontalsystems.core.BaseCurrencyStorage
 import io.horizontalsystems.core.DefaultDispatcherProvider
 import io.horizontalsystems.core.DesktopSettingsStore
 import io.horizontalsystems.core.ILockoutStorage
+import io.horizontalsystems.core.PasswordlessMarkStorage
 import io.horizontalsystems.core.MarketSettingsStore
 import io.mockk.coEvery
 import io.mockk.every
@@ -110,7 +111,12 @@ internal object DesktopTestGraph {
             )
         }
         single { DesktopSettingsStore(File(dataDir, "settings.preferences_pb")) } binds
-            arrayOf(MarketSettingsStore::class, BaseCurrencyStorage::class, ILockoutStorage::class)
+            arrayOf(
+                MarketSettingsStore::class,
+                BaseCurrencyStorage::class,
+                ILockoutStorage::class,
+                PasswordlessMarkStorage::class,
+            )
         // The vault of a test never leaves the temp directory: the real one holds the user's wallets.
         single { DesktopVaultFiles(dataDir) }
         single { PasswordVault(get<DesktopVaultFiles>().vaultFile) }

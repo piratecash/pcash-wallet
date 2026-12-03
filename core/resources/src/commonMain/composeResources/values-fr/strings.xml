@@ -2420,6 +2420,15 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <string name="desktop_password_switch_layout">Changez la disposition du clavier : le mot de passe ne peut contenir que des caractères latins</string>
     <string name="desktop_create_password_warning">Sans ce mot de passe, les données de cet ordinateur ne peuvent pas être ouvertes, et personne ne peut les récupérer. Conservez une sauvegarde de chaque phrase de récupération.</string>
     <string name="desktop_create_password_failed">Impossible d\u0027enregistrer le mot de passe. Vérifiez l\u0027espace disque disponible et les droits d\u0027accès</string>
+    <string name="desktop_password_risk_weak_title">Mot de passe faible</string>
+    <string name="desktop_password_risk_empty_title">Aucun mot de passe</string>
+    <string name="desktop_password_risk_weak_text">Si quelqu\u0027un copie les fichiers de la base de données du portefeuille ou leur sauvegarde, il pourra deviner le mot de passe sur son propre appareil. Après avoir deviné un mot de passe simple, il peut obtenir les clés privées et se transférer tous les fonds des portefeuilles dont les clés sont conservées sur cet ordinateur.</string>
+    <string name="desktop_password_risk_empty_text">Toute personne qui accède au portefeuille sur cet ordinateur ou obtient une copie des fichiers de sa base de données peut obtenir les clés privées et se transférer tous les fonds de ces portefeuilles. Le mot de passe du portefeuille ne lui sera pas nécessaire.</string>
+    <string name="desktop_password_risk_common_text">P.CASH ne peut pas annuler un transfert confirmé. Changer le mot de passe après le vol des clés privées ne protégera pas les fonds.</string>
+    <string name="desktop_password_risk_accept">Je comprends que je peux perdre tous les fonds de ces portefeuilles et j\u0027accepte ce risque</string>
+    <string name="desktop_password_risk_back">Revenir au mot de passe</string>
+    <string name="desktop_password_risk_create">Créer quand même</string>
+    <string name="desktop_password_risk_change">Modifier quand même</string>
     <string name="desktop_unlock_title">Saisissez votre mot de passe</string>
     <string name="desktop_unlock_wrong_password">Mot de passe incorrect</string>
     <string name="desktop_unlock_data_unreadable">Impossible d\u0027ouvrir vos données</string>
@@ -2440,6 +2449,10 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <string name="desktop_change_password_in_use">Ce mot de passe est déjà utilisé</string>
     <string name="desktop_change_password_corrupted">Le fichier de clé est endommagé : une fois l\u0027application verrouillée, vous ne pourrez plus vous connecter. Enregistrez une sauvegarde de chaque phrase de récupération.</string>
     <string name="desktop_change_password_success">Mot de passe modifié</string>
+    <string name="desktop_set_password_title">Définir un mot de passe</string>
+    <string name="desktop_set_password_required">Définissez un mot de passe pour l\u0027application afin d\u0027utiliser cette fonction.</string>
+    <string name="desktop_set_password_success">Mot de passe défini</string>
+    <string name="desktop_password_risk_set">Définir quand même</string>
     <string name="desktop_security_lock_now">Verrouiller maintenant</string>
     <string name="desktop_menu_file">Fichier</string>
     <string name="desktop_menu_wallet">Portefeuille</string>

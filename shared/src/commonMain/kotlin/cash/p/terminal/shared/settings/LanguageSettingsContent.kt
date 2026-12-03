@@ -99,12 +99,12 @@ private fun Locale.displayNameIn(inLocale: Locale): String =
     getDisplayName(inLocale).replaceFirstChar(Char::uppercase)
 
 @Composable
-private fun LanguageCell(
+internal fun LanguageCell(
     title: String,
     subtitle: String,
     icon: DrawableResource,
     checked: Boolean,
-    onClick: () -> Unit
+    onClick: (() -> Unit)?
 ) {
     RowUniversal(
         onClick = onClick

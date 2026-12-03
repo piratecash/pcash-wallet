@@ -92,7 +92,19 @@ class UnlockViewModelTest {
         runCurrent()
 
         assertEquals("", viewModel.uiState.password)
-        assertFalse(viewModel.uiState.canSubmit)
+    }
+
+    @Test
+    fun onSubmitClick_emptyPassword_unlocksWithAnEmptyArray() = runTest(dispatcher) {
+        coEvery { vault.unlock(any()) } returns UnlockOutcome.Success
+        val viewModel = UnlockViewModel(vault, currentDateProvider)
+        runCurrent()
+        assertTrue(viewModel.uiState.canSubmit)
+
+        viewModel.onSubmitClick()
+        runCurrent()
+
+        coVerify { vault.unlock(match { it.isEmpty() }) }
     }
 
     @Test

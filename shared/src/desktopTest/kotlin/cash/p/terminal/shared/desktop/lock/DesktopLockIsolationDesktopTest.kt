@@ -14,8 +14,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -93,10 +91,8 @@ class DesktopLockIsolationDesktopTest {
         onNodeWithText(UNLOCK_TITLE).assertExists()
         assertEquals(1, onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size)
 
-        // The one field left is the lock's own: typing into it is what the Unlock button waits for.
-        onNodeWithText(UNLOCK).assertIsNotEnabled()
+        // The one field left is the lock's own, and it takes input.
         onNode(hasSetTextAction()).performTextInput(PASSWORD)
-        onNodeWithText(UNLOCK).assertIsEnabled()
     }
 
     @Test
@@ -237,7 +233,6 @@ class DesktopLockIsolationDesktopTest {
         const val KEPT_STATE = "kept-state"
         const val PASSWORD = "Correct-horse1"
         const val UNLOCK_TITLE = "Enter your password"
-        const val UNLOCK = "Unlock"
         val ITEM_OFFSET = 300.dp
     }
 }

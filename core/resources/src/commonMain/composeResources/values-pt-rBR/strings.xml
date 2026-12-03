@@ -2422,6 +2422,15 @@ O aplicativo permite que você crie um backup com uma senha simples para sua con
     <string name="desktop_password_switch_layout">Mude o layout do teclado: a senha só pode conter caracteres latinos</string>
     <string name="desktop_create_password_warning">Sem esta senha, os dados deste computador não podem ser abertos, e ninguém poderá recuperá-los. Guarde um backup de cada frase de recuperação.</string>
     <string name="desktop_create_password_failed">Não foi possível salvar a senha. Verifique o espaço livre em disco e as permissões de acesso</string>
+    <string name="desktop_password_risk_weak_title">Senha fraca</string>
+    <string name="desktop_password_risk_empty_title">Sem senha</string>
+    <string name="desktop_password_risk_weak_text">Se alguém copiar os arquivos do banco de dados da carteira ou o backup deles, poderá adivinhar a senha no próprio dispositivo. Ao adivinhar uma senha simples, pode obter as chaves privadas e transferir para si todos os fundos das carteiras cujas chaves estão armazenadas neste computador.</string>
+    <string name="desktop_password_risk_empty_text">Qualquer pessoa que tenha acesso à carteira neste computador ou obtenha uma cópia dos arquivos do banco de dados dela pode obter as chaves privadas e transferir para si todos os fundos dessas carteiras. Para isso, não precisará da senha da carteira.</string>
+    <string name="desktop_password_risk_common_text">O P.CASH não pode cancelar uma transferência confirmada. Alterar a senha depois do roubo das chaves privadas não protegerá os fundos.</string>
+    <string name="desktop_password_risk_accept">Entendo que posso perder todos os fundos dessas carteiras e aceito esse risco</string>
+    <string name="desktop_password_risk_back">Voltar para a senha</string>
+    <string name="desktop_password_risk_create">Criar mesmo assim</string>
+    <string name="desktop_password_risk_change">Alterar mesmo assim</string>
     <string name="desktop_unlock_title">Digite sua senha</string>
     <string name="desktop_unlock_wrong_password">Senha incorreta</string>
     <string name="desktop_unlock_data_unreadable">Não foi possível abrir seus dados</string>
@@ -2442,6 +2451,10 @@ O aplicativo permite que você crie um backup com uma senha simples para sua con
     <string name="desktop_change_password_in_use">Esta senha já está em uso</string>
     <string name="desktop_change_password_corrupted">O arquivo de chave está danificado: depois que o app for bloqueado, você não conseguirá entrar. Salve um backup de cada frase de recuperação.</string>
     <string name="desktop_change_password_success">Senha alterada</string>
+    <string name="desktop_set_password_title">Definir senha</string>
+    <string name="desktop_set_password_required">Defina uma senha do aplicativo para usar este recurso.</string>
+    <string name="desktop_set_password_success">Senha definida</string>
+    <string name="desktop_password_risk_set">Definir mesmo assim</string>
     <string name="desktop_security_lock_now">Bloquear agora</string>
     <string name="desktop_menu_file">Arquivo</string>
     <string name="desktop_menu_wallet">Carteira</string>

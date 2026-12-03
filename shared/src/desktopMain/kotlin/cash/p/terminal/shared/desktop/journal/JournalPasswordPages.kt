@@ -3,6 +3,7 @@ package cash.p.terminal.shared.desktop.journal
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import cash.p.terminal.feature.logging.settings.LoginJournalSecrets
+import cash.p.terminal.feature.wallet.rememberSecretAction
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.navigateUpFrom
@@ -37,14 +38,13 @@ fun HSNavigation.rememberJournalAccessAction(action: () -> Unit): () -> Unit =
 fun HSNavigation.rememberJournalAccessAction(prompt: StringResource, action: () -> Unit): () -> Unit {
     val secrets: LoginJournalSecrets = koinInject()
     val launcher = rememberResultLauncher<ConfirmPasswordPage.Result> { result -> if (result.success) action() }
+    val withWalletPassword = rememberSecretAction(action)
     return {
-        launcher.slideFromBottom(
-            if (secrets.isJournalSecretSet()) {
-                ConfirmJournalSecretPage(JournalSecretKind.JOURNAL_PASSWORD, prompt)
-            } else {
-                ConfirmPasswordPage()
-            }
-        )
+        if (secrets.isJournalSecretSet()) {
+            launcher.slideFromBottom(ConfirmJournalSecretPage(JournalSecretKind.JOURNAL_PASSWORD, prompt))
+        } else {
+            withWalletPassword()
+        }
     }
 }
 
