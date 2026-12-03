@@ -576,8 +576,9 @@
 
     <!--Network Fee Warning-->
     <string name="network_fee_warning_title">%1$s Netzwerkgebühr</string>
-    <string name="token_balance_need_native_coin_title">Sie benötigen %1$s um %2$s zu verwenden</string>
-    <string name="token_balance_need_native_coin_body">%2$s läuft auf %3$s.\nNetzwerkgebühren werden in %1$s bezahlt.\nIhr %1$s Guthaben: %4$s</string>
+    <string name="token_balance_need_native_coin_title">Zum Senden von %2$s im Netzwerk %3$s benötigen Sie %1$s im selben Netzwerk</string>
+    <string name="token_balance_need_native_coin_body">Um die Gebühr zu bezahlen, laden Sie Ihr %1$s-Guthaben im Netzwerk %2$s auf. %3$s\nIhr %1$s-Guthaben im Netzwerk %2$s: %4$s</string>
+    <string name="token_balance_need_native_coin_other_network_hint">%1$s im Netzwerk %2$s kann für diese Gebühr nicht verwendet werden.</string>
     <string name="network_fee_warning_body_protocol">Das %1$s-Netzwerkprotokoll sieht vor, dass mindestens %2$s zur Zahlung der Netzwerkgebühr für diese Transaktion erforderlich ist.</string>
     <string name="network_fee_warning_body_balance">Sie haben weniger als %1$s in Ihrem Guthaben.</string>
     <string name="network_fee_warning_body_protocol_bold">mindestens %1$s</string>

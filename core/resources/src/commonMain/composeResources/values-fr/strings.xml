@@ -578,8 +578,9 @@
 
     <!--Network Fee Warning-->
     <string name="network_fee_warning_title">Frais de réseau %1$s</string>
-    <string name="token_balance_need_native_coin_title">Vous avez besoin de %1$s pour utiliser %2$s</string>
-    <string name="token_balance_need_native_coin_body">%2$s fonctionne sur %3$s.\nLes frais de réseau sont payés en %1$s.\nVotre solde %1$s : %4$s</string>
+    <string name="token_balance_need_native_coin_title">Pour envoyer des %2$s sur le réseau %3$s, vous avez besoin de %1$s sur ce même réseau</string>
+    <string name="token_balance_need_native_coin_body">Pour payer les frais, approvisionnez votre solde %1$s sur le réseau %2$s. %3$s\nVotre solde %1$s sur le réseau %2$s : %4$s</string>
+    <string name="token_balance_need_native_coin_other_network_hint">Les %1$s du réseau %2$s ne peuvent pas servir à payer ces frais.</string>
     <string name="network_fee_warning_body_protocol">Le protocole du réseau %1$s stipule qu\u0027au moins %2$s est nécessaire pour payer les frais de réseau de cette transaction.</string>
     <string name="network_fee_warning_body_balance">Vous avez moins de %1$s dans votre solde.</string>
     <string name="network_fee_warning_body_protocol_bold">au moins %1$s</string>

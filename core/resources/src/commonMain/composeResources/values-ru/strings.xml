@@ -566,8 +566,9 @@
 
     <!--Network Fee Warning-->
     <string name="network_fee_warning_title">Комиссия сети %1$s</string>
-    <string name="token_balance_need_native_coin_title">Вам нужен %1$s для использования %2$s</string>
-    <string name="token_balance_need_native_coin_body">%2$s работает на %3$s.\nКомиссия сети оплачивается в %1$s.\nВаш баланс %1$s: %4$s</string>
+    <string name="token_balance_need_native_coin_title">Для отправки %2$s в сети %3$s нужен %1$s в этой же сети</string>
+    <string name="token_balance_need_native_coin_body">Чтобы оплатить комиссию, пополните баланс %1$s в сети %2$s. %3$s\nВаш баланс %1$s в сети %2$s: %4$s</string>
+    <string name="token_balance_need_native_coin_other_network_hint">%1$s в сети %2$s для этой комиссии не подойдёт.</string>
     <string name="network_fee_warning_body_protocol">Протокол сети %1$s сообщает, что для выполнения данной транзакции требуется не менее %2$s для оплаты сетевой комиссии.</string>
     <string name="network_fee_warning_body_balance">На вашем балансе менее %1$s.</string>
     <string name="network_fee_warning_body_protocol_bold">не менее %1$s</string>
