@@ -6,9 +6,9 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cash.p.terminal.core.BalanceSettingsStorage
+import cash.p.terminal.core.nft.AccountVersions
 import cash.p.terminal.core.nft.NftGramHintsRepository
 import cash.p.terminal.wallet.Account
-import cash.p.terminal.wallet.ActiveAccountState
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.IWalletManager
 import cash.p.terminal.wallet.Wallet
@@ -18,8 +18,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
-import kotlinx.coroutines.flow.filterIsInstance
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 
@@ -34,7 +32,7 @@ data class NftGramHintsUiState(
 )
 
 class NftGramHintsViewModel(
-    accountManager: IAccountManager,
+    private val accountManager: IAccountManager,
     walletManager: IWalletManager,
     private val repository: NftGramHintsRepository,
     settings: BalanceSettingsStorage,
@@ -50,16 +48,13 @@ class NftGramHintsViewModel(
 
     init {
         viewModelScope.launch { hiddenFlow.collect { uiState = uiState.copy(hidden = it) } }
-        val activeAccount = accountManager.activeAccountStateFlow
-            .filterIsInstance<ActiveAccountState.ActiveAccount>()
-            .map { it.account }
         viewModelScope.launch {
             combine(
-                activeAccount,
+                repository.eligibleVersions(rechecks = checks),
                 walletManager.activeWalletsFlow,
                 settings.showNftCollectionsFlow,
                 checks,
-            ) { account, wallets, show, _ -> account?.takeIf { show }?.let { hintsInput(it, wallets) } }
+            ) { versions, wallets, show, _ -> versions?.takeIf { show }?.let { hintsInput(it, wallets) } }
                 .onEach { current ->
                     input = current
                     showHints(current, current?.let { repository.cachedNftCounts(it.account, it.pending) }.orEmpty())
@@ -78,19 +73,19 @@ class NftGramHintsViewModel(
     fun onResume() = recheck()
 
     fun add(version: TonWalletVersion) {
-        val account = input?.account ?: return
+        val account = activeInput()?.account ?: return
         viewModelScope.launch {
             if (!repository.add(account, version)) uiState = uiState.copy(openCoinManager = true)
         }
     }
 
     fun addDefault() {
-        val eligible = input?.eligible.orEmpty()
+        val eligible = activeInput()?.eligible.orEmpty()
         (eligible.firstOrNull { it == TonWalletVersion.V4R2 } ?: eligible.firstOrNull())?.let(::add)
     }
 
     fun dismiss(version: TonWalletVersion) {
-        val account = input?.account ?: return
+        val account = activeInput()?.account ?: return
         repository.dismiss(account, version)
         recheck()
     }
@@ -99,13 +94,16 @@ class NftGramHintsViewModel(
         uiState = uiState.copy(openCoinManager = false)
     }
 
+    // The hints may still show the previous account while the switch waits for a blocked coin database read.
+    private fun activeInput() = input?.takeIf { it.account.id == accountManager.activeAccount?.id }
+
     private fun recheck() {
         checks.value++
     }
 
-    private fun hintsInput(account: Account, wallets: List<Wallet>): HintsInput? {
-        val eligible = repository.eligibleVersions(account)
-        if (eligible.isEmpty()) return null
+    private fun hintsInput(versions: AccountVersions, wallets: List<Wallet>): HintsInput? {
+        val (account, eligible) = versions
+        if (eligible.isNullOrEmpty()) return null
         val added = repository.addedVersions(wallets.filter { it.account.id == account.id })
         val pending = eligible.filter { it !in added && !repository.isDismissed(account, it) }
         return HintsInput(account, eligible, pending, hasGram = added.isNotEmpty())
