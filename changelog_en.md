@@ -1,3 +1,85 @@
+## 🚀 Version 2.1.266 Update
+_Release date: December 3, 2026_
+
+### ✨ New Features
+
+- **Added a calendar to transaction history**
+  Jump to a date or view transactions within a date range in both the main history and individual asset screens. Search works within the selected period, and “Back to latest” restores the full history.
+
+- **Added support for Solana Token-2022 tokens**
+  PUMP, USDP, xStocks, and other tokens using this standard now show correct balances and history and can be sent. Previously enabled tokens update automatically without reimporting the wallet.
+
+### 🔒 Security and Privacy
+
+- **Fixed handling of multiple WalletConnect requests**
+  When requests arrive in succession, each approval or rejection is sent to the request shown on that screen. Stellar signing is now available only after the website check is complete.
+
+### ⚙️ Improvements
+
+- **Improved startup and balance screen performance**
+  The coin list appears sooner, with fewer delays when opening assets or switching wallets. Fixed the balance screen freezing while processing the prompt to add GRAM.
+
+- **Improved TRON connection reliability**
+  When TronGrid is unavailable, the app automatically switches to a backup node for balances, fee estimates, and sending. Transaction history still depends on TronGrid availability.
+
+- **Improved Tor connections on slow networks**
+  A connection error is shown only after two minutes without progress, rather than two minutes after connecting starts.
+
+- **Clarified token fee warnings**
+  Warnings identify the fee coin, its network, and the available balance so users know which asset to top up.
+
+### 🐛 Fixes
+
+- **Fixed a startup crash on some devices running Android 12 or later**
+  The app opens even when the system has not granted permission to hide overlays from other apps.
+
+- **Improved Monero transaction history stability**
+  Prevented overlapping history updates that could cause a rare app crash.
+
+- **Fixed token swap fee estimates and balance checks**
+  TRC-20 fee estimates account for sending to a fresh swap deposit address. Insufficient network coin balances for TON, EVM, and Solana token swaps are reported before an order is created; TRC-20 swaps show a warning. Also fixed SOL balance checks when sending tokens and endless loading after an EVM fee calculation error.
+
+- **Fixed available Zcash balances after sending**
+  Funds reserved by an unconfirmed transaction are no longer included in the available balance on the asset and main wallet screens.
+
+- **Fixed Stellar transaction history**
+  Payments with conversion, swaps, and token transfers through Soroban show amounts and the correct operation type.
+
+- **Fixed amounts and copying in transaction details**
+  Cryptocurrency amounts retain all significant digits. Copying a hidden transaction ID or address copies the full value instead of asterisks while keeping it hidden on screen.
+
+- **Fixed history search and date selection**
+  Opening search in asset history no longer resets the scroll position. Year lists no longer overlap calendar days in Zcash and Monero date pickers.
+
+- **Fixed ETF chart dates and Pirate.Blog news times**
+  Chart trading days no longer shift with the time zone, and news publication times are handled correctly.
+
+- **Fixed the extended private key screen tooltip**
+  The account number explanation is shown instead of an empty dialog.
+
+### 🖥️ Desktop
+
+- **Added Tor and TON Connect**
+  Tor is available on Apple Silicon Macs and Linux x64; Windows is not yet supported. Litecoin MWEB and BEAM connect outside Tor. TON apps can be connected by scanning a QR code or pasting a link.
+
+- **Added the Premium login journal**
+  Supports successful, unsuccessful, and Duress login records, webcam selfies, a separate journal password, automatic cleanup, and contact deletion using a dedicated password.
+
+- **Added application menus and keyboard shortcuts**
+  Common wallet actions, tab switching, balance hiding, and refresh are available through menus and the keyboard.
+
+- **Improved initial wallet setup**
+  Users can choose a language before entering a password. Creating a wallet with a weak password or no password requires a separate warning and explicit acceptance of the risk.
+
+- **Expanded history and scanner features**
+  Added transaction auto-hide, password-protected access to full history, offline transaction QR recognition, and reminders in settings. TON receive addresses are available before synchronization completes.
+
+- **Fixed Zcash synchronization on macOS**
+  No separate library installation through Homebrew is required.
+
+- **Updated the Java runtime in Windows and Linux builds**
+  Installers use a version containing a security fix.
+
 ## 🚀 Version 2.0.265 Update
 _Release date: November 23, 2026_
 
