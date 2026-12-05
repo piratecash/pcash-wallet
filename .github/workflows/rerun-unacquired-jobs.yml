@@ -36,7 +36,7 @@ jobs:
             esac
             if [ -z "$2" ] && [ "$3" = 0 ]; then echo "no runner"; return 0; fi
             curl -fsSL -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$REPO/actions/jobs/$1/logs" \
-              | grep -m1 -oE 'status code:? 429|MavenArtifactFetcher|could not resolve plugin artifact'
+              | grep -m1 -oE 'status code:? 429|MavenArtifactFetcher|could not resolve plugin artifact|received a shutdown signal'
           }
           failed=$(gh api --paginate "repos/$REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs" \
             --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled" or .conclusion == "timed_out")
