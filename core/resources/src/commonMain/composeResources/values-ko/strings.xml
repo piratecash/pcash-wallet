@@ -91,7 +91,12 @@
     <string name="trezor_not_initialized_description">이 Trezor는 아직 설정되지 않았습니다. 기기에서 설정을 완료한 뒤 다시 연결하세요.</string>
     <string name="trezor_not_initialized_cta">설정 가이드</string>
     <string name="trezor_connect_failed">Trezor에 연결하지 못했습니다.</string>
+    <string name="trezor_usb_os_access_denied">시스템이 Trezor 접근을 차단하고 있습니다. Trezor 안내에 따라 udev 규칙을 추가한 뒤 다시 연결하세요.</string>
+    <string name="trezor_usb_driver_missing">Windows에 Trezor 드라이버가 없습니다. Zadig로 WinUSB 드라이버를 설치한 뒤 다시 연결하세요.</string>
+    <string name="trezor_usb_claimed_by_other_app">다른 앱이 Trezor를 사용하고 있습니다. Trezor Suite를 닫고 다시 시도하세요.</string>
+    <string name="trezor_usb_open_instructions">안내 열기</string>
     <string name="hardware_connect_device_to_sync">동기화하려면 기기를 연결하세요</string>
+    <string name="hardware_unlock_device_to_sync">동기화를 계속하려면 기기의 잠금을 해제하세요</string>
     <string name="Button_Activate">활성화</string>
     <string name="activation_required_dialog_description">%1$s을(를) 받으려면 토큰을 활성화해야 합니다. Stellar 네트워크는 각 토큰마다 신뢰선(trustline) 설정을 요구합니다. 신뢰선이 없으면 지갑에서 %2$s을(를) 받을 수 없으며, 트랜잭션이 거부되어 자금이 전달되지 않습니다.</string>
     <string name="activate_you_activate">활성화할 토큰</string>

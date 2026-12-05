@@ -157,6 +157,8 @@ private fun useBundledNatives() {
     System.setProperty("jna.library.path", resourcesDir)
     // Never unpack a jar's copy into a temp directory: only the packaged natives may load.
     System.setProperty("jna.nounpack", "true")
+    // usb4java loads its native by this name from java.library.path, which the launcher points here.
+    System.setProperty("org.usb4java.LibraryName", "usb4java")
 }
 
 /** Before anything touches AWT: macOS reads the menu bar placement once, at toolkit start. */

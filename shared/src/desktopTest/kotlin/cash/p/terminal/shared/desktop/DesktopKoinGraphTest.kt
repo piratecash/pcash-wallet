@@ -22,6 +22,9 @@ import cash.p.terminal.core.managers.BtcBlockchainManager
 import cash.p.terminal.core.managers.EvmBlockchainManager
 import cash.p.terminal.core.managers.MoneroHardwareGateway
 import cash.p.terminal.core.managers.TrezorAttachments
+import cash.p.terminal.wallet.useCases.ScanToAddUseCase
+import cash.p.terminal.core.managers.TrezorMoneroHeightStore
+import cash.p.terminal.trezor.domain.usecase.ICreateTrezorWalletUseCase
 import cash.p.terminal.core.managers.MoneroKitManager
 import cash.p.terminal.shared.desktop.vault.DesktopBeamKitDatabaseKeyProvider
 import cash.p.terminal.wallet.AccountDeletionPreflight
@@ -531,6 +534,7 @@ class DesktopKoinGraphTest {
             LoggingDetailViewModel::class to { parametersOf(1L) },
             AddressCheckBlockchainSelectorViewModel::class to null,
             UnifiedAddressCheckerViewModel::class to { parametersOf("address") },
+            internalClass("hardwarewallet.HardwareWalletViewModel") to null,
             // Not BlockchainStatusViewModel: its init reads the locked log DB on IO; verify() covers it.
         )
     }
@@ -736,6 +740,7 @@ class DesktopKoinGraphTest {
             ZcashDbMarker::class,
             MoneroHardwareGateway::class,
             TrezorAttachments::class,
+            TrezorMoneroHeightStore::class,
             AddressLabelManager::class,
             ChartIndicatorManager::class,
             CoinManager::class,
@@ -746,7 +751,6 @@ class DesktopKoinGraphTest {
             EvmSignerFactory::class,
             FiatCurrencyRateService::class,
             GlobalMarketRepository::class,
-            HardwareWalletKeyProvisioner::class,
             HardwareWalletTokenPolicy::class,
             IBackupManager::class,
             IConnectivityManager::class,
@@ -775,6 +779,10 @@ class DesktopKoinGraphTest {
         )
 
         val lookedUpAfterTheFirstUnlock = listOf(
+            // Through the Monero device wallet runtime, built over the Monero kit.
+            HardwareWalletKeyProvisioner::class,
+            ScanToAddUseCase::class,
+            ICreateTrezorWalletUseCase::class,
             CheckPremiumUseCase::class,
             BalancePlatformActions::class,
             TonConnectManager::class,

@@ -10,7 +10,6 @@ import io.horizontalsystems.core.IBackgroundManager
 import cash.p.terminal.core.managers.AndroidEvmHardwareSigners
 import cash.p.terminal.core.managers.AndroidPlatformAccountDataCleaner
 import cash.p.terminal.core.managers.PlatformAccountDataCleaner
-import cash.p.terminal.core.adapters.zcash.AndroidZcashHardwareSigners
 import cash.p.terminal.core.adapters.zcash.ZcashHardwareSigners
 import cash.p.terminal.core.adapters.AndroidBitcoinHardwareSigners
 import cash.p.terminal.core.adapters.BitcoinHardwareSigners
@@ -98,8 +97,6 @@ import cash.p.terminal.core.managers.DefaultCurrencyManager
 import cash.p.terminal.core.managers.EvmKitDatabaseKeyProvider
 import cash.p.terminal.core.managers.AndroidEvmKitDatabaseKeyProvider
 import cash.p.terminal.core.managers.MarketFavoritesDataMigration
-import cash.p.terminal.core.managers.DefaultMoneroDeviceWalletNative
-import cash.p.terminal.core.managers.DefaultMoneroNativeWalletRuntime
 import cash.p.terminal.core.managers.EvmSyncSourceManager
 import cash.p.terminal.core.managers.EvmPersonalSignerImpl
 import cash.p.terminal.core.managers.GetTonAddressUseCaseImpl
@@ -117,14 +114,9 @@ import cash.p.terminal.modules.settings.appcache.AndroidPlatformCacheCleaner
 import cash.p.terminal.modules.settings.appcache.PlatformCacheCleaner
 import cash.p.terminal.modules.settings.appstatus.AndroidAppStatusPlatformInfo
 import cash.p.terminal.modules.settings.appstatus.AppStatusPlatformInfo
-import cash.p.terminal.core.managers.MoneroNativeWalletRuntime
-import cash.p.terminal.core.managers.MoneroDeviceWalletNative
-import cash.p.terminal.core.managers.MoneroDeviceWalletFileStore
-import cash.p.terminal.core.managers.MoneroDeviceWalletProvisioner
-import cash.p.terminal.core.managers.MoneroTrezorReadiness
 import cash.p.terminal.core.managers.MoneroDeviceOperationGateway
 import cash.p.terminal.core.managers.MoneroLedgerOperationGateway
-import cash.p.terminal.core.managers.MoneroTrezorOperationGateway
+import cash.p.terminal.core.managers.TrezorHardwareSigners
 import cash.p.terminal.core.managers.TrezorAttachments
 import cash.p.terminal.core.managers.UsbTrezorAttachments
 import cash.p.terminal.core.managers.MoneroHardwareGateway
@@ -328,7 +320,7 @@ val managerModule = module {
     singleOf(::AndroidTronHardwareSigners) bind TronHardwareSigners::class
     singleOf(::AndroidStellarHardwareSigners) bind StellarHardwareSigners::class
     singleOf(::AndroidTonHardwareSigners) bind TonHardwareSigners::class
-    singleOf(::AndroidZcashHardwareSigners) bind ZcashHardwareSigners::class
+    singleOf(::TrezorHardwareSigners) bind ZcashHardwareSigners::class
     singleOf(::AndroidPlatformAccountDataCleaner) bind PlatformAccountDataCleaner::class
     single<EvmBlockchains> { get<EvmBlockchainManager>() }
     single<PlatformChainSupport> { AndroidPlatformChainSupport }
@@ -420,16 +412,10 @@ val managerModule = module {
 
     singleOf(::Mnemonic)
 
-    singleOf(::DefaultMoneroNativeWalletRuntime) bind MoneroNativeWalletRuntime::class
-    singleOf(::MoneroTrezorOperationGateway)
     singleOf(::MoneroLedgerOperationGateway)
     singleOf(::MoneroDeviceOperationGateway) bind MoneroHardwareGateway::class
     singleOf(::UsbTrezorAttachments) bind TrezorAttachments::class
 
-    singleOf(::MoneroTrezorReadiness)
-    singleOf(::DefaultMoneroDeviceWalletNative) bind MoneroDeviceWalletNative::class
-    single { MoneroDeviceWalletFileStore.create(get()) }
-    singleOf(::MoneroDeviceWalletProvisioner)
     single { get<Context>().getSystemService(Context.USB_SERVICE) as UsbManager }
     singleOf(::AndroidUsbPermissionRequester)
     singleOf(::SilentCameraManager) bind ISilentPhotoCapture::class

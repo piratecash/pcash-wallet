@@ -1,5 +1,6 @@
 package cash.p.terminal.modules.main
 
+import androidx.compose.runtime.Composable
 import cash.p.terminal.core.managers.FaqManager
 import cash.p.terminal.feature.wallet.FaqTopic
 import cash.p.terminal.feature.wallet.WalletPlatformPages
@@ -9,6 +10,8 @@ import cash.p.terminal.modules.blockchainstatus.BlockchainStatusPage
 import cash.p.terminal.modules.coin.CoinPage
 import cash.p.terminal.modules.createaccount.CreateAccountPage
 import cash.p.terminal.modules.hardwarewallet.HardwareWalletPage
+import cash.p.terminal.modules.hardwarewallet.LedgerOption
+import cash.p.terminal.modules.hardwarewallet.TangemCardOption
 import cash.p.terminal.modules.manageaccounts.ManageAccountsModule
 import cash.p.terminal.modules.market.MarketPages
 import cash.p.terminal.modules.markdown.MarkdownPage
@@ -48,6 +51,18 @@ class AppPagesImpl(
     override fun markdown(url: String): HSPage = MarkdownPage(MarkdownPage.Input(url, true))
 
     override fun hardwareWallet(input: ManageAccountsModule.Input?): HSPage = HardwareWalletPage(input)
+
+    @Composable
+    override fun HardwareCardConnect(navigation: HSNavigation, accountName: () -> String, onCreate: () -> Unit) =
+        TangemCardOption(navigation, accountName, onCreate)
+
+    @Composable
+    override fun LedgerConnect(
+        navigation: HSNavigation,
+        accountName: () -> String,
+        onSetupFinish: (Boolean) -> Unit,
+    ) = LedgerOption(navigation, accountName, onSetupFinish)
+
     override fun resetToFactory(account: Account): HSPage =
         ResetToFactorySettingsPage(ResetToFactorySettingsPage.Input(account))
     override fun faq(topic: FaqTopic): HSPage = FaqManager.faqPage(topic)

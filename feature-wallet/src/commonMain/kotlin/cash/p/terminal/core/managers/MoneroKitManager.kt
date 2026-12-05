@@ -28,6 +28,7 @@ import cash.p.terminal.wallet.AdapterState
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.data.MnemonicKind
 import cash.p.terminal.wallet.entities.SecretString
+import cash.p.terminal.wallet.hardware.findDesktopUsbSetupException
 import cash.p.terminal.wallet.useCases.IGetMoneroWalletFilesNameUseCase
 import cash.p.terminal.wallet.useCases.IRemoveMoneroWalletFilesUseCase
 import com.m2049r.xmrwallet.data.DefaultNodes
@@ -510,7 +511,7 @@ internal fun moneroScanReachedDaemon(walletHeight: Long, daemonHeight: Long, dae
     daemonHeight > 1 && daemonHeight >= daemonTargetHeight && walletHeight >= daemonHeight
 
 private fun Throwable.isRetryableTrezorStartupFailure(): Boolean =
-    this is HardwareWalletOperationException && when (error) {
+    findDesktopUsbSetupException() != null || this is HardwareWalletOperationException && when (error) {
         HardwareWalletErrorCode.DeviceNotFound,
         HardwareWalletErrorCode.AcquireTimeout,
         HardwareWalletErrorCode.PermissionDenied,

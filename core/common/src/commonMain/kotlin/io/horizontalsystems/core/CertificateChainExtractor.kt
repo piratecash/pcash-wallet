@@ -53,16 +53,6 @@ private inline fun MutableMap<String, String>.putIfPresent(key: String, valuePro
     put(key, value)
 }
 
-private inline fun <reified T : Throwable> Throwable.findCauseOfType(): T? {
-    val visited = mutableSetOf<Throwable>()
-    var current: Throwable? = this
-    while (current != null && visited.add(current)) {
-        if (current is T) return current
-        current = current.cause
-    }
-    return null
-}
-
 private fun X509Certificate.sha256Fingerprint(): String =
     MessageDigest.getInstance("SHA-256").digest(encoded)
         .joinToString(":") { "%02X".format(it) }

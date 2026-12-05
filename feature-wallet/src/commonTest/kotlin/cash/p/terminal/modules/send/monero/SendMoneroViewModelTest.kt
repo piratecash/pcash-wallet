@@ -19,6 +19,8 @@ import cash.p.terminal.modules.send.mockConnectivityManager
 import cash.p.terminal.modules.send.offline.OfflineSignState
 import cash.p.terminal.modules.send.offline.OfflineTransactionFormat
 import cash.p.terminal.modules.xrate.XRateService
+import cash.p.terminal.resources.Res
+import cash.p.terminal.resources.trezor_usb_claimed_by_other_app
 import cash.p.terminal.strings.helpers.TranslatableString
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountOrigin
@@ -31,8 +33,12 @@ import cash.p.terminal.wallet.WalletFactory
 import cash.p.terminal.wallet.entities.BalanceData
 import cash.p.terminal.wallet.entities.Coin
 import cash.p.terminal.wallet.entities.TokenType
+import cash.p.terminal.wallet.hardware.DesktopUsbSetupException
+import cash.p.terminal.wallet.hardware.DesktopUsbSetupException.Problem
 import cash.p.terminal.wallet.managers.IBalanceHiddenManager
 import cash.p.terminal.wallet.policy.HardwareWalletTokenPolicy
+import com.piratecash.monero.signer.HardwareWalletErrorCode
+import com.piratecash.monero.signer.HardwareWalletOperationException
 import io.horizontalsystems.core.Translator
 import io.horizontalsystems.core.entities.Blockchain
 import io.horizontalsystems.core.entities.BlockchainType
@@ -260,6 +266,24 @@ class SendMoneroViewModelTest : KoinTest {
         coVerify(exactly = 1) { adapter.estimateFee(amount, MONERO_ADDRESS, "memo") }
         coVerify(exactly = 1) { adapter.send(amount, MONERO_ADDRESS, "memo") }
         coVerify { locallyCreatedTransactionRepository.markCreated(wallet, MONERO_TX_HASH) }
+    }
+
+    @Test
+    fun onClickSend_trezorClaimedByOtherApp_showsBusyText() = runTest(dispatcher) {
+        coEvery { adapter.send(any(), any(), any()) } throws
+            HardwareWalletOperationException(HardwareWalletErrorCode.UsbInterfaceUnavailable, "busy").apply {
+                initCause(DesktopUsbSetupException(Problem.ClaimedByOtherApp, IllegalStateException()))
+            }
+        val viewModel = createViewModel()
+        viewModel.onEnterAddress(address)
+        viewModel.onEnterAmount(amount)
+        advanceUntilIdle()
+
+        viewModel.onClickSend()
+        advanceUntilIdle()
+
+        val caution = (viewModel.sendResult as SendResult.Failed).caution
+        assertEquals(Res.string.trezor_usb_claimed_by_other_app, (caution.s as TranslatableString.ResString).id)
     }
 
     @Test

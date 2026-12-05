@@ -91,7 +91,12 @@
     <string name="trezor_not_initialized_description">این Trezor هنوز راه‌اندازی نشده است. راه‌اندازی را روی دستگاه کامل کنید و دوباره آن را وصل کنید.</string>
     <string name="trezor_not_initialized_cta">راهنمای راه‌اندازی</string>
     <string name="trezor_connect_failed">اتصال به Trezor برقرار نشد.</string>
+    <string name="trezor_usb_os_access_denied">سیستم دسترسی به Trezor را مسدود کرده است. قوانین udev را طبق دستورالعمل Trezor اضافه کنید و دوباره وصل کنید.</string>
+    <string name="trezor_usb_driver_missing">ویندوز درایوری برای Trezor ندارد. درایور WinUSB را با Zadig نصب کنید و دوباره وصل کنید.</string>
+    <string name="trezor_usb_claimed_by_other_app">برنامه دیگری در حال استفاده از Trezor است. Trezor Suite را ببندید و دوباره تلاش کنید.</string>
+    <string name="trezor_usb_open_instructions">باز کردن دستورالعمل</string>
     <string name="hardware_connect_device_to_sync">برای همگام‌سازی، دستگاه را وصل کنید</string>
+    <string name="hardware_unlock_device_to_sync">برای ادامهٔ همگام‌سازی، قفل دستگاه را باز کنید</string>
     <string name="Button_Activate">فعال‌سازی</string>
     <string name="activation_required_dialog_description">برای دریافت %1$s باید توکن را فعال کنید. شبکه Stellar برای هر توکن به ایجاد خط اعتماد (trustline) نیاز دارد. بدون آن، کیف پول شما نمی‌تواند %2$s را دریافت کند — تراکنش رد می‌شود و وجوه تحویل داده نمی‌شوند.</string>
     <string name="activate_you_activate">شما فعال می‌کنید</string>

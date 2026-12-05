@@ -33,6 +33,7 @@ import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.navigateUpFrom
 import cash.p.terminal.navigation.navigateUpSafely
 import cash.p.terminal.navigation.viewModelStoreOwnerForPage
+import cash.p.terminal.ui.compose.components.ErrorHudEffect
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
@@ -226,6 +227,7 @@ private fun ExchangeDetailContent(
     val coroutineScope = rememberCoroutineScope()
 
     CloseDetailEffect(viewModel, navigation, detailPage, detailOwner)
+    ErrorHudEffect(viewModel.errorEvent, viewModel::onErrorShown)
 
     LifecycleResumeEffect(Unit) {
         viewModel.resumeTimer()

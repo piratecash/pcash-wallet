@@ -1,6 +1,8 @@
 package cash.p.terminal.di
 
 import cash.p.terminal.core.IRestoreSettingsStorage
+import cash.p.terminal.core.managers.RestoreSettingsTrezorMoneroHeightStore
+import cash.p.terminal.core.managers.TrezorMoneroHeightStore
 import cash.p.terminal.core.managers.DeletedWalletChecker
 import cash.p.terminal.core.managers.NumberFormatter
 import cash.p.terminal.wallet.IDeletedWalletChecker
@@ -11,7 +13,6 @@ import cash.p.terminal.core.storage.BlockchainSettingsStorage
 import cash.p.terminal.core.storage.buildAppDatabase
 import cash.p.terminal.core.storage.EnabledWalletsStorage
 import cash.p.terminal.core.storage.EvmSyncSourceStorage
-import cash.p.terminal.core.storage.HardwarePublicKeyStorage
 import cash.p.terminal.core.storage.RestoreSettingsStorage
 import cash.p.terminal.core.storage.SingleDatabaseStorageRouter
 import cash.p.terminal.core.storage.StaticAppDatabaseProvider
@@ -19,7 +20,6 @@ import cash.p.terminal.core.storage.StorageRouter
 import cash.p.terminal.modules.pin.core.PinDbStorage
 import cash.p.terminal.wallet.IAccountsStorage
 import cash.p.terminal.wallet.IEnabledWalletStorage
-import cash.p.terminal.wallet.IHardwarePublicKeyStorage
 import io.horizontalsystems.core.IAppNumberFormatter
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.bind
@@ -31,9 +31,9 @@ val storageModule = module {
     singleOf(::SingleDatabaseStorageRouter) bind StorageRouter::class
     singleOf(::NumberFormatter) bind IAppNumberFormatter::class
     singleOf(::RestoreSettingsStorage) bind IRestoreSettingsStorage::class
+    singleOf(::RestoreSettingsTrezorMoneroHeightStore) bind TrezorMoneroHeightStore::class
     singleOf(::AccountsStorage) bind IAccountsStorage::class
     singleOf(::EnabledWalletsStorage) bind IEnabledWalletStorage::class
-    singleOf(::HardwarePublicKeyStorage) bind IHardwarePublicKeyStorage::class
     singleOf(::BlockchainSettingsStorage)
     singleOf(::EvmSyncSourceStorage)
 

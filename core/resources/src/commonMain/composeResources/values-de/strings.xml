@@ -91,7 +91,12 @@
     <string name="trezor_not_initialized_description">Dieser Trezor ist noch nicht eingerichtet. Schließen Sie die Einrichtung auf dem Gerät ab und verbinden Sie es erneut.</string>
     <string name="trezor_not_initialized_cta">Einrichtungsanleitung</string>
     <string name="trezor_connect_failed">Verbindung mit Trezor fehlgeschlagen.</string>
+    <string name="trezor_usb_os_access_denied">Das System blockiert den Zugriff auf Trezor. Fügen Sie die udev-Regeln gemäß der Anleitung von Trezor hinzu und verbinden Sie das Gerät erneut.</string>
+    <string name="trezor_usb_driver_missing">Windows hat keinen Treiber für Trezor. Installieren Sie den WinUSB-Treiber mit Zadig und verbinden Sie das Gerät erneut.</string>
+    <string name="trezor_usb_claimed_by_other_app">Trezor wird von einer anderen App verwendet. Schließen Sie Trezor Suite und versuchen Sie es erneut.</string>
+    <string name="trezor_usb_open_instructions">Anleitung öffnen</string>
     <string name="hardware_connect_device_to_sync">Verbinden Sie das Gerät zur Synchronisierung</string>
+    <string name="hardware_unlock_device_to_sync">Entsperren Sie das Gerät, um die Synchronisierung fortzusetzen</string>
     <string name="Button_Activate">Aktivieren</string>
     <string name="activation_required_dialog_description">Um %1$s zu erhalten, müssen Sie den Token aktivieren. Das Stellar-Netzwerk verlangt für jeden Token eine Vertrauenslinie (Trustline). Ohne sie kann Ihre Wallet %2$s nicht empfangen — die Transaktion wird abgelehnt und die Gelder werden nicht zugestellt.</string>
     <string name="activate_you_activate">Sie aktivieren</string>

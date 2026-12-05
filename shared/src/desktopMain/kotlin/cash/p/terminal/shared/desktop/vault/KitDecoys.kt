@@ -57,8 +57,7 @@ internal class KitDecoys(
     }
 
     private fun moneroWallets(directory: File) = repeat(1 + random.nextInt(MAX_MONERO_WALLETS)) {
-        // As GenerateMoneroWalletUseCase names a wallet, at some moment before now.
-        val name = "wallet_${System.currentTimeMillis() - (random.nextDouble() * MONERO_MAX_AGE_MS).toLong()}"
+        val name = moneroWalletName(ageMs = (random.nextDouble() * MONERO_MAX_AGE_MS).toLong())
         noise(File(directory, name))
         noise(File(directory, "$name.keys"))
     }
@@ -81,6 +80,9 @@ internal class KitDecoys(
         private const val MIN_FILE_PAGES = 1
         private const val MAX_FILE_PAGES = 256
         private const val NAME_BYTES = 16
-        private const val MONERO_MAX_AGE_MS = 365L * 24 * 60 * 60 * 1000
+        const val MONERO_MAX_AGE_MS = 365L * 24 * 60 * 60 * 1000
+
+        /** As GenerateMoneroWalletUseCase names a wallet, created [ageMs] before now. */
+        fun moneroWalletName(ageMs: Long) = "wallet_${System.currentTimeMillis() - ageMs}"
     }
 }

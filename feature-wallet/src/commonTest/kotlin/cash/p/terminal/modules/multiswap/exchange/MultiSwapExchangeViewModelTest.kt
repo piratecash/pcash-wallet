@@ -31,10 +31,12 @@ import cash.p.terminal.wallet.entities.BalanceData
 import cash.p.terminal.wallet.entities.Coin
 import cash.p.terminal.wallet.entities.FullCoin
 import cash.p.terminal.wallet.entities.TokenType
+import cash.p.terminal.wallet.hardware.DesktopUsbSetupException
 import cash.p.terminal.wallet.managers.IBalanceHiddenManager
 import cash.p.terminal.wallet.useCases.WalletUseCase
 import io.horizontalsystems.core.CurrencyManager
 import io.horizontalsystems.core.IAppNumberFormatter
+import io.horizontalsystems.core.Translator
 import io.horizontalsystems.core.entities.Blockchain
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.core.entities.Currency
@@ -43,6 +45,7 @@ import io.mockk.coVerify
 import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
 import io.reactivex.Flowable
 import io.mockk.unmockkAll
 import io.mockk.verify
@@ -56,6 +59,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import org.jetbrains.compose.resources.StringResource
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -876,6 +880,33 @@ class MultiSwapExchangeViewModelTest {
         // Second call is NOT blocked
         vm.createMissingWallets(setOf(testToken))
         coVerify(exactly = 2) { walletUseCase.createWallets(setOf(testToken)) }
+    }
+
+    @Test
+    fun createMissingWallets_trezorClaimedByOtherApp_showsBusyTextAndAllowsRetry() = runTest(dispatcher) {
+        mockkObject(Translator)
+        every { Translator.getString(any(), *anyVararg()) } answers { firstArg<StringResource>().key }
+        setupTokenResolution()
+        val provider = mockOnChainProvider()
+        every { provider.getCreateTokenActionRequired(any()) } returns ActionCreate(
+            inProgress = false,
+            descriptionResId = Res.string.swap_create_wallet_description,
+            tokensToAdd = setOf(testToken),
+        )
+        every { swapQuoteService.providers } returns listOf(provider)
+        val quote = createQuote(provider)
+        coEvery { fetchSwapQuotesUseCase(any(), any(), any(), any(), any(), any()) } returns listOf(quote)
+        coEvery { walletUseCase.createWallets(any()) } throws
+            DesktopUsbSetupException(DesktopUsbSetupException.Problem.ClaimedByOtherApp, IllegalStateException())
+        val vm = createViewModel()
+        swapsFlow.value = listOf(completedLeg1Swap())
+        advanceUntilIdle()
+
+        vm.createMissingWallets(setOf(testToken))
+        advanceUntilIdle()
+
+        assertEquals("trezor_usb_claimed_by_other_app", vm.errorEvent?.message)
+        assertFalse(requireNotNull(vm.uiState?.actionCreate).inProgress)
     }
 
     // --- helpers ---
