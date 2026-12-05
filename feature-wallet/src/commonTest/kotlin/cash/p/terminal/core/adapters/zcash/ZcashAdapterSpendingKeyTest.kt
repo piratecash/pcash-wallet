@@ -30,6 +30,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.math.BigDecimal
+import cash.p.terminal.wallet.MnemonicScheme
 
 /**
  * Where the spending key comes from for each kind of account: derived from a phrase, imported
@@ -61,7 +62,7 @@ class ZcashAdapterSpendingKeyTest : ZcashAdapterTestFixture() {
 
     @Test
     fun signOffline_mnemonicAccount_derivesTheKeyFromThePhrase() = runTest(dispatcher) {
-        startAdapter(AccountType.Mnemonic(WORDS, "pass"))
+        startAdapter(AccountType.Mnemonic(WORDS, "pass", MnemonicScheme.Standard))
 
         adapter.signOffline(OfflineZcashSignRequest(AMOUNT, RECIPIENT, memo = ""))
 
@@ -72,7 +73,7 @@ class ZcashAdapterSpendingKeyTest : ZcashAdapterTestFixture() {
 
     @Test
     fun signOffline_emptyPassphrase_forwardsItVerbatim() = runTest(dispatcher) {
-        startAdapter(AccountType.Mnemonic(WORDS, ""))
+        startAdapter(AccountType.Mnemonic(WORDS, "", MnemonicScheme.Standard))
 
         adapter.signOffline(OfflineZcashSignRequest(AMOUNT, RECIPIENT, memo = ""))
 

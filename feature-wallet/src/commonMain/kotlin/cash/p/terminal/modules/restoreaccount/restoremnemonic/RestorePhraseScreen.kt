@@ -39,6 +39,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import cash.p.terminal.modules.createaccount.PassphraseCell
 import cash.p.terminal.modules.mnemonic.MnemonicLanguageCell
@@ -46,6 +47,8 @@ import cash.p.terminal.modules.mnemonic.MnemonicLanguageSelectorDialog
 import cash.p.terminal.modules.restoreaccount.RestoreViewModel
 import cash.p.terminal.modules.restoreaccount.openShamirRestore
 import cash.p.terminal.modules.restoreaccount.restoremenu.RestoreByMenu
+import cash.p.terminal.modules.restoreaccount.restoremenu.RestoreMenuModule
+import cash.p.terminal.modules.restoreaccount.restoremenu.RestoreMenuModule.RestoreOption
 import cash.p.terminal.modules.restoreaccount.restoremenu.RestoreMenuViewModel
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.rememberQrScannerLauncher
@@ -69,6 +72,7 @@ import cash.p.terminal.ui_compose.components.FormsInputPassword
 import cash.p.terminal.ui_compose.components.HeaderText
 import cash.p.terminal.ui_compose.components.HsBackButton
 import cash.p.terminal.ui_compose.components.HsSwitch
+import cash.p.terminal.ui_compose.components.InfoBottomSheet
 import cash.p.terminal.ui_compose.components.InfoText
 import cash.p.terminal.ui_compose.components.MenuItem
 import cash.p.terminal.ui_compose.components.RowUniversal
@@ -79,12 +83,14 @@ import cash.p.terminal.ui_compose.components.caption_lucian
 import cash.p.terminal.ui_compose.entities.DataState
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import cash.p.terminal.wallet.AccountType
+import cash.p.terminal.wallet.MnemonicScheme
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.hdwalletkit.Language
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 import cash.p.terminal.resources.Button_Advanced
 import cash.p.terminal.resources.ManageAccount_Name
 import cash.p.terminal.resources.ManageAccounts_ImportWallet
@@ -100,6 +106,12 @@ import cash.p.terminal.resources.monero_restore_seed
 import cash.p.terminal.resources.restoreheight_hint
 import cash.p.terminal.resources.restoreheight_title
 import cash.p.terminal.resources.select_date_description
+import cash.p.terminal.resources.ic_attention_20
+import cash.p.terminal.resources.ledger_phrase_info_text
+import cash.p.terminal.resources.restore_ledger_phrase_hint
+import cash.p.terminal.resources.restore_ledger_recovery_phrase
+import cash.p.terminal.resources.restore_ledger_warning
+import cash.p.terminal.resources.Restore_PhraseHint
 
 @Composable
 fun RestorePhrase(
@@ -115,9 +127,11 @@ fun RestorePhrase(
     prefillWords: List<String>? = null,
     prefillPassphrase: String? = null,
     prefillMoneroHeight: Long? = null,
-    prefillMnemonicLanguage: Language? = null
+    prefillMnemonicLanguage: Language? = null,
+    prefillScheme: MnemonicScheme? = null
 ) {
-    val viewModel = koinViewModel<RestoreMnemonicViewModel>()
+    val viewModel = koinViewModel<RestoreMnemonicViewModel> { parametersOf(mainViewModel.qrSchemeTag) }
+    val ledger = advanced && restoreMenuViewModel.restoreOption == RestoreOption.LedgerRecoveryPhrase
     val uiState = viewModel.uiState
     val keyboardWarning = rememberThirdPartyKeyboardWarningState(viewModel)
     val hudMessenger = rememberHudMessenger()
@@ -128,20 +142,25 @@ fun RestorePhrase(
         prefillWords?.joinToString(" ") ?: ""
     }
 
-    var textState by rememberSaveable(initialText, stateSaver = TextFieldValue.Saver) {
-        mutableStateOf(TextFieldValue(initialText, TextRange(initialText.length)))
+    // The ViewModel owns the phrase, so a re-entered page shows exactly what Next submits.
+    var textState by remember {
+        val text = viewModel.displayedPhrase(initialText)
+        mutableStateOf(TextFieldValue(text, TextRange(text.length)))
     }
 
-    // Prefill can arrive after navigation while this ViewModel owns the unsaved input state.
-    LaunchedEffect(prefillWords, prefillMoneroHeight, prefillPassphrase, prefillMnemonicLanguage) {
+    LaunchedEffect(prefillWords, prefillMoneroHeight, prefillPassphrase, prefillMnemonicLanguage, prefillScheme) {
         if (prefillWords != null) {
-            viewModel.applyMnemonicPhrase(
+            viewModel.applyPrefill(
                 words = prefillWords,
                 passphrase = prefillPassphrase.orEmpty(),
                 moneroHeight = prefillMoneroHeight,
-                language = prefillMnemonicLanguage
+                language = prefillMnemonicLanguage,
+                scheme = prefillScheme
             )
         }
+    }
+    LaunchedEffect(ledger) {
+        if (ledger && uiState.isMoneroMnemonic) viewModel.onToggleMoneroMnemonic(false)
     }
     // After the prefill sync: on return from the scanner the scanned phrase must win.
     val qrScanner = navigation.rememberQrScannerLauncher(koinInject()) { scannedText ->
@@ -156,16 +175,20 @@ fun RestorePhrase(
                     words = result.words,
                     passphrase = result.passphrase,
                     moneroHeight = result.moneroHeight,
-                    language = result.language
+                    language = result.language,
+                    scheme = result.scheme
                 )
+                result.scheme?.let { restoreMenuViewModel.onRestoreOptionSelected(RestoreMenuModule.optionFor(it)) }
 
-                // Update shared state and navigate to advanced if passphrase present
-                if (result.passphrase.isNotEmpty() && !advanced) {
+                // Only the advanced screen can take a passphrase or the Ledger scheme
+                val needsAdvanced = result.passphrase.isNotEmpty() || result.scheme == MnemonicScheme.Ledger
+                if (needsAdvanced && !advanced) {
                     mainViewModel.setPrefillData(
                         result.words,
                         result.passphrase,
                         result.moneroHeight,
-                        result.language
+                        result.language,
+                        result.scheme
                     )
                     openRestoreAdvanced?.invoke()
                 }
@@ -234,7 +257,9 @@ fun RestorePhrase(
                 menuItems = listOf(
                     MenuItem(
                         title = TranslatableString.ResString(Res.string.Button_Next),
-                        onClick = viewModel::onProceed
+                        onClick = {
+                            viewModel.onProceed(if (ledger) MnemonicScheme.Ledger else MnemonicScheme.Standard)
+                        }
                     )
                 )
             )
@@ -264,11 +289,19 @@ fun RestorePhrase(
                     onValueChange = viewModel::onEnterName
                 )
                 Spacer(Modifier.height(16.dp))
-                MoneroMode(uiState.isMoneroMnemonic, viewModel::onToggleMoneroMnemonic)
-                Spacer(Modifier.height(16.dp))
+                if (!ledger) {
+                    MoneroMode(uiState.isMoneroMnemonic, viewModel::onToggleMoneroMnemonic)
+                    Spacer(Modifier.height(16.dp))
+                }
                 if (advanced) {
                     RestoreByMenu(restoreMenuViewModel)
-                    Spacer(Modifier.height(32.dp))
+                    if (ledger) {
+                        Spacer(Modifier.height(12.dp))
+                        LedgerRestoreWarning(Modifier.padding(horizontal = 16.dp))
+                        Spacer(Modifier.height(24.dp))
+                    } else {
+                        Spacer(Modifier.height(32.dp))
+                    }
                 }
 
                 PhraseInputField(
@@ -283,6 +316,9 @@ fun RestorePhrase(
                     onTextReplace = onPhraseChange,
                     onScanClick = { qrScanner.open(scannerTitle) },
                     onFocusChange = { isMnemonicPhraseInputFocused = it },
+                    hint = stringResource(
+                        if (ledger) Res.string.restore_ledger_phrase_hint else Res.string.Restore_PhraseHint
+                    ),
                 ) {
                     MnemonicLanguageCell(
                         language = uiState.language,
@@ -376,6 +412,36 @@ fun RestorePhrase(
         }
 
         ThirdPartyKeyboardWarning(keyboardWarning)
+    }
+}
+
+@Composable
+private fun LedgerRestoreWarning(modifier: Modifier = Modifier) {
+    var showInfo by rememberSaveable { mutableStateOf(false) }
+
+    TextImportantWarning(
+        modifier = modifier,
+        title = stringResource(Res.string.restore_ledger_recovery_phrase),
+        icon = Res.drawable.ic_attention_20,
+        onInfoClick = { showInfo = true },
+    ) {
+        subhead2_leah(text = stringResource(Res.string.restore_ledger_warning))
+    }
+
+    if (showInfo) {
+        InfoBottomSheet(
+            title = stringResource(Res.string.restore_ledger_recovery_phrase),
+            text = stringResource(Res.string.ledger_phrase_info_text),
+            onDismiss = { showInfo = false },
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun LedgerRestoreWarningPreview() {
+    ComposeAppTheme {
+        LedgerRestoreWarning()
     }
 }
 

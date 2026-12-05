@@ -386,7 +386,7 @@ class RestoreLocalViewModel(
         emitState()
         viewModelScope.launch(dispatcherProvider.io) {
             try {
-                val type = requireSupported(backupProvider.accountType(backup, passphrase))
+                val type = requireSupported(backupProvider.accountType(backup, passphrase)?.takeIf(source::accepts))
                 if (backup.enabledWallets.isNullOrEmpty()) {
                     showSelectCoins = type
                 } else {

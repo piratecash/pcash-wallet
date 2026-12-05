@@ -183,6 +183,16 @@
     <string name="Restore_By">İçerik</string>
     <string name="Restore_RestoreBy">Geri Yükle</string>
     <string name="Restore_RecoveryPhrase">Kurtarma cümlesi</string>
+    <string name="restore_ledger_recovery_phrase">Ledger kurtarma cümlesi</string>
+    <string name="restore_ledger_warning">Solana, TON ve Monero adresleri Ledger cihazınızdakilerle aynı olacaktır. Bu cümleyi her zaman aynı şekilde geri yükleyin, aksi takdirde bu ağlar sıfır bakiye gösterir.</string>
+    <string name="restore_ledger_phrase_hint">Ledger cihazınızdaki 12, 18 veya 24 kelimeyi girin</string>
+    <string name="ledger_phrase_info_text">Cümle bir Ledger cihazından geliyorsa ve cihaz olmadan o cüzdanı açmak istiyorsanız bunu seçin.\n\nSolana, TON ve Monero adresleri Ledger\u0027dakilerle aynı olacaktır. Normal bir kurtarma cümlesiyle bu ağların adresleri farklıdır. Diğer tüm ağlar aynıdır.\n\nCüzdanı nasıl geri yüklediğinizi unutmayın. Bir dahaki sefere normal kurtarma cümlesini seçerseniz Solana, TON ve Monero sıfır bakiye gösterir.</string>
+    <string name="manage_account_n_words_ledger">%1$d kelime (Ledger)</string>
+    <string name="manage_account_n_words_ledger_with_passphrase">%1$d parolalı kelime (Ledger)</string>
+    <string name="manage_account_ledger_note">Ledger kurtarma cümlesinden geri yüklendi. Solana, TON ve Monero adresleri Ledger ile aynıdır.</string>
+    <string name="recovery_phrase_ledger_warning">İçe aktarırken şunu seçin: İleri düzey → İçerik → Ledger kurtarma cümlesi. Aksi takdirde Solana, TON ve Monero sıfır bakiye gösterir.</string>
+    <string name="restore_error_ledger_phrase">Bu bir Ledger cüzdanı cümlesidir. İleri düzey → İçerik → Ledger kurtarma cümlesi seçeneğini seçin.</string>
+    <string name="restore_error_standard_phrase">Bu normal bir cüzdan cümlesidir. İçerik → Kurtarma cümlesi seçeneğini seçin.</string>
     <string name="Restore_PrivateKey">Gizli Anahtar</string>
     <string name="Restore_PrivateKeyHint">EVM Özel Anahtarını, BIP32 Root Key, Account Extended Private Key veya ZCash Sapling Spending Key girin</string>
     <string name="Restore_PhraseHint">12, 15, 18, 21 veya 24 kelime girin</string>

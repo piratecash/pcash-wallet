@@ -37,6 +37,7 @@ import cash.p.terminal.wallet.AdapterState
 import cash.p.terminal.wallet.BalanceSortType
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.IAdapterManager
+import cash.p.terminal.wallet.MnemonicScheme
 import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.wallet.balance.BalanceItem
 import cash.p.terminal.wallet.balance.BalanceViewType
@@ -493,7 +494,8 @@ class BalanceViewModel(
                         words = decrypted.words,
                         passphrase = decrypted.passphrase,
                         moneroHeight = decrypted.height,
-                        language = decrypted.language
+                        language = decrypted.language,
+                        scheme = decrypted.scheme
                     )
                 }
                 emitState()
@@ -683,7 +685,8 @@ data class OpenRestoreFromQr(
     val words: List<String>,
     val passphrase: String,
     val moneroHeight: Long?, // Non-null for 25-word Monero seeds
-    val language: Language?
+    val language: Language?,
+    val scheme: MnemonicScheme?
 )
 
 sealed class TotalUIState {

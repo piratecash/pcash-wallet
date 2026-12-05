@@ -38,6 +38,7 @@ import java.math.BigInteger
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import cash.p.terminal.wallet.MnemonicScheme
 
 class ThorchainAccountManagerTest {
 
@@ -230,7 +231,7 @@ class ThorchainAccountManagerTest {
     private fun account(origin: AccountOrigin) = Account(
         id = "account-id",
         name = "Account",
-        type = AccountType.Mnemonic(emptyList(), ""),
+        type = AccountType.Mnemonic(emptyList(), "", MnemonicScheme.Standard),
         origin = origin,
         level = 0,
         isBackedUp = true,

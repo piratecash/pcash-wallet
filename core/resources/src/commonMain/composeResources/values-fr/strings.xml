@@ -183,6 +183,16 @@
     <string name="Restore_By">Par</string>
     <string name="Restore_RestoreBy">Restaurer par</string>
     <string name="Restore_RecoveryPhrase">Phrase de récupération</string>
+    <string name="restore_ledger_recovery_phrase">Phrase de récupération Ledger</string>
+    <string name="restore_ledger_warning">Les adresses Solana, TON et Monero correspondront à celles de votre appareil Ledger. Restaurez toujours cette phrase de la même manière, sinon ces réseaux afficheront un solde nul.</string>
+    <string name="restore_ledger_phrase_hint">Entrez les 12, 18 ou 24 mots de votre Ledger</string>
+    <string name="ledger_phrase_info_text">Choisissez cette option si la phrase provient d\u0027un appareil Ledger et que vous souhaitez ouvrir son portefeuille sans l\u0027appareil.\n\nLes adresses Solana, TON et Monero seront les mêmes que sur Ledger. Avec une phrase de récupération ordinaire, ces réseaux ont des adresses différentes. Tous les autres réseaux sont identiques.\n\nSouvenez-vous de la façon dont vous avez restauré le portefeuille. Si vous choisissez la phrase de récupération ordinaire la prochaine fois, Solana, TON et Monero afficheront un solde nul.</string>
+    <string name="manage_account_n_words_ledger">%1$d mots (Ledger)</string>
+    <string name="manage_account_n_words_ledger_with_passphrase">%1$d mots (Ledger) avec phrase d\u0027authentification</string>
+    <string name="manage_account_ledger_note">Restauré à partir d\u0027une phrase de récupération Ledger. Les adresses Solana, TON et Monero correspondent à celles de Ledger.</string>
+    <string name="recovery_phrase_ledger_warning">Lors de l\u0027importation, choisissez : Avancé → Par → Phrase de récupération Ledger. Sinon, Solana, TON et Monero afficheront un solde nul.</string>
+    <string name="restore_error_ledger_phrase">Il s\u0027agit de la phrase d\u0027un portefeuille Ledger. Choisissez Avancé → Par → Phrase de récupération Ledger.</string>
+    <string name="restore_error_standard_phrase">Il s\u0027agit de la phrase d\u0027un portefeuille ordinaire. Choisissez Par → Phrase de récupération.</string>
     <string name="Restore_PrivateKey">Clé privée</string>
     <string name="Restore_PrivateKeyHint">Entrez clé privée EVM, BIP32 Root Key, Account Extended Private Key ou ZCash Sapling Spending Key</string>
     <string name="Restore_PhraseHint">Entrez 12, 15, 18, 21 ou 24 mots</string>

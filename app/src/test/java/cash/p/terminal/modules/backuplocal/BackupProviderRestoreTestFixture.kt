@@ -76,6 +76,7 @@ import org.junit.Before
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
+import cash.p.terminal.wallet.MnemonicScheme
 
 /**
  * Holds the shared [BackupProvider] test fixture: mocked dependencies, JUnit lifecycle
@@ -218,7 +219,7 @@ internal abstract class BackupProviderRestoreTestFixture {
     protected val restoredAccount = Account(
         id = "restored-account-id",
         name = "Restored",
-        type = AccountType.Mnemonic(List(12) { "abandon" }, ""),
+        type = AccountType.Mnemonic(List(12) { "abandon" }, "", MnemonicScheme.Standard),
         origin = AccountOrigin.Restored,
         level = 0
     )

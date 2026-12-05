@@ -8,6 +8,7 @@ import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import cash.p.terminal.wallet.MnemonicScheme
 
 class GetBnbAddressUseCaseImplTest {
 
@@ -15,7 +16,10 @@ class GetBnbAddressUseCaseImplTest {
 
     @Test
     fun getAddress_mnemonicAccount_keepsAddressDerivedFromPhrase() = runTest {
-        val address = useCase.getAddress(account(AccountType.Mnemonic(WORDS, "")), requestScanTangemIfNotFound = false)
+        val address = useCase.getAddress(
+            account(AccountType.Mnemonic(WORDS, "", MnemonicScheme.Standard)),
+            requestScanTangemIfNotFound = false,
+        )
 
         assertEquals(PHRASE_ADDRESS, address?.lowercase())
     }

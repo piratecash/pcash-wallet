@@ -34,6 +34,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
+import cash.p.terminal.wallet.MnemonicScheme
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SignMessageViewModelTest {
@@ -185,7 +186,7 @@ class SignMessageViewModelTest {
 
     private fun viewModel(
         derivation: TokenType.Derivation,
-        accountType: AccountType = AccountType.Mnemonic(listOf("abandon"), ""),
+        accountType: AccountType = AccountType.Mnemonic(listOf("abandon"), "", MnemonicScheme.Standard),
     ): SignMessageViewModel {
         val account: Account = mockk { every { type } returns accountType }
         val wallet: Wallet = mockk {

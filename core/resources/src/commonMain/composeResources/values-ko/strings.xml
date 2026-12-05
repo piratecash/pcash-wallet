@@ -183,6 +183,16 @@
     <string name="Restore_By">으로</string>
     <string name="Restore_RestoreBy">복원 날짜</string>
     <string name="Restore_RecoveryPhrase">복구 문구</string>
+    <string name="restore_ledger_recovery_phrase">Ledger 복구 문구</string>
+    <string name="restore_ledger_warning">Solana, TON, Monero 주소는 Ledger 기기와 동일합니다. 이 문구는 항상 같은 방식으로 복원하세요. 그렇지 않으면 이 네트워크의 잔액이 0으로 표시됩니다.</string>
+    <string name="restore_ledger_phrase_hint">Ledger의 12, 18 또는 24단어를 입력하세요</string>
+    <string name="ledger_phrase_info_text">Ledger 기기에서 생성한 문구이며 기기 없이 해당 지갑을 열려면 이 옵션을 선택하세요.\n\nSolana, TON, Monero 주소는 Ledger와 동일합니다. 일반 복구 문구를 사용하면 이 네트워크의 주소가 달라집니다. 다른 모든 네트워크는 동일합니다.\n\n지갑을 어떤 방식으로 복원했는지 기억하세요. 다음에 일반 복구 문구를 선택하면 Solana, TON, Monero의 잔액이 0으로 표시됩니다.</string>
+    <string name="manage_account_n_words_ledger">%1$d 단어 (Ledger)</string>
+    <string name="manage_account_n_words_ledger_with_passphrase">암호 문구가 있는 %1$d 단어 (Ledger)</string>
+    <string name="manage_account_ledger_note">Ledger 복구 문구로 복원했습니다. Solana, TON, Monero 주소는 Ledger와 동일합니다.</string>
+    <string name="recovery_phrase_ledger_warning">가져올 때 고급의 → 으로 → Ledger 복구 문구 순서로 선택하세요. 그렇지 않으면 Solana, TON, Monero의 잔액이 0으로 표시됩니다.</string>
+    <string name="restore_error_ledger_phrase">Ledger 지갑 문구입니다. 고급의 → 으로 → Ledger 복구 문구 순서로 선택하세요.</string>
+    <string name="restore_error_standard_phrase">일반 지갑 문구입니다. 으로 → 복구 문구 순서로 선택하세요.</string>
     <string name="Restore_PrivateKey">개인 암호</string>
     <string name="Restore_PrivateKeyHint">EVM 개인 키, BIP32 Root Key, Account Extended Private Key 또는 ZCash Sapling Spending Key 입력</string>
     <string name="Restore_PhraseHint">12, 15, 18, 21 또는 24단어 입력</string>

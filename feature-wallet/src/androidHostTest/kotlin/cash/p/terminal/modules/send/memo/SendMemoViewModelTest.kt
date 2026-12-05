@@ -79,6 +79,7 @@ import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 import org.koin.test.KoinTest
 import org.koin.test.KoinTestRule
+import cash.p.terminal.wallet.MnemonicScheme
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SendMemoViewModelTest : KoinTest {
@@ -129,7 +130,7 @@ class SendMemoViewModelTest : KoinTest {
         decimals = 7,
     )
     private val wallet = createWallet(stellarToken)
-    private val mnemonicAccount = account(AccountType.Mnemonic(listOf("word"), ""))
+    private val mnemonicAccount = account(AccountType.Mnemonic(listOf("word"), "", MnemonicScheme.Standard))
     private val thorchain = Blockchain(BlockchainType.Thorchain, "THORChain", null)
     private val runeToken = Token(
         coin = Coin(uid = "thorchain", name = "THORChain", code = "RUNE"),

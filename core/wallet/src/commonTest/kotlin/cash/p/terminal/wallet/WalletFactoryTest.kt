@@ -60,7 +60,7 @@ class WalletFactoryTest {
 
     @Test
     fun create_mnemonicAccountTypeOnThorchainAndMayachain_returnsWallet() {
-        val mnemonic = AccountType.Mnemonic(listOf("word"), "")
+        val mnemonic = AccountType.Mnemonic(listOf("word"), "", MnemonicScheme.Standard)
 
         for (blockchainType in listOf(BlockchainType.Thorchain, BlockchainType.Mayachain)) {
             val wallet = walletFactory.create(token(blockchainType), account(mnemonic), null)

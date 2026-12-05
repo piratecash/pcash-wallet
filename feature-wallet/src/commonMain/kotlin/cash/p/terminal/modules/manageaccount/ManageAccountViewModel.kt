@@ -21,6 +21,7 @@ import cash.p.terminal.wallet.SeedAccountType
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.IWalletManager
 import cash.p.terminal.wallet.canBeDuplicated
+import cash.p.terminal.wallet.isLedgerMnemonic
 import cash.p.terminal.wallet.normalizedAccountName
 import cash.p.terminal.wallet.entities.TokenType
 import io.horizontalsystems.core.entities.BlockchainType
@@ -52,7 +53,8 @@ class ManageAccountViewModel(
             keyActions = emptyList(),
             backupActions = getBackupItems(account),
             signedHashes = (account.type as? AccountType.HardwareCard)?.signedHashes,
-            canBeDuplicated = account.canBeDuplicated()
+            canBeDuplicated = account.canBeDuplicated(),
+            isLedgerMnemonic = account.type.isLedgerMnemonic
         )
     )
         private set

@@ -78,6 +78,7 @@ import org.koin.test.KoinTestRule
 import java.math.BigDecimal
 import cash.p.terminal.manager.IConnectivityManager
 import cash.p.terminal.modules.send.mockConnectivityManager
+import cash.p.terminal.wallet.MnemonicScheme
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SendTonViewModelTest : KoinTest {
@@ -112,7 +113,7 @@ class SendTonViewModelTest : KoinTest {
     private val account = Account(
         id = "account-id",
         name = "Account",
-        type = AccountType.Mnemonic(List(12) { "word$it" }, ""),
+        type = AccountType.Mnemonic(List(12) { "word$it" }, "", MnemonicScheme.Standard),
         origin = AccountOrigin.Created,
         level = 0,
         isBackedUp = true,

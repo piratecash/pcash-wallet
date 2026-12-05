@@ -176,6 +176,8 @@ import cash.p.terminal.wallet.entities.FullCoin
 import io.horizontalsystems.chartview.chart.AbstractChartService
 import io.horizontalsystems.chartview.chart.ChartModule
 import io.horizontalsystems.chartview.chart.ChartViewModel
+import cash.p.terminal.modules.restoreaccount.restoremnemonic.QrSchemeTag
+import cash.p.terminal.modules.restoreaccount.restoremnemonic.RestoreMnemonicViewModel
 import org.koin.test.verify.ParameterTypeInjection
 import org.koin.test.verify.definition
 import org.koin.test.verify.injectedParameters
@@ -277,6 +279,7 @@ class KoinGraphTest : KoinTest {
             definition<ConfiguredTokenInfoViewModel>(Token::class),
             definition<SafetyRulesViewModel>(SafetyRulesModule.SafetyRulesMode::class, List::class),
             definition<ManageAccountsViewModel>(ManageAccountsModule.Mode::class),
+            definition<RestoreMnemonicViewModel>(QrSchemeTag::class),
             *nftInjections(),
             definition<ConnectMiniAppViewModel>(ConnectMiniAppDeeplinkInput::class),
             definition<BlockchainStatusViewModel>(BlockchainStatusProvider::class),
