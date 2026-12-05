@@ -28,5 +28,6 @@ internal class RestoreSettingsTestFixture {
         }
     }
 
-    fun manager() = RestoreSettingsManager(storage, mockk(), mockk(), mockk(), RestoreSettingsTrezorMoneroHeightStore(storage))
+    fun manager() =
+        RestoreSettingsManager(storage, mockk(), mockk(), mockk(), RestoreSettingsTrezorMoneroHeightStore(storage))
 }

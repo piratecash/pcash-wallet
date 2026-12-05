@@ -38,7 +38,8 @@ class DesktopHardwareWalletPolicyTest {
         }
         val resolver = OfflineBroadcastTokenResolver(marketKit, btcBlockchainManager, mockk(), policy)
 
-        val token = resolver.resolveTokenToEnable(BlockchainType.Dogecoin, account(AccountType.Mnemonic(listOf("word"), "")))
+        val mnemonic = account(AccountType.Mnemonic(listOf("word"), ""))
+        val token = resolver.resolveTokenToEnable(BlockchainType.Dogecoin, mnemonic)
 
         assertEquals(BlockchainType.Dogecoin, token?.blockchainType)
     }

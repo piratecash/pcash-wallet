@@ -39,7 +39,8 @@ class AdapterFactoryZcashSignerBuildTest {
     private val trezorClient = mockk<ITrezorClient>(relaxed = true)
     private val identityValidator = mockk<TrezorAccountIdentityValidator>(relaxed = true)
     private val firmwareVersionRecorder = mockk<TrezorFirmwareVersionRecorder>(relaxed = true)
-    private val hardwareSigners = TrezorHardwareSigners(mockk(), trezorClient, identityValidator, firmwareVersionRecorder)
+    private val hardwareSigners =
+        TrezorHardwareSigners(mockk(), trezorClient, identityValidator, firmwareVersionRecorder)
     private val ledgerSigner = mockk<ZcashTransactionSigner>()
     private val deviceSignerFactory = mockk<DeviceSignerFactory> {
         every { ledgerZcash(any(), any()) } returns ledgerSigner

@@ -54,7 +54,10 @@ class EvmSignerFactoryTest {
     private val hardwarePublicKeyStorage: IHardwarePublicKeyStorage = mockk()
     private val trezorClient: ITrezorClient = mockk()
     private val ledgerAppAccess: LedgerAppAccess = mockk()
-    private val factory = EvmSignerFactory(hardwarePublicKeyStorage, AndroidEvmHardwareSigners(TrezorHardwareSigners(hardwarePublicKeyStorage, trezorClient, mockk(), mockk())))
+    private val factory = EvmSignerFactory(
+        hardwarePublicKeyStorage,
+        AndroidEvmHardwareSigners(TrezorHardwareSigners(hardwarePublicKeyStorage, trezorClient, mockk(), mockk())),
+    )
 
     private val hardwareAccount = Account(
         id = "hardware-account-id",

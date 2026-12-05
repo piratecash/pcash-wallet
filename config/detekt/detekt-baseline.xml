@@ -1308,6 +1308,7 @@
     <ID>LargeClass:MoneroKitManager.kt$MoneroKitWrapper : Observer</ID>
     <ID>LargeClass:MoneroKitManagerTest.kt$MoneroKitManagerTest : MoneroKitManagerTestFixture</ID>
     <ID>LargeClass:MoneroKitWrapperRefreshTest.kt$MoneroKitWrapperRefreshTest</ID>
+    <ID>LargeClass:MoneroTrezorOperationGatewayTest.kt$MoneroTrezorOperationGatewayTest</ID>
     <ID>LargeClass:MultiSwapExchangeViewModelTest.kt$MultiSwapExchangeViewModelTest</ID>
     <ID>LargeClass:OfflineBroadcastViewModelTest.kt$OfflineBroadcastViewModelTest</ID>
     <ID>LargeClass:OfflineTransactionPayloadEncoderTest.kt$OfflineTransactionPayloadEncoderTest</ID>
@@ -1612,6 +1613,7 @@
     <ID>LongParameterList:Composables.kt$( title: String, info: String, value: BigDecimal, decimals: Int, warnings: List&lt;Warning&gt;, errors: List&lt;Throwable&gt;, onValueChange: (BigDecimal) -&gt; Unit, onClickIncrement: () -&gt; Unit, onClickDecrement: () -&gt; Unit )</ID>
     <ID>LongParameterList:ConfirmationBottomSheet.kt$( title: String, text: String, iconPainter: Painter, iconTint: ColorFilter, confirmText: String, cautionType: Caution.Type, cancelText: String, onConfirm: () -&gt; Unit, onClose: () -&gt; Unit )</ID>
     <ID>LongParameterList:ConfirmationDialog.kt$( title: String, icon: Int?, warningTitle: String?, warningText: String?, actionButtonTitle: String?, transparentButtonTitle: String?, onCloseClick: () -&gt; Unit, onActionButtonClick: () -&gt; Unit, onTransparentButtonClick: () -&gt; Unit, )</ID>
+    <ID>LongParameterList:ConfirmationDialogBottomSheet.kt$( title: String, iconPainter: Painter?, warningTitle: String?, warningText: String?, actionButtonTitle: String?, transparentButtonTitle: String?, onCloseClick: () -&gt; Unit, onActionButtonClick: () -&gt; Unit, onTransparentButtonClick: () -&gt; Unit, )</ID>
     <ID>LongParameterList:ConfirmationDialogSheet.kt$( title: String, iconPainter: Painter?, warningTitle: String?, warningText: String?, actionButtonTitle: String?, transparentButtonTitle: String?, onCloseClick: () -&gt; Unit, onActionButtonClick: () -&gt; Unit, onTransparentButtonClick: () -&gt; Unit, )</ID>
     <ID>LongParameterList:ConnectMiniAppViewModel.kt$ConnectMiniAppViewModel$( private val checkPremiumUseCase: CheckPremiumUseCase, private val getSpecialProposalDataUseCase: GetSpecialProposalDataUseCase, private val checkRequiredTokensUseCase: CheckRequiredTokensUseCase, private val createRequiredTokensUseCase: CreateRequiredTokensUseCase, private val connectMiniAppWalletUseCase: ConnectMiniAppWalletUseCase, private val accountManager: IAccountManager, private val marketKitWrapper: MarketKitWrapper, private val balanceService: BalanceService, private val uniqueCodeStorage: IUniqueCodeStorage, input: ConnectMiniAppDeeplinkInput? )</ID>
     <ID>LongParameterList:CurveAnimator.kt$CurveAnimator$( private val toValues: LinkedHashMap&lt;Long, Float&gt;, private var toStartTimestamp: Long, private var toEndTimestamp: Long, private var toMinValue: Float, private var toMaxValue: Float, prevCurveAnimator: CurveAnimator?, private val xMax: Float, private val yMax: Float, private val curveTopOffset: Float, private val curveBottomOffset: Float, private val horizontalOffset: Float, )</ID>
@@ -2833,11 +2835,14 @@
     <ID>SpreadOperator:EvmSyncSourceManager.kt$EvmSyncSourceManager$("https://ethereum-rpc.publicnode.com", *ETHEREUM_FALLBACK_RPCS)</ID>
     <ID>SpreadOperator:EvmSyncSourceManager.kt$EvmSyncSourceManager$(addressResolutionConfig.blocksDecodedEthereumRpc, *ETHEREUM_FALLBACK_RPCS)</ID>
     <ID>SpreadOperator:LedgerTonSpeculosTest.kt$LedgerTonSpeculosTest$(*TON_PUBLIC_KEY.hexToByteArray())</ID>
+    <ID>SpreadOperator:MoneroTrezorOperationGatewayTest.kt$MoneroTrezorOperationGatewayTest$(*Array(3) { scriptedChannel(LIVE_WALLET_KEY) })</ID>
     <ID>SpreadOperator:SendSolanaViewModel.kt$SendSolanaViewModel$(error.errorTextRes, *error.formatArgs)</ID>
     <ID>SpreadOperator:SendSolanaViewModelTest.kt$SendSolanaViewModelTest$(any(), *anyVararg())</ID>
     <ID>SpreadOperator:TransactionInfoViewItemFactoryTest.kt$TransactionInfoViewItemFactoryTest$(*secondArg&lt;Array&lt;Any&gt;&gt;())</ID>
     <ID>SpreadOperator:TransactionInfoViewItemFactoryTest.kt$TransactionInfoViewItemFactoryTest$(any(), *anyVararg())</ID>
     <ID>SpreadOperator:TransactionInfoViewItemFactoryTest.kt$TransactionInfoViewItemFactoryTest$(res, *anyVararg())</ID>
+    <ID>SpreadOperator:TrezorWalletViewModelMoneroFailureTest.kt$TrezorWalletViewModelMoneroFailureTest$(any(), *anyVararg())</ID>
+    <ID>SpreadOperator:TrezorWalletViewModelTest.kt$TrezorWalletViewModelTest$(any(), *anyVararg())</ID>
     <ID>SynchronizedLock:AbstractChartService.kt$AbstractChartService$@Synchronized</ID>
     <ID>SynchronizedLock:BackgroundManager.kt$BackgroundManager$@Synchronized</ID>
     <ID>SynchronizedLock:BeamAdapter.kt$BeamAdapter$synchronized(monitor) { attachLocalData() if (stopped || !job.isActive) { request.completion?.completeExceptionally(IllegalStateException("BEAM adapter stopped")) } else { latestNetworkRequest = request // Do not join here: lease release may await this very network-stop acknowledgement. if (!request.enabled) reconciliationJob?.cancel() networkPaused = false networkRequests.trySend(request) } Unit }</ID>
@@ -2972,6 +2977,7 @@
     <ID>TooManyFunctions:DesktopVaultTest.kt$DesktopVaultTest</ID>
     <ID>TooManyFunctions:DesktopWalletSessionTest.kt$DesktopWalletSessionTest</ID>
     <ID>TooManyFunctions:DuplicateWalletViewModelTest.kt$DuplicateWalletViewModelTest</ID>
+    <ID>TooManyFunctions:FetchTrezorPublicKeysUseCaseImplTest.kt$FetchTrezorPublicKeysUseCaseImplTest</ID>
     <ID>TooManyFunctions:HsProvider.kt$HsProvider</ID>
     <ID>TooManyFunctions:HsProvider.kt$HsProvider$MarketService</ID>
     <ID>TooManyFunctions:IAccountManager.kt$IAccountManager</ID>
@@ -2983,11 +2989,14 @@
     <ID>TooManyFunctions:JournalFailuresTest.kt$JournalFailuresTest</ID>
     <ID>TooManyFunctions:JournalPasswordsTest.kt$JournalPasswordsTest</ID>
     <ID>TooManyFunctions:LevelAllocationTest.kt$LevelAllocationTest</ID>
+    <ID>TooManyFunctions:LibUsbTrezorBackendTest.kt$LibUsbTrezorBackendTest</ID>
     <ID>TooManyFunctions:LogLoginAttemptUseCaseTest.kt$LogLoginAttemptUseCaseTest</ID>
     <ID>TooManyFunctions:MarketFiltersViewModel.kt$MarketFiltersViewModel : ViewModelUiState</ID>
     <ID>TooManyFunctions:MarketKit.kt$MarketKit</ID>
     <ID>TooManyFunctions:MarketKitWrapper.kt$MarketKitWrapper</ID>
+    <ID>TooManyFunctions:MoneroDeviceWalletProvisionerTest.kt$MoneroDeviceWalletProvisionerTest</ID>
     <ID>TooManyFunctions:MoneroKitManager.kt$MoneroKitWrapper : Observer</ID>
+    <ID>TooManyFunctions:MoneroTrezorOperationGatewayTest.kt$MoneroTrezorOperationGatewayTest</ID>
     <ID>TooManyFunctions:OfflineModeManager.kt$OfflineModeManager</ID>
     <ID>TooManyFunctions:OfflineSignedTransactionsViewModelTest.kt$OfflineSignedTransactionsViewModelTest : OfflineSignedTransactionsTestBase</ID>
     <ID>TooManyFunctions:OfflineTransactionPayloadEncoderTest.kt$OfflineTransactionPayloadEncoderTest</ID>
@@ -3008,6 +3017,11 @@
     <ID>TooManyFunctions:TransactionInfoCells.kt$cash.p.terminal.ui.compose.components.TransactionInfoCells.kt</ID>
     <ID>TooManyFunctions:TransactionInfoViewItemFactoryTest.kt$TransactionInfoViewItemFactoryTest</ID>
     <ID>TooManyFunctions:TransactionsViewModel.kt$TransactionsViewModel : ViewModelUiStateHostHost</ID>
+    <ID>TooManyFunctions:TrezorEvmSignerTest.kt$TrezorEvmSignerTest</ID>
+    <ID>TooManyFunctions:TrezorModelSupportTest.kt$TrezorModelSupportTest</ID>
+    <ID>TooManyFunctions:TrezorPublicKeySpecsTest.kt$TrezorPublicKeySpecsTest</ID>
+    <ID>TooManyFunctions:TrezorStellarSignerTest.kt$TrezorStellarSignerTest</ID>
+    <ID>TooManyFunctions:TrezorWalletViewModelTest.kt$TrezorWalletViewModelTest</ID>
     <ID>TooManyFunctions:TrezorZcashSignerTest.kt$TrezorZcashSignerTest</ID>
     <ID>TooManyFunctions:VaultLevelsFixture.kt$VaultLevelsFixture</ID>
     <ID>TooManyFunctions:WalletBackupProvider.kt$WalletBackupProvider</ID>

@@ -275,7 +275,9 @@ class StellarKitManagerDatabaseTest {
     private fun createManager() = StellarKitManager(
         backgroundManager = backgroundManager,
         hardwarePublicKeyStorage = hardwarePublicKeyStorage,
-        hardwareSigners = AndroidStellarHardwareSigners(TrezorHardwareSigners(mockk(), mockk(relaxed = true), mockk(), mockk())),
+        hardwareSigners = AndroidStellarHardwareSigners(
+            TrezorHardwareSigners(mockk(), mockk(relaxed = true), mockk(), mockk()),
+        ),
         deviceSigners = DeviceSignerFactory(mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true)),
         platformContexts = mockk(relaxed = true),
         storageNaming = IdentityKitStorageNaming,
