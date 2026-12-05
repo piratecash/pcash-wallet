@@ -7,15 +7,23 @@ import cash.p.terminal.resources.Hud_Text_NoInternet
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.trezor_connect_failed
 import cash.p.terminal.resources.trezor_not_initialized_description
+import cash.p.terminal.resources.trezor_usb_claimed_by_other_app
+import cash.p.terminal.resources.trezor_usb_driver_missing
+import cash.p.terminal.resources.trezor_usb_os_access_denied
+import cash.p.terminal.wallet.hardware.DesktopUsbSetupException
+import cash.p.terminal.wallet.hardware.DesktopUsbSetupException.Problem
 import com.piratecash.monero.signer.HardwareWalletErrorCode
 import com.piratecash.monero.signer.HardwareWalletOperationException
 import io.horizontalsystems.core.Translator
 import io.horizontalsystems.tonkit.core.TonExternalSignerException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.test.runTest
 import io.mockk.every
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import org.jetbrains.compose.resources.StringResource
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -58,6 +66,61 @@ class HardwareWalletCancellationTest {
             Res.string.trezor_connect_failed,
             hardwareError(HardwareWalletErrorCode.Disconnected).userMessageRes(),
         )
+    }
+
+    @Test
+    fun hardwareWalletErrorMessage_desktopUsbSetupCarrier_showsItsText() {
+        stubTranslatorWithKeys()
+        mapOf(
+            Problem.OsAccessDenied to "trezor_usb_os_access_denied",
+            Problem.DriverMissing to "trezor_usb_driver_missing",
+            Problem.ClaimedByOtherApp to "trezor_usb_claimed_by_other_app",
+        ).forEach { (problem, text) ->
+            assertEquals(text, carrier(problem).hardwareWalletErrorMessage())
+        }
+    }
+
+    @Test
+    fun userMessageRes_carrierInCause_returnsCarrierText() {
+        mapOf(
+            HardwareWalletErrorCode.PermissionDenied to
+                (Problem.OsAccessDenied to Res.string.trezor_usb_os_access_denied),
+            HardwareWalletErrorCode.UsbOpenFailed to (Problem.DriverMissing to Res.string.trezor_usb_driver_missing),
+            HardwareWalletErrorCode.UsbInterfaceUnavailable to
+                (Problem.ClaimedByOtherApp to Res.string.trezor_usb_claimed_by_other_app),
+        ).forEach { (code, expected) ->
+            val error = hardwareError(code).apply { initCause(carrier(expected.first)) }
+
+            assertEquals(expected.second, error.userMessageRes())
+            assertEquals(expected.second, error.hardwareWalletUserMessageRes())
+        }
+    }
+
+    @Test
+    fun userMessageRes_usbFailuresWithoutCarrier_keepConnectionMessage() {
+        listOf(
+            HardwareWalletErrorCode.PermissionDenied,
+            HardwareWalletErrorCode.UsbOpenFailed,
+            HardwareWalletErrorCode.UsbInterfaceUnavailable,
+        ).forEach { assertEquals(Res.string.trezor_connect_failed, hardwareError(it).userMessageRes()) }
+    }
+
+    @Test
+    fun catchingHardwareFailure_carrier_reportsItsTextAndReturnsNull() = runTest {
+        stubTranslatorWithKeys()
+        val reported = mutableListOf<String>()
+
+        val result = catchingHardwareFailure(reported::add) { throw carrier(Problem.ClaimedByOtherApp) }
+
+        assertNull(result)
+        assertEquals(listOf("trezor_usb_claimed_by_other_app"), reported)
+    }
+
+    @Test
+    fun catchingHardwareFailure_cancellation_rethrows() = runTest {
+        assertFailsWith<CancellationException> {
+            catchingHardwareFailure({}) { throw CancellationException("left") }
+        }
     }
 
     @Test
@@ -152,6 +215,8 @@ class HardwareWalletCancellationTest {
 
     private fun hardwareError(error: HardwareWalletErrorCode) =
         HardwareWalletOperationException(error, null)
+
+    private fun carrier(problem: Problem) = DesktopUsbSetupException(problem, IllegalStateException("kit"))
 
     private companion object {
         const val FALLBACK = "fallback"

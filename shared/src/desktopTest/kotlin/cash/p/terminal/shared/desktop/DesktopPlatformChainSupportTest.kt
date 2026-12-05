@@ -1,6 +1,9 @@
 package cash.p.terminal.shared.desktop
 
 import cash.p.terminal.core.managers.EvmBlockchains
+import cash.p.terminal.wallet.Account
+import cash.p.terminal.wallet.AccountOrigin
+import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.Wallet
 import io.horizontalsystems.core.entities.BlockchainType
 import io.mockk.every
@@ -34,14 +37,25 @@ class DesktopPlatformChainSupportTest {
     }
 
     @Test
-    fun isSupported_hardwareAccount_returnsFalse() {
-        listOf(BlockchainType.Ethereum, BlockchainType.Bitcoin, BlockchainType.Monero).forEach { type ->
-            assertFalse(DesktopPlatformChainSupport.isSupported(wallet(type, hardware = true)), type.uid)
-        }
+    fun isSupported_trezorAccount_returnsTrue() {
+        assertTrue(DesktopPlatformChainSupport.isSupported(account(TREZOR)))
     }
 
-    private fun wallet(type: BlockchainType, hardware: Boolean = false): Wallet = mockk {
+    @Test
+    fun isSupported_cardOrLedgerAccount_returnsFalse() {
+        assertFalse(DesktopPlatformChainSupport.isSupported(account(AccountType.HardwareCard("card", 0, "pub", 0))))
+        assertFalse(DesktopPlatformChainSupport.isSupported(account(AccountType.LedgerDevice("ledger", "nanoSP", "key"))))
+    }
+
+    private fun wallet(type: BlockchainType): Wallet = mockk {
         every { token.blockchainType } returns type
-        every { account.isHardwareWalletAccount } returns hardware
+        every { account } returns account(AccountType.Mnemonic(listOf("word"), ""))
+    }
+
+    private fun account(type: AccountType) =
+        Account(id = "id", name = "name", type = type, origin = AccountOrigin.Restored, level = 0)
+
+    private companion object {
+        val TREZOR = AccountType.TrezorDevice("trezor", "T3T1", "2.8.10", "wallet-key")
     }
 }

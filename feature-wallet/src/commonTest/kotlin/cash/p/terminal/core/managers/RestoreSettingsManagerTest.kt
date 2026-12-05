@@ -110,7 +110,7 @@ class RestoreSettingsManagerTest {
 
         assertEquals(
             MONERO_HEIGHT,
-            manager.trezorMoneroRestoreHeight("wallet-key"),
+            manager.trezorMoneroRestoreHeight(ACCOUNT),
         )
         verify(exactly = 1) {
             storage.save(
@@ -193,9 +193,31 @@ class RestoreSettingsManagerTest {
 
         assertEquals(
             MONERO_HEIGHT,
-            manager.trezorMoneroRestoreHeight("wallet-key"),
+            manager.trezorMoneroRestoreHeight(ACCOUNT),
         )
     }
+
+    @Test
+    fun backfillTrezorMoneroRestoreHeights_sameWalletOnTwoLevels_keepsOneEarliestHeight() {
+        val fixture = RestoreSettingsTestFixture()
+        val duressAccount = ACCOUNT.copy(id = "duress-account", level = 1)
+        fixture.storage.save(
+            listOf(birthday(ACCOUNT.id, MONERO_HEIGHT + 10_000), birthday(duressAccount.id, MONERO_HEIGHT)),
+        )
+        val manager = fixture.manager()
+
+        manager.backfillTrezorMoneroRestoreHeights(listOf(ACCOUNT, duressAccount))
+
+        assertEquals(MONERO_HEIGHT, manager.trezorMoneroRestoreHeight(ACCOUNT))
+        assertEquals(MONERO_HEIGHT, manager.trezorMoneroRestoreHeight(duressAccount))
+    }
+
+    private fun birthday(accountId: String, height: Long) = RestoreSettingRecord(
+        accountId,
+        BlockchainType.Monero.uid,
+        RestoreSettingType.BirthdayHeight.name,
+        height.toString(),
+    )
 
     @Test
     fun moneroSpentReconciliation_absentAndLegacy_failClosedAsMigrationReplayRequired() {
@@ -312,7 +334,7 @@ class RestoreSettingsManagerTest {
         assertEquals(moneroRecords.toSet(), stored.toSet())
         assertEquals(MONERO_HEIGHT, restarted.pendingMoneroRescanHeight(ACCOUNT))
         assertEquals(MoneroSpentReconciliationState.Ready, restarted.moneroSpentReconciliationState(ACCOUNT))
-        assertEquals(MONERO_HEIGHT, restarted.trezorMoneroRestoreHeight("wallet-key"))
+        assertEquals(MONERO_HEIGHT, restarted.trezorMoneroRestoreHeight(ACCOUNT))
     }
 
     @Test
@@ -326,11 +348,21 @@ class RestoreSettingsManagerTest {
         }
     }
 
+    @Test
+    fun backfillTrezorMoneroRestoreHeights_softwareAccount_readsNoSettings() {
+        val software = ACCOUNT.copy(id = "software", type = AccountType.Mnemonic(listOf("word"), ""))
+
+        createManager().backfillTrezorMoneroRestoreHeights(listOf(software))
+
+        verify(exactly = 0) { storage.restoreSettings(any(), any()) }
+    }
+
     private fun createManager() = RestoreSettingsManager(
         storage = storage,
         zcashBirthdayProvider = zcashBirthdayProvider,
         litecoinBirthdayProvider = litecoinBirthdayProvider,
         validateMoneroHeightUseCase = validateMoneroHeightUseCase,
+        trezorMoneroHeights = RestoreSettingsTrezorMoneroHeightStore(storage),
     )
 
     private companion object {
