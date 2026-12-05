@@ -9,6 +9,7 @@ import java.security.MessageDigest
 val isMacOs = System.getProperty("os.name").startsWith("Mac")
 val applicationName = "P.CASH"
 val macIconFile = project.file("icons/p-cash.icns")
+val appIconFile = project.file("icons/p-cash.png")
 
 plugins {
     alias(libs.plugins.jetbrains.kotlin.jvm)
@@ -312,6 +313,11 @@ kotlin.sourceSets.named("main") {
     kotlin.srcDir(generateDesktopBuildInfo.map { desktopBuildInfoDir })
 }
 
+// The window icon reads the same PNG the Linux launcher gets.
+tasks.processResources {
+    from(appIconFile)
+}
+
 compose.desktop {
     application {
         mainClass = "cash.p.terminal.desktop.MainKt"
@@ -351,6 +357,9 @@ compose.desktop {
             }
             windows {
                 iconFile.set(project.file("icons/p-cash.ico"))
+            }
+            linux {
+                iconFile.set(appIconFile)
             }
         }
     }
