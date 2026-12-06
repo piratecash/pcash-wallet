@@ -149,6 +149,11 @@ import cash.p.terminal.resources.icon_20_user_plus
 import cash.p.terminal.resources.poison_warning_body
 import cash.p.terminal.resources.poison_warning_title
 import cash.p.terminal.resources.send_poison_accept_risk
+import cash.p.terminal.resources.TransactionInfo_Memo
+import cash.p.terminal.resources.ic_lock_16
+import cash.p.terminal.resources.transaction_info_memo_encrypted
+import cash.p.terminal.resources.transaction_info_memo_undecryptable
+import cash.p.terminal.entities.TransactionMemo
 
 @Composable
 fun SectionTitleCell(
@@ -678,6 +683,85 @@ fun TransactionInfoStatusCell(
             is TransactionStatus.Processing -> {
                 HSCircularProgressIndicator(progress = status.progress, size = 20.dp)
             }
+        }
+    }
+}
+
+@Composable
+fun TransactionInfoMemoCell(memo: TransactionMemo, modifier: Modifier = Modifier) {
+    MemoRow(
+        title = stringResource(Res.string.TransactionInfo_Memo),
+        encrypted = memo !is TransactionMemo.Plain,
+        modifier = modifier,
+    ) { valueModifier ->
+        when (memo) {
+            is TransactionMemo.Plain, is TransactionMemo.Decrypted -> subhead1_leah(
+                text = memo.text.orEmpty(),
+                modifier = valueModifier,
+                textAlign = TextAlign.End,
+            )
+
+            TransactionMemo.Undecryptable -> subhead1_lucian(
+                text = stringResource(Res.string.transaction_info_memo_undecryptable),
+                modifier = valueModifier,
+                textAlign = TextAlign.End,
+            )
+
+            TransactionMemo.Encrypted -> subhead2_grey(
+                text = stringResource(Res.string.transaction_info_memo_encrypted),
+                modifier = valueModifier,
+                textAlign = TextAlign.End,
+            )
+        }
+    }
+}
+
+/** A Memo row whose value wraps under itself; the title and lock stay on the value's first line. */
+@Composable
+fun MemoRow(
+    title: String,
+    encrypted: Boolean,
+    modifier: Modifier = Modifier,
+    value: @Composable (Modifier) -> Unit,
+) {
+    RowUniversal(
+        modifier = modifier.padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Row(modifier = Modifier.alignByBaseline(), verticalAlignment = Alignment.CenterVertically) {
+            subhead2_grey(text = title)
+            if (encrypted) {
+                EncryptedMemoIcon()
+            }
+        }
+        HSpacer(16.dp)
+        Spacer(Modifier.weight(1f))
+        value(Modifier.alignByBaseline())
+    }
+}
+
+/** The lock shown next to the Memo title of an encrypted memo. */
+@Composable
+fun EncryptedMemoIcon(modifier: Modifier = Modifier) {
+    Icon(
+        painter = painterResource(Res.drawable.ic_lock_16),
+        contentDescription = stringResource(Res.string.transaction_info_memo_encrypted),
+        modifier = modifier.padding(start = 4.dp),
+        tint = ComposeAppTheme.colors.statusSuccess,
+    )
+}
+
+@Preview
+@Composable
+private fun TransactionInfoMemoCellPreview() {
+    ComposeAppTheme {
+        Column {
+            TransactionInfoMemoCell(TransactionMemo.Plain("Invoice 1842"))
+            TransactionInfoMemoCell(
+                TransactionMemo.Decrypted("Payment for invoice 1842, thanks! I will send the rest on Friday.")
+            )
+            TransactionInfoMemoCell(TransactionMemo.Undecryptable)
+            TransactionInfoMemoCell(TransactionMemo.Encrypted)
         }
     }
 }

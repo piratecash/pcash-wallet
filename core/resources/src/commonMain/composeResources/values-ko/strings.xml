@@ -2289,6 +2289,14 @@
     <string name="send_hardware_time_lock_not_supported">이 하드웨어 지갑은 시간 잠금 거래를 지원하지 않습니다.</string>
     <string name="send_trezor_zcash_memo_not_supported">Trezor는 Zcash 트랜잭션에 메모를 첨부할 수 없습니다. 계속하려면 메모를 삭제하세요.</string>
     <string name="send_memo_too_long">메모가 너무 길어요: %1$d/%2$d바이트</string>
+    <string name="send_encrypt_comment">메모 암호화</string>
+    <string name="send_encrypt_comment_public">누구나 메모를 볼 수 있어요</string>
+    <string name="send_encrypt_comment_private">나와 받는 사람만 읽을 수 있어요</string>
+    <string name="send_encrypt_comment_not_activated">받는 사람의 지갑이 아직 활성화되지 않았어요</string>
+    <string name="send_encrypt_comment_unavailable">이 받는 사람에게는 암호화할 수 없어요</string>
+    <string name="send_encrypt_comment_check_failed">받는 사람의 지갑을 확인하지 못했어요</string>
+    <string name="transaction_info_memo_undecryptable">복호화하지 못했어요</string>
+    <string name="transaction_info_memo_encrypted">암호화됨</string>
     <string name="send_trezor_zcash_transparent_only">Trezor는 투명(transparent) 주소로만 Zcash를 보낼 수 있습니다.</string>
     <string name="send_trezor_zcash_unified_no_transparent_receiver">이 유니파이드(unified) 주소에는 투명 수신자가 없어 Trezor에서 전송할 수 없습니다.</string>
     <string name="send_trezor_zcash_firmware_required">%1$s에서 Zcash 유니파이드 주소로 보내려면 펌웨어 %2$s 이상이 필요합니다. 기기를 업데이트한 후 다시 시도하세요 — 다음 Zcash 거래 시 펌웨어 버전을 다시 확인합니다.</string>

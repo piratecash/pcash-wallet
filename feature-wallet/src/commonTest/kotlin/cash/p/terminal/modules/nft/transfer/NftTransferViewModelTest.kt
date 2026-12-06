@@ -20,6 +20,7 @@ import cash.p.terminal.modules.pin.core.UptimeProvider
 import cash.p.terminal.modules.send.SendResult
 import cash.p.terminal.modules.send.mockConnectivityManager
 import cash.p.terminal.modules.send.register
+import cash.p.terminal.modules.send.ton.EncryptCommentUiState
 import cash.p.terminal.modules.send.ton.FeeStatus
 import cash.p.terminal.modules.send.ton.SendTonFeeService
 import cash.p.terminal.modules.send.ton.TonFeeQuote
@@ -29,6 +30,7 @@ import cash.p.terminal.resources.insufficient_balance_required_available
 import cash.p.terminal.resources.nft_trap_transfer_body
 import cash.p.terminal.resources.nft_trap_transfer_title
 import cash.p.terminal.resources.not_enough_ton_for_fee
+import cash.p.terminal.resources.send_encrypt_comment_not_activated
 import cash.p.terminal.resources.swap_insufficient_fee_balance
 import cash.p.terminal.strings.helpers.TranslatableString
 import cash.p.terminal.wallet.IAdapterManager
@@ -39,6 +41,8 @@ import cash.p.terminal.wallet.managers.IBalanceHiddenManager
 import io.horizontalsystems.core.IAppNumberFormatter
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.tonkit.FriendlyAddress
+import io.horizontalsystems.tonkit.core.TonKit
+import io.horizontalsystems.tonkit.models.RecipientCommentKey
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -70,7 +74,9 @@ import org.junit.Test
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
+import kotlinx.io.bytestring.ByteString
 import org.ton.block.AddrStd
+import org.ton.kotlin.crypto.PublicKeyEd25519
 import java.math.BigDecimal
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -230,7 +236,7 @@ class NftTransferViewModelTest {
     @Test
     fun onEnterComment_oversized_neverReachesFeeServiceAndBlocksContinue() = runTest(dispatcher) {
         val viewModel = readyViewModel()
-        val oversized = "x".repeat(NFT_COMMENT_MAX_BYTES + 1)
+        val oversized = "x".repeat(TonKit.MAX_COMMENT_BYTES + 1)
 
         viewModel.onEnterComment(oversized)
         advanceUntilIdle()
@@ -244,7 +250,7 @@ class NftTransferViewModelTest {
     @Test
     fun onEnterComment_multibyteAtLimit_allowed() = runTest(dispatcher) {
         val viewModel = readyViewModel()
-        val atLimit = "я".repeat(NFT_COMMENT_MAX_BYTES / 2)
+        val atLimit = "я".repeat(TonKit.MAX_COMMENT_BYTES / 2)
 
         viewModel.onEnterComment(atLimit)
         publishQuote(memo = atLimit)
@@ -589,6 +595,76 @@ class NftTransferViewModelTest {
         assertNotNull(viewModel.confirmationData())
     }
 
+    @Test
+    fun canContinue_encryptOnKeyLoading_falseAndRecipientWithheldFromEstimate() = runTest(dispatcher) {
+        every { adapter.canEncryptComments } returns true
+        coEvery { adapter.recipientCommentKey(any()) } coAnswers { CompletableDeferred<RecipientCommentKey>().await() }
+        val viewModel = createViewModel()
+        viewModel.onEncryptCommentChange(true)
+        advanceUntilIdle()
+
+        viewModel.onEnterAddress(recipient)
+        publishQuote()
+        advanceUntilIdle()
+
+        assertFalse(viewModel.canContinue)
+        verify(exactly = 0) { feeService.setTonAddress(match { it === tonAddress }) }
+        assertEquals(EncryptCommentUiState(checked = true, unavailableReason = null), viewModel.uiState.encryptComment)
+    }
+
+    @Test
+    fun onClickSend_encryptOnKeyAvailable_transfersWithRecipientKey() = runTest(dispatcher) {
+        givenRecipientKey(RecipientCommentKey.Available(RECIPIENT_KEY))
+        val viewModel = readyViewModel()
+        viewModel.onEnterComment("hello")
+        viewModel.onEncryptCommentChange(true)
+        publishQuote(memo = "hello", encryptFor = RECIPIENT_KEY)
+        advanceUntilIdle()
+
+        assertEquals(true, viewModel.confirmationData()?.commentEncrypted)
+        viewModel.onClickSendWithWarningCheck()
+        advanceUntilIdle()
+
+        verify { feeService.setEncryptFor(RECIPIENT_KEY) }
+        coVerify { adapter.sendNftTransfer(item.address, any(), "hello", RECIPIENT_KEY) }
+    }
+
+    @Test
+    fun canContinue_encryptToggledAfterPlainQuote_falseUntilEncryptedQuote() = runTest(dispatcher) {
+        givenRecipientKey(RecipientCommentKey.Available(RECIPIENT_KEY))
+        val viewModel = readyViewModel()
+        assertTrue(viewModel.canContinue)
+
+        viewModel.onEncryptCommentChange(true)
+        advanceUntilIdle()
+        assertFalse(viewModel.canContinue)
+
+        publishQuote(encryptFor = RECIPIENT_KEY)
+        advanceUntilIdle()
+        assertTrue(viewModel.canContinue)
+    }
+
+    @Test
+    fun onEncryptCommentChange_recipientNotActivated_staysPlainWithReason() = runTest(dispatcher) {
+        givenRecipientKey(RecipientCommentKey.NotActivated)
+        val viewModel = readyViewModel()
+
+        viewModel.onEncryptCommentChange(true)
+        advanceUntilIdle()
+
+        assertTrue(viewModel.canContinue)
+        assertEquals(false, viewModel.confirmationData()?.commentEncrypted)
+        assertEquals(
+            EncryptCommentUiState(checked = false, unavailableReason = Res.string.send_encrypt_comment_not_activated),
+            viewModel.uiState.encryptComment,
+        )
+    }
+
+    private fun givenRecipientKey(key: RecipientCommentKey) {
+        every { adapter.canEncryptComments } returns true
+        coEvery { adapter.recipientCommentKey(any()) } returns key
+    }
+
     private fun TestScope.readyViewModel(
         entered: Address = recipient,
         quoted: FriendlyAddress = tonAddress,
@@ -647,11 +723,19 @@ class NftTransferViewModelTest {
         memo: String? = null,
         address: FriendlyAddress = tonAddress,
         nftNotTransferred: Boolean = false,
+        encryptFor: PublicKeyEd25519? = null,
     ) {
         feeFlow.value = SendTonFeeService.State(
             feeStatus = FeeStatus.Success(BigDecimal("0.01"), BigDecimal("0.06")),
             inProgress = false,
-            quote = TonFeeQuote(BigDecimal("0.01"), NFT_TRANSFER_ATTACHED, address, memo, nftNotTransferred),
+            quote = TonFeeQuote(
+                fee = BigDecimal("0.01"),
+                amount = NFT_TRANSFER_ATTACHED,
+                address = address,
+                memo = memo,
+                nftNotTransferred = nftNotTransferred,
+                encryptFor = encryptFor,
+            ),
         )
     }
 
@@ -678,5 +762,9 @@ class NftTransferViewModelTest {
         )
         viewModelStore.register(viewModel)
         return viewModel
+    }
+
+    private companion object {
+        val RECIPIENT_KEY = PublicKeyEd25519(ByteString(ByteArray(32) { 5 }))
     }
 }

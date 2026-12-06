@@ -23,10 +23,12 @@ import io.horizontalsystems.tonkit.core.TonWallet
 import io.horizontalsystems.tonkit.models.Network
 import io.horizontalsystems.tonkit.models.RawMessageBroadcastMetadata
 import io.horizontalsystems.tonkit.models.RawMessageBroadcastStatus
+import io.horizontalsystems.tonkit.models.RecipientCommentKey
 import io.horizontalsystems.tonkit.models.TonFeeEstimate as KitTonFeeEstimate
 import kotlinx.coroutines.CancellationException
 import org.json.JSONArray
 import org.json.JSONObject
+import org.ton.kotlin.crypto.PublicKeyEd25519
 import java.math.BigDecimal
 import java.math.BigInteger
 
@@ -85,12 +87,28 @@ abstract class BaseTonAdapter(
         }
     }
 
-    suspend fun sendNftTransfer(nftAddress: String, address: FriendlyAddress, comment: String?) {
-        tonKit.sendNftTransfer(Address.parse(nftAddress), address, comment)
+    val canEncryptComments: Boolean
+        get() = tonKit.canUseEncryptedComments
+
+    suspend fun recipientCommentKey(address: FriendlyAddress): RecipientCommentKey =
+        tonKit.recipientCommentKey(address)
+
+    suspend fun sendNftTransfer(
+        nftAddress: String,
+        address: FriendlyAddress,
+        comment: String?,
+        encryptFor: PublicKeyEd25519?,
+    ) {
+        tonKit.sendNftTransfer(Address.parse(nftAddress), address, comment, encryptFor)
     }
 
-    suspend fun estimateNftTransferFee(nftAddress: String, address: FriendlyAddress, comment: String?): TonFeeEstimate =
-        tonKit.estimateNftTransferFee(Address.parse(nftAddress), address, comment).toAppEstimate()
+    suspend fun estimateNftTransferFee(
+        nftAddress: String,
+        address: FriendlyAddress,
+        comment: String?,
+        encryptFor: PublicKeyEd25519?,
+    ): TonFeeEstimate =
+        tonKit.estimateNftTransferFee(Address.parse(nftAddress), address, comment, encryptFor).toAppEstimate()
 
     fun resolveDomain(domain: String): FriendlyAddress? = tonKit.resolveDomain(domain)
 

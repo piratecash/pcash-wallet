@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import io.horizontalsystems.tonkit.core.TonKit
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
 import cash.p.terminal.entities.Address
@@ -96,6 +97,7 @@ fun SendTonPageContent(
             onEnterAddress = viewModel::onEnterAddress,
             onEnterAmount = viewModel::onEnterAmount,
             onEnterMemo = viewModel::onEnterMemo,
+            onEncryptCommentChange = viewModel::onEncryptCommentChange,
             onToggleAmountInputType = amountInputModeViewModel::onToggleInputType,
             onToggleHideBalance = rememberBalanceToggle(viewModel::toggleHideBalance),
             onRiskAcceptedChange = viewModel::onRiskAcceptedChange,
@@ -179,8 +181,12 @@ private fun SendTonContent(
             onToggleInputType = callbacks.onToggleAmountInputType,
         )
         VSpacer(12.dp)
-        HSMemoInput(120, addressInputState.memoPrefill, callbacks.onEnterMemo)
+        HSMemoInput(
+            TonKit.MAX_COMMENT_BYTES, addressInputState.memoPrefill, callbacks.onEnterMemo,
+            maxBytes = TonKit.MAX_COMMENT_BYTES,
+        )
         VSpacer(12.dp)
+        EncryptCommentSection(state.uiState.encryptComment, callbacks.onEncryptCommentChange)
         TonFeeAndRiskSections(
             state = state,
             navigation = navigation,
@@ -221,6 +227,7 @@ private data class SendTonScreenCallbacks(
     val onEnterAddress: (Address?) -> Unit,
     val onEnterAmount: (BigDecimal?) -> Unit,
     val onEnterMemo: (String) -> Unit,
+    val onEncryptCommentChange: (Boolean) -> Unit,
     val onToggleAmountInputType: () -> Unit,
     val onToggleHideBalance: () -> Unit,
     val onRiskAcceptedChange: (Boolean) -> Unit,

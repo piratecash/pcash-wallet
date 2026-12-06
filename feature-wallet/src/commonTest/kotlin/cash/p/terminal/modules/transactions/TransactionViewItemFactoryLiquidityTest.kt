@@ -260,7 +260,7 @@ class TransactionViewItemFactoryLiquidityTest {
     private fun burn() = TonTransactionRecord.Action.Type.Burn(jettonValue("LP", "-9"))
 
     private fun receive(value: TransactionValue) =
-        TonTransactionRecord.Action.Type.Receive(value, from = "from", to = "to", comment = null)
+        TonTransactionRecord.Action.Type.Receive(value, from = "from", to = "to", memo = null)
 
     private fun evmRecord(
         operation: LiquidityOperation?,

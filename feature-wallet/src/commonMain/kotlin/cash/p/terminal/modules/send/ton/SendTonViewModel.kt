@@ -10,6 +10,7 @@ import cash.p.terminal.resources.not_enough_ton_for_fee
 import cash.p.terminal.resources.offline_broadcast_unsupported_blockchain
 import cash.p.terminal.resources.send_error_address_unavailable
 import cash.p.terminal.resources.send_error_amount_unavailable
+import cash.p.terminal.resources.send_error_fee_rate_unavailable
 import io.horizontalsystems.core.logger.AppLogger
 import cash.p.terminal.core.HSCaution
 import cash.p.terminal.core.ISendTonAdapter
@@ -44,6 +45,7 @@ import io.horizontalsystems.core.entities.BlockchainType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.math.BigDecimal
@@ -99,6 +101,18 @@ class SendTonViewModel(
     private var feeState = feeService.stateFlow.value
     private var memo: String? = null
     private var pendingTxId: String? = null
+    private val commentKeyService = TonRecipientCommentKeyService(adapter, viewModelScope, dispatcherProvider)
+
+    // The fee service keeps the previous success while it debounces new inputs.
+    private val currentQuote: TonFeeQuote?
+        get() {
+            val amount = amountState.amount ?: return null
+            val address = addressState.tonAddress ?: return null
+            return commentKeyService.matchingQuote(feeState.quote, amount, address, memo)
+        }
+
+    val memoEncrypted: Boolean
+        get() = currentQuote?.encryptFor != null
 
     override var coinRate by mutableStateOf(xRateService.getRate(sendToken.coin.uid))
         private set
@@ -151,7 +165,8 @@ class SendTonViewModel(
             }
         }
         viewModelScope.launch(dispatcherProvider.default) {
-            addressService.stateFlow.collect {
+            // One collector, so a key result and an address change never race on the fee inputs.
+            combine(addressService.stateFlow, commentKeyService.stateFlow) { address, _ -> address }.collect {
                 handleUpdatedAddressState(it)
             }
         }
@@ -191,8 +206,8 @@ class SendTonViewModel(
                     null
                 },
             addressError = addressState.addressError,
-            canBeSend = (feeState.feeStatus is FeeStatus.Success) && amountState.canBeSend && addressState.canBeSend
-                    && (!poison || riskAccepted),
+            canBeSend = (feeState.feeStatus is FeeStatus.Success) && currentQuote != null &&
+                    amountState.canBeSend && addressState.canBeSend && (!poison || riskAccepted),
             showAddressInput = showAddressInput,
             fee = (feeState.feeStatus as? FeeStatus.Success)?.fee,
             requiredTon = (feeState.feeStatus as? FeeStatus.Success)?.requiredTon,
@@ -200,6 +215,7 @@ class SendTonViewModel(
             address = addressState.address,
             isPoisonAddress = poison,
             riskAccepted = riskAccepted,
+            encryptComment = commentKeyService.uiState,
         )
     }
 
@@ -246,6 +262,10 @@ class SendTonViewModel(
         }
     }
 
+    fun onEncryptCommentChange(enabled: Boolean) {
+        commentKeyService.setEncrypt(enabled)
+    }
+
     override fun onClickSignOffline(format: OfflineTransactionFormat) {
         offlineSigningController.sign(
             format = format,
@@ -257,6 +277,7 @@ class SendTonViewModel(
     private suspend fun send() = withContext(dispatcherProvider.io) {
         try {
             logger.info("sending tx")
+            val quote = currentQuote ?: throw LocalizedException(Res.string.send_error_fee_rate_unavailable)
 
             // 1. Create pending transaction draft BEFORE sending
             val sdkBalance = adapterManager.getBalanceAdapterForWallet(wallet)
@@ -269,7 +290,8 @@ class SendTonViewModel(
                 sdkBalanceAtCreation = sdkBalance,
                 fromAddress = "",  // TON doesn't require from address
                 toAddress = destinationAddress.hex,
-                memo = memo,
+                // An encrypted comment is never stored in plain text.
+                memo = quote.memo.takeIf { quote.encryptFor == null },
                 txHash = null  // TON doesn't return hash immediately
             )
 
@@ -277,7 +299,7 @@ class SendTonViewModel(
             pendingTxId = pendingRegistrar.register(draft)
 
             // 3. Broadcast transaction
-            adapter.send(decimalAmount, destinationTonAddress, memo)
+            adapter.send(decimalAmount, destinationTonAddress, quote.memo, quote.encryptFor)
 
             onSendSuccess(destinationAddress.hex)
             sendResult = SendResult.Sent()
@@ -307,11 +329,13 @@ class SendTonViewModel(
         // cancellation. The ownership captured here lets consumeAnchor atomically ignore
         // such a late finish — a replacement attempt owns the seqno by then.
         val ownership = anchorService.ownershipGeneration
+        val quote = currentQuote
         val request = anchorService.buildSignRequest(
             amount = confirmationData.amount,
             address = destinationTonAddress,
             memo = confirmationData.memo,
-            quote = feeState.quote,
+            encryptFor = quote?.encryptFor,
+            quote = quote,
         )
         val signed = signingAdapter.signOffline(request)
         if (!anchorService.consumeAnchor(request.seqno, ownership)) {
@@ -372,7 +396,8 @@ class SendTonViewModel(
     private fun handleUpdatedAddressState(addressState: SendTonAddressService.State) {
         this.addressState = addressState
 
-        feeService.run { setTonAddress(addressState.tonAddress) }
+        commentKeyService.setAddress(addressState.tonAddress)
+        commentKeyService.syncFeeRecipient(feeService, addressState.tonAddress)
 
         emitState()
     }
@@ -397,4 +422,5 @@ data class SendTonUiState(
     val address: Address?,
     val isPoisonAddress: Boolean = false,
     val riskAccepted: Boolean = false,
+    val encryptComment: EncryptCommentUiState? = null,
 )

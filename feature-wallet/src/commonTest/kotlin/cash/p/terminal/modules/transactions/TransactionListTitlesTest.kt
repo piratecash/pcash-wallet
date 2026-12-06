@@ -314,7 +314,7 @@ class TransactionListTitlesTest {
         )
 
     private fun tonRecords(): List<Pair<String, TonTransactionRecord>> {
-        val send = TonTransactionRecord.Action.Type.Send(coin("-1"), "ton-to", sentToSelf = false, comment = null)
+        val send = TonTransactionRecord.Action.Type.Send(coin("-1"), "ton-to", sentToSelf = false, memo = null)
         return listOf(
             "ton liquidity" to ton(send, liquidity = LiquidityOperation(LiquidityOperation.Direction.Remove, true)),
             "ton send" to ton(send),

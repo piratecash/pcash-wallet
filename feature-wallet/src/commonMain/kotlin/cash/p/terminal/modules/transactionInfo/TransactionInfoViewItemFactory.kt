@@ -15,6 +15,7 @@ import cash.p.terminal.entities.swapProviderDisplayTitle
 import cash.p.terminal.modules.offline.OfflineOperationGate
 import cash.p.terminal.modules.offline.availabilityFor
 import cash.p.terminal.modules.transactions.poison_status.PoisonStatus
+import cash.p.terminal.entities.TransactionMemo
 import cash.p.terminal.entities.TransactionValue
 import cash.p.terminal.entities.transactionrecords.PendingTransactionRecord
 import cash.p.terminal.entities.transactionrecords.TransactionRecordType
@@ -1049,11 +1050,14 @@ class TransactionInfoViewItemFactory(
         memo: String?,
         miscItemsSection: MutableList<TransactionInfoViewItem>,
     ) {
-        if (!memo.isNullOrBlank()) {
-            miscItemsSection.add(
-                TransactionViewItemFactoryHelper.getMemoItem(memo)
-            )
+        if (memo.isNullOrBlank()) return
+        // Zcash memos ride in shielded outputs, so they are always encrypted on chain.
+        val shown = if (blockchainType == BlockchainType.Zcash) {
+            TransactionMemo.Decrypted(memo)
+        } else {
+            TransactionMemo.Plain(memo)
         }
+        miscItemsSection.add(TransactionInfoViewItem.Memo(shown))
     }
 }
 

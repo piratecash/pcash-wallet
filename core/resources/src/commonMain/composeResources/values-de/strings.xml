@@ -2289,6 +2289,14 @@ Die App ermöglicht es Ihnen, aus Bequemlichkeit ein Backup mit einem einfachen 
     <string name="send_hardware_time_lock_not_supported">Diese Hardware-Wallet unterstützt keine zeitgesperrten Transaktionen.</string>
     <string name="send_trezor_zcash_memo_not_supported">Trezor kann einer Zcash-Transaktion kein Memo anhängen. Entfernen Sie das Memo, um fortzufahren.</string>
     <string name="send_memo_too_long">Memo ist zu lang: %1$d von %2$d Bytes</string>
+    <string name="send_encrypt_comment">Kommentar verschlüsseln</string>
+    <string name="send_encrypt_comment_public">Jeder kann den Kommentar sehen</string>
+    <string name="send_encrypt_comment_private">Nur Sie und der Empfänger können ihn lesen</string>
+    <string name="send_encrypt_comment_not_activated">Die Wallet des Empfängers ist noch nicht aktiviert</string>
+    <string name="send_encrypt_comment_unavailable">Für diesen Empfänger nicht verschlüsselbar</string>
+    <string name="send_encrypt_comment_check_failed">Die Wallet des Empfängers konnte nicht geprüft werden</string>
+    <string name="transaction_info_memo_undecryptable">Entschlüsselung fehlgeschlagen</string>
+    <string name="transaction_info_memo_encrypted">Verschlüsselt</string>
     <string name="send_trezor_zcash_transparent_only">Trezor kann Zcash nur an transparente Adressen senden.</string>
     <string name="send_trezor_zcash_unified_no_transparent_receiver">Diese Unified-Adresse enthält keinen transparenten Empfänger, daher kann Trezor keine Überweisung dorthin senden.</string>
     <string name="send_trezor_zcash_firmware_required">%1$s benötigt Firmware %2$s oder neuer, um an Zcash-Unified-Adressen zu senden. Aktualisieren Sie das Gerät und versuchen Sie es erneut — die Firmware-Version wird bei der nächsten Zcash-Transaktion erneut geprüft.</string>

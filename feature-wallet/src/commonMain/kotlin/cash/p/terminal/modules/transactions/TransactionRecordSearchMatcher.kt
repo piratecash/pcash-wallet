@@ -187,14 +187,14 @@ class TransactionRecordSearchMatcher(
 
     private fun MutableList<String?>.addTonSendFields(type: TonTransactionRecord.Action.Type.Send) {
         add(type.to)
-        add(type.comment)
+        add(type.memo?.text)
         addValue(type.value)
     }
 
     private fun MutableList<String?>.addTonReceiveFields(type: TonTransactionRecord.Action.Type.Receive) {
         add(type.from)
         add(type.to)
-        add(type.comment)
+        add(type.memo?.text)
         addValue(type.value)
     }
 
