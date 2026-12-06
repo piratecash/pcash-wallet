@@ -37,6 +37,7 @@ import cash.p.terminal.wallet.entities.TokenType
 import cash.p.terminal.wallet.managers.IBalanceHiddenManager
 import cash.p.terminal.wallet.policy.HardwareWalletTokenPolicy
 import com.tangem.common.core.TangemSdkError
+import io.horizontalsystems.core.IAppNumberFormatter
 import io.horizontalsystems.core.entities.Blockchain
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.core.entities.CurrencyValue
@@ -66,6 +67,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -147,6 +149,7 @@ class SendTonViewModelTest : KoinTest {
                 single<MarketKitWrapper> { marketKit }
                 single { poisonAddressManager }
                 single { locallyCreatedTransactionRepository }
+                single<IAppNumberFormatter> { mockk(relaxed = true) }
             }
         )
     }
@@ -431,6 +434,43 @@ class SendTonViewModelTest : KoinTest {
 
         assertEquals(OfflineSignState.Idle, viewModel.offlineSignState)
         coVerify(exactly = 0) { offlineSignedTransactionRepository.save(any(), any()) }
+    }
+
+    @Test
+    fun onClickSendWithWarningCheck_tappedTwiceWhileSending_sendsOnce() = runTest(dispatcher) {
+        val broadcast = gateSend()
+        val viewModel = createViewModel()
+        viewModel.onEnterAddress(address)
+        viewModel.onEnterAmount(amount)
+        advanceUntilIdle()
+
+        viewModel.onClickSendWithWarningCheck()
+        viewModel.onClickSendWithWarningCheck()
+        broadcast.complete(Unit)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { adapter.send(any(), any(), any()) }
+    }
+
+    @Test
+    fun onFeeWarningConfirmed_confirmedTwiceWhileSending_sendsOnce() = runTest(dispatcher) {
+        val broadcast = gateSend()
+        val viewModel = createJettonViewModelWithTonBalance(BigDecimal("0.1"))
+        viewModel.onClickSendWithWarningCheck()
+        assertNotNull(viewModel.feeWarningData)
+
+        viewModel.onFeeWarningConfirmed()
+        viewModel.onFeeWarningConfirmed()
+        broadcast.complete(Unit)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { adapter.send(any(), any(), any()) }
+    }
+
+    private fun gateSend(): CompletableDeferred<Unit> {
+        val broadcast = CompletableDeferred<Unit>()
+        coEvery { adapter.send(any(), any(), any()) } coAnswers { broadcast.await() }
+        return broadcast
     }
 
     @Test

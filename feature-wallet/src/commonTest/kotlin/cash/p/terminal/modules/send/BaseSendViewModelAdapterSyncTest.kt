@@ -21,6 +21,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -304,6 +305,53 @@ class BaseSendViewModelAdapterSyncTest {
         assertFalse(vm.isEffectivelySynced)
     }
 
+    // --- startSending ---
+
+    @Test
+    fun startSending_noPreviousResult_returnsTrueAndMarksSending() {
+        val vm = createViewModel()
+
+        assertTrue(vm.tryStartSending())
+        assertEquals(SendResult.Sending, vm.sendResult)
+    }
+
+    @Test
+    fun startSending_afterFailure_returnsTrueAndMarksSending() {
+        val vm = createViewModel()
+        vm.setResult(SendResult.Failed(SendErrorLowFee))
+
+        assertTrue(vm.tryStartSending())
+        assertEquals(SendResult.Sending, vm.sendResult)
+    }
+
+    @Test
+    fun startSending_whileSending_returnsFalse() {
+        val vm = createViewModel()
+        vm.setResult(SendResult.Sending)
+
+        assertFalse(vm.tryStartSending())
+    }
+
+    @Test
+    fun startSending_afterSent_returnsFalseAndKeepsResult() {
+        val vm = createViewModel()
+        val sent = SendResult.Sent("hash")
+        vm.setResult(sent)
+
+        assertFalse(vm.tryStartSending())
+        assertEquals(sent, vm.sendResult)
+    }
+
+    @Test
+    fun startSending_afterSentButQueued_returnsFalseAndKeepsResult() {
+        val vm = createViewModel()
+        val queued = SendResult.SentButQueued("uid")
+        vm.setResult(queued)
+
+        assertFalse(vm.tryStartSending())
+        assertEquals(queued, vm.sendResult)
+    }
+
     // --- Helpers ---
 
     private fun emitAdapterState(state: AdapterState) {
@@ -329,6 +377,12 @@ private class TestSendViewModel(
     override fun createState() = TestSendUiState()
     override fun getEstimatedFee(): BigDecimal? = null
     override fun onSendRequested() {}
+
+    fun tryStartSending(): Boolean = startSending()
+
+    fun setResult(result: SendResult) {
+        sendResult = result
+    }
 }
 
 private data class TestSendUiState(val dummy: Boolean = true)
