@@ -3,6 +3,8 @@ package cash.p.terminal.wallet
 
 interface IAccountsStorage {
     val isAccountsEmpty: Boolean
+    /** Stored accounts visible at the main level, counted without decrypting them. */
+    val mainAccountCount: Int
 
     fun getActiveAccountId(level: Int): String?
     fun setActiveAccountId(level: Int, id: String?)

@@ -9,6 +9,7 @@ import cash.p.terminal.wallet.normalizedAccountName
 import cash.p.terminal.wallet.entities.AccountRecord
 import cash.p.terminal.wallet.entities.SecretList
 import cash.p.terminal.wallet.entities.SecretString
+import cash.p.terminal.wallet.managers.UserManager
 
 class AccountsStorage(private val router: StorageRouter) : IAccountsStorage {
 
@@ -50,6 +51,9 @@ class AccountsStorage(private val router: StorageRouter) : IAccountsStorage {
 
     override val isAccountsEmpty: Boolean
         get() = router.accounts.all { it.accountsDao().getTotalCount() == 0 }
+
+    override val mainAccountCount: Int
+        get() = router.accounts.sumOf { it.accountsDao().getCountMinLevel(UserManager.MAIN_USER_LEVEL) }
 
     override fun allAccounts(accountsMinLevel: Int): List<Account> {
         return if (accountsMinLevel < 0) { // hidden accounts level
