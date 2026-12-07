@@ -87,7 +87,6 @@ private val DESKTOP_HIDDEN_SETTINGS = setOf(
     SettingsAction.WalletConnect,
     SettingsAction.SoftwareUpdate,
     SettingsAction.AdvancedSecurity,
-    SettingsAction.RateApp,
 )
 
 /**
