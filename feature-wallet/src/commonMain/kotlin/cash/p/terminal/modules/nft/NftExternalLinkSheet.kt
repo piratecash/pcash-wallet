@@ -9,6 +9,7 @@ import cash.p.terminal.core.nft.NftLinkButton
 import cash.p.terminal.feature.wallet.WalletSendPages
 import cash.p.terminal.modules.nft.operation.NftConfirmSheetContent
 import cash.p.terminal.modules.nft.operation.NftConfirmStyle
+import cash.p.terminal.navigation.DesktopPresentation
 import cash.p.terminal.navigation.HSBottomSheet
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.navigateUpSafely
@@ -30,7 +31,9 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
 /** Warns before opening [url] from an unverified collection; closes itself with [Confirmed]. */
-class NftExternalLinkSheet(private val url: String) : HSBottomSheet() {
+class NftExternalLinkSheet(private val url: String) : HSBottomSheet(
+    DesktopPresentation.Window(closeOnClickOutside = true)
+) {
 
     data class Confirmed(val url: String)
 

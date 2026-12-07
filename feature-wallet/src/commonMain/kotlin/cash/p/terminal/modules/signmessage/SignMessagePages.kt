@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import cash.p.terminal.core.IClipboardManager
 import cash.p.terminal.core.getKoinInstance
 import cash.p.terminal.feature.wallet.rememberTransferAction
+import cash.p.terminal.navigation.DesktopPresentation
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.navigateUpSafely
@@ -59,7 +60,8 @@ class SignMessagePage(private val wallet: Wallet) : HSPage() {
     }
 }
 
-class SignAddressSelectPage(private val input: SignAddressSelectInput) : HSPage() {
+class SignAddressSelectPage(private val input: SignAddressSelectInput) :
+    HSPage(desktopPresentation = DesktopPresentation.Window(closeOnClickOutside = true)) {
 
     data class Result(val address: String)
 

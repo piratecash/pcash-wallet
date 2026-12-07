@@ -56,7 +56,8 @@ internal fun StackingScreen(
             sheetState = modalBottomSheetState,
             onDismissRequest = {
                 showBottomSheet = false
-            }
+            },
+            closeOnClickOutside = false,
         ) {
             BottomSheetSurface {
                 CalculatorScreen(

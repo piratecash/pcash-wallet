@@ -665,7 +665,7 @@ fun AmountInputDialog(
 ) {
     val textState = remember { mutableStateOf(TextFieldValue(text = initialAmount?.toString() ?: "")) }
     val focusRequester = remember { FocusRequester() }
-    AppDialog(onDismissRequest = onDismissRequest, modifier = modifier) {
+    AppDialog(onDismissRequest = onDismissRequest, modifier = modifier, closeOnClickOutside = false) {
         VSpacer(24.dp)
         title3_leah(
             modifier = Modifier

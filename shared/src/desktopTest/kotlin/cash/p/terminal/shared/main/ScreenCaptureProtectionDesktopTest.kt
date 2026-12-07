@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.navigation3.runtime.NavBackStack
+import cash.p.terminal.navigation.DesktopPresentation
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.shared.DesktopTestGraph
@@ -69,6 +70,27 @@ class ScreenCaptureProtectionDesktopTest {
         runOnIdle { assertTrue(protection.isProtected.value) }
     }
 
+    @Test
+    fun pcashApp_windowOverSecurePage_staysProtected() = runDesktopComposeUiTest {
+        setContent { Host() }
+        runOnIdle { navigation.slideFromRight(SecurePage()) }
+
+        runOnIdle { navigation.slideFromRight(WindowPage(screenshotEnabled = true)) }
+
+        runOnIdle { assertTrue(protection.isProtected.value) }
+    }
+
+    @Test
+    fun pcashApp_secureWindowPage_protectsOnlyWhileShown() = runDesktopComposeUiTest {
+        setContent { Host() }
+
+        runOnIdle { navigation.slideFromRight(WindowPage(screenshotEnabled = false)) }
+        runOnIdle { assertTrue(protection.isProtected.value) }
+
+        runOnIdle { navigation.navigateUp() }
+        runOnIdle { assertFalse(protection.isProtected.value) }
+    }
+
     @Composable
     private fun Host() {
         TestWindowHost {
@@ -86,6 +108,14 @@ class ScreenCaptureProtectionDesktopTest {
     private class SecurePage : HSPage(screenshotEnabled = false) {
         @Composable
         override fun GetContent(navigation: HSNavigation) = body_leah(text = "secure")
+    }
+
+    private class WindowPage(screenshotEnabled: Boolean) : HSPage(
+        screenshotEnabled = screenshotEnabled,
+        desktopPresentation = DesktopPresentation.Window(closeOnClickOutside = true),
+    ) {
+        @Composable
+        override fun GetContent(navigation: HSNavigation) = body_leah(text = "window")
     }
 
     private class SecureSheet : HSPage(bottomSheet = true, screenshotEnabled = false) {

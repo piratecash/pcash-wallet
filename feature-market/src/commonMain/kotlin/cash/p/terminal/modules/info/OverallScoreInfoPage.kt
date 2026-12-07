@@ -17,6 +17,7 @@ import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
 import cash.p.terminal.resources.Coin_Analytics_OverallScore
 import cash.p.terminal.resources.Res
+import cash.p.terminal.navigation.DesktopPresentation
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.navigateUpSafely
@@ -28,6 +29,7 @@ import cash.p.terminal.ui_compose.components.CellUniversalLawrenceSection
 import cash.p.terminal.ui_compose.components.HSpacer
 import cash.p.terminal.ui_compose.components.HsBackButton
 import cash.p.terminal.ui_compose.components.InfoTextBody
+import cash.p.terminal.ui_compose.components.PageScaffold
 import cash.p.terminal.ui_compose.components.RowUniversal
 import cash.p.terminal.ui_compose.components.VSpacer
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
@@ -38,7 +40,8 @@ import org.koin.compose.koinInject
 import java.math.BigDecimal
 import cash.p.terminal.ui_compose.components.Headline2
 
-class OverallScoreInfoPage(val input: ScoreCategory) : HSPage() {
+class OverallScoreInfoPage(val input: ScoreCategory) :
+    HSPage(desktopPresentation = DesktopPresentation.Window(closeOnClickOutside = true)) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {
@@ -49,12 +52,20 @@ class OverallScoreInfoPage(val input: ScoreCategory) : HSPage() {
             formatFiat = { numberFormatter.formatFiatShort(BigDecimal(it), currency.symbol, 0) },
             formatNumber = { numberFormatter.formatNumberShort(BigDecimal(it), 2) },
         )
-        InfoScreen(
-            input.title,
-            input.description,
-            categoryScores,
-            onBackPress = navigation::navigateUpSafely
-        )
+        PageScaffold(
+            title = stringResource(Res.string.Coin_Analytics_OverallScore),
+            onClose = navigation::navigateUpSafely,
+            screen = {
+                InfoScreen(
+                    input.title,
+                    input.description,
+                    categoryScores,
+                    onBackPress = navigation::navigateUpSafely
+                )
+            },
+        ) {
+            ScoreColumn(input.title, input.description, categoryScores, showHeader = false)
+        }
     }
 }
 
@@ -73,55 +84,65 @@ private fun InfoScreen(
                 },
             )
 
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-            ) {
-                ScoreCategoryHeader(categoryTitle, description)
-                val items = buildList<@Composable () -> Unit> {
-                    categoryScores.forEach { (score, value) ->
-                        val color = when (score) {
-                            OverallScore.Excellent -> ComposeAppTheme.colors.statusSuccess
-                            OverallScore.Good -> ComposeAppTheme.colors.statusWarning
-                            OverallScore.Fair -> Color(0xFFFF7A00)
-                            OverallScore.Poor -> Color(0xFFFF3D00)
-                        }
-                        add {
-                            RowUniversal(
-                                modifier = Modifier.padding(horizontal = 16.dp),
-                            ) {
-                                Image(
-                                    painter = painterResource(score.icon),
-                                    contentDescription = null
-                                )
-                                HSpacer(8.dp)
-                                Text(
-                                    text = stringResource(score.title).uppercase(),
-                                    style = ComposeAppTheme.typography.subhead1,
-                                    color = color,
-                                )
-                                Spacer(Modifier.weight(1f))
-                                Text(
-                                    text = value,
-                                    style = ComposeAppTheme.typography.subhead1,
-                                    color = color,
-                                )
-                            }
-                        }
-                    }
-                }
-                CellUniversalLawrenceSection(items)
-                VSpacer(24.dp)
-            }
+            ScoreColumn(categoryTitle, description, categoryScores, showHeader = true)
         }
     }
 }
 
 @Composable
-private fun ScoreCategoryHeader(categoryTitle: StringResource, description: StringResource) {
+private fun ScoreColumn(
+    categoryTitle: StringResource,
+    description: StringResource,
+    categoryScores: Map<OverallScore, String>,
+    showHeader: Boolean,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+    ) {
+        ScoreCategoryHeader(categoryTitle, description, showHeader)
+        val items = buildList<@Composable () -> Unit> {
+            categoryScores.forEach { (score, value) ->
+                val color = when (score) {
+                    OverallScore.Excellent -> ComposeAppTheme.colors.statusSuccess
+                    OverallScore.Good -> ComposeAppTheme.colors.statusWarning
+                    OverallScore.Fair -> Color(0xFFFF7A00)
+                    OverallScore.Poor -> Color(0xFFFF3D00)
+                }
+                add {
+                    RowUniversal(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    ) {
+                        Image(
+                            painter = painterResource(score.icon),
+                            contentDescription = null
+                        )
+                        HSpacer(8.dp)
+                        Text(
+                            text = stringResource(score.title).uppercase(),
+                            style = ComposeAppTheme.typography.subhead1,
+                            color = color,
+                        )
+                        Spacer(Modifier.weight(1f))
+                        Text(
+                            text = value,
+                            style = ComposeAppTheme.typography.subhead1,
+                            color = color,
+                        )
+                    }
+                }
+            }
+        }
+        CellUniversalLawrenceSection(items)
+        VSpacer(24.dp)
+    }
+}
+
+@Composable
+private fun ScoreCategoryHeader(categoryTitle: StringResource, description: StringResource, showHeader: Boolean) {
     Column {
-        InfoHeader(Res.string.Coin_Analytics_OverallScore)
+        if (showHeader) InfoHeader(Res.string.Coin_Analytics_OverallScore)
         VSpacer(12.dp)
         Headline2(
             text = stringResource(categoryTitle),

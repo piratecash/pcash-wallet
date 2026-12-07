@@ -51,6 +51,7 @@ import cash.p.terminal.ui_compose.components.HSpacer
 import cash.p.terminal.ui_compose.components.HsIconButton
 import cash.p.terminal.ui_compose.components.HsImage
 import cash.p.terminal.ui_compose.components.MenuItem
+import cash.p.terminal.ui_compose.components.PageScaffold
 import cash.p.terminal.ui_compose.components.RowUniversal
 import cash.p.terminal.ui_compose.components.VSpacer
 import cash.p.terminal.ui_compose.components.body_leah
@@ -80,6 +81,11 @@ fun SwapSelectProviderScreen(
     onSelectQuote: (SwapProviderQuote) -> Unit,
 ) {
     var revealedProviderId by remember { mutableStateOf<String?>(null) }
+    val settingsMenuItem = MenuItem(
+        title = TranslatableString.ResString(Res.string.swap_providers_title),
+        icon = Res.drawable.ic_manage_2_24,
+        onClick = onClickSettings,
+    )
 
     LaunchedEffect(quotes, disabledProviderIds) {
         val noEnabledProvidersLeft = quotes.isNotEmpty() &&
@@ -89,27 +95,9 @@ fun SwapSelectProviderScreen(
         }
     }
 
-    Scaffold(
-        topBar = {
-            AppBar(
-                title = stringResource(Res.string.Swap_Providers),
-                menuItems = listOf(
-                    MenuItem(
-                        title = TranslatableString.ResString(Res.string.swap_providers_title),
-                        icon = Res.drawable.ic_manage_2_24,
-                        onClick = onClickSettings,
-                    ),
-                    MenuItem(
-                        title = TranslatableString.ResString(Res.string.Button_Done),
-                        onClick = onClickClose
-                    )
-                ),
-            )
-        },
-        containerColor = ComposeAppTheme.colors.backgroundBase,
-    ) {
+    val providers: @Composable (Modifier) -> Unit = { modifier ->
         LazyColumn(
-            modifier = Modifier.padding(it),
+            modifier = modifier,
             contentPadding = PaddingValues(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -154,6 +142,33 @@ fun SwapSelectProviderScreen(
             }
 
         }
+    }
+
+    PageScaffold(
+        title = stringResource(Res.string.Swap_Providers),
+        onClose = onClickClose,
+        menuItems = listOf(settingsMenuItem),
+        screen = {
+            Scaffold(
+                topBar = {
+                    AppBar(
+                        title = stringResource(Res.string.Swap_Providers),
+                        menuItems = listOf(
+                            settingsMenuItem,
+                            MenuItem(
+                                title = TranslatableString.ResString(Res.string.Button_Done),
+                                onClick = onClickClose
+                            )
+                        ),
+                    )
+                },
+                containerColor = ComposeAppTheme.colors.backgroundBase,
+            ) {
+                providers(Modifier.padding(it))
+            }
+        },
+    ) {
+        providers(Modifier)
     }
 }
 

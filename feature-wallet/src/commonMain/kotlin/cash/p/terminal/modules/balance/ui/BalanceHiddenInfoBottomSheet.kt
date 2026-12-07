@@ -25,6 +25,7 @@ import cash.p.terminal.ui_compose.BottomSheetHeader
 import cash.p.terminal.ui_compose.TransparentModalBottomSheet
 import cash.p.terminal.ui_compose.components.ButtonPrimaryTransparent
 import cash.p.terminal.ui_compose.components.ButtonPrimaryYellow
+import cash.p.terminal.ui_compose.components.SheetButtons
 import cash.p.terminal.ui_compose.components.VSpacer
 import cash.p.terminal.ui_compose.components.body_leah
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
@@ -96,20 +97,26 @@ internal fun BalanceHiddenInfoContent(
             modifier = Modifier.padding(horizontal = 32.dp, vertical = 12.dp),
         )
         VSpacer(height = 20.dp)
-        ButtonPrimaryYellow(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            title = stringResource(Res.string.Button_GotIt),
-            onClick = onGotIt,
-        )
-        VSpacer(height = 12.dp)
-        ButtonPrimaryTransparent(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            title = stringResource(Res.string.balance_hide_on_flip_dont_show_again),
-            onClick = onDontShowAgain,
+        val buttonModifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+        SheetButtons(
+            primaryModifier = buttonModifier,
+            secondaryModifier = Modifier.padding(top = 12.dp).then(buttonModifier),
+            primary = {
+                ButtonPrimaryYellow(
+                    modifier = it,
+                    title = stringResource(Res.string.Button_GotIt),
+                    onClick = onGotIt,
+                )
+            },
+            secondary = {
+                ButtonPrimaryTransparent(
+                    modifier = it,
+                    title = stringResource(Res.string.balance_hide_on_flip_dont_show_again),
+                    onClick = onDontShowAgain,
+                )
+            },
         )
         VSpacer(height = 32.dp)
     }

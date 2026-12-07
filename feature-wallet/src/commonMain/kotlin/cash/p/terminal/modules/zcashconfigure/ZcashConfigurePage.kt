@@ -1,9 +1,7 @@
 package cash.p.terminal.modules.zcashconfigure
 
+import cash.p.terminal.ui_compose.components.SheetButtons
 import io.horizontalsystems.core.common.CommonParcelable
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,6 +26,8 @@ import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
 import cash.p.terminal.modules.enablecoin.restoresettings.TokenConfig
 import cash.p.terminal.modules.moneroconfigure.BirthdayHeightAppBar
+import cash.p.terminal.modules.moneroconfigure.ScreenBackHandler
+import cash.p.terminal.navigation.DesktopPresentation
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.navigateUpSafely
@@ -42,7 +42,7 @@ import cash.p.terminal.ui_compose.components.ButtonPrimaryYellow
 import cash.p.terminal.ui_compose.components.HeaderText
 import cash.p.terminal.ui_compose.components.InfoText
 import cash.p.terminal.ui_compose.components.RestoreHeightMode
-import cash.p.terminal.ui_compose.components.RestoreHeightScreen
+import cash.p.terminal.ui_compose.components.RestoreHeightPage
 import cash.p.terminal.ui_compose.components.TextImportantWarning
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import io.horizontalsystems.core.entities.BlockchainType
@@ -60,14 +60,13 @@ import cash.p.terminal.resources.ic_attention_24
 import cash.p.terminal.resources.restore_birthday_height_or_date
 import cash.p.terminal.resources.restoreheight_hint
 
-class ZcashConfigurePage(val input: Input) : HSPage() {
+class ZcashConfigurePage(val input: Input) : HSPage(
+    desktopPresentation = DesktopPresentation.Window(closeOnClickOutside = false),
+) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {
-        NavigationBackHandler(
-            state = rememberNavigationEventState(NavigationEventInfo.None),
-            onBackCompleted = { close(navigation) },
-        )
+        ScreenBackHandler(onBack = { close(navigation) })
         ZcashConfigureScreen(
             initialConfig = input.initialConfig,
             onCloseWithResult = { closeWithConfig(it, navigation) },
@@ -160,7 +159,10 @@ fun ZcashConfigureScreen(
         )
     }
 
-    RestoreHeightScreen(
+    val title = stringResource(Res.string.Restore_ZCash)
+    RestoreHeightPage(
+        title = title,
+        onClose = onCloseClick,
         mode = uiState.mode,
         onModeSelect = { mode ->
             when (mode) {
@@ -173,7 +175,7 @@ fun ZcashConfigureScreen(
         onDoneClick = viewModel::onDoneClick,
         topBar = {
             BirthdayHeightAppBar(
-                title = stringResource(Res.string.Restore_ZCash),
+                title = title,
                 blockchainType = BlockchainType.Zcash,
                 onCloseClick = onCloseClick,
             )
@@ -221,20 +223,27 @@ private fun SlowSyncWarningBottomSheet(
             text = text
         )
 
-        ButtonPrimaryYellow(
-            modifier = Modifier
+        SheetButtons(
+            primaryModifier = Modifier
                 .fillMaxWidth()
                 .padding(start = 24.dp, end = 24.dp, top = 20.dp),
-            title = stringResource(Res.string.Button_Continue),
-            onClick = onContinueClick
-        )
-
-        ButtonPrimaryTransparent(
-            modifier = Modifier
+            secondaryModifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp, vertical = 12.dp),
-            title = stringResource(Res.string.Button_Cancel),
-            onClick = onCloseClick
+            primary = {
+                ButtonPrimaryYellow(
+                    modifier = it,
+                    title = stringResource(Res.string.Button_Continue),
+                    onClick = onContinueClick
+                )
+            },
+            secondary = {
+                ButtonPrimaryTransparent(
+                    modifier = it,
+                    title = stringResource(Res.string.Button_Cancel),
+                    onClick = onCloseClick
+                )
+            },
         )
         Spacer(modifier = Modifier.height(20.dp))
     }
