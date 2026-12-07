@@ -761,7 +761,6 @@
     <ID>ForbiddenCall:FaqManager.kt$FaqManager$Timber.e(error)</ID>
     <ID>ForbiddenCall:KeyStoreCleaner.kt$KeyStoreCleaner$Timber.w(error, "Failed clearing account artifacts")</ID>
     <ID>ForbiddenCall:LoginRecordRepository.kt$LoginRecordRepository$Timber.e(e, "Failed to delete photo at $path")</ID>
-    <ID>ForbiddenCall:MainActivityViewModel.kt$MainActivityViewModel$Timber.e(exception, "Failed to refresh premium status")</ID>
     <ID>ForbiddenCall:MoneroTransactionsPoller.kt$MoneroTransactionsPoller$Timber.tag("TxPoller").w("Monero poll timed out")</ID>
     <ID>ForbiddenCall:MoneroTransactionsPoller.kt$MoneroTransactionsPoller$Timber.tag("TxPoller").w("Monero wrapper is null, skipping poll")</ID>
     <ID>ForbiddenCall:NetworkLogger.android.kt$NetworkLogger$Timber.d(error, message)</ID>

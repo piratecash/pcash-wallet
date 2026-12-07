@@ -3,11 +3,15 @@ package cash.p.terminal.modules.calculator.domain
 import cash.p.terminal.core.ILocalStorage
 import cash.p.terminal.modules.settings.appearance.AppIcon
 import cash.p.terminal.modules.settings.appearance.AppIconService
+import cash.p.terminal.premium.domain.usecase.CheckPremiumUseCase
 import io.horizontalsystems.core.IPinComponent
+import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import io.mockk.verifyOrder
+import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
 
@@ -16,6 +20,7 @@ class CalculatorModeServiceTest {
     private lateinit var localStorage: ILocalStorage
     private lateinit var appIconService: AppIconService
     private lateinit var pinComponent: IPinComponent
+    private lateinit var checkPremiumUseCase: CheckPremiumUseCase
     private lateinit var service: CalculatorModeService
 
     @Before
@@ -23,10 +28,12 @@ class CalculatorModeServiceTest {
         localStorage = mockk(relaxed = true)
         appIconService = mockk(relaxed = true)
         pinComponent = mockk(relaxed = true)
+        checkPremiumUseCase = mockk()
         service = CalculatorModeService(
             localStorage = localStorage,
             appIconService = appIconService,
             pinComponent = pinComponent,
+            checkPremiumUseCase = checkPremiumUseCase,
         )
     }
 
@@ -102,12 +109,13 @@ class CalculatorModeServiceTest {
     }
 
     @Test
-    fun disableAfterPremiumLoss_calculatorCreatedPin_keepsPinAndDefersLauncherAliasUpdate() {
+    fun revokeIfMainPremiumLost_lostAndCalculatorCreatedPin_keepsPinAndDefersLauncherAliasUpdate() = runTest {
         every { localStorage.isCalculatorModeEnabled } returns true
         every { localStorage.calculatorModeCreatedPin } returns true
         every { localStorage.previousAppIconName } returns AppIcon.Pirate.name
+        coEvery { checkPremiumUseCase.isMainPremiumLost() } returns true
 
-        service.disableAfterPremiumLoss()
+        service.revokeIfMainPremiumLost()
 
         verify { appIconService.setAppIcon(AppIcon.Pirate, updateLauncherAliases = false) }
         verify(exactly = 0) { pinComponent.disablePin() }
@@ -116,13 +124,34 @@ class CalculatorModeServiceTest {
     }
 
     @Test
-    fun disableAfterPremiumLoss_alreadyDisabled_doesNothing() {
+    fun revokeIfMainPremiumLost_alreadyDisabled_doesNotCheckPremium() = runTest {
         every { localStorage.isCalculatorModeEnabled } returns false
 
-        service.disableAfterPremiumLoss()
+        service.revokeIfMainPremiumLost()
+
+        coVerify(exactly = 0) { checkPremiumUseCase.isMainPremiumLost() }
+        verify(exactly = 0) { appIconService.setAppIcon(any(), updateLauncherAliases = any()) }
+        verify(exactly = 0) { localStorage.calculatorModeLauncherAliasUpdatePending = any() }
+    }
+
+    @Test
+    fun revokeIfMainPremiumLost_revokedByAnotherUnlockDuringCheck_keepsRestoredIcon() = runTest {
+        every { localStorage.isCalculatorModeEnabled } returnsMany listOf(true, false)
+        coEvery { checkPremiumUseCase.isMainPremiumLost() } returns true
+
+        service.revokeIfMainPremiumLost()
 
         verify(exactly = 0) { appIconService.setAppIcon(any(), updateLauncherAliases = any()) }
-        verify(exactly = 0) { pinComponent.disablePin() }
+    }
+
+    @Test
+    fun revokeIfMainPremiumLost_notLost_keepsCalculatorMode() = runTest {
+        every { localStorage.isCalculatorModeEnabled } returns true
+        coEvery { checkPremiumUseCase.isMainPremiumLost() } returns false
+
+        service.revokeIfMainPremiumLost()
+
+        verify(exactly = 0) { appIconService.setAppIcon(any(), updateLauncherAliases = any()) }
         verify(exactly = 0) { localStorage.calculatorModeLauncherAliasUpdatePending = any() }
     }
 

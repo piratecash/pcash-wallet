@@ -83,7 +83,7 @@ class DesktopVaultPasswordlessTest {
         try {
             fixture.vault().apply { create(password(EMPTY)); close() }
             fixture.passwordlessMark.mainPasswordEmpty = false
-            val passwordVault = spyk(PasswordVault(fixture.files.vaultFile))
+            val passwordVault = spyk(PasswordVault(fixture.files.vaultFile, TEST_ARGON2))
             val vault = fixture.vault(passwordVault = passwordVault)
 
             assertFalse(vault.enterWithoutPassword())
@@ -101,7 +101,7 @@ class DesktopVaultPasswordlessTest {
         try {
             fixture.vault().apply { create(password(MAIN_PASSWORD)); close() }
             fixture.passwordlessMark.mainPasswordEmpty = true
-            val passwordVault = spyk(PasswordVault(fixture.files.vaultFile))
+            val passwordVault = spyk(PasswordVault(fixture.files.vaultFile, TEST_ARGON2))
             val vault = fixture.vault(passwordVault = passwordVault)
 
             assertEquals(UnlockOutcome.Failed, vault.unlock(password(MAIN_PASSWORD), silent = true))

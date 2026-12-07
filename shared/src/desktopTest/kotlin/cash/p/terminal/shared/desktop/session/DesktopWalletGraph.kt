@@ -5,6 +5,10 @@ import cash.p.terminal.feature.market.di.marketFeatureModule
 import cash.p.terminal.modules.chart.ChartIndicatorStorage
 import cash.p.terminal.network.di.networkModule
 import cash.p.terminal.shared.desktop.DesktopChartIndicatorStorage
+import cash.p.terminal.shared.desktop.vault.TEST_ARGON2
+import cash.p.terminal.shared.desktop.vault.TEST_NOISE
+import cash.p.terminal.vault.Argon2Params
+import cash.p.terminal.vault.PasswordVault
 import cash.p.terminal.wallet.favorites.MarketFavoritesManager
 import com.google.gson.Gson
 import io.horizontalsystems.core.DefaultDispatcherProvider
@@ -61,6 +65,7 @@ import cash.p.terminal.wallet.MnemonicScheme
 internal class DesktopWalletGraph(
     val dataDirectory: File,
     val piratePlaceRepository: PiratePlaceRepository = mockk(relaxed = true),
+    private val argon2: Argon2Params = TEST_ARGON2,
 ) {
     // A process holds one DataStore per file, and a restart in the same JVM cannot release the first one.
     private val settingsStore = DesktopSettingsStore(File(dataDirectory, "settings.preferences_pb"))
@@ -135,6 +140,8 @@ internal class DesktopWalletGraph(
     private fun testModule() = module {
         // The vault of a test never leaves the temp directory: the real one holds the user's wallets.
         single { DesktopVaultFiles(dataDirectory) }
+        single { get<DesktopVaultFiles>().run { PasswordVault(vaultFile, argon2, actionsFile) } }
+        single { TEST_NOISE }
         single { settingsStore } binds arrayOf(
             MarketSettingsStore::class,
             BaseCurrencyStorage::class,

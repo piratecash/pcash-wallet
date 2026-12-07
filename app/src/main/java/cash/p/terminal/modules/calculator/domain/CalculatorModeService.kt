@@ -3,13 +3,17 @@ package cash.p.terminal.modules.calculator.domain
 import cash.p.terminal.core.ILocalStorage
 import cash.p.terminal.modules.settings.appearance.AppIcon
 import cash.p.terminal.modules.settings.appearance.AppIconService
+import cash.p.terminal.premium.domain.usecase.CheckPremiumUseCase
+import co.touchlab.kermit.Logger
 import io.horizontalsystems.core.IPinComponent
 
 class CalculatorModeService(
     private val localStorage: ILocalStorage,
     private val appIconService: AppIconService,
     private val pinComponent: IPinComponent,
+    private val checkPremiumUseCase: CheckPremiumUseCase,
 ) {
+    private val logger = Logger.withTag("CalculatorModeService")
 
     fun enable(
         pinExistedBefore: Boolean,
@@ -34,7 +38,15 @@ class CalculatorModeService(
         disableAndSwitchTo(previousAppIcon(), keepPin)
     }
 
-    fun disableAfterPremiumLoss() {
+    suspend fun revokeIfMainPremiumLost() {
+        if (!localStorage.isCalculatorModeEnabled) return
+        val lost = checkPremiumUseCase.isMainPremiumLost()
+        if (lost) disableAfterPremiumLoss()
+        logger.d { "Calculator premium check done, revoked=$lost" }
+    }
+
+    private fun disableAfterPremiumLoss() {
+        // Re-read: another unlock's check may have revoked it meanwhile and consumed the previous icon.
         if (!localStorage.isCalculatorModeEnabled) return
 
         appIconService.setAppIcon(

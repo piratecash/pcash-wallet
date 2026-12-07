@@ -12,6 +12,12 @@ interface CheckPremiumUseCase {
     fun isTrialPremium(): Boolean
     suspend fun update(): PremiumType
 
+    /**
+     * True only when the main level is open and every one of its accounts is confirmed, by a live check,
+     * to hold neither tokens nor a trial; any doubt (offline, another level, undecrypted accounts) is false.
+     */
+    suspend fun isMainPremiumLost(): Boolean
+
     suspend fun checkTrialPremiumStatus(): TrialPremiumResult
     suspend fun activateTrialPremium(accountId: String): TrialPremiumResult
 

@@ -47,6 +47,7 @@ class DesktopVault(
     checkpoints: StorageCheckpoints,
     private val walletLayer: Lazy<DesktopWalletLayer>,
     private val loginEvents: Lazy<VaultLoginEvents> = lazyOf(VaultLoginEvents.None),
+    noise: VaultNoise = VaultNoise(),
 ) {
     private val logger = Logger.withTag("DesktopVault")
     private val releaseScope = CoroutineScope(dispatcherProvider.io + SupervisorJob())
@@ -54,7 +55,7 @@ class DesktopVault(
     private val lock = object : VaultLock {
         override fun <T> exclusive(block: () -> T): T = runBlocking { mutex.withLock { block() } }
     }
-    private val environment = StorageEnvironment(files, passwordVault, driverFactory, checkpoints, lock)
+    private val environment = StorageEnvironment(files, passwordVault, driverFactory, checkpoints, lock, noise)
 
     /** The login mailbox is part of the storage, but the journal works on it outside vault operations. */
     internal val mailbox get() = environment.mailbox

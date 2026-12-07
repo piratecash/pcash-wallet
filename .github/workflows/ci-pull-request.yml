@@ -35,33 +35,64 @@ jobs:
         run: chmod +x gradlew
       - name: Run detekt and its custom rule tests
         run: ./gradlew detekt :config:detekt:rules:test --no-daemon --build-cache
-  build:
+  unit-tests:
+    name: unit-tests (${{ matrix.group }})
     runs-on: ubuntu-latest
+    strategy:
+      # One red group must not cancel the others: the whole list of failures is wanted at once.
+      fail-fast: false
+      matrix:
+        include:
+          - group: shared
+            tasks: :core:vault:test :shared:desktopTest
+          # The two targets of one module do not overlap under --parallel: a job each.
+          - group: wallet-android
+            tasks: :feature-wallet:testAndroidHostTest
+          - group: wallet-desktop
+            tasks: :feature-wallet:desktopTest
+          - group: other
+            tasks: :app:testDebugUnitTest :core:core:testDebugUnitTest :core:wallet:testAndroidHostTest :core:wallet:desktopTest :core:market:testAndroidHostTest :core:market:desktopTest :core:navigation:testAndroidHostTest :core:navigation:desktopTest :components:chartview:desktopTest :feature-premium:testAndroidHostTest :feature-premium:desktopTest :feature-logging:testAndroidHostTest :feature-logging:desktopTest :feature-trezor:testDebugUnitTest :feature-tangem:testDebugUnitTest :feature-market:testAndroidHostTest :feature-market:desktopTest :core:common:testAndroidHostTest :core:common:desktopTest :core:network:testAndroidHostTest :core:network:desktopTest :core:qr-multipart:testAndroidHostTest :core:ui-compose:desktopTest :feature-mini-app:testDebugUnitTest :feature-stacking:testAndroidHostTest :feature-stacking:desktopTest :config:lint:checks:test :core:storage:desktopTest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: set up JDK 21
+      - &jdk
+        name: set up JDK 21
         uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
         with:
           java-version: '21'
           distribution: 'temurin'
-      - name: Setup Gradle
+      - &gradle
+        name: Setup Gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
           # Write from every branch: repeated pushes to a feature branch reuse its own outputs.
           cache-read-only: false
+      - &gradlew
+        name: Grant execute permission for gradlew
+        run: chmod +x gradlew
       - name: Cache Robolectric android-all jars
         # Robolectric downloads them itself, outside Gradle's retries and cache.
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.m2/repository/org/robolectric
-          key: robolectric-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
-          restore-keys: robolectric-${{ runner.os }}-
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
-      - name: Run vault tests
-        run: ./gradlew :core:vault:test --no-daemon --build-cache
+          # Per group: each saves only the SDK jars its own tests downloaded.
+          key: robolectric-${{ runner.os }}-${{ matrix.group }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: robolectric-${{ runner.os }}-${{ matrix.group }}-
+      - name: Run unit tests
+        env:
+          TASKS: ${{ matrix.tasks }}
+        run: ./gradlew $TASKS --parallel --no-daemon --build-cache
+  qa:
+    runs-on: ubuntu-latest
+    outputs:
+      artifact: qa-r8-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - *checkout
+      - *jdk
+      - *gradle
+      - *gradlew
       - name: Restore Firebase DEV signing key
         env:
           FIREBASE_DEV_KEYSTORE_BASE64: ${{ secrets.FIREBASE_DEV_KEYSTORE_BASE64 }}
@@ -69,8 +100,6 @@ jobs:
           printf '%s' "$FIREBASE_DEV_KEYSTORE_BASE64" \
             | base64 --decode \
             > "$RUNNER_TEMP/firebase-dev.jks"
-      - name: Run Unit tests
-        run: ./gradlew :app:testDebugUnitTest :core:core:testDebugUnitTest :core:wallet:testAndroidHostTest :core:wallet:desktopTest :core:market:testAndroidHostTest :core:market:desktopTest :core:navigation:testAndroidHostTest :core:navigation:desktopTest :components:chartview:desktopTest :feature-premium:testAndroidHostTest :feature-premium:desktopTest :feature-logging:testAndroidHostTest :feature-logging:desktopTest :feature-trezor:testDebugUnitTest :feature-tangem:testDebugUnitTest :feature-market:testAndroidHostTest :feature-market:desktopTest :shared:desktopTest :core:common:testAndroidHostTest :core:common:desktopTest :core:network:testAndroidHostTest :core:network:desktopTest :core:qr-multipart:testAndroidHostTest :core:ui-compose:desktopTest :feature-mini-app:testDebugUnitTest :feature-stacking:testAndroidHostTest :feature-stacking:desktopTest :config:lint:checks:test :feature-wallet:testAndroidHostTest :feature-wallet:desktopTest :core:storage:desktopTest --no-daemon --build-cache
       - name: Build QA
         run: ./gradlew :app:assembleQa --stacktrace --no-daemon --build-cache
         env: &qa-build-env
@@ -105,6 +134,16 @@ jobs:
             app/build/generated/res/injectCrashlyticsMappingFileIdQa
           if-no-files-found: error
           retention-days: 90
+  distribute:
+    # Testers get only a build whose tests passed.
+    needs: [detekt, unit-tests, qa]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download QA APK
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.qa.outputs.artifact }}
+          path: app/build
       - name: Upload to Firebase App Distribution
         uses: wzieba/Firebase-Distribution-Github-Action@bd494989dd4bec0343f78adee87fe66e48279ad6 # v1.7.1
         with:

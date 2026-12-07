@@ -9,6 +9,7 @@ import cash.p.terminal.core.ILocalStorage
 import cash.p.terminal.core.TestDispatcherProvider
 import cash.p.terminal.core.managers.DefaultUserManager
 import cash.p.terminal.modules.calculator.domain.CalculatorModeService
+import cash.p.terminal.modules.settings.appearance.AppIconService
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.premium.domain.usecase.CheckPremiumUseCase
@@ -55,6 +56,7 @@ class MainActivityViewModelTest {
     private val pinComponent = mockk<IPinComponent>()
     private val keyStoreManager = mockk<IKeyStoreManager>(relaxed = true)
     private val loginRecordRepository = mockk<ILoginRecordRepository>(relaxed = true)
+    private val appIconService = mockk<AppIconService>(relaxed = true)
 
     private lateinit var userManager: DefaultUserManager
     private lateinit var isLockedFlow: MutableStateFlow<Boolean>
@@ -70,6 +72,7 @@ class MainActivityViewModelTest {
         every { localStorage.getAutoDeleteLogsPeriod(any()) } returns AutoDeletePeriod.NEVER.value
         every { localStorage.isCalculatorModeEnabled } returns false
         coEvery { checkPremiumUseCase.update() } returns PremiumType.NONE
+        coEvery { checkPremiumUseCase.isMainPremiumLost() } returns false
     }
 
     @After
@@ -104,17 +107,57 @@ class MainActivityViewModelTest {
     }
 
     @Test
-    fun currentUserLevelFlow_premiumLostInCalculatorMode_disablesCalculatorWithoutRestartPath() = runTest(dispatcher) {
-        every { localStorage.isCalculatorModeEnabled } returns true
+    fun currentUserLevelFlow_refreshReturnsPremium_skipsRevokeCheck() = runTest(dispatcher) {
+        coEvery { checkPremiumUseCase.update() } returns PremiumType.PIRATE
+        coEvery { checkPremiumUseCase.isMainPremiumLost() } returns true
 
-        createViewModel()
+        unlockInCalculatorMode(level = 0)
+
+        coVerify(exactly = 0) { checkPremiumUseCase.isMainPremiumLost() }
+        verify(exactly = 0) { appIconService.setAppIcon(any(), any()) }
+    }
+
+    @Test
+    fun currentUserLevelFlow_mainPremiumLostInCalculatorMode_defersCalculatorRevoke() = runTest(dispatcher) {
+        coEvery { checkPremiumUseCase.isMainPremiumLost() } returns true
+
+        unlockInCalculatorMode(level = 0)
+
+        verify { appIconService.setAppIcon(any(), updateLauncherAliases = false) }
+        verify { localStorage.calculatorModeLauncherAliasUpdatePending = true }
+    }
+
+    @Test
+    fun currentUserLevelFlow_duressUnlockInCalculatorMode_keepsCalculatorMode() = runTest(dispatcher) {
+        unlockInCalculatorMode(level = 1)
+
+        verifyCalculatorModeKept()
+    }
+
+    @Test
+    fun currentUserLevelFlow_hiddenWalletUnlockInCalculatorMode_keepsCalculatorMode() = runTest(dispatcher) {
+        unlockInCalculatorMode(level = -1)
+
+        verifyCalculatorModeKept()
+    }
+
+    private fun TestScope.unlockInCalculatorMode(level: Int) {
+        every { localStorage.isCalculatorModeEnabled } returns true
+        createViewModel(
+            calculatorModeService = CalculatorModeService(
+                localStorage, appIconService, mockk(relaxed = true), checkPremiumUseCase
+            )
+        )
         advanceUntilIdle()
 
-        userManager.setUserLevel(0)
+        userManager.setUserLevel(level)
         isLockedFlow.value = false
         advanceUntilIdle()
+    }
 
-        verify { calculatorModeService.disableAfterPremiumLoss() }
+    private fun verifyCalculatorModeKept() {
+        verify(exactly = 0) { appIconService.setAppIcon(any(), any()) }
+        verify(exactly = 0) { localStorage.calculatorModeLauncherAliasUpdatePending = true }
     }
 
     @Test
@@ -144,7 +187,9 @@ class MainActivityViewModelTest {
         override fun GetContent(navigation: HSNavigation) = Unit
     }
 
-    private fun createViewModel() = MainActivityViewModel(
+    private fun createViewModel(
+        calculatorModeService: CalculatorModeService = this.calculatorModeService,
+    ) = MainActivityViewModel(
         userManager = userManager,
         accountManager = accountManager,
         systemInfoManager = systemInfoManager,

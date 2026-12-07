@@ -25,8 +25,9 @@ internal class StorageEnvironment(
     val driverFactory: SqlCipherDriverFactory,
     val checkpoints: StorageCheckpoints,
     val lock: VaultLock,
+    noise: VaultNoise,
 ) {
-    val slots = VaultSlots(files)
+    val slots = VaultSlots(files, noise.random)
     val mailbox = JournalMailbox(files.inboxFile)
     private val random = SecureRandom()
 

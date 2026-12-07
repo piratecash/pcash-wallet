@@ -18,6 +18,9 @@ import java.util.Random
 import kotlin.math.exp
 import kotlin.math.ln
 
+/** Randomness of the free slots' decoy bytes and sizes; a vault fills hundreds of MB, so tests pass a cheap one. */
+class VaultNoise(internal val random: Random = SecureRandom())
+
 /** Keeps the vault directory the same shape whatever it holds: every slot always has its files. */
 internal class VaultSlots(
     private val files: DesktopVaultFiles,
