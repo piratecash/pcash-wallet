@@ -474,6 +474,9 @@
     <string name="Send_RiskyAddress_AlertText">Ви збираєтеся надіслати кошти на адресу з високим рівнем ризику. Продовження може призвести до втрати коштів або інших загроз безпеці. Продовжуючи, ви приймаєте можливі ризики. Ви впевнені, що хочете продовжити?</string>
     <string name="Send_Success">\u2713 Надіслано</string>
     <string name="send_success_queued">Транзакцію поставлено в чергу, буде надіслано після підключення до пірів</string>
+    <string name="send_maybe_sent_title">Переказ, можливо, надіслано</string>
+    <string name="send_maybe_sent_description">Мережа не підтвердила переказ, але він міг піти. Перевірте історію транзакцій, перш ніж надсилати знову.</string>
+    <string name="send_maybe_sent_node_answer">Відповідь мережі: %1$s</string>
     <string name="ScanQr_CameraPermission_Title">Дозвіл камери</string>
     <string name="ScanQr_PleaseGrantCameraPermission">Будь ласка, надайте дозвіл на доступ до камери</string>
     <string name="ScanQr_NoCameraPermission">Немає дозволу для камери</string>

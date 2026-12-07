@@ -14,7 +14,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
@@ -31,6 +30,7 @@ import cash.p.terminal.modules.send.SendFailedOfflineSignPrompt
 import cash.p.terminal.modules.send.SendPage
 import cash.p.terminal.modules.send.SendButton
 import cash.p.terminal.modules.send.SendResult
+import cash.p.terminal.modules.send.SendResultHud
 import cash.p.terminal.modules.send.fee.NetworkFeeWarningOverlay
 import cash.p.terminal.modules.send.offline.OfflineSignableConfirmationHost
 import cash.p.terminal.navigation.HSNavigation
@@ -43,13 +43,12 @@ import cash.p.terminal.ui_compose.components.AppBar
 import cash.p.terminal.ui_compose.components.ButtonPrimaryDefault
 import cash.p.terminal.ui_compose.components.CellUniversalLawrenceSection
 import cash.p.terminal.ui_compose.components.HsBackButton
-import cash.p.terminal.ui_compose.components.rememberHudMessenger
-import io.horizontalsystems.core.Translator
-import cash.p.terminal.ui_compose.components.SnackbarDuration
 import cash.p.terminal.ui_compose.components.TextImportantError
 import cash.p.terminal.ui_compose.components.TextImportantWarning
 import cash.p.terminal.ui_compose.components.VSpacer
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
+import cash.p.terminal.strings.helpers.TranslatableString
+import androidx.compose.ui.tooling.preview.Preview
 import kotlinx.coroutines.delay
 import kotlin.reflect.KClass
 import cash.p.terminal.resources.Res
@@ -126,23 +125,7 @@ private fun TronOnlineConfirmation(
     val feeBreakdown = confirmationData.feeBreakdown
     val memo = confirmationData.memo
 
-    val hud = rememberHudMessenger()
-    when (sendResult) {
-        SendResult.Sending -> {
-            hud.showInProgress(Translator.getString(Res.string.Send_Sending), SnackbarDuration.INDEFINITE)
-        }
-
-        is SendResult.Sent -> {
-            hud.showSuccess(Translator.getString(Res.string.Send_Success), SnackbarDuration.MEDIUM)
-        }
-
-        is SendResult.Failed -> {
-            hud.showError(sendResult.caution.getString())
-        }
-
-        is SendResult.SentButQueued,
-        null -> Unit
-    }
+    SendResultHud(sendResult, Res.string.Send_Sending, Res.string.Send_Success)
 
     LaunchedEffect(sendResult) {
         if (sendResult is SendResult.Sent) {
@@ -169,153 +152,156 @@ private fun TronOnlineConfirmation(
         Box(
             modifier = Modifier.fillMaxSize()
         ) {
-            Column(
-                modifier = Modifier
-                    .verticalScroll(rememberScrollState())
-                    .padding(bottom = 106.dp)
-            ) {
-                Spacer(modifier = Modifier.height(12.dp))
-                val topSectionItems = buildList<@Composable () -> Unit> {
-                    add {
-                        SectionTitleCell(
-                            stringResource(Res.string.Send_Confirmation_YouSend),
-                            coin.name,
-                            Res.drawable.ic_arrow_up_right_12
-                        )
-                    }
-                    add {
-                        val coinAmount = getKoinInstance<IAppNumberFormatter>().formatCoinFull(
-                            amount,
-                            coin.code,
-                            coinMaxAllowedDecimals
-                        )
-
-                        val currencyAmount = rate?.let { rate ->
-                            rate.copy(value = amount.times(rate.value))
-                                .getFormattedFull()
+            Column(modifier = Modifier.fillMaxSize()) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(bottom = 16.dp)
+                ) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    val topSectionItems = buildList<@Composable () -> Unit> {
+                        add {
+                            SectionTitleCell(
+                                stringResource(Res.string.Send_Confirmation_YouSend),
+                                coin.name,
+                                Res.drawable.ic_arrow_up_right_12
+                            )
                         }
+                        add {
+                            val coinAmount = getKoinInstance<IAppNumberFormatter>().formatCoinFull(
+                                amount,
+                                coin.code,
+                                coinMaxAllowedDecimals
+                            )
 
-                        ConfirmAmountCell(currencyAmount, coinAmount, coin)
-                    }
-                    add {
-                        TransactionInfoAddressCell(
-                            title = stringResource(Res.string.Send_Confirmation_To),
-                            value = address.hex,
-                            showAdd = contact == null,
-                            blockchainType = blockchainType,
-                            navigation = navigation,
-                            onCopy = {
-                            },
-                            onAddToExisting = {
-                            },
-                            onAddToNew = {
+                            val currencyAmount = rate?.let { rate ->
+                                rate.copy(value = amount.times(rate.value))
+                                    .getFormattedFull()
                             }
-                        )
-                    }
-                    contact?.let {
+
+                            ConfirmAmountCell(currencyAmount, coinAmount, coin)
+                        }
                         add {
-                            TransactionInfoContactCell(name = contact.name)
+                            TransactionInfoAddressCell(
+                                title = stringResource(Res.string.Send_Confirmation_To),
+                                value = address.hex,
+                                showAdd = contact == null,
+                                blockchainType = blockchainType,
+                                navigation = navigation,
+                                onCopy = {
+                                },
+                                onAddToExisting = {
+                                },
+                                onAddToNew = {
+                                }
+                            )
+                        }
+                        contact?.let {
+                            add {
+                                TransactionInfoContactCell(name = contact.name)
+                            }
                         }
                     }
+
+                    CellUniversalLawrenceSection(topSectionItems)
+
+                    VSpacer(height = 16.dp)
+                    TronResourcesSection(uiState.resources, sendViewModel.balanceHidden)
+
+                    val feePrimary = if (fee != null) {
+                        getKoinInstance<IAppNumberFormatter>()
+                            .formatCoinFull(fee, feeCoin.code, feeCoinMaxAllowedDecimals)
+                    } else {
+                        "---"
+                    }
+                    val feeSecondary = if (fee != null && feeCoinRate != null) {
+                        feeCoinRate.copy(value = fee.times(feeCoinRate.value)).getFormattedFull()
+                    } else {
+                        ""
+                    }
+
+                    FeeInfoSection(
+                        tokenIn = sendViewModel.wallet.token,
+                        displayBalance = sendViewModel.displayBalance,
+                        balanceHidden = sendViewModel.balanceHidden,
+                        feeToken = sendViewModel.feeToken,
+                        feeCoinBalance = sendViewModel.feeCoinBalance,
+                        feePrimary = feePrimary,
+                        feeSecondary = feeSecondary,
+                        insufficientFeeBalance = sendViewModel.isInsufficientFeeBalance(fee),
+                        onBalanceClicked = rememberBalanceToggle(sendViewModel::toggleHideBalance),
+                        feeTitle = stringResource(Res.string.FeeInfo_TronFee_Title),
+                        feeWarningData = sendViewModel.inlineFeeWarningData,
+                        feeDetails = { TronFeeBreakdownRows(feeBreakdown, feeCoin.code, feeCoinMaxAllowedDecimals) },
+                    )
+
+                    val additionalItems = buildList<@Composable () -> Unit> {
+                        feeBreakdown?.activationFee?.let {
+                            add {
+                                HSFeeRaw(
+                                    title = stringResource(Res.string.FeeInfo_TronActivationFee_Title),
+                                    info = stringResource(Res.string.FeeInfo_TronActivationFee_Description),
+                                    coinCode = feeCoin.code,
+                                    coinDecimal = feeCoinMaxAllowedDecimals,
+                                    fee = it,
+                                    amountInputType = amountInputType,
+                                    rate = feeCoinRate,
+                                    navigation = navigation
+                                )
+                            }
+                        }
+                        if (!memo.isNullOrBlank()) {
+                            add {
+                                MemoCell(memo)
+                            }
+                        }
+                    }
+                    if (additionalItems.isNotEmpty()) {
+                        VSpacer(height = 12.dp)
+                        CellUniversalLawrenceSection(additionalItems)
+                    }
+
+                    if (cautions.isNotEmpty()) {
+                        Cautions(cautions)
+                    }
                 }
 
-                CellUniversalLawrenceSection(topSectionItems)
-
-                VSpacer(height = 16.dp)
-                TronResourcesSection(uiState.resources, sendViewModel.balanceHidden)
-
-                val feePrimary = if (fee != null) {
-                    getKoinInstance<IAppNumberFormatter>().formatCoinFull(fee, feeCoin.code, feeCoinMaxAllowedDecimals)
-                } else {
-                    "---"
-                }
-                val feeSecondary = if (fee != null && feeCoinRate != null) {
-                    feeCoinRate.copy(value = fee.times(feeCoinRate.value)).getFormattedFull()
-                } else {
-                    ""
-                }
-
-                FeeInfoSection(
-                    tokenIn = sendViewModel.wallet.token,
-                    displayBalance = sendViewModel.displayBalance,
-                    balanceHidden = sendViewModel.balanceHidden,
-                    feeToken = sendViewModel.feeToken,
-                    feeCoinBalance = sendViewModel.feeCoinBalance,
-                    feePrimary = feePrimary,
-                    feeSecondary = feeSecondary,
-                    insufficientFeeBalance = sendViewModel.isInsufficientFeeBalance(fee),
-                    onBalanceClicked = rememberBalanceToggle(sendViewModel::toggleHideBalance),
-                    feeTitle = stringResource(Res.string.FeeInfo_TronFee_Title),
-                    feeWarningData = sendViewModel.inlineFeeWarningData,
-                    feeDetails = { TronFeeBreakdownRows(feeBreakdown, feeCoin.code, feeCoinMaxAllowedDecimals) },
-                )
-
-                val additionalItems = buildList<@Composable () -> Unit> {
-                    feeBreakdown?.activationFee?.let {
-                        add {
-                            HSFeeRaw(
-                                title = stringResource(Res.string.FeeInfo_TronActivationFee_Title),
-                                info = stringResource(Res.string.FeeInfo_TronActivationFee_Description),
-                                coinCode = feeCoin.code,
-                                coinDecimal = feeCoinMaxAllowedDecimals,
-                                fee = it,
-                                amountInputType = amountInputType,
-                                rate = feeCoinRate,
-                                navigation = navigation
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 16.dp)
+                        .navigationBarsPadding()
+                        .padding(bottom = 16.dp)
+                ) {
+                    when {
+                        sendViewModel.hasAdapterError -> {
+                            TextImportantWarning(
+                                modifier = Modifier.padding(bottom = 12.dp),
+                                text = stringResource(Res.string.send_confirmation_sync_error_warning)
+                            )
+                            ButtonPrimaryDefault(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 12.dp),
+                                title = stringResource(Res.string.Button_Retry),
+                                onClick = sendViewModel::retryAdapterSync
+                            )
+                        }
+                        !sendViewModel.isSynced -> {
+                            TextImportantWarning(
+                                modifier = Modifier.padding(bottom = 12.dp),
+                                text = stringResource(Res.string.send_confirmation_syncing_warning)
                             )
                         }
                     }
-                    if (!memo.isNullOrBlank()) {
-                        add {
-                            MemoCell(memo)
-                        }
-                    }
+                    SendButton(
+                        modifier = Modifier.fillMaxWidth(),
+                        sendResult = sendResult,
+                        onClickSend = sendViewModel::onClickSendWithWarningCheck,
+                        enabled = sendEnabled && sendViewModel.isEffectivelySynced
+                    )
                 }
-                if (additionalItems.isNotEmpty()) {
-                    VSpacer(height = 12.dp)
-                    CellUniversalLawrenceSection(additionalItems)
-                }
-
-                if (cautions.isNotEmpty()) {
-                    Cautions(cautions)
-                }
-            }
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .align(Alignment.BottomCenter)
-                    .padding(start = 16.dp, end = 16.dp)
-                    .navigationBarsPadding()
-                    .padding(bottom = 16.dp)
-            ) {
-                when {
-                    sendViewModel.hasAdapterError -> {
-                        TextImportantWarning(
-                            modifier = Modifier.padding(bottom = 12.dp),
-                            text = stringResource(Res.string.send_confirmation_sync_error_warning)
-                        )
-                        ButtonPrimaryDefault(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = 12.dp),
-                            title = stringResource(Res.string.Button_Retry),
-                            onClick = sendViewModel::retryAdapterSync
-                        )
-                    }
-                    !sendViewModel.isSynced -> {
-                        TextImportantWarning(
-                            modifier = Modifier.padding(bottom = 12.dp),
-                            text = stringResource(Res.string.send_confirmation_syncing_warning)
-                        )
-                    }
-                }
-                SendButton(
-                    modifier = Modifier.fillMaxWidth(),
-                    sendResult = sendResult,
-                    onClickSend = sendViewModel::onClickSendWithWarningCheck,
-                    enabled = sendEnabled && sendViewModel.isEffectivelySynced
-                )
             }
 
             NetworkFeeWarningOverlay(
@@ -352,14 +338,39 @@ private fun Cautions(cautions: List<HSCaution>) {
                 }
 
                 HSCaution.Type.Warning -> {
+                    val description = caution.getDescription()
+                    val title = if (description != null) {
+                        caution.getString()
+                    } else {
+                        stringResource(Res.string.Alert_TitleWarning)
+                    }
                     TextImportantWarning(
                         modifier = modifier,
-                        text = caution.getString(),
-                        title = stringResource(Res.string.Alert_TitleWarning),
+                        text = description ?: caution.getString(),
+                        title = title,
                         icon = Res.drawable.ic_attention_20
                     )
                 }
             }
         }
+    }
+}
+
+@Preview
+@Composable
+private fun CautionsMaybeSentPreview() {
+    ComposeAppTheme {
+        Cautions(
+            listOf(
+                HSCaution(
+                    s = TranslatableString.PlainString("Transfer may have been sent"),
+                    type = HSCaution.Type.Warning,
+                    description = TranslatableString.PlainString(
+                        "The network did not confirm the transfer, but it may have gone out. " +
+                            "Check the transaction history before sending again.\nNetwork response: SERVER_BUSY"
+                    ),
+                )
+            )
+        )
     }
 }

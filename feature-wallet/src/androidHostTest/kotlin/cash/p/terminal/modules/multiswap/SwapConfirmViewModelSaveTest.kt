@@ -1,6 +1,7 @@
 package cash.p.terminal.modules.multiswap
 
 import cash.p.terminal.core.MoneroSpendReadiness
+import cash.p.terminal.core.TransactionMaybeSentException
 import cash.p.terminal.core.ServiceStateFlow
 import cash.p.terminal.core.TestDispatcherProvider
 import cash.p.terminal.core.ethereum.CautionViewItem
@@ -211,6 +212,27 @@ class SwapConfirmViewModelSaveTest : SwapConfirmViewModelTestBase() {
         advanceUntilIdle()
 
         coVerify(exactly = 1) { service.send(any()) }
+    }
+
+    @Test
+    fun onClickSendWithWarningCheck_depositMaybeSent_blocksRepeatWithoutCompletingSwap() = runTest(dispatcher) {
+        val provider = mockk<IMultiSwapProvider>(relaxed = true).stubFetchFinalQuote(testTransaction)
+        val service = createSuccessfulSendService().also {
+            coEvery { it.send(any()) } throws TransactionMaybeSentException("hash", nodeAnswer = null, cause = null)
+        }
+        val viewModel = createViewModel(provider, serviceOverride = service)
+        advanceUntilIdle()
+
+        viewModel.onClickSendWithWarningCheck()
+        advanceUntilIdle()
+        viewModel.onClickSendWithWarningCheck()
+        advanceUntilIdle()
+
+        assertEquals(SendResult.MaybeSent("hash"), viewModel.sendResult)
+        coVerify(exactly = 1) { service.send(any()) }
+        verifyNoKnownAddressSaved()
+        verify(exactly = 0) { provider.onTransactionCompleted(any()) }
+        coVerify(exactly = 0) { swapProviderTransactionsStorage.save(any()) }
     }
 
     @Test

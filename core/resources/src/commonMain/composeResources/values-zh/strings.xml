@@ -490,6 +490,9 @@
     <string name="Send_Confirmation_Action">Action</string>
     <string name="Send_Success">\u2713已发送</string>
     <string name="send_success_queued">交易已排队，将在连接到节点后发送</string>
+    <string name="send_maybe_sent_title">转账可能已发送</string>
+    <string name="send_maybe_sent_description">网络未确认此转账，但它可能已经发出。再次发送前请查看交易记录。</string>
+    <string name="send_maybe_sent_node_answer">网络响应：%1$s</string>
     <string name="ScanQr_CameraPermission_Title">允许打开相机权限</string>
     <string name="ScanQr_PleaseGrantCameraPermission">请授予相机权限</string>
     <string name="ScanQr_NoCameraPermission">没有拍照权限</string>

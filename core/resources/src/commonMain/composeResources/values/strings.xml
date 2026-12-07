@@ -596,6 +596,9 @@ Proceed only if you\u0027re sure.</string>
 
     <string name="Send_Success">\u2713 Sent</string>
     <string name="send_success_queued">Transaction queued, will be sent when peers connect</string>
+    <string name="send_maybe_sent_title">Transfer may have been sent</string>
+    <string name="send_maybe_sent_description">The network did not confirm the transfer, but it may have gone out. Check the transaction history before sending again.</string>
+    <string name="send_maybe_sent_node_answer">Network response: %1$s</string>
 
     <string name="ScanQr_CameraPermission_Title">Camera permission</string>
     <string name="ScanQr_PleaseGrantCameraPermission">Please grant the camera permission</string>

@@ -490,6 +490,9 @@
     <string name="Send_Confirmation_Action">Action</string>
     <string name="Send_Success">\u2713 ارسال شد</string>
     <string name="send_success_queued">تراکنش در صف قرار گرفت، پس از اتصال به همتایان ارسال می‌شود</string>
+    <string name="send_maybe_sent_title">ممکن است انتقال ارسال شده باشد</string>
+    <string name="send_maybe_sent_description">شبکه انتقال را تأیید نکرد، اما ممکن است ارسال شده باشد. پیش از ارسال دوباره، تاریخچه تراکنش‌ها را بررسی کنید.</string>
+    <string name="send_maybe_sent_node_answer">پاسخ شبکه: %1$s</string>
     <string name="ScanQr_CameraPermission_Title">مجوز دوربین</string>
     <string name="ScanQr_PleaseGrantCameraPermission">لطفا مجوز دسترسی به دوربین را تایید کنید</string>
     <string name="ScanQr_NoCameraPermission">اجازه دسترسی به دوربین وجود ندارد</string>

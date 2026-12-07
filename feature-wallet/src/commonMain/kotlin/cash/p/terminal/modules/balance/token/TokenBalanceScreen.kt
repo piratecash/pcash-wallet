@@ -507,6 +507,7 @@ internal fun TokenBalanceScreenContent(
                 hud.showError(sendResult.caution.getDescription() ?: sendResult.caution.getString())
             }
 
+            is SendResult.MaybeSent,
             null -> Unit
         }
         if (uiState.balanceViewItem == null) {
