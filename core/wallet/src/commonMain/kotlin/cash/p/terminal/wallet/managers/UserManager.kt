@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.StateFlow
 interface UserManager {
     companion object {
         const val DEFAULT_USER_LEVEL = Int.MAX_VALUE
+        const val MAIN_USER_LEVEL = 0
     }
 
     /** Current user level as state — replays the latest value to new subscribers. */
