@@ -2723,6 +2723,7 @@ Proceed only if you\u0027re sure.</string>
     <string name="send_encrypt_comment_not_activated">The recipient\u0027s wallet is not activated yet</string>
     <string name="send_encrypt_comment_unavailable">Can\u0027t encrypt for this recipient</string>
     <string name="send_encrypt_comment_check_failed">Couldn\u0027t check the recipient\u0027s wallet</string>
+    <string name="send_encrypt_comment_check_failed_retry">Couldn\u0027t check the recipient\u0027s wallet. Try again or turn off encryption</string>
     <string name="transaction_info_memo_undecryptable">Couldn\u0027t decrypt</string>
     <string name="transaction_info_memo_encrypted">Encrypted</string>
     <string name="send_trezor_zcash_transparent_only">Trezor can only send Zcash to transparent addresses.</string>

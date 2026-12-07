@@ -2295,6 +2295,7 @@ La aplicación le permite crear una copia de seguridad con una contraseña senci
     <string name="send_encrypt_comment_not_activated">La billetera del destinatario aún no está activada</string>
     <string name="send_encrypt_comment_unavailable">No se puede cifrar para este destinatario</string>
     <string name="send_encrypt_comment_check_failed">No se pudo comprobar la billetera del destinatario</string>
+    <string name="send_encrypt_comment_check_failed_retry">No se pudo comprobar la billetera del destinatario. Inténtalo de nuevo o desactiva el cifrado</string>
     <string name="transaction_info_memo_undecryptable">No se pudo descifrar</string>
     <string name="transaction_info_memo_encrypted">Cifrado</string>
     <string name="send_trezor_zcash_transparent_only">Trezor solo puede enviar Zcash a direcciones transparentes.</string>

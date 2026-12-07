@@ -2301,6 +2301,7 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <string name="send_encrypt_comment_not_activated">Le portefeuille du destinataire n\u0027est pas encore activé</string>
     <string name="send_encrypt_comment_unavailable">Chiffrement impossible pour ce destinataire</string>
     <string name="send_encrypt_comment_check_failed">Impossible de vérifier le portefeuille du destinataire</string>
+    <string name="send_encrypt_comment_check_failed_retry">Impossible de vérifier le portefeuille du destinataire. Réessayez ou désactivez le chiffrement</string>
     <string name="transaction_info_memo_undecryptable">Échec du déchiffrement</string>
     <string name="transaction_info_memo_encrypted">Chiffré</string>
     <string name="send_trezor_zcash_transparent_only">Trezor ne peut envoyer des Zcash qu\u0027à des adresses transparentes.</string>

@@ -2307,6 +2307,7 @@
     <string name="send_encrypt_comment_not_activated">کیف پول گیرنده هنوز فعال نشده است</string>
     <string name="send_encrypt_comment_unavailable">رمزگذاری برای این گیرنده ممکن نیست</string>
     <string name="send_encrypt_comment_check_failed">بررسی کیف پول گیرنده ممکن نشد</string>
+    <string name="send_encrypt_comment_check_failed_retry">بررسی کیف پول گیرنده ممکن نشد. دوباره امتحان کنید یا رمزگذاری را خاموش کنید</string>
     <string name="transaction_info_memo_undecryptable">رمزگشایی ناموفق بود</string>
     <string name="transaction_info_memo_encrypted">رمزگذاری‌شده</string>
     <string name="send_trezor_zcash_transparent_only">Trezor فقط می‌تواند Zcash را به آدرس‌های شفاف ارسال کند.</string>

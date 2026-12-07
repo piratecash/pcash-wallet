@@ -2303,6 +2303,7 @@
     <string name="send_encrypt_comment_not_activated">A carteira do destinatário ainda não está ativada</string>
     <string name="send_encrypt_comment_unavailable">Não é possível encriptar para este destinatário</string>
     <string name="send_encrypt_comment_check_failed">Não foi possível verificar a carteira do destinatário</string>
+    <string name="send_encrypt_comment_check_failed_retry">Não foi possível verificar a carteira do destinatário. Tente de novo ou desative a encriptação</string>
     <string name="transaction_info_memo_undecryptable">Não foi possível desencriptar</string>
     <string name="transaction_info_memo_encrypted">Encriptado</string>
     <string name="send_trezor_zcash_transparent_only">A Trezor só pode enviar Zcash para endereços transparentes.</string>

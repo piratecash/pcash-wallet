@@ -82,8 +82,8 @@ class TonRecipientCommentKeyServiceTest {
         checkNotNull(slowA).resume(RecipientCommentKey.Available(KEY_A))
         advanceUntilIdle()
 
-        assertEquals(CommentEncryption.Encrypted(KEY_B), service.encryption(ADDRESS_B))
-        assertEquals(CommentEncryption.Pending, service.encryption(ADDRESS_A))
+        assertEquals(CommentEncryption.Encrypted(KEY_B), service.encryption(ADDRESS_B, MEMO))
+        assertEquals(CommentEncryption.Pending, service.encryption(ADDRESS_A, MEMO))
     }
 
     @Test
@@ -114,13 +114,13 @@ class TonRecipientCommentKeyServiceTest {
         service.setAddress(ADDRESS_B)
 
         assertEquals(KeyResult.Loading, service.state.key)
-        assertEquals(CommentEncryption.Pending, service.encryption(ADDRESS_B))
+        assertEquals(CommentEncryption.Pending, service.encryption(ADDRESS_B, MEMO))
         assertTrue(service.state.encrypt)
         slowB.complete(RecipientCommentKey.NotActivated)
     }
 
     @Test
-    fun setAddress_transportError_switchOffWithRetryableNotice() = runTest {
+    fun setAddress_transportErrorSwitchOn_keepsSwitchOnAndPendsEncryption() = runTest {
         coEvery { adapter.recipientCommentKey(any()) } throws IOException("offline")
         val service = service()
         service.setEncrypt(true)
@@ -129,7 +129,67 @@ class TonRecipientCommentKeyServiceTest {
         advanceUntilIdle()
 
         assertEquals(KeyResult.Failed, service.state.key)
-        assertEquals(CommentEncryption.Plain, service.encryption(ADDRESS_A))
+        assertEquals(CommentEncryption.Pending, service.encryption(ADDRESS_A, MEMO))
+        assertEquals(FAILED_ON_UI, service.uiState)
+    }
+
+    @Test
+    fun setAddress_transportErrorSwitchOff_staysPlainWithNotice() = runTest {
+        val service = failedLookup()
+
+        assertEquals(CommentEncryption.Plain, service.encryption(ADDRESS_A, MEMO))
+        assertEquals(FAILED_UI, service.uiState)
+    }
+
+    @Test
+    fun encryption_switchOnLookupFailedNoComment_plain() = runTest {
+        val service = failedLookup()
+        service.setEncrypt(true)
+        advanceUntilIdle()
+
+        assertEquals(CommentEncryption.Pending, service.encryption(ADDRESS_A, MEMO))
+        assertEquals(CommentEncryption.Plain, service.encryption(ADDRESS_A, null))
+    }
+
+    @Test
+    fun retry_switchOnLookupFailed_looksUpAgainAndEncrypts() = runTest {
+        var retries = 0
+        val service = failedLookup {
+            if (++retries == 1) throw IOException("offline") else RecipientCommentKey.Available(KEY_A)
+        }
+        service.setEncrypt(true)
+        advanceUntilIdle()
+        assertEquals(FAILED_ON_UI, service.uiState)
+
+        service.retry()
+        advanceUntilIdle()
+
+        assertEquals(CommentEncryption.Encrypted(KEY_A), service.encryption(ADDRESS_A, MEMO))
+        assertEquals(EncryptCommentUiState(checked = true, unavailableReason = null), service.uiState)
+    }
+
+    @Test
+    fun retry_keyAvailable_doesNotLookUpAgain() = runTest {
+        coEvery { adapter.recipientCommentKey(any()) } returns RecipientCommentKey.Available(KEY_A)
+        val service = service()
+        service.setAddress(ADDRESS_A)
+        advanceUntilIdle()
+
+        service.retry()
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { adapter.recipientCommentKey(any()) }
+    }
+
+    @Test
+    fun setEncrypt_offAfterSwitchOnFailure_plainWithNotice() = runTest {
+        val service = failedLookup()
+        service.setEncrypt(true)
+        advanceUntilIdle()
+
+        service.setEncrypt(false)
+
+        assertEquals(CommentEncryption.Plain, service.encryption(ADDRESS_A, MEMO))
         assertEquals(FAILED_UI, service.uiState)
     }
 
@@ -142,10 +202,10 @@ class TonRecipientCommentKeyServiceTest {
         runCurrent()
 
         assertEquals(KeyResult.Loading, service.state.key)
-        assertEquals(CommentEncryption.Pending, service.encryption(ADDRESS_A))
+        assertEquals(CommentEncryption.Pending, service.encryption(ADDRESS_A, MEMO))
         retry.complete(RecipientCommentKey.Available(KEY_A))
         advanceUntilIdle()
-        assertEquals(CommentEncryption.Encrypted(KEY_A), service.encryption(ADDRESS_A))
+        assertEquals(CommentEncryption.Encrypted(KEY_A), service.encryption(ADDRESS_A, MEMO))
         assertEquals(EncryptCommentUiState(checked = true, unavailableReason = null), service.uiState)
         coVerify(exactly = 2) { adapter.recipientCommentKey(any()) }
     }
@@ -167,19 +227,16 @@ class TonRecipientCommentKeyServiceTest {
     }
 
     @Test
-    fun setEncrypt_retryFailsAgain_switchOffWithNoticeAndRetryable() = runTest {
-        var retries = 0
-        val service = failedLookup {
-            if (++retries == 1) throw IOException("offline") else RecipientCommentKey.Available(KEY_A)
-        }
+    fun setEncrypt_retryFailsAgain_switchStaysOnAndPending() = runTest {
+        val service = failedLookup()
 
         service.setEncrypt(true)
         advanceUntilIdle()
-        assertEquals(FAILED_UI, service.uiState)
 
-        service.setEncrypt(true)
-        advanceUntilIdle()
-        assertEquals(CommentEncryption.Encrypted(KEY_A), service.encryption(ADDRESS_A))
+        assertEquals(KeyResult.Failed, service.state.key)
+        assertEquals(CommentEncryption.Pending, service.encryption(ADDRESS_A, MEMO))
+        assertEquals(FAILED_ON_UI, service.uiState)
+        coVerify(exactly = 2) { adapter.recipientCommentKey(any()) }
     }
 
     @Test
@@ -234,7 +291,7 @@ class TonRecipientCommentKeyServiceTest {
 
         coVerify(exactly = 0) { adapter.recipientCommentKey(any()) }
         assertNull(service.uiState)
-        assertEquals(CommentEncryption.Plain, service.encryption(ADDRESS_A))
+        assertEquals(CommentEncryption.Plain, service.encryption(ADDRESS_A, MEMO))
     }
 
     @Test
@@ -268,7 +325,7 @@ class TonRecipientCommentKeyServiceTest {
         advanceUntilIdle()
 
         assertEquals(expected, service.uiState)
-        assertEquals(CommentEncryption.Plain, service.encryption(ADDRESS_A))
+        assertEquals(CommentEncryption.Plain, service.encryption(ADDRESS_A, MEMO))
     }
 
     /** The first lookup fails with a transport error; later ones (the retries) answer with [retry]. */
@@ -310,6 +367,7 @@ class TonRecipientCommentKeyServiceTest {
             unavailableReason = null,
             notice = Res.string.send_encrypt_comment_check_failed,
         )
+        val FAILED_ON_UI = EncryptCommentUiState(checked = true, unavailableReason = null, checkFailed = true)
 
         fun key(seed: Byte) = PublicKeyEd25519(ByteString(ByteArray(32) { seed }))
     }

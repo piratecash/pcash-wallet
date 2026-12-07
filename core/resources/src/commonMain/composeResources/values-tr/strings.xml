@@ -2304,6 +2304,7 @@ Uygulama, kolaylık sağlaması için basit bir şifreyle yedek oluşturmanıza 
     <string name="send_encrypt_comment_not_activated">Alıcının cüzdanı henüz etkinleştirilmedi</string>
     <string name="send_encrypt_comment_unavailable">Bu alıcı için şifrelenemiyor</string>
     <string name="send_encrypt_comment_check_failed">Alıcının cüzdanı kontrol edilemedi</string>
+    <string name="send_encrypt_comment_check_failed_retry">Alıcının cüzdanı kontrol edilemedi. Yeniden deneyin veya şifrelemeyi kapatın</string>
     <string name="transaction_info_memo_undecryptable">Şifre çözülemedi</string>
     <string name="transaction_info_memo_encrypted">Şifreli</string>
     <string name="send_trezor_zcash_transparent_only">Trezor, Zcash\u0027i yalnızca şeffaf adreslere gönderebilir.</string>

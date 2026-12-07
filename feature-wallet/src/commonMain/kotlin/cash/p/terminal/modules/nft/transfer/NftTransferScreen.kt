@@ -71,6 +71,7 @@ internal class NftTransferScreenActions(
     val onRiskAcceptedChange: (Boolean) -> Unit,
     val onCommentChange: (String) -> Unit,
     val onEncryptCommentChange: (Boolean) -> Unit,
+    val onRetryEncryptCommentCheck: () -> Unit,
     val onContinue: () -> Unit,
     val onBack: () -> Unit,
 )
@@ -146,7 +147,7 @@ private fun TransferForm(
         )
         RecipientBlock(uiState, recipientInput, actions.onRiskAcceptedChange)
         CommentBlock(uiState, actions.onCommentChange)
-        EncryptCommentBlock(uiState.encryptComment, actions.onEncryptCommentChange)
+        EncryptCommentBlock(uiState.encryptComment, actions.onEncryptCommentChange, actions.onRetryEncryptCommentCheck)
         Summary(uiState, expiryDaysLeft)
         uiState.insufficientBalance?.let { TextImportantError(text = it.getString()) }
         nftDomain?.let {
@@ -249,12 +250,16 @@ private fun CommentBlock(uiState: NftTransferUiState, onCommentChange: (String) 
 }
 
 @Composable
-private fun EncryptCommentBlock(state: EncryptCommentUiState?, onCheckedChange: (Boolean) -> Unit) {
+private fun EncryptCommentBlock(
+    state: EncryptCommentUiState?,
+    onCheckedChange: (Boolean) -> Unit,
+    onRetry: () -> Unit,
+) {
     EncryptCommentRestore(state, onCheckedChange)
     if (state == null) return
     Column {
         Column(Modifier.nftCard()) { EncryptCommentSwitch(state, onCheckedChange) }
-        EncryptCommentCaption(state, Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp))
+        EncryptCommentCaption(state, onRetry, Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp))
     }
 }
 
@@ -310,6 +315,7 @@ private fun PreviewContent(
                 onRiskAcceptedChange = {},
                 onCommentChange = {},
                 onEncryptCommentChange = {},
+                onRetryEncryptCommentCheck = {},
                 onContinue = {},
                 onBack = {},
             ),

@@ -2286,6 +2286,7 @@
     <string name="send_encrypt_comment_not_activated">收款人的钱包尚未激活</string>
     <string name="send_encrypt_comment_unavailable">无法为此收款人加密</string>
     <string name="send_encrypt_comment_check_failed">无法检查收款人的钱包</string>
+    <string name="send_encrypt_comment_check_failed_retry">无法检查收款人的钱包。请重试或关闭加密</string>
     <string name="transaction_info_memo_undecryptable">解密失败</string>
     <string name="transaction_info_memo_encrypted">已加密</string>
     <string name="send_trezor_zcash_transparent_only">Trezor 只能将 Zcash 发送到透明地址。</string>

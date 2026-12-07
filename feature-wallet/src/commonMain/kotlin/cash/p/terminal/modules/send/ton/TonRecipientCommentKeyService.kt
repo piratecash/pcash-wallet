@@ -58,10 +58,15 @@ class TonRecipientCommentKeyService(
     val stateFlow: Flow<State> = snapshot.map { it.state }
 
     val uiState: EncryptCommentUiState?
-        get() = if (canEncrypt) {
-            EncryptCommentUiState(state.encrypt, state.key?.unavailableReason, state.key?.notice)
-        } else {
-            null
+        get() {
+            if (!canEncrypt) return null
+            val state = state
+            return EncryptCommentUiState(
+                checked = state.encrypt,
+                unavailableReason = state.key?.unavailableReason,
+                notice = Res.string.send_encrypt_comment_check_failed.takeIf { state.lookupFailed && !state.encrypt },
+                checkFailed = state.lookupFailed && state.encrypt,
+            )
         }
 
     fun setAddress(address: FriendlyAddress?) {
@@ -71,13 +76,13 @@ class TonRecipientCommentKeyService(
 
     fun setEncrypt(enabled: Boolean) {
         if (!canEncrypt) return
-        val state = state
-        if (enabled && state.key == KeyResult.Failed && state.address != null) {
-            snapshot.update { it.copy(state = it.state.copy(encrypt = true)) }
-            restartLookup(state.address)
-            return
-        }
         snapshot.update { it.copy(state = it.state.copy(encrypt = enabled && it.state.key?.unavailableReason == null)) }
+        if (enabled) retry()
+    }
+
+    fun retry() {
+        val state = state
+        if (state.lookupFailed && state.address != null) restartLookup(state.address)
     }
 
     private fun restartLookup(address: FriendlyAddress?) {
@@ -92,10 +97,10 @@ class TonRecipientCommentKeyService(
         }
     }
 
-    /** A key looked up for another address than [address] never counts. */
-    fun encryption(address: FriendlyAddress?): CommentEncryption {
+    /** A key looked up for another address than [address] never counts; an empty [memo] has nothing to encrypt. */
+    fun encryption(address: FriendlyAddress?, memo: String?): CommentEncryption {
         val state = state
-        if (!state.encrypt) return CommentEncryption.Plain
+        if (!state.encrypt || memo == null) return CommentEncryption.Plain
         val key = state.key
         return if (address != null && key is KeyResult.Available && state.address.sameAs(address)) {
             CommentEncryption.Encrypted(key.key)
@@ -106,14 +111,14 @@ class TonRecipientCommentKeyService(
 
     /** [quote] only when it was computed for exactly these inputs and the current switch. */
     fun matchingQuote(quote: TonFeeQuote?, amount: BigDecimal, address: FriendlyAddress, memo: String?): TonFeeQuote? {
-        val encryption = encryption(address)
+        val encryption = encryption(address, memo)
         if (encryption == CommentEncryption.Pending) return null
         return quote?.takeIf { it.matches(amount, address, memo, encryption.encryptFor) }
     }
 
     /** Withholds the address while the key is pending, so a plain comment is never quoted for an encrypted send. */
-    fun syncFeeRecipient(feeService: SendTonFeeService, address: FriendlyAddress?) {
-        val encryption = encryption(address)
+    fun syncFeeRecipient(feeService: SendTonFeeService, address: FriendlyAddress?, memo: String?) {
+        val encryption = encryption(address, memo)
         feeService.setEncryptFor(encryption.encryptFor)
         feeService.setTonAddress(address.takeIf { encryption != CommentEncryption.Pending })
     }
@@ -138,14 +143,18 @@ sealed interface CommentEncryption {
 
     data object Plain : CommentEncryption
 
-    /** The switch is on but the key is not known yet: nothing may be estimated or sent. */
+    /** The switch is on but the key is not known yet or its lookup failed: nothing may be estimated or sent. */
     data object Pending : CommentEncryption
 
     data class Encrypted(override val encryptFor: PublicKeyEd25519) : CommentEncryption
 }
 
+// A failed lookup keeps the switch on: only the user may turn a chosen encryption off.
 private fun TonRecipientCommentKeyService.State.withKey(key: TonRecipientCommentKeyService.KeyResult) =
-    copy(key = key, encrypt = encrypt && key is TonRecipientCommentKeyService.KeyResult.Available)
+    copy(key = key, encrypt = encrypt && key.unavailableReason == null)
+
+private val TonRecipientCommentKeyService.State.lookupFailed
+    get() = key == TonRecipientCommentKeyService.KeyResult.Failed
 
 private val TonRecipientCommentKeyService.KeyResult.unavailableReason
     get() = when (this) {
@@ -155,8 +164,3 @@ private val TonRecipientCommentKeyService.KeyResult.unavailableReason
         TonRecipientCommentKeyService.KeyResult.Loading,
         is TonRecipientCommentKeyService.KeyResult.Available -> null
     }
-
-// A failed lookup is transient: the switch stays usable and turning it on looks the key up again.
-private val TonRecipientCommentKeyService.KeyResult.notice
-    get() = Res.string.send_encrypt_comment_check_failed
-        .takeIf { this == TonRecipientCommentKeyService.KeyResult.Failed }

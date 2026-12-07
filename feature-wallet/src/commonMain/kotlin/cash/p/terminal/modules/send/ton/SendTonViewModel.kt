@@ -256,14 +256,20 @@ class SendTonViewModel(
 
     fun onEnterMemo(memo: String) {
         viewModelScope.launch(dispatcherProvider.default) {
-            this@SendTonViewModel.memo = memo.ifBlank { null }
-            amountService.setMemo(this@SendTonViewModel.memo)
-            feeService.setMemo(this@SendTonViewModel.memo)
+            val normalized = memo.ifBlank { null }
+            this@SendTonViewModel.memo = normalized
+            amountService.setMemo(normalized)
+            feeService.setMemo(normalized)
+            commentKeyService.syncFeeRecipient(feeService, addressState.tonAddress, normalized)
         }
     }
 
     fun onEncryptCommentChange(enabled: Boolean) {
         commentKeyService.setEncrypt(enabled)
+    }
+
+    fun onRetryEncryptCommentCheck() {
+        commentKeyService.retry()
     }
 
     override fun onClickSignOffline(format: OfflineTransactionFormat) {
@@ -397,7 +403,7 @@ class SendTonViewModel(
         this.addressState = addressState
 
         commentKeyService.setAddress(addressState.tonAddress)
-        commentKeyService.syncFeeRecipient(feeService, addressState.tonAddress)
+        commentKeyService.syncFeeRecipient(feeService, addressState.tonAddress, memo)
 
         emitState()
     }

@@ -601,15 +601,61 @@ class NftTransferViewModelTest {
         coEvery { adapter.recipientCommentKey(any()) } coAnswers { CompletableDeferred<RecipientCommentKey>().await() }
         val viewModel = createViewModel()
         viewModel.onEncryptCommentChange(true)
+        viewModel.onEnterComment("hello")
         advanceUntilIdle()
 
         viewModel.onEnterAddress(recipient)
-        publishQuote()
+        publishQuote(memo = "hello")
         advanceUntilIdle()
 
         assertFalse(viewModel.canContinue)
-        verify(exactly = 0) { feeService.setTonAddress(match { it === tonAddress }) }
+        verify(exactly = 0) { feeService.setTonAddress(match { it.isRecipient() }) }
         assertEquals(EncryptCommentUiState(checked = true, unavailableReason = null), viewModel.uiState.encryptComment)
+    }
+
+    @Test
+    fun canContinue_encryptOnLookupFailed_falseAndNeverTransfersPlain() = runTest(dispatcher) {
+        val viewModel = failedLookupViewModel()
+        publishQuote(memo = "hello")
+        advanceUntilIdle()
+
+        assertFalse(viewModel.canContinue)
+        assertEquals(
+            EncryptCommentUiState(checked = true, unavailableReason = null, checkFailed = true),
+            viewModel.uiState.encryptComment,
+        )
+        verify(exactly = 0) { feeService.setTonAddress(match { it.isRecipient() }) }
+        viewModel.onClickSendWithWarningCheck()
+        advanceUntilIdle()
+        coVerify(exactly = 0) { adapter.sendNftTransfer(any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun onRetryEncryptCommentCheck_keyArrives_transfersEncrypted() = runTest(dispatcher) {
+        val viewModel = failedLookupViewModel()
+        coEvery { adapter.recipientCommentKey(any()) } returns RecipientCommentKey.Available(RECIPIENT_KEY)
+
+        viewModel.onRetryEncryptCommentCheck()
+        advanceUntilIdle()
+        publishQuote(memo = "hello", encryptFor = RECIPIENT_KEY)
+        advanceUntilIdle()
+
+        assertTrue(viewModel.canContinue)
+        viewModel.onClickSendWithWarningCheck()
+        advanceUntilIdle()
+        coVerify { adapter.sendNftTransfer(item.address, any(), "hello", RECIPIENT_KEY) }
+    }
+
+    @Test
+    fun canContinue_encryptOnLookupFailedCommentCleared_transfersWithoutComment() = runTest(dispatcher) {
+        val viewModel = failedLookupViewModel()
+
+        viewModel.onEnterComment("")
+        publishQuote()
+        advanceUntilIdle()
+
+        assertTrue(viewModel.canContinue)
+        verify { feeService.setTonAddress(match { it.isRecipient() }) }
     }
 
     @Test
@@ -633,13 +679,16 @@ class NftTransferViewModelTest {
     fun canContinue_encryptToggledAfterPlainQuote_falseUntilEncryptedQuote() = runTest(dispatcher) {
         givenRecipientKey(RecipientCommentKey.Available(RECIPIENT_KEY))
         val viewModel = readyViewModel()
+        viewModel.onEnterComment("hello")
+        publishQuote(memo = "hello")
+        advanceUntilIdle()
         assertTrue(viewModel.canContinue)
 
         viewModel.onEncryptCommentChange(true)
         advanceUntilIdle()
         assertFalse(viewModel.canContinue)
 
-        publishQuote(encryptFor = RECIPIENT_KEY)
+        publishQuote(memo = "hello", encryptFor = RECIPIENT_KEY)
         advanceUntilIdle()
         assertTrue(viewModel.canContinue)
     }
@@ -659,6 +708,21 @@ class NftTransferViewModelTest {
             viewModel.uiState.encryptComment,
         )
     }
+
+    private fun TestScope.failedLookupViewModel(): NftTransferViewModel {
+        every { adapter.canEncryptComments } returns true
+        coEvery { adapter.recipientCommentKey(any()) } throws IllegalStateException("network")
+        val viewModel = createViewModel()
+        viewModel.onEncryptCommentChange(true)
+        viewModel.onEnterComment("hello")
+        viewModel.onEnterAddress(recipient)
+        advanceUntilIdle()
+        check(viewModel.uiState.encryptComment?.checkFailed == true)
+        return viewModel
+    }
+
+    // SendTonAddressService re-parses the address, so the instance differs from tonAddress.
+    private fun FriendlyAddress?.isRecipient() = this?.addrStd == tonAddress.addrStd
 
     private fun givenRecipientKey(key: RecipientCommentKey) {
         every { adapter.canEncryptComments } returns true

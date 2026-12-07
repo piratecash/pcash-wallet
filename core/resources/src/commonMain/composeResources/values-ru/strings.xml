@@ -2477,6 +2477,7 @@
     <string name="send_encrypt_comment_not_activated">Кошелёк получателя ещё не активирован</string>
     <string name="send_encrypt_comment_unavailable">Зашифровать для этого получателя нельзя</string>
     <string name="send_encrypt_comment_check_failed">Не удалось проверить кошелёк получателя</string>
+    <string name="send_encrypt_comment_check_failed_retry">Не удалось проверить кошелёк получателя. Повторите или выключите шифрование</string>
     <string name="transaction_info_memo_undecryptable">Не удалось расшифровать</string>
     <string name="transaction_info_memo_encrypted">Зашифровано</string>
     <string name="send_trezor_zcash_transparent_only">Trezor может отправлять Zcash только на прозрачные адреса.</string>

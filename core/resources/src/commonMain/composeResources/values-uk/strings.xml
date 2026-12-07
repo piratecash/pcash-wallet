@@ -2452,6 +2452,7 @@
     <string name="send_encrypt_comment_not_activated">Гаманець одержувача ще не активовано</string>
     <string name="send_encrypt_comment_unavailable">Зашифрувати для цього одержувача не можна</string>
     <string name="send_encrypt_comment_check_failed">Не вдалося перевірити гаманець одержувача</string>
+    <string name="send_encrypt_comment_check_failed_retry">Не вдалося перевірити гаманець одержувача. Повторіть або вимкніть шифрування</string>
     <string name="transaction_info_memo_undecryptable">Не вдалося розшифрувати</string>
     <string name="transaction_info_memo_encrypted">Зашифровано</string>
     <string name="send_trezor_zcash_transparent_only">Trezor може надсилати Zcash лише на прозорі адреси.</string>

@@ -22,6 +22,7 @@ import cash.p.terminal.modules.address.AddressParserViewModel
 import cash.p.terminal.modules.address.AddressInputState
 import cash.p.terminal.modules.address.AmountUnique
 import cash.p.terminal.modules.address.HSAddressInput
+import cash.p.terminal.modules.address.MemoPrefill
 import cash.p.terminal.modules.amount.AmountInputModeViewModel
 import cash.p.terminal.modules.amount.AmountInputType
 import cash.p.terminal.modules.amount.HSAmountInput
@@ -98,6 +99,7 @@ fun SendTonPageContent(
             onEnterAmount = viewModel::onEnterAmount,
             onEnterMemo = viewModel::onEnterMemo,
             onEncryptCommentChange = viewModel::onEncryptCommentChange,
+            onRetryEncryptCommentCheck = viewModel::onRetryEncryptCommentCheck,
             onToggleAmountInputType = amountInputModeViewModel::onToggleInputType,
             onToggleHideBalance = rememberBalanceToggle(viewModel::toggleHideBalance),
             onRiskAcceptedChange = viewModel::onRiskAcceptedChange,
@@ -180,13 +182,7 @@ private fun SendTonContent(
             },
             onToggleInputType = callbacks.onToggleAmountInputType,
         )
-        VSpacer(12.dp)
-        HSMemoInput(
-            TonKit.MAX_COMMENT_BYTES, addressInputState.memoPrefill, callbacks.onEnterMemo,
-            maxBytes = TonKit.MAX_COMMENT_BYTES,
-        )
-        VSpacer(12.dp)
-        EncryptCommentSection(state.uiState.encryptComment, callbacks.onEncryptCommentChange)
+        TonCommentSection(state, callbacks, addressInputState.memoPrefill)
         TonFeeAndRiskSections(
             state = state,
             navigation = navigation,
@@ -221,6 +217,18 @@ private data class SendTonScreenState(
         get() = uiState.canBeSend && !insufficientFeeBalance
 }
 
+@Composable
+private fun TonCommentSection(state: SendTonScreenState, callbacks: SendTonScreenCallbacks, memoPrefill: MemoPrefill) {
+    VSpacer(12.dp)
+    HSMemoInput(TonKit.MAX_COMMENT_BYTES, memoPrefill, callbacks.onEnterMemo, maxBytes = TonKit.MAX_COMMENT_BYTES)
+    VSpacer(12.dp)
+    EncryptCommentSection(
+        state.uiState.encryptComment,
+        callbacks.onEncryptCommentChange,
+        callbacks.onRetryEncryptCommentCheck,
+    )
+}
+
 private data class SendTonScreenCallbacks(
     val onOfflineSignClick: () -> Unit,
     val onNextClick: (ProceedActionData) -> Unit,
@@ -228,6 +236,7 @@ private data class SendTonScreenCallbacks(
     val onEnterAmount: (BigDecimal?) -> Unit,
     val onEnterMemo: (String) -> Unit,
     val onEncryptCommentChange: (Boolean) -> Unit,
+    val onRetryEncryptCommentCheck: () -> Unit,
     val onToggleAmountInputType: () -> Unit,
     val onToggleHideBalance: () -> Unit,
     val onRiskAcceptedChange: (Boolean) -> Unit,

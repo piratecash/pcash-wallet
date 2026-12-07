@@ -163,6 +163,10 @@ class NftTransferViewModel(
         commentKeyService.setEncrypt(enabled)
     }
 
+    fun onRetryEncryptCommentCheck() {
+        commentKeyService.retry()
+    }
+
     fun onEnterComment(value: String) {
         comment = value
         syncFeeInputs()
@@ -233,7 +237,7 @@ class NftTransferViewModel(
     // Withholding the address stops the estimate, so an oversized comment never reaches the estimator.
     private fun syncFeeInputs() {
         if (commentFits) feeService.setMemo(commentToSend)
-        commentKeyService.syncFeeRecipient(feeService, addressState.tonAddress.takeIf { commentFits })
+        commentKeyService.syncFeeRecipient(feeService, addressState.tonAddress.takeIf { commentFits }, commentToSend)
     }
 
     private fun commentError(): TranslatableString? = if (commentFits) {

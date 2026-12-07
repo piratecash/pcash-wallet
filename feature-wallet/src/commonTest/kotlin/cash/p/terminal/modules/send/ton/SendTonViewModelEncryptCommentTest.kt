@@ -18,8 +18,6 @@ import cash.p.terminal.modules.pin.core.UptimeProvider
 import cash.p.terminal.modules.send.mockConnectivityManager
 import cash.p.terminal.modules.send.offline.OfflineTransactionFormat
 import cash.p.terminal.modules.xrate.XRateService
-import cash.p.terminal.resources.Res
-import cash.p.terminal.resources.send_encrypt_comment_check_failed
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountOrigin
 import cash.p.terminal.wallet.AccountType
@@ -48,6 +46,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -150,7 +149,7 @@ class SendTonViewModelEncryptCommentTest {
     }
 
     @Test
-    fun canBeSend_restoredSwitchOnWhileKeyLoads_neverAcceptsPlainQuote() = runTest(dispatcher) {
+    fun canBeSend_restoredSwitchOnLookupFails_neverAcceptsPlainQuote() = runTest(dispatcher) {
         val lookup = CompletableDeferred<RecipientCommentKey>()
         coEvery { adapter.recipientCommentKey(any()) } coAnswers { lookup.await() }
         val viewModel = createViewModel()
@@ -159,20 +158,62 @@ class SendTonViewModelEncryptCommentTest {
         publishQuote(ADDRESS_A, encryptFor = null)
 
         assertFalse(viewModel.uiState.canBeSend)
-        verify(exactly = 0) { feeService.setTonAddress(match { it != null }) }
 
         lookup.completeExceptionally(IllegalStateException("network"))
         advanceUntilIdle()
+        publishQuote(ADDRESS_A, encryptFor = null)
 
         assertEquals(
-            EncryptCommentUiState(
-                checked = false,
-                unavailableReason = null,
-                notice = Res.string.send_encrypt_comment_check_failed,
-            ),
+            EncryptCommentUiState(checked = true, unavailableReason = null, checkFailed = true),
             viewModel.uiState.encryptComment,
         )
+        assertFalse(viewModel.uiState.canBeSend)
+        verify(exactly = 0) { feeService.setTonAddress(match { it != null }) }
+        viewModel.onClickSendWithWarningCheck()
+        advanceUntilIdle()
+        coVerify(exactly = 0) { adapter.send(any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun canBeSend_lookupFailedThenSwitchOff_acceptsPlainQuote() = runTest(dispatcher) {
+        val viewModel = failedLookupViewModel()
+
+        viewModel.onEncryptCommentChange(false)
+        advanceUntilIdle()
+        publishQuote(ADDRESS_A, encryptFor = null)
+
         assertTrue(viewModel.uiState.canBeSend)
+        verify { feeService.setTonAddress(match { it?.addrStd == ADDRESS_A.addrStd }) }
+    }
+
+    @Test
+    fun canBeSend_lookupFailedThenCommentCleared_sendsWithoutComment() = runTest(dispatcher) {
+        val viewModel = failedLookupViewModel()
+
+        viewModel.onEnterMemo("")
+        advanceUntilIdle()
+        publishQuote(ADDRESS_A, encryptFor = null, memo = null)
+
+        assertTrue(viewModel.uiState.canBeSend)
+        verify { feeService.setTonAddress(match { it?.addrStd == ADDRESS_A.addrStd }) }
+        viewModel.onClickSendWithWarningCheck()
+        advanceUntilIdle()
+        coVerify { adapter.send(AMOUNT, any(), null, null) }
+    }
+
+    @Test
+    fun onRetryEncryptCommentCheck_keyArrives_sendsEncrypted() = runTest(dispatcher) {
+        val viewModel = failedLookupViewModel()
+        coEvery { adapter.recipientCommentKey(any()) } returns RecipientCommentKey.Available(KEY_A)
+
+        viewModel.onRetryEncryptCommentCheck()
+        advanceUntilIdle()
+        publishQuote(ADDRESS_A, encryptFor = KEY_A)
+
+        assertTrue(viewModel.uiState.canBeSend)
+        viewModel.onClickSendWithWarningCheck()
+        advanceUntilIdle()
+        coVerify { adapter.send(AMOUNT, any(), MEMO, KEY_A) }
     }
 
     @Test
@@ -249,17 +290,27 @@ class SendTonViewModelEncryptCommentTest {
         }
     }
 
+    private fun TestScope.failedLookupViewModel(): SendTonViewModel {
+        coEvery { adapter.recipientCommentKey(any()) } throws IllegalStateException("network")
+        val viewModel = createViewModel()
+        viewModel.onEncryptCommentChange(true)
+        enterInputs(viewModel, ADDRESS_A)
+        advanceUntilIdle()
+        check(viewModel.uiState.encryptComment?.checkFailed == true)
+        return viewModel
+    }
+
     private fun enterInputs(viewModel: SendTonViewModel, recipient: FriendlyAddress) {
         viewModel.onEnterMemo(MEMO)
         viewModel.onEnterAddress(address(recipient))
         viewModel.onEnterAmount(AMOUNT)
     }
 
-    private fun publishQuote(recipient: FriendlyAddress, encryptFor: PublicKeyEd25519?) {
+    private fun publishQuote(recipient: FriendlyAddress, encryptFor: PublicKeyEd25519?, memo: String? = MEMO) {
         feeStateFlow.value = SendTonFeeService.State(
             feeStatus = FeeStatus.Success(FEE, FEE),
             inProgress = false,
-            quote = TonFeeQuote(FEE, AMOUNT, recipient, MEMO, encryptFor = encryptFor),
+            quote = TonFeeQuote(FEE, AMOUNT, recipient, memo, encryptFor = encryptFor),
         )
     }
 

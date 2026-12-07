@@ -2295,6 +2295,7 @@
     <string name="send_encrypt_comment_not_activated">받는 사람의 지갑이 아직 활성화되지 않았어요</string>
     <string name="send_encrypt_comment_unavailable">이 받는 사람에게는 암호화할 수 없어요</string>
     <string name="send_encrypt_comment_check_failed">받는 사람의 지갑을 확인하지 못했어요</string>
+    <string name="send_encrypt_comment_check_failed_retry">받는 사람의 지갑을 확인하지 못했어요. 다시 시도하거나 암호화를 끄세요</string>
     <string name="transaction_info_memo_undecryptable">복호화하지 못했어요</string>
     <string name="transaction_info_memo_encrypted">암호화됨</string>
     <string name="send_trezor_zcash_transparent_only">Trezor는 투명(transparent) 주소로만 Zcash를 보낼 수 있습니다.</string>
