@@ -1,16 +1,14 @@
 package cash.p.terminal.modules.calculator.lockscreen
 
 import android.app.Application
+import android.os.VibratorManager
 import androidx.activity.ComponentActivity
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.hapticfeedback.HapticFeedback
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.coordinatorlayout.widget.CoordinatorLayout
+import androidx.test.core.app.ApplicationProvider
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -18,6 +16,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -28,12 +27,6 @@ class CalculatorLockScreenHapticTest {
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
     private val events = mutableListOf<String>()
-
-    private val recordingHaptic = object : HapticFeedback {
-        override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
-            events += if (hapticFeedbackType == HapticFeedbackType.VirtualKey) "haptic" else "other haptic"
-        }
-    }
 
     private val actions = CalculatorLockScreenActions(
         onDigit = { events += "digit:$it" },
@@ -52,18 +45,16 @@ class CalculatorLockScreenHapticTest {
         composeTestRule.activityRule.scenario.onActivity { activity ->
             val composeView = ComposeView(activity).apply {
                 setContent {
-                    CompositionLocalProvider(LocalHapticFeedback provides recordingHaptic) {
-                        ComposeAppTheme {
-                            CalculatorLockScreen(
-                                uiState = CalculatorLockScreenUiState(
-                                    expression = "",
-                                    displayedResult = "0",
-                                    decimalSeparator = '.',
-                                    unlocked = false,
-                                ),
-                                actions = actions,
-                            )
-                        }
+                    ComposeAppTheme {
+                        CalculatorLockScreen(
+                            uiState = CalculatorLockScreenUiState(
+                                expression = "",
+                                displayedResult = "0",
+                                decimalSeparator = '.',
+                                unlocked = false,
+                            ),
+                            actions = actions,
+                        )
                     }
                 }
             }
@@ -76,10 +67,14 @@ class CalculatorLockScreenHapticTest {
         val key = composeTestRule.onNodeWithText("7")
 
         key.performTouchInput { down(center) }
-        composeTestRule.runOnIdle { assertEquals(listOf("haptic"), events) }
+        composeTestRule.runOnIdle {
+            // Robolectric's vibrator has no click primitive, so the key plays the fallback pulse.
+            assertEquals(50L, vibrator.milliseconds)
+            assertEquals(emptyList<String>(), events)
+        }
 
         key.performTouchInput { up() }
-        composeTestRule.runOnIdle { assertEquals(listOf("haptic", "digit:7"), events) }
+        composeTestRule.runOnIdle { assertEquals(listOf("digit:7"), events) }
     }
 
     @Test
@@ -89,6 +84,15 @@ class CalculatorLockScreenHapticTest {
             up()
         }
 
-        composeTestRule.runOnIdle { assertEquals(emptyList<String>(), events) }
+        composeTestRule.runOnIdle {
+            assertEquals(0L, vibrator.milliseconds)
+            assertEquals(emptyList<String>(), events)
+        }
     }
+
+    private val vibrator
+        get() = shadowOf(
+            ApplicationProvider.getApplicationContext<Application>()
+                .getSystemService(VibratorManager::class.java).defaultVibrator
+        )
 }

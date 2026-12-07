@@ -1,5 +1,6 @@
 package cash.p.terminal.modules.calculator.lockscreen
 
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -31,11 +32,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.hapticfeedback.HapticFeedback
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
@@ -47,6 +46,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cash.p.terminal.R
+import cash.p.terminal.ui_compose.components.HudHelper
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 
 data class CalculatorLockScreenActions(
@@ -269,7 +269,7 @@ private fun CircleButton(
         modifier = Modifier
             .fillMaxSize()
             .clip(CircleShape)
-            .hapticOnTouchDown(LocalHapticFeedback.current)
+            .hapticOnTouchDown(LocalContext.current)
             .background(style.backgroundColor())
             .then(
                 if (style.hasBorder) {
@@ -290,13 +290,13 @@ private fun CircleButton(
     }
 }
 
-// The CoordinatorLayout host delays clickable's press state, so the click is taken from the
-// raw touch-down; the key's input still fires on release.
-private fun Modifier.hapticOnTouchDown(haptic: HapticFeedback): Modifier =
-    pointerInput(haptic) {
+// The CoordinatorLayout host delays clickable's press state, so the haptic fires on the raw
+// touch-down; the key's input still fires on release.
+private fun Modifier.hapticOnTouchDown(context: Context): Modifier =
+    pointerInput(context) {
         awaitEachGesture {
             awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-            haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
+            HudHelper.vibrate(context)
         }
     }
 
