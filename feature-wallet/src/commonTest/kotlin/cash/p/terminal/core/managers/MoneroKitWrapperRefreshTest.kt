@@ -21,7 +21,6 @@ import com.m2049r.xmrwallet.model.Wallet.ConnectionStatus
 import com.m2049r.xmrwallet.service.DaemonConnectResult
 import com.m2049r.xmrwallet.service.LocalOpenResult
 import com.m2049r.xmrwallet.service.MoneroWalletService
-import com.piratecash.monero.MoneroNative
 import com.piratecash.monero.signer.ExternalSignerRegistration
 import com.piratecash.monero.signer.HardwareKeyImageRefreshResult
 import com.piratecash.monero.signer.HardwareWalletErrorCode
@@ -32,13 +31,8 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.coVerifyOrder
 import io.mockk.every
-import io.mockk.just
 import io.mockk.mockk
-import io.mockk.mockkClass
-import io.mockk.mockkStatic
-import io.mockk.runs
 import io.mockk.spyk
-import io.mockk.unmockkStatic
 import io.mockk.verify
 import io.mockk.Called
 import io.mockk.verifyOrder
@@ -46,15 +40,6 @@ import java.io.File
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.TestTimeSource
 import kotlin.time.TimeSource
-import net.bytebuddy.ByteBuddy
-import net.bytebuddy.description.method.MethodDescription
-import net.bytebuddy.dynamic.loading.ClassLoadingStrategy
-import net.bytebuddy.dynamic.scaffold.subclass.ConstructorStrategy
-import net.bytebuddy.implementation.StubMethod
-import net.bytebuddy.matcher.ElementMatchers.isNative
-import net.bytebuddy.matcher.ElementMatchers.isPublic
-import net.bytebuddy.matcher.ElementMatchers.isStatic
-import net.bytebuddy.matcher.ElementMatchers.not
 import java.lang.reflect.InvocationTargetException
 import java.math.BigDecimal
 import java.util.concurrent.CancellationException
@@ -257,9 +242,7 @@ class MoneroKitWrapperRefreshTest {
         val first = nativeWallet()
         val second = nativeWallet()
         // TransactionHistory's static initializer loads libmonerujo.
-        mockkStatic(MoneroNative::class)
-        try {
-            every { MoneroNative.load() } just runs
+        withStubbedMoneroNative {
             val refreshed = listOf(mockk<TransactionInfo>())
             val firstHistory = mockk<TransactionHistory>(relaxed = true) {
                 every { all } returnsMany listOf(emptyList(), refreshed)
@@ -275,8 +258,6 @@ class MoneroKitWrapperRefreshTest {
             assertEquals(refreshed, wrapper.getTransactions())
             verify(exactly = 1) { firstHistory.refreshWithNotes(first) }
             verify { secondHistory wasNot Called }
-        } finally {
-            unmockkStatic(MoneroNative::class)
         }
     }
 
@@ -3988,24 +3969,5 @@ class MoneroKitWrapperRefreshTest {
         const val TREZOR_RESTORE = 100L
         val CONTINUE = HardwareKeyImageRefreshResult.Mode.Continue
         val RESET = HardwareKeyImageRefreshResult.Mode.ResetToRestoreHeight
-
-        // MockK cannot stub native methods, so it mocks a subclass that overrides them with plain ones.
-        // Wallet's static initializer loads the native library, which host tests do not have.
-        fun nativeWallet(): Wallet {
-            mockkStatic(MoneroNative::class)
-            try {
-                every { MoneroNative.load() } just runs
-                val overridable = ByteBuddy()
-                    .subclass(Wallet::class.java, ConstructorStrategy.Default.NO_CONSTRUCTORS)
-                    .method(isNative<MethodDescription>().and(isPublic()).and(not(isStatic())))
-                    .intercept(StubMethod.INSTANCE)
-                    .make()
-                    .load(Wallet::class.java.classLoader, ClassLoadingStrategy.Default.WRAPPER)
-                    .loaded
-                return mockkClass(overridable.kotlin, relaxed = true)
-            } finally {
-                unmockkStatic(MoneroNative::class)
-            }
-        }
     }
 }
