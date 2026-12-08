@@ -11,5 +11,6 @@ fun zcashAddressKind(address: String): ZcashAddressKind? =
 
 fun isValidZcashAddress(address: String): Boolean = zcashAddressKind(address) != null
 
+/** TEX counts: it is a transparent receiver that refuses shielded inputs (ZIP 320) and carries no memo. */
 fun isTransparentZcashAddress(address: String): Boolean =
-    zcashAddressKind(address) == ZcashAddressKind.TRANSPARENT
+    zcashAddressKind(address).let { it == ZcashAddressKind.TRANSPARENT || it == ZcashAddressKind.TEX }

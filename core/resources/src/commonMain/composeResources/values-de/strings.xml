@@ -2294,6 +2294,10 @@ Die App ermöglicht es Ihnen, aus Bequemlichkeit ein Backup mit einem einfachen 
     <string name="send_trezor_zcash_firmware_required">%1$s benötigt Firmware %2$s oder neuer, um an Zcash-Unified-Adressen zu senden. Aktualisieren Sie das Gerät und versuchen Sie es erneut — die Firmware-Version wird bei der nächsten Zcash-Transaktion erneut geprüft.</string>
     <string name="send_ledger_zcash_sapling_not_supported">Ledger sendet keine Zcash an Sapling-Adressen. Verwenden Sie eine Unified-Adresse oder eine transparente Adresse.</string>
     <string name="send_ledger_zcash_transaction_too_large">Diese Transaktion ist zu groß für den Ledger. Senden Sie einen kleineren Betrag.</string>
+    <string name="send_ledger_zcash_tex_from_shielded">Ledger kann eine TEX-Adresse nicht aus abgeschirmtem Guthaben bezahlen. Senden Sie aus der transparenten Wallet.</string>
+    <string name="send_zcash_tex_not_supported">Eine aus einem Sapling-Schlüssel importierte Wallet kann nicht an TEX-Adressen senden.</string>
+    <string name="send_zcash_tex_offline_not_supported">Eine Zahlung an eine TEX-Adresse aus abgeschirmtem Guthaben kann nicht offline signiert werden. Senden Sie sie online.</string>
+    <string name="send_zcash_tex_too_many_pending">Zu viele Zahlungen an TEX-Adressen warten auf Bestätigung. Versuchen Sie es erneut, sobald eine bestätigt ist.</string>
     <string name="send_failed_offline_prompt_title">Transaktion nicht gesendet</string>
     <string name="send_failed_offline_prompt_message">Transaktion offline signieren und später senden?</string>
 

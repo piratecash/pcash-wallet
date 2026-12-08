@@ -2302,6 +2302,10 @@ O aplicativo permite que você crie um backup com uma senha simples para sua con
     <string name="send_trezor_zcash_firmware_required">A %1$s precisa do firmware %2$s ou mais recente para enviar para endereços unificados do Zcash. Atualize o dispositivo e tente novamente — a versão do firmware será verificada novamente na próxima transação do Zcash.</string>
     <string name="send_ledger_zcash_sapling_not_supported">O Ledger não envia Zcash para endereços Sapling. Use um endereço unificado ou transparente.</string>
     <string name="send_ledger_zcash_transaction_too_large">Esta transação é grande demais para o Ledger. Envie um valor menor.</string>
+    <string name="send_ledger_zcash_tex_from_shielded">O Ledger não pode pagar um endereço TEX com fundos protegidos. Envie pela carteira transparente.</string>
+    <string name="send_zcash_tex_not_supported">Uma carteira importada de uma chave Sapling não pode enviar para endereços TEX.</string>
+    <string name="send_zcash_tex_offline_not_supported">Um pagamento para um endereço TEX com fundos protegidos não pode ser assinado offline. Envie-o online.</string>
+    <string name="send_zcash_tex_too_many_pending">Há muitos pagamentos para endereços TEX aguardando confirmação. Tente novamente quando um deles for confirmado.</string>
     <string name="send_failed_offline_prompt_title">Transação não enviada</string>
     <string name="send_failed_offline_prompt_message">Assinar a transação off-line e enviá-la mais tarde?</string>
 

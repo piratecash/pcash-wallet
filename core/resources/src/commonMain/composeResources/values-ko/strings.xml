@@ -2294,6 +2294,10 @@
     <string name="send_trezor_zcash_firmware_required">%1$s에서 Zcash 유니파이드 주소로 보내려면 펌웨어 %2$s 이상이 필요합니다. 기기를 업데이트한 후 다시 시도하세요 — 다음 Zcash 거래 시 펌웨어 버전을 다시 확인합니다.</string>
     <string name="send_ledger_zcash_sapling_not_supported">Ledger는 Sapling 주소로 Zcash를 보낼 수 없습니다. 유니파이드(unified) 주소나 투명 주소를 사용하세요.</string>
     <string name="send_ledger_zcash_transaction_too_large">이 트랜잭션은 Ledger에서 처리하기에 너무 큽니다. 더 적은 금액을 보내세요.</string>
+    <string name="send_ledger_zcash_tex_from_shielded">Ledger는 차폐(shielded) 자금으로 TEX 주소에 지불할 수 없습니다. 투명 지갑에서 보내세요.</string>
+    <string name="send_zcash_tex_not_supported">Sapling 키로 가져온 지갑은 TEX 주소로 보낼 수 없습니다.</string>
+    <string name="send_zcash_tex_offline_not_supported">차폐 자금으로 TEX 주소에 보내는 결제는 오프라인으로 서명할 수 없습니다. 온라인으로 보내세요.</string>
+    <string name="send_zcash_tex_too_many_pending">TEX 주소로 보내는 결제가 너무 많이 확인을 기다리고 있습니다. 그중 하나가 확인된 후 다시 시도하세요.</string>
     <string name="send_failed_offline_prompt_title">거래가 전송되지 않음</string>
     <string name="send_failed_offline_prompt_message">거래를 오프라인으로 서명하고 나중에 전송하시겠습니까?</string>
 

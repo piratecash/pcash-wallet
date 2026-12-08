@@ -2303,6 +2303,10 @@ Uygulama, kolaylık sağlaması için basit bir şifreyle yedek oluşturmanıza 
     <string name="send_trezor_zcash_firmware_required">%1$s, unified Zcash adreslerine gönderim yapmak için %2$s veya daha yeni bir üretici yazılımı gerektirir. Cihazı güncelleyip tekrar deneyin — üretici yazılımı sürümü bir sonraki Zcash işleminizde yeniden kontrol edilecek.</string>
     <string name="send_ledger_zcash_sapling_not_supported">Ledger, Sapling adreslerine Zcash gönderemez. Bir unified adres veya şeffaf bir adres kullanın.</string>
     <string name="send_ledger_zcash_transaction_too_large">Bu işlem Ledger için çok büyük. Daha küçük bir tutar gönderin.</string>
+    <string name="send_ledger_zcash_tex_from_shielded">Ledger, korumalı bakiyeden bir TEX adresine ödeme yapamaz. Şeffaf cüzdandan gönderin.</string>
+    <string name="send_zcash_tex_not_supported">Sapling anahtarından içe aktarılan bir cüzdan TEX adreslerine gönderim yapamaz.</string>
+    <string name="send_zcash_tex_offline_not_supported">Korumalı bakiyeden bir TEX adresine yapılan ödeme çevrimdışı imzalanamaz. Çevrimiçi gönderin.</string>
+    <string name="send_zcash_tex_too_many_pending">TEX adreslerine yapılan çok fazla ödeme onay bekliyor. Biri onaylandığında tekrar deneyin.</string>
     <string name="send_failed_offline_prompt_title">İşlem gönderilmedi</string>
     <string name="send_failed_offline_prompt_message">İşlemi çevrimdışı imzalayıp daha sonra göndermek ister misiniz?</string>
 

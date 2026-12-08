@@ -437,6 +437,17 @@ class SendZCashViewModelTest : KoinTest {
     }
 
     @Test
+    fun offlineSignSupported_addressPaidInTwoSteps_returnsFalse() = runTest(dispatcher) {
+        every { adapter.paysInTwoSteps(TEX_ADDRESS) } returns true
+        val viewModel = createViewModel()
+
+        viewModel.onEnterAddress(Address(TEX_ADDRESS))
+        advanceUntilIdle()
+
+        assertFalse(viewModel.offlineSignSupported)
+    }
+
+    @Test
     fun offlineSignSupported_ufvkAccount_returnsFalse() {
         val ufvkWallet = createWallet(zcashToken, account(AccountType.ZCashUfvKey("ufvk")))
 
@@ -588,6 +599,7 @@ class SendZCashViewModelTest : KoinTest {
         const val ZCASH_ADDRESS = "zs1recipient000000000000000000000000000000000000000000000000000000000000"
         const val DEVICE_FORM = "u1orchardonly"
         const val TRANSPARENT_ADDRESS = "t1recipient0000000000000000000000000"
+        const val TEX_ADDRESS = "tex1recipient000000000000000000000000000"
         const val ZCASH_TX_HASH = "456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123"
         val FEE: BigDecimal = BigDecimal("0.0001")
         val RECALCULATED_FEE: BigDecimal = BigDecimal("0.0003")
