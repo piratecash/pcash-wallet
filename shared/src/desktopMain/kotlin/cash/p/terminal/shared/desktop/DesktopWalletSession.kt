@@ -1,6 +1,6 @@
 package cash.p.terminal.shared.desktop
 
-import cash.p.terminal.core.ITermsManager
+import cash.p.terminal.core.PreferencesReloadable
 import cash.p.terminal.core.StorageLockedException
 import cash.p.terminal.core.managers.AmlStatusManager
 import cash.p.terminal.core.managers.BitcoinKitDatabaseManager
@@ -18,6 +18,7 @@ import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.IAdapterManager
 import cash.p.terminal.wallet.managers.UserManager
 import co.touchlab.kermit.Logger
+import io.horizontalsystems.core.DesktopClipboardManager
 import io.horizontalsystems.core.DispatcherProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -32,15 +33,17 @@ class DesktopWalletSession(
     private val vault: DesktopVault,
     private val userManager: UserManager,
     private val accountManager: IAccountManager,
-    private val termsManager: ITermsManager,
     private val contactsRepository: ContactsRepository,
     private val checkPremiumUseCase: Lazy<CheckPremiumUseCase>,
     private val walletServicesStarter: Lazy<WalletServicesStarter>,
     private val accountHolders: DesktopWalletAccountHolders,
+    private val preferenceHolders: Lazy<List<PreferencesReloadable>>,
     private val dispatcherProvider: DispatcherProvider,
 ) : DesktopWalletLayer {
     private val logger = Logger.withTag("DesktopWalletSession")
     private val servicesStarted = AtomicBoolean(false)
+    private val preferencesStale = AtomicBoolean(false)
+    private val labelsErased = AtomicBoolean(false)
 
     // Touched by the state collector only.
     private var loadedSession: DesktopStorageSession? = null
@@ -54,7 +57,11 @@ class DesktopWalletSession(
                         onSessionOpened(state.session)
                     }
                     // Its own coroutine: the label sync waits on the network and must not hold up a wipe.
-                    if (servicesStarted.compareAndSet(false, true)) launch { startWalletServices() }
+                    if (servicesStarted.compareAndSet(false, true)) {
+                        launch { startWalletServices() }
+                    } else if (labelsErased.compareAndSet(true, false)) {
+                        launch { whileSessionOpen { walletServicesStarter.value.syncLabels() } }
+                    }
                 }
                 DesktopVaultState.NoVault -> onWiped()
                 DesktopVaultState.Locked -> Unit
@@ -96,8 +103,30 @@ class DesktopWalletSession(
         accountHolders.onSessionClosed()
     }
 
+    override fun onPreferencesReset() {
+        // Some of them need the storage to be built, so before the first unlock this waits for the next session;
+        // the menu may already hold one of them.
+        if (servicesStarted.get()) reloadPreferences() else preferencesStale.set(true)
+    }
+
+    private fun reloadPreferences() = preferenceHolders.value.forEach(PreferencesReloadable::reload)
+
+    override suspend fun onStorageErased() {
+        // The services start once per process; a vault created in this one would never fetch them again.
+        if (servicesStarted.get()) labelsErased.set(true)
+        stopPremiumWarmUp()
+        accountManager.unload()
+        contactsRepository.clear()
+        userManager.resetUserLevel()
+        // The terms too: a holder built after this reads the cleared store anyway.
+        onPreferencesReset()
+        // Not awaited: the clipboard wants the event thread, which may be waiting for the vault.
+        dispatcherProvider.applicationScope.launch(dispatcherProvider.main) { accountHolders.clearCopiedSecret() }
+    }
+
     /** From the session's own root: a narrowing may have overtaken this collector. */
     private suspend fun onSessionOpened(session: DesktopStorageSession) = whileSessionOpen {
+        if (preferencesStale.compareAndSet(true, false)) reloadPreferences()
         // Before the level: its accounts bring adapters that read the offline flags at once.
         accountHolders.onSessionOpened()
         userManager.setUserLevel(session.rootLevel)
@@ -129,11 +158,7 @@ class DesktopWalletSession(
 
     private suspend fun onWiped() {
         loadedSession = null
-        stopPremiumWarmUp()
-        accountManager.unload()
-        contactsRepository.clear()
-        userManager.resetUserLevel()
-        termsManager.reload()
+        onStorageErased()
     }
 
     private suspend fun stopPremiumWarmUp() {
@@ -151,7 +176,11 @@ class DesktopWalletAccountHolders(
     private val amlStatusManager: Lazy<AmlStatusManager>,
     private val tonConnectManager: Lazy<TonConnectManager>,
     private val logGate: DesktopLogGate,
+    private val clipboard: DesktopClipboardManager,
 ) {
+    /** A recovery phrase copied from an account outlives it on the clipboard. Call on the event thread. */
+    fun clearCopiedSecret() = clipboard.clearCopiedSecret()
+
     /** Until the release ends the kits above still log, and the router already points to the level below. */
     fun onLevelNarrowing() = logGate.releaseStarted()
 

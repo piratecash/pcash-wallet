@@ -86,7 +86,6 @@ private val DESKTOP_HIDDEN_SETTINGS = setOf(
     SettingsAction.MiniApp,
     SettingsAction.WalletConnect,
     SettingsAction.SoftwareUpdate,
-    SettingsAction.AdvancedSecurity,
     SettingsAction.RateApp,
 )
 
@@ -250,7 +249,6 @@ private fun SettingsPane(navigation: HSNavigation) {
                         navigation.slideFromRight(ManageAccountsPage(ManageAccountsModule.Mode.Manage))
                     SettingsAction.BackupManager -> navigation.slideFromRight(BackupManagerPage())
                     SettingsAction.BaseCurrency -> navigation.slideFromRight(BaseCurrencySettingsPage())
-                    SettingsAction.SecurityCenter -> navigation.slideFromRight(settingsPages.security())
                     SettingsAction.Language -> navigation.slideFromRight(settingsPages.language())
                     SettingsAction.AboutPremium -> navigation.slideFromBottom(AboutPremiumPage(null))
                     SettingsAction.Appearance -> navigation.slideFromRight(AppearancePage())
@@ -260,6 +258,7 @@ private fun SettingsPane(navigation: HSNavigation) {
                     SettingsAction.PremiumSettings -> navigation.slideFromRight(PremiumSettingsPage())
                     SettingsAction.Donate -> navigation.slideFromRight(DonateTokenSelectPage())
                     else -> {
+                        navigation.openSecuritySetting(action, settingsPages)
                         navigation.openWalletSetting(action, importTransactionFile)
                         openAboutSetting(action, navigation, urlOpener, shareApp)
                     }
@@ -269,6 +268,14 @@ private fun SettingsPane(navigation: HSNavigation) {
             hiddenActions = DESKTOP_HIDDEN_SETTINGS,
             modifier = Modifier.weight(1f),
         )
+    }
+}
+
+private fun HSNavigation.openSecuritySetting(action: SettingsAction, settingsPages: SettingsPages) {
+    when (action) {
+        SettingsAction.SecurityCenter -> slideFromRight(settingsPages.security())
+        SettingsAction.AdvancedSecurity -> slideFromRight(settingsPages.advancedSecurity())
+        else -> Unit
     }
 }
 

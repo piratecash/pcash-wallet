@@ -4,6 +4,7 @@ import cash.p.terminal.core.storage.desktop.LevelSetting
 import cash.p.terminal.core.storage.desktop.VaultSafeDao
 import cash.p.terminal.shared.desktop.vault.OpenSafe
 import cash.p.terminal.vault.PasswordVault
+import cash.p.terminal.vault.VaultAction
 import java.security.MessageDigest
 import java.security.SecureRandom
 
@@ -33,41 +34,53 @@ internal object JournalPassword {
 }
 
 /**
- * The copies of the delete-contacts tags a level published for its own slot. Each verifies only the password it was
- * made from, so a copy left behind by a failed step still counts as that password being taken.
+ * The copies of the action tags a level published for its own slot, one list per action. Each verifies only the
+ * password it was made from, so a copy left behind by a failed step still counts as that password being taken.
  */
 internal object EraseTagCopies {
     private const val SEPARATOR = ","
 
-    fun read(safe: VaultSafeDao): List<ByteArray> =
-        safe.setting(JournalSetting.ERASE_TAG)?.split(SEPARATOR)?.map(String::hexToByteArray).orEmpty()
+    fun read(safe: VaultSafeDao, action: VaultAction): List<ByteArray> =
+        safe.setting(action.copiesKey)?.split(SEPARATOR)?.map(String::hexToByteArray).orEmpty()
 
-    fun write(safe: VaultSafeDao, tags: List<ByteArray>) =
-        safe.putSetting(LevelSetting(JournalSetting.ERASE_TAG, tags.joinToString(SEPARATOR) { it.toHexString() }))
+    fun write(safe: VaultSafeDao, action: VaultAction, tags: List<ByteArray>) =
+        safe.putSetting(LevelSetting(action.copiesKey, tags.joinToString(SEPARATOR) { it.toHexString() }))
 
-    fun clear(safe: VaultSafeDao) = safe.deleteSetting(JournalSetting.ERASE_TAG)
+    fun clear(safe: VaultSafeDao, action: VaultAction) = safe.deleteSetting(action.copiesKey)
 
     /** One Argon2 run, and only for a level that holds copies. */
-    fun matches(safe: OpenSafe, password: CharArray, vault: PasswordVault): Boolean {
-        val copies = read(safe.dao).ifEmpty { return false }
-        val tag = vault.eraseTag(password, safe.link.slot)
+    fun matches(safe: OpenSafe, action: VaultAction, password: CharArray, vault: PasswordVault): Boolean {
+        val copies = read(safe.dao, action).ifEmpty { return false }
+        val tag = vault.eraseTag(action, password, safe.link.slot)
         return copies.fold(false) { matched, copy -> MessageDigest.isEqual(copy, tag) or matched }
     }
+
+    private val VaultAction.copiesKey: String
+        get() = when (this) {
+            VaultAction.ERASE_CONTACTS -> JournalSetting.ERASE_TAG
+            VaultAction.SECURE_RESET -> JournalSetting.SECURE_RESET_TAG
+        }
+}
+
+/** The level setting the password of [action]: its own copies of that action are of the password being set. */
+internal class TagOwner(private val safe: OpenSafe, private val action: VaultAction) {
+    fun owns(safe: OpenSafe, action: VaultAction): Boolean = safe === this.safe && action == this.action
 }
 
 /**
  * The check every password setter adds to its own envelope rule: no password may equal one a verifier in a safe of
- * the chain answers to, active erase tag or not.
+ * the chain answers to, active action tag or not.
  */
 internal object PasswordUniqueness {
-    /** [eraseOwner]'s copies are left out: they are of its own delete-contacts password, the one being set. */
     fun matchesStoredVerifier(
         password: CharArray,
         safes: List<OpenSafe>,
         vault: PasswordVault,
-        eraseOwner: OpenSafe? = null,
-    ): Boolean = safes.any {
-        JournalPassword.matches(it.dao, password, vault) ||
-            (it !== eraseOwner && EraseTagCopies.matches(it, password, vault))
+        owner: TagOwner? = null,
+    ): Boolean = safes.any { safe ->
+        JournalPassword.matches(safe.dao, password, vault) ||
+            VaultAction.entries.any { action ->
+                owner?.owns(safe, action) != true && EraseTagCopies.matches(safe, action, password, vault)
+            }
     }
 }

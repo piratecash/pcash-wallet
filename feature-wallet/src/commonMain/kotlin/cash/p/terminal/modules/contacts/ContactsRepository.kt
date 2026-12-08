@@ -9,14 +9,18 @@ import cash.p.terminal.modules.contacts.model.ContactAddress
 import cash.p.terminal.modules.contacts.model.ContactNameAddress
 import io.horizontalsystems.core.entities.BlockchainType
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import java.util.concurrent.Executors
+import kotlin.concurrent.Volatile
 
 class ContactsRepository(
     private val marketKit: MarketKitWrapper,
@@ -27,6 +31,9 @@ class ContactsRepository(
     private val gson by lazy { Gson() }
 
     private var contactsMap: MutableMap<String, Contact> = mutableMapOf()
+
+    @Volatile
+    private var loading: Job? = null
 
     private val logger = AppLogger("contacts")
 
@@ -83,7 +90,7 @@ class ContactsRepository(
     }
 
     fun initialize() {
-        coroutineScope.launch {
+        loading = coroutineScope.launch {
             readFromFile()
         }
     }
@@ -115,6 +122,8 @@ class ContactsRepository(
     }
 
     fun clear(writeSynchronously: Boolean = false) {
+        // A load still reading the file must not publish its contacts over the cleared ones.
+        loading?.let { runBlocking { it.cancelAndJoin() } }
         restore(emptyList(), writeSynchronously)
     }
 
@@ -139,9 +148,10 @@ class ContactsRepository(
         publishContacts()
     }
 
-    private fun readFromFile() {
+    private fun CoroutineScope.readFromFile() {
         try {
-            fileStorage.read()?.let(::parseAndRestore)
+            val json = fileStorage.read()
+            if (isActive) json?.let(::parseAndRestore)
         } catch (e: Throwable) {
             logger.warning("readFromFile() error", e)
         }

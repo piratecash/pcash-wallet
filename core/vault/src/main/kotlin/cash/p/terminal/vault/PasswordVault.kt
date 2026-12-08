@@ -22,10 +22,18 @@ sealed interface CreateResult {
 sealed interface UnlockResult {
     class Success(val session: VaultSession) : UnlockResult
     data object WrongPassword : UnlockResult
-    /** No envelope opens, but the password matches an erase tag. */
+    /** No envelope opens, but the password matches an erase-contacts tag. */
     data object EraseContacts : UnlockResult
+    /** No envelope opens, but the password matches a secure-reset tag. */
+    data object SecureReset : UnlockResult
     data object Corrupted : UnlockResult
     data object LegacyFormat : UnlockResult
+}
+
+/** What a password that opens no envelope does at the lock screen when it matches a tag of this kind. */
+enum class VaultAction(internal val label: String) {
+    ERASE_CONTACTS("pcash-erase-contacts-v1"),
+    SECURE_RESET("pcash-secure-reset-v1"),
 }
 
 /**
@@ -46,7 +54,7 @@ class PasswordVault internal constructor(
 
     private val secureRandom = SecureRandom()
     private val storage = AtomicFile(file)
-    private val eraseTags = eraseTagsFile?.let(::EraseTags)
+    private val eraseTags = eraseTagsFile?.let { EraseTags(it, crypto) }
 
     fun exists(): Boolean = file.exists()
 
@@ -89,8 +97,11 @@ class PasswordVault internal constructor(
             val session = openSession(vault, kek)
             when {
                 session != null -> UnlockResult.Success(session)
-                eraseTags?.matchesAny(kek) == true -> UnlockResult.EraseContacts
-                else -> UnlockResult.WrongPassword
+                else -> when (eraseTags?.matchesAny(kek)) {
+                    VaultAction.ERASE_CONTACTS -> UnlockResult.EraseContacts
+                    VaultAction.SECURE_RESET -> UnlockResult.SecureReset
+                    null -> UnlockResult.WrongPassword
+                }
             }
         }
     }
@@ -101,35 +112,44 @@ class PasswordVault internal constructor(
             result.session.close()
             true
         }
-        UnlockResult.EraseContacts -> true
+        UnlockResult.EraseContacts, UnlockResult.SecureReset -> true
         UnlockResult.WrongPassword -> false
         UnlockResult.Corrupted, UnlockResult.LegacyFormat -> throw IOException("Vault file is unusable")
     }
 
-    /** Creates the erase tags file with random tags when it is missing or unreadable as tags. */
+    /** Creates the erase tags file with random tags when it is missing or unreadable as tags; migrates version 1. */
     fun ensureEraseTags() {
         eraseTags?.ensure()
     }
 
     /** Verifies [password] for [slot] and nothing else. Takes the Argon2 parameters and salt from the vault file. */
-    fun eraseTag(password: CharArray, slot: Int): ByteArray {
+    fun eraseTag(action: VaultAction, password: CharArray, slot: Int): ByteArray {
         requireEraseTags(slot)
-        return withFileKek(password) { EraseTags.tag(it, slot) }
+        return withFileKek(password) { EraseTags.tag(action, it, slot) }
     }
 
-    /** From here the lock screen erases contacts with the tag's password. Throws [IOException], keeping the file. */
-    fun publishEraseTag(slot: Int, tag: ByteArray) = requireEraseTags(slot).publish(slot, tag)
+    /** From here the lock screen performs [action] with the tag's password. Throws [IOException], keeping the file. */
+    fun publishEraseTag(action: VaultAction, slot: Int, tag: ByteArray) =
+        requireEraseTags(slot).publish(action, slot, tag)
 
     /** Constant-time. */
-    fun eraseTagEquals(slot: Int, expected: ByteArray): Boolean = requireEraseTags(slot).equalsAt(slot, expected)
+    fun eraseTagEquals(action: VaultAction, slot: Int, expected: ByteArray): Boolean =
+        requireEraseTags(slot).equalsAt(action, slot, expected)
 
     /** A vault without erase tags has nothing to clear. Throws [IOException] and keeps the file on failure. */
-    fun clearEraseTag(slot: Int) {
+    fun clearEraseTag(action: VaultAction, slot: Int) {
         require(slot in 0 until SLOT_COUNT) { "Slot $slot is out of range" }
-        eraseTags?.clear(slot)
+        eraseTags?.clear(action, slot)
     }
 
-    fun matchesEraseTag(password: CharArray, slot: Int): Boolean = eraseTagEquals(slot, eraseTag(password, slot))
+    /** Clears the tags of every action for [slot] in one write. Throws [IOException] and keeps the file on failure. */
+    fun clearEraseTags(slot: Int) {
+        require(slot in 0 until SLOT_COUNT) { "Slot $slot is out of range" }
+        eraseTags?.clearAll(slot)
+    }
+
+    fun matchesEraseTag(action: VaultAction, password: CharArray, slot: Int): Boolean =
+        eraseTagEquals(action, slot, eraseTag(action, password, slot))
 
     /** Argon2id at the cost of the vault file with a salt of the caller's: no cheaper to guess than the vault. */
     fun passwordVerifier(password: CharArray, salt: ByteArray): ByteArray =

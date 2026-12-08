@@ -1865,21 +1865,21 @@
     <string name="calculator_auto_lock_title">자동 잠금</string>
     <string name="calculator_error_divide_by_zero">0으로 나눌 수 없습니다</string>
     <string name="appearance_app_icon_premium">프리미엄</string>
-    <string name="SecureReset_Pin_Title">보안 초기화 PIN</string>
-    <string name="SecureReset_Pin_Description">보안 초기화용 PIN 생성</string>
+    <string name="SecureReset_Pin_Title">보안 초기화 비밀번호</string>
+    <string name="SecureReset_Pin_Description">보안 초기화용 비밀번호 생성</string>
     <string name="SecureReset_Terms_Title">약관</string>
     <string name="SecureReset_Terms_Warning">약관을 주의 깊게 읽어주세요.</string>
     <string name="SecureReset_Terms_Warning_NoBackup">이 기능을 사용하려면 모든 지갑을 백업하세요.</string>
     <string-array name="SecureReset_Terms_Checkboxes">
-        <item>인증 중 지정된 PIN을 입력하면 지갑을 포함한 모든 정보가 삭제됩니다.</item>
+        <item>잠금 해제 화면에서 이 비밀번호를 입력하면 지갑을 포함한 모든 정보가 삭제됩니다.</item>
         <item>모든 지갑의 개인 키를 백업하지 않은 경우 모든 자금에 대한 액세스 권한을 잃게 됩니다.</item>
         <item>사용자는 위험을 인식하고 이 작업이 되돌릴 수 없음을 이해합니다.</item>
-        <item>재설정 후 주 PIN이 재설정 PIN이 되고 재설정 PIN이 꺼집니다.</item>
+        <item>초기화 후 이 비밀번호가 기본 비밀번호가 되고 보안 초기화는 꺼집니다.</item>
     </string-array>
-    <string name="delete_all_contacts_terms_agreement"><![CDATA[암호화폐 주소록 삭제용 PIN 코드 설정에 관한 사용자 동의서<br/><br/>PIN 코드를 설정하면, 귀하는 그 목적이 개인정보 보호를 위한 메커니즘임을 이해하고 있음을 확인하게 됩니다.<br/><b>1. PIN 코드의 보호 기능</b><br/>이 PIN 코드는 제3자에 의한 금융 연관 정보 및 저장된 주소의 노출 가능성을 방지하기 위해 기기에서 암호화폐 주소록을 긴급 삭제하도록 설계되었습니다.<br/><b>2. 작동 방식</b><br/>설정된 PIN 코드를 입력하면 이 기기에 저장된 암호화폐 주소록이 즉시 삭제됩니다.<br/><b>3. 삭제의 불가역성</b><br/>PIN 코드를 입력한 후 주소록 삭제는 최종적이며 되돌릴 수 없습니다.<br/><b>4. 복구 불가</b><br/>주소록이 삭제되면, 사전에 백업을 만들어 두지 않았다면 데이터를 복구할 수 없습니다.<br/><b>5. 로컬 저장</b><br/>주소록은 오직 기기 내에 로컬로 저장되며 개발자나 외부 서버로 전송되지 않습니다.]]></string>
+    <string name="delete_all_contacts_terms_agreement"><![CDATA[암호화폐 주소록 삭제용 비밀번호 설정에 관한 사용자 동의서<br/><br/>비밀번호를 설정하면, 귀하는 그 목적이 개인정보 보호를 위한 메커니즘임을 이해하고 있음을 확인하게 됩니다.<br/><b>1. 비밀번호의 보호 기능</b><br/>이 비밀번호는 제3자에 의한 금융 연관 정보 및 저장된 주소의 노출 가능성을 방지하기 위해 기기에서 암호화폐 주소록을 긴급 삭제하도록 설계되었습니다.<br/><b>2. 작동 방식</b><br/>잠금 해제 화면에서 설정된 비밀번호를 입력하면 이 기기에 저장된 암호화폐 주소록이 즉시 삭제됩니다.<br/><b>3. 삭제의 불가역성</b><br/>비밀번호를 입력한 후 주소록 삭제는 최종적이며 되돌릴 수 없습니다.<br/><b>4. 복구 불가</b><br/>주소록이 삭제되면, 사전에 백업을 만들어 두지 않았다면 데이터를 복구할 수 없습니다.<br/><b>5. 로컬 저장</b><br/>주소록은 오직 기기 내에 로컬로 저장되며 개발자나 외부 서버로 전송되지 않습니다.]]></string>
     <string-array name="delete_all_contacts_terms_checkboxes">
-        <item>PIN 코드가 암호화폐 주소록을 즉시 삭제하는 데 사용된다는 것을 이해합니다.</item>
-        <item>PIN 코드를 입력하면 백업이 없는 경우 복구할 수 없이 주소록이 삭제된다는 것을 이해합니다.</item>
+        <item>비밀번호가 암호화폐 주소록을 즉시 삭제하는 데 사용된다는 것을 이해합니다.</item>
+        <item>잠금 해제 화면에서 비밀번호를 입력하면 백업이 없는 경우 복구할 수 없이 주소록이 삭제된다는 것을 이해합니다.</item>
     </string-array>
     
     <!--Premium Screens-->
@@ -2023,8 +2023,8 @@
     <string name="pin_set_for_login_logging_passcode">로그인 로깅 보호를 위한 비밀번호 설정</string>
     <string name="confirm_pin_to_disable_login_logging_passcode">로그인 로깅 비활성화를 위해 비밀번호 입력</string>
     <string name="pin_set_for_delete_all_contacts">모든 연락처를 삭제하려면 비밀번호를 설정하세요</string>
-    <string name="confirm_pin_to_disable_delete_all_contacts_passcode">모든 연락처 삭제를 비활성화하려면 비밀번호를 입력하세요</string>
-    <string name="disable_delete_contacts_passcode_warning">보안을 위해 이 값에 대해 복사 기능을 사용하지 않는 것을 권장합니다.</string>
+    <string name="confirm_pin_to_disable_delete_all_contacts_passcode">연락처 삭제 비밀번호를 입력하세요</string>
+    <string name="disable_delete_contacts_passcode_warning">잠금 해제 화면에서 이 비밀번호를 입력해도 더 이상 주소록이 삭제되지 않습니다.</string>
     <string name="confirm_pin_to_access_login_logging">로그인 로깅 접근을 위해 비밀번호 입력</string>
     <string name="PinSet_ErrorPinInUse">이 비밀번호는 이미 사용 중입니다.</string>
     <!--Edit Pin-->
@@ -2738,14 +2738,6 @@
     <string name="desktop_journal_password_set_description">로그인 기록을 보호하는 비밀번호를 설정하세요. 지갑을 잠금 해제하는 비밀번호와 달라야 합니다</string>
     <string name="desktop_journal_password_access_description">로그인 기록을 열려면 기록 비밀번호를 입력하세요</string>
     <string name="desktop_journal_password_disable_description">기록 비밀번호를 끄려면 입력하세요</string>
-    <string name="desktop_delete_contacts_password_title">연락처 삭제 비밀번호</string>
-    <string name="desktop_delete_contacts_password_set_description">잠금 해제 화면에서 이 비밀번호를 입력하면 이 컴퓨터의 주소록이 즉시 삭제됩니다. 다른 비밀번호와 달라야 합니다</string>
-    <string name="desktop_delete_contacts_password_disable_description">연락처 삭제 비밀번호를 끄려면 입력하세요</string>
-    <string name="desktop_delete_contacts_terms_warning">이 비밀번호를 설정하면 그 목적, 즉 개인정보 보호를 위한 것임을 이해했다고 확인하는 것입니다. 잠금 해제 화면에서 이 비밀번호를 입력하면 이 컴퓨터에 저장된 암호화폐 주소록이 즉시 영구적으로 삭제됩니다. 주소록은 로컬에만 저장되며 백업 없이는 복구할 수 없습니다.</string>
-    <string-array name="desktop_delete_contacts_terms">
-        <item>이 비밀번호가 암호화폐 주소록을 즉시 삭제하는 데 쓰인다는 것을 이해합니다.</item>
-        <item>이 비밀번호를 입력하면 주소록이 삭제되며 백업 없이는 복구할 수 없다는 것을 이해합니다.</item>
-    </string-array>
     <string name="sign_message_title">메시지 서명</string>
     <string name="sign_message_intro">서명은 주소가 본인 소유임을 증명합니다. 거래소에서 출금 주소를 추가할 때 요구합니다. 서명으로는 자금에 접근할 수 없습니다.</string>
     <string name="sign_message_message">메시지</string>

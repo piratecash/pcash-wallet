@@ -6,16 +6,20 @@ import cash.p.terminal.entities.MoneroFileRecord
 import cash.p.terminal.entities.PendingMultiSwap
 import cash.p.terminal.modules.pin.LevelOutcome
 import cash.p.terminal.vault.PasswordVault
+import cash.p.terminal.vault.VaultAction
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountOrigin
 import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.entities.EnabledWallet
 import cash.p.terminal.wallet.entities.SecretString
 import io.horizontalsystems.core.IEncryptionManager
+import io.horizontalsystems.core.ILockoutStorage
 import io.horizontalsystems.sqlcipher.SqlCipherDriver
 import cash.p.terminal.core.TestDispatcherProvider
 import io.mockk.every
+import io.mockk.mockk
 import io.mockk.spyk
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -34,6 +38,7 @@ internal const val MAIN_PASSWORD = "Main-password1"
 internal const val DURESS_PASSWORD = "Duress-password2"
 internal const val NESTED_PASSWORD = "Nested-password3"
 internal const val HIDDEN_PASSWORD = "Hidden-password4"
+internal const val RESET_PASSWORD = "Reset-password9"
 
 /** Not an Exception: nothing on the way up may treat it as a handled failure. */
 internal class SimulatedCrash : Error("simulated crash")
@@ -64,12 +69,13 @@ internal class TestCheckpoints : StorageCheckpoints {
 internal class RecordingDriverFactory : SqlCipherDriverFactory {
     val drivers = mutableListOf<Pair<ByteArray, SqlCipherDriver>>()
     var failFor: ByteArray? = null
+    var failAll = false
 
     fun driverFor(key: ByteArray): SqlCipherDriver = drivers.last { it.first.contentEquals(key) }.second
 
     override fun create(key: ByteArray): SqlCipherDriver {
         val driver = spyk(SqlCipherDriver(key))
-        if (failFor?.contentEquals(key) == true) {
+        if (failAll || failFor?.contentEquals(key) == true) {
             every { driver.open(any()) } throws ExceptionInInitializerError(UnsatisfiedLinkError("no sqlcipher_jni"))
         }
         drivers += key.copyOf() to driver
@@ -88,8 +94,12 @@ internal fun levelsScenario(block: suspend (VaultLevelsFixture) -> Unit) = runBl
 }
 
 /** A vault on real SQLCipher files; [relogin] is a new process, as after a crash. */
-internal class VaultLevelsFixture {
-    private val base = DesktopVaultFixture()
+internal class VaultLevelsFixture(
+    preferencesReset: DesktopPreferencesReset = mockk(relaxed = true),
+    lockoutStorage: ILockoutStorage = FakeLockoutStorage(),
+    io: CoroutineDispatcher = Dispatchers.Unconfined,
+) {
+    private val base = DesktopVaultFixture(preferencesReset = preferencesReset, lockoutStorage = lockoutStorage)
     val files = base.files
     val dataDirectory = base.dataDirectory
     val checkpoints = TestCheckpoints()
@@ -100,10 +110,11 @@ internal class VaultLevelsFixture {
     val passwordlessMark = base.passwordlessMark
     val passwordVault: PasswordVault = PasswordVault(files.vaultFile, TEST_ARGON2, files.actionsFile)
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    val dispatcherProvider = TestDispatcherProvider(Dispatchers.Unconfined, scope)
+    val dispatcherProvider = TestDispatcherProvider(Dispatchers.Unconfined, scope, io = io)
 
     /** What every vault of this fixture tells the journal; a test sets it before the first unlock. */
     var loginEvents: VaultLoginEvents = VaultLoginEvents.None
+    var incompleteReset: IncompleteResetHandler = IncompleteResetHandler.None
     var vault: DesktopVault = newVault()
         private set
     private var decoys: Set<String> = emptySet()
@@ -164,6 +175,10 @@ internal class VaultLevelsFixture {
     }
 
     fun addAccount(id: String) = accountsStorage.save(account(id))
+
+    /** What the lock screen acts on, without the checks of the secrets page. */
+    fun publishTag(action: VaultAction, secret: String, slot: Int) =
+        passwordVault.publishEraseTag(action, slot, passwordVault.eraseTag(action, password(secret), slot))
 
     fun store(id: String): AccountDaos = checkNotNull(router.account(id)) { "No store for $id" }
 
@@ -251,6 +266,9 @@ internal class VaultLevelsFixture {
             override fun onEntered(session: DesktopStorageSession) = loginEvents.onEntered(session)
             override fun onFailedUnlock() = loginEvents.onFailedUnlock()
             override fun onEraseContacts() = loginEvents.onEraseContacts()
+        }),
+        incompleteReset = lazyOf(object : IncompleteResetHandler {
+            override fun restartAfterIncompleteReset() = incompleteReset.restartAfterIncompleteReset()
         }),
         noise = TEST_NOISE,
     )

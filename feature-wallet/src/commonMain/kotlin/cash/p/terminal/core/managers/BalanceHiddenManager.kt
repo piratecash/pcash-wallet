@@ -1,6 +1,7 @@
 package cash.p.terminal.core.managers
 
 import cash.p.terminal.core.BalanceSettingsStorage
+import cash.p.terminal.core.PreferencesReloadable
 import cash.p.terminal.wallet.managers.IBalanceHiddenManager
 import io.horizontalsystems.core.BackgroundManagerState
 import io.horizontalsystems.core.DispatcherProvider
@@ -23,7 +24,7 @@ class BalanceHiddenManager(
     private val localStorage: BalanceSettingsStorage,
     private val backgroundManager: IBackgroundManager,
     dispatcherProvider: DispatcherProvider,
-) : IBalanceHiddenManager {
+) : IBalanceHiddenManager, PreferencesReloadable {
     override val balanceHidden: Boolean
         get() = localStorage.balanceHidden
 
@@ -183,6 +184,12 @@ class BalanceHiddenManager(
         _toggledTransactions.update { current ->
             if (transactionId in current) current - transactionId else current + transactionId
         }
+    }
+
+    override fun reload() {
+        balanceAutoHide = balanceAutoHidden
+        _balanceHiddenFlow.value = balanceHidden
+        clearSessionState()
     }
 
     override fun clearSessionState() {

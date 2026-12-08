@@ -24,6 +24,14 @@ import cash.p.terminal.core.managers.MoneroHardwareGateway
 import cash.p.terminal.core.managers.TrezorAttachments
 import cash.p.terminal.core.managers.MoneroKitManager
 import cash.p.terminal.shared.desktop.vault.DesktopBeamKitDatabaseKeyProvider
+import cash.p.terminal.shared.desktop.vault.IncompleteResetHandler
+import cash.p.terminal.core.managers.BalanceHiddenManager
+import cash.p.terminal.core.managers.BaseTokenManager
+import cash.p.terminal.core.managers.SpamManager
+import cash.p.terminal.core.managers.TermsManager
+import cash.p.terminal.core.managers.TransactionHiddenManager
+import cash.p.terminal.modules.multiswap.providers.SwapProvidersRepository
+import cash.p.terminal.modules.multiswap.providers.backendswap.BackendSwapProvidersRepository
 import cash.p.terminal.wallet.AccountDeletionPreflight
 import cash.p.terminal.core.managers.NetworkErrorTracker
 import cash.p.terminal.core.managers.OfflineModeManager
@@ -315,6 +323,8 @@ import cash.p.terminal.modules.restoreaccount.restoreprivatekey.RestorePrivateKe
 import cash.p.terminal.modules.settings.terms.TermsViewModel
 import cash.p.terminal.modules.unlinkaccount.UnlinkAccountViewModel
 import cash.p.terminal.modules.zcashconfigure.ZcashConfigureViewModel
+import cash.p.terminal.modules.settings.advancedsecurity.securereset.SecureResetTermsViewModel
+import cash.p.terminal.modules.settings.advancedsecurity.terms.DeleteContactsTermsViewModel
 import cash.p.terminal.modules.settings.advancedsecurity.terms.HiddenWalletTermsViewModel
 import cash.p.terminal.shared.desktop.lock.ChangePasswordViewModel
 import cash.p.terminal.feature.logging.detail.LoggingDetailViewModel
@@ -335,6 +345,7 @@ import cash.p.terminal.shared.desktop.settings.DesktopAutoLockIntervalsViewModel
 import cash.p.terminal.shared.desktop.settings.DesktopLanguageSettingsViewModel
 import cash.p.terminal.shared.desktop.qrscanner.DesktopQrScannerViewModel
 import cash.p.terminal.modules.qrscanner.QRScannerViewModel
+import cash.p.terminal.shared.desktop.settings.DesktopAdvancedSecurityViewModel
 import cash.p.terminal.shared.desktop.settings.DesktopSecurityViewModel
 import cash.p.terminal.modules.settings.displaytransactions.DisplayTransactionsViewModel
 import com.google.gson.Gson
@@ -408,10 +419,12 @@ class DesktopKoinGraphTest {
 
         desktopGraph.verify(
             extraTypes = providedOutsideTheGraph + builtFromInjectedParameters + stakingPageParameters +
-                notReachedOnDesktop,
+                notReachedOnDesktop + listedInTheDefinitions,
             injections = injectedParameters(
                 definition<PassphraseTermsViewModel>(Array<String>::class),
                 definition<HiddenWalletTermsViewModel>(Array<String>::class),
+                definition<SecureResetTermsViewModel>(Array<String>::class),
+                definition<DeleteContactsTermsViewModel>(Array<String>::class),
                 definition<DuressPasswordViewModel>(List::class),
                 definition<ConfirmPasswordViewModel>(ConfirmPasswordPage.Check::class),
                 definition<LoggingDetailViewModel>(Long::class),
@@ -436,11 +449,7 @@ class DesktopKoinGraphTest {
                 definition<AddRpcViewModel>(Blockchain::class),
                 definition<SwapSelectCoinViewModel>(Token::class, Account::class),
                 definition<TonConnectSendRequestViewModel>(SignTransaction::class),
-                *marketInjections(),
-                *coinPageInjections(),
-                *walletPageInjections(),
-                *sendInjections(),
-            ),
+            ) + marketInjections() + coinPageInjections() + walletPageInjections() + sendInjections(),
         )
     }
 
@@ -693,6 +702,7 @@ class DesktopKoinGraphTest {
             JournalSecretCheckViewModel::class to { parametersOf(JournalSecretKind.JOURNAL_PASSWORD) },
             JournalSecretPasswordViewModel::class to { parametersOf(JournalSecretKind.DELETE_CONTACTS) },
             DesktopSecurityViewModel::class to null,
+            DesktopAdvancedSecurityViewModel::class to null,
             DesktopAutoLockIntervalsViewModel::class to null,
             DesktopLanguageSettingsViewModel::class to null,
             QRScannerViewModel::class to null,
@@ -770,11 +780,20 @@ class DesktopKoinGraphTest {
             // Built at startup, before any unlock.
             DesktopWalletSession::class,
             DesktopWipeCoordinator::class,
+            IncompleteResetHandler::class,
             DesktopAppExit::class,
             DesktopAppRelauncher::class,
         )
 
         val lookedUpAfterTheFirstUnlock = listOf(
+            // What the wallet session reloads after a secure reset.
+            TransactionHiddenManager::class,
+            BalanceHiddenManager::class,
+            SpamManager::class,
+            SwapProvidersRepository::class,
+            BackendSwapProvidersRepository::class,
+            BaseTokenManager::class,
+            TermsManager::class,
             CheckPremiumUseCase::class,
             BalancePlatformActions::class,
             TonConnectManager::class,
@@ -883,5 +902,8 @@ class DesktopKoinGraphTest {
 
         /** GitHub release checks have no desktop screen that resolves them. */
         val notReachedOnDesktop = listOf(GithubApiConfig::class)
+
+        /** verify() unwraps a `Lazy` but not the `List` inside it; its items are resolved after the first unlock. */
+        val listedInTheDefinitions = listOf(List::class)
     }
 }

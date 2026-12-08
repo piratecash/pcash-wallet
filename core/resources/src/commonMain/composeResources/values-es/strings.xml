@@ -1305,7 +1305,7 @@
     <string name="SettingsSecurity_Biometric_Authentication">Autenticación biométrica</string>
     <string name="set_separate_passcode">Set a Separate Passcode</string>
     <string name="SettingsSecurity_EnablePin">Código</string>
-    <string name="SettingsSecurity_DisablePin">Desactivar bloqueo con código</string>
+    <string name="SettingsSecurity_DisablePin">Desactivar código</string>
     <string name="SettingsSecurity_DeleteSeparatePasscode">Delete a Separate Passcode</string>
     <string name="SettingsSecurity_EditPin">Editar el código </string>
     <string name="SettingsSecurity_SetDuressPin">Establecer modo Duress</string>
@@ -1859,21 +1859,21 @@ La aplicación le permite crear una copia de seguridad con una contraseña senci
     <string name="calculator_auto_lock_title">Bloqueo automático</string>
     <string name="calculator_error_divide_by_zero">No se puede dividir entre 0</string>
     <string name="appearance_app_icon_premium">PREMIUM</string>
-    <string name="SecureReset_Pin_Title">PIN de Restablecimiento Seguro</string>
-    <string name="SecureReset_Pin_Description">Crear PIN para Restablecimiento Seguro</string>
+    <string name="SecureReset_Pin_Title">Código de restablecimiento seguro</string>
+    <string name="SecureReset_Pin_Description">Crear un código para el restablecimiento seguro</string>
     <string name="SecureReset_Terms_Title">Términos</string>
     <string name="SecureReset_Terms_Warning">Lea los términos y condiciones cuidadosamente.</string>
     <string name="SecureReset_Terms_Warning_NoBackup">Para usar esta función, por favor respalde todas las billeteras.</string>
     <string-array name="SecureReset_Terms_Checkboxes">
-        <item>Ingresar el PIN especificado durante la autorización resultará en la eliminación de toda la información, incluidas las billeteras.</item>
+        <item>Introducir este código en la pantalla de desbloqueo eliminará toda la información, incluidas las billeteras.</item>
         <item>Si no ha realizado copias de seguridad de las claves privadas de todas las billeteras, perderá el acceso a todos sus fondos.</item>
         <item>El usuario es consciente de los riesgos y entiende que esta acción será irreversible.</item>
-        <item>Después del reinicio, su PIN principal se convertirá en su PIN de reinicio, y el PIN de reinicio se desactivará.</item>
+        <item>Tras el restablecimiento, este código se convertirá en su código principal y el restablecimiento seguro se desactivará.</item>
     </string-array>
-    <string name="delete_all_contacts_terms_agreement"><![CDATA[Acuerdo del usuario para establecer un código PIN para eliminar la libreta de direcciones de cripto-direcciones<br/><br/>Al establecer un código PIN, confirma que comprende su propósito como mecanismo para proteger su privacidad.<br/><b>1. Función protectora del código PIN</b><br/>Este código PIN está diseñado para la eliminación de emergencia de la libreta de direcciones de cripto-direcciones del dispositivo con el fin de prevenir una posible exposición de sus vínculos financieros y direcciones guardadas a terceros.<br/><b>2. Mecanismo de funcionamiento</b><br/>Introducir el código PIN configurado provocará la eliminación inmediata de su libreta de direcciones de cripto-direcciones almacenada en este dispositivo.<br/><b>3. Irreversibilidad de la eliminación</b><br/>La eliminación de la libreta de direcciones tras introducir el código PIN es definitiva e irreversible.<br/><b>4. Ausencia de recuperación</b><br/>Si la libreta de direcciones se elimina, los datos no podrán recuperarse, a menos que se haya creado previamente una copia de seguridad.<br/><b>5. Almacenamiento local</b><br/>La libreta de direcciones se almacena exclusivamente de forma local en su dispositivo y no se transfiere a desarrolladores ni a servidores externos.]]></string>
+    <string name="delete_all_contacts_terms_agreement"><![CDATA[Acuerdo del usuario para establecer un código para eliminar la libreta de direcciones de cripto-direcciones<br/><br/>Al establecer un código, confirma que comprende su propósito como mecanismo para proteger su privacidad.<br/><b>1. Función protectora del código</b><br/>Este código está diseñado para la eliminación de emergencia de la libreta de direcciones de cripto-direcciones del dispositivo con el fin de prevenir una posible exposición de sus vínculos financieros y direcciones guardadas a terceros.<br/><b>2. Mecanismo de funcionamiento</b><br/>Introducir el código configurado en la pantalla de desbloqueo provocará la eliminación inmediata de su libreta de direcciones de cripto-direcciones almacenada en este dispositivo.<br/><b>3. Irreversibilidad de la eliminación</b><br/>La eliminación de la libreta de direcciones tras introducir el código es definitiva e irreversible.<br/><b>4. Ausencia de recuperación</b><br/>Si la libreta de direcciones se elimina, los datos no podrán recuperarse, a menos que se haya creado previamente una copia de seguridad.<br/><b>5. Almacenamiento local</b><br/>La libreta de direcciones se almacena exclusivamente de forma local en su dispositivo y no se transfiere a desarrolladores ni a servidores externos.]]></string>
     <string-array name="delete_all_contacts_terms_checkboxes">
-        <item>Entiendo que el código PIN se utiliza para eliminar de inmediato la libreta de direcciones de cripto-direcciones.</item>
-        <item>Entiendo que, tras introducir el código PIN, la libreta de direcciones se eliminará sin posibilidad de recuperación sin una copia de seguridad.</item>
+        <item>Entiendo que el código se utiliza para eliminar de inmediato la libreta de direcciones de cripto-direcciones.</item>
+        <item>Entiendo que, tras introducir el código en la pantalla de desbloqueo, la libreta de direcciones se eliminará sin posibilidad de recuperación sin una copia de seguridad.</item>
     </string-array>
     
     <!--Premium Screens-->
@@ -2019,8 +2019,8 @@ La aplicación le permite crear una copia de seguridad con una contraseña senci
     <string name="pin_set_for_login_logging_passcode">Establecer código para proteger el registro de inicio de sesión</string>
     <string name="confirm_pin_to_disable_login_logging_passcode">Ingrese el código para desactivar el registro de inicio de sesión</string>
     <string name="pin_set_for_delete_all_contacts">Establece un código para eliminar todos los contactos</string>
-    <string name="confirm_pin_to_disable_delete_all_contacts_passcode">Introduce el código para desactivar Eliminar todos los contactos</string>
-    <string name="disable_delete_contacts_passcode_warning">Como medida de seguridad, recomendamos no utilizar la acción de copiar para este valor.</string>
+    <string name="confirm_pin_to_disable_delete_all_contacts_passcode">Introduce el código de eliminación de contactos</string>
+    <string name="disable_delete_contacts_passcode_warning">Al introducir este código en la pantalla de desbloqueo ya no se eliminará su libreta de direcciones.</string>
     <string name="confirm_pin_to_access_login_logging">Ingrese el código para acceder al registro de inicio de sesión</string>
     <string name="PinSet_ErrorPinInUse">Este código de acceso ya está siendo usado.</string>
     <!--Edit Pin-->
@@ -2765,14 +2765,6 @@ La aplicación le permite crear una copia de seguridad con una contraseña senci
     <string name="desktop_journal_password_set_description">Establezca una contraseña que proteja el registro de inicios de sesión. Debe ser distinta de las contraseñas que desbloquean sus billeteras</string>
     <string name="desktop_journal_password_access_description">Introduzca la contraseña del registro para abrir el registro de inicios de sesión</string>
     <string name="desktop_journal_password_disable_description">Introduzca la contraseña del registro para desactivarla</string>
-    <string name="desktop_delete_contacts_password_title">Contraseña para eliminar contactos</string>
-    <string name="desktop_delete_contacts_password_set_description">Al introducir esta contraseña en la pantalla de desbloqueo, su libreta de direcciones se elimina de inmediato de este ordenador. Debe ser distinta de sus otras contraseñas</string>
-    <string name="desktop_delete_contacts_password_disable_description">Introduzca la contraseña para eliminar contactos para desactivarla</string>
-    <string name="desktop_delete_contacts_terms_warning">Al establecer esta contraseña confirma que entiende su finalidad: proteger su privacidad. Introducirla en la pantalla de desbloqueo elimina de inmediato y de forma irreversible la libreta de direcciones cripto guardada en este ordenador. La libreta de direcciones se guarda solo de forma local y no se puede recuperar sin una copia de seguridad.</string>
-    <string-array name="desktop_delete_contacts_terms">
-        <item>Entiendo que esta contraseña sirve para eliminar de inmediato la libreta de direcciones cripto.</item>
-        <item>Entiendo que, tras introducir esta contraseña, la libreta de direcciones se eliminará y no podrá recuperarse sin una copia de seguridad.</item>
-    </string-array>
     <string name="sign_message_title">Firmar mensaje</string>
     <string name="sign_message_intro">La firma demuestra que la dirección te pertenece. Los exchanges la piden cuando añades una dirección de retiro. No da acceso a tus fondos.</string>
     <string name="sign_message_message">Mensaje</string>

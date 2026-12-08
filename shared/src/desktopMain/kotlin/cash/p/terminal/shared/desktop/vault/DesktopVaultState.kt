@@ -39,6 +39,21 @@ interface DesktopWalletLayer {
 
     /** The session is about to close for another one: the wallet lets go of its accounts. */
     suspend fun onSessionClosing()
+
+    /** Under the vault lock, right after the stored preferences were reset, even partly. */
+    fun onPreferencesReset()
+
+    /** Under the vault lock: the storage is erased, nothing it held may stay in the process. */
+    suspend fun onStorageErased()
+}
+
+/** The process owner, for a reset that erased the vault and could not create the new one. */
+interface IncompleteResetHandler {
+    fun restartAfterIncompleteReset()
+
+    object None : IncompleteResetHandler {
+        override fun restartAfterIncompleteReset() = Unit
+    }
 }
 
 /** What the login journal hears from the lock screen. The calls made under the vault lock must not wait. */

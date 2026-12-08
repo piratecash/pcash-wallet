@@ -1867,21 +1867,21 @@ O aplicativo permite que você crie um backup com uma senha simples para sua con
     <string name="calculator_auto_lock_title">Bloqueio automático</string>
     <string name="calculator_error_divide_by_zero">Não é possível dividir por 0</string>
     <string name="appearance_app_icon_premium">PREMIUM</string>
-    <string name="SecureReset_Pin_Title">PIN de Redefinição Segura</string>
-    <string name="SecureReset_Pin_Description">Criar PIN para Redefinição Segura</string>
+    <string name="SecureReset_Pin_Title">Senha de redefinição segura</string>
+    <string name="SecureReset_Pin_Description">Criar uma senha para a redefinição segura</string>
     <string name="SecureReset_Terms_Title">Termos</string>
     <string name="SecureReset_Terms_Warning">Leia os termos e condições com atenção.</string>
     <string name="SecureReset_Terms_Warning_NoBackup">Para usar este recurso, faça backup de todas as carteiras.</string>
     <string-array name="SecureReset_Terms_Checkboxes">
-        <item>Inserir o PIN especificado durante a autorização resultará na exclusão de todas as informações, incluindo carteiras.</item>
+        <item>Digitar esta senha na tela de desbloqueio excluirá todas as informações, incluindo as carteiras.</item>
         <item>Se você não fez cópias de backup das chaves privadas de todas as carteiras, perderá o acesso a todos os seus fundos.</item>
         <item>O usuário está ciente dos riscos e entende que esta ação será irreversível.</item>
-        <item>Após a redefinição, seu PIN principal se tornará seu PIN de redefinição, e o PIN de redefinição será desativado.</item>
+        <item>Após a redefinição, esta senha se tornará sua senha principal e a redefinição segura será desativada.</item>
     </string-array>
-    <string name="delete_all_contacts_terms_agreement"><![CDATA[Acordo do usuário para definir uma senha PIN para excluir o livro de endereços cripto<br/><br/>Ao definir uma senha PIN, você confirma que entende sua finalidade como mecanismo de proteção da sua privacidade.<br/><b>1. Função de proteção da senha PIN</b><br/>Esta senha PIN destina-se à exclusão de emergência do livro de endereços cripto do dispositivo, com o objetivo de evitar uma possível exposição das suas conexões financeiras e endereços salvos a terceiros.<br/><b>2. Mecanismo de funcionamento</b><br/>A inserção da senha PIN configurada levará à exclusão imediata do seu livro de endereços cripto armazenado neste dispositivo.<br/><b>3. Irreversibilidade da exclusão</b><br/>A exclusão do livro de endereços após a inserção da senha PIN é definitiva e irreversível.<br/><b>4. Ausência de recuperação</b><br/>Se o livro de endereços for excluído, os dados não poderão ser restaurados, a menos que uma cópia de segurança tenha sido criada previamente.<br/><b>5. Armazenamento local</b><br/>O livro de endereços é armazenado exclusivamente de forma local no seu dispositivo e não é transferido para desenvolvedores nem para servidores externos.]]></string>
+    <string name="delete_all_contacts_terms_agreement"><![CDATA[Acordo do usuário para definir uma senha para excluir o livro de endereços cripto<br/><br/>Ao definir uma senha, você confirma que entende sua finalidade como mecanismo de proteção da sua privacidade.<br/><b>1. Função de proteção da senha</b><br/>Esta senha destina-se à exclusão de emergência do livro de endereços cripto do dispositivo, com o objetivo de evitar uma possível exposição das suas conexões financeiras e endereços salvos a terceiros.<br/><b>2. Mecanismo de funcionamento</b><br/>A inserção da senha configurada na tela de desbloqueio levará à exclusão imediata do seu livro de endereços cripto armazenado neste dispositivo.<br/><b>3. Irreversibilidade da exclusão</b><br/>A exclusão do livro de endereços após a inserção da senha é definitiva e irreversível.<br/><b>4. Ausência de recuperação</b><br/>Se o livro de endereços for excluído, os dados não poderão ser restaurados, a menos que uma cópia de segurança tenha sido criada previamente.<br/><b>5. Armazenamento local</b><br/>O livro de endereços é armazenado exclusivamente de forma local no seu dispositivo e não é transferido para desenvolvedores nem para servidores externos.]]></string>
     <string-array name="delete_all_contacts_terms_checkboxes">
-        <item>Entendo que a senha PIN é usada para excluir imediatamente o livro de endereços cripto.</item>
-        <item>Entendo que, após inserir a senha PIN, o livro de endereços será excluído sem possibilidade de recuperação sem uma cópia de segurança.</item>
+        <item>Entendo que a senha é usada para excluir imediatamente o livro de endereços cripto.</item>
+        <item>Entendo que, após inserir a senha na tela de desbloqueio, o livro de endereços será excluído sem possibilidade de recuperação sem uma cópia de segurança.</item>
     </string-array>
     
     <!--Premium Screens-->
@@ -2027,8 +2027,8 @@ O aplicativo permite que você crie um backup com uma senha simples para sua con
     <string name="pin_set_for_login_logging_passcode">Definir senha para proteger o registro de login</string>
     <string name="confirm_pin_to_disable_login_logging_passcode">Digite a senha para desativar o registro de login</string>
     <string name="pin_set_for_delete_all_contacts">Defina uma senha para excluir todos os contatos</string>
-    <string name="confirm_pin_to_disable_delete_all_contacts_passcode">Digite a senha para desativar Excluir todos os contatos</string>
-    <string name="disable_delete_contacts_passcode_warning">Como medida de segurança, recomendamos que você não use a ação de copiar para este valor.</string>
+    <string name="confirm_pin_to_disable_delete_all_contacts_passcode">Digite a senha de exclusão de contatos</string>
+    <string name="disable_delete_contacts_passcode_warning">Digitar esta senha na tela de desbloqueio deixará de excluir seu livro de endereços.</string>
     <string name="confirm_pin_to_access_login_logging">Digite a senha para acessar o registro de login</string>
     <string name="PinSet_ErrorPinInUse">Esta senha já está sendo usada.</string>
     <!--Edit Pin-->
@@ -2773,14 +2773,6 @@ O aplicativo permite que você crie um backup com uma senha simples para sua con
     <string name="desktop_journal_password_set_description">Defina uma senha que proteja o registro de logins. Ela precisa ser diferente das senhas que desbloqueiam suas carteiras</string>
     <string name="desktop_journal_password_access_description">Digite a senha do registro para abrir o registro de logins</string>
     <string name="desktop_journal_password_disable_description">Digite a senha do registro para desativá-la</string>
-    <string name="desktop_delete_contacts_password_title">Senha para excluir contatos</string>
-    <string name="desktop_delete_contacts_password_set_description">Ao digitar esta senha na tela de desbloqueio, sua lista de endereços é excluída imediatamente deste computador. Ela precisa ser diferente das suas outras senhas</string>
-    <string name="desktop_delete_contacts_password_disable_description">Digite a senha para excluir contatos para desativá-la</string>
-    <string name="desktop_delete_contacts_terms_warning">Ao definir esta senha, você confirma que entende sua finalidade: proteger a sua privacidade. Digitá-la na tela de desbloqueio exclui imediatamente e de forma irreversível a lista de endereços cripto armazenada neste computador. A lista de endereços é armazenada apenas localmente e não pode ser recuperada sem um backup.</string>
-    <string-array name="desktop_delete_contacts_terms">
-        <item>Entendo que esta senha serve para excluir imediatamente a lista de endereços cripto.</item>
-        <item>Entendo que, depois de digitar esta senha, a lista de endereços será excluída e não poderá ser recuperada sem um backup.</item>
-    </string-array>
     <string name="sign_message_title">Assinar mensagem</string>
     <string name="sign_message_intro">A assinatura prova que o endereço pertence a você. As corretoras pedem isso quando você adiciona um endereço de saque. Ela não dá acesso aos seus fundos.</string>
     <string name="sign_message_message">Mensagem</string>

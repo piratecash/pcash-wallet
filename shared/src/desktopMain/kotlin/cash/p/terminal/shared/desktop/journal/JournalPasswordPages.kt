@@ -8,16 +8,20 @@ import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.navigateUpFrom
 import cash.p.terminal.navigation.navigateUpSafely
+import cash.p.terminal.navigation.removeLastUntilSafely
 import cash.p.terminal.navigation.rememberResultLauncher
 import cash.p.terminal.navigation.slideFromBottom
 import cash.p.terminal.resources.Button_Create
 import cash.p.terminal.resources.Hud_Text_Created
+import cash.p.terminal.resources.PinSet_Title
 import cash.p.terminal.resources.Res
-import cash.p.terminal.resources.desktop_delete_contacts_password_set_description
-import cash.p.terminal.resources.desktop_delete_contacts_password_title
+import cash.p.terminal.resources.SecureReset_Pin_Description
+import cash.p.terminal.resources.SecureReset_Pin_Title
 import cash.p.terminal.resources.desktop_journal_password_access_description
 import cash.p.terminal.resources.desktop_journal_password_set_description
 import cash.p.terminal.resources.desktop_journal_password_title
+import cash.p.terminal.resources.pin_set_for_delete_all_contacts
+import cash.p.terminal.shared.main.DesktopMainPage
 import cash.p.terminal.shared.desktop.lock.ConfirmPasswordContent
 import cash.p.terminal.shared.desktop.lock.ConfirmPasswordPage
 import cash.p.terminal.shared.desktop.lock.SecretPasswordContent
@@ -72,7 +76,7 @@ class ConfirmJournalSecretPage(
     }
 }
 
-class SetJournalSecretPage(private val kind: JournalSecretKind) : HSPage() {
+class SetJournalSecretPage(private val kind: JournalSecretKind) : HSPage(screenshotEnabled = false) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {
@@ -82,11 +86,7 @@ class SetJournalSecretPage(private val kind: JournalSecretKind) : HSPage() {
         LaunchedEffect(viewModel.uiState.finished) {
             if (!viewModel.uiState.finished) return@LaunchedEffect
             hudMessenger.showSuccess(createdMessage)
-            when (kind) {
-                JournalSecretKind.JOURNAL_PASSWORD -> navigation.navigateUpFrom(this@SetJournalSecretPage)
-                JournalSecretKind.DELETE_CONTACTS ->
-                    navigation.removeLastUntil(DesktopDeleteContactsTermsPage::class, inclusive = true)
-            }
+            navigation.closeFlow()
         }
         SecretPasswordContent(
             texts = kind.texts(),
@@ -94,9 +94,26 @@ class SetJournalSecretPage(private val kind: JournalSecretKind) : HSPage() {
             onPasswordChange = viewModel::onPasswordChange,
             onConfirmationChange = viewModel::onConfirmationChange,
             onSubmitClick = viewModel::onSubmitClick,
-            onBack = navigation::navigateUpSafely,
+            onBack = {
+                if (kind == JournalSecretKind.SECURE_RESET) {
+                    navigation.removeLastUntilSafely(DesktopMainPage::class, inclusive = false)
+                } else {
+                    navigation.navigateUpSafely()
+                }
+            },
         )
     }
+
+    /** Unwinds to the page that started the flow: past the terms page when it opened this one, as Android does. */
+    private fun HSNavigation.closeFlow() = when {
+        kind == JournalSecretKind.SECURE_RESET -> removeLastUntil(DesktopMainPage::class, inclusive = false)
+        kind.hasTerms && backStack.any { it is DesktopDeleteContactsTermsPage } ->
+            removeLastUntil(DesktopDeleteContactsTermsPage::class, inclusive = true)
+        else -> navigateUpFrom(this@SetJournalSecretPage)
+    }
+
+    private val JournalSecretKind.hasTerms
+        get() = this == JournalSecretKind.DELETE_CONTACTS || this == JournalSecretKind.DELETE_CONTACTS_CHECK
 
     private fun JournalSecretKind.texts() = when (this) {
         JournalSecretKind.JOURNAL_PASSWORD -> SecretPasswordTexts(
@@ -104,9 +121,14 @@ class SetJournalSecretPage(private val kind: JournalSecretKind) : HSPage() {
             Res.string.desktop_journal_password_set_description,
             Res.string.Button_Create,
         )
-        JournalSecretKind.DELETE_CONTACTS -> SecretPasswordTexts(
-            Res.string.desktop_delete_contacts_password_title,
-            Res.string.desktop_delete_contacts_password_set_description,
+        JournalSecretKind.DELETE_CONTACTS, JournalSecretKind.DELETE_CONTACTS_CHECK -> SecretPasswordTexts(
+            Res.string.PinSet_Title,
+            Res.string.pin_set_for_delete_all_contacts,
+            Res.string.Button_Create,
+        )
+        JournalSecretKind.SECURE_RESET -> SecretPasswordTexts(
+            Res.string.SecureReset_Pin_Title,
+            Res.string.SecureReset_Pin_Description,
             Res.string.Button_Create,
         )
     }

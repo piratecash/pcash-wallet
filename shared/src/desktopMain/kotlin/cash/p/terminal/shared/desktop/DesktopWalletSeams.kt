@@ -1,7 +1,6 @@
 package cash.p.terminal.shared.desktop
 
 import cash.p.terminal.core.managers.TonConnectManager
-import androidx.compose.runtime.Composable
 import cash.p.terminal.core.NonFatalReporter
 import cash.p.terminal.core.StorageLockedException
 import cash.p.terminal.core.UnsupportedAccountException
@@ -25,10 +24,8 @@ import cash.p.terminal.core.storage.desktop.VaultSafeDao
 import cash.p.terminal.core.usecase.MoneroWalletStorage
 import cash.p.terminal.core.usecase.walletsRootOrNull
 import cash.p.terminal.modules.balance.BalancePlatformActions
-import cash.p.terminal.modules.contacts.DeleteContactsPinSettings
 import cash.p.terminal.modules.managewallets.HardwareWalletKeyProvisioner
 import cash.p.terminal.modules.managewallets.ProvisionResult
-import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.network.data.EncodedSecrets
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.platform_not_supported_yet
@@ -245,11 +242,6 @@ class DesktopMoneroWalletStorage(
         const val MONERO_DIRECTORY = "monero"
         const val PASSWORD_BYTES = 32
     }
-}
-
-object DesktopDeleteContactsPinSettings : DeleteContactsPinSettings {
-    @Composable
-    override fun Section(navigation: HSNavigation) = Unit
 }
 
 /** No crash reporting service on desktop: the report goes to the log. */

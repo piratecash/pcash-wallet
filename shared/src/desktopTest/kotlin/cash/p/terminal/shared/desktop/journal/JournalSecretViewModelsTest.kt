@@ -94,6 +94,18 @@ class JournalSecretViewModelsTest {
     }
 
     @Test
+    fun check_deleteContactsCheck_verifiesWithoutDisabling() = runTest(dispatcher) {
+        coEvery { secrets.verifyDeleteContactsPassword(any()) } returns JournalSecretOutcome.SUCCESS
+        val viewModel = checkViewModel(JournalSecretKind.DELETE_CONTACTS_CHECK)
+
+        viewModel.submit()
+
+        assertTrue(viewModel.confirmed)
+        coVerify(exactly = 1) { secrets.verifyDeleteContactsPassword(any()) }
+        coVerify(exactly = 0) { secrets.disableDeleteContactsPassword(any()) }
+    }
+
+    @Test
     fun check_operationFailed_showsAFailureAndDoesNotConfirm() = runTest(dispatcher) {
         coEvery { secrets.disableDeleteContactsPassword(any()) } returns JournalSecretOutcome.FAILED
         val viewModel = checkViewModel(JournalSecretKind.DELETE_CONTACTS)
@@ -112,6 +124,18 @@ class JournalSecretViewModelsTest {
         viewModel.submit()
 
         assertTrue(viewModel.uiState.finished)
+        coVerify(exactly = 0) { secrets.setDeleteContactsPassword(any()) }
+    }
+
+    @Test
+    fun save_secureReset_setsTheResetPassword() = runTest(dispatcher) {
+        coEvery { secrets.setSecureResetPassword(any()) } returns JournalSecretOutcome.SUCCESS
+        val viewModel = passwordViewModel(JournalSecretKind.SECURE_RESET)
+
+        viewModel.submit()
+
+        assertTrue(viewModel.uiState.finished)
+        coVerify(exactly = 1) { secrets.setSecureResetPassword(any()) }
         coVerify(exactly = 0) { secrets.setDeleteContactsPassword(any()) }
     }
 

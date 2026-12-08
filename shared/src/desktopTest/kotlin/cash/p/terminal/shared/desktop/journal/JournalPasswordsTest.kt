@@ -4,8 +4,10 @@ import cash.p.terminal.modules.pin.LevelOutcome
 import cash.p.terminal.shared.desktop.vault.ChangePasswordOutcome
 import cash.p.terminal.shared.desktop.vault.DURESS_PASSWORD
 import cash.p.terminal.shared.desktop.vault.DuressAvailability
+import cash.p.terminal.shared.desktop.vault.HIDDEN_PASSWORD
 import cash.p.terminal.shared.desktop.vault.HiddenPasswordResolution
 import cash.p.terminal.shared.desktop.vault.MAIN_PASSWORD
+import cash.p.terminal.shared.desktop.vault.RESET_PASSWORD
 import cash.p.terminal.shared.desktop.vault.UnlockOutcome
 import cash.p.terminal.vault.UnlockResult
 import io.mockk.verify
@@ -13,6 +15,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 private const val JOURNAL_PASSWORD = "Journal-password6"
@@ -23,13 +26,15 @@ private const val NEW_ERASE_PASSWORD = "Erase-contacts8"
 class JournalPasswordsTest {
 
     @Test
-    fun everySetter_journalOrErasePassword_refusesItAsInUse() = journalScenario { fixture ->
+    fun everySetter_anotherSecretOfTheChain_refusesItAsInUse() = journalScenario { fixture ->
         fixture.levels.create()
+        fixture.levels.setDuress()
         val secrets = fixture.parts.secrets
         assertEquals(JournalSecretOutcome.SUCCESS, secrets.setJournalPassword(password(JOURNAL_PASSWORD)))
         assertEquals(JournalSecretOutcome.SUCCESS, secrets.setDeleteContactsPassword(password(ERASE_PASSWORD)))
+        assertEquals(JournalSecretOutcome.SUCCESS, secrets.setSecureResetPassword(password(RESET_PASSWORD)))
 
-        listOf(JOURNAL_PASSWORD, ERASE_PASSWORD, MAIN_PASSWORD).forEach { taken ->
+        listOf(JOURNAL_PASSWORD, ERASE_PASSWORD, RESET_PASSWORD, MAIN_PASSWORD, DURESS_PASSWORD).forEach { taken ->
             assertEquals(LevelOutcome.PASSWORD_IN_USE, fixture.vault.setDuressPassword(password(taken)), taken)
             assertEquals(LevelOutcome.PASSWORD_IN_USE, fixture.vault.createHiddenWallet(password(taken)), taken)
             assertEquals(
@@ -39,19 +44,30 @@ class JournalPasswordsTest {
             )
             assertEquals(JournalSecretOutcome.PASSWORD_IN_USE, secrets.setJournalPassword(password(taken)), taken)
             assertEquals(JournalSecretOutcome.PASSWORD_IN_USE, secrets.setDeleteContactsPassword(password(taken)), taken)
+            assertEquals(JournalSecretOutcome.PASSWORD_IN_USE, secrets.setSecureResetPassword(password(taken)), taken)
             assertEquals(
                 JournalSecretOutcome.PASSWORD_IN_USE,
                 secrets.changeDeleteContactsPassword(password(ERASE_PASSWORD), password(taken)),
                 taken,
             )
         }
+        listOf(JOURNAL_PASSWORD, ERASE_PASSWORD, RESET_PASSWORD).forEach {
+            assertEquals(
+                ChangePasswordOutcome.PASSWORD_IN_USE,
+                fixture.vault.changePassword(password(MAIN_PASSWORD), password(it)),
+                it,
+            )
+        }
+    }
+
+    @Test
+    fun setSecureResetPassword_hiddenWalletPassword_refusesItAsInUse() = journalScenario { fixture ->
+        fixture.levels.create()
+        fixture.levels.createHidden()
+
         assertEquals(
-            ChangePasswordOutcome.PASSWORD_IN_USE,
-            fixture.vault.changePassword(password(MAIN_PASSWORD), password(JOURNAL_PASSWORD)),
-        )
-        assertEquals(
-            ChangePasswordOutcome.PASSWORD_IN_USE,
-            fixture.vault.changePassword(password(MAIN_PASSWORD), password(ERASE_PASSWORD)),
+            JournalSecretOutcome.PASSWORD_IN_USE,
+            fixture.parts.secrets.setSecureResetPassword(password(HIDDEN_PASSWORD)),
         )
     }
 
@@ -63,6 +79,7 @@ class JournalPasswordsTest {
 
         assertEquals(JournalSecretOutcome.PASSWORD_IN_USE, secrets.setDeleteContactsPassword(password(FREE_PASSWORD)))
         assertEquals(JournalSecretOutcome.PASSWORD_IN_USE, secrets.setJournalPassword(password(FREE_PASSWORD)))
+        assertEquals(JournalSecretOutcome.PASSWORD_IN_USE, secrets.setSecureResetPassword(password(FREE_PASSWORD)))
     }
 
     @Test
@@ -269,6 +286,78 @@ class JournalPasswordsTest {
         fixture.withVaultDirectoryReadOnly { secrets.setDeleteContactsPassword(password(ERASE_PASSWORD)) }
 
         assertEquals(JournalSecretOutcome.SUCCESS, secrets.setDeleteContactsPassword(password(ERASE_PASSWORD)))
+        assertSwitchMatchesTheLockScreen(fixture, erasing = ERASE_PASSWORD)
+    }
+
+    @Test
+    fun setSecureResetPassword_tagPublishFailsThenRetried_offThenOn() = journalScenario { fixture ->
+        fixture.levels.create()
+        val secrets = fixture.parts.secrets
+
+        val failed = fixture.withVaultDirectoryReadOnly { secrets.setSecureResetPassword(password(RESET_PASSWORD)) }
+
+        assertEquals(JournalSecretOutcome.FAILED, failed)
+        assertFalse(secrets.isSecureResetSet())
+        assertEquals(UnlockResult.WrongPassword, fixture.levels.passwordVault.unlock(password(RESET_PASSWORD)))
+        assertEquals(JournalSecretOutcome.SUCCESS, secrets.setSecureResetPassword(password(RESET_PASSWORD)))
+        assertTrue(secrets.isSecureResetSet())
+        assertEquals(UnlockResult.SecureReset, fixture.levels.passwordVault.unlock(password(RESET_PASSWORD)))
+    }
+
+    @Test
+    fun actionSetters_copyOfTheOtherActionLeftByAFailedPublish_refuseItAsInUse() = journalScenario { fixture ->
+        fixture.levels.create()
+        val secrets = fixture.parts.secrets
+        fixture.withVaultDirectoryReadOnly {
+            secrets.setDeleteContactsPassword(password(ERASE_PASSWORD))
+            secrets.setSecureResetPassword(password(RESET_PASSWORD))
+        }
+
+        assertEquals(JournalSecretOutcome.PASSWORD_IN_USE, secrets.setSecureResetPassword(password(ERASE_PASSWORD)))
+        assertEquals(JournalSecretOutcome.PASSWORD_IN_USE, secrets.setDeleteContactsPassword(password(RESET_PASSWORD)))
+    }
+
+    @Test
+    fun changePassword_secureResetSet_theResetPasswordStillActs() = journalScenario { fixture ->
+        fixture.levels.create()
+        val secrets = fixture.parts.secrets
+        assertEquals(JournalSecretOutcome.SUCCESS, secrets.setSecureResetPassword(password(RESET_PASSWORD)))
+
+        assertEquals(
+            ChangePasswordOutcome.SUCCESS,
+            fixture.vault.changePassword(password(MAIN_PASSWORD), password(FREE_PASSWORD)),
+        )
+
+        assertTrue(secrets.isSecureResetSet())
+        assertEquals(UnlockResult.SecureReset, fixture.levels.passwordVault.unlock(password(RESET_PASSWORD)))
+    }
+
+    @Test
+    fun disableSecureReset_bothActionsSet_turnsOffOnlyTheReset() = journalScenario { fixture ->
+        fixture.levels.create()
+        val secrets = fixture.parts.secrets
+        assertEquals(JournalSecretOutcome.SUCCESS, secrets.setDeleteContactsPassword(password(ERASE_PASSWORD)))
+        assertEquals(JournalSecretOutcome.SUCCESS, secrets.setSecureResetPassword(password(RESET_PASSWORD)))
+
+        secrets.disableSecureReset()
+
+        assertFalse(secrets.isSecureResetSet())
+        assertEquals(UnlockResult.WrongPassword, fixture.levels.passwordVault.unlock(password(RESET_PASSWORD)))
+        assertSwitchMatchesTheLockScreen(fixture, erasing = ERASE_PASSWORD)
+    }
+
+    @Test
+    fun verifyDeleteContactsPassword_wrongThenRight_countsTheFailureAndNeverDisables() = journalScenario { fixture ->
+        fixture.levels.create()
+        val secrets = fixture.parts.secrets
+        assertEquals(JournalSecretOutcome.SUCCESS, secrets.setDeleteContactsPassword(password(ERASE_PASSWORD)))
+        val failedBefore = fixture.levels.lockoutStorage.failedAttempts ?: 0
+
+        assertEquals(JournalSecretOutcome.WRONG_PASSWORD, secrets.verifyDeleteContactsPassword(password(FREE_PASSWORD)))
+        assertEquals(failedBefore + 1, fixture.levels.lockoutStorage.failedAttempts)
+        assertEquals(JournalSecretOutcome.SUCCESS, secrets.verifyDeleteContactsPassword(password(ERASE_PASSWORD)))
+
+        assertNull(fixture.levels.lockoutStorage.failedAttempts)
         assertSwitchMatchesTheLockScreen(fixture, erasing = ERASE_PASSWORD)
     }
 

@@ -38,10 +38,10 @@ internal class StorageEnvironment(
         passwordVault.ensureEraseTags()
     }
 
-    /** Collapse and level removal reset all of a slot here: its files, its erase tag and its inbox key. */
+    /** Collapse and level removal reset all of a slot here: its files, its action tags and its inbox key. */
     fun eraseSlot(slot: Int) {
         slots.erase(slot)
-        passwordVault.clearEraseTag(slot)
+        passwordVault.clearEraseTags(slot)
         runBlocking { mailbox.setPublicKey(slot, JournalInboxCrypto.decoyPublicKey()) }
     }
 
