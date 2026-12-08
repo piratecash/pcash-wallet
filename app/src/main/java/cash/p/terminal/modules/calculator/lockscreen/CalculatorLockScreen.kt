@@ -1,8 +1,11 @@
 package cash.p.terminal.modules.calculator.lockscreen
 
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,7 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ripple
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -30,6 +32,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -56,7 +60,6 @@ data class CalculatorLockScreenActions(
     val onEquals: () -> Unit,
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CalculatorLockScreen(
     uiState: CalculatorLockScreenUiState,
@@ -262,11 +265,11 @@ private fun CircleButton(
     content: @Composable (TextUnit) -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val onKeyPress = rememberHapticKeyPress(onClick)
     Box(
         modifier = Modifier
             .fillMaxSize()
             .clip(CircleShape)
+            .hapticOnTouchDown(LocalContext.current)
             .background(style.backgroundColor())
             .then(
                 if (style.hasBorder) {
@@ -276,7 +279,7 @@ private fun CircleButton(
                 }
             )
             .clickable(
-                onClick = onKeyPress,
+                onClick = onClick,
                 role = Role.Button,
                 interactionSource = interactionSource,
                 indication = ripple(bounded = true, color = style.contentColor()),
@@ -287,18 +290,15 @@ private fun CircleButton(
     }
 }
 
-@Composable
-private fun rememberHapticKeyPress(onClick: () -> Unit): () -> Unit {
-    val context = LocalContext.current
-    return remember(context, onClick) {
-        {
-            HudHelper.vibrate(context, durationMs = KEY_TAP_VIBRATION_MS)
-            onClick()
+// The CoordinatorLayout host delays clickable's press state, so the haptic fires on the raw
+// touch-down; the key's input still fires on release.
+private fun Modifier.hapticOnTouchDown(context: Context): Modifier =
+    pointerInput(context) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            HudHelper.vibrate(context)
         }
     }
-}
-
-private const val KEY_TAP_VIBRATION_MS = 1L
 
 private val AUTO_SIZE_MIN = 4.sp
 private val KEY_TEXT_SIZE = 28.sp

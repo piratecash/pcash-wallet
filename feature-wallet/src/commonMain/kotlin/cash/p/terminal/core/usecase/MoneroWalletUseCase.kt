@@ -161,15 +161,12 @@ class MoneroWalletUseCase(
             val newWallet = WalletManager.getInstance()
                 .recoveryWallet(newWalletFile, crazyPass, words.joinToString(" "), "", height)
 
-            val walletFile = File(walletFolder, walletInnerName)
-            logger.d { "New Wallet ${walletFile.absolutePath}" }
-            // NEXT line is VERY important for correct update
-            walletFile.delete() // when recovering wallets, the cache seems corrupt - so remove it
-
             val walletStatus: Wallet.Status = newWallet.status
             if (!walletStatus.isOk) {
                 logger.e { walletStatus.errorString }
             }
+            closeAndDropCache(newWallet, newWalletFile)
+
             return@withContext if (walletStatus.isOk) {
                 AccountType.MnemonicMonero(
                     words = words,
@@ -181,6 +178,16 @@ class MoneroWalletUseCase(
                 null
             }
         }
+
+    // An open wallet locks its .keys file, and on Windows that lock stops the next open from reading it.
+    private fun closeAndDropCache(wallet: Wallet, walletFile: File) {
+        if (!wallet.close()) {
+            logger.e { "The recovered Monero wallet could not be closed" }
+        }
+        logger.d { "New Wallet ${walletFile.absolutePath}" }
+        // NEXT line is VERY important for correct update
+        walletFile.delete() // when recovering wallets, the cache seems corrupt - so remove it
+    }
 
     private fun closeOpenedWallet() {
         tryOrNull { moneroWalletService.stop(false) }

@@ -157,8 +157,6 @@ class SendBitcoinViewModel(
     var customUnspentOutputs: List<UnspentOutputInfo>? = null
         private set
 
-    override var sendResult by mutableStateOf<SendResult?>(null)
-
     override var coinRate by mutableStateOf(xRateService.getRate(wallet.coin.uid))
         private set
 
@@ -396,7 +394,7 @@ class SendBitcoinViewModel(
     }
 
     fun onClickSend() {
-        sendResult = SendResult.Sending
+        if (!startSending()) return
         viewModelScope.launch {
             send()
         }

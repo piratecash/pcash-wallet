@@ -26,6 +26,7 @@ import cash.p.terminal.modules.send.SendResult
 import cash.p.terminal.modules.send.fee.feePrimaryText
 import cash.p.terminal.modules.send.fee.feeSecondaryText
 import cash.p.terminal.modules.send.fee.insufficientRequiredBalanceText
+import cash.p.terminal.modules.send.isInFlightOrSent
 import cash.p.terminal.modules.send.orHiddenBalanceText
 import cash.p.terminal.modules.send.toSendCaution
 import cash.p.terminal.modules.send.ton.FeeStatus
@@ -73,8 +74,6 @@ class NftTransferViewModel(
     adapterManager: IAdapterManager,
 ) : BaseSendViewModel<NftTransferUiState>(wallet, adapterManager) {
 
-    var sendResult by mutableStateOf<SendResult?>(null)
-        private set
     var rate by mutableStateOf(xRateService.getRate(wallet.coin.uid))
         private set
 
@@ -116,13 +115,10 @@ class NftTransferViewModel(
             ).any { isAddressSuspicious(it) }
         }
 
-    private val isSendingOrSent: Boolean
-        get() = sendResult.let { it != null && it !is SendResult.Failed }
-
     val canContinue: Boolean
         get() {
             val required = requiredTon ?: return false
-            return !isSendingOrSent && required <= availableBalance &&
+            return !sendResult.isInFlightOrSent && required <= availableBalance &&
                 (!isPoisonAddress || riskAccepted) && isEffectivelySynced
         }
 

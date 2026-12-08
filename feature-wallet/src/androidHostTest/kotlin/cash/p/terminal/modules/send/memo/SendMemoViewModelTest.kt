@@ -384,6 +384,23 @@ class SendMemoViewModelTest : KoinTest {
     }
 
     @Test
+    fun onClickSend_tappedTwiceWhileSending_sendsOnce() = runTest(dispatcher) {
+        val broadcast = CompletableDeferred<String>()
+        coEvery { adapter.send(any(), any(), any()) } coAnswers { broadcast.await() }
+        val viewModel = createViewModel()
+        viewModel.onEnterAddress(address)
+        viewModel.onEnterAmount(amount)
+        advanceUntilIdle()
+
+        viewModel.onClickSend()
+        viewModel.onClickSend()
+        broadcast.complete(STELLAR_TX_HASH)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { adapter.send(any(), any(), any()) }
+    }
+
+    @Test
     fun onClickSend_stellar_sendsWithoutPendingDraft() = runTest(dispatcher) {
         coEvery { adapter.send(any(), any(), any()) } returns STELLAR_TX_HASH
         val viewModel = createViewModel()
