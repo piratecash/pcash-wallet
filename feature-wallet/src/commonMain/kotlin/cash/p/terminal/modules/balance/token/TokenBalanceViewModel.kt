@@ -54,6 +54,7 @@ import cash.p.terminal.modules.send.SendResult
 import cash.p.terminal.modules.send.fee.getWarningThreshold
 import cash.p.terminal.modules.send.hardwareWalletUserMessageRes
 import cash.p.terminal.modules.send.isHardwareWalletCancelled
+import cash.p.terminal.modules.send.isInFlightOrSent
 import cash.p.terminal.modules.send.zcash.zcashPendingDraft
 import cash.p.terminal.modules.send.zcash.zcashSendCaution
 import cash.p.terminal.modules.transactions.AmlStatus
@@ -1062,10 +1063,11 @@ class TokenBalanceViewModel(
     }
 
     fun proposeShielding() {
+        if (sendResult.isInFlightOrSent) return
         val logger = logger.getScopedUnique()
+        sendResult = SendResult.Sending
         viewModelScope.launch {
-            try {
-                sendResult = SendResult.Sending
+            val outcome = try {
                 val zcashAdapter = adapterManager.getAdapterForWallet<ZcashAdapter>(wallet)
                     ?: error("Zcash adapter is unavailable")
                 val target = zcashAdapter.shieldingTarget()
@@ -1079,13 +1081,15 @@ class TokenBalanceViewModel(
                 val txHash = pendingRegistrar.broadcasting(draft) {
                     zcashAdapter.proposeShielding(target)
                 }
-                sendResult = SendResult.Sent(txHash)
+                SendResult.Sent(txHash)
             } catch (e: Throwable) {
                 logger.warning("failed", e)
-                sendResult = SendResult.Failed(zcashSendCaution(e))
+                SendResult.Failed(zcashSendCaution(e))
             }
+            sendResult = outcome
             delay(1000)
-            sendResult = null
+            // A retry started after a failure owns sendResult now; do not reopen it.
+            if (sendResult === outcome) sendResult = null
         }
     }
 

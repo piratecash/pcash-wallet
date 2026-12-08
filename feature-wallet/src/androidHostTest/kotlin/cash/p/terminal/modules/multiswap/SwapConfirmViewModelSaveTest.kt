@@ -195,6 +195,25 @@ class SwapConfirmViewModelSaveTest : SwapConfirmViewModelTestBase() {
     }
 
     @Test
+    fun onClickSendWithWarningCheck_tappedTwiceWhileSending_submitsOnce() = runTest(dispatcher) {
+        val provider = mockk<IMultiSwapProvider>(relaxed = true).stubFetchFinalQuote(testTransaction)
+        val sendResult = CompletableDeferred<SendTransactionResult>()
+        val service = createSuccessfulSendService().also {
+            coEvery { it.send(any()) } coAnswers { sendResult.await() }
+        }
+        val viewModel = createViewModel(provider, serviceOverride = service)
+        advanceUntilIdle()
+
+        viewModel.onClickSendWithWarningCheck()
+        advanceUntilIdle()
+        viewModel.onClickSendWithWarningCheck()
+        sendResult.complete(SendTransactionResult.Btc("uid", "hash"))
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { service.send(any()) }
+    }
+
+    @Test
     fun moneroPreparation_failure_isTerminalAndRetryable() = runTest(dispatcher) {
         val state = MutableSharedFlow<SendTransactionServiceState>(replay = 1)
         state.tryEmit(

@@ -53,6 +53,7 @@ import java.math.BigDecimal
 import junit.framework.TestCase.assertEquals
 import junit.framework.TestCase.assertNull
 import junit.framework.TestCase.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -204,6 +205,23 @@ class SendEvmViewModelTest : KoinTest {
         stopKoin()
         Dispatchers.resetMain()
         unmockkAll()
+    }
+
+    @Test
+    fun onClickSend_tappedTwiceWhileSending_sendsOnce() = runTest(dispatcher) {
+        val broadcast = CompletableDeferred<Unit>()
+        coEvery { sendTransactionService.send(any()) } coAnswers {
+            broadcast.await()
+            mockk(relaxed = true)
+        }
+        val viewModel = createViewModel()
+
+        viewModel.onClickSend()
+        viewModel.onClickSend()
+        broadcast.complete(Unit)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { sendTransactionService.send(any()) }
     }
 
     @Test

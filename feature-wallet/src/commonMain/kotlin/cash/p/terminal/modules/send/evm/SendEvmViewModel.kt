@@ -91,8 +91,6 @@ internal class SendEvmViewModel(
         private set
     var feeCoinRate by mutableStateOf(xRateService.getRate(feeToken.coin.uid))
         private set
-    override var sendResult by mutableStateOf<SendResult?>(null)
-        private set
 
     /** The amount was moved to the corrected "100%"; the field shows it and its echo consumes it. */
     var maxAmountUnique by mutableStateOf<AmountUnique?>(null)
@@ -207,8 +205,7 @@ internal class SendEvmViewModel(
         // Set the sending state synchronously before launching so the button disables (and the HUD
         // spinner shows) for the whole sign+broadcast wait - critical for the slow Trezor USB
         // confirmation - and a second tap can't enqueue a duplicate send.
-        if (sendResult == SendResult.Sending) return
-        sendResult = SendResult.Sending
+        if (!startSending()) return
 
         viewModelScope.launch(dispatcherProvider.default) {
             sendResult = try {
