@@ -3,6 +3,8 @@ package cash.p.terminal.core.ethereum
 import cash.p.terminal.core.EvmError
 import cash.p.terminal.wallet.Warning
 import cash.p.terminal.core.convertedError
+import cash.p.terminal.core.unwrapIoCause
+import cash.p.terminal.core.userMessage
 import cash.p.terminal.modules.evmfee.CalculateWarning
 import cash.p.terminal.modules.evmfee.FeeSettingsError
 import cash.p.terminal.modules.evmfee.FeeSettingsWarning
@@ -119,7 +121,7 @@ class CautionViewItemFactory(
     }
 
     private fun convertError(error: Throwable): Pair<String, String> =
-        when (val convertedError = error.convertedError) {
+        when (val convertedError = error.unwrapIoCause().convertedError) {
             is EvmError.InsufficientBalanceWithFee -> {
                 Pair(
                     Translator.getString(Res.string.EthereumTransaction_Error_Title),
@@ -167,16 +169,13 @@ class CautionViewItemFactory(
             }
             is EvmError.RpcError, is IOException, is HttpException -> Pair(
                 Translator.getString(Res.string.EthereumTransaction_Error_Title),
-                Translator.getString(Res.string.evm_node_request_failed, convertedError.detail)
+                Translator.getString(Res.string.evm_node_request_failed, convertedError.userMessage)
             )
             else -> {
                 Pair(
                     Translator.getString(Res.string.EthereumTransaction_Error_Title),
-                    convertedError.detail
+                    convertedError.userMessage
                 )
             }
         }
-
-    private val Throwable.detail: String
-        get() = message ?: javaClass.simpleName
 }

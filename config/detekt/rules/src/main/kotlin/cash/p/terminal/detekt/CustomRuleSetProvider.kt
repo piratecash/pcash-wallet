@@ -22,6 +22,7 @@ class CustomRuleSetProvider : RuleSetProvider {
             NestedFunctionType(config),
             ViewModelUiStateName(config),
             ForbiddenCall(config),
+            ExceptionClassNameShown(config),
         )
     )
 }

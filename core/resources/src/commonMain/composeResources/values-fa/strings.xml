@@ -741,7 +741,7 @@
     <string name="SwapWarning_SlippageNotAvailable_Description">عملیات زنجیره‌ای متقابل به نقدینگی اشخاص ثالث و تاخیرات بستگی دارد که ممکن است بر مبلغ نهایی تأثیر بگذارد.</string>
     <string name="unsupported_refund_address">آدرس بازگشت پشتیبانی نمی‌شود</string>
     <string name="unsupported_address">آدرس پشتیبانی نمی‌شود</string>
-    <string name="unexpected_error">Unexpected error</string>
+    <string name="unexpected_error">خطای غیرمنتظره</string>
     <string name="unsupported_token">توکن پشتیبانی نمی‌شود</string>
     <string name="zec_refund_plate">برای بازگشت وجه از آدرس موقت t یعنی %1$s استفاده می‌شود.</string>
     <string name="zec_refund_address_title">آدرس موقت بازگشت وجه</string>

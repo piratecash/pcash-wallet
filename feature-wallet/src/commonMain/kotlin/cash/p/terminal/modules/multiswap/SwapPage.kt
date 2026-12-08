@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalDensity
+import cash.p.terminal.core.userMessage
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -733,7 +734,7 @@ private fun swapErrorText(error: Throwable): String = when (error) {
     is UnknownHostException -> stringResource(Res.string.Hud_Text_NoInternet)
     is WalletSyncing -> stringResource(Res.string.Swap_ErrorWalletSyncing)
     is WalletNotSynced -> stringResource(Res.string.Swap_ErrorWalletNotSynced)
-    else -> error.message ?: error.javaClass.simpleName
+    else -> error.userMessage
 }
 
 @Composable

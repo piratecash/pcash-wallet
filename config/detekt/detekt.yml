@@ -216,3 +216,6 @@ custom-rules:
   ViewModelUiStateName:
     active: true
     excludes: *testSources
+  ExceptionClassNameShown:
+    active: true
+    excludes: *testSources

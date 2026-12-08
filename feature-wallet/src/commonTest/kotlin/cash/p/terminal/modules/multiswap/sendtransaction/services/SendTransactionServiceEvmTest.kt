@@ -26,6 +26,8 @@ import cash.p.terminal.wallet.entities.TokenType
 import cash.p.terminal.wallet.policy.HardwareWalletTokenPolicy
 import cash.p.terminal.ui_compose.entities.DataState
 import cash.p.terminal.wallet.useCases.WalletUseCase
+import cash.p.terminal.resources.EthereumTransaction_Error_InsufficientBalanceWithFee
+import cash.p.terminal.resources.Res
 import io.horizontalsystems.core.CurrencyManager
 import io.horizontalsystems.core.IAppNumberFormatter
 import io.horizontalsystems.core.Translator
@@ -62,12 +64,17 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Assert.fail
+import org.jetbrains.compose.resources.StringResource
+import retrofit2.HttpException
+import retrofit2.Response
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -76,6 +83,7 @@ import org.koin.dsl.module
 import org.koin.test.KoinTest
 import org.koin.test.KoinTestRule
 import java.io.IOException
+import java.net.ConnectException
 import java.lang.reflect.Field
 import java.math.BigDecimal
 import java.math.BigInteger
@@ -253,6 +261,46 @@ class SendTransactionServiceEvmTest : KoinTest {
 
         return nonceService.state.dataOrNull?.nonce
     }
+
+    @Test
+    fun sendFailureCaution_nodeReportsInsufficientFunds_showsFeeBalanceText() {
+        mockkObject(Translator)
+        every { Translator.getString(any(), *anyVararg()) } answers { firstArg<StringResource>().key }
+        val error = httpError("insufficient funds for transfer")
+
+        val caution = createRequestingService().sendFailureCaution(error)
+
+        assertEquals(Res.string.EthereumTransaction_Error_InsufficientBalanceWithFee.key, caution.title)
+    }
+
+    @Test
+    fun sendFailureCaution_otherNodeReply_showsItsOwnMessage() {
+        val error = httpError("bad request")
+
+        val caution = createRequestingService().sendFailureCaution(error)
+
+        assertEquals(checkNotNull(error.message), caution.title)
+        assertEquals("", caution.text)
+    }
+
+    @Test
+    fun sendFailureCaution_wrappedConnectionError_showsIoMessage() {
+        val caution = createRequestingService().sendFailureCaution(RuntimeException(ConnectException("refused")))
+
+        assertEquals("refused", caution.title)
+    }
+
+    @Test
+    fun sendFailureCaution_providerRefuses_showsHttpMessage() {
+        val error = httpError("forbidden", code = 403)
+
+        val caution = createRequestingService().sendFailureCaution(error)
+
+        assertEquals(checkNotNull(error.message), caution.title)
+    }
+
+    private fun httpError(body: String, code: Int = 400) =
+        HttpException(Response.error<Any>(code, body.toResponseBody("text/plain".toMediaType())))
 
     @Test
     fun handleTransactionState_error_retryAvailable() = runTest(dispatcher) {

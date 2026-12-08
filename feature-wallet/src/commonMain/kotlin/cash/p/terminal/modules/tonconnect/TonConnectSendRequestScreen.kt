@@ -1,6 +1,7 @@
 package cash.p.terminal.modules.tonconnect
 
 import androidx.compose.animation.Crossfade
+import cash.p.terminal.core.userMessage
 import cash.p.terminal.resources.unknown_error
 import cash.p.terminal.resources.Send_Sending
 import cash.p.terminal.resources.Send_Confirmation_Action
@@ -81,7 +82,7 @@ fun TonConnectSendRequestScreen(
                 viewModel.confirm()
             } catch (t: Throwable) {
                 logger.warning("failed", t)
-                hud.showError(t.message ?: t.javaClass.simpleName)
+                hud.showError(t.userMessage)
             }
 
             buttonEnabled = true
@@ -142,7 +143,7 @@ fun TonConnectSendRequestScreen(
                 text = if (error is TonConnectSendRequestError.KitUnavailable) {
                     stringResource(Res.string.unknown_error)
                 } else {
-                    error.message ?: error.javaClass.simpleName
+                    error.userMessage
                 }
             )
         }

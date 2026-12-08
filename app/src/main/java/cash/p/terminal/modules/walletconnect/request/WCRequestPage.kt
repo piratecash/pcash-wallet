@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import cash.p.terminal.R
 import cash.p.terminal.core.isEvm
+import cash.p.terminal.core.userMessage
 import cash.p.terminal.modules.coin.overview.ui.Loading
 import cash.p.terminal.modules.evmfee.ButtonsGroupWithShade
 import cash.p.terminal.modules.send.signingErrorText
@@ -78,7 +79,7 @@ class WCRequestPage : HSPage() {
     }
 
     private fun showError(view: View, e: Throwable) {
-        e.signingErrorText(e.message ?: e::class.java.simpleName)?.let { HudHelper.showErrorMessage(view, it) }
+        e.signingErrorText(e.userMessage)?.let { HudHelper.showErrorMessage(view, it) }
     }
 
     @Composable

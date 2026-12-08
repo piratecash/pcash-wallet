@@ -3,6 +3,7 @@ package cash.p.terminal.modules.walletconnect.request
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import cash.p.terminal.core.userMessage
 import cash.p.terminal.modules.send.signingErrorText
 import cash.p.terminal.modules.sendevmtransaction.SectionViewItem
 import cash.p.terminal.core.getKoinInstance
@@ -113,7 +114,7 @@ class WCRequestViewModel(
 
     // A cancellation on the device resets the screen without a message.
     private fun showError(error: Throwable) {
-        errorText = error.signingErrorText(error.message ?: error.javaClass.simpleName)
+        errorText = error.signingErrorText(error.userMessage)
         emitState()
     }
 

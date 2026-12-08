@@ -736,7 +736,7 @@
     <string name="SwapWarning_SlippageNotAvailable_Description">Las operaciones entre cadenas dependen de la liquidez de terceros y los retrasos, lo que puede afectar el monto final.</string>
     <string name="unsupported_refund_address">Dirección de reembolso no admitida</string>
     <string name="unsupported_address">Dirección no admitida</string>
-    <string name="unexpected_error">Unexpected error</string>
+    <string name="unexpected_error">Error inesperado</string>
     <string name="unsupported_token">Token no compatible</string>
     <string name="zec_refund_plate">Para el reembolso se usa la dirección t temporal %1$s.</string>
     <string name="zec_refund_address_title">Dirección temporal de reembolso</string>

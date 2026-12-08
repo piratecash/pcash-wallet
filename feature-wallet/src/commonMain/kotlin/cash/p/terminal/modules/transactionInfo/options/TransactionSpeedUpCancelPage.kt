@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import cash.p.terminal.core.managers.EvmKitWrapper
 import cash.p.terminal.modules.confirm.ConfirmTransactionScreen
 import cash.p.terminal.modules.offline.rememberOfflineGatedAction
+import cash.p.terminal.modules.send.sendFailureText
 import cash.p.terminal.modules.sendevmtransaction.SendEvmTransactionView
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
@@ -112,7 +113,7 @@ private fun TransactionSpeedUpCancelScreen(
                                 TransactionSpeedUpCancelPage.Result(true)
                             } catch (t: Throwable) {
                                 logger.warning("failed", t)
-                                hud.showError(t.javaClass.simpleName)
+                                t.sendFailureText()?.let(hud::showError) ?: hud.dismiss()
                                 TransactionSpeedUpCancelPage.Result(false)
                             }
 

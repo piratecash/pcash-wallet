@@ -741,7 +741,7 @@
     <string name="SwapWarning_SlippageNotAvailable_Description">Zincirler arası işlemler üçüncü taraf likiditesine ve gecikmelere bağlıdır, bu da nihai tutarı etkileyebilir.</string>
     <string name="unsupported_refund_address">Desteklenmeyen iade adresi</string>
     <string name="unsupported_address">Desteklenmeyen adres</string>
-    <string name="unexpected_error">Unexpected error</string>
+    <string name="unexpected_error">Beklenmeyen hata</string>
     <string name="unsupported_token">Desteklenmeyen token</string>
     <string name="zec_refund_plate">İade için geçici t-adresi %1$s kullanılır.</string>
     <string name="zec_refund_address_title">Geçici iade adresi</string>

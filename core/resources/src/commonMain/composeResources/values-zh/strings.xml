@@ -737,7 +737,7 @@
     <string name="SwapWarning_SlippageNotAvailable_Description">跨链操作依赖于第三方流动性和延迟，这可能会影响最终金额。</string>
     <string name="unsupported_refund_address">不支持的退款地址</string>
     <string name="unsupported_address">不支持的地址</string>
-    <string name="unexpected_error">Unexpected error</string>
+    <string name="unexpected_error">意外错误</string>
     <string name="unsupported_token">不支持的代币</string>
     <string name="zec_refund_plate">退款使用临时 t 地址 %1$s。</string>
     <string name="zec_refund_address_title">临时退款地址</string>

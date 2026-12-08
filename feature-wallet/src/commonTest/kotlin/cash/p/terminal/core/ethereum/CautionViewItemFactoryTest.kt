@@ -4,6 +4,7 @@ import cash.p.terminal.resources.EthereumTransaction_Error_ExecutionReverted
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.evm_node_request_failed
 import cash.p.terminal.resources.source_blocked_by_provider_error
+import cash.p.terminal.resources.unexpected_error
 import io.horizontalsystems.core.IAppNumberFormatter
 import io.horizontalsystems.core.Translator
 import io.horizontalsystems.ethereumkit.api.core.RpcResponse
@@ -34,6 +35,7 @@ class CautionViewItemFactoryTest {
                 Res.string.evm_node_request_failed -> "node"
                 Res.string.source_blocked_by_provider_error -> "blocked"
                 Res.string.EthereumTransaction_Error_ExecutionReverted -> "reverted"
+                Res.string.unexpected_error -> "unexpected"
                 else -> "other"
             }
             "res:$name:" + (args[1] as Array<*>).joinToString()
@@ -71,6 +73,16 @@ class CautionViewItemFactoryTest {
         )
 
         assertEquals("res:reverted:execution reverted: nope", textOf(error))
+    }
+
+    @Test
+    fun cautionViewItems_invalidResultWithoutMessage_showsUnexpectedError() {
+        assertEquals("res:unexpected:", textOf(JsonRpc.ResponseError.InvalidResult(null)))
+    }
+
+    @Test
+    fun cautionViewItems_rxWrappedIoError_showsCauseMessage() {
+        assertEquals("res:node:timeout", textOf(RuntimeException(SocketTimeoutException("timeout"))))
     }
 
     private fun textOf(error: Throwable) =
