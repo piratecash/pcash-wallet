@@ -105,7 +105,7 @@
     <string name="Button_Share">공유</string>
     <string name="Button_Apply">적용</string>
     <string name="Button_SetAmount">금액 설정</string>
-    <string name="button_info">Info</string>
+    <string name="button_info">정보</string>
     <string name="not_enough_ton_for_fee">수수료를 위한 TON이 부족합니다. 현재 잔액: %s TON.</string>
     <string name="check_fee_warning">수수료로 최소 %s를 보유하고 있는지 확인하세요. 그렇지 않으면 거래가 실패할 수 있습니다</string>
     <string name="Error_OutOfRange">Can\u0027t be less than %1$s or more than %2$s</string>
@@ -1223,7 +1223,7 @@
     <string name="blockchain_status_file_saved">보고서를 저장했습니다</string>
     <string name="btc_blockchain_settings_restore_source_change_warning">소스를 변경한 후에는 지갑이 자체적으로 다시 동기화해야 합니다.</string>
     <string name="send_confirmation_syncing_warning">지갑이 아직 동기화 중입니다. 전송하기 전에 동기화가 완료될 때까지 기다려 주세요.</string>
-    <string name="send_confirmation_sync_error_warning">지갑 동기화에 실패했습니다. 재연결하려면 재시도를 탭하세요.</string>
+    <string name="send_confirmation_sync_error_warning">지갑 동기화에 실패했습니다. 재연결하려면 재시도를 누르세요.</string>
     <string name="offline_transaction_sign_offline">오프라인 서명</string>
     <string name="offline_transaction_sign_title">오프라인 서명</string>
     <string name="offline_transaction_signing">서명 중</string>
@@ -1353,6 +1353,8 @@
     <string name="SettingsTerms_DisablingPin">스마트폰에서 잠금 해제 PIN(코드)을 비활성화하면 앱에서 모든 지갑이 삭제됩니다. 자금에 대한 액세스를 복원하려면 복구 문구가 필요합니다.</string>
     <string name="SettingsTerms_JailBraking">탈옥(루팅), 오래된 OS 사용, 출처를 알 수 없는 앱 설치 등은 자금의 안전을 위협할 수 있습니다.</string>
     <string name="SettingsTerms_Bugs">이 앱을 구동하는 코드에 발견되지 않은 소프트웨어 문제가 있을 수 있으며 이로 인해 앱이 오작동할 수 있습니다.</string>
+    <string name="settings_terms_desktop_password">앱 비밀번호가 없으면 컴퓨터의 사용자 계정에 접근할 수 있는 누구나 지갑을 열 수 있습니다. 비밀번호는 복구할 수 없습니다. 비밀번호를 잊으면 앱 데이터를 삭제하는 방법밖에 없으며, 이후 자금에 대한 접근은 백업(복구 문구, 개인 키 또는 백업 파일)으로만 복원할 수 있습니다.</string>
+    <string name="settings_terms_desktop_security">악성 프로그램, 원격 접속 프로그램, 오래된 운영체제, 출처를 알 수 없는 앱, 다른 사람과 함께 쓰는 사용자 계정은 자금의 안전을 위협할 수 있습니다.</string>
     <!--Setting_Tell Friends-->
     <string name="SettingsShare_Title">공유</string>
     <string name="SettingsShare_Text">Be Free</string>
@@ -1468,6 +1470,7 @@
     <string name="ManageAccount_Wallets">지갑</string>
     <string name="ManageAccount_WatchAddresses">관찰 주소</string>
     <string name="ManageAccount_DeleteWarning">이 지갑 주소 보기를 중지하시겠습니까?</string>
+    <string name="ManageAccount_Delete_hardware_wallet_warning">이 하드웨어 지갑을 삭제하시겠습니까?</string>
     <string name="Balance_Receive_BackupRequired_Description">백업해야 합니다: %1$s을(를)</string>
     <string name="balance_swap_backup_required_description">%1$s을(를) 백업하면 스왑을 사용할 수 있습니다</string>
     <!--Network Settings-->
@@ -1479,7 +1482,7 @@
     <string name="ShowKey_PrivateKeyCopyWarning_Cancel">복사 금지</string>
     <!-- Backup Recovery Phrase -->
     <string name="BackupRecoveryPhrase_Title">백업용 지갑</string>
-    <string name="BackupRecoveryPhrase_Description">복구 문구의 복사본을 생성하여 이 지갑을 백업하십시오. 휴대폰 분실, 도난, 파손 등의 경우 지갑에 액세스하기 위해 필요합니다.</string>
+    <string name="BackupRecoveryPhrase_Description">복구 문구와 그에 연결된 암호문구를 모두 백업해 두십시오. 기기 분실, 도난, 파손 등의 경우 이 두 가지로 지갑을 복구할 수 있습니다.</string>
     <string name="BackupRecoveryPhrase_ManualBackup">수동으로 백업합니다</string>
     <string name="BackupRecoveryPhrase_LocalBackup">로컬 백업</string>
     <string name="BackupRecoveryPhrase_Later">나중에</string>
@@ -1538,8 +1541,8 @@
     <!-- Recovery Phrase -->
     <string name="RecoveryPhrase_Title">복구 문구</string>
     <string name="RecoveryPhrase_Description">이 단어들을 올바른 순서로 기록하고 안전한 장소에 보관하십시오</string>
-    <string name="RecoveryPhrase_ShowPhrase">탭하여 복구 문구 표시</string>
-    <string name="tap_to_show_qr_code">QR 코드를 표시하려면 탭하세요</string>
+    <string name="RecoveryPhrase_ShowPhrase">복구 문구 표시</string>
+    <string name="tap_to_show_qr_code">QR 코드 표시</string>
     <string name="seed_qr_decryption_failed">복호화 실패. QR 코드가 만료되었거나 유효하지 않을 수 있습니다.</string>
     <string name="seed_qr_invalid_format">유효한 시드 QR 코드가 아닙니다.</string>
     <string name="seed_qr_monero_restore_hint">Monero seed copied. Enable Monero toggle and enter height: %s</string>
@@ -1550,6 +1553,7 @@
     <!-- Evm Private Key -->
     <string name="EvmPrivateKey_Title">EVM 개인 키</string>
     <string name="EvmPrivateKey_ShowPrivateKey">개인 키 보기</string>
+    <string name="StellarSecretKey_ShowSecretKey">비밀 키 보기</string>
     <!-- Bip32 Root Key -->
     <string name="Bip32RootKey">BIP32 Root Key</string>
     <!-- Account Extended Keys -->
@@ -1589,7 +1593,7 @@
     <string name="BackupConfirmKey_Error_InvalidWord">잘못된 단어</string>
     <!--Manage Keys Delete Alert-->
     <string name="ManageKeys_Delete_Title">지갑 삭제하기</string>
-    <string name="ManageKeys_Delete_FromPhone">휴대전화에서 삭제</string>
+    <string name="manage_keys_delete_from_device">기기에서 삭제</string>
     <string name="ManageKeys_StopWatching">그만 보기</string>
     <!-- Add Token -->
     <string name="AddToken_Title">토큰 추가</string>
@@ -2187,6 +2191,8 @@
     <string name="auth_detail_time_label">시간:</string>
     <string name="auth_detail_save_to_gallery">갤러리에 저장</string>
     <string name="image_saved_to_gallery">갤러리에 이미지 저장됨</string>
+    <string name="image_saved">이미지가 저장되었습니다</string>
+    <string name="save_image">이미지 저장</string>
     <string name="auth_detail_save_failed">이미지 저장 실패</string>
     <string name="auth_info_no_records">아직 인증 기록이 없습니다</string>
     <string name="send_sms_via_zec_title">로그인 알림</string>
@@ -2602,7 +2608,7 @@
     <string name="nft_artwork_hidden_title">이미지 숨김</string>
     <string name="nft_artwork_hidden_reason">TonAPI에서 확인되지 않은 NFT</string>
     <string name="nft_artwork_hidden_spam">스팸으로 표시된 NFT</string>
-    <string name="nft_artwork_hidden_tap">탭하여 표시</string>
+    <string name="nft_artwork_hidden_tap">표시</string>
     <string name="nft_report_spam">스팸 신고</string>
     <string name="nft_report_title">스팸으로 신고할까요?</string>
     <string name="nft_report_body">“%1$s” 컬렉션이 숨겨지고 컬렉션 관리의 스팸 섹션으로 이동합니다. 그곳에서 ‘스팸 아님’ 버튼으로 복원할 수 있습니다.</string>

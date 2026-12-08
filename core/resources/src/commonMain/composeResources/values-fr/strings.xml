@@ -105,7 +105,7 @@
     <string name="Button_Share">Partager</string>
     <string name="Button_Apply">Appliquer</string>
     <string name="Button_SetAmount">Définir le montant</string>
-    <string name="button_info">Info</string>
+    <string name="button_info">Informations</string>
     <string name="not_enough_ton_for_fee">TON insuffisant pour les frais. Votre solde actuel est de %s TON.</string>
     <string name="check_fee_warning">Assurez-vous de disposer d\u0027au moins %s pour les frais, sinon la transaction risque d\u0027échouer</string>
     <string name="Error_OutOfRange">Il doit contenir au moins %1$s et faire un maximum de %2$s caractères</string>
@@ -1348,6 +1348,8 @@
     <string name="SettingsTerms_DisablingPin">La désactivation du code PIN (code) sur le smartphone supprime tous les portefeuilles de l\u0027application. Des phrases de récupération seront nécessaires pour restaurer l\u0027accès aux fonds.</string>
     <string name="SettingsTerms_JailBraking">La mise en prison (root), l\u0027utilisation d\u0027un système d\u0027exploitation obsolète et l\u0027installation d\u0027applications à partir de sources inconnues peuvent mettre en danger la sécurité des fonds.</string>
     <string name="SettingsTerms_Bugs">Il peut y avoir des problèmes de logiciels non découverts dans le code alimentant cette application, ce qui peut causer un dysfonctionnement de l\u0027application.</string>
+    <string name="settings_terms_desktop_password">Sans mot de passe de l\u0027application, toute personne ayant accès à votre compte utilisateur sur l\u0027ordinateur peut ouvrir les portefeuilles. Le mot de passe ne peut pas être récupéré : si vous l\u0027oubliez, les données de l\u0027application peuvent seulement être supprimées, et l\u0027accès aux fonds ne pourra être rétabli qu\u0027à partir de vos sauvegardes (phrases de récupération, clés privées ou fichiers de sauvegarde).</string>
+    <string name="settings_terms_desktop_security">Les logiciels malveillants, les logiciels d\u0027accès à distance, un système d\u0027exploitation obsolète, les applications de sources inconnues et un compte utilisateur partagé avec d\u0027autres personnes peuvent mettre en danger la sécurité des fonds.</string>
     <!--Setting_Tell Friends-->
     <string name="SettingsShare_Title">Partager</string>
     <string name="SettingsShare_Text">Soyez Free</string>
@@ -1467,6 +1469,7 @@
     <string name="ManageAccount_Wallets">Portefeuilles</string>
     <string name="ManageAccount_WatchAddresses">Adresse à suivre</string>
     <string name="ManageAccount_DeleteWarning">Voulez-vous arrêter de surveiller cette adresse de portefeuille ?</string>
+    <string name="ManageAccount_Delete_hardware_wallet_warning">Voulez-vous supprimer ce portefeuille matériel ?</string>
     <string name="Balance_Receive_BackupRequired_Description">Vous devez sauvegarder %1$s</string>
     <string name="balance_swap_backup_required_description">L\u0027échange sera disponible une fois %1$s sauvegardé</string>
     <!--Network Settings-->
@@ -1478,7 +1481,7 @@
     <string name="ShowKey_PrivateKeyCopyWarning_Cancel">Ne pas copier</string>
     <!-- Backup Recovery Phrase -->
     <string name="BackupRecoveryPhrase_Title">Sauvegarder le portefeuille</string>
-    <string name="BackupRecoveryPhrase_Description">Sauvegarder ce portefeuille en créant une copie de sa phrase de récupération. Il sera nécessaire pour accéder au portefeuille si votre téléphone est perdu, volé, cassé, etc.</string>
+    <string name="BackupRecoveryPhrase_Description">Créez une copie de sauvegarde de la phrase de récupération et de la phrase d\u0027authentification associée. Elles vous permettront de récupérer le portefeuille si votre appareil est perdu, volé, cassé, etc.</string>
     <string name="BackupRecoveryPhrase_ManualBackup">Sauvegarde manuelle</string>
     <string name="BackupRecoveryPhrase_LocalBackup">Sauvegarde locale</string>
     <string name="BackupRecoveryPhrase_Later">Plus tard</string>
@@ -1549,6 +1552,7 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <!-- Evm Private Key -->
     <string name="EvmPrivateKey_Title">Clé privée EVM</string>
     <string name="EvmPrivateKey_ShowPrivateKey">Appuyez pour afficher la clé privée</string>
+    <string name="StellarSecretKey_ShowSecretKey">Appuyez pour afficher la clé secrète</string>
     <!-- Bip32 Root Key -->
     <string name="Bip32RootKey">BIP32 Root Key</string>
     <!-- Account Extended Keys -->
@@ -1588,7 +1592,7 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <string name="BackupConfirmKey_Error_InvalidWord">Mot incorrect</string>
     <!--Manage Keys Delete Alert-->
     <string name="ManageKeys_Delete_Title">Supprimer le portefeuille</string>
-    <string name="ManageKeys_Delete_FromPhone">Supprimer de l\u0027appareil</string>
+    <string name="manage_keys_delete_from_device">Supprimer de l\u0027appareil</string>
     <string name="ManageKeys_StopWatching">Arrêter de surveiller</string>
 
     <!-- Add Token -->
@@ -2193,6 +2197,8 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <string name="auth_detail_time_label">Heure :</string>
     <string name="auth_detail_save_to_gallery">Enregistrer dans la galerie</string>
     <string name="image_saved_to_gallery">Image enregistrée dans la galerie</string>
+    <string name="image_saved">Image enregistrée</string>
+    <string name="save_image">Enregistrer l\u0027image</string>
     <string name="auth_detail_save_failed">Échec de l\u0027enregistrement de l\u0027image</string>
     <string name="auth_info_no_records">Aucun enregistrement d\u0027autorisation pour le moment</string>
     <string name="send_sms_via_zec_title">Notification de connexion</string>
@@ -2620,7 +2626,7 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <string name="nft_artwork_hidden_title">Image masquée</string>
     <string name="nft_artwork_hidden_reason">NFT non vérifié par TonAPI</string>
     <string name="nft_artwork_hidden_spam">NFT signalé comme spam</string>
-    <string name="nft_artwork_hidden_tap">Touchez pour afficher</string>
+    <string name="nft_artwork_hidden_tap">Afficher</string>
     <string name="nft_report_spam">Signaler comme spam</string>
     <string name="nft_report_title">Signaler comme spam ?</string>
     <string name="nft_report_body">La collection « %1$s » sera masquée et placée dans la section « Spam » de la gestion des collections. Vous pourrez la restaurer là-bas avec le bouton « Pas du spam ».</string>
