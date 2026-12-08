@@ -7,6 +7,7 @@ import io.horizontalsystems.core.Translator
 import cash.p.terminal.entities.Address
 import io.horizontalsystems.bitcoincore.core.IPluginData
 import io.horizontalsystems.bitcoincore.exceptions.AddressFormatException
+import io.horizontalsystems.bitcoincore.exceptions.UnsupportedAddressTypeException
 import io.horizontalsystems.hodler.HodlerPlugin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -14,6 +15,7 @@ import kotlinx.coroutines.flow.update
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.Send_Error_UnsupportedAddress
 import cash.p.terminal.resources.SwapSettings_Error_InvalidAddress
+import cash.p.terminal.resources.send_error_p2mr_not_supported_yet
 
 class SendBitcoinAddressService(private val adapter: ISendBitcoinAdapter) {
 
@@ -68,6 +70,7 @@ class SendBitcoinAddressService(private val adapter: ISendBitcoinAdapter) {
     private fun getError(error: Throwable): Throwable {
         val message = when (error) {
             is HodlerPlugin.UnsupportedAddressType -> Translator.getString(Res.string.Send_Error_UnsupportedAddress)
+            is UnsupportedAddressTypeException -> Translator.getString(Res.string.send_error_p2mr_not_supported_yet)
             is AddressFormatException -> Translator.getString(Res.string.SwapSettings_Error_InvalidAddress)
             is LocalizedException -> error.toLocalizedString()
             else -> error.message ?: error.javaClass.simpleName

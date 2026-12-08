@@ -506,6 +506,7 @@
     <string name="choose_from_photos">Elegir desde Fotos</string>
     <string name="image_decode_failed">No se pudo leer un código QR de la imagen seleccionada</string>
     <string name="Send_Error_UnsupportedAddress">El bloqueo del tiempo solo funciona con direcciones P2PKH (a partir de 1)</string>
+    <string name="send_error_p2mr_not_supported_yet">Esta red aún no admite direcciones P2MR</string>
     <string name="Send_Error_MinimumAmount">Monto mínimo %s</string>
     <string name="Send_Error_MaximumAmount">Monto máximo %s</string>
     <string name="Send_Error_SendToSelf">Enviarte a vos mismo no está soportado</string>

@@ -491,6 +491,7 @@
     <string name="choose_from_photos">Вибрати з фото</string>
     <string name="image_decode_failed">Не вдалося зчитати QR-код із вибраного зображення</string>
     <string name="Send_Error_UnsupportedAddress">TimeLock працює тільки при надсиланні на платіжні адреси, що починаються з 1... (також відомих як BIP44 адреси)</string>
+    <string name="send_error_p2mr_not_supported_yet">Мережа поки не підтримує адреси P2MR</string>
     <string name="Send_Error_MinimumAmount">Мін. сума %s</string>
     <string name="Send_Error_MaximumAmount">Макс. сума %s</string>
     <string name="Send_Error_SendToSelf">Надсилання самому собі неможливе</string>

@@ -507,6 +507,7 @@
     <string name="choose_from_photos">从照片中选择</string>
     <string name="image_decode_failed">无法从所选图片读取二维码</string>
     <string name="Send_Error_UnsupportedAddress">时间锁定只能和P2PKH地址（以1开头）一起使用</string>
+    <string name="send_error_p2mr_not_supported_yet">该网络暂不支持 P2MR 地址</string>
     <string name="Send_Error_MinimumAmount">最小金额 %s</string>
     <string name="Send_Error_MaximumAmount">最大金额 %s</string>
     <string name="Send_Error_SendToSelf">不支持发送给自己</string>

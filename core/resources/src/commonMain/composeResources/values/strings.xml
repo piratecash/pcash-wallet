@@ -615,6 +615,7 @@ Proceed only if you\u0027re sure.</string>
     <string name="image_decode_failed">Could not read a QR code from the selected image</string>
 
     <string name="Send_Error_UnsupportedAddress">Time locking works only when sending to payment addresses starting with 1... (aka BIP44 addresses)</string>
+    <string name="send_error_p2mr_not_supported_yet">This network does not support P2MR addresses yet</string>
     <string name="Send_Error_MinimumAmount">Min. amount %s</string>
     <string name="Send_Error_MaximumAmount">Max. amount %s</string>
     <string name="Send_Error_SendToSelf">Sending %s to your own address is not allowed. Please enter a different recipient address.</string>
