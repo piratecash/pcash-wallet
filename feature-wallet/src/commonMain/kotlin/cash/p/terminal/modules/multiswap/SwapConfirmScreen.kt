@@ -28,6 +28,7 @@ import cash.p.terminal.modules.multiswap.ui.SwapProviderField
 import cash.p.terminal.modules.multiswap.exchanges.MultiSwapExchangesPage
 import cash.p.terminal.modules.send.SendResult
 import cash.p.terminal.modules.send.SendResultHud
+import cash.p.terminal.modules.send.isInFlightOrSent
 import cash.p.terminal.modules.send.hasInsufficientFeeTokenBalance
 import cash.p.terminal.modules.send.fee.NetworkFeeWarningOverlay
 import cash.p.terminal.modules.send.fee.NetworkFeeWarningData
@@ -358,7 +359,7 @@ private fun ReadySwapButton(
     Column {
         AdapterStatus(runtime, actions.retryAdapter)
         // Disable button during swap and navigation delay (allow retry only on Failed).
-        val swapInProgress = runtime.sendResult.isSwapInProgress
+        val swapInProgress = runtime.sendResult.isInFlightOrSent
         if (uiState.tapCardAgainHintVisible) {
             TextImportantWarning(text = stringResource(Res.string.swap_order_created_tap_card_again))
             VSpacer(height = 12.dp)

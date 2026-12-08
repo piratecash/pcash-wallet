@@ -10,14 +10,11 @@ class UserLevelLogScope(
 ) : LogScope {
     /** Before the first unlock nobody is in a level yet: such rows stay with the main one. */
     override val userLevel: Int
-        get() = userManager.getUserLevel().takeUnless { it == UserManager.DEFAULT_USER_LEVEL } ?: MAIN_LEVEL
+        get() = userManager.getUserLevel().takeUnless { it == UserManager.DEFAULT_USER_LEVEL }
+            ?: UserManager.MAIN_USER_LEVEL
 
     override fun stampFor(accountId: String?): Int? {
-        val visible = accountManager.visibleAccounts ?: return MAIN_LEVEL.takeIf { accountId == null }
+        val visible = accountManager.visibleAccounts ?: return UserManager.MAIN_USER_LEVEL.takeIf { accountId == null }
         return visible.level.takeIf { accountId == null || accountId in visible.accountIds }
-    }
-
-    private companion object {
-        const val MAIN_LEVEL = 0
     }
 }

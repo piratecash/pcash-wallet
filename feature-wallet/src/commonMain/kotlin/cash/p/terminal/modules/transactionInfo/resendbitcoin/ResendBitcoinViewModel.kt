@@ -14,6 +14,7 @@ import cash.p.terminal.modules.contacts.model.Contact
 import cash.p.terminal.modules.offline.OfflineOperationGate
 import cash.p.terminal.modules.send.SendResult
 import cash.p.terminal.modules.send.SendWarningRiskOfGettingStuck
+import cash.p.terminal.modules.send.isInFlightOrSent
 import cash.p.terminal.modules.transactionInfo.options.SpeedUpCancelType
 import cash.p.terminal.modules.xrate.XRateService
 import cash.p.terminal.resources.Hud_Text_NoInternet
@@ -31,16 +32,18 @@ import io.horizontalsystems.bitcoincore.managers.AccountPublicKeyManager
 import io.horizontalsystems.bitcoincore.rbf.ReplacementTransaction
 import io.horizontalsystems.bitcoincore.rbf.ReplacementTransactionBuilder.BuildError
 import io.horizontalsystems.bitcoincore.rbf.ReplacementTransactionInfo
+import io.horizontalsystems.core.DispatcherProvider
 import io.horizontalsystems.core.ViewModelUiState
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.core.entities.CurrencyValue
 import io.horizontalsystems.core.logger.AppLogger
 import io.horizontalsystems.hodler.LockTimeInterval
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
 import java.net.UnknownHostException
 import org.jetbrains.compose.resources.StringResource
+import org.koin.core.component.KoinComponent
+import org.koin.core.component.inject
 
 class ResendBitcoinViewModel(
     private val type: SpeedUpCancelType,
@@ -54,7 +57,9 @@ class ResendBitcoinViewModel(
     private val contactsRepo: ContactsRepository,
     private val offlineOperationGate: OfflineOperationGate,
     private val recordBitcoinReplacement: RecordBitcoinReplacementUseCase,
-) : ViewModelUiState<ResendBitcoinUiState>() {
+) : ViewModelUiState<ResendBitcoinUiState>(), KoinComponent {
+
+    private val dispatcherProvider: DispatcherProvider by inject()
 
     private val titleResId: StringResource
     private val sendButtonTitleResId: StringResource
@@ -95,7 +100,7 @@ class ResendBitcoinViewModel(
             }*/
         }
 
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(dispatcherProvider.io) {
             try {
                 if (replacementInfo != null) {
                     val feeRates = feeRateProvider.getFeeRates()
@@ -199,40 +204,42 @@ class ResendBitcoinViewModel(
     }
 
     fun setMinFee(minFee: Long) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(dispatcherProvider.io) {
             updateReplacementTransaction(minFee)
         }
     }
 
     fun incrementMinFee() {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(dispatcherProvider.io) {
             updateReplacementTransaction(minFee + 1)
         }
     }
 
     fun decrementMinFee() {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(dispatcherProvider.io) {
             updateReplacementTransaction(minFee - 1)
         }
     }
 
     fun onClickSend() {
-        viewModelScope.launch(Dispatchers.IO) {
+        if (replacementTransaction == null || sendResult.isInFlightOrSent) return
+        sendResult = SendResult.Sending
+        emitState()
+
+        viewModelScope.launch(dispatcherProvider.io) {
             send()
         }
     }
 
     private suspend fun send() {
-        val replacementTransaction = replacementTransaction ?: return
         val logger = logger.getScopedUnique()
         logger.info("click")
 
         try {
             offlineOperationGate.requireOnline(adapter.wallet)
 
-            sendResult = SendResult.Sending
-            emitState()
-
+            // Read at send time: a fee edit may have rebuilt the replacement after the tap.
+            val replacementTransaction = checkNotNull(replacementTransaction)
             val fullTransaction = adapter.send(replacementTransaction)
             recordBitcoinReplacement(adapter.wallet.account.id, blockchainType.uid, transactionRecord, fullTransaction)
             val txHash = fullTransaction.header.uid

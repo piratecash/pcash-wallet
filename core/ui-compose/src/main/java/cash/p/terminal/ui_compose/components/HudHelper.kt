@@ -1,10 +1,13 @@
 package cash.p.terminal.ui_compose.components
 
 import android.content.Context
+import android.media.AudioAttributes
 import android.os.Build
+import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.provider.Settings
 import android.view.View
 import androidx.annotation.DrawableRes
 import cash.p.terminal.ui_compose.R
@@ -170,9 +173,38 @@ object HudHelper {
         )
     }
 
-    fun vibrate(context: Context, durationMs: Long = 20L) {
-        val vibrationEffect = VibrationEffect.createOneShot(durationMs, VibrationEffect.DEFAULT_AMPLITUDE)
-        getVibrator(context)?.vibrate(vibrationEffect)
+    /** Key/touch click: the system click where the motor has one, else a pulse cheap motors can feel. */
+    fun vibrate(context: Context) {
+        if (!isTouchFeedbackEnabled(context)) return
+        val vibrator = getVibrator(context) ?: return
+        vibrator.vibrateAsTouch(keyClickEffect(vibrator))
+    }
+
+    private fun isTouchFeedbackEnabled(context: Context): Boolean =
+        Settings.System.getInt(context.contentResolver, Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) != 0
+
+    private fun keyClickEffect(vibrator: Vibrator): VibrationEffect =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+            vibrator.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_CLICK)
+        ) {
+            VibrationEffect.startComposition()
+                .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK)
+                .compose()
+        } else {
+            VibrationEffect.createOneShot(KEY_CLICK_FALLBACK_MS, VibrationEffect.DEFAULT_AMPLITUDE)
+        }
+
+    // Touch usage applies the user's touch intensity; Android 11 does not infer it for a composition.
+    private fun Vibrator.vibrateAsTouch(effect: VibrationEffect) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_TOUCH))
+        } else {
+            val attributes = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                .build()
+            @Suppress("DEPRECATION")
+            vibrate(effect, attributes)
+        }
     }
 
     // Two short pulses (Pixel "flip to Shhh" style): buzz, pause, buzz.
@@ -217,4 +249,7 @@ object HudHelper {
 
         return snackbar
     }
+
+    // Cheap motors do not spin up on ~20 ms; Samsung's own touch feedback there is 45-70 ms.
+    private const val KEY_CLICK_FALLBACK_MS = 50L
 }

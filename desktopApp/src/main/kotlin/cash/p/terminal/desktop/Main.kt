@@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.decodeToImageBitmap
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.window.DialogWindow
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
@@ -86,6 +89,16 @@ private val applicationScope = MainScope()
 // Releasing the lock holder releases the lock, so it stays referenced for the whole process.
 private var instanceLock: SingleInstanceLock? = null
 
+// A broken icon must not keep the wallet from opening: fall back to the platform default.
+private val appIcon: Painter? by lazy {
+    try {
+        BitmapPainter(checkNotNull(ClassLoader.getSystemResource("p-cash.png")).readBytes().decodeToImageBitmap())
+    } catch (e: Exception) {
+        Logger.withTag("Main").w(e) { "App icon is unavailable" }
+        null
+    }
+}
+
 fun main(args: Array<String>) {
     configureSwingLook()
     val launchArguments = DesktopLaunchArguments.parse(args)
@@ -132,7 +145,7 @@ fun main(args: Array<String>) {
             }
         }
         val windowState = rememberWindowState()
-        Window(onCloseRequest = quit, state = windowState, title = APPLICATION_NAME) {
+        Window(onCloseRequest = quit, state = windowState, title = APPLICATION_NAME, icon = appIcon) {
             LaunchedEffect(appExit) {
                 appExit.requested.first { it }
                 quit()
@@ -194,7 +207,7 @@ private fun closeAndExit(vault: DesktopVault, clipboard: DesktopClipboardManager
 }
 
 private fun showAlreadyRunning() = application {
-    DialogWindow(onCloseRequest = ::exitApplication, title = APPLICATION_NAME) {
+    DialogWindow(onCloseRequest = ::exitApplication, title = APPLICATION_NAME, icon = appIcon) {
         ComposeAppTheme {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 body_leah(text = stringResource(Res.string.desktop_already_running))

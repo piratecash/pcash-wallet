@@ -53,6 +53,7 @@ import io.mockk.slot
 import io.mockk.unmockkAll
 import java.math.BigDecimal
 import java.net.UnknownHostException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -284,6 +285,23 @@ class SendMoneroViewModelTest : KoinTest {
 
         val caution = (viewModel.sendResult as SendResult.Failed).caution
         assertEquals(Res.string.trezor_usb_claimed_by_other_app, (caution.s as TranslatableString.ResString).id)
+    }
+
+    @Test
+    fun onClickSend_tappedTwiceWhileSending_sendsOnce() = runTest(dispatcher) {
+        val broadcast = CompletableDeferred<String>()
+        coEvery { adapter.send(any(), any(), any()) } coAnswers { broadcast.await() }
+        val viewModel = createViewModel()
+        viewModel.onEnterAddress(address)
+        viewModel.onEnterAmount(amount)
+        advanceUntilIdle()
+
+        viewModel.onClickSend()
+        viewModel.onClickSend()
+        broadcast.complete(MONERO_TX_HASH)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { adapter.send(any(), any(), any()) }
     }
 
     @Test

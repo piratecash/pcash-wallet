@@ -40,6 +40,7 @@ import cash.p.terminal.modules.send.hardwareWalletErrorMessage
 import cash.p.terminal.modules.send.hardwareWalletUserMessageRes
 import cash.p.terminal.modules.send.SendModule
 import cash.p.terminal.modules.send.SendResult
+import cash.p.terminal.modules.send.isInFlightOrSent
 import cash.p.terminal.modules.send.isHardwareWalletCancelled
 import cash.p.terminal.network.backendswap.data.entity.BackendSwapError
 import cash.p.terminal.network.changenow.data.entity.BackendChangeNowResponseError
@@ -116,9 +117,6 @@ class SwapConfirmViewModel(
     private val swapProviderTransactionsStorage: SwapProviderTransactionsStorage by inject(
         SwapProviderTransactionsStorage::class.java
     )
-
-    var sendResult by mutableStateOf<SendResult?>(null)
-        private set
 
     var completedMultiSwapId by mutableStateOf<String?>(null)
         private set
@@ -262,7 +260,7 @@ class SwapConfirmViewModel(
     // A non-positive spendable cannot be quoted: keep the amount and let the balance caution show.
     private fun shouldShrinkAmountInTo(availableBalance: BigDecimal) =
         direction == SwapAmountDirection.In &&
-            !sendResult.isSwapInProgress &&
+            !sendResult.isInFlightOrSent &&
             availableBalance.signum() > 0 &&
             availableBalance < amountIn
 
@@ -576,8 +574,7 @@ class SwapConfirmViewModel(
     }
 
     private fun executeSwap() {
-        if (sendResult == SendResult.Sending) return
-        sendResult = SendResult.Sending
+        if (!startSending()) return
 
         viewModelScope.launch {
             try {
@@ -871,9 +868,6 @@ data class SwapConfirmUiState(
     val tapCardAgainHintVisible: Boolean = false,
     val finalQuoteCancelled: Boolean = false,
 )
-
-internal val SendResult?.isSwapInProgress: Boolean
-    get() = this != null && this !is SendResult.Failed
 
 private enum class MoneroPreparationActivity {
     Idle,

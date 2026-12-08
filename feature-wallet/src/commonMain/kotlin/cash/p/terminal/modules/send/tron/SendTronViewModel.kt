@@ -128,8 +128,6 @@ class SendTronViewModel(
         private set
     var confirmationData by mutableStateOf<SendTronConfirmationData?>(null)
         private set
-    override var sendResult by mutableStateOf<SendResult?>(null)
-        private set
 
     override val offlineSignSupported = offlineSignAdapter != null && !wallet.account.isWatchAccount
 
@@ -300,7 +298,7 @@ class SendTronViewModel(
         logger.info("click send button")
 
         val confirmationData = confirmationData ?: return
-        sendResult = SendResult.Sending
+        if (!startSending()) return
 
         viewModelScope.launch {
             send(confirmationData)
