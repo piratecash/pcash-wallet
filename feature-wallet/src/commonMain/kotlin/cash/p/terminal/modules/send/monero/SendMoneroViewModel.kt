@@ -112,8 +112,6 @@ class SendMoneroViewModel(
         private set
     var feeCoinRate by mutableStateOf(xRateService.getRate(sendToken.coin.uid))
         private set
-    override var sendResult by mutableStateOf<SendResult?>(null)
-        private set
 
     var memo by mutableStateOf<String?>(null)
         private set
@@ -215,7 +213,7 @@ class SendMoneroViewModel(
     }
 
     fun onClickSend() {
-        sendResult = SendResult.Sending
+        if (!startSending()) return
         viewModelScope.launch(dispatcherProvider.io) { send() }
     }
 

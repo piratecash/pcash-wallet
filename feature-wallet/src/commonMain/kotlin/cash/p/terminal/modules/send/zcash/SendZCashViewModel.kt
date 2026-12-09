@@ -91,8 +91,6 @@ class SendZCashViewModel(
 
     override var coinRate by mutableStateOf(xRateService.getRate(wallet.coin.uid))
         private set
-    override var sendResult by mutableStateOf<SendResult?>(null)
-        private set
 
     private val decimalAmount: BigDecimal
         get() = amountState.amount ?: throw LocalizedException(Res.string.send_error_amount_unavailable)
@@ -223,7 +221,7 @@ class SendZCashViewModel(
     }
 
     fun onClickSend() {
-        sendResult = SendResult.Sending
+        if (!startSending()) return
         viewModelScope.launch {
             send()
         }

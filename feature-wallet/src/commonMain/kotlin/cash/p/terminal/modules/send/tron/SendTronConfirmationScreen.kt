@@ -29,6 +29,7 @@ import cash.p.terminal.modules.send.ConfirmAmountCell
 import cash.p.terminal.modules.send.MemoCell
 import cash.p.terminal.modules.send.SendFailedOfflineSignPrompt
 import cash.p.terminal.modules.send.SendPage
+import cash.p.terminal.modules.send.SendButton
 import cash.p.terminal.modules.send.SendResult
 import cash.p.terminal.modules.send.fee.NetworkFeeWarningOverlay
 import cash.p.terminal.modules.send.offline.OfflineSignableConfirmationHost
@@ -40,7 +41,6 @@ import cash.p.terminal.ui.compose.components.TransactionInfoAddressCell
 import cash.p.terminal.ui.compose.components.TransactionInfoContactCell
 import cash.p.terminal.ui_compose.components.AppBar
 import cash.p.terminal.ui_compose.components.ButtonPrimaryDefault
-import cash.p.terminal.ui_compose.components.ButtonPrimaryYellow
 import cash.p.terminal.ui_compose.components.CellUniversalLawrenceSection
 import cash.p.terminal.ui_compose.components.HsBackButton
 import cash.p.terminal.ui_compose.components.rememberHudMessenger
@@ -60,7 +60,6 @@ import cash.p.terminal.resources.Error
 import cash.p.terminal.resources.FeeInfo_TronActivationFee_Description
 import cash.p.terminal.resources.FeeInfo_TronActivationFee_Title
 import cash.p.terminal.resources.FeeInfo_TronFee_Title
-import cash.p.terminal.resources.Send_Confirmation_Send_Button
 import cash.p.terminal.resources.Send_Confirmation_Title
 import cash.p.terminal.resources.Send_Confirmation_To
 import cash.p.terminal.resources.Send_Confirmation_YouSend
@@ -328,43 +327,6 @@ private fun TronOnlineConfirmation(
     }
 
     SendFailedOfflineSignPrompt(sendResult = sendResult, onSignOffline = onRequestOfflineSign)
-}
-
-@Composable
-private fun SendButton(
-    modifier: Modifier,
-    sendResult: SendResult?,
-    onClickSend: () -> Unit,
-    enabled: Boolean
-) {
-    when (sendResult) {
-        SendResult.Sending -> {
-            ButtonPrimaryYellow(
-                modifier = modifier,
-                title = stringResource(Res.string.Send_Sending),
-                onClick = { },
-                enabled = false
-            )
-        }
-
-        SendResult.Sent() -> {
-            ButtonPrimaryYellow(
-                modifier = modifier,
-                title = stringResource(Res.string.Send_Success),
-                onClick = { },
-                enabled = false
-            )
-        }
-
-        else -> {
-            ButtonPrimaryYellow(
-                modifier = modifier,
-                title = stringResource(Res.string.Send_Confirmation_Send_Button),
-                onClick = onClickSend,
-                enabled = enabled
-            )
-        }
-    }
 }
 
 @Composable
