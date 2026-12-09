@@ -1,5 +1,6 @@
 package cash.p.terminal.entities.transactionrecords.ton
 
+import cash.p.terminal.entities.TransactionMemo
 import cash.p.terminal.entities.TransactionValue
 import cash.p.terminal.entities.transactionrecords.LiquidityOperation
 import cash.p.terminal.entities.transactionrecords.TransactionRecord
@@ -50,8 +51,8 @@ class TonTransactionRecord(
     override val memo: String?
         get() = actions.firstNotNullOfOrNull {
             when (val type = it.type) {
-                is Action.Type.Send -> type.comment
-                is Action.Type.Receive -> type.comment
+                is Action.Type.Send -> type.memo?.text
+                is Action.Type.Receive -> type.memo?.text
                 else -> null
             }
         }
@@ -121,14 +122,14 @@ class TonTransactionRecord(
                 val value: TransactionValue,
                 val to: String,
                 val sentToSelf: Boolean,
-                val comment: String?,
+                val memo: TransactionMemo?,
             ) : Type()
 
             data class Receive(
                 val value: TransactionValue,
                 val from: String,
                 val to: String?,
-                val comment: String?,
+                val memo: TransactionMemo?,
             ) : Type()
 
             data class Burn(val value: TransactionValue) : Type()

@@ -2310,6 +2310,15 @@
     <string name="send_hardware_time_lock_not_supported">این کیف پول سخت‌افزاری از تراکنش‌های زمان‌قفل پشتیبانی نمی‌کند.</string>
     <string name="send_trezor_zcash_memo_not_supported">Trezor نمی‌تواند به تراکنش Zcash یادداشت اضافه کند. برای ادامه، یادداشت را حذف کنید.</string>
     <string name="send_memo_too_long">یادداشت بسیار طولانی است: %1$d از %2$d بایت</string>
+    <string name="send_encrypt_comment">رمزگذاری توضیح</string>
+    <string name="send_encrypt_comment_public">همه می‌توانند توضیح را ببینند</string>
+    <string name="send_encrypt_comment_private">فقط شما و گیرنده می‌توانید آن را بخوانید</string>
+    <string name="send_encrypt_comment_not_activated">کیف پول گیرنده هنوز فعال نشده است</string>
+    <string name="send_encrypt_comment_unavailable">رمزگذاری برای این گیرنده ممکن نیست</string>
+    <string name="send_encrypt_comment_check_failed">بررسی کیف پول گیرنده ممکن نشد</string>
+    <string name="send_encrypt_comment_check_failed_retry">بررسی کیف پول گیرنده ممکن نشد. دوباره امتحان کنید یا رمزگذاری را خاموش کنید</string>
+    <string name="transaction_info_memo_undecryptable">رمزگشایی ناموفق بود</string>
+    <string name="transaction_info_memo_encrypted">رمزگذاری‌شده</string>
     <string name="send_trezor_zcash_transparent_only">Trezor فقط می‌تواند Zcash را به آدرس‌های شفاف ارسال کند.</string>
     <string name="send_trezor_zcash_unified_no_transparent_receiver">این آدرس یکپارچه (unified) گیرنده شفافی ندارد، بنابراین Trezor نمی‌تواند تراکنشی به آن ارسال کند.</string>
     <string name="send_trezor_zcash_firmware_required">%1$s برای ارسال به آدرس‌های یکپارچه Zcash به فریمور %2$s یا جدیدتر نیاز دارد. دستگاه را به‌روزرسانی کنید و دوباره تلاش کنید — نسخه فریمور در تراکنش بعدی Zcash دوباره بررسی می‌شود.</string>

@@ -1355,7 +1355,7 @@ class PoisonAddressManagerTest {
                         value = createCoinValue(token),
                         to = "ton_destination_address",
                         sentToSelf = false,
-                        comment = null,
+                        memo = null,
                     ),
                     status = TransactionStatus.Completed,
                 )

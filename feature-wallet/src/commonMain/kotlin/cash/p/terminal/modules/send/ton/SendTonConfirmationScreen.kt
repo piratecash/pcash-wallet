@@ -129,6 +129,7 @@ private fun TonConfirmationForm(
         fee = state.confirmationData.fee,
         lockTimeInterval = state.confirmationData.lockTimeInterval,
         memo = state.confirmationData.memo,
+        memoEncrypted = state.memoEncrypted,
         rbfEnabled = state.confirmationData.rbfEnabled,
         onClickSend = callbacks.onClickSend,
         sendEntryPoint = sendEntryPoint,
@@ -159,10 +160,11 @@ private fun TonConfirmationForm(
 private data class TonConfirmationData(
     val data: SendConfirmationData,
     val requiredTon: BigDecimal?,
+    val memoEncrypted: Boolean,
 )
 
 private fun SendTonViewModel.tonConfirmationData() =
-    TonConfirmationData(getConfirmationData(), uiState.requiredTon)
+    TonConfirmationData(getConfirmationData(), uiState.requiredTon, memoEncrypted)
 
 private fun SendTonViewModel.confirmationState(
     tonData: TonConfirmationData,
@@ -170,6 +172,7 @@ private fun SendTonViewModel.confirmationState(
 ) =
     TonConfirmationState(
         confirmationData = tonData.data,
+        memoEncrypted = tonData.memoEncrypted,
         coinMaxAllowedDecimals = coinMaxAllowedDecimals,
         feeCoinMaxAllowedDecimals = feeTokenMaxAllowedDecimals,
         rate = coinRate,
@@ -192,6 +195,7 @@ private fun SendTonViewModel.confirmationState(
 
 private data class TonConfirmationState(
     val confirmationData: SendConfirmationData,
+    val memoEncrypted: Boolean,
     val coinMaxAllowedDecimals: Int,
     val feeCoinMaxAllowedDecimals: Int,
     val rate: CurrencyValue?,

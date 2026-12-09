@@ -63,6 +63,7 @@ class NftTransferConfirmationPage(private val item: NftItemRecord) : HSPage() {
             fee = viewModel.getEstimatedFee() ?: data.fee,
             lockTimeInterval = null,
             memo = data.comment,
+            memoEncrypted = data.commentEncrypted,
             rbfEnabled = null,
             onClickSend = if (data.trapCaution != null) {
                 { trapWarning.slideFromBottom(trapSheet) }

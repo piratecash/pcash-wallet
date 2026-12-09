@@ -2307,6 +2307,15 @@ Uygulama, kolaylık sağlaması için basit bir şifreyle yedek oluşturmanıza 
     <string name="send_hardware_time_lock_not_supported">Bu donanım cüzdanı zaman kilitli işlemleri desteklemiyor.</string>
     <string name="send_trezor_zcash_memo_not_supported">Trezor, Zcash işlemine not (memo) ekleyemez. Devam etmek için notu kaldırın.</string>
     <string name="send_memo_too_long">Not çok uzun: %1$d / %2$d bayt</string>
+    <string name="send_encrypt_comment">Yorumu şifrele</string>
+    <string name="send_encrypt_comment_public">Yorumu herkes görebilir</string>
+    <string name="send_encrypt_comment_private">Yalnızca siz ve alıcı okuyabilir</string>
+    <string name="send_encrypt_comment_not_activated">Alıcının cüzdanı henüz etkinleştirilmedi</string>
+    <string name="send_encrypt_comment_unavailable">Bu alıcı için şifrelenemiyor</string>
+    <string name="send_encrypt_comment_check_failed">Alıcının cüzdanı kontrol edilemedi</string>
+    <string name="send_encrypt_comment_check_failed_retry">Alıcının cüzdanı kontrol edilemedi. Yeniden deneyin veya şifrelemeyi kapatın</string>
+    <string name="transaction_info_memo_undecryptable">Şifre çözülemedi</string>
+    <string name="transaction_info_memo_encrypted">Şifreli</string>
     <string name="send_trezor_zcash_transparent_only">Trezor, Zcash\u0027i yalnızca şeffaf adreslere gönderebilir.</string>
     <string name="send_trezor_zcash_unified_no_transparent_receiver">Bu unified adresin şeffaf bir alıcısı yok, bu yüzden Trezor ona transfer gönderemez.</string>
     <string name="send_trezor_zcash_firmware_required">%1$s, unified Zcash adreslerine gönderim yapmak için %2$s veya daha yeni bir üretici yazılımı gerektirir. Cihazı güncelleyip tekrar deneyin — üretici yazılımı sürümü bir sonraki Zcash işleminizde yeniden kontrol edilecek.</string>

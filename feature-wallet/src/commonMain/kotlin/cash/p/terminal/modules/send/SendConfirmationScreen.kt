@@ -29,7 +29,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import org.jetbrains.compose.resources.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -49,6 +51,7 @@ import cash.p.terminal.ui_compose.components.ButtonPrimaryDefault
 import cash.p.terminal.ui_compose.components.ButtonPrimaryYellow
 import cash.p.terminal.ui_compose.components.CellUniversalLawrenceSection
 import cash.p.terminal.ui.compose.components.CoinImage
+import cash.p.terminal.ui.compose.components.MemoRow
 import cash.p.terminal.ui_compose.components.HsBackButton
 import cash.p.terminal.ui_compose.components.RowUniversal
 import cash.p.terminal.ui.compose.components.SectionTitleCell
@@ -60,7 +63,6 @@ import cash.p.terminal.ui_compose.components.TitleAndValueCell
 import cash.p.terminal.ui_compose.components.body_leah
 import cash.p.terminal.ui_compose.components.subhead1Italic_leah
 import cash.p.terminal.ui_compose.components.subhead1_grey
-import cash.p.terminal.ui_compose.components.subhead2_grey
 import cash.p.terminal.ui_compose.components.subhead2_leah
 import cash.p.terminal.ui_compose.components.title3_leah
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
@@ -131,6 +133,7 @@ fun SendConfirmationScreen(
     feeWarningText: String? = null,
     assetContent: (@Composable () -> Unit)? = null,
     recipientDomain: String? = null,
+    memoEncrypted: Boolean = false,
 ) {
     val closeUntil = sendEntryPoint ?: SendPage::class
     SendResultHud(
@@ -272,7 +275,7 @@ fun SendConfirmationScreen(
 
                 if (!memo.isNullOrBlank()) {
                     VSpacer(height = 12.dp)
-                    CellUniversalLawrenceSection(listOf { MemoCell(memo) })
+                    CellUniversalLawrenceSection(listOf { MemoCell(memo, memoEncrypted) })
                 }
             }
 
@@ -435,19 +438,24 @@ fun ConfirmAmountCell(fiatAmount: String?, coinAmount: String, coin: Coin) {
 }
 
 @Composable
-fun MemoCell(value: String) {
-    RowUniversal(
-        modifier = Modifier.padding(horizontal = 16.dp),
-    ) {
-        subhead2_grey(
-            modifier = Modifier.padding(end = 16.dp),
-            text = stringResource(Res.string.Send_Confirmation_HintMemo),
-        )
-        Spacer(Modifier.weight(1f))
-        subhead1Italic_leah(
-            text = value,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+fun MemoCell(value: String, encrypted: Boolean = false) {
+    MemoRow(title = stringResource(Res.string.Send_Confirmation_HintMemo), encrypted = encrypted) { valueModifier ->
+        subhead1Italic_leah(text = value, modifier = valueModifier, textAlign = TextAlign.End)
+    }
+}
+
+@Preview
+@Composable
+private fun MemoCellPreview() {
+    ComposeAppTheme {
+        Column {
+            MemoCell("Invoice 1842")
+            MemoCell("Invoice 1842", encrypted = true)
+            MemoCell("Payment for invoice 1842 for November, thanks! I will send the rest on Friday, December 12.")
+            MemoCell(
+                "Payment for invoice 1842 for November, thanks! I will send the rest on Friday, December 12.",
+                encrypted = true,
+            )
+        }
     }
 }

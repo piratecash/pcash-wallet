@@ -2478,6 +2478,15 @@
     <string name="send_hardware_time_lock_not_supported">Этот аппаратный кошелёк не поддерживает транзакции с временной блокировкой.</string>
     <string name="send_trezor_zcash_memo_not_supported">Trezor не может добавить memo к транзакции Zcash. Удалите memo, чтобы продолжить.</string>
     <string name="send_memo_too_long">Memo слишком длинное: %1$d из %2$d байт</string>
+    <string name="send_encrypt_comment">Зашифровать комментарий</string>
+    <string name="send_encrypt_comment_public">Комментарий увидят все</string>
+    <string name="send_encrypt_comment_private">Прочитать смогут только вы и получатель</string>
+    <string name="send_encrypt_comment_not_activated">Кошелёк получателя ещё не активирован</string>
+    <string name="send_encrypt_comment_unavailable">Зашифровать для этого получателя нельзя</string>
+    <string name="send_encrypt_comment_check_failed">Не удалось проверить кошелёк получателя</string>
+    <string name="send_encrypt_comment_check_failed_retry">Не удалось проверить кошелёк получателя. Повторите или выключите шифрование</string>
+    <string name="transaction_info_memo_undecryptable">Не удалось расшифровать</string>
+    <string name="transaction_info_memo_encrypted">Зашифровано</string>
     <string name="send_trezor_zcash_transparent_only">Trezor может отправлять Zcash только на прозрачные адреса.</string>
     <string name="send_trezor_zcash_unified_no_transparent_receiver">Этот unified-адрес не содержит прозрачного получателя, поэтому Trezor не может отправить на него перевод.</string>
     <string name="send_trezor_zcash_firmware_required">%1$s требует прошивку %2$s или новее для отправки на unified-адреса Zcash. Обновите устройство и повторите попытку — версия прошивки будет проверена заново при следующей транзакции Zcash.</string>

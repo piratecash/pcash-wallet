@@ -36,6 +36,7 @@ import cash.p.terminal.navigation.navigateUpSafely
 import cash.p.terminal.ui.compose.components.PoisonAddressRiskSection
 import cash.p.terminal.ui.compose.components.PoisonWarningCell
 import cash.p.terminal.ui_compose.components.ButtonPrimaryYellow
+import cash.p.terminal.ui_compose.components.InfoText
 import cash.p.terminal.ui_compose.components.SectionUniversalLawrence
 import cash.p.terminal.ui_compose.components.SwitchWithText
 import cash.p.terminal.ui_compose.components.VSpacer
@@ -43,6 +44,7 @@ import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import java.math.BigDecimal
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.Send_DialogProceed
+import cash.p.terminal.resources.send_encrypt_comment_private
 import cash.p.terminal.resources.SettingsAddressChecker_RecipientCheck
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -180,6 +182,9 @@ private fun SendZCashScreen(
                 visible = memoIsAllowed,
                 maxBytes = viewModel.memoMaxBytes,
             )
+            if (memoIsAllowed) {
+                InfoText(text = stringResource(Res.string.send_encrypt_comment_private), paddingBottom = 0.dp)
+            }
 
             VSpacer(12.dp)
             FeeInfoSection(
