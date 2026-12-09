@@ -7,10 +7,12 @@ import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.ledger_update_app
 import cash.p.terminal.resources.sign_message_failed
 import cash.p.terminal.resources.sign_message_not_ready
+import cash.p.terminal.resources.trezor_usb_claimed_by_other_app
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.IAdapterManager
 import cash.p.terminal.wallet.Wallet
+import cash.p.terminal.wallet.hardware.DesktopUsbSetupException
 import cash.p.terminal.wallet.entities.TokenType
 import cash.p.terminal.wallet.entities.UsedAddress
 import io.horizontalsystems.bitcoincore.messages.MessageSignatureFormat
@@ -124,6 +126,20 @@ class SignMessageViewModelTest {
     }
 
     @Test
+    fun sign_trezorClaimedByOtherApp_showsBusyText() = runTest(dispatcher) {
+        every { Translator.getString(Res.string.trezor_usb_claimed_by_other_app) } returns BUSY
+        coEvery { adapter.signMessage(any(), any(), any()) } throws
+            DesktopUsbSetupException(DesktopUsbSetupException.Problem.ClaimedByOtherApp, IllegalStateException())
+        val viewModel = viewModel(TokenType.Derivation.Bip84)
+        viewModel.onMessageChange("hello")
+
+        viewModel.sign()
+
+        assertEquals(BUSY, viewModel.uiState.error)
+        assertFalse(viewModel.uiState.signing)
+    }
+
+    @Test
     fun sign_cancelledOnDevice_showsNoError() = runTest(dispatcher) {
         coEvery { adapter.signMessage(any(), any(), any()) } throws LedgerRejectedException()
         val viewModel = viewModel(TokenType.Derivation.Bip84, LEDGER)
@@ -203,6 +219,7 @@ class SignMessageViewModelTest {
         const val FAILED = "failed"
         const val NOT_READY = "not ready"
         const val UPDATE_APP = "update app"
+        const val BUSY = "busy"
         val LEDGER = AccountType.LedgerDevice("ledger-id", "nanoSP", "wallet-key")
     }
 }

@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
+import cash.p.terminal.ui_compose.components.SheetButtons
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -269,17 +270,24 @@ internal fun NetworkFeeWarningContent(
             modifier = Modifier.padding(horizontal = 16.dp),
         ) {
             VSpacer(24.dp)
-            ButtonPrimaryYellow(
-                modifier = Modifier.fillMaxWidth(),
-                title = stringResource(Res.string.Button_Confirm),
-                enabled = accepted,
-                onClick = onConfirm,
-            )
-            VSpacer(12.dp)
-            ButtonPrimaryTransparent(
-                modifier = Modifier.fillMaxWidth(),
-                title = stringResource(Res.string.Button_Cancel),
-                onClick = onCancel,
+            SheetButtons(
+                primaryModifier = Modifier.fillMaxWidth(),
+                secondaryModifier = Modifier.padding(top = 12.dp).then(Modifier.fillMaxWidth()),
+                primary = {
+                    ButtonPrimaryYellow(
+                        modifier = it,
+                        title = stringResource(Res.string.Button_Confirm),
+                        enabled = accepted,
+                        onClick = onConfirm,
+                    )
+                },
+                secondary = {
+                    ButtonPrimaryTransparent(
+                        modifier = it,
+                        title = stringResource(Res.string.Button_Cancel),
+                        onClick = onCancel,
+                    )
+                },
             )
             VSpacer(32.dp)
         }

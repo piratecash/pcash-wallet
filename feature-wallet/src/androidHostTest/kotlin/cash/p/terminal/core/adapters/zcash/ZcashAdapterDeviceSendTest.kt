@@ -12,11 +12,14 @@ import cash.p.zcash.PoolSet
 import cash.p.zcash.PreparedTransaction
 import cash.p.zcash.Recipient
 import cash.p.zcash.TransactionPlan
+import cash.p.zcash.ZcashAddressKind
 import cash.p.zcash.ZcashException
 import cash.p.zcash.ZcashSdk
+import cash.p.zcash.addressKind
 import cash.p.zcash.transactionId
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -60,7 +63,7 @@ class ZcashAdapterDeviceSendTest : ZcashAdapterTestFixture() {
             canBroadcast = true,
         )
         coEvery { zcashWallet.extract(any()) } returns RAW
-        coEvery { zcashWallet.broadcast(any(), any(), any(), any()) } returns
+        coEvery { zcashWallet.broadcast(any(), any<PreparedTransaction>(), any(), any()) } returns
             BroadcastResult(errorCode = 0, message = TX_ID)
     }
 
@@ -69,6 +72,7 @@ class ZcashAdapterDeviceSendTest : ZcashAdapterTestFixture() {
         mockkStatic("cash.p.zcash.ZcashSdkKt")
         coEvery { ZcashSdk.transactionId(any()) } returns TX_ID
         coEvery { signer.sign(any(), any(), any()) } returns PREPARED
+        every { ZcashSdk.addressKind(any(), any()) } returns ZcashAddressKind.UNIFIED
     }
 
     @Test
@@ -81,7 +85,7 @@ class ZcashAdapterDeviceSendTest : ZcashAdapterTestFixture() {
         }
 
         assertTrue(failure.cause is ZcashAdapter.ZcashError.TrezorMemoNotSupported)
-        coVerify(exactly = 0) { zcashWallet.broadcast(any(), any(), any(), any()) }
+        coVerify(exactly = 0) { zcashWallet.broadcast(any(), any<PreparedTransaction>(), any(), any()) }
     }
 
     @Test

@@ -3,6 +3,8 @@ package cash.p.terminal.modules.premium.smsnotification
 import cash.p.terminal.core.ISendZcashAdapter
 import cash.p.terminal.core.adapters.zcash.isTransparentZcashAddress
 import cash.p.terminal.core.adapters.zcash.isValidZcashAddress
+import cash.p.terminal.core.adapters.zcash.zcashAddressKind
+import cash.p.zcash.ZcashAddressKind
 import cash.p.terminal.feature.logging.domain.usecase.GetZecWalletsUseCase
 import cash.p.terminal.modules.offline.OfflineOperationGate
 import cash.p.terminal.modules.offline.OperationAvailability
@@ -14,11 +16,14 @@ import cash.p.terminal.wallet.IAdapterManager
 import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.wallet.managers.UserManager
 import io.horizontalsystems.core.ISmsNotificationSettings
+import cash.p.terminal.strings.helpers.Translator
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
 import io.mockk.mockkStatic
+import io.mockk.unmockkObject
 import io.mockk.unmockkStatic
 import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
@@ -35,6 +40,7 @@ import org.junit.Before
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import cash.p.terminal.wallet.MnemonicScheme
@@ -79,6 +85,7 @@ class SendSmsNotificationViewModelTest {
     @After
     fun tearDown() {
         unmockkStatic(ZCASH_ADDRESS_FILE)
+        unmockkObject(Translator)
         Dispatchers.resetMain()
     }
 
@@ -171,6 +178,22 @@ class SendSmsNotificationViewModelTest {
         coVerify(exactly = 0) { sendZecOnDuressUseCase.sendTestTransaction(any(), any(), any()) }
     }
 
+    @Test
+    fun onAddressChanged_texAddress_showsErrorAndDisablesSaveAndTest() {
+        every { zcashAddressKind(TEX_ADDRESS) } returns ZcashAddressKind.TEX
+        every { isTransparentZcashAddress(TEX_ADDRESS) } answers { callOriginal() }
+        mockkObject(Translator)
+        every { Translator.getString(any<Int>()) } returns "transparent not allowed"
+        stubSavedSettings(enabled = true)
+        val viewModel = createViewModel()
+
+        viewModel.onAddressChanged(TEX_ADDRESS)
+
+        assertNotNull(viewModel.uiState.addressError)
+        assertFalse(viewModel.uiState.isSaveEnabled)
+        assertEquals(OperationAvailability.Unavailable, viewModel.uiState.testAvailability)
+    }
+
     private fun stubSavedSettings(enabled: Boolean) {
         every { smsNotificationSettings.getSmsNotificationEnabled(LEVEL) } returns enabled
         every { smsNotificationSettings.getSmsNotificationAccountId(LEVEL) } returns ACCOUNT_ID
@@ -191,6 +214,7 @@ class SendSmsNotificationViewModelTest {
         const val LEVEL = 0
         const val ACCOUNT_ID = "account-1"
         const val ADDRESS = "zs1recipient"
+        const val TEX_ADDRESS = "tex1recipient"
         const val TIMEOUT_MS = 5_000L
         const val ZCASH_ADDRESS_FILE = "cash.p.terminal.core.adapters.zcash.ZcashAddressKt"
     }

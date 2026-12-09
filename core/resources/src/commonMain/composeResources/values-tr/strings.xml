@@ -91,7 +91,12 @@
     <string name="trezor_not_initialized_description">Bu Trezor henüz kurulmadı. Kurulumu cihazda tamamlayın ve yeniden bağlayın.</string>
     <string name="trezor_not_initialized_cta">Kurulum kılavuzu</string>
     <string name="trezor_connect_failed">Trezor\u0027a bağlanılamadı.</string>
+    <string name="trezor_usb_os_access_denied">Sistem Trezor\u0027a erişimi engelliyor. Trezor talimatlarına göre udev kurallarını ekleyin ve cihazı yeniden bağlayın.</string>
+    <string name="trezor_usb_driver_missing">Windows\u0027ta Trezor için sürücü yok. Zadig ile WinUSB sürücüsünü yükleyin ve cihazı yeniden bağlayın.</string>
+    <string name="trezor_usb_claimed_by_other_app">Trezor başka bir uygulama tarafından kullanılıyor. Trezor Suite\u0027i kapatıp tekrar deneyin.</string>
+    <string name="trezor_usb_open_instructions">Talimatları aç</string>
     <string name="hardware_connect_device_to_sync">Senkronize etmek için cihazı bağlayın</string>
+    <string name="hardware_unlock_device_to_sync">Senkronizasyona devam etmek için cihazın kilidini açın</string>
     <string name="Button_Activate">Etkinleştir</string>
     <string name="activation_required_dialog_description">%1$s almak için tokeni etkinleştirmeniz gerekir. Stellar ağı her token için bir güven hattı (trustline) kurulmasını gerektirir. Bu olmadan cüzdanınız %2$s alamaz — işlem reddedilir ve fonlar teslim edilmez.</string>
     <string name="activate_you_activate">Etkinleştirdiğiniz</string>
@@ -105,7 +110,7 @@
     <string name="Button_Share">Paylaş</string>
     <string name="Button_Apply">Uygula</string>
     <string name="Button_SetAmount">Miktarı Ayarla</string>
-    <string name="button_info">Info</string>
+    <string name="button_info">Bilgi</string>
     <string name="not_enough_ton_for_fee">Ücret için yeterli TON yok. Mevcut bakiyeniz: %s TON.</string>
     <string name="check_fee_warning">Ücretler için en az %s bulundurduğunuzdan emin olun, aksi halde işlem başarısız olabilir</string>
     <string name="Error_OutOfRange">Can\u0027t be less than %1$s or more than %2$s</string>
@@ -500,6 +505,9 @@
     <string name="Send_Confirmation_Action">Action</string>
     <string name="Send_Success">\u2713 Gönderilen</string>
     <string name="send_success_queued">İşlem sıraya alındı, eşler bağlandığında gönderilecek</string>
+    <string name="send_maybe_sent_title">Transfer gönderilmiş olabilir</string>
+    <string name="send_maybe_sent_description">Ağ transferi onaylamadı ancak transfer gönderilmiş olabilir. Tekrar göndermeden önce işlem geçmişini kontrol edin.</string>
+    <string name="send_maybe_sent_node_answer">Ağ yanıtı: %1$s</string>
     <string name="ScanQr_CameraPermission_Title">Kamera izni bulunmamaktadır</string>
     <string name="ScanQr_PleaseGrantCameraPermission">Lütfen kamere erişim izni verin</string>
     <string name="ScanQr_NoCameraPermission">Kamera izni bulunmamaktadır</string>
@@ -768,7 +776,7 @@
     </plurals>
     <string name="zec_address_search_running">sürüyor · %1$d%</string>
     <string name="zec_address_search_description">Kurtarma ifadesinden geri yüklemeden sonra görünmeyen, swap sağlayıcılarından geçici adreslere yapılan iadeleri bulur.</string>
-    <string name="zec_address_search_info">Yalnızca kurtarma ifadesiyle geri yüklemeden sonra cüzdanın görmediği geçici adreslere swap sağlayıcılarından gelen iadeleri bulur. Yedekten geri yüklemeden sonra arama gerekmez.\n\nÜzerinde bir şey bulunan adresleri cüzdan bundan sonra kendisi kontrol eder. Boş adresler hatırlanmaz. İade kontrol tarihinden sonra geldiyse “%1$s” seçeneğine dokunun.</string>
+    <string name="zec_address_search_info">Yalnızca kurtarma ifadesiyle geri yüklemeden sonra cüzdanın görmediği geçici adreslere swap sağlayıcılarından gelen iadeleri bulur. Yedekten geri yüklemeden sonra arama gerekmez.\n\nÜzerinde bir şey bulunan adresleri cüzdan bundan sonra kendisi kontrol eder. Boş adresler hatırlanmaz. İade kontrol tarihinden sonra geldiyse “%1$s” seçeneğine basın.</string>
     <string name="zec_address_search_checked">Kontrol edildi</string>
     <string name="zec_address_search_more">Daha fazla kontrol et</string>
     <plurals name="zec_address_search_total">
@@ -1236,7 +1244,7 @@
     <string name="blockchain_status_file_saved">Rapor kaydedildi</string>
     <string name="btc_blockchain_settings_restore_source_change_warning">Kaynak değiştirdikten sonra cüzdanın kendini yeniden senkronize etmesi gerekecek.</string>
     <string name="send_confirmation_syncing_warning">Cüzdan hâlâ senkronize ediliyor. Lütfen göndermeden önce senkronizasyonun tamamlanmasını bekleyin.</string>
-    <string name="send_confirmation_sync_error_warning">Cüzdan senkronizasyonu başarısız oldu. Yeniden bağlanmak için Tekrar Dene\u0027ye dokunun.</string>
+    <string name="send_confirmation_sync_error_warning">Cüzdan senkronizasyonu başarısız oldu. Yeniden bağlanmak için Yeniden Dene\u0027ye basın.</string>
     <string name="offline_transaction_sign_offline">Çevrimdışı imzala</string>
     <string name="offline_transaction_sign_title">Çevrimdışı imzalama</string>
     <string name="offline_transaction_signing">İmzalanıyor</string>
@@ -1362,6 +1370,8 @@
     <string name="SettingsTerms_DisablingPin">Akıllı telefon kilit açma PIN\u0027ini devre dışı bırakmak, tüm cüzdanları uygulamadan siler. Fonlara yeniden erişim sağlamak için kurtarma ifadelerine ihtiyaç duyulacaktır.</string>
     <string name="SettingsTerms_JailBraking">Jailbreak, eski (OS) işletim sistemlerini kullanmak ve bilinmeyen kaynaklardan uygulama yüklemek fonların güvenliğini tehlikeye atabilir.</string>
     <string name="SettingsTerms_Bugs">Bu uygulamaya güç veren kodda, uygulamanın arızalanmasına neden olabilecek keşfedilmemiş yazılım sorunları olabilir.</string>
+    <string name="settings_terms_desktop_password">Uygulama parolası olmadan, bilgisayardaki kullanıcı hesabınıza erişimi olan herkes cüzdanları açabilir. Parola kurtarılamaz: unutursanız uygulama verileri yalnızca silinebilir ve fonlara erişim yalnızca yedeklerinizden (kurtarma ifadeleri, özel anahtarlar veya yedek dosyaları) geri yüklenebilir.</string>
+    <string name="settings_terms_desktop_security">Kötü amaçlı yazılımlar, uzaktan erişim yazılımları, güncel olmayan işletim sistemi, bilinmeyen kaynaklardan uygulamalar ve başkalarıyla paylaşılan bir kullanıcı hesabı fonların güvenliğini tehlikeye atabilir.</string>
     <!--Setting_Tell Friends-->
     <string name="SettingsShare_Title">Paylaş</string>
     <string name="SettingsShare_Text">Be Free</string>
@@ -1481,6 +1491,7 @@
     <string name="ManageAccount_Wallets">Cüzdanlar</string>
     <string name="ManageAccount_WatchAddresses">Adresi İzle</string>
     <string name="ManageAccount_DeleteWarning">Bu cüzdan adresini izlemeyi bırakmak istiyor musunuz?</string>
+    <string name="ManageAccount_Delete_hardware_wallet_warning">Bu donanım cüzdanını silmek istiyor musunuz?</string>
     <string name="Balance_Receive_BackupRequired_Description">%1$s yedeğini almanız gerekiyor</string>
     <string name="balance_swap_backup_required_description">%1$s yedeğini aldıktan sonra takas kullanılabilir olacak</string>
     <!--Network Settings-->
@@ -1492,7 +1503,7 @@
     <string name="ShowKey_PrivateKeyCopyWarning_Cancel">Kopyalama</string>
     <!-- Backup Recovery Phrase -->
     <string name="BackupRecoveryPhrase_Title">Cüzdanı yedekle</string>
-    <string name="BackupRecoveryPhrase_Description">Kurtarma ifadesinin bir kopyasını oluşturarak bu cüzdanı yedekleyin. Telefonunuzun kaybolması, çalınması, kırılması vb. durumlarda cüzdana erişmek için gerekli olacaktır.</string>
+    <string name="BackupRecoveryPhrase_Description">Kurtarma ifadesinin ve ona bağlı parolanın yedek kopyasını oluşturun. Cihazınızın kaybolması, çalınması, bozulması vb. durumlarda cüzdanı bunlarla geri yükleyebilirsiniz.</string>
     <string name="BackupRecoveryPhrase_ManualBackup">Manuel Yedekleme</string>
     <string name="BackupRecoveryPhrase_LocalBackup">Yerel Yedekleme</string>
     <string name="BackupRecoveryPhrase_Later">Sonra</string>
@@ -1551,8 +1562,8 @@ Uygulama, kolaylık sağlaması için basit bir şifreyle yedek oluşturmanıza 
     <!-- Recovery Phrase -->
     <string name="RecoveryPhrase_Title">Kurtarma cümlesi</string>
     <string name="RecoveryPhrase_Description">Bu kelimeleri doğru sırayla yazın ve güvenli bir yerde saklayın</string>
-    <string name="RecoveryPhrase_ShowPhrase">Kurtarma ifadesini göstermek için dokunun</string>
-    <string name="tap_to_show_qr_code">QR kodunu göstermek için dokunun</string>
+    <string name="RecoveryPhrase_ShowPhrase">Kurtarma ifadesini göster</string>
+    <string name="tap_to_show_qr_code">QR kodunu göster</string>
     <string name="seed_qr_decryption_failed">Şifre çözme başarısız. QR kodunun süresi dolmuş veya geçersiz olabilir.</string>
     <string name="seed_qr_invalid_format">Bu geçerli bir tohum QR kodu değil.</string>
     <string name="seed_qr_monero_restore_hint">Monero seed copied. Enable Monero toggle and enter height: %s</string>
@@ -1562,11 +1573,12 @@ Uygulama, kolaylık sağlaması için basit bir şifreyle yedek oluşturmanıza 
     <string name="RecoveryPhrase_CopyWarning_Title">Kopyalama Riski</string>
     <!-- Evm Private Key -->
     <string name="EvmPrivateKey_Title">EVM Özel anahtar</string>
-    <string name="EvmPrivateKey_ShowPrivateKey">Özel anahtarı göstermek için dokunun</string>
+    <string name="EvmPrivateKey_ShowPrivateKey">Özel anahtarı göster</string>
+    <string name="StellarSecretKey_ShowSecretKey">Gizli anahtarı göster</string>
     <!-- Bip32 Root Key -->
     <string name="Bip32RootKey">BIP32 Root Key</string>
     <!-- Account Extended Keys -->
-    <string name="ExtendedKey_TapToShowPrivateKey">Özel anahtarı göstermek için dokunun</string>
+    <string name="ExtendedKey_TapToShowPrivateKey">Özel anahtarı göster</string>
     <string name="ExtendedKey_AccountInfo">Bir kurtarma cümlesi içindeki hesap numarası. Tek bir cümle, her biri kendi anahtarlarına ve adreslerine sahip birden fazla bağımsız hesap içerebilir. Çoğu cüzdan 0 numaralı hesabı kullanır. Yalnızca fonlarınız başka bir hesaptaysa farklı bir numara seçin.</string>
     <!-- Private Keys -->
     <string name="PrivateKeys_Title">Gizli Anahtar</string>
@@ -1602,7 +1614,7 @@ Uygulama, kolaylık sağlaması için basit bir şifreyle yedek oluşturmanıza 
     <string name="BackupConfirmKey_Error_InvalidWord">Geçersiz kelime</string>
     <!--Manage Keys Delete Alert-->
     <string name="ManageKeys_Delete_Title">Cüzdanı Sil</string>
-    <string name="ManageKeys_Delete_FromPhone">Cihazdan sil</string>
+    <string name="manage_keys_delete_from_device">Cihazdan sil</string>
     <string name="ManageKeys_StopWatching">İzlemeyi Durdur</string>
 
     <!-- Add Token -->
@@ -2205,6 +2217,8 @@ Uygulama, kolaylık sağlaması için basit bir şifreyle yedek oluşturmanıza 
     <string name="auth_detail_time_label">Zaman:</string>
     <string name="auth_detail_save_to_gallery">Galeriye kaydet</string>
     <string name="image_saved_to_gallery">Görsel galeriye kaydedildi</string>
+    <string name="image_saved">Görsel kaydedildi</string>
+    <string name="save_image">Görseli kaydet</string>
     <string name="auth_detail_save_failed">Görsel kaydedilemedi</string>
     <string name="auth_info_no_records">Henüz yetkilendirme kaydı yok</string>
     <string name="send_sms_via_zec_title">Giriş bildirimi</string>
@@ -2308,11 +2322,24 @@ Uygulama, kolaylık sağlaması için basit bir şifreyle yedek oluşturmanıza 
     <string name="send_hardware_time_lock_not_supported">Bu donanım cüzdanı zaman kilitli işlemleri desteklemiyor.</string>
     <string name="send_trezor_zcash_memo_not_supported">Trezor, Zcash işlemine not (memo) ekleyemez. Devam etmek için notu kaldırın.</string>
     <string name="send_memo_too_long">Not çok uzun: %1$d / %2$d bayt</string>
+    <string name="send_encrypt_comment">Yorumu şifrele</string>
+    <string name="send_encrypt_comment_public">Yorumu herkes görebilir</string>
+    <string name="send_encrypt_comment_private">Yalnızca siz ve alıcı okuyabilir</string>
+    <string name="send_encrypt_comment_not_activated">Alıcının cüzdanı henüz etkinleştirilmedi</string>
+    <string name="send_encrypt_comment_unavailable">Bu alıcı için şifrelenemiyor</string>
+    <string name="send_encrypt_comment_check_failed">Alıcının cüzdanı kontrol edilemedi</string>
+    <string name="send_encrypt_comment_check_failed_retry">Alıcının cüzdanı kontrol edilemedi. Yeniden deneyin veya şifrelemeyi kapatın</string>
+    <string name="transaction_info_memo_undecryptable">Şifre çözülemedi</string>
+    <string name="transaction_info_memo_encrypted">Şifreli</string>
     <string name="send_trezor_zcash_transparent_only">Trezor, Zcash\u0027i yalnızca şeffaf adreslere gönderebilir.</string>
     <string name="send_trezor_zcash_unified_no_transparent_receiver">Bu unified adresin şeffaf bir alıcısı yok, bu yüzden Trezor ona transfer gönderemez.</string>
     <string name="send_trezor_zcash_firmware_required">%1$s, unified Zcash adreslerine gönderim yapmak için %2$s veya daha yeni bir üretici yazılımı gerektirir. Cihazı güncelleyip tekrar deneyin — üretici yazılımı sürümü bir sonraki Zcash işleminizde yeniden kontrol edilecek.</string>
     <string name="send_ledger_zcash_sapling_not_supported">Ledger, Sapling adreslerine Zcash gönderemez. Bir unified adres veya şeffaf bir adres kullanın.</string>
     <string name="send_ledger_zcash_transaction_too_large">Bu işlem Ledger için çok büyük. Daha küçük bir tutar gönderin.</string>
+    <string name="send_ledger_zcash_tex_from_shielded">Ledger, korumalı bakiyeden bir TEX adresine ödeme yapamaz. Şeffaf cüzdandan gönderin.</string>
+    <string name="send_zcash_tex_not_supported">Sapling anahtarından içe aktarılan bir cüzdan TEX adreslerine gönderim yapamaz.</string>
+    <string name="send_zcash_tex_offline_not_supported">Korumalı bakiyeden bir TEX adresine yapılan ödeme çevrimdışı imzalanamaz. Çevrimiçi gönderin.</string>
+    <string name="send_zcash_tex_too_many_pending">TEX adreslerine yapılan çok fazla ödeme onay bekliyor. Biri onaylandığında tekrar deneyin.</string>
     <string name="send_failed_offline_prompt_title">İşlem gönderilmedi</string>
     <string name="send_failed_offline_prompt_message">İşlemi çevrimdışı imzalayıp daha sonra göndermek ister misiniz?</string>
 
@@ -2401,7 +2428,7 @@ Uygulama, kolaylık sağlaması için basit bir şifreyle yedek oluşturmanıza 
     <string name="beam_send_uncertain">Gönderim hâlâ işleniyor olabilir. Yeniden denemek aynı işlemi kontrol eder; yeni bir gönderim başlatmayın.</string>
     <string name="beam_locked_balance_info">Max Privacy adresine alınan BEAM, ağda yeterli sayıda daha yeni korumalı işlem görünene kadar, onaydan sonra en fazla 72 saat kilitli kalır. Diğer gelen BEAM yalnızca onaylanana kadar kilitlidir.</string>
     <string name="beam_send_not_ready">BEAM cüzdanı hazır değil. Eşitlemenin tamamlanmasını bekleyin.</string>
-    <string name="beam_send_quote_changed">Hesaplama değişti. İşlemi yeniden kontrol edin, ardından “İleri”ye tekrar dokunun.</string>
+    <string name="beam_send_quote_changed">Hesaplama değişti. İşlemi yeniden kontrol edin, ardından “İleri”ye tekrar basın.</string>
     <string name="beam_send_preview_error">İşlem hazırlanamadı. Alıcıyı, tutarı ve kullanılabilir bakiyeyi kontrol edin.</string>
     <string name="beam_send_recovery_in_progress">BEAM cüzdanı durumunu kurtarıyor, lütfen bir süre sonra tekrar deneyin</string>
     <string name="beam_send_regular_hint">Alıcının cüzdanı çevrimiçi olmalıdır: bu transfer yanıtını en fazla 12 saat bekler ve bu süre içinde işlem ayrıntılarından iptal edilebilir.</string>
@@ -2627,7 +2654,7 @@ Uygulama, kolaylık sağlaması için basit bir şifreyle yedek oluşturmanıza 
     <string name="nft_artwork_hidden_title">Görsel gizlendi</string>
     <string name="nft_artwork_hidden_reason">NFT, TonAPI tarafından doğrulanmadı</string>
     <string name="nft_artwork_hidden_spam">NFT spam olarak işaretlendi</string>
-    <string name="nft_artwork_hidden_tap">Göstermek için dokunun</string>
+    <string name="nft_artwork_hidden_tap">Göster</string>
     <string name="nft_report_spam">Spam bildir</string>
     <string name="nft_report_title">Spam olarak bildirilsin mi?</string>
     <string name="nft_report_body">“%1$s” koleksiyonu gizlenecek ve koleksiyon yönetimindeki Spam bölümüne taşınacak. Orada “Spam değil” düğmesiyle geri alabilirsiniz.</string>

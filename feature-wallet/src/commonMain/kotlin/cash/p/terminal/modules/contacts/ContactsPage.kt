@@ -11,6 +11,7 @@ import cash.p.terminal.modules.contacts.screen.ContactsSettingsScreen
 import cash.p.terminal.modules.contacts.viewmodel.AddressViewModel
 import cash.p.terminal.modules.contacts.viewmodel.ContactViewModel
 import cash.p.terminal.modules.contacts.viewmodel.ContactsViewModel
+import cash.p.terminal.navigation.DesktopPresentation
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.navigateUpFrom
@@ -95,7 +96,9 @@ class ContactAddressPage(
     }
 }
 
-class ContactBlockchainSelectorPage : HSPage() {
+class ContactBlockchainSelectorPage : HSPage(
+    desktopPresentation = DesktopPresentation.Window(closeOnClickOutside = true),
+) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {

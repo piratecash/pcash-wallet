@@ -103,7 +103,7 @@ class ManageWalletsViewModelTest : KoinTest {
                 single<HardwareWalletKeyProvisioner> {
                     AndroidHardwareWalletKeyProvisioner(
                         tangemScanUseCase,
-                        fetchTrezorPublicKeys,
+                        TrezorHardwareWalletKeyProvisioner(fetchTrezorPublicKeys, addMonero, accountManager),
                         addMonero,
                         accountManager,
                         ledgerScanToAdd,

@@ -26,7 +26,9 @@ class LoggingDetailViewModel(
     private val userManager: UserManager
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(LoggingDetailUiState(selectedId = initialRecordId))
+    private val _uiState = MutableStateFlow(
+        LoggingDetailUiState(saveLabel = photoExporter.saveLabel, selectedId = initialRecordId)
+    )
     val uiState: StateFlow<LoggingDetailUiState> = _uiState.asStateFlow()
 
     init {
@@ -50,6 +52,8 @@ class LoggingDetailViewModel(
     fun selectItem(selectedId: Long) {
         _uiState.update { it.copy(selectedId = selectedId) }
     }
+
+    val photoSavedMessage by photoExporter::savedMessage
 
     suspend fun savePhoto(photo: LoginPhoto): PhotoSaveResult = photoExporter.save(photo)
 

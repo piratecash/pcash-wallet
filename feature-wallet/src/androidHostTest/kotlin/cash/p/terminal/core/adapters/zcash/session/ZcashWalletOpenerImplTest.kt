@@ -254,6 +254,23 @@ class ZcashWalletOpenerImplTest {
     }
 
     @Test
+    fun open_restoreFails_closesTheOpenedWallet() = runTest {
+        val failure = ZcashException("restore failed")
+        coEvery { zcashWallet.restoreAccount(any(), any(), any(), any(), any(), any()) } throws failure
+
+        assertSame(failure, assertFailsWith<ZcashException> { opener().open(wallet()) })
+
+        coVerify(exactly = 1) { zcashWallet.close() }
+    }
+
+    @Test
+    fun open_succeeds_keepsTheWalletOpen() = runTest {
+        opener().open(wallet())
+
+        coVerify(exactly = 0) { zcashWallet.close() }
+    }
+
+    @Test
     fun open_networkFailure_doesNotLogFilesystemDiagnostics() = runTest {
         CapturedAppLog().use { appLog ->
             coEvery { ZcashWallet.open(any(), any(), any(), any()) } throws ZcashException("connect timed out")

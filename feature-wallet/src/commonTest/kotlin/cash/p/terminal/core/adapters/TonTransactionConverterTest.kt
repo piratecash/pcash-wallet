@@ -10,6 +10,7 @@ import cash.p.terminal.core.storage.SwapProviderTransactionsStorage
 import cash.p.terminal.entities.NftItemRecord
 import cash.p.terminal.entities.NftTrust
 import cash.p.terminal.entities.SwapProviderTransaction
+import cash.p.terminal.entities.TransactionMemo
 import cash.p.terminal.entities.TransactionValue
 import cash.p.terminal.entities.transactionrecords.LiquidityOperation
 import cash.p.terminal.entities.transactionrecords.TransactionRecord
@@ -26,14 +27,9 @@ import cash.p.terminal.ui_compose.ColorName
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountOrigin
 import cash.p.terminal.wallet.AccountType
-import cash.p.terminal.wallet.Token
-import cash.p.terminal.wallet.entities.Coin
 import cash.p.terminal.wallet.entities.TokenType
 import cash.p.terminal.wallet.entities.TonWalletVersion
-import cash.p.terminal.wallet.meta
-import cash.p.terminal.wallet.transaction.TransactionSource
 import com.tonapps.wallet.data.core.entity.RawMessageEntity
-import io.horizontalsystems.core.entities.Blockchain
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.core.helpers.DateHelper
 import io.horizontalsystems.tonkit.Address
@@ -113,7 +109,7 @@ class TonTransactionConverterTest {
                 value = nftValue(BigDecimal("-1")),
                 to = wallet(w5Address).address.toUserFriendly(bounceable = false),
                 sentToSelf = false,
-                comment = null,
+                memo = null,
             ),
             type,
         )
@@ -128,7 +124,7 @@ class TonTransactionConverterTest {
                 value = nftValue(BigDecimal.ONE),
                 from = wallet(w5Address).address.toUserFriendly(bounceable = false),
                 to = wallet(v4r2Address).address.toUserFriendly(bounceable = false),
-                comment = null,
+                memo = null,
             ),
             type,
         )
@@ -139,8 +135,11 @@ class TonTransactionConverterTest {
         val sent = nftActionType(sender = v4r2Address, recipient = w5Address, comment = "for you")
         val received = nftActionType(sender = w5Address, recipient = v4r2Address, comment = "from me")
 
-        assertEquals("for you", assertIs<TonTransactionRecord.Action.Type.Send>(sent).comment)
-        assertEquals("from me", assertIs<TonTransactionRecord.Action.Type.Receive>(received).comment)
+        assertEquals(TransactionMemo.Plain("for you"), assertIs<TonTransactionRecord.Action.Type.Send>(sent).memo)
+        assertEquals(
+            TransactionMemo.Plain("from me"),
+            assertIs<TonTransactionRecord.Action.Type.Receive>(received).memo,
+        )
     }
 
     @Test
@@ -714,21 +713,7 @@ class TonTransactionConverterTest {
         address: Address,
         version: TonWalletVersion,
         coinManager: ICoinManager = mockk(relaxed = true),
-    ): TonTransactionConverter {
-        val token = Token(
-            coin = Coin(uid = "toncoin", name = "Toncoin", code = "TON"),
-            blockchain = Blockchain(BlockchainType.Ton, "The Open Network", null),
-            type = tokenType,
-            decimals = 9,
-        )
-        return TonTransactionConverter(
-            address = address,
-            coinManager = coinManager,
-            source = TransactionSource(token.blockchain, account, tokenType.meta),
-            baseToken = token,
-            walletVersion = version,
-        )
-    }
+    ) = tonTransactionConverter(tonKitMock(address), account, tokenType, version, coinManager)
 
     private fun transferEvent(from: Address, to: Address) = event(
         Action(

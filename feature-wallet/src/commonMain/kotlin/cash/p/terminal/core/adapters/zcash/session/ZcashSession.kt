@@ -14,13 +14,16 @@ import cash.p.terminal.wallet.AdapterStoppedException
 import cash.p.terminal.wallet.entities.TokenType
 import cash.p.zcash.BlockDownload
 import cash.p.zcash.BroadcastResult
+import cash.p.zcash.BroadcastStatus
 import cash.p.zcash.MempoolEvent
 import cash.p.zcash.Pool
 import cash.p.zcash.PoolBalance
 import cash.p.zcash.PoolSet
+import cash.p.zcash.PreparedTransaction
 import cash.p.zcash.ServerConfig
 import cash.p.zcash.SyncState
 import cash.p.zcash.Transaction
+import cash.p.zcash.TransactionPlan
 import cash.p.zcash.ZcashException
 import cash.p.zcash.ZcashWallet
 import io.horizontalsystems.core.DispatcherProvider
@@ -285,25 +288,55 @@ class ZcashSession internal constructor(
      * One operation, so a drain cannot split the committed reservation from the broadcast. Only a failed
      * reservation is marked [NotBroadcastException]: past it, the bytes may already be out.
      */
-    suspend fun broadcastReserved(
-        rawTransaction: ByteArray,
-        height: Int,
-        requireOwnInputs: Boolean,
-        recipientAddresses: List<String> = emptyList(),
-    ): ZcashSessionResult<BroadcastResult> = withOperation {
-        reserveOrNotBroadcast(rawTransaction, requireOwnInputs)
-        rememberSentAddresses(rawTransaction, recipientAddresses)
-        publishLocalState(readLocalState())
-        wallet.broadcast(dbAccountId, rawTransaction, height, requireOwnInputs).also {
-            if (it.inputsReleased) readReportingFailure { publishLocalState(readLocalState()) }
+    suspend fun broadcastReserved(outgoing: ZcashOutgoing): ZcashSessionResult<BroadcastResult> = withOperation {
+        when (outgoing) {
+            is ZcashOutgoing.Raw -> broadcastRaw(outgoing)
+            is ZcashOutgoing.Signed -> broadcastSigned(outgoing)
         }
     }
 
-    /** Only history shows these addresses, so failing to keep them must not stop the send. */
-    private suspend fun rememberSentAddresses(rawTransaction: ByteArray, addresses: List<String>) {
-        if (addresses.isEmpty()) return
+    private suspend fun broadcastRaw(raw: ZcashOutgoing.Raw): BroadcastResult {
+        reserveOrNotBroadcast { wallet.reserveForBroadcast(dbAccountId, raw.transaction, raw.requireOwnInputs) }
+        publishLocalState(readLocalState())
+        return broadcastAndRepublish {
+            wallet.broadcast(dbAccountId, raw.transaction, raw.height, raw.requireOwnInputs)
+        }
+    }
+
+    /** Once a send with a summary is reserved, a failure to reach the node is [BroadcastStatus.QUEUED]. */
+    private suspend fun broadcastSigned(signed: ZcashOutgoing.Signed): BroadcastResult {
+        val (signedPackage, plan, summary) = signed
+        val txid = reserveOrNotBroadcast { wallet.reserveForBroadcast(dbAccountId, signedPackage, summary) }
+        return try {
+            rememberSentAddresses(signedPackage, plan, summary?.recipients.orEmpty())
+            publishLocalState(readLocalState())
+            broadcastAndRepublish { wallet.broadcast(dbAccountId, signedPackage, plan.height, summary) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            if (summary == null) throw e
+            logger.warningSanitized("Kept send not broadcast yet", e)
+            BroadcastResult(errorCode = 0, message = txid, status = BroadcastStatus.QUEUED)
+        }
+    }
+
+    private suspend fun broadcastAndRepublish(broadcast: suspend () -> BroadcastResult): BroadcastResult =
+        broadcast().also {
+            if (it.inputsReleased) readReportingFailure { publishLocalState(readLocalState()) }
+        }
+
+    /**
+     * Only history shows these addresses, so failing to keep them must not stop the send. The SDK
+     * remembers a two-step TEX payment itself, under its second transaction.
+     */
+    private suspend fun rememberSentAddresses(
+        signedPackage: PreparedTransaction,
+        plan: TransactionPlan,
+        addresses: List<String>,
+    ) {
+        if (addresses.isEmpty() || plan.steps > 1) return
         try {
-            wallet.rememberSentAddresses(dbAccountId, rawTransaction, addresses)
+            wallet.rememberSentAddresses(dbAccountId, wallet.extract(signedPackage), addresses)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
@@ -311,8 +344,8 @@ class ZcashSession internal constructor(
         }
     }
 
-    private suspend fun reserveOrNotBroadcast(rawTransaction: ByteArray, requireOwnInputs: Boolean) = try {
-        wallet.reserveForBroadcast(dbAccountId, rawTransaction, requireOwnInputs)
+    private suspend fun <T> reserveOrNotBroadcast(reserve: suspend () -> T): T = try {
+        reserve()
     } catch (e: CancellationException) {
         throw e
     } catch (e: Throwable) {

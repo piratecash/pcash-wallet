@@ -8,6 +8,7 @@ import cash.p.terminal.modules.moneroconfigure.MoneroConfigureRoute
 import cash.p.terminal.modules.moneroconfigure.MoneroConfigureViewModel
 import cash.p.terminal.modules.mwebconfigure.MwebConfigureViewModel
 import cash.p.terminal.modules.zcashconfigure.ZcashConfigureScreen
+import cash.p.terminal.navigation.DesktopPresentation
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.navigateUpFrom
@@ -41,7 +42,10 @@ internal fun HSNavigation.openRestoreTokenConfigure(
     }
 }
 
-class RestoreZcashConfigurePage(val owner: KClass<out HSPage>) : HSPage(screenshotEnabled = false) {
+class RestoreZcashConfigurePage(val owner: KClass<out HSPage>) : HSPage(
+    screenshotEnabled = false,
+    desktopPresentation = DesktopPresentation.Window(closeOnClickOutside = false),
+) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {
@@ -54,7 +58,10 @@ class RestoreZcashConfigurePage(val owner: KClass<out HSPage>) : HSPage(screensh
     }
 }
 
-class RestoreMoneroConfigurePage(val owner: KClass<out HSPage>) : HSPage(screenshotEnabled = false) {
+class RestoreMoneroConfigurePage(val owner: KClass<out HSPage>) : HSPage(
+    screenshotEnabled = false,
+    desktopPresentation = DesktopPresentation.Window(closeOnClickOutside = false),
+) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {
@@ -75,7 +82,10 @@ class RestoreMoneroConfigurePage(val owner: KClass<out HSPage>) : HSPage(screens
     }
 }
 
-class RestoreMwebConfigurePage(val owner: KClass<out HSPage>) : HSPage(screenshotEnabled = false) {
+class RestoreMwebConfigurePage(val owner: KClass<out HSPage>) : HSPage(
+    screenshotEnabled = false,
+    desktopPresentation = DesktopPresentation.Window(closeOnClickOutside = false),
+) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {

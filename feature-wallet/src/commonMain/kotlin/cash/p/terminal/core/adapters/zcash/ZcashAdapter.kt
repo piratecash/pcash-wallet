@@ -13,6 +13,7 @@ import cash.p.terminal.core.UnsupportedAccountException
 import cash.p.terminal.core.ZcashFeeEstimate
 import cash.p.terminal.core.adapters.zcash.server.ZcashServerSelector
 import cash.p.terminal.core.adapters.zcash.session.ZcashDiscoveryState
+import cash.p.terminal.core.adapters.zcash.session.ZcashOutgoing
 import cash.p.terminal.core.adapters.zcash.session.ZcashSession
 import cash.p.terminal.core.adapters.zcash.session.ZcashSessionManager
 import cash.p.terminal.core.adapters.zcash.session.ZcashSessionResult
@@ -52,6 +53,11 @@ import cash.p.terminal.resources.send_trezor_zcash_unified_no_transparent_receiv
 import cash.p.terminal.resources.zcash_migration_error_nothing_to_migrate
 import cash.p.terminal.resources.send_ledger_zcash_sapling_not_supported
 import cash.p.terminal.resources.send_ledger_zcash_transaction_too_large
+import cash.p.terminal.resources.send_ledger_zcash_tex_from_shielded
+import cash.p.terminal.resources.send_confirmation_syncing_warning
+import cash.p.terminal.resources.send_zcash_tex_not_supported
+import cash.p.terminal.resources.send_zcash_tex_offline_not_supported
+import cash.p.terminal.resources.send_zcash_tex_too_many_pending
 import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.AdapterState
 import cash.p.terminal.wallet.AdapterStoppedException
@@ -81,7 +87,9 @@ import cash.p.zcash.PoolBalance
 import cash.p.zcash.PoolSet
 import cash.p.zcash.PreparedTransaction
 import cash.p.zcash.Recipient
+import cash.p.zcash.SendSummary
 import cash.p.zcash.SyncState
+import cash.p.zcash.TexRefusal
 import cash.p.zcash.Transaction
 import cash.p.zcash.ZcashAddressKind
 import cash.p.zcash.ZcashException
@@ -138,6 +146,7 @@ class ZcashAdapter(
     private val zcashKey = wallet.zcashKey() ?: throw UnsupportedAccountException()
     private val isTrezorAccount = wallet.account.type is AccountType.TrezorDevice
     private val isLedgerAccount = wallet.account.type is AccountType.LedgerDevice
+    private val isSaplingKeyAccount = wallet.account.type is AccountType.ZCashSaplingKey
 
     private val scope = CoroutineScope(SupervisorJob() + dispatcherProvider.io)
     private val logger = zcashAppLogger(wallet.account.id)
@@ -295,6 +304,16 @@ class ZcashAdapter(
         hardwareSigning = isTrezorAccount,
         externalPcztSigning = isLedgerAccount,
     )
+
+    private val shieldingOptions = PaymentOptions(
+        sourcePools = PoolSet.of(Pool.TRANSPARENT),
+        confirmations = SHIELDING_CONFIRMATIONS,
+        hardwareSigning = isTrezorAccount,
+        externalPcztSigning = isLedgerAccount,
+    )
+
+    /** ZIP 320: a TEX address is paid from transparent inputs, so shielded funds go through an ephemeral one. */
+    private val spendsShielded = !(sourcePools - Pool.TRANSPARENT).isEmpty
 
     // A Trezor account can only sign a transparent bundle, so a UA recipient must be paid
     // into its transparent receiver rather than a shielded one.
@@ -723,6 +742,7 @@ class ZcashAdapter(
         val kind = zcashAddressKind(address) ?: throw ZcashError.InvalidAddress
         if (isTrezorAccount) validateTrezorRecipient(kind, address)
         if (isLedgerAccount) validateLedgerRecipient(kind, address)
+        requireTexPayable(address)
         return when (kind) {
             ZcashAddressKind.TRANSPARENT -> ZCashAddressType.Transparent
             ZcashAddressKind.SAPLING, ZcashAddressKind.TEX -> ZCashAddressType.Shielded
@@ -739,6 +759,19 @@ class ZcashAdapter(
         }
         if (refused) throw ZcashError.LedgerSaplingRecipient
     }
+
+    /** Refuses a TEX recipient this account cannot pay; parses [address] only for such an account. */
+    private fun requireTexPayable(address: String) {
+        val refusal = when {
+            isSaplingKeyAccount -> ZcashError.TexNotSupported
+            isLedgerAccount && spendsShielded -> ZcashError.LedgerTexFromShielded
+            else -> return
+        }
+        if (zcashAddressKind(address) == ZcashAddressKind.TEX) throw refusal
+    }
+
+    override fun paysInTwoSteps(address: String): Boolean =
+        spendsShielded && zcashAddressKind(address) == ZcashAddressKind.TEX
 
     override fun addressShownOnDevice(address: String): String {
         if (!isLedgerAccount) return address
@@ -771,7 +804,8 @@ class ZcashAdapter(
         memo: String,
     ): String {
         zcashLogger.d { "Send started" }
-        return broadcastSigned(listOf(address)) { zcash, id -> zcash.preparePayment(id, amount, address, memo) }
+        val summary = beforeBroadcast { SendSummary(listOf(address), amount.convertZecToZatoshi()) }
+        return broadcastSigned(summary) { zcash, id -> zcash.preparePayment(id, amount, address, memo) }
     }
 
     override suspend fun estimateFee(amount: BigDecimal, address: String, memo: String): ZcashFeeEstimate = try {
@@ -830,19 +864,20 @@ class ZcashAdapter(
      * Builds, signs and broadcasts in separate steps so a failure that provably precedes the
      * broadcast is marked as such: only then may the caller drop its pending row. A failure on the
      * broadcast itself, cancellation included, stays unmarked — the bytes may already be out.
+     * A send with a [summary] is kept and resent by the SDK, so it is sent once reserved.
      */
     private suspend fun broadcastSigned(
-        recipientAddresses: List<String>,
+        summary: SendSummary?,
         prepare: suspend (ZcashWallet, Int) -> PreparedTransaction,
     ): String {
-        val (raw, height) = beforeBroadcast {
+        val (signed, plan) = beforeBroadcast {
             requireWallet { zcash, id ->
                 val prepared = prepare(zcash, id)
-                val height = zcash.plan(prepared).height
-                zcash.extract(signer.sign(zcash, id, prepared)) to height
+                val plan = zcash.plan(prepared)
+                signer.sign(zcash, id, prepared) to plan
             }
         }
-        val result = broadcastReserved(raw, height, requireOwnInputs = true, recipientAddresses)
+        val result = broadcastThroughSession { it.broadcastReserved(ZcashOutgoing.Signed(signed, plan, summary)) }
         if (result.accepted) return result.message
         throw result.rejection(IllegalStateException("Broadcast rejected (${result.errorCode}): ${result.message}"))
     }
@@ -865,7 +900,7 @@ class ZcashAdapter(
         if (e.message?.contains(NO_FEASIBLE_SELECTION) == true) {
             throw LocalizedException(Res.string.Swap_ErrorInsufficientBalance)
         }
-        throw e.externalSigningRefusal?.toZcashError() ?: e
+        throw e.externalSigningRefusal?.toZcashError() ?: e.texRefusal?.toZcashError() ?: e
     }
 
     private suspend fun <T> beforeBroadcast(block: suspend () -> T): T = try {
@@ -876,14 +911,18 @@ class ZcashAdapter(
         throw e as? NotBroadcastException ?: NotBroadcastException(e)
     }
 
-    /** An unavailable session never started the operation, so nothing was reserved or sent. */
-    private suspend fun broadcastReserved(
-        raw: ByteArray,
-        height: Int,
-        requireOwnInputs: Boolean,
-        recipientAddresses: List<String> = emptyList(),
+    /**
+     * An unavailable session never started the operation, so nothing was reserved or sent. A TEX
+     * payment's address taken by another one is shown like the not-ready refusal: preparing again cures both.
+     */
+    private suspend fun broadcastThroughSession(
+        broadcast: suspend (ZcashSession) -> ZcashSessionResult<BroadcastResult>,
     ): BroadcastResult {
-        val result = session?.broadcastReserved(raw, height, requireOwnInputs, recipientAddresses)
+        val result = try {
+            session?.let { broadcast(it) }
+        } catch (e: NotBroadcastException) {
+            throw (e.cause as? ZcashException)?.texRefusal?.toZcashError()?.let(::NotBroadcastException) ?: e
+        }
         return (result as? ZcashSessionResult.Success)?.value
             ?: throw NotBroadcastException(IllegalStateException("Zcash wallet session is unavailable"))
     }
@@ -892,12 +931,13 @@ class ZcashAdapter(
         require(request is OfflineZcashSignRequest) { "OfflineZcashSignRequest is required" }
         return requireWallet { zcash, id ->
             val prepared = zcash.preparePayment(id, request.amount, request.address, request.memo)
-            val fee = zcash.plan(prepared).fee
+            val plan = zcash.plan(prepared)
+            if (plan.steps > 1) throw ZcashError.TexOfflineNotSupported
             val raw = zcash.extract(signer.sign(zcash, id, prepared))
             SignedOfflineZcashTransaction(
                 rawHex = raw.toRawHexString(),
                 txHash = ZcashSdk.transactionId(raw).canonicalTransactionHash(),
-                fee = fee.convertZatoshiToZec(),
+                fee = plan.fee.convertZatoshiToZec(),
             )
         }
     }
@@ -916,7 +956,9 @@ class ZcashAdapter(
                 ?: ZcashSdk.transactionId(rawBytes)
             Triple(hash, rawBytes, requireWallet { zcash, _ -> zcash.latestHeight() })
         }
-        return broadcastReserved(raw, height, requireOwnInputs = false).toBroadcastResult(txHash)
+        return broadcastThroughSession {
+            it.broadcastReserved(ZcashOutgoing.Raw(raw, height, requireOwnInputs = false))
+        }.toBroadcastResult(txHash)
     }
 
     private fun recipient(amount: BigDecimal, address: String, memo: String): Recipient {
@@ -924,6 +966,7 @@ class ZcashAdapter(
         if (isTrezorAccount && memo.isNotBlank()) {
             throw ZcashError.TrezorMemoNotSupported
         }
+        requireTexPayable(address)
         return Recipient(
             address = address,
             amount = amount.convertZecToZatoshi(),
@@ -939,25 +982,29 @@ class ZcashAdapter(
         walletOrNull { zcash, id -> zcash.transparentAddressIndex(id, address) }
             ?.let { HardwareAddressPosition(change = false, index = it) }
 
-    /** Resolved before the pending row is registered, so the caller knows what is about to move. */
+    /**
+     * Resolved before the pending row is registered, so the caller knows what is about to move.
+     * Released TEX funds may not be spent with the rest, so beside them only the largest group moves.
+     */
     suspend fun shieldingTarget(): ShieldingTarget = requireWallet { zcash, id ->
-        val transparent = zcash.balance(id, SHIELDING_CONFIRMATIONS)[Pool.TRANSPARENT].available
-        if (transparent <= 0) throw LocalizedException(Res.string.Swap_ErrorInsufficientBalance)
         val shielded = requireNotNull(ownAddresses?.unified ?: ownAddresses?.orchard) {
             "No shielded receiver to shield into"
         }
-        ShieldingTarget(address = shielded, amount = transparent)
+        val transparent = zcash.balance(id, SHIELDING_CONFIRMATIONS)[Pool.TRANSPARENT]
+        val amount = if (transparent.transparentGroups > 1) {
+            zcash.maxSendable(id, shielded, options = shieldingOptions).let { it.amount + it.fee }
+        } else {
+            transparent.available
+        }
+        if (amount <= 0) throw LocalizedException(Res.string.Swap_ErrorInsufficientBalance)
+        ShieldingTarget(address = shielded, amount = amount)
     }
 
-    suspend fun proposeShielding(target: ShieldingTarget): String = broadcastSigned(emptyList()) { zcash, id ->
+    suspend fun proposeShielding(target: ShieldingTarget): String = broadcastSigned(summary = null) { zcash, id ->
         zcash.prepareOrInsufficient(
             id,
             recipients = listOf(Recipient(address = target.address, amount = target.amount)),
-            options = PaymentOptions(
-                sourcePools = PoolSet.of(Pool.TRANSPARENT),
-                recipientPaysFee = true,
-                confirmations = SHIELDING_CONFIRMATIONS,
-            ),
+            options = shieldingOptions.copy(recipientPaysFee = true),
         )
     }
 
@@ -1152,7 +1199,7 @@ class ZcashAdapter(
             timestamp = transaction.time,
             fee = transaction.fee.takeIf { it > 0 }
                 ?.let { TransactionValue.CoinValue(wallet.token, it.convertZatoshiToZec()) },
-            failed = false,
+            failed = transaction.failed,
             lockInfo = null,
             conflictingHash = null,
             showRawTransaction = false,
@@ -1211,6 +1258,32 @@ class ZcashAdapter(
                 get() = Translator.getString(Res.string.send_ledger_zcash_sapling_not_supported)
         }
 
+        object LedgerTexFromShielded : ZcashError() {
+            override val message: String
+                get() = Translator.getString(Res.string.send_ledger_zcash_tex_from_shielded)
+        }
+
+        /** An account without a transparent key cannot fund the transparent step ZIP 320 requires. */
+        object TexNotSupported : ZcashError() {
+            override val message: String
+                get() = Translator.getString(Res.string.send_zcash_tex_not_supported)
+        }
+
+        object TexOfflineNotSupported : ZcashError() {
+            override val message: String
+                get() = Translator.getString(Res.string.send_zcash_tex_offline_not_supported)
+        }
+
+        object TexNotReady : ZcashError() {
+            override val message: String
+                get() = Translator.getString(Res.string.send_confirmation_syncing_warning)
+        }
+
+        object TexTooManyPending : ZcashError() {
+            override val message: String
+                get() = Translator.getString(Res.string.send_zcash_tex_too_many_pending)
+        }
+
         /** Too many inputs or outputs for the Ledger app to sign at once. */
         object LedgerTransactionTooLarge : ZcashError() {
             override val message: String
@@ -1245,6 +1318,12 @@ class ZcashAdapter(
         private const val MINERS_FEE_ZATOSHI = 10_000L
         val MINERS_FEE: BigDecimal = MINERS_FEE_ZATOSHI.convertZatoshiToZec()
     }
+}
+
+private fun TexRefusal.toZcashError(): ZcashAdapter.ZcashError? = when (this) {
+    TexRefusal.EPHEMERAL_NOT_READY, TexRefusal.ADDRESS_TAKEN -> ZcashAdapter.ZcashError.TexNotReady
+    TexRefusal.TOO_MANY_PENDING -> ZcashAdapter.ZcashError.TexTooManyPending
+    else -> null
 }
 
 private fun ExternalSigningRefusal.toZcashError(): ZcashAdapter.ZcashError =

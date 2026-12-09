@@ -34,11 +34,9 @@ class ValidateMoneroHeightUseCase {
             height = RestoreHeight.getInstance().getHeight(parser.parse(restoreHeight))
         } catch (_: ParseException) {
         }
-        if (height < 0) try {
-            // or is it a height?
-            height = restoreHeight.toLong()
-        } catch (ex: NumberFormatException) {
-            return -1
+        if (height < 0) {
+            // or is it a height? Native reads a negative one as a huge uint64 and would skip every block.
+            height = restoreHeight.toLongOrNull()?.takeIf { it >= 0 } ?: return -1
         }
         logger.d { "Using Restore Height = $height" }
         return height

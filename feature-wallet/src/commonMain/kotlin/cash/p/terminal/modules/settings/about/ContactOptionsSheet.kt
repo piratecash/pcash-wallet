@@ -9,6 +9,7 @@ import androidx.compose.ui.unit.dp
 import cash.p.terminal.core.IClipboardManager
 import cash.p.terminal.core.providers.SharedAppConfig
 import cash.p.terminal.modules.syncerror.rememberMailComposer
+import cash.p.terminal.navigation.DesktopPresentation
 import cash.p.terminal.navigation.HSBottomSheet
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.navigateUpSafely
@@ -22,6 +23,7 @@ import cash.p.terminal.ui_compose.BottomSheetHeader
 import cash.p.terminal.ui_compose.components.ButtonPrimaryDefault
 import cash.p.terminal.ui_compose.components.ButtonPrimaryYellow
 import cash.p.terminal.ui_compose.components.LocalUrlOpener
+import cash.p.terminal.ui_compose.components.SheetButtons
 import cash.p.terminal.ui_compose.components.VSpacer
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import org.jetbrains.compose.resources.StringResource
@@ -29,7 +31,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
-class ContactOptionsSheet(val input: Input?) : HSBottomSheet() {
+class ContactOptionsSheet(val input: Input?) : HSBottomSheet(DesktopPresentation.Window(closeOnClickOutside = true)) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {
@@ -69,22 +71,28 @@ private fun ContactOptionsScreen(
             onCloseClick = onCloseClick
         ) {
             VSpacer(24.dp)
-            ButtonPrimaryYellow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp),
-                title = stringResource(Res.string.Settings_Contact_ViaEmail),
-                onClick = {
-                    if (!sendMail(input.email, "")) clipboard.copyText(input.email)
-                }
-            )
-            VSpacer(12.dp)
-            ButtonPrimaryDefault(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp),
-                title = stringResource(Res.string.Settings_Contact_ViaTelegram),
-                onClick = { urlOpener.open(input.telegramUrl) }
+            val buttonModifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+            SheetButtons(
+                primaryModifier = buttonModifier,
+                secondaryModifier = Modifier.padding(top = 12.dp).then(buttonModifier),
+                primary = {
+                    ButtonPrimaryYellow(
+                        modifier = it,
+                        title = stringResource(Res.string.Settings_Contact_ViaEmail),
+                        onClick = {
+                            if (!sendMail(input.email, "")) clipboard.copyText(input.email)
+                        }
+                    )
+                },
+                secondary = {
+                    ButtonPrimaryDefault(
+                        modifier = it,
+                        title = stringResource(Res.string.Settings_Contact_ViaTelegram),
+                        onClick = { urlOpener.open(input.telegramUrl) }
+                    )
+                },
             )
             VSpacer(24.dp)
         }

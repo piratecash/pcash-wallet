@@ -28,6 +28,8 @@ import cash.p.terminal.modules.multiswap.action.ActionCreate
 import cash.p.terminal.modules.multiswap.sideIn
 import cash.p.terminal.modules.multiswap.sideIntermediate
 import cash.p.terminal.modules.multiswap.sideOut
+import cash.p.terminal.modules.send.catchingHardwareFailure
+import cash.p.terminal.ui.compose.components.ErrorHudEvent
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.IWalletManager
 import cash.p.terminal.wallet.MarketKitWrapper
@@ -77,6 +79,9 @@ class MultiSwapExchangeViewModel(
         private set
 
     var closeScreen by mutableStateOf(false)
+        private set
+
+    var errorEvent by mutableStateOf<ErrorHudEvent?>(null)
         private set
 
     // Leg2 quote state
@@ -498,14 +503,18 @@ class MultiSwapExchangeViewModel(
         refreshUiState()
         viewModelScope.launch {
             try {
-                walletUseCase.createWallets(tokens)
-            } catch (e: Exception) {
-                logger.e(e) { "Failed to create wallets" }
+                catchingHardwareFailure(onError = { errorEvent = ErrorHudEvent(it) }) {
+                    walletUseCase.createWallets(tokens)
+                }
             } finally {
                 creatingWallets = false
                 currentSwap?.let { uiState = mapToUiState(it) }
             }
         }
+    }
+
+    fun onErrorShown() {
+        errorEvent = null
     }
 
     companion object {

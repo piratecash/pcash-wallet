@@ -14,6 +14,8 @@ import cash.p.terminal.resources.send_error_amount_unavailable
 import cash.p.terminal.resources.send_error_fee_rate_unavailable
 import io.horizontalsystems.core.logger.AppLogger
 import cash.p.terminal.core.HSCaution
+import cash.p.terminal.core.TransactionMaybeSentException
+import cash.p.terminal.core.toCaution
 import cash.p.terminal.core.ISendTronAdapter
 import cash.p.terminal.core.LocalizedException
 import cash.p.terminal.core.OfflineTransactionAdapter
@@ -127,8 +129,6 @@ class SendTronViewModel(
     var feeCoinRate by mutableStateOf(xRateService.getRate(feeToken.coin.uid))
         private set
     var confirmationData by mutableStateOf<SendTronConfirmationData?>(null)
-        private set
-    override var sendResult by mutableStateOf<SendResult?>(null)
         private set
 
     override val offlineSignSupported = offlineSignAdapter != null && !wallet.account.isWatchAccount
@@ -300,7 +300,7 @@ class SendTronViewModel(
         logger.info("click send button")
 
         val confirmationData = confirmationData ?: return
-        sendResult = SendResult.Sending
+        if (!startSending()) return
 
         viewModelScope.launch {
             send(confirmationData)
@@ -321,6 +321,12 @@ class SendTronViewModel(
             logger.info("success")
 
             recentAddressManager.setRecentAddress(address, BlockchainType.Tron)
+        } catch (e: TransactionMaybeSentException) {
+            locallyCreatedTransactionRepository.markCreated(wallet, e.transactionHash)
+            cautions = listOf(e.toCaution())
+            sendResult = SendResult.MaybeSent(e.transactionHash)
+            emitState()
+            logger.warning("may have been sent", e)
         } catch (e: Throwable) {
             if (e.isHardwareWalletCancelled()) {
                 sendResult = null

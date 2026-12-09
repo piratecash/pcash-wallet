@@ -64,7 +64,7 @@ class RestoreSettingsViewModelTest : KoinTest {
         every { service.enter(any(), any()) } returns false
         justRun { service.cancel(any()) }
         coEvery { accountCleaner.clearWalletForCurrentAccount(any()) } returns Unit
-        coEvery { accountCleaner.clearWalletForAccount(any(), any()) } returns Unit
+        coEvery { accountCleaner.clearWalletForAccount(any(), any()) } returns true
     }
 
     @After
@@ -163,6 +163,29 @@ class RestoreSettingsViewModelTest : KoinTest {
             accountCleaner.clearWalletForAccount("account-id", token)
             service.enter(newConfig, token)
         }
+    }
+
+    @Test
+    fun onEnter_birthdayChangedEraseRefused_cancelsInsteadOfApproving() = runTest(dispatcher) {
+        coEvery { accountCleaner.clearWalletForAccount("account-id", any()) } returns false
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        val token = token(BlockchainType.Zcash)
+        requestSubject.onNext(
+            RestoreSettingsService.Request(
+                token = token,
+                requestType = RestoreSettingsService.RequestType.BirthdayHeight,
+                initialConfig = TokenConfig("100", false),
+                accountId = "account-id"
+            )
+        )
+        advanceUntilIdle()
+
+        viewModel.onEnter(TokenConfig("200", false))
+        advanceUntilIdle()
+
+        verify(exactly = 0) { service.enter(any(), any()) }
+        verify(exactly = 1) { service.cancel(token) }
     }
 
     @Test
@@ -292,6 +315,7 @@ class RestoreSettingsViewModelTest : KoinTest {
         coEvery { accountCleaner.clearWalletForAccount("account-id", token) } coAnswers {
             cleanupStarted.complete(Unit)
             cleanupRelease.await()
+            true
         }
         requestSubject.onNext(
             RestoreSettingsService.Request(

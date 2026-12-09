@@ -31,7 +31,9 @@ import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import org.junit.After
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.io.IOException
@@ -159,10 +161,19 @@ class AccountCleanerTest {
 
         every { walletManager.activeWallets } returns emptyList()
 
-        accountCleaner.clearWalletForAccount(account.id, token)
+        assertTrue(accountCleaner.clearWalletForAccount(account.id, token))
 
         coVerify(exactly = 1) { clearZCashWalletDataUseCase.invoke(account.id, eraseIssuedAddresses = false) }
         coVerify(exactly = 0) { removeMoneroWalletFilesUseCase.invoke(any<Account>()) }
+    }
+
+    @Test
+    fun clearWalletForAccount_inactiveZcashEraseNone_returnsFalse() = runTest {
+        val account = account("acc-zcasher")
+        every { walletManager.activeWallets } returns emptyList()
+        coEvery { clearZCashWalletDataUseCase.invoke(account.id, any()) } returns ZcashEraseResult.NONE
+
+        assertFalse(accountCleaner.clearWalletForAccount(account.id, token(BlockchainType.Zcash)))
     }
 
     @Test

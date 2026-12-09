@@ -15,6 +15,7 @@ import cash.p.terminal.entities.Address
 import cash.p.terminal.manager.IConnectivityManager
 import cash.p.terminal.modules.contacts.ContactsRepository
 import cash.p.terminal.modules.pin.core.UptimeProvider
+import cash.p.terminal.modules.send.SendResult
 import cash.p.terminal.modules.send.mockConnectivityManager
 import cash.p.terminal.modules.xrate.XRateService
 import cash.p.terminal.resources.Res
@@ -40,6 +41,7 @@ import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.core.entities.CurrencyValue
 import io.horizontalsystems.hodler.LockTimeInterval
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.justRun
 import io.mockk.mockk
@@ -49,6 +51,7 @@ import io.mockk.verifyOrder
 import java.math.BigDecimal
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -339,15 +342,53 @@ class SendBitcoinViewModelTest {
         assertEquals(true, viewModel.uiState.isMemoAvailable)
     }
 
+    @Test
+    fun onClickSend_tappedTwiceWhileSending_sendsOnce() = runTest(mainDispatcher) {
+        val viewModel = createSendableViewModel()
+
+        viewModel.onClickSend()
+        viewModel.onClickSend()
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { adapter.send(any(), any(), any(), any(), any(), any(), any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun onClickSend_afterFailedSend_sendsAgain() = runTest(mainDispatcher) {
+        coEvery {
+            adapter.send(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+        } throws RuntimeException("broadcast failed") andThen "hash"
+        val viewModel = createSendableViewModel()
+
+        viewModel.onClickSend()
+        advanceUntilIdle()
+        assertIs<SendResult.Failed>(viewModel.sendResult)
+
+        viewModel.onClickSend()
+        advanceUntilIdle()
+
+        coVerify(exactly = 2) { adapter.send(any(), any(), any(), any(), any(), any(), any(), any(), any(), any()) }
+        assertEquals(SendResult.Sent("hash"), viewModel.sendResult)
+    }
+
+    private fun TestScope.createSendableViewModel(): SendBitcoinViewModel {
+        feeRateStateFlow.value = feeRateStateFlow.value.copy(feeRate = 1, canBeSend = true)
+        amountStateFlow.value = amountStateFlow.value.copy(
+            amount = BigDecimal.ONE,
+            availableBalance = BigDecimal.TEN,
+            canBeSend = true
+        )
+        addressStateFlow.value = SendBitcoinAddressService.State(Address("bc1qrecipient"), null, true)
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        return viewModel
+    }
+
     private fun balanceFor(memo: String?) = if (memo == null) BALANCE_WITHOUT_MEMO else BigDecimal.ONE
 
     private fun TestScope.canBeSendWithMemo(blockchainType: BlockchainType, memo: String): Boolean {
         every { adapter.blockchainType } returns blockchainType
-        feeRateStateFlow.value = feeRateStateFlow.value.copy(feeRate = 1, canBeSend = true)
-        amountStateFlow.value = amountStateFlow.value.copy(amount = BigDecimal.ONE, canBeSend = true)
-        addressStateFlow.value = SendBitcoinAddressService.State(Address("bc1qrecipient"), null, true)
-        val viewModel = createViewModel()
-        advanceUntilIdle()
+        val viewModel = createSendableViewModel()
 
         viewModel.onEnterMemo(memo)
         advanceUntilIdle()

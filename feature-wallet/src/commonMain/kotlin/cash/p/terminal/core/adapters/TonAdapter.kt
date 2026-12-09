@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.reactive.asFlow
+import org.ton.kotlin.crypto.PublicKeyEd25519
 import java.math.BigDecimal
 import java.math.BigInteger
 import kotlin.concurrent.Volatile
@@ -148,8 +149,13 @@ class TonAdapter(tonKitWrapper: TonKitWrapper) : BaseTonAdapter(tonKitWrapper, 9
         else -> SendAmount.Amount(amount.movePointRight(decimals).toBigInteger())
     }
 
-    override suspend fun send(amount: BigDecimal, address: FriendlyAddress, memo: String?) {
-        tonKit.send(address, getSendAmount(amount), memo)
+    override suspend fun send(
+        amount: BigDecimal,
+        address: FriendlyAddress,
+        memo: String?,
+        encryptFor: PublicKeyEd25519?,
+    ) {
+        tonKit.send(address, getSendAmount(amount), memo, encryptFor)
     }
 
     override suspend fun signOffline(request: OfflineSignRequest): SignedOfflineTonTransaction {
@@ -163,6 +169,7 @@ class TonAdapter(tonKitWrapper: TonKitWrapper) : BaseTonAdapter(tonKitWrapper, 9
             seqno = tonRequest.seqno,
             validUntil = tonRequest.validUntil,
             fee = tonRequest.fee.movePointRight(decimals).toBigInteger(),
+            encryptCommentFor = tonRequest.encryptFor,
         )
         return SignedOfflineTonTransaction(
             rawHex = signed.raw.toRawHexString(),
@@ -181,10 +188,11 @@ class TonAdapter(tonKitWrapper: TonKitWrapper) : BaseTonAdapter(tonKitWrapper, 9
     override suspend fun estimateFee(
         amount: BigDecimal,
         address: FriendlyAddress,
-        memo: String?
+        memo: String?,
+        encryptFor: PublicKeyEd25519?,
     ): TonFeeEstimate {
         // Native: the amount is validated separately, so only the fee needs TON on top of it.
-        val fee = tonKit.estimateFee(address, getSendAmount(amount), memo).fee.toTonAmount()
+        val fee = tonKit.estimateFee(address, getSendAmount(amount), memo, encryptFor).fee.toTonAmount()
         return TonFeeEstimate(fee = fee, requiredTon = fee)
     }
 }

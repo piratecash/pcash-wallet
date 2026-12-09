@@ -6,6 +6,7 @@ import androidx.compose.foundation.Canvas
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.ic_change_now
 import cash.p.terminal.resources.ic_ston_fi
+import cash.p.terminal.ui_compose.components.SheetButtons
 import cash.p.terminal.ui_compose.components.plateBackground
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -740,19 +741,26 @@ internal fun CancelSwapBottomSheet(
                 text = stringResource(Res.string.multi_swap_cancel_swap_warning),
             )
             VSpacer(32.dp)
-            ButtonPrimaryRed(
-                modifier = buttonModifier,
-                title = stringResource(Res.string.Button_Delete),
-                onClick = {
-                    scope.launch { sheetState.hide() }.invokeOnCompletion { onConfirm() }
+            SheetButtons(
+                primaryModifier = buttonModifier,
+                secondaryModifier = Modifier.padding(top = 12.dp).then(buttonModifier),
+                primary = {
+                    ButtonPrimaryRed(
+                        modifier = it,
+                        title = stringResource(Res.string.Button_Delete),
+                        onClick = {
+                            scope.launch { sheetState.hide() }.invokeOnCompletion { onConfirm() }
+                        },
+                    )
                 },
-            )
-            VSpacer(12.dp)
-            ButtonPrimaryTransparent(
-                modifier = buttonModifier,
-                title = stringResource(Res.string.Button_Cancel),
-                onClick = {
-                    scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
+                secondary = {
+                    ButtonPrimaryTransparent(
+                        modifier = it,
+                        title = stringResource(Res.string.Button_Cancel),
+                        onClick = {
+                            scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
+                        },
+                    )
                 },
             )
             VSpacer(32.dp)

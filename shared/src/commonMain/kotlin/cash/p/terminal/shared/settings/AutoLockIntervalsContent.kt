@@ -21,6 +21,7 @@ import cash.p.terminal.ui_compose.components.AppBar
 import cash.p.terminal.ui_compose.components.CellUniversalLawrenceSection
 import cash.p.terminal.ui_compose.components.HSpacer
 import cash.p.terminal.ui_compose.components.HsBackButton
+import cash.p.terminal.ui_compose.components.PageScaffold
 import cash.p.terminal.ui_compose.components.RowUniversal
 import cash.p.terminal.ui_compose.components.VSpacer
 import cash.p.terminal.ui_compose.components.body_leah
@@ -35,27 +36,40 @@ fun AutoLockIntervalsContent(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Scaffold(
-        modifier = modifier,
-        containerColor = ComposeAppTheme.colors.backgroundBase,
-        topBar = {
-            AppBar(
-                title = stringResource(Res.string.Settings_AutoLock),
-                navigationIcon = { HsBackButton(onClick = onBack) },
-            )
-        }
-    ) {
-        Column(modifier = Modifier.padding(it)) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState())
+    PageScaffold(
+        title = stringResource(Res.string.Settings_AutoLock),
+        onClose = onBack,
+        screen = {
+            Scaffold(
+                modifier = modifier,
+                containerColor = ComposeAppTheme.colors.backgroundBase,
+                topBar = {
+                    AppBar(
+                        title = stringResource(Res.string.Settings_AutoLock),
+                        navigationIcon = { HsBackButton(onClick = onBack) },
+                    )
+                }
             ) {
-                VSpacer(12.dp)
-                CellUniversalLawrenceSection(AutoLockInterval.entries) { interval ->
-                    IntervalCell(interval, interval == selected, onSelect)
+                Column(modifier = Modifier.padding(it)) {
+                    Intervals(selected, onSelect, Modifier.weight(1f))
                 }
             }
+        },
+    ) {
+        Intervals(selected, onSelect)
+    }
+}
+
+@Composable
+private fun Intervals(
+    selected: AutoLockInterval?,
+    onSelect: (AutoLockInterval) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.verticalScroll(rememberScrollState())) {
+        VSpacer(12.dp)
+        CellUniversalLawrenceSection(AutoLockInterval.entries) { interval ->
+            IntervalCell(interval, interval == selected, onSelect)
         }
     }
 }

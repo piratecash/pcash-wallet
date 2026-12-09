@@ -82,7 +82,12 @@
     <string name="trezor_not_initialized_description">This Trezor is not set up yet. Complete setup on the device, then reconnect it.</string>
     <string name="trezor_not_initialized_cta">Setup guide</string>
     <string name="trezor_connect_failed">Couldn\u0027t connect to Trezor.</string>
+    <string name="trezor_usb_os_access_denied">System blocks access to Trezor. Add the udev rules from Trezor\u0027s instructions and reconnect.</string>
+    <string name="trezor_usb_driver_missing">Windows has no driver for Trezor. Install the WinUSB driver with Zadig and reconnect.</string>
+    <string name="trezor_usb_claimed_by_other_app">Trezor is used by another app. Close Trezor Suite and try again.</string>
+    <string name="trezor_usb_open_instructions">Open instructions</string>
     <string name="hardware_connect_device_to_sync">Connect the device to sync</string>
+    <string name="hardware_unlock_device_to_sync">Unlock the device to continue syncing</string>
     <string name="Button_Restore">Import</string>
     <string name="Button_Reset">Reset</string>
     <string name="Button_Understand">I Understand</string>
@@ -606,6 +611,9 @@ Proceed only if you\u0027re sure.</string>
 
     <string name="Send_Success">\u2713 Sent</string>
     <string name="send_success_queued">Transaction queued, will be sent when peers connect</string>
+    <string name="send_maybe_sent_title">Transfer may have been sent</string>
+    <string name="send_maybe_sent_description">The network did not confirm the transfer, but it may have gone out. Check the transaction history before sending again.</string>
+    <string name="send_maybe_sent_node_answer">Network response: %1$s</string>
 
     <string name="ScanQr_CameraPermission_Title">Camera permission</string>
     <string name="ScanQr_PleaseGrantCameraPermission">Please grant the camera permission</string>
@@ -977,7 +985,7 @@ Proceed only if you\u0027re sure.</string>
     </plurals>
     <string name="zec_address_search_running">running · %1$d%</string>
     <string name="zec_address_search_description">Finds swap provider refunds to temporary addresses that are not visible after restoring from the seed phrase.</string>
-    <string name="zec_address_search_info">Finds swap provider refunds to temporary addresses that the wallet cannot see after a restore from the seed phrase only. After a restore from a backup, no search is needed.\n\nThe wallet keeps checking the addresses where something was found on its own. Empty addresses are not remembered. If a refund arrived after the check date, tap “%1$s”.</string>
+    <string name="zec_address_search_info">Finds swap provider refunds to temporary addresses that the wallet cannot see after a restore from the seed phrase only. After a restore from a backup, no search is needed.\n\nThe wallet keeps checking the addresses where something was found on its own. Empty addresses are not remembered. If a refund arrived after the check date, select “%1$s”.</string>
     <string name="zec_address_search_checked">Checked</string>
     <string name="zec_address_search_more">Check more</string>
     <plurals name="zec_address_search_total">
@@ -1567,7 +1575,7 @@ Proceed only if you\u0027re sure.</string>
     <string name="blockchain_status_file_saved">Report saved</string>
     <string name="btc_blockchain_settings_restore_source_change_warning">After changing source the wallet will have to resync itself.</string>
     <string name="send_confirmation_syncing_warning">Wallet is still syncing. Please wait for sync to complete before sending.</string>
-    <string name="send_confirmation_sync_error_warning">Wallet sync failed. Tap Retry to reconnect.</string>
+    <string name="send_confirmation_sync_error_warning">Wallet sync failed. Select Retry to reconnect.</string>
     <string name="offline_transaction_sign_offline">Sign offline</string>
     <string name="offline_transaction_sign_title">Offline signing</string>
     <string name="offline_transaction_signing">Signing</string>
@@ -1732,6 +1740,8 @@ Proceed only if you\u0027re sure.</string>
     <string name="SettingsTerms_DisablingPin">Disabling unlock PIN (code) on the smartphone deletes all wallets from the app. Recovery phrases will be needed to restore access to funds.</string>
     <string name="SettingsTerms_JailBraking">Jailbreaking (rooting), using outdated OS, and installing apps from unknown sources may endanger the safety of funds.</string>
     <string name="SettingsTerms_Bugs">There may be undiscovered software issues in the code powering this app which may cause the app to malfunction.</string>
+    <string name="settings_terms_desktop_password">Without an app password, anyone with access to your computer account can open the wallets. The password cannot be recovered: if you forget it, the app data can only be deleted, and access to funds can then be restored only from your backups (recovery phrases, private keys or backup files).</string>
+    <string name="settings_terms_desktop_security">Malware, remote access software, an outdated OS, apps from unknown sources and a computer account shared with others may endanger the safety of funds.</string>
 
     <!--Setting_Tell Friends-->
     <string name="SettingsShare_Title">Share</string>
@@ -1890,7 +1900,7 @@ Proceed only if you\u0027re sure.</string>
 
     <!-- Backup Recovery Phrase -->
     <string name="BackupRecoveryPhrase_Title">Backup Recovery Phrase</string>
-    <string name="BackupRecoveryPhrase_Description">Create a backup copy of the recovery phrase and the associated password that will allow you to recover your wallet if your phone is lost, stolen, broken, etc.</string>
+    <string name="BackupRecoveryPhrase_Description">Create a backup copy of the recovery phrase and the associated password that will allow you to recover your wallet if your device is lost, stolen, broken, etc.</string>
     <string name="BackupRecoveryPhrase_ManualBackup">Manual Backup</string>
     <string name="BackupRecoveryPhrase_LocalBackup">Local Backup</string>
     <string name="BackupRecoveryPhrase_Later">Later</string>
@@ -1949,8 +1959,8 @@ Proceed only if you\u0027re sure.</string>
     <string name="RecoveryPhrase_monero_Title">Monero 25-word Export</string>
     <string name="RecoveryPhrase_Title">Recovery Phrase</string>
     <string name="RecoveryPhrase_Description">Write these words down in the correct order and keep them in a safe place</string>
-    <string name="RecoveryPhrase_ShowPhrase">Tap to show recovery phrase</string>
-    <string name="tap_to_show_qr_code">Tap to show QR-code</string>
+    <string name="RecoveryPhrase_ShowPhrase">Show recovery phrase</string>
+    <string name="tap_to_show_qr_code">Show QR code</string>
     <string name="seed_qr_decryption_failed">Failed to decrypt. The QR code may have expired or is invalid.</string>
     <string name="seed_qr_invalid_format">This is not a valid seed QR code.</string>
     <string name="seed_qr_monero_restore_hint">Monero seed copied. Enable Monero toggle and enter height: %s</string>
@@ -1965,11 +1975,11 @@ Proceed only if you\u0027re sure.</string>
 
     <!-- Evm Private Key -->
     <string name="EvmPrivateKey_Title">EVM Private Key</string>
-    <string name="EvmPrivateKey_ShowPrivateKey">Tap to show private key</string>
+    <string name="EvmPrivateKey_ShowPrivateKey">Show private key</string>
 
     <!-- Stellar Secret Key -->
     <string name="StellarSecretKey_Title">Stellar Secret Key</string>
-    <string name="StellarSecretKey_ShowSecretKey">Tap to show secret key</string>
+    <string name="StellarSecretKey_ShowSecretKey">Show secret key</string>
 
     <!-- Bip32 Root Key -->
     <string name="Bip32RootKey">BIP32 Root Key</string>
@@ -1978,7 +1988,7 @@ Proceed only if you\u0027re sure.</string>
     <string name="ExtendedKey_Blockchain" translatable="false">Blockchain</string>
     <string name="ExtendedKey_Purpose" translatable="false">Purpose</string>
     <string name="ExtendedKey_Account" translatable="false">Account</string>
-    <string name="ExtendedKey_TapToShowPrivateKey">Tap to show private key</string>
+    <string name="ExtendedKey_TapToShowPrivateKey">Show private key</string>
     <string name="ExtendedKey_AccountInfo">The account number inside one recovery phrase. A single phrase can hold several independent accounts, each with its own keys and addresses. Most wallets use account 0. Pick another number only if your funds are in a different account.</string>
 
     <string name="AccountExtendedPrivateKey_Short" translatable="false">Account xPrivKey</string>
@@ -2034,7 +2044,7 @@ Proceed only if you\u0027re sure.</string>
 
     <!--Manage Keys Delete Alert-->
     <string name="ManageKeys_Delete_Title">Delete Wallet</string>
-    <string name="ManageKeys_Delete_FromPhone">Delete from Phone</string>
+    <string name="manage_keys_delete_from_device">Delete from Device</string>
     <string name="ManageKeys_StopWatching">Stop Watching</string>
 
     <!-- Add Token -->
@@ -2567,6 +2577,8 @@ Proceed only if you\u0027re sure.</string>
     <string name="auth_detail_time_label">Time:</string>
     <string name="auth_detail_save_to_gallery">Save to gallery</string>
     <string name="image_saved_to_gallery">Image saved to gallery</string>
+    <string name="image_saved">Image saved</string>
+    <string name="save_image">Save image</string>
     <string name="auth_detail_save_failed">Failed to save image</string>
     <string name="login_logging_delete_all">Delete All Logs</string>
     <string name="login_logging_passcode">Passcode</string>
@@ -2727,11 +2739,24 @@ Proceed only if you\u0027re sure.</string>
     <string name="send_hardware_time_lock_not_supported">This hardware wallet doesn\u0027t support time-locked transactions.</string>
     <string name="send_trezor_zcash_memo_not_supported">Trezor can\u0027t attach a memo to a Zcash transaction. Remove the memo to continue.</string>
     <string name="send_memo_too_long">Memo is too long: %1$d of %2$d bytes</string>
+    <string name="send_encrypt_comment">Encrypt comment</string>
+    <string name="send_encrypt_comment_public">Everyone can see the comment</string>
+    <string name="send_encrypt_comment_private">Only you and the recipient can read it</string>
+    <string name="send_encrypt_comment_not_activated">The recipient\u0027s wallet is not activated yet</string>
+    <string name="send_encrypt_comment_unavailable">Can\u0027t encrypt for this recipient</string>
+    <string name="send_encrypt_comment_check_failed">Couldn\u0027t check the recipient\u0027s wallet</string>
+    <string name="send_encrypt_comment_check_failed_retry">Couldn\u0027t check the recipient\u0027s wallet. Try again or turn off encryption</string>
+    <string name="transaction_info_memo_undecryptable">Couldn\u0027t decrypt</string>
+    <string name="transaction_info_memo_encrypted">Encrypted</string>
     <string name="send_trezor_zcash_transparent_only">Trezor can only send Zcash to transparent addresses.</string>
     <string name="send_trezor_zcash_unified_no_transparent_receiver">This unified address has no transparent receiver, so Trezor can\u0027t send to it.</string>
     <string name="send_trezor_zcash_firmware_required">%1$s needs firmware %2$s or later to send to unified Zcash addresses. Update it, then try again — the app checks the firmware version again on your next Zcash transaction.</string>
     <string name="send_ledger_zcash_sapling_not_supported">Ledger does not send Zcash to Sapling addresses. Use a unified or transparent address.</string>
     <string name="send_ledger_zcash_transaction_too_large">This transaction is too large for the Ledger. Send a smaller amount.</string>
+    <string name="send_ledger_zcash_tex_from_shielded">Ledger cannot pay a TEX address from shielded funds. Send it from the transparent wallet.</string>
+    <string name="send_zcash_tex_not_supported">A wallet imported from a Sapling key cannot send to TEX addresses.</string>
+    <string name="send_zcash_tex_offline_not_supported">A payment to a TEX address from shielded funds cannot be signed offline. Send it online.</string>
+    <string name="send_zcash_tex_too_many_pending">Too many payments to TEX addresses are waiting for confirmation. Try again when one is confirmed.</string>
     <string name="send_failed_offline_prompt_title">Transaction not sent</string>
     <string name="send_failed_offline_prompt_message">Sign the transaction offline and send it later?</string>
 
@@ -2819,7 +2844,7 @@ Proceed only if you\u0027re sure.</string>
     <string name="beam_send_uncertain">The send may still be processing. Retry checks the same operation; do not start another send.</string>
     <string name="beam_locked_balance_info">BEAM received to a Max Privacy address stays locked until enough newer shielded transactions appear on the network, for up to 72 hours after confirmation. Other incoming BEAM is locked only until it is confirmed.</string>
     <string name="beam_send_not_ready">BEAM wallet is not ready. Wait for synchronization.</string>
-    <string name="beam_send_quote_changed">The quote changed. Retry to resolve this operation, then tap Next again.</string>
+    <string name="beam_send_quote_changed">The quote changed. Retry to resolve this operation, then select Next again.</string>
     <string name="beam_send_preview_error">Could not prepare the transaction. Check the recipient, amount and available balance.</string>
     <string name="beam_send_recovery_in_progress">BEAM wallet is recovering its state, try again in a moment</string>
     <string name="beam_send_regular_hint">The receiver\u0027s wallet must come online: this transfer waits for its reply for up to 12 hours and can be cancelled from the transaction details until then.</string>
@@ -3045,7 +3070,7 @@ Proceed only if you\u0027re sure.</string>
     <string name="nft_artwork_hidden_title">Image hidden</string>
     <string name="nft_artwork_hidden_reason">NFT not verified by TonAPI</string>
     <string name="nft_artwork_hidden_spam">NFT marked as spam</string>
-    <string name="nft_artwork_hidden_tap">Tap to show</string>
+    <string name="nft_artwork_hidden_tap">Show</string>
     <string name="nft_report_spam">Report spam</string>
     <string name="nft_report_title">Report as spam?</string>
     <string name="nft_report_body">Collection “%1$s” will be hidden and moved to the Spam section in collection management. You can restore it there with the Not spam button.</string>

@@ -13,6 +13,8 @@ import cash.p.terminal.core.managers.DefaultUserManager
 import cash.p.terminal.core.managers.LitecoinBirthdayProvider
 import cash.p.terminal.core.managers.LitecoinKitPool
 import cash.p.terminal.core.managers.RestoreSettingsManager
+import cash.p.terminal.wallet.IHardwarePublicKeyStorage
+import cash.p.terminal.core.storage.HardwarePublicKeyStorage
 import cash.p.terminal.core.managers.SeedPhraseQrCrypto
 import cash.p.terminal.core.managers.StellarAccountManager
 import cash.p.terminal.core.managers.AppVersionManager
@@ -522,6 +524,7 @@ val featureWalletModule = module {
     factoryOf(::WalletActivator)
     factoryOf(::WordsManager)
     singleOf(::RestoreSettingsManager)
+    singleOf(::HardwarePublicKeyStorage) bind IHardwarePublicKeyStorage::class
     singleOf(::TimePasswordProvider)
     singleOf(::SeedPhraseQrCrypto)
     singleOf(::TokenAutoEnableManager)

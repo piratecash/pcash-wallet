@@ -91,7 +91,12 @@
     <string name="trezor_not_initialized_description">이 Trezor는 아직 설정되지 않았습니다. 기기에서 설정을 완료한 뒤 다시 연결하세요.</string>
     <string name="trezor_not_initialized_cta">설정 가이드</string>
     <string name="trezor_connect_failed">Trezor에 연결하지 못했습니다.</string>
+    <string name="trezor_usb_os_access_denied">시스템이 Trezor 접근을 차단하고 있습니다. Trezor 안내에 따라 udev 규칙을 추가한 뒤 다시 연결하세요.</string>
+    <string name="trezor_usb_driver_missing">Windows에 Trezor 드라이버가 없습니다. Zadig로 WinUSB 드라이버를 설치한 뒤 다시 연결하세요.</string>
+    <string name="trezor_usb_claimed_by_other_app">다른 앱이 Trezor를 사용하고 있습니다. Trezor Suite를 닫고 다시 시도하세요.</string>
+    <string name="trezor_usb_open_instructions">안내 열기</string>
     <string name="hardware_connect_device_to_sync">동기화하려면 기기를 연결하세요</string>
+    <string name="hardware_unlock_device_to_sync">동기화를 계속하려면 기기의 잠금을 해제하세요</string>
     <string name="Button_Activate">활성화</string>
     <string name="activation_required_dialog_description">%1$s을(를) 받으려면 토큰을 활성화해야 합니다. Stellar 네트워크는 각 토큰마다 신뢰선(trustline) 설정을 요구합니다. 신뢰선이 없으면 지갑에서 %2$s을(를) 받을 수 없으며, 트랜잭션이 거부되어 자금이 전달되지 않습니다.</string>
     <string name="activate_you_activate">활성화할 토큰</string>
@@ -105,7 +110,7 @@
     <string name="Button_Share">공유</string>
     <string name="Button_Apply">적용</string>
     <string name="Button_SetAmount">금액 설정</string>
-    <string name="button_info">Info</string>
+    <string name="button_info">정보</string>
     <string name="not_enough_ton_for_fee">수수료를 위한 TON이 부족합니다. 현재 잔액: %s TON.</string>
     <string name="check_fee_warning">수수료로 최소 %s를 보유하고 있는지 확인하세요. 그렇지 않으면 거래가 실패할 수 있습니다</string>
     <string name="Error_OutOfRange">Can\u0027t be less than %1$s or more than %2$s</string>
@@ -500,6 +505,9 @@
     <string name="Send_Confirmation_Action">Action</string>
     <string name="Send_Success">\u2713 보냄</string>
     <string name="send_success_queued">거래가 대기열에 추가됨, 피어 연결 시 전송됩니다</string>
+    <string name="send_maybe_sent_title">송금이 전송되었을 수 있습니다</string>
+    <string name="send_maybe_sent_description">네트워크가 송금을 확인하지 않았지만 이미 전송되었을 수 있습니다. 다시 보내기 전에 거래 내역을 확인하세요.</string>
+    <string name="send_maybe_sent_node_answer">네트워크 응답: %1$s</string>
     <string name="ScanQr_CameraPermission_Title">카메라 접근 권한</string>
     <string name="ScanQr_PleaseGrantCameraPermission">카메라 권한을 허용하십시오</string>
     <string name="ScanQr_NoCameraPermission">카메라 권한이 없습니다</string>
@@ -1233,7 +1241,7 @@
     <string name="blockchain_status_file_saved">보고서를 저장했습니다</string>
     <string name="btc_blockchain_settings_restore_source_change_warning">소스를 변경한 후에는 지갑이 자체적으로 다시 동기화해야 합니다.</string>
     <string name="send_confirmation_syncing_warning">지갑이 아직 동기화 중입니다. 전송하기 전에 동기화가 완료될 때까지 기다려 주세요.</string>
-    <string name="send_confirmation_sync_error_warning">지갑 동기화에 실패했습니다. 재연결하려면 재시도를 탭하세요.</string>
+    <string name="send_confirmation_sync_error_warning">지갑 동기화에 실패했습니다. 재연결하려면 재시도를 누르세요.</string>
     <string name="offline_transaction_sign_offline">오프라인 서명</string>
     <string name="offline_transaction_sign_title">오프라인 서명</string>
     <string name="offline_transaction_signing">서명 중</string>
@@ -1363,6 +1371,8 @@
     <string name="SettingsTerms_DisablingPin">스마트폰에서 잠금 해제 PIN(코드)을 비활성화하면 앱에서 모든 지갑이 삭제됩니다. 자금에 대한 액세스를 복원하려면 복구 문구가 필요합니다.</string>
     <string name="SettingsTerms_JailBraking">탈옥(루팅), 오래된 OS 사용, 출처를 알 수 없는 앱 설치 등은 자금의 안전을 위협할 수 있습니다.</string>
     <string name="SettingsTerms_Bugs">이 앱을 구동하는 코드에 발견되지 않은 소프트웨어 문제가 있을 수 있으며 이로 인해 앱이 오작동할 수 있습니다.</string>
+    <string name="settings_terms_desktop_password">앱 비밀번호가 없으면 컴퓨터의 사용자 계정에 접근할 수 있는 누구나 지갑을 열 수 있습니다. 비밀번호는 복구할 수 없습니다. 비밀번호를 잊으면 앱 데이터를 삭제하는 방법밖에 없으며, 이후 자금에 대한 접근은 백업(복구 문구, 개인 키 또는 백업 파일)으로만 복원할 수 있습니다.</string>
+    <string name="settings_terms_desktop_security">악성 프로그램, 원격 접속 프로그램, 오래된 운영체제, 출처를 알 수 없는 앱, 다른 사람과 함께 쓰는 사용자 계정은 자금의 안전을 위협할 수 있습니다.</string>
     <!--Setting_Tell Friends-->
     <string name="SettingsShare_Title">공유</string>
     <string name="SettingsShare_Text">Be Free</string>
@@ -1478,6 +1488,7 @@
     <string name="ManageAccount_Wallets">지갑</string>
     <string name="ManageAccount_WatchAddresses">관찰 주소</string>
     <string name="ManageAccount_DeleteWarning">이 지갑 주소 보기를 중지하시겠습니까?</string>
+    <string name="ManageAccount_Delete_hardware_wallet_warning">이 하드웨어 지갑을 삭제하시겠습니까?</string>
     <string name="Balance_Receive_BackupRequired_Description">백업해야 합니다: %1$s을(를)</string>
     <string name="balance_swap_backup_required_description">%1$s을(를) 백업하면 스왑을 사용할 수 있습니다</string>
     <!--Network Settings-->
@@ -1489,7 +1500,7 @@
     <string name="ShowKey_PrivateKeyCopyWarning_Cancel">복사 금지</string>
     <!-- Backup Recovery Phrase -->
     <string name="BackupRecoveryPhrase_Title">백업용 지갑</string>
-    <string name="BackupRecoveryPhrase_Description">복구 문구의 복사본을 생성하여 이 지갑을 백업하십시오. 휴대폰 분실, 도난, 파손 등의 경우 지갑에 액세스하기 위해 필요합니다.</string>
+    <string name="BackupRecoveryPhrase_Description">복구 문구와 그에 연결된 암호문구를 모두 백업해 두십시오. 기기 분실, 도난, 파손 등의 경우 이 두 가지로 지갑을 복구할 수 있습니다.</string>
     <string name="BackupRecoveryPhrase_ManualBackup">수동으로 백업합니다</string>
     <string name="BackupRecoveryPhrase_LocalBackup">로컬 백업</string>
     <string name="BackupRecoveryPhrase_Later">나중에</string>
@@ -1548,8 +1559,8 @@
     <!-- Recovery Phrase -->
     <string name="RecoveryPhrase_Title">복구 문구</string>
     <string name="RecoveryPhrase_Description">이 단어들을 올바른 순서로 기록하고 안전한 장소에 보관하십시오</string>
-    <string name="RecoveryPhrase_ShowPhrase">탭하여 복구 문구 표시</string>
-    <string name="tap_to_show_qr_code">QR 코드를 표시하려면 탭하세요</string>
+    <string name="RecoveryPhrase_ShowPhrase">복구 문구 표시</string>
+    <string name="tap_to_show_qr_code">QR 코드 표시</string>
     <string name="seed_qr_decryption_failed">복호화 실패. QR 코드가 만료되었거나 유효하지 않을 수 있습니다.</string>
     <string name="seed_qr_invalid_format">유효한 시드 QR 코드가 아닙니다.</string>
     <string name="seed_qr_monero_restore_hint">Monero seed copied. Enable Monero toggle and enter height: %s</string>
@@ -1560,6 +1571,7 @@
     <!-- Evm Private Key -->
     <string name="EvmPrivateKey_Title">EVM 개인 키</string>
     <string name="EvmPrivateKey_ShowPrivateKey">개인 키 보기</string>
+    <string name="StellarSecretKey_ShowSecretKey">비밀 키 보기</string>
     <!-- Bip32 Root Key -->
     <string name="Bip32RootKey">BIP32 Root Key</string>
     <!-- Account Extended Keys -->
@@ -1599,7 +1611,7 @@
     <string name="BackupConfirmKey_Error_InvalidWord">잘못된 단어</string>
     <!--Manage Keys Delete Alert-->
     <string name="ManageKeys_Delete_Title">지갑 삭제하기</string>
-    <string name="ManageKeys_Delete_FromPhone">휴대전화에서 삭제</string>
+    <string name="manage_keys_delete_from_device">기기에서 삭제</string>
     <string name="ManageKeys_StopWatching">그만 보기</string>
     <!-- Add Token -->
     <string name="AddToken_Title">토큰 추가</string>
@@ -2197,6 +2209,8 @@
     <string name="auth_detail_time_label">시간:</string>
     <string name="auth_detail_save_to_gallery">갤러리에 저장</string>
     <string name="image_saved_to_gallery">갤러리에 이미지 저장됨</string>
+    <string name="image_saved">이미지가 저장되었습니다</string>
+    <string name="save_image">이미지 저장</string>
     <string name="auth_detail_save_failed">이미지 저장 실패</string>
     <string name="auth_info_no_records">아직 인증 기록이 없습니다</string>
     <string name="send_sms_via_zec_title">로그인 알림</string>
@@ -2299,11 +2313,24 @@
     <string name="send_hardware_time_lock_not_supported">이 하드웨어 지갑은 시간 잠금 거래를 지원하지 않습니다.</string>
     <string name="send_trezor_zcash_memo_not_supported">Trezor는 Zcash 트랜잭션에 메모를 첨부할 수 없습니다. 계속하려면 메모를 삭제하세요.</string>
     <string name="send_memo_too_long">메모가 너무 길어요: %1$d/%2$d바이트</string>
+    <string name="send_encrypt_comment">메모 암호화</string>
+    <string name="send_encrypt_comment_public">누구나 메모를 볼 수 있어요</string>
+    <string name="send_encrypt_comment_private">나와 받는 사람만 읽을 수 있어요</string>
+    <string name="send_encrypt_comment_not_activated">받는 사람의 지갑이 아직 활성화되지 않았어요</string>
+    <string name="send_encrypt_comment_unavailable">이 받는 사람에게는 암호화할 수 없어요</string>
+    <string name="send_encrypt_comment_check_failed">받는 사람의 지갑을 확인하지 못했어요</string>
+    <string name="send_encrypt_comment_check_failed_retry">받는 사람의 지갑을 확인하지 못했어요. 다시 시도하거나 암호화를 끄세요</string>
+    <string name="transaction_info_memo_undecryptable">복호화하지 못했어요</string>
+    <string name="transaction_info_memo_encrypted">암호화됨</string>
     <string name="send_trezor_zcash_transparent_only">Trezor는 투명(transparent) 주소로만 Zcash를 보낼 수 있습니다.</string>
     <string name="send_trezor_zcash_unified_no_transparent_receiver">이 유니파이드(unified) 주소에는 투명 수신자가 없어 Trezor에서 전송할 수 없습니다.</string>
     <string name="send_trezor_zcash_firmware_required">%1$s에서 Zcash 유니파이드 주소로 보내려면 펌웨어 %2$s 이상이 필요합니다. 기기를 업데이트한 후 다시 시도하세요 — 다음 Zcash 거래 시 펌웨어 버전을 다시 확인합니다.</string>
     <string name="send_ledger_zcash_sapling_not_supported">Ledger는 Sapling 주소로 Zcash를 보낼 수 없습니다. 유니파이드(unified) 주소나 투명 주소를 사용하세요.</string>
     <string name="send_ledger_zcash_transaction_too_large">이 트랜잭션은 Ledger에서 처리하기에 너무 큽니다. 더 적은 금액을 보내세요.</string>
+    <string name="send_ledger_zcash_tex_from_shielded">Ledger는 차폐(shielded) 자금으로 TEX 주소에 지불할 수 없습니다. 투명 지갑에서 보내세요.</string>
+    <string name="send_zcash_tex_not_supported">Sapling 키로 가져온 지갑은 TEX 주소로 보낼 수 없습니다.</string>
+    <string name="send_zcash_tex_offline_not_supported">차폐 자금으로 TEX 주소에 보내는 결제는 오프라인으로 서명할 수 없습니다. 온라인으로 보내세요.</string>
+    <string name="send_zcash_tex_too_many_pending">TEX 주소로 보내는 결제가 너무 많이 확인을 기다리고 있습니다. 그중 하나가 확인된 후 다시 시도하세요.</string>
     <string name="send_failed_offline_prompt_title">거래가 전송되지 않음</string>
     <string name="send_failed_offline_prompt_message">거래를 오프라인으로 서명하고 나중에 전송하시겠습니까?</string>
 
@@ -2612,7 +2639,7 @@
     <string name="nft_artwork_hidden_title">이미지 숨김</string>
     <string name="nft_artwork_hidden_reason">TonAPI에서 확인되지 않은 NFT</string>
     <string name="nft_artwork_hidden_spam">스팸으로 표시된 NFT</string>
-    <string name="nft_artwork_hidden_tap">탭하여 표시</string>
+    <string name="nft_artwork_hidden_tap">표시</string>
     <string name="nft_report_spam">스팸 신고</string>
     <string name="nft_report_title">스팸으로 신고할까요?</string>
     <string name="nft_report_body">“%1$s” 컬렉션이 숨겨지고 컬렉션 관리의 스팸 섹션으로 이동합니다. 그곳에서 ‘스팸 아님’ 버튼으로 복원할 수 있습니다.</string>

@@ -27,8 +27,6 @@ import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.Button_Cancel
 import cash.p.terminal.resources.button_info
 import cash.p.terminal.resources.button_open_settings
-import cash.p.terminal.resources.camera_permission_denied_message
-import cash.p.terminal.resources.camera_permission_denied_title
 import cash.p.terminal.resources.delete_all_contacts
 import cash.p.terminal.resources.ic_delete_20
 import cash.p.terminal.resources.ic_info_20
@@ -377,7 +375,7 @@ fun LoggingSettingsScreen(
 
     if (showCameraPermissionDeniedDialog) {
         CameraPermissionDeniedSheet(
-            canOpenSettings = cameraPermission.canOpenSettings,
+            permission = cameraPermission,
             onOpenSettings = {
                 cameraPermission.openSettings()
                 showCameraPermissionDeniedDialog = false
@@ -390,7 +388,7 @@ fun LoggingSettingsScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CameraPermissionDeniedSheet(
-    canOpenSettings: Boolean,
+    permission: LoginCameraPermission,
     onOpenSettings: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -402,11 +400,11 @@ private fun CameraPermissionDeniedSheet(
 
     TransparentModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         ConfirmationDialog(
-            title = stringResource(Res.string.camera_permission_denied_title),
+            title = stringResource(permission.deniedTitle),
             iconPainter = painterResource(Res.drawable.icon_24_warning_2),
             warningTitle = null,
-            warningText = stringResource(Res.string.camera_permission_denied_message),
-            actionButtonTitle = stringResource(Res.string.button_open_settings).takeIf { canOpenSettings },
+            warningText = stringResource(permission.deniedMessage),
+            actionButtonTitle = stringResource(Res.string.button_open_settings).takeIf { permission.canOpenSettings },
             transparentButtonTitle = stringResource(Res.string.Button_Cancel),
             onCloseClick = { hideThen(onDismiss) },
             onActionButtonClick = { hideThen(onOpenSettings) },

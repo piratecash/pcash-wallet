@@ -44,9 +44,11 @@ class OfflineBroadcastTokenResolverTest {
     private val btcBlockchainManager = mockk<BtcBlockchainManager>()
     private val evmBlockchainManager = mockk<EvmBlockchainManager>()
     private val hardwareWalletTokenPolicy = CompositeHardwareWalletTokenPolicy(
-        tangemPolicy = TangemHardwareWalletTokenPolicy(),
-        trezorPolicy = TrezorHardwareWalletTokenPolicy(),
-        ledgerPolicy = LedgerHardwareWalletTokenPolicy(LedgerAppKeyFetchers(emptyList())),
+        mapOf(
+            AccountType.HardwareCard::class to TangemHardwareWalletTokenPolicy(),
+            AccountType.TrezorDevice::class to TrezorHardwareWalletTokenPolicy(),
+            AccountType.LedgerDevice::class to LedgerHardwareWalletTokenPolicy(LedgerAppKeyFetchers(emptyList())),
+        ),
     )
 
     private val resolver = OfflineBroadcastTokenResolver(

@@ -1,7 +1,11 @@
 # Stage all platforms together and publish only a complete release.
 outputs="$repo/desktopApp/build/outputs"
 release="$outputs/desktop"
-files=(macos-arm64/p.cash.zip linux-x64/p.cash.deb windows-x64/p.cash.msi)
+files=(
+    macos-arm64/p.cash-apple-arm64.zip
+    linux-x64/p.cash-linux-x64.deb
+    windows-x64/p.cash-windows-x64.msi
+)
 
 with_release_lock() (
     mkdir -p "$outputs"

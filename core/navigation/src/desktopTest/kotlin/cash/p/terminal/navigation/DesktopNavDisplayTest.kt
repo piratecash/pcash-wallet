@@ -58,7 +58,9 @@ class DesktopNavDisplayTest {
     }
 }
 
-private class LabeledSheet(private val label: String) : HSBottomSheet() {
+private class LabeledSheet(private val label: String) : HSBottomSheet(
+    DesktopPresentation.Window(closeOnClickOutside = true)
+) {
     @Composable
     override fun GetContent(navigation: HSNavigation) {
         Text(label)

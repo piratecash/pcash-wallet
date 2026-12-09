@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import cash.p.terminal.navigation.DesktopPresentation
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
@@ -21,7 +22,7 @@ import cash.p.terminal.resources.duplicate_wallet
 import cash.p.terminal.resources.duplicate_wallet_info
 import cash.p.terminal.resources.ic_copy_24px
 
-internal class DuplicateWalletInfoSheet : HSBottomSheet() {
+internal class DuplicateWalletInfoSheet : HSBottomSheet(DesktopPresentation.Window(closeOnClickOutside = true)) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {

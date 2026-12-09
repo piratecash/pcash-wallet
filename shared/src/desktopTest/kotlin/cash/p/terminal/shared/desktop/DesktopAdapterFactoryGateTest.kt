@@ -2,6 +2,10 @@ package cash.p.terminal.shared.desktop
 
 import cash.p.terminal.core.factories.AdapterFactory
 import cash.p.terminal.core.managers.BtcBlockchainManager
+import cash.p.terminal.wallet.Account
+import cash.p.terminal.wallet.AccountOrigin
+import cash.p.terminal.wallet.AccountType
+import cash.p.terminal.wallet.MnemonicScheme
 import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.wallet.entities.TokenType
 import io.horizontalsystems.core.entities.BlockchainType
@@ -38,25 +42,26 @@ class DesktopAdapterFactoryGateTest {
         dispatcherProvider = mockk(relaxed = true),
         walletManager = mockk(relaxed = true),
         platformChainSupport = DesktopPlatformChainSupport,
-        zcashHardwareSigners = DesktopNoHardwareSigners,
+        zcashHardwareSigners = mockk(),
         stackingManager = mockk(relaxed = true),
     )
 
     @Test
     fun getAdapterOrNull_bitcoinWalletOnDesktop_buildsItsAdapterThroughItsKit() = runTest {
-        assertNull(factory.getAdapterOrNull(bitcoinWallet(hardware = false)))
+        val mnemonic = AccountType.Mnemonic(listOf("word"), "", MnemonicScheme.Standard)
+        assertNull(factory.getAdapterOrNull(bitcoinWallet(mnemonic)))
         verify { btcBlockchainManager.syncMode(BlockchainType.Bitcoin, any()) }
     }
 
     @Test
-    fun getAdapterOrNull_hardwareBitcoinWalletOnDesktop_returnsNullWithoutTouchingItsKit() = runTest {
-        assertNull(factory.getAdapterOrNull(bitcoinWallet(hardware = true)))
+    fun getAdapterOrNull_cardBitcoinWalletOnDesktop_returnsNullWithoutTouchingItsKit() = runTest {
+        assertNull(factory.getAdapterOrNull(bitcoinWallet(AccountType.HardwareCard("card", 0, "pub", 0))))
         verify { btcBlockchainManager wasNot Called }
     }
 
-    private fun bitcoinWallet(hardware: Boolean) = mockk<Wallet>(relaxed = true) {
+    private fun bitcoinWallet(accountType: AccountType) = mockk<Wallet>(relaxed = true) {
         every { token.blockchainType } returns BlockchainType.Bitcoin
         every { token.type } returns TokenType.Derived(TokenType.Derivation.Bip84)
-        every { account.isHardwareWalletAccount } returns hardware
+        every { account } returns Account("id", "name", accountType, AccountOrigin.Restored, level = 0)
     }
 }

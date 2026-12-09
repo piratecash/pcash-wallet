@@ -431,10 +431,37 @@ class SendZCashViewModelTest : KoinTest {
     }
 
     @Test
+    fun onClickSend_tappedTwiceWhileSending_sendsOnce() = runTest(dispatcher) {
+        every { adapter.maxSpendableBalance } returns BigDecimal.TEN
+        val broadcast = CompletableDeferred<String>()
+        coEvery { adapter.send(any(), any(), any()) } coAnswers { broadcast.await() }
+        coEvery { pendingRegistrar.register(any()) } returns "draft"
+        val viewModel = enteredViewModel()
+
+        viewModel.onClickSend()
+        viewModel.onClickSend()
+        broadcast.complete(ZCASH_TX_HASH)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { adapter.send(any(), any(), any()) }
+    }
+
+    @Test
     fun offlineSignSupported_mnemonicAccount_returnsTrue() {
         val viewModel = createViewModel()
 
         assertTrue(viewModel.offlineSignSupported)
+    }
+
+    @Test
+    fun offlineSignSupported_addressPaidInTwoSteps_returnsFalse() = runTest(dispatcher) {
+        every { adapter.paysInTwoSteps(TEX_ADDRESS) } returns true
+        val viewModel = createViewModel()
+
+        viewModel.onEnterAddress(Address(TEX_ADDRESS))
+        advanceUntilIdle()
+
+        assertFalse(viewModel.offlineSignSupported)
     }
 
     @Test
@@ -589,6 +616,7 @@ class SendZCashViewModelTest : KoinTest {
         const val ZCASH_ADDRESS = "zs1recipient000000000000000000000000000000000000000000000000000000000000"
         const val DEVICE_FORM = "u1orchardonly"
         const val TRANSPARENT_ADDRESS = "t1recipient0000000000000000000000000"
+        const val TEX_ADDRESS = "tex1recipient000000000000000000000000000"
         const val ZCASH_TX_HASH = "456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123"
         val FEE: BigDecimal = BigDecimal("0.0001")
         val RECALCULATED_FEE: BigDecimal = BigDecimal("0.0003")

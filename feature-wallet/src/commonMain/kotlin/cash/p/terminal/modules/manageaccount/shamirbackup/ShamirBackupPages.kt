@@ -7,6 +7,7 @@ import cash.p.terminal.modules.manageaccount.recoveryphrase.rememberSafetyRules
 import cash.p.terminal.modules.manageaccount.safetyrules.SafetyRulesModule.SafetyRulesMode
 import cash.p.terminal.modules.manageaccount.safetyrules.SafetyRulesPage
 import cash.p.terminal.modules.manageaccount.ui.rememberCopySecretWithHud
+import cash.p.terminal.navigation.DesktopPresentation
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.navigateUpFrom
@@ -51,7 +52,9 @@ class ShamirSchemePage(private val accountId: String) : HSPage() {
     }
 }
 
-class ShamirWarningsPage(private val accountId: String) : HSPage() {
+class ShamirWarningsPage(
+    private val accountId: String
+) : HSPage(desktopPresentation = DesktopPresentation.Window(closeOnClickOutside = false)) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {

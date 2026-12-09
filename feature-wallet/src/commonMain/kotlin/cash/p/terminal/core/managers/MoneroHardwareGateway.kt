@@ -1,6 +1,8 @@
 package cash.p.terminal.core.managers
 
+import cash.p.terminal.core.UnsupportedAccountException
 import cash.p.terminal.wallet.Account
+import cash.p.terminal.wallet.AccountType
 import com.piratecash.monero.signer.ExternalSignerRegistration
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.InternalCoroutinesApi
@@ -33,6 +35,10 @@ interface MoneroHardwareGateway {
     /** Wipes the cached device sessions of every account not in [accountIds]. */
     fun retainSessions(accountIds: Set<String>) = Unit
 }
+
+/** The device of a Monero device wallet; choose per vendor with an exhaustive `when`, never an `else`. */
+val Account.moneroHardwareDevice: AccountType.HardwareDevice
+    get() = type as? AccountType.HardwareDevice ?: throw UnsupportedAccountException()
 
 @OptIn(InternalCoroutinesApi::class)
 suspend fun <T> withExternalSignerRegistration(

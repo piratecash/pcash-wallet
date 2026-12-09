@@ -15,6 +15,8 @@ import cash.p.terminal.wallet.AccountOrigin
 import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.AdapterState
 import cash.p.terminal.wallet.IAccountManager
+import cash.p.terminal.wallet.hardware.DesktopUsbSetupException
+import cash.p.terminal.wallet.hardware.DesktopUsbSetupException.Problem
 import cash.p.terminal.wallet.useCases.IRemoveMoneroWalletFilesUseCase
 import com.m2049r.xmrwallet.service.MoneroWalletService
 import com.piratecash.monero.signer.HardwareKeyImageRefreshResult
@@ -838,15 +840,24 @@ class MoneroKitManagerTest : MoneroKitManagerTestFixture() {
     @Test
     fun getMoneroKitWrapper_deviceNotFound_thenForeground_startsWallet() = runTrezorTest {
         retryInitialStartupFailure_startsWallet(
-            errorCode = HardwareWalletErrorCode.DeviceNotFound,
+            startupFailure = usbUnavailable(HardwareWalletErrorCode.DeviceNotFound),
             lifecycleFailures = 0,
         )
     }
 
     @Test
+    fun getMoneroKitWrapper_claimedByOtherApp_thenForeground_startsWallet() = runTrezorTest {
+        val busy = usbUnavailable(HardwareWalletErrorCode.UsbInterfaceUnavailable).apply {
+            initCause(DesktopUsbSetupException(Problem.ClaimedByOtherApp, IllegalStateException()))
+        }
+
+        retryInitialStartupFailure_startsWallet(startupFailure = busy, lifecycleFailures = 1)
+    }
+
+    @Test
     fun getMoneroKitWrapper_acquireTimeout_thenForeground_startsWallet() = runTrezorTest {
         retryInitialStartupFailure_startsWallet(
-            errorCode = HardwareWalletErrorCode.AcquireTimeout,
+            startupFailure = usbUnavailable(HardwareWalletErrorCode.AcquireTimeout),
             lifecycleFailures = 1,
         )
     }
@@ -952,7 +963,7 @@ class MoneroKitManagerTest : MoneroKitManagerTestFixture() {
     }
 
     private suspend fun TestScope.retryInitialStartupFailure_startsWallet(
-        errorCode: HardwareWalletErrorCode,
+        startupFailure: HardwareWalletOperationException,
         lifecycleFailures: Int,
     ) {
         val backgroundStateFlow = MutableStateFlow(BackgroundManagerState.EnterBackground)
@@ -960,7 +971,6 @@ class MoneroKitManagerTest : MoneroKitManagerTestFixture() {
         val manager = createKitInstanceSpy(backgroundStateFlow, wrapper)
         every { wrapper.isRestartableAfterFailedStart } returns true
         coEvery { wrapper.resume() } returns false
-        val startupFailure = HardwareWalletOperationException(errorCode, "USB unavailable")
         val startStub = coEvery { wrapper.start() } throws startupFailure
         repeat(lifecycleFailures) {
             startStub andThenThrows startupFailure
@@ -978,6 +988,9 @@ class MoneroKitManagerTest : MoneroKitManagerTestFixture() {
 
         coVerify(exactly = lifecycleFailures + 2) { wrapper.start() }
     }
+
+    private fun usbUnavailable(code: HardwareWalletErrorCode) =
+        HardwareWalletOperationException(code, "USB unavailable")
 
     private fun trezorAccount(): Account = account.copy(
         type = AccountType.TrezorDevice(

@@ -29,6 +29,7 @@ import cash.p.terminal.modules.balance.token.addresspoisoning.AddressPoisoningVi
 import cash.p.terminal.modules.displayoptions.DisplayDiffOptionType
 import cash.p.terminal.modules.displayoptions.DisplayPricePeriod
 import cash.p.terminal.modules.offline.OperationAvailability
+import cash.p.terminal.modules.send.SendResult
 import cash.p.terminal.core.managers.TransactionHiddenManager
 import cash.p.terminal.core.storage.SwapProviderTransactionsStorage
 import cash.p.terminal.entities.OfflineBlockchain
@@ -106,6 +107,7 @@ import java.time.LocalDate
 import java.util.Locale
 import junit.framework.TestCase.assertEquals
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -117,10 +119,12 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlin.test.assertIs
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -1298,19 +1302,9 @@ class TokenBalanceViewModelTest : KoinTest {
 
     @Test
     fun proposeShielding_success_registersPendingRowForShieldedTarget() = runTest(dispatcher) {
-        testWallet = createTestWallet(
-            coin = Coin(uid = "zcash", name = "Zcash", code = "ZEC"),
-            blockchainType = BlockchainType.Zcash,
-            blockchainName = "Zcash",
-            tokenType = TokenType.AddressSpecTyped(TokenType.AddressSpecType.Shielded),
-        )
-        val target = ZcashAdapter.ShieldingTarget(address = "zs1shielded", amount = 100_000L)
-        val zcashAdapter = mockk<ZcashAdapter> {
-            coEvery { shieldingTarget() } returns target
-            coEvery { proposeShielding(target) } returns SHIELDING_TX_HASH
-            every { ironwoodMigrationRequiredBalance } returns null
-        }
-        every { adapterManager.getAdapterForWallet<ZcashAdapter>(testWallet) } returns zcashAdapter
+        val target = SHIELDING_TARGET
+        val zcashAdapter = shieldingZcashAdapter()
+        coEvery { zcashAdapter.proposeShielding(target) } returns SHIELDING_TX_HASH
         val draft = slot<PendingTransactionDraft>()
         coEvery { pendingRegistrar.register(capture(draft)) } answers { draft.captured.id }
 
@@ -1323,6 +1317,57 @@ class TokenBalanceViewModelTest : KoinTest {
         assertEquals(target.amount.convertZatoshiToZec(), draft.captured.amount)
         assertEquals(null, draft.captured.fee)
         coVerify { pendingRegistrar.updateTxId(draft.captured.id, SHIELDING_TX_HASH) }
+    }
+
+    @Test
+    fun proposeShielding_calledTwiceWhileShielding_proposesOnce() = runTest(dispatcher) {
+        val zcashAdapter = shieldingZcashAdapter()
+        val broadcast = CompletableDeferred<String>()
+        coEvery { zcashAdapter.proposeShielding(SHIELDING_TARGET) } coAnswers { broadcast.await() }
+        val viewModel = createViewModel()
+
+        viewModel.proposeShielding()
+        viewModel.proposeShielding()
+        broadcast.complete(SHIELDING_TX_HASH)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { zcashAdapter.proposeShielding(SHIELDING_TARGET) }
+    }
+
+    @Test
+    fun proposeShielding_retryWithinResetDelay_keepsRetrySending() = runTest(dispatcher) {
+        val zcashAdapter = shieldingZcashAdapter()
+        val retryBroadcast = CompletableDeferred<String>()
+        var attempts = 0
+        coEvery { zcashAdapter.proposeShielding(SHIELDING_TARGET) } coAnswers {
+            check(++attempts > 1) { "shielding failed" }
+            retryBroadcast.await()
+        }
+        val viewModel = createViewModel()
+        viewModel.proposeShielding()
+        assertIs<SendResult.Failed>(viewModel.sendResult)
+
+        viewModel.proposeShielding()
+        advanceTimeBy(1_001)
+
+        assertEquals(SendResult.Sending, viewModel.sendResult)
+        retryBroadcast.complete(SHIELDING_TX_HASH)
+        advanceUntilIdle()
+    }
+
+    private fun shieldingZcashAdapter(): ZcashAdapter {
+        testWallet = createTestWallet(
+            coin = Coin(uid = "zcash", name = "Zcash", code = "ZEC"),
+            blockchainType = BlockchainType.Zcash,
+            blockchainName = "Zcash",
+            tokenType = TokenType.AddressSpecTyped(TokenType.AddressSpecType.Shielded),
+        )
+        val zcashAdapter = mockk<ZcashAdapter> {
+            coEvery { shieldingTarget() } returns SHIELDING_TARGET
+            every { ironwoodMigrationRequiredBalance } returns null
+        }
+        every { adapterManager.getAdapterForWallet<ZcashAdapter>(testWallet) } returns zcashAdapter
+        return zcashAdapter
     }
 
     private fun setupFeeWarningMocks() {
@@ -2683,6 +2728,7 @@ class TokenBalanceViewModelTest : KoinTest {
     private companion object {
         const val OFFLINE_SINCE = 1_700_000_000_000L
         const val SHIELDING_TX_HASH = "a1b2c3"
+        val SHIELDING_TARGET = ZcashAdapter.ShieldingTarget(address = "zs1shielded", amount = 100_000L)
         const val ZCASH_SDK_EXTENSIONS = "cash.p.zcash.ZcashSdkKt"
         const val UFVK = "uview1qunifiedviewingkey"
 

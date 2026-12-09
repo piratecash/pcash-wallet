@@ -433,6 +433,15 @@ class SendSolanaViewModelTest : KoinTest {
     }
 
     @Test
+    fun onClickSend_tappedTwiceWhileSending_sendsOnce() = runTest(dispatcher) {
+        every { adapterManager.getAdjustedBalanceData(wallet) } returns BalanceData(BigDecimal.TEN)
+
+        send(wallet, amount, taps = 2)
+
+        coVerify(exactly = 1) { adapter.send(amount, any()) }
+    }
+
+    @Test
     fun send_solAmountAboveBalance_failsShowingActualSolBalance() = runTest(dispatcher) {
         mockkObject(Translator)
         every { Translator.getString(any(), *anyVararg()) } answers { firstArg<StringResource>().key }
@@ -462,7 +471,7 @@ class SendSolanaViewModelTest : KoinTest {
         assertEquals(BigDecimal.ONE, viewModel.feeCoinBalance)
     }
 
-    private fun TestScope.send(fromWallet: Wallet, value: BigDecimal): SendSolanaViewModel {
+    private fun TestScope.send(fromWallet: Wallet, value: BigDecimal, taps: Int = 1): SendSolanaViewModel {
         every { connectivityManager.isConnected } returns MutableStateFlow(true)
         // The base view model reads feeToken after yield(), which does not suspend on an unconfined Main.
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
@@ -472,7 +481,7 @@ class SendSolanaViewModelTest : KoinTest {
         viewModel.onEnterAmount(value)
         advanceUntilIdle()
 
-        viewModel.onClickSend()
+        repeat(taps) { viewModel.onClickSend() }
         advanceUntilIdle()
         return viewModel
     }

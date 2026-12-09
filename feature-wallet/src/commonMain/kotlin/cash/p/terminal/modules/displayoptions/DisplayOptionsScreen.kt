@@ -4,6 +4,7 @@ import org.jetbrains.compose.resources.painterResource
 import cash.p.terminal.resources.ic_arrow_right
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
@@ -53,6 +54,7 @@ import cash.p.terminal.ui_compose.components.AppBar
 import cash.p.terminal.ui_compose.components.CellUniversalLawrenceSection
 import cash.p.terminal.ui_compose.components.HsBackButton
 import cash.p.terminal.ui_compose.components.InfoText
+import cash.p.terminal.ui_compose.components.PageScaffold
 import cash.p.terminal.ui_compose.components.SwitchWithText
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import org.jetbrains.compose.resources.stringResource
@@ -69,63 +71,52 @@ internal fun DisplayOptionsScreen(
 ) {
     var showPeriodSelector by remember { mutableStateOf(false) }
 
-    Surface(color = ComposeAppTheme.colors.backgroundBase) {
-        Column {
-            AppBar(
-                title = stringResource(Res.string.display_options),
-                navigationIcon = {
-                    HsBackButton(onClick = navigation::navigateUpSafely)
-                }
+    val body: @Composable (Modifier) -> Unit = { modifier ->
+        Column(modifier = modifier.verticalScroll(rememberScrollState())) {
+            if (uiState.isCoinManagerEnabled) {
+                ManageCoinsSection(navigation)
+            }
+
+            PriceParametersSection(
+                pricePeriod = uiState.pricePeriod,
+                displayDiffOptionType = uiState.displayDiffOptionType,
+                isRoundingAmount = uiState.isRoundingAmountMainPage,
+                onPricePeriodClick = { showPeriodSelector = true },
+                onPercentChangeToggled = onPercentChangeToggled,
+                onPriceChangeToggled = onPriceChangeToggled,
+                onRoundingAmountToggled = onRoundingAmountMainPageToggled,
             )
 
-            Column(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .verticalScroll(rememberScrollState())
-            ) {
-                if (uiState.isCoinManagerEnabled) {
-                    Spacer(modifier = Modifier.height(12.dp))
-                    CellUniversalLawrenceSection(
-                        listOf {
-                            HsSettingCell(
-                                title = stringResource(Res.string.ManageCoins_title),
-                                arrowPainter = painterResource(Res.drawable.ic_arrow_right),
-                                onClick = {
-                                    navigation.slideFromRight(ManageWalletsPage())
-                                }
-                            )
-                        }
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                }
-
-                PriceParametersSection(
-                    pricePeriod = uiState.pricePeriod,
-                    displayDiffOptionType = uiState.displayDiffOptionType,
-                    isRoundingAmount = uiState.isRoundingAmountMainPage,
-                    onPricePeriodClick = { showPeriodSelector = true },
-                    onPercentChangeToggled = onPercentChangeToggled,
-                    onPriceChangeToggled = onPriceChangeToggled,
-                    onRoundingAmountToggled = onRoundingAmountMainPageToggled,
-                )
-
-                uiState.nftSection?.let {
-                    NftSection(it, onShowNftCollectionsToggle, navigation.rememberNftGramInfoOpener())
-                }
+            uiState.nftSection?.let {
+                NftSection(it, onShowNftCollectionsToggle, navigation.rememberNftGramInfoOpener())
             }
         }
     }
+    PageScaffold(
+        title = stringResource(Res.string.display_options),
+        onClose = navigation::navigateUpSafely,
+        screen = {
+            Surface(color = ComposeAppTheme.colors.backgroundBase) {
+                Column {
+                    AppBar(
+                        title = stringResource(Res.string.display_options),
+                        navigationIcon = {
+                            HsBackButton(onClick = navigation::navigateUpSafely)
+                        }
+                    )
+                    body(Modifier.fillMaxHeight())
+                }
+            }
+        },
+    ) {
+        body(Modifier)
+    }
 
-    // Period Selector Dialog
     if (showPeriodSelector) {
-        AlertGroup(
-            title = Res.string.display_options_price_period,
-            select = Select(uiState.pricePeriod, DisplayPricePeriod.entries),
-            onSelect = { selected ->
-                onPricePeriodChanged(selected)
-                showPeriodSelector = false
-            },
-            onDismiss = { showPeriodSelector = false }
+        PricePeriodDialog(
+            selected = uiState.pricePeriod,
+            onSelect = onPricePeriodChanged,
+            onDismiss = { showPeriodSelector = false },
         )
     }
 }
@@ -182,6 +173,40 @@ fun PriceParametersSection(
         },
         Modifier.padding(top = 32.dp)
     )
+}
+
+@Composable
+private fun PricePeriodDialog(
+    selected: DisplayPricePeriod,
+    onSelect: (DisplayPricePeriod) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertGroup(
+        title = Res.string.display_options_price_period,
+        select = Select(selected, DisplayPricePeriod.entries),
+        onSelect = {
+            onSelect(it)
+            onDismiss()
+        },
+        onDismiss = onDismiss
+    )
+}
+
+@Composable
+private fun ColumnScope.ManageCoinsSection(navigation: HSNavigation) {
+    Spacer(modifier = Modifier.height(12.dp))
+    CellUniversalLawrenceSection(
+        listOf {
+            HsSettingCell(
+                title = stringResource(Res.string.ManageCoins_title),
+                arrowPainter = painterResource(Res.drawable.ic_arrow_right),
+                onClick = {
+                    navigation.slideFromRight(ManageWalletsPage())
+                }
+            )
+        }
+    )
+    Spacer(modifier = Modifier.height(16.dp))
 }
 
 @Composable

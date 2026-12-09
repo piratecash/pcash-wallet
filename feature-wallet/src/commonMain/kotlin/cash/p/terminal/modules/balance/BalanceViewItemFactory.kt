@@ -68,6 +68,8 @@ import cash.p.terminal.wallet.balance.BalanceViewHelper
 import cash.p.terminal.wallet.balance.BalanceViewHelper.coinValue
 import cash.p.terminal.wallet.balance.BalanceViewType
 import cash.p.terminal.wallet.balance.DeemedValue
+import cash.p.terminal.wallet.hardware.HardwareDeviceLockedException
+import cash.p.terminal.wallet.hardware.findDesktopUsbSetupException
 import cash.p.terminal.wallet.policy.PlatformOperation
 import cash.p.terminal.wallet.policy.PlatformOperationSupport
 import com.piratecash.monero.signer.HardwareWalletErrorCode
@@ -76,6 +78,7 @@ import io.horizontalsystems.core.IAppNumberFormatter
 import io.horizontalsystems.core.Translator
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.core.entities.Currency
+import io.horizontalsystems.core.findCauseOfType
 import io.horizontalsystems.core.helpers.DateHelper
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -606,18 +609,22 @@ class BalanceViewItemFactory(
     }
 
     // A hardware Monero wallet syncs only while its device is connected; a node failure is not the device's.
-    private fun deviceSyncErrorMessage(error: Throwable?): String? = when {
-        error is HardwareWalletOperationException && error.error == HardwareWalletErrorCode.ViewKeyExportDenied ->
-            Translator.getString(Res.string.ledger_monero_confirm_view_key)
+    private fun deviceSyncErrorMessage(error: Throwable?): String? {
+        (error?.findDesktopUsbSetupException() ?: error?.findCauseOfType<HardwareDeviceLockedException>())
+            ?.let { return it.message }
+        return when {
+            error is HardwareWalletOperationException && error.error == HardwareWalletErrorCode.ViewKeyExportDenied ->
+                Translator.getString(Res.string.ledger_monero_confirm_view_key)
 
-        error is HardwareWalletOperationException && error.error == HardwareWalletErrorCode.Network -> null
+            error is HardwareWalletOperationException && error.error == HardwareWalletErrorCode.Network -> null
 
-        error is HardwareWalletOperationException ||
-            error is LedgerNotFoundException ||
-            error is LedgerException.TransportClosed ->
-            Translator.getString(Res.string.hardware_connect_device_to_sync)
+            error is HardwareWalletOperationException ||
+                error is LedgerNotFoundException ||
+                error is LedgerException.TransportClosed ->
+                Translator.getString(Res.string.hardware_connect_device_to_sync)
 
-        else -> error?.let(::ledgerErrorMessageOrNull)
+            else -> error?.let(::ledgerErrorMessageOrNull)
+        }
     }
 
     private fun syncErrorMessage(error: Throwable?, deviceMessage: String?): String? = when {

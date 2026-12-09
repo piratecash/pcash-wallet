@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import cash.p.terminal.feature.logging.settings.LoginJournalSecrets
 import cash.p.terminal.feature.wallet.rememberSecretAction
+import cash.p.terminal.navigation.DesktopPresentation
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.navigateUpFrom
@@ -52,7 +53,10 @@ fun HSNavigation.rememberJournalAccessAction(prompt: StringResource, action: () 
 class ConfirmJournalSecretPage(
     private val kind: JournalSecretKind,
     private val prompt: StringResource,
-) : HSPage(screenshotEnabled = false) {
+) : HSPage(
+    screenshotEnabled = false,
+    desktopPresentation = DesktopPresentation.Window(closeOnClickOutside = false),
+) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {

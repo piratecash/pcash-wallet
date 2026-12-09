@@ -1,6 +1,7 @@
 package cash.p.terminal.ui.extensions
 
 import androidx.compose.runtime.Composable
+import cash.p.terminal.navigation.DesktopPresentation
 import cash.p.terminal.navigation.HSBottomSheet
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.navigateUpSafely
@@ -9,7 +10,9 @@ import io.horizontalsystems.core.common.CommonParcelable
 import io.horizontalsystems.core.common.CommonParcelize
 import java.util.UUID
 
-class BottomSheetSelectorMultipleSheet(val config: Config) : HSBottomSheet() {
+class BottomSheetSelectorMultipleSheet(val config: Config) : HSBottomSheet(
+    DesktopPresentation.Window(closeOnClickOutside = false)
+) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {

@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
 import kotlin.concurrent.Volatile
 import cash.p.terminal.resources.ManageAccount_DeleteWarning
 import cash.p.terminal.resources.ManageAccount_Delete_hardware_wallet_warning
-import cash.p.terminal.resources.ManageKeys_Delete_FromPhone
+import cash.p.terminal.resources.manage_keys_delete_from_device
 import cash.p.terminal.resources.ManageKeys_StopWatching
 
 class UnlinkAccountViewModel(
@@ -42,7 +42,7 @@ class UnlinkAccountViewModel(
 
     val deleteButtonText = when {
             account.isWatchAccount -> Res.string.ManageKeys_StopWatching
-            else -> Res.string.ManageKeys_Delete_FromPhone
+            else -> Res.string.manage_keys_delete_from_device
         }
 
     init {

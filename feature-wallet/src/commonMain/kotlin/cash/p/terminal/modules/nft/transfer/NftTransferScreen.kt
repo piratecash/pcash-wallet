@@ -31,6 +31,10 @@ import cash.p.terminal.modules.nft.ui.NftArtwork
 import cash.p.terminal.modules.nft.ui.displayName
 import cash.p.terminal.modules.nft.ui.isUntrusted
 import cash.p.terminal.modules.nft.ui.previewNftItem
+import cash.p.terminal.modules.send.ton.EncryptCommentCaption
+import cash.p.terminal.modules.send.ton.EncryptCommentRestore
+import cash.p.terminal.modules.send.ton.EncryptCommentSwitch
+import cash.p.terminal.modules.send.ton.EncryptCommentUiState
 import cash.p.terminal.resources.Button_Continue
 import cash.p.terminal.resources.FeeSettings_NetworkFee
 import cash.p.terminal.resources.Res
@@ -59,12 +63,15 @@ import cash.p.terminal.ui_compose.components.TitleAndValueCell
 import cash.p.terminal.ui_compose.components.subhead2_grey
 import cash.p.terminal.ui_compose.entities.DataState
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
+import io.horizontalsystems.tonkit.core.TonKit
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 internal class NftTransferScreenActions(
     val onRiskAcceptedChange: (Boolean) -> Unit,
     val onCommentChange: (String) -> Unit,
+    val onEncryptCommentChange: (Boolean) -> Unit,
+    val onRetryEncryptCommentCheck: () -> Unit,
     val onContinue: () -> Unit,
     val onBack: () -> Unit,
 )
@@ -140,6 +147,7 @@ private fun TransferForm(
         )
         RecipientBlock(uiState, recipientInput, actions.onRiskAcceptedChange)
         CommentBlock(uiState, actions.onCommentChange)
+        EncryptCommentBlock(uiState.encryptComment, actions.onEncryptCommentChange, actions.onRetryEncryptCommentCheck)
         Summary(uiState, expiryDaysLeft)
         uiState.insufficientBalance?.let { TextImportantError(text = it.getString()) }
         nftDomain?.let {
@@ -235,9 +243,23 @@ private fun CommentBlock(uiState: NftTransferUiState, onCommentChange: (String) 
             state = error,
             pasteEnabled = false,
             singleLine = true,
-            maxBytes = NFT_COMMENT_MAX_BYTES,
+            maxBytes = TonKit.MAX_COMMENT_BYTES,
             onValueChange = onCommentChange,
         )
+    }
+}
+
+@Composable
+private fun EncryptCommentBlock(
+    state: EncryptCommentUiState?,
+    onCheckedChange: (Boolean) -> Unit,
+    onRetry: () -> Unit,
+) {
+    EncryptCommentRestore(state, onCheckedChange)
+    if (state == null) return
+    Column {
+        Column(Modifier.nftCard()) { EncryptCommentSwitch(state, onCheckedChange) }
+        EncryptCommentCaption(state, onRetry, Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp))
     }
 }
 
@@ -270,6 +292,7 @@ private val previewState = NftTransferUiState(
     fee = "---",
     balance = "128.45 TON",
     insufficientBalance = null,
+    encryptComment = EncryptCommentUiState(checked = false, unavailableReason = null),
 )
 
 @Composable
@@ -291,6 +314,8 @@ private fun PreviewContent(
             actions = NftTransferScreenActions(
                 onRiskAcceptedChange = {},
                 onCommentChange = {},
+                onEncryptCommentChange = {},
+                onRetryEncryptCommentCheck = {},
                 onContinue = {},
                 onBack = {},
             ),

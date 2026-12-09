@@ -21,6 +21,7 @@ abstract class HSPage(
     val bottomSheet: Boolean = false,
     val screenshotEnabled: Boolean = true,
     val showConnectionPanel: Boolean = true,
+    val desktopPresentation: DesktopPresentation = DesktopPresentation.Screen,
 ) : NavKey {
     var resultKey: String? = null
     var navType: NavigationType = NavigationType.SlideFromRight
@@ -31,6 +32,7 @@ abstract class HSPage(
 
     fun metadata(): Map<String, Any> = buildMap {
         if (bottomSheet) putAll(BottomSheetSceneStrategy.bottomSheet())
+        putAll(presentationMetadata())
         putAll(transitionMetadata())
     }
 
@@ -62,7 +64,9 @@ abstract class HSPage(
 /** The page being composed; null outside any page (root-level content). */
 internal val LocalHSPage = staticCompositionLocalOf<HSPage?> { null }
 
-abstract class HSBottomSheet : HSPage(bottomSheet = true)
+/** No default for [desktopPresentation]: each sheet decides whether desktop shows it as a window or a screen. */
+abstract class HSBottomSheet(desktopPresentation: DesktopPresentation) :
+    HSPage(bottomSheet = true, desktopPresentation = desktopPresentation)
 
 @OptIn(ExperimentalUuidApi::class)
 internal fun randomId(): String = Uuid.random().toString()

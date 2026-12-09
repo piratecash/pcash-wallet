@@ -113,8 +113,6 @@ class SendMemoViewModel(
         private set
     var feeCoinRate by mutableStateOf(xRateService.getRate(feeToken.coin.uid))
         private set
-    override var sendResult by mutableStateOf<SendResult?>(null)
-        private set
 
     override val offlineSignSupported = offlineSignAdapter != null && !wallet.account.isWatchAccount
 
@@ -236,7 +234,7 @@ class SendMemoViewModel(
 
     fun onClickSend() {
         logger.info("click send button")
-        sendResult = SendResult.Sending
+        if (!startSending()) return
 
         viewModelScope.launch {
             send()

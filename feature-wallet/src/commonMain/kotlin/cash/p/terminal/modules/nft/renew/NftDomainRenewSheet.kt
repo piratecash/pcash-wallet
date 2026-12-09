@@ -12,6 +12,7 @@ import cash.p.terminal.modules.nft.operation.NftConfirmSheetContent
 import cash.p.terminal.modules.nft.operation.NftInfoRow
 import cash.p.terminal.modules.nft.operation.NftOperationOutcome
 import cash.p.terminal.modules.nft.operation.NftOperationSheetHost
+import cash.p.terminal.navigation.DesktopPresentation
 import cash.p.terminal.navigation.HSBottomSheet
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.ResultLauncher
@@ -49,7 +50,7 @@ import org.koin.core.parameter.parametersOf
 class NftDomainRenewSheet(
     private val domains: List<NftDomainExpiry>,
     internal val namesRevealed: Boolean,
-) : HSBottomSheet() {
+) : HSBottomSheet(DesktopPresentation.Window(closeOnClickOutside = true)) {
 
     /** [outcome] is [NftOperationOutcome.Done] or [NftOperationOutcome.Ended]. */
     class Result(val outcome: NftOperationOutcome, val renewUntil: String)

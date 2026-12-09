@@ -3,6 +3,7 @@ package cash.p.terminal.navigation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -16,6 +17,9 @@ import androidx.lifecycle.compose.currentStateAsState
 val LocalHostLifecycleOwner: ProvidableCompositionLocal<LifecycleOwner> =
     staticCompositionLocalOf { error("LocalHostLifecycleOwner is not provided") }
 
+/** Desktop: a window page over this page pauses it, as the same page shown full screen does on Android. */
+val LocalCoveredByWindowPage: ProvidableCompositionLocal<Boolean> = compositionLocalOf { false }
+
 /**
  * Fragment-style onResume/onPause for a page: active while the host is resumed and the page's entry
  * is at least STARTED. Unlike LifecycleResumeEffect it stays active under a bottom sheet, where the
@@ -25,7 +29,9 @@ val LocalHostLifecycleOwner: ProvidableCompositionLocal<LifecycleOwner> =
 fun PageResumeEffect(onResume: () -> Unit, onPause: () -> Unit) {
     val hostState by LocalHostLifecycleOwner.current.lifecycle.currentStateAsState()
     val entryState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
-    val active = hostState.isAtLeast(Lifecycle.State.RESUMED) && entryState.isAtLeast(Lifecycle.State.STARTED)
+    val active = hostState.isAtLeast(Lifecycle.State.RESUMED) &&
+        entryState.isAtLeast(Lifecycle.State.STARTED) &&
+        !LocalCoveredByWindowPage.current
     val currentOnResume by rememberUpdatedState(onResume)
     val currentOnPause by rememberUpdatedState(onPause)
     DisposableEffect(active) {

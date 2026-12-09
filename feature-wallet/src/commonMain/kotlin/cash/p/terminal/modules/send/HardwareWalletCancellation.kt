@@ -11,13 +11,17 @@ import cash.p.terminal.resources.ledger_signing_failed
 import cash.p.terminal.resources.ledger_ton_single_message
 import cash.p.terminal.resources.trezor_connect_failed
 import cash.p.terminal.resources.trezor_not_initialized_description
+import cash.p.terminal.resources.unknown_error
 import cash.p.terminal.strings.helpers.TranslatableString
 import cash.p.terminal.wallet.hardware.HardwareCancelledException
 import cash.p.terminal.wallet.hardware.HardwareSigningException
+import cash.p.terminal.wallet.hardware.findDesktopUsbSetupException
+import co.touchlab.kermit.Logger
 import com.piratecash.monero.signer.HardwareWalletErrorCode
 import com.piratecash.monero.signer.HardwareWalletOperationException
 import io.horizontalsystems.core.Translator
 import io.horizontalsystems.tonkit.core.TonExternalSignerException
+import kotlinx.coroutines.CancellationException
 import org.jetbrains.compose.resources.StringResource
 
 /** True when [this] is a user-initiated cancellation on any supported hardware wallet (Trezor or Tangem). */
@@ -26,15 +30,17 @@ fun Throwable.isHardwareWalletCancelled(): Boolean =
         this is HardwareWalletOperationException && error == HardwareWalletErrorCode.Cancelled ||
         HardwareWalletSupport.isUserCancellation(this)
 
-fun HardwareWalletOperationException.userMessageRes(): StringResource = when (error) {
-    HardwareWalletErrorCode.DeviceNotInitialized -> Res.string.trezor_not_initialized_description
-    HardwareWalletErrorCode.Network -> Res.string.Hud_Text_NoInternet
-    HardwareWalletErrorCode.ViewKeyExportDenied -> Res.string.ledger_monero_confirm_view_key
-    else -> Res.string.trezor_connect_failed
-}
+fun HardwareWalletOperationException.userMessageRes(): StringResource =
+    findDesktopUsbSetupException()?.messageRes ?: when (error) {
+        HardwareWalletErrorCode.DeviceNotInitialized -> Res.string.trezor_not_initialized_description
+        HardwareWalletErrorCode.Network -> Res.string.Hud_Text_NoInternet
+        HardwareWalletErrorCode.ViewKeyExportDenied -> Res.string.ledger_monero_confirm_view_key
+        else -> Res.string.trezor_connect_failed
+    }
 
 fun Throwable.hardwareWalletUserMessageRes(): StringResource =
-    (this as? HardwareWalletOperationException)?.userMessageRes()
+    findDesktopUsbSetupException()?.messageRes
+        ?: (this as? HardwareWalletOperationException)?.userMessageRes()
         ?: ledgerErrorResOrNull(this)
         ?: Res.string.trezor_connect_failed
 
@@ -53,6 +59,19 @@ fun Throwable.hardwareWalletCaution(): HSCaution? =
 /** What to show for a failed signing: nothing for a cancellation, else the device's reason or [fallback]. */
 fun Throwable.signingErrorText(fallback: String): String? =
     if (isHardwareWalletCancelled()) null else hardwareWalletErrorMessage() ?: fallback
+
+/** [block]'s result, or null once its failure went to [onError]; a hardware cancellation reports nothing. */
+suspend fun <T> catchingHardwareFailure(onError: (String) -> Unit, block: suspend () -> T): T? = try {
+    block()
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Exception) {
+    logger.w(e) { "Action that may reach a hardware wallet failed" }
+    e.signingErrorText(Translator.getString(Res.string.unknown_error))?.let(onError)
+    null
+}
+
+private val logger = Logger.withTag("HardwareWalletFailure")
 
 // ton-kit raises these around a device signature; only a Ledger account signs TON through it.
 private fun Throwable.tonDeviceSigningMessageRes(): StringResource? = when (this) {

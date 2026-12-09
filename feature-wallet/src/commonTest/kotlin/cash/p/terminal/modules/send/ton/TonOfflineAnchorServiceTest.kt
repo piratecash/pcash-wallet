@@ -15,6 +15,7 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
+import kotlinx.io.bytestring.ByteString
 import org.jetbrains.compose.resources.StringResource
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -22,6 +23,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 import org.ton.block.AddrStd
+import org.ton.kotlin.crypto.PublicKeyEd25519
 import java.io.IOException
 import java.math.BigDecimal
 
@@ -46,7 +48,7 @@ class TonOfflineAnchorServiceTest {
         service.refreshAnchor { true }
     }
 
-    private fun buildRequest() = service.buildSignRequest(amount, address, null, quote)
+    private fun buildRequest() = service.buildSignRequest(amount, address, null, null, quote)
 
     private fun consume(seqno: Int) = service.consumeAnchor(seqno, service.ownershipGeneration)
 
@@ -90,7 +92,7 @@ class TonOfflineAnchorServiceTest {
         anchor(seqno = 7)
 
         assertFailsWithText(Res.string.send_error_fee_rate_unavailable) {
-            service.buildSignRequest(amount, address, null, quote = null)
+            service.buildSignRequest(amount, address, null, null, quote = null)
         }
     }
 
@@ -99,7 +101,28 @@ class TonOfflineAnchorServiceTest {
         anchor(seqno = 7)
 
         assertFailsWithText(Res.string.send_error_fee_rate_unavailable) {
-            service.buildSignRequest(amount + BigDecimal.ONE, address, null, quote)
+            service.buildSignRequest(amount + BigDecimal.ONE, address, null, null, quote)
+        }
+    }
+
+    @Test
+    fun buildSignRequest_encryptedQuote_carriesRecipientKey() = runTest {
+        anchor(seqno = 7)
+        val encryptedQuote = quote.copy(memo = "hi", encryptFor = RECIPIENT_KEY)
+
+        val request = service.buildSignRequest(amount, address, "hi", RECIPIENT_KEY, encryptedQuote)
+
+        assertEquals("hi", request.memo)
+        assertEquals(RECIPIENT_KEY, request.encryptFor)
+    }
+
+    @Test
+    fun buildSignRequest_plainQuoteForEncryptedComment_throwsFeeUnavailable() = runTest {
+        anchor(seqno = 7)
+        val plainQuote = quote.copy(memo = "hi")
+
+        assertFailsWithText(Res.string.send_error_fee_rate_unavailable) {
+            service.buildSignRequest(amount, address, "hi", RECIPIENT_KEY, plainQuote)
         }
     }
 
@@ -249,33 +272,40 @@ class TonOfflineAnchorServiceTest {
 
     @Test
     fun tonFeeQuoteMatches_equivalentAddressInstance_returnsTrue() {
-        assertTrue(quote.matches(amount, FriendlyAddress.parse(TON_ADDRESS), null))
+        assertTrue(quote.matches(amount, FriendlyAddress.parse(TON_ADDRESS), null, null))
     }
 
     @Test
     fun tonFeeQuoteMatches_sameAmountDifferentScale_returnsTrue() {
-        assertTrue(quote.matches(BigDecimal("1.50"), address, null))
+        assertTrue(quote.matches(BigDecimal("1.50"), address, null, null))
     }
 
     @Test
     fun tonFeeQuoteMatches_bounceabilityDiffers_returnsFalse() {
-        assertFalse(quote.matches(amount, FriendlyAddress.parse(TON_ADDRESS, bounceable = true), null))
+        assertFalse(quote.matches(amount, FriendlyAddress.parse(TON_ADDRESS, bounceable = true), null, null))
     }
 
     @Test
     fun tonFeeQuoteMatches_differentAddress_returnsFalse() {
         val other = FriendlyAddress(AddrStd(0, ByteArray(32)), isBounceable = false)
 
-        assertFalse(quote.matches(amount, other, null))
+        assertFalse(quote.matches(amount, other, null, null))
     }
 
     @Test
     fun tonFeeQuoteMatches_differentMemo_returnsFalse() {
-        assertFalse(quote.matches(amount, address, "memo"))
+        assertFalse(quote.matches(amount, address, "memo", null))
+    }
+
+    @Test
+    fun tonFeeQuoteMatches_encryptForDiffers_returnsFalse() {
+        assertFalse(quote.matches(amount, address, null, RECIPIENT_KEY))
+        assertFalse(quote.copy(encryptFor = RECIPIENT_KEY).matches(amount, address, null, null))
     }
 
     companion object {
         private const val TON_ADDRESS = "UQCYTBH7n8OnQ6BgOfdkNRWF7socLJb9U-JMRcoz3UpL_0V6"
+        private val RECIPIENT_KEY = PublicKeyEd25519(ByteString(ByteArray(32) { 7 }))
         private const val ANCHOR_TIME = 1_700_000_000L
         private const val FETCH_UPTIME = 100_000L
         private const val TTL_SECONDS = 6 * 60 * 60L

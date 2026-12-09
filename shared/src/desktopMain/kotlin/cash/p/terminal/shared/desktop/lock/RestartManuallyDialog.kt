@@ -26,10 +26,10 @@ internal fun restartManuallyMessages(outcome: WipeOutcome): List<StringResource>
     WipeOutcome.FAILED -> listOf(Res.string.desktop_forgot_password_failed, Res.string.desktop_restart_manually)
 }
 
-/** The app could not start itself again; confirming quits it. */
+/** The app could not start itself again; only its button quits it, never Esc or a click outside. */
 @Composable
 internal fun RestartManuallyDialog(messages: List<StringResource>, onConfirm: () -> Unit) {
-    AppDialog(onDismissRequest = onConfirm) {
+    AppDialog(onDismissRequest = {}, closeOnClickOutside = false) {
         messages.forEach { message ->
             body_leah(
                 text = stringResource(message),

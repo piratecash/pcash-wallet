@@ -45,7 +45,7 @@
     <string name="Button_Back">Back</string>
     <string name="Button_Copy">رونوشت</string>
     <string name="Button_Browser">Browser</string>
-    <string name="Button_Delete">Delete</string>
+    <string name="Button_Delete">حذف</string>
     <string name="Button_LearnMore">Learn More</string>
     <string name="hardware_wallet_not_detected">کیف پول سخت‌افزاری (NFC شناسایی نشد)</string>
     <string name="hardware_wallet_not_detected_error">خواننده NFC شناسایی نشد، برای استفاده از کارت‌های سخت‌افزاری آن را فعال کنید</string>
@@ -91,7 +91,12 @@
     <string name="trezor_not_initialized_description">این Trezor هنوز راه‌اندازی نشده است. راه‌اندازی را روی دستگاه کامل کنید و دوباره آن را وصل کنید.</string>
     <string name="trezor_not_initialized_cta">راهنمای راه‌اندازی</string>
     <string name="trezor_connect_failed">اتصال به Trezor برقرار نشد.</string>
+    <string name="trezor_usb_os_access_denied">سیستم دسترسی به Trezor را مسدود کرده است. قوانین udev را طبق دستورالعمل Trezor اضافه کنید و دوباره وصل کنید.</string>
+    <string name="trezor_usb_driver_missing">ویندوز درایوری برای Trezor ندارد. درایور WinUSB را با Zadig نصب کنید و دوباره وصل کنید.</string>
+    <string name="trezor_usb_claimed_by_other_app">برنامه دیگری در حال استفاده از Trezor است. Trezor Suite را ببندید و دوباره تلاش کنید.</string>
+    <string name="trezor_usb_open_instructions">باز کردن دستورالعمل</string>
     <string name="hardware_connect_device_to_sync">برای همگام‌سازی، دستگاه را وصل کنید</string>
+    <string name="hardware_unlock_device_to_sync">برای ادامهٔ همگام‌سازی، قفل دستگاه را باز کنید</string>
     <string name="Button_Activate">فعال‌سازی</string>
     <string name="activation_required_dialog_description">برای دریافت %1$s باید توکن را فعال کنید. شبکه Stellar برای هر توکن به ایجاد خط اعتماد (trustline) نیاز دارد. بدون آن، کیف پول شما نمی‌تواند %2$s را دریافت کند — تراکنش رد می‌شود و وجوه تحویل داده نمی‌شوند.</string>
     <string name="activate_you_activate">شما فعال می‌کنید</string>
@@ -105,7 +110,7 @@
     <string name="Button_Share">Share</string>
     <string name="Button_Apply">درخواست دادن</string>
     <string name="Button_SetAmount">Set Amount</string>
-    <string name="button_info">Info</string>
+    <string name="button_info">اطلاعات</string>
     <string name="not_enough_ton_for_fee">TON کافی برای کارمزد نیست. موجودی فعلی شما %s TON است.</string>
     <string name="check_fee_warning">اطمینان حاصل کنید که حداقل %s برای کارمزدها داشته باشید، در غیر این صورت ممکن است تراکنش ناموفق شود</string>
     <string name="Error_OutOfRange">Can\u0027t be less than %1$s or more than %2$s</string>
@@ -500,6 +505,9 @@
     <string name="Send_Confirmation_Action">Action</string>
     <string name="Send_Success">\u2713 ارسال شد</string>
     <string name="send_success_queued">تراکنش در صف قرار گرفت، پس از اتصال به همتایان ارسال می‌شود</string>
+    <string name="send_maybe_sent_title">ممکن است انتقال ارسال شده باشد</string>
+    <string name="send_maybe_sent_description">شبکه انتقال را تأیید نکرد، اما ممکن است ارسال شده باشد. پیش از ارسال دوباره، تاریخچه تراکنش‌ها را بررسی کنید.</string>
+    <string name="send_maybe_sent_node_answer">پاسخ شبکه: %1$s</string>
     <string name="ScanQr_CameraPermission_Title">مجوز دوربین</string>
     <string name="ScanQr_PleaseGrantCameraPermission">لطفا مجوز دسترسی به دوربین را تایید کنید</string>
     <string name="ScanQr_NoCameraPermission">اجازه دسترسی به دوربین وجود ندارد</string>
@@ -1360,11 +1368,13 @@
     <string name="DuressPinSelectAccounts_SectionWallets_Title">WALLETS</string>
     <string name="DuressPinSelectAccounts_SectionWatchWallets_Title">WATCH WALLETS</string>
     <!--Setting_Terms-->
-    <string name="SettingsTerms_Backup">Securely backup recovery phrases for each wallet. It\u0027s the only way to regain access to funds if the app malfunctions.</string>
-    <string name="SettingsTerms_PrivateKeys">The wallet recovery phrases are randomly generated on the device during setup and are not stored elsewhere.</string>
-    <string name="SettingsTerms_DisablingPin">Disabling unlock PIN (code) on the smartphone deletes all wallets from the app. Recovery phrases will be needed to restore access to funds.</string>
-    <string name="SettingsTerms_JailBraking">Jailbreaking (rooting), using outdated OS, and installing apps from unknown sources may endanger the safety of funds.</string>
-    <string name="SettingsTerms_Bugs">There may be undiscovered software issues in the code powering this app which may cause the app to malfunction.</string>
+    <string name="SettingsTerms_Backup">از عبارت‌های بازیابی هر کیف پول به‌صورت امن نسخه پشتیبان تهیه کنید. اگر برنامه دچار مشکل شود، این تنها راه بازگرداندن دسترسی به دارایی‌هاست.</string>
+    <string name="SettingsTerms_PrivateKeys">عبارت‌های بازیابی کیف پول هنگام راه‌اندازی به‌صورت تصادفی روی دستگاه ساخته می‌شوند و جای دیگری ذخیره نمی‌شوند.</string>
+    <string name="SettingsTerms_DisablingPin">غیرفعال کردن پین (کد) قفل گوشی همه کیف پول‌ها را از برنامه حذف می‌کند. برای بازگرداندن دسترسی به دارایی‌ها به عبارت‌های بازیابی نیاز خواهید داشت.</string>
+    <string name="SettingsTerms_JailBraking">جیلبریک (روت کردن)، استفاده از سیستم‌عامل قدیمی و نصب برنامه از منابع ناشناس ممکن است امنیت دارایی‌ها را به خطر بیندازد.</string>
+    <string name="SettingsTerms_Bugs">ممکن است در کد این برنامه مشکلات نرم‌افزاری کشف‌نشده‌ای وجود داشته باشد که باعث اختلال در کار برنامه شود.</string>
+    <string name="settings_terms_desktop_password">بدون رمز عبور برنامه، هر کسی که به حساب کاربری شما در رایانه دسترسی داشته باشد می‌تواند کیف پول‌ها را باز کند. رمز عبور قابل بازیابی نیست: اگر آن را فراموش کنید، داده‌های برنامه فقط قابل حذف است و دسترسی به دارایی‌ها پس از آن تنها از طریق نسخه‌های پشتیبان شما (عبارت‌های بازیابی، کلیدهای خصوصی یا فایل‌های پشتیبان) بازیابی می‌شود.</string>
+    <string name="settings_terms_desktop_security">بدافزارها، نرم‌افزارهای دسترسی از راه دور، سیستم‌عامل قدیمی، برنامه‌هایی از منابع ناشناخته و حساب کاربری مشترک با دیگران می‌توانند امنیت دارایی‌ها را به خطر بیندازند.</string>
     <!--Setting_Tell Friends-->
     <string name="SettingsShare_Title">به اشتراك گذاشتن</string>
     <string name="SettingsShare_Text">Be Free</string>
@@ -1482,7 +1492,8 @@
     <string name="ManageAccount_SwitchWallet_Title">کیف پول را تغییر دهید</string>
     <string name="ManageAccount_Wallets">کیف پول ها</string>
     <string name="ManageAccount_WatchAddresses">مشاهده آدرس</string>
-    <string name="ManageAccount_DeleteWarning">Do you want to stop watching this wallet address?</string>
+    <string name="ManageAccount_DeleteWarning">آیا می‌خواهید دنبال کردن این آدرس کیف پول را متوقف کنید؟</string>
+    <string name="ManageAccount_Delete_hardware_wallet_warning">آیا می‌خواهید این کیف پول سخت‌افزاری را حذف کنید؟</string>
     <string name="Balance_Receive_BackupRequired_Description">You need to backup %1$s</string>
     <string name="balance_swap_backup_required_description">جایگزینی پس از پشتیبان‌گیری از %1$s در دسترس خواهد بود</string>
     <!--Network Settings-->
@@ -1494,7 +1505,7 @@
     <string name="ShowKey_PrivateKeyCopyWarning_Cancel">Don\u0027t copy</string>
     <!-- Backup Recovery Phrase -->
     <string name="BackupRecoveryPhrase_Title">Backup Wallet</string>
-    <string name="BackupRecoveryPhrase_Description">Backup this wallet by creating a copy of its recovery phrase. It will be required in order to access the wallet if your phone is lost, stolen, broken etc.</string>
+    <string name="BackupRecoveryPhrase_Description">از عبارت بازیابی و عبارت عبور مرتبط با آن نسخه پشتیبان تهیه کنید. اگر دستگاه شما گم شود، به سرقت برود یا خراب شود، با آن‌ها می‌توانید کیف پول را بازیابی کنید.</string>
     <string name="BackupRecoveryPhrase_ManualBackup">Manual Backup</string>
     <string name="BackupRecoveryPhrase_LocalBackup">Local Backup</string>
     <string name="BackupRecoveryPhrase_Later">بعداً</string>
@@ -1553,8 +1564,8 @@
     <!-- Recovery Phrase -->
     <string name="RecoveryPhrase_Title">عبارت بازیابی</string>
     <string name="RecoveryPhrase_Description">Write these words down in the correct order and keep them in a safe place</string>
-    <string name="RecoveryPhrase_ShowPhrase">Tap to show recovery phrase</string>
-    <string name="tap_to_show_qr_code">برای نمایش کد QR ضربه بزنید</string>
+    <string name="RecoveryPhrase_ShowPhrase">نمایش عبارت بازیابی</string>
+    <string name="tap_to_show_qr_code">نمایش کد QR</string>
     <string name="seed_qr_decryption_failed">رمزگشایی ناموفق بود. کد QR ممکن است منقضی شده یا نامعتبر باشد.</string>
     <string name="seed_qr_invalid_format">این یک کد QR seed معتبر نیست.</string>
     <string name="seed_qr_monero_restore_hint">Monero seed copied. Enable Monero toggle and enter height: %s</string>
@@ -1564,11 +1575,12 @@
     <string name="RecoveryPhrase_CopyWarning_Title">Risk of Copying</string>
     <!-- Evm Private Key -->
     <string name="EvmPrivateKey_Title">EVM Private Key</string>
-    <string name="EvmPrivateKey_ShowPrivateKey">Tap to show private key</string>
+    <string name="EvmPrivateKey_ShowPrivateKey">نمایش کلید خصوصی</string>
+    <string name="StellarSecretKey_ShowSecretKey">نمایش کلید مخفی</string>
     <!-- Bip32 Root Key -->
     <string name="Bip32RootKey">BIP32 Root Key</string>
     <!-- Account Extended Keys -->
-    <string name="ExtendedKey_TapToShowPrivateKey">Tap to show private key</string>
+    <string name="ExtendedKey_TapToShowPrivateKey">نمایش کلید خصوصی</string>
     <string name="ExtendedKey_AccountInfo">شماره حساب در یک عبارت بازیابی. یک عبارت می‌تواند چند حساب مستقل داشته باشد که هر کدام کلیدها و آدرس‌های خود را دارند. بیشتر کیف پول‌ها از حساب 0 استفاده می‌کنند. فقط اگر دارایی شما در حساب دیگری است، شماره دیگری انتخاب کنید.</string>
     <!-- Private Keys -->
     <string name="PrivateKeys_Title">Private Keys</string>
@@ -1604,7 +1616,7 @@
     <string name="BackupConfirmKey_Error_InvalidWord">کلمه نامعتبر</string>
     <!--Manage Keys Delete Alert-->
     <string name="ManageKeys_Delete_Title">پاک کردن کیف پول</string>
-    <string name="ManageKeys_Delete_FromPhone">پاک کردن از تلفن</string>
+    <string name="manage_keys_delete_from_device">پاک کردن از دستگاه</string>
     <string name="ManageKeys_StopWatching">دنبال نکن</string>
 
     <!-- Add Token -->
@@ -2208,6 +2220,8 @@
     <string name="auth_detail_time_label">زمان:</string>
     <string name="auth_detail_save_to_gallery">ذخیره در گالری</string>
     <string name="image_saved_to_gallery">تصویر در گالری ذخیره شد</string>
+    <string name="image_saved">تصویر ذخیره شد</string>
+    <string name="save_image">ذخیره تصویر</string>
     <string name="auth_detail_save_failed">ذخیره تصویر ناموفق بود</string>
     <string name="auth_info_no_records">هنوز رکوردی از مجوزها ثبت نشده است</string>
     <string name="send_sms_via_zec_title">اعلان ورود</string>
@@ -2311,11 +2325,24 @@
     <string name="send_hardware_time_lock_not_supported">این کیف پول سخت‌افزاری از تراکنش‌های زمان‌قفل پشتیبانی نمی‌کند.</string>
     <string name="send_trezor_zcash_memo_not_supported">Trezor نمی‌تواند به تراکنش Zcash یادداشت اضافه کند. برای ادامه، یادداشت را حذف کنید.</string>
     <string name="send_memo_too_long">یادداشت بسیار طولانی است: %1$d از %2$d بایت</string>
+    <string name="send_encrypt_comment">رمزگذاری توضیح</string>
+    <string name="send_encrypt_comment_public">همه می‌توانند توضیح را ببینند</string>
+    <string name="send_encrypt_comment_private">فقط شما و گیرنده می‌توانید آن را بخوانید</string>
+    <string name="send_encrypt_comment_not_activated">کیف پول گیرنده هنوز فعال نشده است</string>
+    <string name="send_encrypt_comment_unavailable">رمزگذاری برای این گیرنده ممکن نیست</string>
+    <string name="send_encrypt_comment_check_failed">بررسی کیف پول گیرنده ممکن نشد</string>
+    <string name="send_encrypt_comment_check_failed_retry">بررسی کیف پول گیرنده ممکن نشد. دوباره امتحان کنید یا رمزگذاری را خاموش کنید</string>
+    <string name="transaction_info_memo_undecryptable">رمزگشایی ناموفق بود</string>
+    <string name="transaction_info_memo_encrypted">رمزگذاری‌شده</string>
     <string name="send_trezor_zcash_transparent_only">Trezor فقط می‌تواند Zcash را به آدرس‌های شفاف ارسال کند.</string>
     <string name="send_trezor_zcash_unified_no_transparent_receiver">این آدرس یکپارچه (unified) گیرنده شفافی ندارد، بنابراین Trezor نمی‌تواند تراکنشی به آن ارسال کند.</string>
     <string name="send_trezor_zcash_firmware_required">%1$s برای ارسال به آدرس‌های یکپارچه Zcash به فریمور %2$s یا جدیدتر نیاز دارد. دستگاه را به‌روزرسانی کنید و دوباره تلاش کنید — نسخه فریمور در تراکنش بعدی Zcash دوباره بررسی می‌شود.</string>
     <string name="send_ledger_zcash_sapling_not_supported">Ledger نمی‌تواند Zcash را به آدرس‌های Sapling ارسال کند. از یک آدرس یکپارچه (unified) یا شفاف استفاده کنید.</string>
     <string name="send_ledger_zcash_transaction_too_large">این تراکنش برای Ledger بیش از حد بزرگ است. مبلغ کمتری ارسال کنید.</string>
+    <string name="send_ledger_zcash_tex_from_shielded">Ledger نمی‌تواند از وجوه محافظت‌شده به آدرس TEX پرداخت کند. از کیف پول شفاف ارسال کنید.</string>
+    <string name="send_zcash_tex_not_supported">کیف پولی که از کلید Sapling وارد شده است نمی‌تواند به آدرس‌های TEX ارسال کند.</string>
+    <string name="send_zcash_tex_offline_not_supported">پرداخت به آدرس TEX از وجوه محافظت‌شده را نمی‌توان آفلاین امضا کرد. آن را آنلاین ارسال کنید.</string>
+    <string name="send_zcash_tex_too_many_pending">پرداخت‌های زیادی به آدرس‌های TEX در انتظار تأیید هستند. پس از تأیید یکی از آن‌ها دوباره تلاش کنید.</string>
     <string name="send_failed_offline_prompt_title">تراکنش ارسال نشد</string>
     <string name="send_failed_offline_prompt_message">تراکنش را آفلاین امضا کرده و بعداً ارسال کنید؟</string>
 
@@ -2630,7 +2657,7 @@
     <string name="nft_artwork_hidden_title">تصویر پنهان شده است</string>
     <string name="nft_artwork_hidden_reason">NFT توسط TonAPI تأیید نشده است</string>
     <string name="nft_artwork_hidden_spam">NFT به‌عنوان اسپم علامت‌گذاری شده است</string>
-    <string name="nft_artwork_hidden_tap">برای نمایش ضربه بزنید</string>
+    <string name="nft_artwork_hidden_tap">نمایش</string>
     <string name="nft_report_spam">گزارش اسپم</string>
     <string name="nft_report_title">گزارش به‌عنوان اسپم؟</string>
     <string name="nft_report_body">مجموعه «%1$s» پنهان می‌شود و به بخش «اسپم» در مدیریت مجموعه‌ها می‌رود. می‌توانید آن را همان‌جا با دکمه «اسپم نیست» بازگردانید.</string>

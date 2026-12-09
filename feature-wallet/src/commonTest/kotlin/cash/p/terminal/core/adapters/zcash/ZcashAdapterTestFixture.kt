@@ -7,6 +7,7 @@ import cash.p.terminal.core.adapters.zcash.server.ZcashServerSelector
 import cash.p.terminal.core.adapters.zcash.session.ZcashDiscoveryState
 import cash.p.terminal.core.adapters.zcash.session.ZcashSession
 import cash.p.terminal.core.adapters.zcash.session.ZcashSessionManager
+import cash.p.terminal.core.adapters.zcash.session.ZcashOutgoing
 import cash.p.terminal.core.adapters.zcash.session.ZcashSessionResult
 import cash.p.terminal.core.adapters.zcash.session.ZcashSessionState
 import cash.p.terminal.core.managers.BackgroundKeepAliveManager
@@ -252,10 +253,22 @@ abstract class ZcashAdapterTestFixture {
                 ZcashSessionResult.Success(firstArg<suspend (ZcashWallet) -> Any?>()(zcashWallet))
             }
             // The reservation is the session's own concern; the adapter only sees the node's verdict.
-            coEvery { broadcastReserved(any(), any(), any(), any()) } coAnswers {
-                ZcashSessionResult.Success(
-                    zcashWallet.broadcast(DB_ACCOUNT_ID, firstArg(), secondArg(), thirdArg())
-                )
+            coEvery { broadcastReserved(any()) } coAnswers {
+                val result = when (val outgoing = firstArg<ZcashOutgoing>()) {
+                    is ZcashOutgoing.Raw -> zcashWallet.broadcast(
+                        DB_ACCOUNT_ID,
+                        outgoing.transaction,
+                        outgoing.height,
+                        outgoing.requireOwnInputs,
+                    )
+                    is ZcashOutgoing.Signed -> zcashWallet.broadcast(
+                        DB_ACCOUNT_ID,
+                        outgoing.signedPackage,
+                        outgoing.plan.height,
+                        outgoing.summary,
+                    )
+                }
+                ZcashSessionResult.Success(result)
             }
             coEvery { refresh() } returns ZcashSessionResult.Success(Unit)
             coEvery { accountBirthHeight() } returns BIRTHDAY
