@@ -27,7 +27,7 @@ with zipfile.ZipFile(next(app.glob("skiko-awt-runtime-windows-x64-*.jar"))) as j
         (app / name).write_bytes(jar.read(name))
 assert hashlib.sha256((app / "skiko-windows-x64.dll").read_bytes()).hexdigest() == (app / "skiko-windows-x64.dll.sha256").read_text().strip()
 assert {f.stem for f in (app / "resources").glob("*.dll")} == {
-    "sqlcipher_jni", "beam_sdk_kmp", "openpnp-capture", "jnidispatch", "monerujo", "zcash_sdk_kmp", "dashjbls"
+    "sqlcipher_jni", "beam_sdk_kmp", "openpnp-capture", "jnidispatch", "monerujo", "zcash_sdk_kmp", "dashjbls", "usb4java"
 }
 with zipfile.ZipFile(app / "pcash-desktop.jar") as jar:
     assert "cash/p/terminal/desktop/MainKt.class" in jar.namelist()
@@ -37,7 +37,7 @@ lines += ["app.classpath=$APPDIR\\" + p.name for p in jars]
 lines += ["", "[JavaOptions]", "-Djpackage.app-version=" + version,
           "-Dcompose.application.resources.dir=$APPDIR\\resources",
           "-Dcompose.application.configure.swing.globals=true", "-XX:+DisableAttachMechanism",
-          "-Dskiko.library.path=$APPDIR"]
+          "-Dskiko.library.path=$APPDIR", "-Djava.library.path=$APPDIR\\resources"]
 lines = ["java-options=" + line if line.startswith("-") else line for line in lines]
 (app / "P.CASH.cfg").write_bytes(("\r\n".join(lines) + "\r\n").encode())
 

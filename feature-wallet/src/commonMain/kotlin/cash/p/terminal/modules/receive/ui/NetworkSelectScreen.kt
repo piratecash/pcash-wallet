@@ -32,6 +32,7 @@ import cash.p.terminal.ui_compose.components.rememberHudMessenger
 import cash.p.terminal.ui_compose.components.showNotSupportedOnPlatform
 import cash.p.terminal.ui_compose.components.body_leah
 import cash.p.terminal.ui_compose.components.subhead2_grey
+import cash.p.terminal.ui.compose.components.ErrorHudEffect
 import cash.p.terminal.ui.compose.components.coinIconPlate
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import cash.p.terminal.wallet.Account
@@ -56,6 +57,7 @@ fun NetworkSelectScreen(
     val viewModel = koinViewModel<NetworkSelectViewModel> { parametersOf(activeAccount, fullCoin) }
     val coroutineScope = rememberCoroutineScope()
     val hud = rememberHudMessenger()
+    ErrorHudEffect(viewModel.errorEvent, viewModel::onErrorShown)
 
     Scaffold(
         containerColor = ComposeAppTheme.colors.backgroundBase,

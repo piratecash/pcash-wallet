@@ -12,7 +12,8 @@ class RestoreSettingsManager(
     private val storage: IRestoreSettingsStorage,
     private val zcashBirthdayProvider: ZcashBirthdayProvider,
     private val litecoinBirthdayProvider: LitecoinBirthdayProvider,
-    private val validateMoneroHeightUseCase: ValidateMoneroHeightUseCase
+    private val validateMoneroHeightUseCase: ValidateMoneroHeightUseCase,
+    private val trezorMoneroHeights: TrezorMoneroHeightStore,
 ) {
     fun settings(account: Account, blockchainType: BlockchainType): RestoreSettings {
         val records = storage.restoreSettings(account.id, blockchainType.uid)
@@ -68,47 +69,16 @@ class RestoreSettingsManager(
         return true
     }
 
-    fun trezorMoneroRestoreHeight(walletPublicKey: String): Long? {
-        if (walletPublicKey.isBlank()) return null
-
-        return storage.restoreSettings(
-            stableTrezorMoneroAccountId(walletPublicKey),
-            BlockchainType.Monero.uid,
-        )
-            .firstOrNull { it.key == RestoreSettingType.BirthdayHeight.name }
-            ?.value
-            ?.toLongOrNull()
-            ?.takeIf { it >= 0 }
-    }
+    /** The height a new account of this Trezor wallet starts from, kept from its deleted accounts. */
+    fun trezorMoneroRestoreHeight(account: Account): Long? =
+        account.trezorWalletPublicKey()?.let { trezorMoneroHeights.get(account, it) }
 
     fun backfillTrezorMoneroRestoreHeights(accounts: List<Account>) {
-        accounts.asSequence()
-            .mapNotNull { account ->
-                val walletPublicKey = (account.type as? AccountType.TrezorDevice)
-                    ?.walletPublicKey
-                    .orEmpty()
-                if (walletPublicKey.isBlank()) return@mapNotNull null
-
-                settings(account, BlockchainType.Monero).birthdayHeight
-                    ?.takeIf { it >= 0 }
-                    ?.let { height -> walletPublicKey to height }
-            }
-            .groupBy(
-                keySelector = { it.first },
-                valueTransform = { it.second },
-            )
-            .forEach { (walletPublicKey, heights) ->
-                if (trezorMoneroRestoreHeight(walletPublicKey) == null) {
-                    storage.save(
-                        listOf(
-                            stableTrezorMoneroHeightRecord(
-                                walletPublicKey = walletPublicKey,
-                                height = heights.min(),
-                            ),
-                        ),
-                    )
-                }
-            }
+        trezorMoneroHeights.backfill(
+            accounts.filter { it.trezorWalletPublicKey() != null }.mapNotNull { account ->
+                trezorMoneroHeight(account, settings(account, BlockchainType.Monero).birthdayHeight)
+            },
+        )
     }
 
     fun savePendingMoneroRescan(account: Account, height: Long) {
@@ -197,41 +167,27 @@ class RestoreSettingsManager(
     private companion object {
         const val BEAM_RESTORE_INTENT = "beam_restore_intent"
         const val SNAPSHOT_THEN_SCAN = "SNAPSHOT_THEN_SCAN:v1"
-        const val TREZOR_MONERO_ACCOUNT_PREFIX = "trezor-monero:"
         const val PENDING_MONERO_RESCAN_HEIGHT = "monero_hardware_rescan_pending_height"
         const val MONERO_SPENT_RECONCILIATION_STATE = "monero_spent_reconciliation_state"
     }
 
+    // On desktop the store writes the height itself, before the account's rows: an interruption leaves it lower.
     private fun stableTrezorMoneroHeightRecord(
         account: Account,
         blockchainType: BlockchainType,
         height: Long?,
     ): List<RestoreSettingRecord> {
-        if (blockchainType != BlockchainType.Monero || height == null || height < 0) {
-            return emptyList()
-        }
-        val walletPublicKey = (account.type as? AccountType.TrezorDevice)
-            ?.walletPublicKey
-            .orEmpty()
-        if (walletPublicKey.isBlank()) return emptyList()
-
-        return listOf(
-            stableTrezorMoneroHeightRecord(walletPublicKey, height),
-        )
+        if (blockchainType != BlockchainType.Monero) return emptyList()
+        return trezorMoneroHeight(account, height)?.let(trezorMoneroHeights::put).orEmpty()
     }
 
-    private fun stableTrezorMoneroHeightRecord(
-        walletPublicKey: String,
-        height: Long,
-    ) = RestoreSettingRecord(
-        stableTrezorMoneroAccountId(walletPublicKey),
-        BlockchainType.Monero.uid,
-        RestoreSettingType.BirthdayHeight.name,
-        height.toString(),
-    )
+    private fun trezorMoneroHeight(account: Account, height: Long?): TrezorMoneroHeight? {
+        val walletPublicKey = account.trezorWalletPublicKey() ?: return null
+        return height?.takeIf { it >= 0 }?.let { TrezorMoneroHeight(account, walletPublicKey, it) }
+    }
 
-    private fun stableTrezorMoneroAccountId(walletPublicKey: String): String =
-        TREZOR_MONERO_ACCOUNT_PREFIX + walletPublicKey
+    private fun Account.trezorWalletPublicKey(): String? =
+        (type as? AccountType.TrezorDevice)?.walletPublicKey?.takeIf { it.isNotBlank() }
 }
 
 enum class MoneroSpentReconciliationState(

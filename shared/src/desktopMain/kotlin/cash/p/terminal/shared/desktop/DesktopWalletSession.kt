@@ -4,6 +4,7 @@ import cash.p.terminal.core.ITermsManager
 import cash.p.terminal.core.StorageLockedException
 import cash.p.terminal.core.managers.AmlStatusManager
 import cash.p.terminal.core.managers.BitcoinKitDatabaseManager
+import cash.p.terminal.core.managers.MoneroHardwareGateway
 import cash.p.terminal.core.managers.OfflineModeManager
 import cash.p.terminal.core.managers.TonConnectManager
 import cash.p.terminal.core.managers.TransactionAdapterManager
@@ -150,6 +151,7 @@ class DesktopWalletAccountHolders(
     private val bitcoinKitDatabaseManager: Lazy<BitcoinKitDatabaseManager>,
     private val amlStatusManager: Lazy<AmlStatusManager>,
     private val tonConnectManager: Lazy<TonConnectManager>,
+    private val moneroHardwareGateway: Lazy<MoneroHardwareGateway>,
     private val logGate: DesktopLogGate,
 ) {
     /** Until the release ends the kits above still log, and the router already points to the level below. */
@@ -158,6 +160,8 @@ class DesktopWalletAccountHolders(
     fun onReleaseEnded() = logGate.releaseEnded()
 
     suspend fun awaitReleased(keptAccountIds: Set<String>) {
+        // First: a device session confirmed in a safe must not outlive it, even if the release below times out.
+        moneroHardwareGateway.value.retainSessions(keptAccountIds)
         adapterManager.value.awaitReleased(keptAccountIds)
         transactionAdapterManager.value.awaitReleased(keptAccountIds)
         offlineModeManager.value.retainAccounts(keptAccountIds)
@@ -169,6 +173,7 @@ class DesktopWalletAccountHolders(
     suspend fun onSessionClosed() {
         logGate.reset()
         if (tonConnectManager.isInitialized()) tonConnectManager.value.retainAccounts(emptySet())
+        moneroHardwareGateway.value.retainSessions(emptySet())
     }
 
     fun startServices() = tonConnectManager.value.start()

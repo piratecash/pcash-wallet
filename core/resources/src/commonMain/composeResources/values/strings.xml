@@ -82,7 +82,12 @@
     <string name="trezor_not_initialized_description">This Trezor is not set up yet. Complete setup on the device, then reconnect it.</string>
     <string name="trezor_not_initialized_cta">Setup guide</string>
     <string name="trezor_connect_failed">Couldn\u0027t connect to Trezor.</string>
+    <string name="trezor_usb_os_access_denied">System blocks access to Trezor. Add the udev rules from Trezor\u0027s instructions and reconnect.</string>
+    <string name="trezor_usb_driver_missing">Windows has no driver for Trezor. Install the WinUSB driver with Zadig and reconnect.</string>
+    <string name="trezor_usb_claimed_by_other_app">Trezor is used by another app. Close Trezor Suite and try again.</string>
+    <string name="trezor_usb_open_instructions">Open instructions</string>
     <string name="hardware_connect_device_to_sync">Connect the device to sync</string>
+    <string name="hardware_unlock_device_to_sync">Unlock the device to continue syncing</string>
     <string name="Button_Restore">Import</string>
     <string name="Button_Reset">Reset</string>
     <string name="Button_Understand">I Understand</string>
