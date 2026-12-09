@@ -429,7 +429,7 @@ class PendingTransactionMatcherTest {
         token = token,
         actions = values.map { value ->
             TonTransactionRecord.Action(
-                type = TonTransactionRecord.Action.Type.Send(value, to, sentToSelf = false, comment = null),
+                type = TonTransactionRecord.Action.Type.Send(value, to, sentToSelf = false, memo = null),
                 status = TransactionStatus.Completed
             )
         }

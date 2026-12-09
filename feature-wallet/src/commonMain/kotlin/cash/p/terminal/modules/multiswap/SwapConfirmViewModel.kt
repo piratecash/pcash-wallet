@@ -11,6 +11,7 @@ import androidx.lifecycle.viewmodel.CreationExtras
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.core.HSCaution
 import cash.p.terminal.core.orUnexpectedError
+import cash.p.terminal.core.TransactionMaybeSentException
 import cash.p.terminal.core.TransactionSettingsStorage
 import cash.p.terminal.core.MoneroSpendReadiness
 import cash.p.terminal.core.requiresTrezorPreparation
@@ -41,6 +42,7 @@ import cash.p.terminal.modules.send.hardwareWalletErrorMessage
 import cash.p.terminal.modules.send.hardwareWalletUserMessageRes
 import cash.p.terminal.modules.send.SendModule
 import cash.p.terminal.modules.send.SendResult
+import cash.p.terminal.modules.send.isInFlightOrSent
 import cash.p.terminal.modules.send.isHardwareWalletCancelled
 import cash.p.terminal.network.backendswap.data.entity.BackendSwapError
 import cash.p.terminal.network.changenow.data.entity.BackendChangeNowResponseError
@@ -117,9 +119,6 @@ class SwapConfirmViewModel(
     private val swapProviderTransactionsStorage: SwapProviderTransactionsStorage by inject(
         SwapProviderTransactionsStorage::class.java
     )
-
-    var sendResult by mutableStateOf<SendResult?>(null)
-        private set
 
     var completedMultiSwapId by mutableStateOf<String?>(null)
         private set
@@ -263,7 +262,7 @@ class SwapConfirmViewModel(
     // A non-positive spendable cannot be quoted: keep the amount and let the balance caution show.
     private fun shouldShrinkAmountInTo(availableBalance: BigDecimal) =
         direction == SwapAmountDirection.In &&
-            !sendResult.isSwapInProgress &&
+            !sendResult.isInFlightOrSent &&
             availableBalance.signum() > 0 &&
             availableBalance < amountIn
 
@@ -577,8 +576,7 @@ class SwapConfirmViewModel(
     }
 
     private fun executeSwap() {
-        if (sendResult == SendResult.Sending) return
-        sendResult = SendResult.Sending
+        if (!startSending()) return
 
         viewModelScope.launch {
             try {
@@ -602,6 +600,8 @@ class SwapConfirmViewModel(
             } catch (e: ResponseError.RpcError) {
                 val caution = HSCaution(TranslatableString.PlainString(e.error.message.orUnexpectedError()))
                 sendResult = SendResult.Failed(caution)
+            } catch (e: TransactionMaybeSentException) {
+                sendResult = SendResult.MaybeSent(e.transactionHash)
             } catch (t: Throwable) {
                 sendResult = when (val hardwareError = t.toHardwareWalletError()) {
                     // A cancel on the device, or any other Tangem error, just resets the state.
@@ -873,9 +873,6 @@ data class SwapConfirmUiState(
     val tapCardAgainHintVisible: Boolean = false,
     val finalQuoteCancelled: Boolean = false,
 )
-
-internal val SendResult?.isSwapInProgress: Boolean
-    get() = this != null && this !is SendResult.Failed
 
 private enum class MoneroPreparationActivity {
     Idle,

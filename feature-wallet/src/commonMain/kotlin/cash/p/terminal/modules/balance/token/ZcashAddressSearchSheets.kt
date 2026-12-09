@@ -62,6 +62,7 @@ import cash.p.terminal.ui_compose.components.ButtonSecondaryTransparent
 import cash.p.terminal.ui_compose.components.HsDivider
 import cash.p.terminal.ui_compose.components.HsSettingCell
 import cash.p.terminal.ui_compose.components.InfoBottomSheet
+import cash.p.terminal.ui_compose.components.SheetButtons
 import cash.p.terminal.ui_compose.components.VSpacer
 import cash.p.terminal.ui_compose.components.body_grey
 import cash.p.terminal.ui_compose.components.subhead2_grey
@@ -124,7 +125,10 @@ internal fun ZcashAddressSearchRow(
         )
     }
     sheet?.let { shown ->
-        AddressSearchBottomSheet(onDismiss = { sheet = null }) { close ->
+        AddressSearchBottomSheet(
+            onDismiss = { sheet = null },
+            closeOnClickOutside = shown == AddressSearchSheet.RUNNING,
+        ) { close ->
             when (shown) {
                 AddressSearchSheet.START -> AddressSearchStartContent(
                     uiState = uiState,
@@ -150,11 +154,19 @@ private fun checkedAddresses(uiState: ZcashAddressSearchUiState): String =
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AddressSearchBottomSheet(onDismiss: () -> Unit, content: @Composable (close: () -> Unit) -> Unit) {
+private fun AddressSearchBottomSheet(
+    onDismiss: () -> Unit,
+    closeOnClickOutside: Boolean,
+    content: @Composable (close: () -> Unit) -> Unit,
+) {
     val scope = rememberCoroutineScope()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val close: () -> Unit = { scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() } }
-    TransparentModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    TransparentModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        closeOnClickOutside = closeOnClickOutside,
+    ) {
         // TransparentModalBottomSheet leaves the IME inset unhandled; the count field needs it.
         Column(modifier = Modifier.imePadding()) {
             content(close)
@@ -201,17 +213,25 @@ private fun AddressSearchStartContent(
             }
         }
         VSpacer(height = 20.dp)
-        ButtonPrimaryYellow(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-            title = stringResource(Res.string.zec_address_search_start),
-            onClick = onStart,
-            enabled = uiState.total != null,
-        )
-        VSpacer(height = 4.dp)
-        ButtonSecondaryTransparent(
-            modifier = Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 24.dp),
-            title = stringResource(Res.string.zec_address_search_check_all_again),
-            onClick = onCheckAllAgain,
+        SheetButtons(
+            primaryModifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+            secondaryModifier = Modifier.padding(top = 4.dp)
+                .then(Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 24.dp)),
+            primary = {
+                ButtonPrimaryYellow(
+                    modifier = it,
+                    title = stringResource(Res.string.zec_address_search_start),
+                    onClick = onStart,
+                    enabled = uiState.total != null,
+                )
+            },
+            secondary = {
+                ButtonSecondaryTransparent(
+                    modifier = it,
+                    title = stringResource(Res.string.zec_address_search_check_all_again),
+                    onClick = onCheckAllAgain,
+                )
+            },
         )
         VSpacer(height = 32.dp)
     }

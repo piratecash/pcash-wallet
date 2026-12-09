@@ -8,6 +8,7 @@ import androidx.compose.ui.unit.dp
 import cash.p.terminal.modules.settings.advancedsecurity.terms.ChecklistTermsScreen
 import cash.p.terminal.modules.settings.advancedsecurity.terms.HiddenWalletTermsUiState
 import cash.p.terminal.modules.settings.advancedsecurity.terms.HiddenWalletTermsViewModel
+import cash.p.terminal.navigation.DesktopPresentation
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.navigateUpSafely
@@ -25,7 +26,9 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 /** The checklist is the one the hidden wallet's terms use; only its texts differ. */
-class DesktopDeleteContactsTermsPage : HSPage() {
+class DesktopDeleteContactsTermsPage : HSPage(
+    desktopPresentation = DesktopPresentation.Window(closeOnClickOutside = false),
+) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {

@@ -1,5 +1,6 @@
 package cash.p.terminal.modules.coin.indicators
 
+import cash.p.terminal.navigation.DesktopPresentation
 import cash.p.terminal.resources.Button_LearnMore
 import cash.p.terminal.resources.CoinPage_Indicators
 import cash.p.terminal.resources.CoinPage_IndicatorsAlertText
@@ -22,7 +23,7 @@ import cash.p.terminal.ui_compose.components.VSpacer
 import cash.p.terminal.ui_compose.BottomSheetHeader
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 
-class IndicatorsAlertSheet : HSBottomSheet() {
+class IndicatorsAlertSheet : HSBottomSheet(DesktopPresentation.Window(closeOnClickOutside = true)) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {

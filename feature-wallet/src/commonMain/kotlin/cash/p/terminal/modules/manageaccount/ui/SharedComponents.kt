@@ -31,6 +31,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import cash.p.terminal.ui_compose.components.SheetButtons
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
@@ -196,22 +197,26 @@ fun ConfirmCopyBottomSheet(onConfirm: () -> Unit, onCancel: () -> Unit) {
 
         Spacer(modifier = Modifier.height(32.dp))
 
-        ButtonPrimaryRed(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp),
-            title = stringResource(Res.string.ShowKey_PrivateKeyCopyWarning_Proceed),
-            onClick = onConfirm
-        )
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        ButtonPrimaryTransparent(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp),
-            title = stringResource(Res.string.ShowKey_PrivateKeyCopyWarning_Cancel),
-            onClick = onCancel
+        val buttonModifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp)
+        SheetButtons(
+            primaryModifier = buttonModifier,
+            secondaryModifier = Modifier.padding(top = 12.dp).then(buttonModifier),
+            primary = {
+                ButtonPrimaryRed(
+                    modifier = it,
+                    title = stringResource(Res.string.ShowKey_PrivateKeyCopyWarning_Proceed),
+                    onClick = onConfirm
+                )
+            },
+            secondary = {
+                ButtonPrimaryTransparent(
+                    modifier = it,
+                    title = stringResource(Res.string.ShowKey_PrivateKeyCopyWarning_Cancel),
+                    onClick = onCancel
+                )
+            },
         )
 
         Spacer(modifier = Modifier.height(32.dp))

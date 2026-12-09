@@ -8,8 +8,10 @@ import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.entities.TokenType.AddressSpecType
 import cash.p.zcash.PreparedTransaction
 import cash.p.zcash.TransactionPlan
+import cash.p.zcash.ZcashAddressKind
 import cash.p.zcash.ZcashNetwork
 import cash.p.zcash.ZcashSdk
+import cash.p.zcash.addressKind
 import cash.p.zcash.deriveSpendingKey
 import cash.p.zcash.importSpendingKey
 import cash.p.zcash.transactionId
@@ -57,6 +59,7 @@ class ZcashAdapterSpendingKeyTest : ZcashAdapterTestFixture() {
         coEvery { ZcashSdk.deriveSpendingKey(any(), any(), any(), any()) } returns derivedKey()
         every { ZcashSdk.importSpendingKey(any(), any()) } returns derivedKey()
         coEvery { ZcashSdk.transactionId(any()) } returns TX_ID
+        every { ZcashSdk.addressKind(any(), any()) } returns ZcashAddressKind.TRANSPARENT
     }
 
     @Test

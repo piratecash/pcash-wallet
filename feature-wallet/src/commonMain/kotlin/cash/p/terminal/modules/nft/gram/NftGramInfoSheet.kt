@@ -17,6 +17,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import cash.p.terminal.modules.managewallets.ManageWalletsPage
+import cash.p.terminal.navigation.DesktopPresentation
 import cash.p.terminal.navigation.HSBottomSheet
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.navigateUpSafely
@@ -31,6 +32,7 @@ import cash.p.terminal.resources.nft_gram_info_title
 import cash.p.terminal.ui_compose.components.BottomSheetSurface
 import cash.p.terminal.ui_compose.components.ButtonPrimaryTransparent
 import cash.p.terminal.ui_compose.components.ButtonPrimaryYellow
+import cash.p.terminal.ui_compose.components.SheetButtons
 import cash.p.terminal.ui_compose.components.body_grey
 import cash.p.terminal.ui_compose.components.headline1_leah
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
@@ -38,7 +40,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Why NFT collections need GRAM; closes itself with [AddBlockchain] when the user goes to add it. */
-class NftGramInfoSheet : HSBottomSheet() {
+class NftGramInfoSheet : HSBottomSheet(DesktopPresentation.Window(closeOnClickOutside = true)) {
 
     data object AddBlockchain
 
@@ -84,15 +86,23 @@ internal fun NftGramInfoSheetContent(onAddBlockchain: () -> Unit, onClose: () ->
                 headline1_leah(text = stringResource(Res.string.nft_gram_info_title))
             }
             body_grey(text = stringResource(Res.string.nft_gram_info_text))
-            ButtonPrimaryYellow(
-                modifier = Modifier.fillMaxWidth(),
-                title = stringResource(Res.string.nft_gram_add_blockchain),
-                onClick = onAddBlockchain,
-            )
-            ButtonPrimaryTransparent(
-                modifier = Modifier.fillMaxWidth(),
-                title = stringResource(Res.string.Button_Close),
-                onClick = onClose,
+            SheetButtons(
+                primaryModifier = Modifier.fillMaxWidth(),
+                secondaryModifier = Modifier.fillMaxWidth(),
+                primary = {
+                    ButtonPrimaryYellow(
+                        modifier = it,
+                        title = stringResource(Res.string.nft_gram_add_blockchain),
+                        onClick = onAddBlockchain,
+                    )
+                },
+                secondary = {
+                    ButtonPrimaryTransparent(
+                        modifier = it,
+                        title = stringResource(Res.string.Button_Close),
+                        onClick = onClose,
+                    )
+                },
             )
         }
     }

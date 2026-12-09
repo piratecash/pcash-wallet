@@ -75,6 +75,7 @@ import cash.p.terminal.ui_compose.components.BottomSheetSurface
 import cash.p.terminal.ui_compose.components.ButtonPrimaryYellow
 import cash.p.terminal.ui_compose.components.ButtonSecondaryDefault
 import cash.p.terminal.ui_compose.components.HsIconButton
+import cash.p.terminal.ui_compose.components.LocalInWindow
 import cash.p.terminal.ui_compose.components.subhead2_grey
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import org.jetbrains.compose.resources.StringResource
@@ -124,7 +125,7 @@ internal fun TransactionCalendarSheetContent(
 ) {
     BottomSheetSurface {
         Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-            SheetHandle()
+            if (!LocalInWindow.current) SheetHandle()
             CalendarHeader(onClose = onClose)
             ModeChips(mode = state.mode, onSelect = { onStateChange(state.selectMode(it)) })
             DateFields(state = state, locale = locale, onFieldSelect = { onStateChange(state.selectField(it)) })

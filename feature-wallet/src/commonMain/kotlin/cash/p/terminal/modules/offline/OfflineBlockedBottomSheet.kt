@@ -22,6 +22,7 @@ import cash.p.terminal.ui_compose.BottomSheetHeader
 import cash.p.terminal.ui_compose.TransparentModalBottomSheet
 import cash.p.terminal.ui_compose.components.ButtonPrimaryTransparent
 import cash.p.terminal.ui_compose.components.ButtonPrimaryYellow
+import cash.p.terminal.ui_compose.components.SheetButtons
 import cash.p.terminal.ui_compose.components.VSpacer
 import cash.p.terminal.ui_compose.components.rememberHudMessenger
 import cash.p.terminal.ui_compose.components.subhead2_leah
@@ -99,19 +100,27 @@ internal fun OfflineBlockedBottomSheetContent(
                 text = stringResource(Res.string.offline_mode_blocked_description).format(coinCode),
             )
             VSpacer(24.dp)
-            ButtonPrimaryYellow(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-                title = stringResource(Res.string.offline_mode_go_online),
-                onClick = onGoOnline,
-                enabled = !inProgress,
-                loadingIndicator = inProgress,
-            )
-            VSpacer(12.dp)
-            ButtonPrimaryTransparent(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-                title = stringResource(Res.string.Button_Cancel),
-                onClick = close,
-                enabled = !inProgress,
+            val buttonModifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)
+            SheetButtons(
+                primaryModifier = buttonModifier,
+                secondaryModifier = Modifier.padding(top = 12.dp).then(buttonModifier),
+                primary = {
+                    ButtonPrimaryYellow(
+                        modifier = it,
+                        title = stringResource(Res.string.offline_mode_go_online),
+                        onClick = onGoOnline,
+                        enabled = !inProgress,
+                        loadingIndicator = inProgress,
+                    )
+                },
+                secondary = {
+                    ButtonPrimaryTransparent(
+                        modifier = it,
+                        title = stringResource(Res.string.Button_Cancel),
+                        onClick = close,
+                        enabled = !inProgress,
+                    )
+                },
             )
             VSpacer(32.dp)
         }

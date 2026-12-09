@@ -12,6 +12,7 @@ import cash.p.terminal.resources.send_error_fee_rate_unavailable
 import io.horizontalsystems.tonkit.FriendlyAddress
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import org.ton.kotlin.crypto.PublicKeyEd25519
 import java.io.IOException
 import java.math.BigDecimal
 import java.util.concurrent.atomic.AtomicReference
@@ -82,10 +83,11 @@ class TonOfflineAnchorService(
         amount: BigDecimal,
         address: FriendlyAddress,
         memo: String?,
+        encryptFor: PublicKeyEd25519?,
         quote: TonFeeQuote?,
     ): OfflineTonSignRequest {
         val anchored = requireUsableAnchor()
-        if (quote == null || !quote.matches(amount, address, memo)) {
+        if (quote == null || !quote.matches(amount, address, memo, encryptFor)) {
             throw LocalizedException(Res.string.send_error_fee_rate_unavailable)
         }
         val elapsedSeconds = (uptimeProvider.uptime - anchored.elapsedAtFetch) / MILLIS_IN_SECOND
@@ -93,6 +95,7 @@ class TonOfflineAnchorService(
             amount = amount,
             address = address,
             memo = memo,
+            encryptFor = encryptFor,
             seqno = anchored.anchor.seqno,
             validUntil = anchored.anchor.unixTimeSeconds + elapsedSeconds + OFFLINE_TX_TTL_SECONDS,
             fee = quote.fee,

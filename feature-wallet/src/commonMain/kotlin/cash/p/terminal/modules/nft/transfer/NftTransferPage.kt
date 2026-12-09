@@ -76,6 +76,8 @@ class NftTransferPage(
             actions = NftTransferScreenActions(
                 onRiskAcceptedChange = viewModel::onRiskAcceptedChange,
                 onCommentChange = viewModel::onEnterComment,
+                onEncryptCommentChange = viewModel::onEncryptCommentChange,
+                onRetryEncryptCommentCheck = viewModel::onRetryEncryptCommentCheck,
                 onContinue = { openConfirmation(Unit) },
                 onBack = navigation::navigateUpSafely,
             ),

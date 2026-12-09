@@ -10,7 +10,10 @@ import androidx.compose.runtime.setValue
 import cash.p.terminal.core.tryOrNull
 import cash.p.terminal.feature.logging.settings.LoginCameraAccess
 import cash.p.terminal.feature.logging.settings.LoginCameraPermission
+import cash.p.terminal.resources.Res
+import cash.p.terminal.resources.qr_scanner_no_camera
 import cash.p.terminal.shared.desktop.qrscanner.DesktopOs
+import cash.p.terminal.shared.desktop.qrscanner.noCameraHint
 import cash.p.terminal.shared.desktop.vault.DesktopVault
 import cash.p.terminal.wallet.managers.UserManager
 import io.horizontalsystems.core.DispatcherProvider
@@ -60,6 +63,10 @@ class DesktopLoginCameraAccess(
         override val shouldShowRationale = false
 
         override val canOpenSettings = DesktopOs.current == DesktopOs.MacOs
+
+        // The probe cannot tell a missing camera from a denied one.
+        override val deniedTitle = Res.string.qr_scanner_no_camera
+        override val deniedMessage = noCameraHint()
 
         override fun request() {
             scope.launch {

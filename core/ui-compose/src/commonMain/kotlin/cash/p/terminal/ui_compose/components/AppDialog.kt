@@ -22,42 +22,71 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import cash.p.terminal.navigation.LocalOverlayBackNavigation
+import cash.p.terminal.navigation.OverlayNavigationEventScope
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 
-internal expect fun appDialogProperties(): DialogProperties
+internal expect fun appDialogProperties(animate: Boolean): DialogProperties
 
 /** The platform dims the window behind a dialog on its own; the overlay is drawn by [AppDialog] instead. */
 @Composable
 internal expect fun DisablePlatformDialogDim()
 
+/** Desktop: a window disables the menu's tab commands like a sheet does. Android keeps its dialogs untracked. */
+@Composable
+internal expect fun TrackDialogForeground()
+
 val AppDialogDefaultModifier: Modifier = Modifier.widthIn(max = 400.dp).fillMaxWidth()
 
+/** [closeOnClickOutside] applies on desktop only: there a window holding input ignores a click outside. */
 @Composable
 fun AppDialog(
     onDismissRequest: () -> Unit,
     modifier: Modifier = AppDialogDefaultModifier,
+    closeOnClickOutside: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Dialog(onDismissRequest = onDismissRequest, properties = appDialogProperties()) {
-        DisablePlatformDialogDim()
-        CompositionLocalProvider(LocalOnElevatedSurface provides true) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(ComposeAppTheme.colors.backgroundOverlay)
-                    .pointerInput(onDismissRequest) { detectTapGestures { onDismissRequest() } }
-                    .windowInsetsPadding(WindowInsets.safeDrawing),
-                contentAlignment = Alignment.Center,
-            ) {
-                Column(
+    AppDialogLayout(onDismissRequest, closeOnClickOutside, animate = true, modifier = modifier, content = content)
+}
+
+@Composable
+internal fun AppDialogLayout(
+    onDismissRequest: () -> Unit,
+    closeOnClickOutside: Boolean,
+    animate: Boolean,
+    modifier: Modifier = AppDialogDefaultModifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val overlay = LocalOverlayBackNavigation.current
+    // Desktop: a click outside only starts a back event, like Esc; whoever takes it closes the window.
+    val onScrimTap: (() -> Unit)? = when {
+        overlay == null -> onDismissRequest
+        closeOnClickOutside -> overlay.input::back
+        else -> null
+    }
+    OverlayNavigationEventScope {
+        Dialog(onDismissRequest = onDismissRequest, properties = appDialogProperties(animate)) {
+            DisablePlatformDialogDim()
+            TrackDialogForeground()
+            CompositionLocalProvider(LocalOnElevatedSurface provides true, LocalInWindow provides (overlay != null)) {
+                Box(
                     modifier = Modifier
-                        .padding(horizontal = 24.dp)
-                        .then(modifier)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(ComposeAppTheme.colors.surfaceElevated)
-                        .pointerInput(Unit) { detectTapGestures { } },
-                    content = content,
-                )
+                        .fillMaxSize()
+                        .background(ComposeAppTheme.colors.backgroundOverlay)
+                        .pointerInput(onScrimTap) { detectTapGestures { onScrimTap?.invoke() } }
+                        .windowInsetsPadding(WindowInsets.safeDrawing),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .padding(horizontal = 24.dp)
+                            .then(modifier)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(ComposeAppTheme.colors.surfaceElevated)
+                            .pointerInput(Unit) { detectTapGestures { } },
+                        content = content,
+                    )
+                }
             }
         }
     }

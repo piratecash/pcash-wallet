@@ -51,7 +51,7 @@ jobs:
           - group: wallet-desktop
             tasks: :feature-wallet:desktopTest
           - group: other
-            tasks: :app:testDebugUnitTest :core:core:testDebugUnitTest :core:wallet:testAndroidHostTest :core:wallet:desktopTest :core:market:testAndroidHostTest :core:market:desktopTest :core:navigation:testAndroidHostTest :core:navigation:desktopTest :components:chartview:desktopTest :feature-premium:testAndroidHostTest :feature-premium:desktopTest :feature-logging:testAndroidHostTest :feature-logging:desktopTest :feature-trezor:testDebugUnitTest :feature-tangem:testDebugUnitTest :feature-market:testAndroidHostTest :feature-market:desktopTest :core:common:testAndroidHostTest :core:common:desktopTest :core:network:testAndroidHostTest :core:network:desktopTest :core:qr-multipart:testAndroidHostTest :core:ui-compose:desktopTest :feature-mini-app:testDebugUnitTest :feature-stacking:testAndroidHostTest :feature-stacking:desktopTest :config:lint:checks:test :core:storage:desktopTest
+            tasks: :app:testDebugUnitTest :core:core:testDebugUnitTest :core:wallet:testAndroidHostTest :core:wallet:desktopTest :core:market:testAndroidHostTest :core:market:desktopTest :core:navigation:testAndroidHostTest :core:navigation:desktopTest :components:chartview:desktopTest :feature-premium:testAndroidHostTest :feature-premium:desktopTest :feature-logging:testAndroidHostTest :feature-logging:desktopTest :feature-trezor:testAndroidHostTest :feature-trezor:desktopTest :feature-tangem:testDebugUnitTest :feature-market:testAndroidHostTest :feature-market:desktopTest :core:common:testAndroidHostTest :core:common:desktopTest :core:network:testAndroidHostTest :core:network:desktopTest :core:qr-multipart:testAndroidHostTest :core:ui-compose:desktopTest :feature-mini-app:testDebugUnitTest :feature-stacking:testAndroidHostTest :feature-stacking:desktopTest :config:lint:checks:test :core:storage:desktopTest
     steps:
       - &checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -84,6 +84,28 @@ jobs:
         env:
           TASKS: ${{ matrix.tasks }}
         run: ./gradlew $TASKS --parallel --no-daemon --build-cache
+  trezor-emulator:
+    runs-on: ubuntu-latest
+    steps:
+      - *checkout
+      - *jdk
+      - *gradle
+      - *gradlew
+      - name: Start trezor-user-env
+        # The emulator binds 127.0.0.1 inside the container, so the container shares the host network.
+        # The tests start a wiped Safe 5 and load their mnemonic through the controller themselves.
+        run: |
+          docker run -d --name trezor-user-env --network host \
+            ghcr.io/trezor/trezor-user-env@sha256:c80aa5e86b73a3c30925cd98718872955d5fa675aa24ce71574a84a8ba21b08f
+          timeout 300 bash -c 'until (exec 3<>/dev/tcp/127.0.0.1/9001) 2>/dev/null; do sleep 2; done'
+      - name: Run Trezor emulator tests
+        env:
+          TREZOR_EMULATOR_UDP_PORT: '21324'
+          TREZOR_USER_ENV_URL: ws://127.0.0.1:9001
+        run: ./gradlew :feature-trezor:desktopEmulatorTest :feature-wallet:desktopEmulatorTest --no-daemon --build-cache
+      - name: trezor-user-env log
+        if: failure()
+        run: docker logs trezor-user-env
   qa:
     runs-on: ubuntu-latest
     outputs:

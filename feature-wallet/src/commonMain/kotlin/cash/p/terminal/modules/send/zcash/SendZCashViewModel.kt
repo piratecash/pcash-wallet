@@ -91,8 +91,6 @@ class SendZCashViewModel(
 
     override var coinRate by mutableStateOf(xRateService.getRate(wallet.coin.uid))
         private set
-    override var sendResult by mutableStateOf<SendResult?>(null)
-        private set
 
     private val decimalAmount: BigDecimal
         get() = amountState.amount ?: throw LocalizedException(Res.string.send_error_amount_unavailable)
@@ -100,8 +98,10 @@ class SendZCashViewModel(
     private val destinationAddress: Address
         get() = addressState.address ?: throw LocalizedException(Res.string.send_error_address_unavailable)
 
-    override val offlineSignSupported =
-        offlineSignAdapter != null && wallet.account.type is AccountType.Mnemonic
+    private val accountSignsOffline = offlineSignAdapter != null && wallet.account.type is AccountType.Mnemonic
+
+    override val offlineSignSupported: Boolean
+        get() = accountSignsOffline && addressState.address?.hex?.let(adapter::paysInTwoSteps) != true
 
     init {
         xRateService.getRateFlow(wallet.coin.uid).collectWith(viewModelScope) {
@@ -221,7 +221,7 @@ class SendZCashViewModel(
     }
 
     fun onClickSend() {
-        sendResult = SendResult.Sending
+        if (!startSending()) return
         viewModelScope.launch {
             send()
         }

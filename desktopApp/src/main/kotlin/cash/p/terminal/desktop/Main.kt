@@ -58,6 +58,7 @@ import io.horizontalsystems.dashlibnative.DashjBlsLibrary
 import io.horizontalsystems.ethereumkit.core.EthereumKit
 import io.horizontalsystems.sqlcipher.SqlCipherDriver
 import java.awt.Desktop
+import java.awt.Dimension
 import java.io.File
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
@@ -146,6 +147,8 @@ fun main(args: Array<String>) {
         }
         val windowState = rememberWindowState()
         Window(onCloseRequest = quit, state = windowState, title = APPLICATION_NAME, icon = appIcon) {
+            // Windows inside it are capped by its height: below this their content would be cut off.
+            LaunchedEffect(window) { window.minimumSize = Dimension(480, 560) }
             LaunchedEffect(appExit) {
                 appExit.requested.first { it }
                 quit()
@@ -170,6 +173,8 @@ private fun useBundledNatives() {
     System.setProperty("jna.library.path", resourcesDir)
     // Never unpack a jar's copy into a temp directory: only the packaged natives may load.
     System.setProperty("jna.nounpack", "true")
+    // usb4java loads its native by this name from java.library.path, which the launcher points here.
+    System.setProperty("org.usb4java.LibraryName", "usb4java")
 }
 
 /** Before anything touches AWT: macOS reads the menu bar placement once, at toolkit start. */

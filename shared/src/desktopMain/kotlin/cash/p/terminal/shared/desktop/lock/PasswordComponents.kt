@@ -153,6 +153,7 @@ internal fun PasswordCheckForm(
     submitTitle: String,
     onPasswordChange: (String) -> Unit,
     onSubmit: () -> Unit,
+    showSubmit: Boolean = true,
 ) {
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(focusRequester) { focusRequester.requestFocus() }
@@ -175,15 +176,27 @@ internal fun PasswordCheckForm(
             VSpacer(8.dp)
             LockedOutUntilText(it.until)
         }
-        VSpacer(24.dp)
-        ButtonPrimaryYellow(
-            modifier = Modifier.fillMaxWidth(),
-            title = submitTitle,
-            onClick = onSubmit,
-            enabled = uiState.canSubmit,
-            loadingIndicator = uiState.inProgress,
-        )
+        if (showSubmit) {
+            VSpacer(24.dp)
+            PasswordSubmitButton(uiState, submitTitle, onSubmit, Modifier.fillMaxWidth())
+        }
     }
+}
+
+@Composable
+internal fun PasswordSubmitButton(
+    uiState: PasswordCheckUiState,
+    title: String,
+    onSubmit: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    ButtonPrimaryYellow(
+        modifier = modifier,
+        title = title,
+        onClick = onSubmit,
+        enabled = uiState.canSubmit,
+        loadingIndicator = uiState.inProgress,
+    )
 }
 
 @Composable

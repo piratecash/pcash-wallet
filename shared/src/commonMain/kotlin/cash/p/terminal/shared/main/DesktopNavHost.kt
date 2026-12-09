@@ -20,10 +20,11 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.navigationevent.NavigationEventDispatcher
 import androidx.navigationevent.NavigationEventDispatcherOwner
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
-import cash.p.terminal.navigation.BottomSheetColors
-import cash.p.terminal.navigation.BottomSheetSceneStrategy
+import cash.p.terminal.navigation.BindBackEventInput
+import cash.p.terminal.navigation.DesktopPresentation
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
+import cash.p.terminal.navigation.LocalCoveredByWindowPage
 import cash.p.terminal.navigation.LocalHostLifecycleOwner
 import cash.p.terminal.navigation.rememberSharedViewModelStoreNavEntryDecorator
 import cash.p.terminal.ui_compose.components.AppSnackbar
@@ -32,7 +33,7 @@ import cash.p.terminal.ui_compose.components.HudAction
 import cash.p.terminal.ui_compose.components.LocalHudMessenger
 import cash.p.terminal.ui_compose.components.LocalUrlOpener
 import cash.p.terminal.ui_compose.components.UrlOpener
-import cash.p.terminal.ui_compose.theme.ComposeAppTheme
+import cash.p.terminal.ui_compose.components.WindowPageSceneStrategy
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import org.jetbrains.compose.resources.painterResource
@@ -48,18 +49,15 @@ fun DesktopNavHost(
     captureProtection: ScreenCaptureProtection,
     modifier: Modifier = Modifier,
 ) {
-    val colors = BottomSheetColors(
-        container = ComposeAppTheme.colors.transparent,
-        scrim = ComposeAppTheme.colors.backgroundOverlay,
-    )
-    val sheetStrategy = remember(colors) {
-        BottomSheetSceneStrategy<HSPage>(colors, mutableStateOf(false))
-    }
+    // Desktop draws no bottom sheets: a page is a window or a screen.
+    val windowStrategy = remember { WindowPageSceneStrategy<HSPage>() }
+    // Pages' own back handlers live here, apart from the window dispatcher: Esc never leaves a page.
     val navigationEventOwner = remember {
         object : NavigationEventDispatcherOwner {
             override val navigationEventDispatcher = NavigationEventDispatcher()
         }
     }
+    LocalDesktopBackNavigation.current?.let { BindBackEventInput(navigationEventOwner, it.pageInput) }
     CompositionLocalProvider(
         LocalNavigationEventDispatcherOwner provides navigationEventOwner,
         LocalHostLifecycleOwner provides LocalLifecycleOwner.current,
@@ -74,11 +72,14 @@ fun DesktopNavHost(
                     rememberSaveableStateHolderNavEntryDecorator(),
                     rememberSharedViewModelStoreNavEntryDecorator(),
                 ),
-                sceneStrategies = listOf(sheetStrategy),
+                sceneStrategies = listOf(windowStrategy),
                 entryProvider = { page ->
                     NavEntry(page, page.contentKey(), page.metadata()) {
                         if (!page.screenshotEnabled) ScreenCaptureProtectedEffect(captureProtection)
-                        PageWithConnectionPanel(page, navigation)
+                        val covered = navigation.isCoveredByWindowPage(page)
+                        CompositionLocalProvider(LocalCoveredByWindowPage provides covered) {
+                            PageWithConnectionPanel(page, navigation)
+                        }
                     }
                 },
             )
@@ -87,9 +88,15 @@ fun DesktopNavHost(
     }
 }
 
+// Sheets stay out: on Android too the page under a sheet keeps running.
+private fun HSNavigation.isCoveredByWindowPage(page: HSPage): Boolean =
+    backStack.drop(backStack.indexOf(page) + 1)
+        .any { !it.bottomSheet && it.desktopPresentation is DesktopPresentation.Window }
+
 @Composable
 private fun PageWithConnectionPanel(page: HSPage, navigation: HSNavigation) {
-    if (page.bottomSheet || !page.showConnectionPanel) return page.Content(navigation)
+    val inWindow = page.desktopPresentation is DesktopPresentation.Window
+    if (page.bottomSheet || inWindow || !page.showConnectionPanel) return page.Content(navigation)
     Box(Modifier.fillMaxSize()) {
         page.Content(navigation)
         ConnectionStatusView(modifier = Modifier.align(Alignment.BottomCenter))

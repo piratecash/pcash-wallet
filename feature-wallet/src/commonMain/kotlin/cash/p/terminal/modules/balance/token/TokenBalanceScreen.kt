@@ -89,6 +89,7 @@ import cash.p.terminal.modules.offline.OperationAvailability
 import cash.p.terminal.modules.premium.settings.PremiumSettingsPage
 import cash.p.terminal.modules.receive.ReceivePage
 import cash.p.terminal.modules.send.SendResult
+import cash.p.terminal.modules.send.isInFlightOrSent
 import cash.p.terminal.modules.syncerror.closeSyncErrorDialogUnlessFailing
 import cash.p.terminal.modules.sendtokenselect.PrefilledData
 import cash.p.terminal.modules.syncerror.closeSyncErrorDialogUnlessFailing
@@ -506,6 +507,7 @@ internal fun TokenBalanceScreenContent(
                 hud.showError(sendResult.caution.getDescription() ?: sendResult.caution.getString())
             }
 
+            is SendResult.MaybeSent,
             null -> Unit
         }
         if (uiState.balanceViewItem == null) {
@@ -605,7 +607,8 @@ internal fun TokenBalanceScreenContent(
                                 onShieldClick = onShieldClick,
                                 onSyncErrorClick = onSyncErrorClick,
                                 onDismissNetworkFeeWarning = onDismissNetworkFeeWarning,
-                                isShowShieldFunds = uiState.isShowShieldFunds
+                                isShowShieldFunds = uiState.isShowShieldFunds,
+                                isShieldEnabled = !sendResult.isInFlightOrSent,
                             )
                         }
                     }
@@ -1009,7 +1012,8 @@ private fun TokenBalanceHeader(
     onShieldClick: () -> Unit,
     onSyncErrorClick: (BalanceViewItem) -> Unit,
     onDismissNetworkFeeWarning: () -> Unit,
-    isShowShieldFunds: Boolean
+    isShowShieldFunds: Boolean,
+    isShieldEnabled: Boolean,
 ) {
     val hud = rememberHudMessenger()
 
@@ -1214,6 +1218,7 @@ private fun TokenBalanceHeader(
             onShieldClick = onShieldClick,
             onStackingClicked = onStackingClicked,
             isShowShieldFunds = isShowShieldFunds,
+            isShieldEnabled = isShieldEnabled,
             backupRequired = uiState.backupRequired,
             onSwapClick = onSwapClick,
         )
@@ -1707,6 +1712,7 @@ private fun ButtonsRow(
     onShieldClick: () -> Unit,
     onStackingClicked: () -> Unit,
     isShowShieldFunds: Boolean,
+    isShieldEnabled: Boolean,
     backupRequired: Boolean,
     onSwapClick: () -> Unit,
 ) {
@@ -1774,7 +1780,8 @@ private fun ButtonsRow(
             ButtonPrimaryYellow(
                 modifier = Modifier.fillMaxWidth(),
                 title = stringResource(Res.string.shield_funds),
-                onClick = onShieldClick
+                onClick = onShieldClick,
+                enabled = isShieldEnabled,
             )
             body_grey(
                 text = stringResource(Res.string.typical_fee),

@@ -129,6 +129,7 @@ class ResendBitcoinPage(val input: Input) : HSPage() {
                 hud.showError(uiState.sendResult.caution.getString())
             }
 
+            is SendResult.MaybeSent,
             null -> Unit
         }
 

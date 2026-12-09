@@ -18,12 +18,14 @@ import cash.p.terminal.resources.Any
 import cash.p.terminal.resources.Market_Filter_Blockchains
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.ic_checkmark_20
+import cash.p.terminal.navigation.DesktopPresentation
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.viewModelStoreOwnerForPage
 import cash.p.terminal.navigation.navigateUpSafely
 import cash.p.terminal.ui_compose.components.AppBar
 import cash.p.terminal.ui_compose.components.HsBackButton
+import cash.p.terminal.ui_compose.components.PageScaffold
 import cash.p.terminal.ui_compose.components.VSpacer
 import cash.p.terminal.ui_compose.components.body_grey
 import io.horizontalsystems.chartview.cell.CellBlockchainChecked
@@ -34,71 +36,79 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-class BlockchainsSelectorPage : HSPage() {
+class BlockchainsSelectorPage :
+    HSPage(desktopPresentation = DesktopPresentation.Window(closeOnClickOutside = false)) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {
         val viewModel = koinViewModel<MarketFiltersViewModel>(
             viewModelStoreOwner = navigation.viewModelStoreOwnerForPage(MarketFiltersPage::class)
         )
-        NavigationBackHandler(
-            state = rememberNavigationEventState(NavigationEventInfo.None),
-            onBackCompleted = navigation::navigateUpSafely,
-        )
 
-        FilterByBlockchainsScreen(
-            viewModel,
-            navigation,
-        )
+        PageScaffold(
+            title = stringResource(Res.string.Market_Filter_Blockchains),
+            onClose = navigation::navigateUpSafely,
+            screen = {
+                NavigationBackHandler(
+                    state = rememberNavigationEventState(NavigationEventInfo.None),
+                    onBackCompleted = navigation::navigateUpSafely,
+                )
+
+                FilterByBlockchainsScreen(onBack = navigation::navigateUpSafely) { BlockchainOptions(viewModel, it) }
+            },
+        ) {
+            BlockchainOptions(viewModel)
+        }
     }
 }
 
 @Composable
 private fun FilterByBlockchainsScreen(
-    viewModel: MarketFiltersViewModel,
-    navigation: HSNavigation
+    onBack: () -> Unit,
+    content: @Composable (Modifier) -> Unit,
 ) {
-    val uiState = viewModel.uiState
-
     Scaffold(
         topBar = {
             AppBar(
                 title = stringResource(Res.string.Market_Filter_Blockchains),
                 navigationIcon = {
-                    HsBackButton(onClick = { navigation.navigateUpSafely() })
+                    HsBackButton(onClick = onBack)
                 }
             )
         },
         containerColor = ComposeAppTheme.colors.backgroundBase,
     ) {
-        Column(
-            modifier = Modifier
-                .padding(it)
-                .verticalScroll(rememberScrollState())
-        ) {
-            VSpacer(height = 12.dp)
+        content(Modifier.padding(it))
+    }
+}
 
-            SectionUniversalLawrence {
-                AnyCell(
-                    checked = uiState.selectedBlockchains.isEmpty(),
-                    onClick = { viewModel.anyBlockchains() }
-                )
-                uiState.blockchainOptions.forEach { item ->
-                    CellBlockchainChecked(
-                        blockchain = item.blockchain,
-                        checked = item.checked
-                    ) {
-                        if (item.checked) {
-                            viewModel.onBlockchainUncheck(item.blockchain)
-                        } else {
-                            viewModel.onBlockchainCheck(item.blockchain)
-                        }
+@Composable
+private fun BlockchainOptions(viewModel: MarketFiltersViewModel, modifier: Modifier = Modifier) {
+    val uiState = viewModel.uiState
+
+    Column(modifier = modifier.verticalScroll(rememberScrollState())) {
+        VSpacer(height = 12.dp)
+
+        SectionUniversalLawrence {
+            AnyCell(
+                checked = uiState.selectedBlockchains.isEmpty(),
+                onClick = { viewModel.anyBlockchains() }
+            )
+            uiState.blockchainOptions.forEach { item ->
+                CellBlockchainChecked(
+                    blockchain = item.blockchain,
+                    checked = item.checked
+                ) {
+                    if (item.checked) {
+                        viewModel.onBlockchainUncheck(item.blockchain)
+                    } else {
+                        viewModel.onBlockchainCheck(item.blockchain)
                     }
                 }
             }
-
-            VSpacer(height = 32.dp)
         }
+
+        VSpacer(height = 32.dp)
     }
 }
 

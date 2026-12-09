@@ -52,6 +52,7 @@ import cash.p.terminal.resources.Error
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.TechnicalAdvice_InfoDescription
 import cash.p.terminal.resources.ic_error_48
+import cash.p.terminal.navigation.DesktopPresentation
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.navigateUpSafely
@@ -62,14 +63,22 @@ import cash.p.terminal.modules.info.ui.InfoHeader
 import cash.p.terminal.ui_compose.components.AppBar
 import cash.p.terminal.ui_compose.components.ButtonPrimaryYellow
 import cash.p.terminal.ui_compose.components.HsBackButton
+import cash.p.terminal.ui_compose.components.PageScaffold
 import cash.p.terminal.ui.compose.components.ScreenMessageWithAction
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 
-class CoinAnalyticsInfoPage(val input: AnalyticInfo?) : HSPage() {
+class CoinAnalyticsInfoPage(val input: AnalyticInfo?) :
+    HSPage(desktopPresentation = DesktopPresentation.Window(closeOnClickOutside = true)) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {
-        CoinAnalyticsInfoScreen(input, navigation::navigateUpSafely)
+        PageScaffold(
+            title = stringResource(input?.title ?: Res.string.Error),
+            onClose = navigation::navigateUpSafely,
+            screen = { CoinAnalyticsInfoScreen(input, navigation::navigateUpSafely) },
+        ) {
+            CoinAnalyticsInfoColumn(input, navigation::navigateUpSafely, showHeader = false)
+        }
     }
 }
 
@@ -87,29 +96,38 @@ internal fun CoinAnalyticsInfoScreen(
                 },
             )
 
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
+            CoinAnalyticsInfoColumn(analyticsInfo, onBackPress, showHeader = true)
+        }
+    }
+}
+
+@Composable
+private fun CoinAnalyticsInfoColumn(
+    analyticsInfo: AnalyticInfo?,
+    onBackPress: () -> Unit,
+    showHeader: Boolean,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+    ) {
+        analyticsInfo?.let { info ->
+            if (showHeader) InfoHeader(info.title)
+            AnalyticsInfoBody(info)
+            Spacer(Modifier.height(20.dp))
+        } ?: run {
+            ScreenMessageWithAction(
+                text = stringResource(Res.string.Error),
+                icon = Res.drawable.ic_error_48
             ) {
-                analyticsInfo?.let { info ->
-                    InfoHeader(info.title)
-                    AnalyticsInfoBody(info)
-                    Spacer(Modifier.height(20.dp))
-                } ?: run {
-                    ScreenMessageWithAction(
-                        text = stringResource(Res.string.Error),
-                        icon = Res.drawable.ic_error_48
-                    ) {
-                        ButtonPrimaryYellow(
-                            modifier = Modifier
-                                .padding(horizontal = 48.dp)
-                                .fillMaxWidth(),
-                            title = stringResource(Res.string.Button_Close),
-                            onClick = onBackPress
-                        )
-                    }
-                }
+                ButtonPrimaryYellow(
+                    modifier = Modifier
+                        .padding(horizontal = 48.dp)
+                        .fillMaxWidth(),
+                    title = stringResource(Res.string.Button_Close),
+                    onClick = onBackPress
+                )
             }
         }
     }

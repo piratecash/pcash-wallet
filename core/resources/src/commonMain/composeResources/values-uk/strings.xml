@@ -75,7 +75,12 @@
     <string name="trezor_not_initialized_description">Цей Trezor ще не налаштований. Завершіть налаштування на пристрої та підключіть його знову.</string>
     <string name="trezor_not_initialized_cta">Інструкція з налаштування</string>
     <string name="trezor_connect_failed">Не вдалося підключитися до Trezor.</string>
+    <string name="trezor_usb_os_access_denied">Система блокує доступ до Trezor. Додайте правила udev за інструкцією Trezor і перепідключіть пристрій.</string>
+    <string name="trezor_usb_driver_missing">У Windows немає драйвера для Trezor. Встановіть драйвер WinUSB за допомогою Zadig і перепідключіть пристрій.</string>
+    <string name="trezor_usb_claimed_by_other_app">Trezor використовується іншою програмою. Закрийте Trezor Suite і спробуйте ще раз.</string>
+    <string name="trezor_usb_open_instructions">Відкрити інструкцію</string>
     <string name="hardware_connect_device_to_sync">Підключіть пристрій для синхронізації</string>
+    <string name="hardware_unlock_device_to_sync">Розблокуйте пристрій, щоб продовжити синхронізацію</string>
     <string name="Button_Restore">Імпорт</string>
     <string name="Button_Reset">Скинути</string>
     <string name="Button_Understand">Я розумію</string>
@@ -99,7 +104,7 @@
     <string name="Button_Apply">Застосувати</string>
     <string name="Button_SetAmount">Встановити суму</string>
     <string name="Button_ContinueAnyway">Все одно продовжити</string>
-    <string name="button_info">Info</string>
+    <string name="button_info">Інформація</string>
     <string name="not_enough_ton_for_fee">Недостатньо TON для комісії. Ваш поточний баланс: %s TON.</string>
     <string name="check_fee_warning">Переконайтеся, що маєте щонайменше %s для комісій, інакше транзакція може не виконатися</string>
     <string name="Error_AssetNotEnabled">Отримувач не увімкнув %s, тому не може отримати.</string>
@@ -474,6 +479,9 @@
     <string name="Send_RiskyAddress_AlertText">Ви збираєтеся надіслати кошти на адресу з високим рівнем ризику. Продовження може призвести до втрати коштів або інших загроз безпеці. Продовжуючи, ви приймаєте можливі ризики. Ви впевнені, що хочете продовжити?</string>
     <string name="Send_Success">\u2713 Надіслано</string>
     <string name="send_success_queued">Транзакцію поставлено в чергу, буде надіслано після підключення до пірів</string>
+    <string name="send_maybe_sent_title">Переказ, можливо, надіслано</string>
+    <string name="send_maybe_sent_description">Мережа не підтвердила переказ, але він міг піти. Перевірте історію транзакцій, перш ніж надсилати знову.</string>
+    <string name="send_maybe_sent_node_answer">Відповідь мережі: %1$s</string>
     <string name="ScanQr_CameraPermission_Title">Дозвіл камери</string>
     <string name="ScanQr_PleaseGrantCameraPermission">Будь ласка, надайте дозвіл на доступ до камери</string>
     <string name="ScanQr_NoCameraPermission">Немає дозволу для камери</string>
@@ -1353,6 +1361,8 @@
     <string name="SettingsTerms_DisablingPin">Вимкнення PIN-коду розблокування на смартфоні видаляє всі гаманці з програми. Для відновлення доступу до коштів знадобиться відновлення фраз.</string>
     <string name="SettingsTerms_JailBraking">Jailbreaking (rooting), використання застарілих ОС та встановлення програм з невідомих джерел можуть поставити під загрозу безпеку коштів.</string>
     <string name="SettingsTerms_Bugs">У процесі роботи коду можуть виникнути проблеми з програмним забезпеченням, що може призвести до збоїв програми.</string>
+    <string name="settings_terms_desktop_password">Без пароля програми гаманці відкриє будь-хто, хто має доступ до вашого облікового запису на комп\u0027ютері. Пароль не можна відновити: якщо його забути, дані програми можна лише видалити, а доступ до коштів повернуть тільки резервні копії (фрази відновлення, приватні ключі або файли резервних копій).</string>
+    <string name="settings_terms_desktop_security">Шкідливі програми, програми віддаленого доступу, застаріла ОС, програми з невідомих джерел та обліковий запис, яким користуються інші люди, можуть поставити під загрозу безпеку коштів.</string>
     <!--Setting_Tell Friends-->
     <string name="SettingsShare_Title">Поділитися</string>
     <string name="SettingsShare_Text">Будь вільним</string>
@@ -1481,7 +1491,7 @@
     <string name="ShowKey_PrivateKeyCopyWarning_Cancel">Не копіювати</string>
     <!-- Backup Recovery Phrase -->
     <string name="BackupRecoveryPhrase_Title">Резервна копія</string>
-    <string name="BackupRecoveryPhrase_Description">Зробіть резервну копію цього гаманця, створивши копію його фрази відновлення. Це буде необхідно для доступу до гаманця, якщо ваш телефон загублений, вкрадений, пошкоджений і т.д.</string>
+    <string name="BackupRecoveryPhrase_Description">Зробіть резервну копію фрази відновлення та пов\u0027язаної з нею кодової фрази. З ними ви зможете відновити гаманець, якщо ваш пристрій загублено, вкрадено, пошкоджено і т.д.</string>
     <string name="BackupRecoveryPhrase_ManualBackup">Ручне резервне копіювання</string>
     <string name="BackupRecoveryPhrase_LocalBackup">Локальна резервна копія</string>
     <string name="BackupRecoveryPhrase_Later">Пізніше</string>
@@ -1601,7 +1611,7 @@
     <string name="BackupConfirmKey_Error_InvalidWord">Невірне слово</string>
     <!--Manage Keys Delete Alert-->
     <string name="ManageKeys_Delete_Title">Видалити гаманець</string>
-    <string name="ManageKeys_Delete_FromPhone">Видалити з телефону</string>
+    <string name="manage_keys_delete_from_device">Видалити з пристрою</string>
     <string name="ManageKeys_StopWatching">Зупинити перегляд</string>
 
     <!-- Add Token -->
@@ -2357,6 +2367,8 @@
     <string name="auth_detail_time_label">Час:</string>
     <string name="auth_detail_save_to_gallery">Зберегти в галерею</string>
     <string name="image_saved_to_gallery">Зображення збережено в галерею</string>
+    <string name="image_saved">Зображення збережено</string>
+    <string name="save_image">Зберегти зображення</string>
     <string name="auth_detail_save_failed">Не вдалося зберегти зображення</string>
     <string name="auth_info_no_records">Записів про авторизацію ще немає</string>
     <string name="send_sms_via_zec_title">Сповіщення про вхід</string>
@@ -2446,11 +2458,24 @@
     <string name="send_hardware_time_lock_not_supported">Цей апаратний гаманець не підтримує транзакції з часовим блокуванням.</string>
     <string name="send_trezor_zcash_memo_not_supported">Trezor не може додати memo до транзакції Zcash. Видаліть memo, щоб продовжити.</string>
     <string name="send_memo_too_long">Memo занадто довге: %1$d із %2$d байт</string>
+    <string name="send_encrypt_comment">Зашифрувати коментар</string>
+    <string name="send_encrypt_comment_public">Коментар побачать усі</string>
+    <string name="send_encrypt_comment_private">Прочитати зможете лише ви та одержувач</string>
+    <string name="send_encrypt_comment_not_activated">Гаманець одержувача ще не активовано</string>
+    <string name="send_encrypt_comment_unavailable">Зашифрувати для цього одержувача не можна</string>
+    <string name="send_encrypt_comment_check_failed">Не вдалося перевірити гаманець одержувача</string>
+    <string name="send_encrypt_comment_check_failed_retry">Не вдалося перевірити гаманець одержувача. Повторіть або вимкніть шифрування</string>
+    <string name="transaction_info_memo_undecryptable">Не вдалося розшифрувати</string>
+    <string name="transaction_info_memo_encrypted">Зашифровано</string>
     <string name="send_trezor_zcash_transparent_only">Trezor може надсилати Zcash лише на прозорі адреси.</string>
     <string name="send_trezor_zcash_unified_no_transparent_receiver">Ця unified-адреса не містить прозорого отримувача, тому Trezor не може надіслати на неї переказ.</string>
     <string name="send_trezor_zcash_firmware_required">%1$s потребує прошивку %2$s або новішу для надсилання на unified-адреси Zcash. Оновіть пристрій і спробуйте ще раз — версія прошивки буде перевірена знову під час наступної транзакції Zcash.</string>
     <string name="send_ledger_zcash_sapling_not_supported">Ledger не надсилає Zcash на адреси Sapling. Використайте unified-адресу або прозору адресу.</string>
     <string name="send_ledger_zcash_transaction_too_large">Транзакція завелика для Ledger. Надішліть меншу суму.</string>
+    <string name="send_ledger_zcash_tex_from_shielded">Ledger не може оплатити TEX-адресу із захищених коштів. Надішліть із прозорого гаманця.</string>
+    <string name="send_zcash_tex_not_supported">Гаманець, імпортований із ключа Sapling, не може надсилати на TEX-адреси.</string>
+    <string name="send_zcash_tex_offline_not_supported">Платіж на TEX-адресу із захищених коштів не можна підписати офлайн. Надішліть його онлайн.</string>
+    <string name="send_zcash_tex_too_many_pending">Забагато платежів на TEX-адреси очікують підтвердження. Спробуйте знову, коли один із них підтвердиться.</string>
     <string name="send_failed_offline_prompt_title">Транзакцію не надіслано</string>
     <string name="send_failed_offline_prompt_message">Підписати транзакцію офлайн і надіслати пізніше?</string>
 

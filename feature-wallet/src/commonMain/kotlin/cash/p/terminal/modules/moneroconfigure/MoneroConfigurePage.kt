@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cash.p.terminal.modules.enablecoin.restoresettings.BirthdayHeightConfigUiState
 import cash.p.terminal.modules.enablecoin.restoresettings.TokenConfig
+import cash.p.terminal.navigation.DesktopPresentation
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.navigateUpSafely
@@ -48,9 +49,10 @@ import cash.p.terminal.ui.compose.components.restoreGenesisDateMillis
 import cash.p.terminal.ui.compose.components.restoreMaxDateMillis
 import cash.p.terminal.ui_compose.components.AppBar
 import cash.p.terminal.ui_compose.components.HeaderText
+import cash.p.terminal.ui_compose.components.LocalInWindow
 import cash.p.terminal.ui_compose.components.MenuItem
 import cash.p.terminal.ui_compose.components.RestoreHeightMode
-import cash.p.terminal.ui_compose.components.RestoreHeightScreen
+import cash.p.terminal.ui_compose.components.RestoreHeightPage
 import cash.p.terminal.ui_compose.components.caption_lucian
 import cash.p.terminal.ui_compose.components.title3_leah
 import cash.p.terminal.ui.compose.components.coinIconPlate
@@ -65,7 +67,9 @@ import cash.p.terminal.resources.restore_monero
 import cash.p.terminal.resources.restoreheight_hint
 import cash.p.terminal.resources.restoreheight_title
 
-class MoneroConfigurePage(val input: Input) : HSPage() {
+class MoneroConfigurePage(val input: Input) : HSPage(
+    desktopPresentation = DesktopPresentation.Window(closeOnClickOutside = false),
+) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {
@@ -106,17 +110,27 @@ class MoneroConfigurePage(val input: Input) : HSPage() {
     data class Input(val initialConfig: TokenConfig?) : CommonParcelable
 }
 
+// A window gets its back from PageScaffold, so only a full screen registers its own.
+@Composable
+internal fun ScreenBackHandler(onBack: () -> Unit, isBackEnabled: Boolean = true) {
+    if (LocalInWindow.current) return
+    NavigationBackHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = isBackEnabled,
+        onBackCompleted = onBack,
+    )
+}
+
 // Handles only the first system back; later ones fall through to the default pop.
 @Composable
 internal fun OneShotBackHandler(onBack: () -> Unit) {
     var enabled by remember { mutableStateOf(true) }
-    NavigationBackHandler(
-        state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = enabled,
-        onBackCompleted = {
+    ScreenBackHandler(
+        onBack = {
             enabled = false
             onBack()
         },
+        isBackEnabled = enabled,
     )
 }
 
@@ -146,7 +160,10 @@ fun MoneroConfigureRoute(
         }
     }
 
-    RestoreHeightScreen(
+    val screenTitle = title ?: stringResource(Res.string.restore_monero)
+    RestoreHeightPage(
+        title = screenTitle,
+        onClose = onCloseClick,
         mode = uiState.mode,
         doneEnabled = uiState.doneEnabled,
         onDoneClick = onDoneClick,
@@ -156,7 +173,7 @@ fun MoneroConfigureRoute(
         },
         topBar = {
             BirthdayHeightAppBar(
-                title = title ?: stringResource(Res.string.restore_monero),
+                title = screenTitle,
                 blockchainType = blockchainType,
                 onCloseClick = onCloseClick
             )

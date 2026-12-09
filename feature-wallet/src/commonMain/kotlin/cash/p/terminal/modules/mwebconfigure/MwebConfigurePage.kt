@@ -7,6 +7,7 @@ import cash.p.terminal.core.title
 import cash.p.terminal.modules.enablecoin.restoresettings.TokenConfig
 import cash.p.terminal.modules.moneroconfigure.MoneroConfigureRoute
 import cash.p.terminal.modules.moneroconfigure.OneShotBackHandler
+import cash.p.terminal.navigation.DesktopPresentation
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.navigateUpSafely
@@ -17,7 +18,9 @@ import org.koin.compose.viewmodel.koinViewModel
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.restoreheight_hint_block_only
 
-class MwebConfigurePage(val input: Input) : HSPage() {
+class MwebConfigurePage(val input: Input) : HSPage(
+    desktopPresentation = DesktopPresentation.Window(closeOnClickOutside = false),
+) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {

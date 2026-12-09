@@ -23,6 +23,7 @@ class CustomRuleSetProvider : RuleSetProvider {
             ViewModelUiStateName(config),
             ForbiddenCall(config),
             ExceptionClassNameShown(config),
+            DirectModalBottomSheet(config),
         )
     )
 }

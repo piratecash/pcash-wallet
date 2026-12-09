@@ -1,13 +1,17 @@
 package cash.p.terminal.core.managers
 
+import cash.p.terminal.core.UnsupportedAccountException
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountOrigin
 import cash.p.terminal.wallet.AccountType
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.test.assertFailsWith
 
 class MoneroDeviceOperationGatewayTest {
 
@@ -55,6 +59,15 @@ class MoneroDeviceOperationGatewayTest {
 
         verify(exactly = 1) { ledger.markLiveRefreshConfirmed(ledgerAccount) }
         verify(exactly = 0) { trezor.markLiveRefreshConfirmed(any()) }
+    }
+
+    @Test
+    fun execute_softwareAccount_throwsUnsupportedAccount() = runTest {
+        val softwareAccount = account(AccountType.Mnemonic(List(12) { "abandon" }, ""))
+
+        assertFailsWith<UnsupportedAccountException> { gateway.execute(softwareAccount) { it } }
+        coVerify(exactly = 0) { trezor.execute<String>(any(), any()) }
+        coVerify(exactly = 0) { ledger.execute<String>(any(), any()) }
     }
 
     private fun account(type: AccountType) = Account(

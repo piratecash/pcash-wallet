@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import cash.p.terminal.navigation.DesktopPresentation
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.navigateUpSafely
@@ -28,9 +29,11 @@ import cash.p.terminal.strings.helpers.TranslatableString
 import cash.p.terminal.ui_compose.components.HsCheckbox
 import cash.p.terminal.ui_compose.components.AppBar
 import cash.p.terminal.ui_compose.components.ButtonPrimaryYellow
-import cash.p.terminal.ui_compose.components.ButtonsGroupWithShade
 import cash.p.terminal.ui_compose.components.CellUniversalLawrenceSection
+import cash.p.terminal.ui_compose.components.LocalInWindow
 import cash.p.terminal.ui_compose.components.MenuItem
+import cash.p.terminal.ui_compose.components.PageFooterButton
+import cash.p.terminal.ui_compose.components.PageScaffold
 import cash.p.terminal.ui_compose.components.RowUniversal
 import cash.p.terminal.ui_compose.components.subhead2_leah
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
@@ -39,7 +42,7 @@ import io.horizontalsystems.core.common.CommonParcelize
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-class TermsPage : HSPage() {
+class TermsPage : HSPage(desktopPresentation = DesktopPresentation.Window(closeOnClickOutside = false)) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {
@@ -56,13 +59,10 @@ private fun TermsScreen(
     navigation: HSNavigation,
     viewModel: TermsViewModel = koinViewModel()
 ) {
-    NavigationBackHandler(
-        state = rememberNavigationEventState(NavigationEventInfo.None),
-        onBackCompleted = {
-            navigation.setResult(page, TermsPage.Result(false))
-            navigation.navigateUpSafely()
-        },
-    )
+    val close: () -> Unit = {
+        navigation.setResult(page, TermsPage.Result(false))
+        navigation.navigateUpSafely()
+    }
 
     if (viewModel.closeWithTermsAgreed) {
         viewModel.closedWithTermsAgreed()
@@ -71,28 +71,12 @@ private fun TermsScreen(
         navigation.navigateUpSafely()
     }
 
-    Scaffold(
-        containerColor = ComposeAppTheme.colors.backgroundBase,
-        topBar = {
-            AppBar(
-                title = stringResource(Res.string.Settings_Terms),
-                menuItems = listOf(
-                    MenuItem(
-                        title = TranslatableString.ResString(Res.string.Button_Close),
-                        icon = Res.drawable.ic_close_24,
-                        onClick = {
-                            navigation.setResult(page, TermsPage.Result(false))
-                            navigation.navigateUpSafely()
-                        }
-                    )
-                )
-            )
-        }
-    ) {
-        Column(Modifier.padding(it)) {
+    val inWindow = LocalInWindow.current
+    val body: @Composable (Modifier) -> Unit = {
+        Column(it) {
             Column(
                 modifier = Modifier
-                    .weight(1f)
+                    .weight(1f, fill = !inWindow)
                     .verticalScroll(rememberScrollState())
             ) {
                 Spacer(modifier = Modifier.height(12.dp))
@@ -124,22 +108,49 @@ private fun TermsScreen(
                     }
                 }
 
-                Spacer(Modifier.height(60.dp))
+                if (!inWindow) Spacer(Modifier.height(60.dp))
             }
 
             if (viewModel.buttonVisible) {
-                ButtonsGroupWithShade {
+                val agreeButton = @Composable { buttonModifier: Modifier ->
                     ButtonPrimaryYellow(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 24.dp),
+                        modifier = Modifier.fillMaxWidth().then(buttonModifier),
                         title = stringResource(Res.string.Button_IAgree),
                         onClick = { viewModel.onAgreeClick() },
                         enabled = viewModel.buttonEnabled
                     )
                 }
+                PageFooterButton(24.dp, agreeButton)
             }
         }
     }
+    PageScaffold(
+        title = stringResource(Res.string.Settings_Terms),
+        onClose = close,
+        screen = {
+            NavigationBackHandler(
+                state = rememberNavigationEventState(NavigationEventInfo.None),
+                onBackCompleted = close,
+            )
+            Scaffold(
+                containerColor = ComposeAppTheme.colors.backgroundBase,
+                topBar = {
+                    AppBar(
+                        title = stringResource(Res.string.Settings_Terms),
+                        menuItems = listOf(
+                            MenuItem(
+                                title = TranslatableString.ResString(Res.string.Button_Close),
+                                icon = Res.drawable.ic_close_24,
+                                onClick = close
+                            )
+                        )
+                    )
+                }
+            ) {
+                body(Modifier.padding(it))
+            }
+        },
+    ) {
+        body(Modifier)
+    }
 }
-

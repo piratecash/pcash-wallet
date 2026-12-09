@@ -14,6 +14,7 @@ import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
+import cash.p.terminal.navigation.DesktopPresentation
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.navigateUpSafely
@@ -22,6 +23,7 @@ import cash.p.terminal.ui_compose.components.AppBar
 import cash.p.terminal.ui_compose.components.HFillSpacer
 import cash.p.terminal.ui_compose.components.HSpacer
 import cash.p.terminal.ui_compose.components.HsBackButton
+import cash.p.terminal.ui_compose.components.PageScaffold
 import cash.p.terminal.ui.compose.components.InfoErrorMessageDefault
 import cash.p.terminal.ui_compose.components.InfoText
 import cash.p.terminal.ui_compose.components.VSpacer
@@ -40,7 +42,8 @@ import cash.p.terminal.resources.ic_user_24
 import cash.p.terminal.resources.icon_check_1_24
 import cash.p.terminal.resources.icon_paper_contract_24
 
-class SelectContactPage(val input: Input) : HSPage() {
+class SelectContactPage(val input: Input) :
+    HSPage(desktopPresentation = DesktopPresentation.Window(closeOnClickOutside = true)) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {
@@ -60,21 +63,9 @@ fun SelectContactScreen(navigation: HSNavigation, page: SelectContactPage, input
     val viewModel = koinViewModel<SelectContactViewModel> { parametersOf(input.selected, input.blockchainType) }
     val uiState = viewModel.uiState
 
-    Scaffold(
-        containerColor = ComposeAppTheme.colors.backgroundBase,
-        topBar = {
-            AppBar(
-                title = {
-                    title3_leah(text = stringResource(Res.string.Contacts))
-                },
-                navigationIcon = {
-                    HsBackButton(onClick = navigation::navigateUpSafely)
-                },
-            )
-        }
-    ) {
+    val contacts: @Composable (Modifier) -> Unit = { modifier ->
         if (uiState.items.isEmpty()) {
-            Column(modifier = Modifier.padding(it)) {
+            Column(modifier = modifier) {
                 InfoText(text = stringResource(Res.string.Transactions_Filter_ChooseContact_Hint))
                 InfoErrorMessageDefault(
                     painter = painterResource(Res.drawable.ic_user_24),
@@ -82,7 +73,7 @@ fun SelectContactScreen(navigation: HSNavigation, page: SelectContactPage, input
                 )
             }
         } else {
-            LazyColumn(modifier = Modifier.padding(it)) {
+            LazyColumn(modifier = modifier) {
                 item {
                     InfoText(text = stringResource(Res.string.Transactions_Filter_ChooseContact_Hint))
                 }
@@ -97,6 +88,30 @@ fun SelectContactScreen(navigation: HSNavigation, page: SelectContactPage, input
                 }
             }
         }
+    }
+
+    PageScaffold(
+        title = stringResource(Res.string.Contacts),
+        onClose = navigation::navigateUpSafely,
+        screen = {
+            Scaffold(
+                containerColor = ComposeAppTheme.colors.backgroundBase,
+                topBar = {
+                    AppBar(
+                        title = {
+                            title3_leah(text = stringResource(Res.string.Contacts))
+                        },
+                        navigationIcon = {
+                            HsBackButton(onClick = navigation::navigateUpSafely)
+                        },
+                    )
+                }
+            ) {
+                contacts(Modifier.padding(it))
+            }
+        },
+    ) {
+        contacts(Modifier)
     }
 }
 

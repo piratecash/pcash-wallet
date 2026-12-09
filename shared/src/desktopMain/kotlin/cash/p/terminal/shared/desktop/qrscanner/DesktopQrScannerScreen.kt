@@ -34,9 +34,6 @@ import cash.p.terminal.resources.Button_Retry
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.ic_down_arrow_20
 import cash.p.terminal.resources.qr_scanner_no_camera
-import cash.p.terminal.resources.qr_scanner_no_camera_hint_linux
-import cash.p.terminal.resources.qr_scanner_no_camera_hint_macos
-import cash.p.terminal.resources.qr_scanner_no_camera_hint_windows
 import cash.p.terminal.resources.qr_scanner_open_image
 import cash.p.terminal.resources.qr_scanner_select_camera
 import cash.p.terminal.resources.scan_qr_camera_initialization_failed
@@ -165,12 +162,6 @@ private fun CameraSelector(state: DesktopCameraState.Preview, onSelect: (WebcamD
             onDismiss = { showDialog = false },
         )
     }
-}
-
-private fun noCameraHint() = when (DesktopOs.current) {
-    DesktopOs.MacOs -> Res.string.qr_scanner_no_camera_hint_macos
-    DesktopOs.Windows -> Res.string.qr_scanner_no_camera_hint_windows
-    DesktopOs.Linux -> Res.string.qr_scanner_no_camera_hint_linux
 }
 
 @Preview
