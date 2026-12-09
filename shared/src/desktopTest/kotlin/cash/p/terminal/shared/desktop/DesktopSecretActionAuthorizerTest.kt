@@ -18,6 +18,7 @@ import cash.p.terminal.core.TransactionSettingsStorage
 import cash.p.terminal.core.managers.TransactionHiddenManager
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
+import cash.p.terminal.shared.TestMainWindow
 import cash.p.terminal.shared.TestWindowHost
 import cash.p.terminal.shared.desktop.lock.BlankPage
 import cash.p.terminal.shared.desktop.lock.ConfirmPasswordPage
@@ -70,10 +71,13 @@ class DesktopSecretActionAuthorizerTest {
         mockk<DesktopVault> { every { passwordEmpty } returns this@DesktopSecretActionAuthorizerTest.passwordEmpty },
     )
     private val systemLocale: Locale = Locale.getDefault()
+    private val mainDispatcher = UnconfinedTestDispatcher()
 
     @AfterTest
     fun tearDown() {
         stopKoin()
+        // A closed window's dismiss grace is a delay on Main: run it out, or the open modal leaks into later tests.
+        mainDispatcher.scheduler.advanceUntilIdle()
         Dispatchers.resetMain()
         Locale.setDefault(systemLocale)
     }
@@ -130,19 +134,44 @@ class DesktopSecretActionAuthorizerTest {
         return assertIs<ConfirmPasswordPage>(navigation.lastOrNull())
     }
 
-    private fun ComposeUiTest.launchAuthorization(kind: Kind) {
-        startConfirmPasswordGraph(CompletableDeferred())
+    private fun ComposeUiTest.launchAuthorization(
+        kind: Kind,
+        window: TestMainWindow? = null,
+        check: CompletableDeferred<UnlockOutcome> = CompletableDeferred(),
+    ) {
+        startConfirmPasswordGraph(check)
         val caller = AuthorizationCallerPage(kind)
         navigation.slideFromRight(caller)
         setContent {
             TestWindowHost {
                 ComposeAppTheme {
-                    DesktopNavHost(navigation, remember { DesktopHudMessenger() }, NoUrlOpener, remember { ScreenCaptureProtection() })
+                    val host = @Composable {
+                        DesktopNavHost(
+                            navigation,
+                            remember { DesktopHudMessenger() },
+                            NoUrlOpener,
+                            remember { ScreenCaptureProtection() },
+                        )
+                    }
+                    if (window == null) host() else window.Provide(host)
                 }
             }
         }
         runOnIdle { caller.authorize(ARGUMENT) }
         waitForIdle()
+    }
+
+    @Test
+    fun passwordWindow_esc_closesWithoutRunningTheAction() = runDesktopComposeUiTest {
+        val window = TestMainWindow()
+        launchAuthorization(Kind.SECRET, window)
+        onNodeWithText(CANCEL).assertExists()
+
+        runOnIdle { window.esc.back() }
+        waitForIdle()
+
+        assertIs<AuthorizationCallerPage>(navigation.lastOrNull())
+        assertEquals(emptyList(), arguments)
     }
 
     private enum class Kind { SECRET, TRANSFER, HIDDEN_TRANSACTIONS, ENSURE_PASSWORD }
@@ -295,7 +324,7 @@ class DesktopSecretActionAuthorizerTest {
     private fun startConfirmPasswordGraph(check: CompletableDeferred<UnlockOutcome>) {
         Locale.setDefault(Locale.ENGLISH)
         // The check resumes inside complete(), so waitForIdle() covers everything it triggers.
-        Dispatchers.setMain(UnconfinedTestDispatcher())
+        Dispatchers.setMain(mainDispatcher)
         val vault = mockk<DesktopVault> {
             coEvery { lockedOutUntil() } returns null
             coEvery { verifyPassword(any()) } coAnswers { check.await() }
@@ -336,6 +365,7 @@ class DesktopSecretActionAuthorizerTest {
     private companion object {
         const val PASSWORD = "Correct-horse1"
         const val CONFIRM = "Confirm"
+        const val CANCEL = "Cancel"
         const val ARGUMENT = "argument"
         const val SAVE = "Save"
         const val SET_PASSWORD_REQUIRED = "Set an app password to use this feature."

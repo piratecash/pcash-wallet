@@ -16,6 +16,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import cash.p.terminal.navigation.DesktopPresentation
 import cash.p.terminal.ui_compose.BottomSheetHeader
 import cash.p.terminal.ui_compose.R
 import cash.p.terminal.ui_compose.components.ButtonPrimaryYellow
@@ -29,7 +30,9 @@ import cash.p.terminal.navigation.HSNavigation
 import kotlinx.parcelize.Parcelize
 import org.koin.compose.viewmodel.koinViewModel
 
-class AccessCodeRecoverySheet(val input: Input) : HSBottomSheet() {
+class AccessCodeRecoverySheet(val input: Input) : HSBottomSheet(
+    DesktopPresentation.Window(closeOnClickOutside = false)
+) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {

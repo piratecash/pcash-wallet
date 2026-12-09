@@ -188,6 +188,56 @@ class OfflineSignedTransactionsViewModelTest : OfflineSignedTransactionsTestBase
     }
 
     @Test
+    fun init_pendingZcashRecordWithSameHashAsAFailedRecord_staysPending() = runTest(dispatcher) {
+        val zcashWallet = wallet(zcashToken)
+        val failedRecord = mockk<TransactionRecord>(relaxed = true) {
+            every { transactionHash } returns ZCASH_TX_HASH
+            every { failed } returns true
+        }
+        val adapter = mockk<ITransactionsAdapter>(relaxed = true) {
+            every { getTransactionRecordsFlow(null, any(), null) } returns flowOf(listOf(failedRecord))
+            every { getRawTransaction(any()) } returns zcashEntity().rawHex
+        }
+        every { transactionAdapterManager.adaptersReadyFlow } returns MutableStateFlow(
+            mapOf(zcashWallet.transactionSource to adapter)
+        )
+        setupState(entities = listOf(zcashEntity()), wallets = listOf(zcashWallet))
+
+        viewModel(this)
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) { repository.markBroadcasted(any(), any(), any()) }
+    }
+
+    @Test
+    fun init_pendingRecordMinedButReverted_marksBroadcasted() = runTest(dispatcher) {
+        val bnbWallet = wallet(bnbToken)
+        val revertedRecord = mockk<TransactionRecord>(relaxed = true) {
+            every { transactionHash } returns "0x$TX_HASH"
+            every { failed } returns true
+        }
+        val adapter = mockk<ITransactionsAdapter>(relaxed = true) {
+            every { getTransactionRecordsFlow(null, any(), null) } returns flowOf(listOf(revertedRecord))
+        }
+        every { transactionAdapterManager.adaptersReadyFlow } returns MutableStateFlow(
+            mapOf(bnbWallet.transactionSource to adapter)
+        )
+        every { marketKit.token(requireNotNull(TokenQuery.fromId(USDC_QUERY_ID))) } returns usdcToken
+        setupState(entities = listOf(usdcEntity()), wallets = listOf(bnbWallet))
+
+        viewModel(this)
+        advanceUntilIdle()
+
+        coVerify {
+            repository.markBroadcasted(
+                accountId = account.id,
+                txHash = TX_HASH,
+                confirmedTxHash = TX_HASH,
+            )
+        }
+    }
+
+    @Test
     fun init_pendingRecord_reconcilesExistingBroadcastedRawDuplicates() = runTest(dispatcher) {
         val bnbWallet = wallet(bnbToken)
         setupState(entities = listOf(nativeBnbEntity()), wallets = listOf(bnbWallet))

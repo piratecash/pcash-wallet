@@ -264,7 +264,7 @@ class SpamManagerTest {
                 value = jettonValue(BigDecimal.ZERO),
                 to = "EQreceiver",
                 sentToSelf = false,
-                comment = null,
+                memo = null,
             ),
         )
         assertTrue(SpamManager.isZeroAmountTransfer(record))
@@ -277,7 +277,7 @@ class SpamManagerTest {
                 value = jettonValue(BigDecimal.ZERO),
                 from = "EQsender",
                 to = null,
-                comment = null,
+                memo = null,
             ),
         )
         assertTrue(SpamManager.isZeroAmountTransfer(record))
@@ -307,7 +307,7 @@ class SpamManagerTest {
                     value = jettonValue(BigDecimal.ZERO),
                     to = "EQa",
                     sentToSelf = false,
-                    comment = null,
+                    memo = null,
                 ),
                 status = TransactionStatus.Completed,
             ),
@@ -316,7 +316,7 @@ class SpamManagerTest {
                     value = jettonValue(BigDecimal.ZERO),
                     from = "EQb",
                     to = null,
-                    comment = null,
+                    memo = null,
                 ),
                 status = TransactionStatus.Completed,
             ),

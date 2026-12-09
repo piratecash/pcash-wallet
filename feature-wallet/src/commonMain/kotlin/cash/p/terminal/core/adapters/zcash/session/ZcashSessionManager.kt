@@ -7,6 +7,7 @@ import cash.p.terminal.core.managers.NetworkErrorTracker
 import cash.p.terminal.core.managers.OfflineModeManager
 import cash.p.terminal.core.managers.ZcashServerManager
 import cash.p.terminal.core.managers.isNetworkPaused
+import cash.p.terminal.core.tryOrNull
 import cash.p.terminal.core.zcashAddressSpecs
 import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.wallet.entities.TokenType.AddressSpecType
@@ -137,13 +138,23 @@ class ZcashSessionManager(
      *
      * The account's discovery memo is dropped whenever this reports the session gone — whether an
      * open session was actually drained, or the account had none open at all — because either way
-     * the database the memo describes is about to be deleted.
+     * the database the memo describes is about to be deleted. So is its native pool released, which
+     * outlives the session and on Windows keeps the files from being deleted.
      */
     suspend fun closeForErase(accountId: String): Boolean = closeGate.withLock {
         val entry = mutex.withLock { sessions[accountId]?.let(::takeForClose) }
         val closed = entry?.let { close(it) } ?: true
-        if (closed) discoveryStates.remove(accountId)
+        if (closed) {
+            discoveryStates.remove(accountId)
+            releaseDatabase(accountId)
+        }
         closed
+    }
+
+    /** A failure leaves the files held, and the eraser's own delete then reports it. */
+    private suspend fun releaseDatabase(accountId: String) {
+        val released = tryOrNull { walletOpener.releaseDatabase(accountId) }
+        if (released != true) zcashAppLogger(accountId).warning("erase: database not released ($released)")
     }
 
     /**

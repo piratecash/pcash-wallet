@@ -15,7 +15,7 @@ internal open class TestPage : HSPage() {
     override fun GetContent(navigation: HSNavigation) = Unit
 }
 
-internal open class TestSheet : HSBottomSheet() {
+internal open class TestSheet : HSBottomSheet(DesktopPresentation.Window(closeOnClickOutside = true)) {
     @Composable
     override fun GetContent(navigation: HSNavigation) = Unit
 }

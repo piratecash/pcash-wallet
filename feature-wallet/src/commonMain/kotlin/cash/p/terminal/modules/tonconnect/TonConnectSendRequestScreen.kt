@@ -288,7 +288,7 @@ fun TonConnectRequestActionSection(
             ReceiveCoinSection(
                 transactionValue = actionType.value,
                 address = actionType.from,
-                comment = actionType.comment,
+                comment = actionType.memo?.text,
                 navigation = navigation,
                 transactionInfoHelper = transactionInfoHelper,
                 blockchainType = BlockchainType.Ton
@@ -299,7 +299,7 @@ fun TonConnectRequestActionSection(
             SendCoinSection(
                 transactionValue = actionType.value,
                 address = actionType.to,
-                comment = actionType.comment,
+                comment = actionType.memo?.text,
                 sentToSelf = actionType.sentToSelf,
                 navigation = navigation,
                 transactionInfoHelper = transactionInfoHelper,

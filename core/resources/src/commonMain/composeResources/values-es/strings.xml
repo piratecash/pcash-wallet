@@ -91,7 +91,12 @@
     <string name="trezor_not_initialized_description">Este Trezor aún no está configurado. Completa la configuración en el dispositivo y vuelve a conectarlo.</string>
     <string name="trezor_not_initialized_cta">Guía de configuración</string>
     <string name="trezor_connect_failed">No se pudo conectar con Trezor.</string>
+    <string name="trezor_usb_os_access_denied">El sistema bloquea el acceso a Trezor. Añade las reglas udev siguiendo las instrucciones de Trezor y vuelve a conectarlo.</string>
+    <string name="trezor_usb_driver_missing">Windows no tiene controlador para Trezor. Instala el controlador WinUSB con Zadig y vuelve a conectarlo.</string>
+    <string name="trezor_usb_claimed_by_other_app">Otra aplicación está usando Trezor. Cierra Trezor Suite e inténtalo de nuevo.</string>
+    <string name="trezor_usb_open_instructions">Abrir instrucciones</string>
     <string name="hardware_connect_device_to_sync">Conecta el dispositivo para sincronizar</string>
+    <string name="hardware_unlock_device_to_sync">Desbloquea el dispositivo para continuar la sincronización</string>
     <string name="Button_Activate">Activar</string>
     <string name="activation_required_dialog_description">Para recibir %1$s, debe activar el token. La red Stellar requiere establecer una línea de confianza (trustline) para cada token. Sin ella, su monedero no podrá recibir %2$s: la transacción será rechazada y los fondos no serán entregados.</string>
     <string name="activate_you_activate">Usted activa</string>
@@ -105,7 +110,7 @@
     <string name="Button_Share">Compartir</string>
     <string name="Button_Apply">Aplicar</string>
     <string name="Button_SetAmount">Asignar cantidad</string>
-    <string name="button_info">Info</string>
+    <string name="button_info">Información</string>
     <string name="not_enough_ton_for_fee">No hay suficiente TON para la tarifa. Tu saldo actual es %s TON.</string>
     <string name="check_fee_warning">Asegúrate de tener al menos %s para las comisiones o la transacción podría fallar</string>
     <string name="Error_OutOfRange">No puede ser menor que %1$s o mayor que %2$s</string>
@@ -489,6 +494,9 @@
     <string name="Send_Confirmation_Action">Action</string>
     <string name="Send_Success">\u2713 Enviado</string>
     <string name="send_success_queued">Transacción en cola, se enviará cuando se conecten los pares</string>
+    <string name="send_maybe_sent_title">Es posible que la transferencia se haya enviado</string>
+    <string name="send_maybe_sent_description">La red no confirmó la transferencia, pero es posible que se haya enviado. Revise el historial de transacciones antes de volver a enviar.</string>
+    <string name="send_maybe_sent_node_answer">Respuesta de la red: %1$s</string>
     <string name="ScanQr_CameraPermission_Title">Permisos de cámara</string>
     <string name="ScanQr_PleaseGrantCameraPermission">Por favor, autorice acceso a la camara</string>
     <string name="ScanQr_NoCameraPermission">No hay permiso de cámara</string>
@@ -753,7 +761,7 @@
     </plurals>
     <string name="zec_address_search_running">en curso · %1$d%</string>
     <string name="zec_address_search_description">Encuentra reembolsos de proveedores de swap a direcciones temporales que no se ven tras restaurar desde la frase semilla.</string>
-    <string name="zec_address_search_info">Encuentra reembolsos de proveedores de swap a direcciones temporales que la billetera no ve tras restaurar solo con la frase semilla. Tras restaurar desde una copia de seguridad, la búsqueda no es necesaria.\n\nLa billetera sigue revisando por sí sola las direcciones en las que encontró algo. Las direcciones vacías no se guardan. Si un reembolso llegó después de la fecha de revisión, toca «%1$s».</string>
+    <string name="zec_address_search_info">Encuentra reembolsos de proveedores de swap a direcciones temporales que la billetera no ve tras restaurar solo con la frase semilla. Tras restaurar desde una copia de seguridad, la búsqueda no es necesaria.\n\nLa billetera sigue revisando por sí sola las direcciones en las que encontró algo. Las direcciones vacías no se guardan. Si un reembolso llegó después de la fecha de revisión, pulse «%1$s».</string>
     <string name="zec_address_search_checked">Revisadas</string>
     <string name="zec_address_search_more">Revisar más</string>
     <plurals name="zec_address_search_total">
@@ -1221,7 +1229,7 @@
     <string name="blockchain_status_file_saved">Informe guardado</string>
     <string name="btc_blockchain_settings_restore_source_change_warning">Después de cambiar la fuente, el monedero tendrá que resinc sí mismo.</string>
     <string name="send_confirmation_syncing_warning">La billetera aún se está sincronizando. Espere a que se complete la sincronización antes de enviar.</string>
-    <string name="send_confirmation_sync_error_warning">Error de sincronización de billetera. Toca Reintentar para reconectar.</string>
+    <string name="send_confirmation_sync_error_warning">Error de sincronización de billetera. Pulse Reintentar para reconectar.</string>
     <string name="offline_transaction_sign_offline">Firmar sin conexión</string>
     <string name="offline_transaction_sign_title">Firma sin conexión</string>
     <string name="offline_transaction_signing">Firmando</string>
@@ -1347,6 +1355,8 @@
     <string name="SettingsTerms_DisablingPin">Desactivar el PIN de desbloqueo (código) en el smartphone elimina todas las carteras de la aplicación. Se necesitarán frases de recuperación para restaurar el acceso a los fondos.</string>
     <string name="SettingsTerms_JailBraking">Rompiendo carcelarios (rooting), usando un sistema operativo obsoleto e instalando aplicaciones de fuentes desconocidas pueden poner en peligro la seguridad de los fondos.</string>
     <string name="SettingsTerms_Bugs">Puede haber problemas de software no descubiertos en el código que permite que esta aplicación funcione mal.</string>
+    <string name="settings_terms_desktop_password">Sin contraseña de la aplicación, cualquiera con acceso a su cuenta de usuario en el ordenador puede abrir las billeteras. La contraseña no se puede recuperar: si la olvida, los datos de la aplicación solo se pueden eliminar, y el acceso a los fondos solo se podrá restaurar desde sus copias de seguridad (frases de recuperación, claves privadas o archivos de copia de seguridad).</string>
+    <string name="settings_terms_desktop_security">El malware, los programas de acceso remoto, un sistema operativo desactualizado, las aplicaciones de fuentes desconocidas y una cuenta de usuario compartida con otras personas pueden poner en peligro la seguridad de los fondos.</string>
     <!--Setting_Tell Friends-->
     <string name="SettingsShare_Title">Compartir</string>
     <string name="SettingsShare_Text">Be P.CASH</string>
@@ -1461,6 +1471,7 @@
     <string name="ManageAccount_Wallets">Monederos</string>
     <string name="ManageAccount_WatchAddresses">Ver Dirección</string>
     <string name="ManageAccount_DeleteWarning">¿Quieres dejar de ver esta dirección de billetera?</string>
+    <string name="ManageAccount_Delete_hardware_wallet_warning">¿Quiere eliminar esta billetera de hardware?</string>
     <string name="Balance_Receive_BackupRequired_Description">Necesitas hacer una copia de seguridad %1$s</string>
     <string name="balance_swap_backup_required_description">Permutar estará disponible después de hacer una copia de seguridad de %1$s</string>
     <!--Network Settings-->
@@ -1472,7 +1483,7 @@
     <string name="ShowKey_PrivateKeyCopyWarning_Cancel">No copiar</string>
     <!-- Backup Recovery Phrase -->
     <string name="BackupRecoveryPhrase_Title">Backup del Monedero</string>
-    <string name="BackupRecoveryPhrase_Description">Copia de seguridad de esta cartera creando una copia de su frase de recuperación. Será necesario para acceder al monedero si su teléfono está perdido, robado, roto, etc.</string>
+    <string name="BackupRecoveryPhrase_Description">Cree una copia de seguridad de la frase de recuperación y de la frase de contraseña asociada. Le permitirán recuperar el monedero si su dispositivo se pierde, es robado, se rompe, etc.</string>
     <string name="BackupRecoveryPhrase_ManualBackup">Copia de seguridad manual</string>
     <string name="BackupRecoveryPhrase_LocalBackup">Copia de seguridad local</string>
     <string name="BackupRecoveryPhrase_Later">Más tarde</string>
@@ -1531,8 +1542,8 @@ La aplicación le permite crear una copia de seguridad con una contraseña senci
     <!-- Recovery Phrase -->
     <string name="RecoveryPhrase_Title">Frase de Recuperación</string>
     <string name="RecoveryPhrase_Description">Escriba estas palabras en el orden correcto y guárdelas en un lugar seguro</string>
-    <string name="RecoveryPhrase_ShowPhrase">Toca para mostrar la frase de recuperación</string>
-    <string name="tap_to_show_qr_code">Toca para mostrar el código QR</string>
+    <string name="RecoveryPhrase_ShowPhrase">Mostrar la frase de recuperación</string>
+    <string name="tap_to_show_qr_code">Mostrar el código QR</string>
     <string name="seed_qr_decryption_failed">Error al descifrar. El código QR puede haber caducado o no es válido.</string>
     <string name="seed_qr_invalid_format">Este no es un código QR de semilla válido.</string>
     <string name="seed_qr_monero_restore_hint">Monero seed copied. Enable Monero toggle and enter height: %s</string>
@@ -1542,11 +1553,12 @@ La aplicación le permite crear una copia de seguridad con una contraseña senci
     <string name="RecoveryPhrase_CopyWarning_Title">Riesgo de Copia</string>
     <!-- Evm Private Key -->
     <string name="EvmPrivateKey_Title">Clave Privada EVM</string>
-    <string name="EvmPrivateKey_ShowPrivateKey">Toca para mostrar la clave privada</string>
+    <string name="EvmPrivateKey_ShowPrivateKey">Mostrar la clave privada</string>
+    <string name="StellarSecretKey_ShowSecretKey">Mostrar la clave secreta</string>
     <!-- Bip32 Root Key -->
     <string name="Bip32RootKey">BIP32 Root Key</string>
     <!-- Account Extended Keys -->
-    <string name="ExtendedKey_TapToShowPrivateKey">Toca para mostrar la clave privada</string>
+    <string name="ExtendedKey_TapToShowPrivateKey">Mostrar la clave privada</string>
     <string name="ExtendedKey_AccountInfo">El número de cuenta dentro de una frase de recuperación. Una misma frase puede contener varias cuentas independientes, cada una con sus propias claves y direcciones. La mayoría de las billeteras usan la cuenta 0. Elige otro número solo si tus fondos están en otra cuenta.</string>
     <!-- Private Keys -->
     <string name="PrivateKeys_Title">Claves privadas</string>
@@ -1582,7 +1594,7 @@ La aplicación le permite crear una copia de seguridad con una contraseña senci
     <string name="BackupConfirmKey_Error_InvalidWord">Palabra no válida</string>
     <!--Manage Keys Delete Alert-->
     <string name="ManageKeys_Delete_Title">Eliminar Monedero</string>
-    <string name="ManageKeys_Delete_FromPhone">Eliminar del teléfono</string>
+    <string name="manage_keys_delete_from_device">Eliminar del dispositivo</string>
     <string name="ManageKeys_StopWatching">Dejar de ver</string>
 
     <!-- Add Token -->
@@ -2187,6 +2199,8 @@ La aplicación le permite crear una copia de seguridad con una contraseña senci
     <string name="auth_detail_time_label">Hora:</string>
     <string name="auth_detail_save_to_gallery">Guardar en galería</string>
     <string name="image_saved_to_gallery">Imagen guardada en la galería</string>
+    <string name="image_saved">Imagen guardada</string>
+    <string name="save_image">Guardar imagen</string>
     <string name="auth_detail_save_failed">Error al guardar la imagen</string>
     <string name="auth_info_no_records">Aún no hay registros de autorización</string>
     <string name="send_sms_via_zec_title">Aviso de inicio de sesión</string>
@@ -2289,11 +2303,24 @@ La aplicación le permite crear una copia de seguridad con una contraseña senci
     <string name="send_hardware_time_lock_not_supported">Este monedero hardware no admite transacciones con bloqueo temporal.</string>
     <string name="send_trezor_zcash_memo_not_supported">Trezor no puede adjuntar un memo a una transacción de Zcash. Elimina el memo para continuar.</string>
     <string name="send_memo_too_long">El memo es demasiado largo: %1$d de %2$d bytes</string>
+    <string name="send_encrypt_comment">Cifrar comentario</string>
+    <string name="send_encrypt_comment_public">Todos pueden ver el comentario</string>
+    <string name="send_encrypt_comment_private">Solo tú y el destinatario pueden leerlo</string>
+    <string name="send_encrypt_comment_not_activated">La billetera del destinatario aún no está activada</string>
+    <string name="send_encrypt_comment_unavailable">No se puede cifrar para este destinatario</string>
+    <string name="send_encrypt_comment_check_failed">No se pudo comprobar la billetera del destinatario</string>
+    <string name="send_encrypt_comment_check_failed_retry">No se pudo comprobar la billetera del destinatario. Inténtalo de nuevo o desactiva el cifrado</string>
+    <string name="transaction_info_memo_undecryptable">No se pudo descifrar</string>
+    <string name="transaction_info_memo_encrypted">Cifrado</string>
     <string name="send_trezor_zcash_transparent_only">Trezor solo puede enviar Zcash a direcciones transparentes.</string>
     <string name="send_trezor_zcash_unified_no_transparent_receiver">Esta dirección unificada no tiene un receptor transparente, por lo que Trezor no puede enviarle una transferencia.</string>
     <string name="send_trezor_zcash_firmware_required">%1$s necesita el firmware %2$s o posterior para enviar a direcciones unificadas de Zcash. Actualiza el dispositivo y vuelve a intentarlo — la versión del firmware se comprobará de nuevo en tu próxima transacción de Zcash.</string>
     <string name="send_ledger_zcash_sapling_not_supported">Ledger no envía Zcash a direcciones Sapling. Usa una dirección unificada o transparente.</string>
     <string name="send_ledger_zcash_transaction_too_large">Esta transacción es demasiado grande para el Ledger. Envía un importe menor.</string>
+    <string name="send_ledger_zcash_tex_from_shielded">Ledger no puede pagar a una dirección TEX con fondos protegidos. Envía desde la billetera transparente.</string>
+    <string name="send_zcash_tex_not_supported">Una billetera importada desde una clave Sapling no puede enviar a direcciones TEX.</string>
+    <string name="send_zcash_tex_offline_not_supported">Un pago a una dirección TEX con fondos protegidos no se puede firmar sin conexión. Envíalo en línea.</string>
+    <string name="send_zcash_tex_too_many_pending">Demasiados pagos a direcciones TEX esperan confirmación. Inténtalo de nuevo cuando se confirme uno.</string>
     <string name="send_failed_offline_prompt_title">Transacción no enviada</string>
     <string name="send_failed_offline_prompt_message">¿Firmar la transacción sin conexión y enviarla más tarde?</string>
 
@@ -2614,7 +2641,7 @@ La aplicación le permite crear una copia de seguridad con una contraseña senci
     <string name="nft_artwork_hidden_title">Imagen oculta</string>
     <string name="nft_artwork_hidden_reason">NFT no verificado por TonAPI</string>
     <string name="nft_artwork_hidden_spam">NFT marcado como spam</string>
-    <string name="nft_artwork_hidden_tap">Toca para mostrar</string>
+    <string name="nft_artwork_hidden_tap">Mostrar</string>
     <string name="nft_report_spam">Denunciar spam</string>
     <string name="nft_report_title">¿Denunciar como spam?</string>
     <string name="nft_report_body">La colección «%1$s» se ocultará y pasará a la sección «Spam» de la gestión de colecciones. Allí puedes restaurarla con el botón «No es spam».</string>

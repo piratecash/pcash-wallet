@@ -3,12 +3,13 @@ package cash.p.terminal.modules.displayoptions
 import io.horizontalsystems.core.common.CommonParcelable
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import cash.p.terminal.navigation.DesktopPresentation
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import io.horizontalsystems.core.common.CommonParcelize
 import org.koin.compose.viewmodel.koinViewModel
 
-class DisplayOptionsPage : HSPage() {
+class DisplayOptionsPage : HSPage(desktopPresentation = DesktopPresentation.Window(closeOnClickOutside = false)) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {

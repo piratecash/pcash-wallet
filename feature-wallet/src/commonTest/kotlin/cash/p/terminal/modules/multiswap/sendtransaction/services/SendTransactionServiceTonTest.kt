@@ -27,6 +27,7 @@ import io.horizontalsystems.core.entities.Blockchain
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.core.entities.Currency
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
@@ -156,6 +157,20 @@ class SendTransactionServiceTonTest : KoinTest {
         coEvery { adapter.estimateFee(any(), any(), any()) } returns estimate
     }
 
+    @Test
+    fun send_swapMemo_sendsExactPlainMemo() = runBlocking<Unit> {
+        setTonBalance(BigDecimal.ONE)
+        coEvery { adapter.estimateFee(any(), any(), any(), any()) } returns estimate
+        val service = startService()
+        service.setSendTransactionData(tonData(BigDecimal.ONE, SWAP_MEMO))
+        service.awaitState { it.sendable }
+
+        service.send()
+
+        coVerify { adapter.send(BigDecimal.ONE, any(), SWAP_MEMO, null) }
+        coVerify(exactly = 0) { adapter.recipientCommentKey(any()) }
+    }
+
     private fun setTonBalance(balance: BigDecimal) {
         every { adapterManager.getAdjustedBalanceDataForToken(tonToken) } returns BalanceData(balance)
     }
@@ -164,10 +179,10 @@ class SendTransactionServiceTonTest : KoinTest {
         service.start(scope)
     }
 
-    private fun tonData(amount: BigDecimal) = SendTransactionData.Ton(
+    private fun tonData(amount: BigDecimal, memo: String? = null) = SendTransactionData.Ton(
         address = VALID_TON_ADDRESS,
         amount = amount,
-        memo = null,
+        memo = memo,
     )
 
     private suspend fun SendTransactionServiceTon.awaitState(
@@ -177,5 +192,6 @@ class SendTransactionServiceTonTest : KoinTest {
     private companion object {
         const val VALID_TON_ADDRESS = "UQCYTBH7n8OnQ6BgOfdkNRWF7socLJb9U-JMRcoz3UpL_0V6"
         const val TIMEOUT_MS = 10_000L
+        const val SWAP_MEMO = "deposit-memo-42"
     }
 }

@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.unit.dp
 import cash.p.terminal.navigation.BottomSheetDismissHandler
+import cash.p.terminal.navigation.DesktopPresentation
 import cash.p.terminal.navigation.HSBottomSheet
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.navigateUpSafely
@@ -18,6 +19,7 @@ import cash.p.terminal.resources.ic_attention_24
 import cash.p.terminal.ui_compose.BottomSheetHeader
 import cash.p.terminal.ui_compose.components.ButtonPrimaryTransparent
 import cash.p.terminal.ui_compose.components.ButtonPrimaryYellow
+import cash.p.terminal.ui_compose.components.SheetButtons
 import cash.p.terminal.ui_compose.components.TextImportantWarning
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import org.jetbrains.compose.resources.DrawableResource
@@ -31,7 +33,7 @@ class ConfirmationDialogSheet(
     private val actionButtonTitle: String?,
     private val transparentButtonTitle: String?,
     private val listener: Listener,
-) : HSBottomSheet() {
+) : HSBottomSheet(DesktopPresentation.Window(closeOnClickOutside = true)) {
 
     interface Listener {
         fun onActionButtonClick() {}
@@ -95,23 +97,27 @@ fun ConfirmationDialog(
             )
             Spacer(Modifier.Companion.height(8.dp))
         }
-        actionButtonTitle?.let {
-            ButtonPrimaryYellow(
-                modifier = Modifier.Companion
-                    .fillMaxWidth()
-                    .padding(start = 24.dp, top = 12.dp, end = 24.dp),
-                title = actionButtonTitle,
-                onClick = onActionButtonClick
-            )
+        val buttonModifier = Modifier.Companion
+            .fillMaxWidth()
+            .padding(start = 24.dp, top = 12.dp, end = 24.dp)
+        val actionButton: (@Composable (Modifier) -> Unit)? = actionButtonTitle?.let { title ->
+            { modifier -> ButtonPrimaryYellow(modifier = modifier, title = title, onClick = onActionButtonClick) }
         }
-        transparentButtonTitle?.let {
-            ButtonPrimaryTransparent(
-                modifier = Modifier.Companion
-                    .fillMaxWidth()
-                    .padding(start = 24.dp, top = 12.dp, end = 24.dp),
-                title = transparentButtonTitle,
-                onClick = onTransparentButtonClick
+        val transparentButton: (@Composable (Modifier) -> Unit)? = transparentButtonTitle?.let { title ->
+            { modifier ->
+                ButtonPrimaryTransparent(modifier = modifier, title = title, onClick = onTransparentButtonClick)
+            }
+        }
+        if (actionButton != null && transparentButton != null) {
+            SheetButtons(
+                primary = actionButton,
+                secondary = transparentButton,
+                primaryModifier = buttonModifier,
+                secondaryModifier = buttonModifier,
             )
+        } else {
+            actionButton?.invoke(buttonModifier)
+            transparentButton?.invoke(buttonModifier)
         }
         Spacer(Modifier.Companion.height(32.dp))
     }

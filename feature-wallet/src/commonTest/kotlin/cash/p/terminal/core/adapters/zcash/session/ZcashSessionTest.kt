@@ -10,14 +10,18 @@ import cash.p.terminal.core.managers.NotBroadcastException
 import cash.p.terminal.wallet.AdapterStoppedException
 import cash.p.zcash.Balance
 import cash.p.zcash.BroadcastResult
+import cash.p.zcash.BroadcastStatus
 import cash.p.zcash.MempoolAmount
 import cash.p.zcash.MempoolEvent
 import cash.p.zcash.MempoolNote
 import cash.p.zcash.Pool
 import cash.p.zcash.PoolBalance
+import cash.p.zcash.PreparedTransaction
+import cash.p.zcash.SendSummary
 import cash.p.zcash.SyncStage
 import cash.p.zcash.SyncState
 import cash.p.zcash.Transaction
+import cash.p.zcash.TransactionPlan
 import cash.p.zcash.TransparentCoverage
 import cash.p.zcash.ZcashException
 import cash.p.zcash.ZcashWallet
@@ -68,7 +72,17 @@ private const val MINED_HEIGHT = 2_500_000
 private const val STALE_HEIGHT = 805_800
 private const val BROADCAST_HEIGHT = 3_428_200
 private val RAW = byteArrayOf(1, 2, 3)
+private val SIGNED = PreparedTransaction(byteArrayOf(4, 5, 6))
 private val SENT_TO = listOf("u1EnteredRecipient")
+private val SUMMARY = SendSummary(SENT_TO, amount = 50_000L)
+private val ONE_STEP_PLAN = TransactionPlan(
+    height = BROADCAST_HEIGHT,
+    inputs = emptyList(),
+    outputs = emptyList(),
+    fee = 10_000L,
+    canSign = true,
+    canBroadcast = true,
+)
 private val ACCEPTED = BroadcastResult(errorCode = 0, message = TXID)
 private val RELEASED = BroadcastResult(errorCode = -25, message = "refused", inputsReleased = true)
 private val KEPT = BroadcastResult(errorCode = -26, message = "refused", inputsReleased = false)
@@ -437,14 +451,16 @@ class ZcashSessionTest {
     fun broadcastReserved_drainStartsAfterReservation_stillBroadcasts() = runTest {
         val reserved = CompletableDeferred<Unit>()
         val proceed = CompletableDeferred<Unit>()
-        coEvery { wallet.reserveForBroadcast(any(), any(), any()) } coAnswers {
+        coEvery { wallet.reserveForBroadcast(any(), any<ByteArray>(), any()) } coAnswers {
             reserved.complete(Unit)
             proceed.await()
         }
-        coEvery { wallet.broadcast(any(), any(), any(), any()) } returns ACCEPTED
+        coEvery { wallet.broadcast(any(), any<ByteArray>(), any(), any()) } returns ACCEPTED
         val session = session()
         advanceUntilIdle()
-        val sending = async { session.broadcastReserved(RAW, BROADCAST_HEIGHT, requireOwnInputs = true) }
+        val sending = async {
+            session.broadcastReserved(ZcashOutgoing.Raw(RAW, BROADCAST_HEIGHT, requireOwnInputs = true))
+        }
         reserved.await()
 
         val draining = async { session.drain(DRAIN_TIMEOUT_MS) }
@@ -464,33 +480,33 @@ class ZcashSessionTest {
         advanceUntilIdle()
         assertTrue(session.drain(DRAIN_TIMEOUT_MS))
 
-        val result = session.broadcastReserved(RAW, BROADCAST_HEIGHT, requireOwnInputs = true)
+        val result = session.broadcastReserved(ZcashOutgoing.Raw(RAW, BROADCAST_HEIGHT, requireOwnInputs = true))
 
         assertEquals(ZcashSessionResult.Unavailable, result)
-        coVerify(exactly = 0) { wallet.reserveForBroadcast(any(), any(), any()) }
-        coVerify(exactly = 0) { wallet.broadcast(any(), any(), any(), any()) }
+        coVerify(exactly = 0) { wallet.reserveForBroadcast(any(), any<ByteArray>(), any()) }
+        coVerify(exactly = 0) { wallet.broadcast(any(), any<ByteArray>(), any(), any()) }
     }
 
     @Test
     fun broadcastReserved_reserveFails_throwsNotBroadcast() = runTest {
         val failure = ZcashException("inputs already reserved")
-        coEvery { wallet.reserveForBroadcast(any(), any(), any()) } throws failure
+        coEvery { wallet.reserveForBroadcast(any(), any<ByteArray>(), any()) } throws failure
         val session = session()
 
         val thrown = assertFailsWith<NotBroadcastException> {
-            session.broadcastReserved(RAW, BROADCAST_HEIGHT, requireOwnInputs = true)
+            session.broadcastReserved(ZcashOutgoing.Raw(RAW, BROADCAST_HEIGHT, requireOwnInputs = true))
         }
 
         assertEquals(failure, thrown.cause)
-        coVerify(exactly = 0) { wallet.broadcast(any(), any(), any(), any()) }
+        coVerify(exactly = 0) { wallet.broadcast(any(), any<ByteArray>(), any(), any()) }
     }
 
     @Test
     fun broadcastReserved_forwardsRequireOwnInputsToBothNativeCalls() = runTest {
-        coEvery { wallet.broadcast(any(), any(), any(), any()) } returns ACCEPTED
+        coEvery { wallet.broadcast(any(), any<ByteArray>(), any(), any()) } returns ACCEPTED
         val session = session()
 
-        session.broadcastReserved(RAW, BROADCAST_HEIGHT, requireOwnInputs = false)
+        session.broadcastReserved(ZcashOutgoing.Raw(RAW, BROADCAST_HEIGHT, requireOwnInputs = false))
 
         coVerifyOrder {
             wallet.reserveForBroadcast(DB_ACCOUNT_ID, RAW, false)
@@ -500,36 +516,96 @@ class ZcashSessionTest {
     }
 
     @Test
-    fun broadcastReserved_recipientAddresses_remembersThemBetweenReservationAndBroadcast() = runTest {
-        coEvery { wallet.broadcast(any(), any(), any(), any()) } returns ACCEPTED
+    fun broadcastReservedPackage_summary_reservesRemembersTheRecipientThenBroadcasts() = runTest {
+        coEvery { wallet.reserveForBroadcast(any(), any<PreparedTransaction>(), any()) } returns TXID
+        coEvery { wallet.extract(any()) } returns RAW
+        coEvery { wallet.broadcast(any(), any<PreparedTransaction>(), any(), any()) } returns ACCEPTED
         val session = session()
 
-        session.broadcastReserved(RAW, BROADCAST_HEIGHT, requireOwnInputs = true, SENT_TO)
+        session.broadcastReserved(ZcashOutgoing.Signed(SIGNED, ONE_STEP_PLAN, SUMMARY))
 
         coVerifyOrder {
-            wallet.reserveForBroadcast(DB_ACCOUNT_ID, RAW, true)
+            wallet.reserveForBroadcast(DB_ACCOUNT_ID, SIGNED, SUMMARY)
             wallet.rememberSentAddresses(DB_ACCOUNT_ID, RAW, SENT_TO)
-            wallet.broadcast(DB_ACCOUNT_ID, RAW, BROADCAST_HEIGHT, true)
+            wallet.broadcast(DB_ACCOUNT_ID, SIGNED, BROADCAST_HEIGHT, SUMMARY)
         }
     }
 
+    /** The SDK remembers the TEX address under the second transaction, which [ZcashWallet.extract] refuses. */
     @Test
-    fun broadcastReserved_rememberingFails_stillBroadcasts() = runTest {
-        coEvery { wallet.rememberSentAddresses(any(), any(), any()) } throws ZcashException("db")
-        coEvery { wallet.broadcast(any(), any(), any(), any()) } returns ACCEPTED
+    fun broadcastReservedPackage_twoStepPlan_leavesRememberingToTheSdk() = runTest {
+        coEvery { wallet.reserveForBroadcast(any(), any<PreparedTransaction>(), any()) } returns TXID
+        coEvery { wallet.broadcast(any(), any<PreparedTransaction>(), any(), any()) } returns ACCEPTED
         val session = session()
 
-        val result = session.broadcastReserved(RAW, BROADCAST_HEIGHT, requireOwnInputs = true, SENT_TO)
+        session.broadcastReserved(ZcashOutgoing.Signed(SIGNED, ONE_STEP_PLAN.copy(steps = 2), SUMMARY))
+
+        coVerify(exactly = 0) { wallet.extract(any()) }
+        coVerify(exactly = 0) { wallet.rememberSentAddresses(any(), any(), any()) }
+    }
+
+    @Test
+    fun broadcastReservedPackage_rememberingFails_stillBroadcasts() = runTest {
+        coEvery { wallet.reserveForBroadcast(any(), any<PreparedTransaction>(), any()) } returns TXID
+        coEvery { wallet.rememberSentAddresses(any(), any(), any()) } throws ZcashException("db")
+        coEvery { wallet.broadcast(any(), any<PreparedTransaction>(), any(), any()) } returns ACCEPTED
+        val session = session()
+
+        val result = session.broadcastReserved(ZcashOutgoing.Signed(SIGNED, ONE_STEP_PLAN, SUMMARY))
 
         assertEquals(ZcashSessionResult.Success(ACCEPTED), result)
     }
 
     @Test
-    fun broadcastReserved_noRecipientAddresses_remembersNothing() = runTest {
-        coEvery { wallet.broadcast(any(), any(), any(), any()) } returns ACCEPTED
+    fun broadcastReservedPackage_reserveFails_throwsNotBroadcast() = runTest {
+        val failure = ZcashException("inputs already reserved")
+        coEvery { wallet.reserveForBroadcast(any(), any<PreparedTransaction>(), any()) } throws failure
         val session = session()
 
-        session.broadcastReserved(RAW, BROADCAST_HEIGHT, requireOwnInputs = false)
+        val thrown = assertFailsWith<NotBroadcastException> {
+            session.broadcastReserved(ZcashOutgoing.Signed(SIGNED, ONE_STEP_PLAN, SUMMARY))
+        }
+
+        assertEquals(failure, thrown.cause)
+        coVerify(exactly = 0) { wallet.broadcast(any(), any<PreparedTransaction>(), any(), any()) }
+    }
+
+    /** The SDK resends a reserved send with a summary, so the user must not be invited to pay again. */
+    @Test
+    fun broadcastReservedPackage_broadcastFailsAfterReservationWithSummary_isQueuedWithTheReservedTxid() = runTest {
+        coEvery { wallet.reserveForBroadcast(any(), any<PreparedTransaction>(), any()) } returns TXID
+        coEvery { wallet.broadcast(any(), any<PreparedTransaction>(), any(), any()) } throws
+            ZcashException("transport error")
+        val session = session()
+
+        val result = session.broadcastReserved(ZcashOutgoing.Signed(SIGNED, ONE_STEP_PLAN, SUMMARY))
+
+        assertEquals(
+            ZcashSessionResult.Success(BroadcastResult(errorCode = 0, message = TXID, status = BroadcastStatus.QUEUED)),
+            result,
+        )
+    }
+
+    @Test
+    fun broadcastReservedPackage_broadcastFailsWithoutSummary_throwsTheFailure() = runTest {
+        val failure = ZcashException("transport error")
+        coEvery { wallet.reserveForBroadcast(any(), any<PreparedTransaction>(), any()) } returns TXID
+        coEvery { wallet.broadcast(any(), any<PreparedTransaction>(), any(), any()) } throws failure
+        val session = session()
+
+        val thrown = assertFailsWith<ZcashException> {
+            session.broadcastReserved(ZcashOutgoing.Signed(SIGNED, ONE_STEP_PLAN, summary = null))
+        }
+
+        assertEquals(failure, thrown)
+    }
+
+    @Test
+    fun broadcastReserved_rawTransaction_remembersNothing() = runTest {
+        coEvery { wallet.broadcast(any(), any<ByteArray>(), any(), any()) } returns ACCEPTED
+        val session = session()
+
+        session.broadcastReserved(ZcashOutgoing.Raw(RAW, BROADCAST_HEIGHT, requireOwnInputs = false))
 
         coVerify(exactly = 0) { wallet.rememberSentAddresses(any(), any(), any()) }
     }
@@ -538,9 +614,9 @@ class ZcashSessionTest {
     fun broadcastReserved_nodeReleasedTheInputs_publishesTheSpendableBalanceAgain() = runTest {
         val session = session()
         coEvery { wallet.balance(any(), any()) } returnsMany listOf(RESERVED_BALANCE, RELEASED_BALANCE)
-        coEvery { wallet.broadcast(any(), any(), any(), any()) } returns RELEASED
+        coEvery { wallet.broadcast(any(), any<ByteArray>(), any(), any()) } returns RELEASED
 
-        session.broadcastReserved(RAW, BROADCAST_HEIGHT, requireOwnInputs = true)
+        session.broadcastReserved(ZcashOutgoing.Raw(RAW, BROADCAST_HEIGHT, requireOwnInputs = true))
 
         assertEquals(RELEASED_BALANCE, session.state.value.balance)
     }
@@ -549,9 +625,9 @@ class ZcashSessionTest {
     fun broadcastReserved_nodeKeptTheInputs_doesNotReadTheStateAgain() = runTest {
         val session = session()
         coEvery { wallet.balance(any(), any()) } returnsMany listOf(RESERVED_BALANCE, RELEASED_BALANCE)
-        coEvery { wallet.broadcast(any(), any(), any(), any()) } returns KEPT
+        coEvery { wallet.broadcast(any(), any<ByteArray>(), any(), any()) } returns KEPT
 
-        session.broadcastReserved(RAW, BROADCAST_HEIGHT, requireOwnInputs = true)
+        session.broadcastReserved(ZcashOutgoing.Raw(RAW, BROADCAST_HEIGHT, requireOwnInputs = true))
 
         assertEquals(RESERVED_BALANCE, session.state.value.balance)
     }
@@ -560,9 +636,9 @@ class ZcashSessionTest {
     fun broadcastReserved_readAfterReleaseFails_stillReturnsTheVerdictOfTheNode() = runTest {
         val session = session()
         coEvery { wallet.balance(any(), any()) } returns RESERVED_BALANCE andThenThrows ZcashException("db")
-        coEvery { wallet.broadcast(any(), any(), any(), any()) } returns RELEASED
+        coEvery { wallet.broadcast(any(), any<ByteArray>(), any(), any()) } returns RELEASED
 
-        val result = session.broadcastReserved(RAW, BROADCAST_HEIGHT, requireOwnInputs = true)
+        val result = session.broadcastReserved(ZcashOutgoing.Raw(RAW, BROADCAST_HEIGHT, requireOwnInputs = true))
 
         assertEquals(ZcashSessionResult.Success(RELEASED), result)
     }

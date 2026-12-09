@@ -132,12 +132,23 @@ class ClearZCashWalletDataUseCaseTest {
     }
 
     @Test
-    fun invoke_databaseFileSurvives_reportsPartial() = runTest {
-        makeDatabaseUndeletable()
+    fun invoke_databaseFileSurvives_rescanKeepsTheKeyDeletionDropsIt() = runTest {
+        // The main file goes last, so the deletion below also starts with it held.
+        listOf("-wal", "").forEach { survivor ->
+            databasePaths().forEach { it.deleteRecursively(); it.writeText("data") }
+            makeDatabaseUndeletable(survivor)
+
+            val result = useCase().invoke(ACCOUNT_ID, eraseIssuedAddresses = false)
+
+            assertEquals("rescan, survivor '$survivor'", ZcashEraseResult.NONE, result)
+            assertTrue(File(databaseFiles.databaseFile(ACCOUNT_ID).path + survivor).exists())
+        }
+        verify(exactly = 0) { dbKeyProvider.drop(any()) }
 
         assertEquals(ZcashEraseResult.PARTIAL, useCase().invoke(ACCOUNT_ID, eraseIssuedAddresses = true))
 
         coVerify(exactly = 1) { addressStorage.deleteAccountAddresses(ACCOUNT_ID) }
+        verify(exactly = 1) { dbKeyProvider.drop(ACCOUNT_ID) }
     }
 
     @Test
@@ -202,11 +213,11 @@ class ClearZCashWalletDataUseCaseTest {
     )
 
     /** A non-empty directory in place of a database file: `File.delete` refuses it. */
-    private fun makeDatabaseUndeletable() {
-        val wal = File(databaseFiles.databaseFile(ACCOUNT_ID).path + "-wal")
-        wal.delete()
-        wal.mkdirs()
-        File(wal, "child").writeText("busy")
+    private fun makeDatabaseUndeletable(suffix: String = "-wal") {
+        val file = File(databaseFiles.databaseFile(ACCOUNT_ID).path + suffix)
+        file.delete()
+        file.mkdirs()
+        File(file, "child").writeText("busy")
     }
 
     private fun databasePaths(): List<File> =

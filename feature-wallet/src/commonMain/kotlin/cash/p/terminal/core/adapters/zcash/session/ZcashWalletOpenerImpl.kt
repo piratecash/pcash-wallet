@@ -21,7 +21,13 @@ import cash.p.zcash.ZcashSdk
 import cash.p.zcash.ZcashWallet
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.core.logger.AppLogger
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
+
+/** A drained session has no native call in flight; this only bounds a stuck one. */
+private val RELEASE_TIMEOUT = 10.seconds
 
 class ZcashWalletOpenerImpl(
     private val databaseFiles: ZcashDatabaseFiles,
@@ -89,9 +95,15 @@ class ZcashWalletOpenerImpl(
         val dbPath = databaseFiles.databaseFile(accountId).path
         try {
             val zcashWallet = ZcashWallet.open(dbPath, ZcashNetwork.MAIN, server, dbKey.bytes)
-            val existing = zcashWallet.accounts()
-            val dbAccountId = existing.firstOrNull()?.id ?: restore(zcashWallet, wallet, logger)
-            return Triple(zcashWallet, existing, dbAccountId)
+            try {
+                val existing = zcashWallet.accounts()
+                val dbAccountId = existing.firstOrNull()?.id ?: restore(zcashWallet, wallet, logger)
+                return Triple(zcashWallet, existing, dbAccountId)
+            } catch (e: Exception) {
+                // Left open, the wallet would keep its database from ever being released for erase.
+                withContext(NonCancellable) { closeAfterFailedOpen(zcashWallet, e) }
+                throw e
+            }
         } catch (e: ZcashException) {
             if (e.isZcashDatabaseFailure()) failureReporter.databaseFailure(accountId, logger)
             throw e
@@ -99,6 +111,17 @@ class ZcashWalletOpenerImpl(
             failureReporter.checkCantOpen(logger)
         }
     }
+
+    private suspend fun closeAfterFailedOpen(zcashWallet: ZcashWallet, openFailure: Exception) {
+        try {
+            zcashWallet.close()
+        } catch (closeFailure: Exception) {
+            openFailure.addSuppressed(closeFailure)
+        }
+    }
+
+    override suspend fun releaseDatabase(accountId: String): Boolean =
+        ZcashWallet.releaseDatabase(databaseFiles.databaseFile(accountId).path, RELEASE_TIMEOUT)
 
     private suspend fun restore(zcashWallet: ZcashWallet, wallet: Wallet, logger: AppLogger): Int {
         val account = wallet.account

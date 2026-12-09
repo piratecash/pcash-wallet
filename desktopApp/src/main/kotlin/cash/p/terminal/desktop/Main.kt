@@ -77,9 +77,9 @@ import kotlin.system.exitProcess
 
 private const val APPLICATION_NAME = "P.CASH"
 
-// Frame size with decorations: the phone layout needs about 360 dp of content width.
-private const val MIN_WINDOW_WIDTH = 380
-private const val MIN_WINDOW_HEIGHT = 520
+// Frame size with decorations: windows inside it are capped by its height, below this their content would be cut off.
+private const val MIN_WINDOW_WIDTH = 480
+private const val MIN_WINDOW_HEIGHT = 560
 private const val INSTANCE_LOCK_FILE = ".instance.lock"
 private const val BEAM_NATIVE_PATH_PROPERTY = "beam.sdk.native.path"
 private val NATIVE_DIR_PROPERTIES = listOf(
@@ -176,6 +176,8 @@ private fun useBundledNatives() {
     System.setProperty("jna.library.path", resourcesDir)
     // Never unpack a jar's copy into a temp directory: only the packaged natives may load.
     System.setProperty("jna.nounpack", "true")
+    // usb4java loads its native by this name from java.library.path, which the launcher points here.
+    System.setProperty("org.usb4java.LibraryName", "usb4java")
 }
 
 /** Before anything touches AWT: macOS reads the menu bar placement once, at toolkit start. */

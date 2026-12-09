@@ -30,6 +30,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
+import cash.p.terminal.ui_compose.components.SheetButtons
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -155,24 +156,31 @@ private fun WarningBottomSheet(
                 text = text
             )
 
-            ButtonPrimaryYellow(
-                modifier = Modifier
+            SheetButtons(
+                primaryModifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 24.dp, end = 24.dp, top = 20.dp),
-                title = stringResource(Res.string.Button_Change),
-                onClick = {
-                    scope.launch { sheetState.hide() }.invokeOnCompletion { onOkClick() }
-                }
-            )
-
-            ButtonPrimaryTransparent(
-                modifier = Modifier
+                secondaryModifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 24.dp, vertical = 12.dp),
-                title = stringResource(Res.string.Button_Cancel),
-                onClick = {
-                    scope.launch { sheetState.hide() }.invokeOnCompletion { onCloseClick() }
-                }
+                primary = {
+                    ButtonPrimaryYellow(
+                        modifier = it,
+                        title = stringResource(Res.string.Button_Change),
+                        onClick = {
+                            scope.launch { sheetState.hide() }.invokeOnCompletion { onOkClick() }
+                        }
+                    )
+                },
+                secondary = {
+                    ButtonPrimaryTransparent(
+                        modifier = it,
+                        title = stringResource(Res.string.Button_Cancel),
+                        onClick = {
+                            scope.launch { sheetState.hide() }.invokeOnCompletion { onCloseClick() }
+                        }
+                    )
+                },
             )
             Spacer(modifier = Modifier.height(20.dp))
         }

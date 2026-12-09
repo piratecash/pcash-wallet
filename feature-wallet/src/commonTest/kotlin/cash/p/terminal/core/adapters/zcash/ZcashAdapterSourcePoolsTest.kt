@@ -2,17 +2,20 @@ package cash.p.terminal.core.adapters.zcash
 
 import cash.p.terminal.core.LocalizedException
 import cash.p.terminal.core.OfflineZcashSignRequest
+import cash.p.terminal.core.adapters.zcash.session.ZcashOutgoing
 import cash.p.terminal.core.managers.NotBroadcastException
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.Swap_ErrorInsufficientBalance
 import cash.p.terminal.wallet.entities.TokenType.AddressSpecType
 import cash.p.zcash.Balance
+import cash.p.zcash.MaxSendable
 import cash.p.zcash.BroadcastResult
 import cash.p.zcash.PaymentOptions
 import cash.p.zcash.Pool
 import cash.p.zcash.PoolBalance
 import cash.p.zcash.PoolSet
 import cash.p.zcash.PreparedTransaction
+import cash.p.zcash.SendSummary
 import cash.p.zcash.SyncState
 import cash.p.zcash.TransactionPlan
 import cash.p.zcash.ZcashException
@@ -61,7 +64,7 @@ class ZcashAdapterSourcePoolsTest : ZcashAdapterTestFixture() {
         )
         coEvery { zcashWallet.sign(any(), any(), any()) } returns PREPARED
         coEvery { zcashWallet.extract(any()) } returns RAW
-        coEvery { zcashWallet.broadcast(any(), any(), any(), any()) } returns
+        coEvery { zcashWallet.broadcast(any(), any<PreparedTransaction>(), any(), any()) } returns
             BroadcastResult(errorCode = 0, message = TX_ID)
     }
 
@@ -159,6 +162,16 @@ class ZcashAdapterSourcePoolsTest : ZcashAdapterTestFixture() {
     }
 
     @Test
+    fun shieldingTarget_releasedTexFundsBesideOthers_targetsTheLargestGroupWithItsFee() = runTest(dispatcher) {
+        coEvery { zcashWallet.balance(any(), any()) } returns
+            poolBalance(Pool.TRANSPARENT to Balance(available = 90_000, transparentGroups = 2))
+        coEvery { zcashWallet.maxSendable(any(), any(), any(), any(), any()) } returns MaxSendable(50_000, 10_000)
+        startAdapter(AddressSpecType.Transparent)
+
+        assertEquals(60_000L, adapter.shieldingTarget().amount)
+    }
+
+    @Test
     fun shieldingTarget_noConfirmedTransparent_reportsInsufficientBalance() = runTest(dispatcher) {
         coEvery { zcashWallet.balance(any(), any()) } returns
             poolBalance(Pool.TRANSPARENT to Balance(available = 0))
@@ -191,22 +204,42 @@ class ZcashAdapterSourcePoolsTest : ZcashAdapterTestFixture() {
 
     // region Shortfall is refused, never topped up from another pool
 
+    /** A TEX payment is two transactions, so the signed package goes out, never its extracted bytes. */
     @Test
-    fun send_ownTransaction_reservesAndBroadcastsRequiringOwnInputs() = runTest(dispatcher) {
+    fun send_ownTransaction_broadcastsTheSignedPackageAtItsPlannedHeight() = runTest(dispatcher) {
         startAdapter(AddressSpecType.Transparent)
 
         adapter.send(AMOUNT, RECIPIENT, memo = "")
 
-        coVerify(exactly = 1) { session.broadcastReserved(any(), HEIGHT, requireOwnInputs = true, any()) }
+        coVerify(exactly = 1) {
+            session.broadcastReserved(
+                match { it is ZcashOutgoing.Signed && it.signedPackage == PREPARED && it.plan.height == HEIGHT },
+            )
+        }
+        coVerify(exactly = 0) { zcashWallet.extract(any()) }
     }
 
     @Test
-    fun send_enteredAddress_isRememberedWithTheBroadcast() = runTest(dispatcher) {
+    fun send_enteredAddress_isKeptWithTheAmountItReceives() = runTest(dispatcher) {
         startAdapter(AddressSpecType.Transparent)
 
         adapter.send(AMOUNT, RECIPIENT, memo = "")
 
-        coVerify(exactly = 1) { session.broadcastReserved(any(), HEIGHT, true, listOf(RECIPIENT)) }
+        coVerify(exactly = 1) {
+            session.broadcastReserved(
+                match { (it as? ZcashOutgoing.Signed)?.summary == SendSummary(listOf(RECIPIENT), 10_000_000L) },
+            )
+        }
+    }
+
+    /** Shield Funds moves the user's own money: a retry after a failure pays no one twice. */
+    @Test
+    fun proposeShielding_isNotKeptForResending() = runTest(dispatcher) {
+        startAdapter(AddressSpecType.Transparent)
+
+        adapter.proposeShielding(ZcashAdapter.ShieldingTarget(address = SHIELDED_RECIPIENT, amount = 100_000L))
+
+        coVerify(exactly = 1) { session.broadcastReserved(match { it is ZcashOutgoing.Signed && it.summary == null }) }
     }
 
     @Test

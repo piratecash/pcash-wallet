@@ -26,6 +26,7 @@ import cash.p.terminal.wallet.entities.TokenQuery
 import io.horizontalsystems.bitcoincore.storage.UtxoFilters
 import io.horizontalsystems.solanakit.models.FullTransaction
 import io.horizontalsystems.tonkit.FriendlyAddress
+import io.horizontalsystems.tonkit.models.RecipientCommentKey
 import io.horizontalsystems.tronkit.models.AccountResources
 import io.horizontalsystems.tronkit.models.Contract
 import io.horizontalsystems.tronkit.network.CreatedTransaction
@@ -37,6 +38,7 @@ import com.piratecash.monero.signer.HardwareWalletOperationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import org.ton.kotlin.crypto.PublicKeyEd25519
 import java.math.BigDecimal
 import java.math.BigInteger
 import io.horizontalsystems.solanakit.models.Address as SolanaAddress
@@ -56,6 +58,8 @@ interface ISendZcashAdapter : IBalanceAdapter, OfflineTransactionAdapter<SignedO
     suspend fun validate(address: String): ZcashAdapter.ZCashAddressType
     /** The form of [address] the signing device will show, so the user can compare the two. */
     fun addressShownOnDevice(address: String): String
+    /** A payment to [address] is two transactions (ZIP 320): no generic fee quote covers it. */
+    fun paysInTwoSteps(address: String): Boolean
     /** Returns the txid of the broadcast transaction. */
     suspend fun send(amount: BigDecimal, address: String, memo: String): String
     /** What [send] would charge. */
@@ -292,6 +296,7 @@ data class OfflineTonSignRequest(
     val amount: BigDecimal,
     val address: FriendlyAddress,
     val memo: String?,
+    val encryptFor: PublicKeyEd25519?,
     val seqno: Int,
     val validUntil: Long, // unix seconds
     val fee: BigDecimal,
@@ -434,13 +439,40 @@ data class TonFeeEstimate(
 data class NftBroadcastResult(val broadcast: List<String>, val error: Throwable?)
 
 interface ISendTonAdapter : IBalanceAdapter {
-    suspend fun send(amount: BigDecimal, address: FriendlyAddress, memo: String?)
+    /** False for wallets without a local private key (Ledger, Tangem card, watch-only). */
+    val canEncryptComments: Boolean
+
+    /** Transport errors are thrown. */
+    suspend fun recipientCommentKey(address: FriendlyAddress): RecipientCommentKey
+
+    /** A non-null [encryptFor] sends [memo] as an encrypted comment readable only by that key's owner and us. */
+    suspend fun send(
+        amount: BigDecimal,
+        address: FriendlyAddress,
+        memo: String?,
+        encryptFor: PublicKeyEd25519? = null,
+    )
     suspend fun sendWithPayload(amount: BigInteger, address: String, payload: String)
-    suspend fun estimateFee(amount: BigDecimal, address: FriendlyAddress, memo: String?): TonFeeEstimate
+    suspend fun estimateFee(
+        amount: BigDecimal,
+        address: FriendlyAddress,
+        memo: String?,
+        encryptFor: PublicKeyEd25519? = null,
+    ): TonFeeEstimate
     suspend fun estimateFeeWithPayload(amount: BigInteger, address: String, payload: String): TonFeeEstimate
     suspend fun fetchOfflineAnchor(): TonOfflineAnchor
-    suspend fun sendNftTransfer(nftAddress: String, address: FriendlyAddress, comment: String?)
-    suspend fun estimateNftTransferFee(nftAddress: String, address: FriendlyAddress, comment: String?): TonFeeEstimate
+    suspend fun sendNftTransfer(
+        nftAddress: String,
+        address: FriendlyAddress,
+        comment: String?,
+        encryptFor: PublicKeyEd25519? = null,
+    )
+    suspend fun estimateNftTransferFee(
+        nftAddress: String,
+        address: FriendlyAddress,
+        comment: String?,
+        encryptFor: PublicKeyEd25519? = null,
+    ): TonFeeEstimate
     suspend fun estimateDomainRenewalFee(nftAddresses: List<String>): TonFeeEstimate
 
     /** Sends one renewal message per domain, batched per transaction; stops at the first failure. */

@@ -251,7 +251,7 @@ class TonConnectSendRequestViewModel(
         val transactionSource = TransactionSource(token.blockchain, account, token.type.meta)
 
         val tonTransactionConverter = tonConnectManager.adapterFactory.tonTransactionConverter(
-            tonKitWrapper.tonKit.receiveAddress,
+            tonKitWrapper.tonKit,
             transactionSource
         )
 

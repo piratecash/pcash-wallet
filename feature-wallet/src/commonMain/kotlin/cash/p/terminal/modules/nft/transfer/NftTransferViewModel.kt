@@ -32,8 +32,10 @@ import cash.p.terminal.modules.send.toSendCaution
 import cash.p.terminal.modules.send.ton.FeeStatus
 import cash.p.terminal.modules.send.ton.NftTransferFeeEstimator
 import cash.p.terminal.modules.send.ton.SendTonAddressService
+import cash.p.terminal.modules.send.ton.EncryptCommentUiState
 import cash.p.terminal.modules.send.ton.SendTonFeeService
 import cash.p.terminal.modules.send.ton.TonFeeQuote
+import cash.p.terminal.modules.send.ton.TonRecipientCommentKeyService
 import cash.p.terminal.modules.xrate.XRateService
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.nft_trap_transfer_body
@@ -49,6 +51,7 @@ import io.horizontalsystems.core.CurrencyManager
 import io.horizontalsystems.core.DispatcherProvider
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.core.entities.CurrencyValue
+import io.horizontalsystems.tonkit.core.TonKit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -56,9 +59,6 @@ import java.math.BigDecimal
 import kotlin.reflect.KClass
 
 internal val NFT_TRANSFER_ATTACHED = BigDecimal("0.05")
-
-// A TON text comment lives in one cell after a 32-bit opcode.
-internal const val NFT_COMMENT_MAX_BYTES = 123
 
 private val logger = Logger.withTag("NftTransferViewModel")
 
@@ -81,9 +81,10 @@ class NftTransferViewModel(
     private var comment = ""
     private var addressState = addressService.stateFlow.value
     private var feeState = feeService.stateFlow.value
+    private val commentKeyService = TonRecipientCommentKeyService(adapter, viewModelScope, dispatcherProvider)
 
     private val commentFits: Boolean
-        get() = comment.fitsMemoBytes(NFT_COMMENT_MAX_BYTES)
+        get() = comment.fitsMemoBytes(TonKit.MAX_COMMENT_BYTES)
 
     private val commentToSend: String?
         get() = comment.takeIf { it.isNotBlank() }
@@ -92,7 +93,8 @@ class NftTransferViewModel(
     private val currentQuote: TonFeeQuote?
         get() {
             val address = addressState.tonAddress ?: return null
-            return feeState.quote?.takeIf { commentFits && it.matches(NFT_TRANSFER_ATTACHED, address, commentToSend) }
+            if (!commentFits) return null
+            return commentKeyService.matchingQuote(feeState.quote, NFT_TRANSFER_ATTACHED, address, commentToSend)
         }
 
     private val requiredTon: BigDecimal?
@@ -124,6 +126,7 @@ class NftTransferViewModel(
         addCloseable(feeService)
         feeService.setAmount(NFT_TRANSFER_ATTACHED)
         viewModelScope.launch { feeService.stateFlow.collect { feeState = it; emitState() } }
+        viewModelScope.launch { commentKeyService.stateFlow.collect { syncFeeInputs(); emitState() } }
         viewModelScope.launch { xRateService.getRateFlow(wallet.coin.uid).collect { rate = it; emitState() } }
         viewModelScope.launch { adapter.balanceUpdatedFlow.collect { emitState() } }
         viewModelScope.launch { snapshotFlow { balanceHidden }.collect { emitState() } }
@@ -140,14 +143,24 @@ class NftTransferViewModel(
         fee = approximateFeeText(feeToken, currentQuote?.fee, rate, balanceHidden),
         balance = CoinValue(wallet.token, availableBalance).getFormattedFull().orHide(balanceHidden),
         insufficientBalance = insufficientBalanceText(),
+        encryptComment = commentKeyService.uiState,
     )
 
     fun onEnterAddress(address: Address?) {
         addressService.setAddress(address)
         addressState = addressService.stateFlow.value
         resetRiskAccepted()
+        commentKeyService.setAddress(addressState.tonAddress)
         syncFeeInputs()
         emitState()
+    }
+
+    fun onEncryptCommentChange(enabled: Boolean) {
+        commentKeyService.setEncrypt(enabled)
+    }
+
+    fun onRetryEncryptCommentCheck() {
+        commentKeyService.retry()
     }
 
     fun onEnterComment(value: String) {
@@ -167,7 +180,14 @@ class NftTransferViewModel(
         } else {
             null
         }
-        return NftTransferConfirmationData(recipient, quote.memo, quote.fee, contact, trapCaution)
+        return NftTransferConfirmationData(
+            address = recipient,
+            comment = quote.memo,
+            commentEncrypted = quote.encryptFor != null,
+            fee = quote.fee,
+            contact = contact,
+            trapCaution = trapCaution,
+        )
     }
 
     public override fun getEstimatedFee(): BigDecimal? = currentQuote?.fee
@@ -182,7 +202,7 @@ class NftTransferViewModel(
 
     private suspend fun transfer(recipient: Address, quote: TonFeeQuote) = withContext(dispatcherProvider.io) {
         try {
-            adapter.sendNftTransfer(item.address, quote.address, quote.memo)
+            adapter.sendNftTransfer(item.address, quote.address, quote.memo, quote.encryptFor)
         } catch (e: CancellationException) {
             // The broadcast outcome is unknown, so this must not become a retryable failure.
             throw e
@@ -213,7 +233,7 @@ class NftTransferViewModel(
     // Withholding the address stops the estimate, so an oversized comment never reaches the estimator.
     private fun syncFeeInputs() {
         if (commentFits) feeService.setMemo(commentToSend)
-        feeService.setTonAddress(addressState.tonAddress.takeIf { commentFits })
+        commentKeyService.syncFeeRecipient(feeService, addressState.tonAddress.takeIf { commentFits }, commentToSend)
     }
 
     private fun commentError(): TranslatableString? = if (commentFits) {
@@ -222,7 +242,7 @@ class NftTransferViewModel(
         TranslatableString.ResString(
             Res.string.send_memo_too_long,
             comment.encodeToByteArray().size,
-            NFT_COMMENT_MAX_BYTES,
+            TonKit.MAX_COMMENT_BYTES,
         )
     }
 
@@ -263,12 +283,14 @@ data class NftTransferUiState(
     val fee: String,
     val balance: String,
     val insufficientBalance: TranslatableString?,
+    val encryptComment: EncryptCommentUiState?,
 )
 
 /** [trapCaution] is set when the emulation shows the NFT would not reach the recipient. */
 data class NftTransferConfirmationData(
     val address: Address,
     val comment: String?,
+    val commentEncrypted: Boolean,
     val fee: BigDecimal,
     val contact: Contact?,
     val trapCaution: HSCaution?,

@@ -140,7 +140,8 @@ fun ManageWalletsScreen(
     if (showBottomSheet) {
         TransparentModalBottomSheet(
             sheetState = bottomSheetState,
-            onDismissRequest = { showBottomSheet = false }
+            onDismissRequest = { showBottomSheet = false },
+            closeOnClickOutside = false,
         ) {
             blockchainTokensViewModel.config?.let { config ->
                 BottomSheetSelectorMultiple(

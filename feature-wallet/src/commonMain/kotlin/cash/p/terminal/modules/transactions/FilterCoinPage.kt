@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import cash.p.terminal.core.iconPlaceholder
 import cash.p.terminal.feature.wallet.WalletPlatformPages
 import org.koin.compose.koinInject
+import cash.p.terminal.navigation.DesktopPresentation
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.navigateUpSafely
@@ -42,6 +43,7 @@ import cash.p.terminal.ui_compose.components.B2
 import cash.p.terminal.ui.compose.components.coinIconPlate
 import cash.p.terminal.ui_compose.components.D1
 import cash.p.terminal.ui_compose.components.HsBackButton
+import cash.p.terminal.ui_compose.components.PageScaffold
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import cash.p.terminal.wallet.badge
 import io.horizontalsystems.chartview.rememberAsyncImagePainterWithFallback
@@ -49,7 +51,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import cash.p.terminal.resources.Transactions_Filter_AllCoins
 import cash.p.terminal.resources.Transactions_Filter_ChooseCoin
 
-class FilterCoinPage : HSPage() {
+class FilterCoinPage : HSPage(desktopPresentation = DesktopPresentation.Window(closeOnClickOutside = true)) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {
@@ -67,78 +69,91 @@ class FilterCoinPage : HSPage() {
 fun FilterCoinScreen(navigation: HSNavigation, viewModel: TransactionsViewModel) {
     val filterCoins by viewModel.filterTokensFlow.collectAsStateWithLifecycle()
 
-    Surface(color = ComposeAppTheme.colors.backgroundBase) {
-        Column {
-            AppBar(
-                title = stringResource(Res.string.Transactions_Filter_ChooseCoin),
-                navigationIcon = {
-                    HsBackButton(onClick = navigation::navigateUpSafely)
-                }
-            )
-            filterCoins?.let { filterCoins ->
-                LazyColumn(
-                    modifier = Modifier.navigationBarsPadding(),
-                    contentPadding = PaddingValues(bottom = 32.dp)
-                ) {
-                    items(filterCoins) {
-                        CellMultilineClear(borderTop = true) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .clickable {
-                                        viewModel.setFilterToken(it.item)
-                                        navigation.navigateUpSafely()
-                                    }
-                                    .padding(horizontal = 16.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                val token = it.item?.token
-                                if (token != null) {
-                                    Image(
-                                        painter = rememberAsyncImagePainterWithFallback(
-                                            model = token.coin.imageUrl,
-                                            error = painterResource(token.iconPlaceholder)
-                                        ),
-                                        modifier = Modifier
-                                            .padding(end = 16.dp)
-                                            .size(24.dp)
-                                            .coinIconPlate(),
-                                        contentDescription = null
-                                    )
-                                    Column {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            B2(text = token.coin.code)
-                                            it.item.token.badge?.let { badge ->
-                                                Spacer(modifier = Modifier.width(6.dp))
-                                                Badge(text = badge)
-                                            }
+    val title = stringResource(Res.string.Transactions_Filter_ChooseCoin)
+    val list: @Composable (Modifier) -> Unit = { modifier ->
+        filterCoins?.let { filterCoins ->
+            LazyColumn(
+                modifier = modifier,
+                contentPadding = PaddingValues(bottom = 32.dp)
+            ) {
+                items(filterCoins) {
+                    CellMultilineClear(borderTop = true) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clickable {
+                                    viewModel.setFilterToken(it.item)
+                                    navigation.navigateUpSafely()
+                                }
+                                .padding(horizontal = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            val token = it.item?.token
+                            if (token != null) {
+                                Image(
+                                    painter = rememberAsyncImagePainterWithFallback(
+                                        model = token.coin.imageUrl,
+                                        error = painterResource(token.iconPlaceholder)
+                                    ),
+                                    modifier = Modifier
+                                        .padding(end = 16.dp)
+                                        .size(24.dp)
+                                        .coinIconPlate(),
+                                    contentDescription = null
+                                )
+                                Column {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        B2(text = token.coin.code)
+                                        it.item.token.badge?.let { badge ->
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Badge(text = badge)
                                         }
-                                        Spacer(modifier = Modifier.height(1.dp))
-                                        D1(text = token.coin.name)
                                     }
-                                } else {
-                                    Image(
-                                        painter = painterResource(Res.drawable.icon_24_circle_coin),
-                                        modifier = Modifier
-                                            .padding(end = 16.dp)
-                                            .size(24.dp),
-                                        contentDescription = null
-                                    )
-                                    B2(text = stringResource(Res.string.Transactions_Filter_AllCoins))
+                                    Spacer(modifier = Modifier.height(1.dp))
+                                    D1(text = token.coin.name)
                                 }
-                                if (it.selected) {
-                                    Spacer(modifier = Modifier.weight(1f))
-                                    Icon(
-                                        painter = painterResource(Res.drawable.icon_20_check_1),
-                                        contentDescription = null,
-                                        tint = ComposeAppTheme.colors.brandDefault
-                                    )
-                                }
+                            } else {
+                                Image(
+                                    painter = painterResource(Res.drawable.icon_24_circle_coin),
+                                    modifier = Modifier
+                                        .padding(end = 16.dp)
+                                        .size(24.dp),
+                                    contentDescription = null
+                                )
+                                B2(text = stringResource(Res.string.Transactions_Filter_AllCoins))
+                            }
+                            if (it.selected) {
+                                Spacer(modifier = Modifier.weight(1f))
+                                Icon(
+                                    painter = painterResource(Res.drawable.icon_20_check_1),
+                                    contentDescription = null,
+                                    tint = ComposeAppTheme.colors.brandDefault
+                                )
                             }
                         }
                     }
                 }
             }
         }
+    }
+
+    PageScaffold(
+        title = title,
+        onClose = navigation::navigateUpSafely,
+        screen = {
+            Surface(color = ComposeAppTheme.colors.backgroundBase) {
+                Column {
+                    AppBar(
+                        title = title,
+                        navigationIcon = {
+                            HsBackButton(onClick = navigation::navigateUpSafely)
+                        }
+                    )
+                    list(Modifier.navigationBarsPadding())
+                }
+            }
+        },
+    ) {
+        list(Modifier)
     }
 }

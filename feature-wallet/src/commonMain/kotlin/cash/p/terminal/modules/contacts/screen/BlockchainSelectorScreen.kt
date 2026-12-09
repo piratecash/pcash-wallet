@@ -18,6 +18,7 @@ import cash.p.terminal.resources.Market_Filter_Blockchains
 import cash.p.terminal.resources.Res
 import cash.p.terminal.ui_compose.components.AppBar
 import cash.p.terminal.ui_compose.components.HsBackButton
+import cash.p.terminal.ui_compose.components.PageScaffold
 import cash.p.terminal.ui_compose.components.SectionUniversalLawrence
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import io.horizontalsystems.chartview.cell.CellBlockchainChecked
@@ -32,37 +33,63 @@ fun BlockchainSelectorScreen(
     onNavigateToBack: () -> Unit
 ) {
     var selectedItem by remember { mutableStateOf(selectedBlockchain) }
+    val onSelect: (Blockchain) -> Unit = {
+        selectedItem = it
+        onSelectBlockchain(it)
+    }
+    BlockchainSelectorContent(blockchains, selectedItem, onSelect, onNavigateToBack)
+}
 
-    Scaffold(
-        topBar = {
-            AppBar(
-                title = stringResource(Res.string.Market_Filter_Blockchains),
-                navigationIcon = {
-                    HsBackButton(onNavigateToBack)
+@Composable
+internal fun BlockchainSelectorContent(
+    blockchains: List<Blockchain>,
+    selectedItem: Blockchain,
+    onSelect: (Blockchain) -> Unit,
+    onNavigateToBack: () -> Unit,
+) {
+    PageScaffold(
+        title = stringResource(Res.string.Market_Filter_Blockchains),
+        onClose = onNavigateToBack,
+        screen = {
+            Scaffold(
+                topBar = {
+                    AppBar(
+                        title = stringResource(Res.string.Market_Filter_Blockchains),
+                        navigationIcon = {
+                            HsBackButton(onNavigateToBack)
+                        },
+                    )
                 },
-            )
+                containerColor = ComposeAppTheme.colors.backgroundBase
+            ) {
+                BlockchainList(blockchains, selectedItem, onSelect, Modifier.padding(it))
+            }
         },
-        containerColor = ComposeAppTheme.colors.backgroundBase
     ) {
-        Column(
-            modifier = Modifier
-                .padding(it)
-                .verticalScroll(rememberScrollState())
-        ) {
-            Spacer(Modifier.height(12.dp))
-            SectionUniversalLawrence {
-                blockchains.forEachIndexed { index, item ->
-                    CellBlockchainChecked(
-                        borderTop = index != 0,
-                        blockchain = item,
-                        checked = selectedItem == item
-                    ) {
-                        selectedItem = item
-                        onSelectBlockchain(item)
-                    }
+        BlockchainList(blockchains, selectedItem, onSelect)
+    }
+}
+
+@Composable
+private fun BlockchainList(
+    blockchains: List<Blockchain>,
+    selectedItem: Blockchain,
+    onSelect: (Blockchain) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.verticalScroll(rememberScrollState())) {
+        Spacer(Modifier.height(12.dp))
+        SectionUniversalLawrence {
+            blockchains.forEachIndexed { index, item ->
+                CellBlockchainChecked(
+                    borderTop = index != 0,
+                    blockchain = item,
+                    checked = selectedItem == item
+                ) {
+                    onSelect(item)
                 }
             }
-            Spacer(Modifier.height(32.dp))
         }
+        Spacer(Modifier.height(32.dp))
     }
 }

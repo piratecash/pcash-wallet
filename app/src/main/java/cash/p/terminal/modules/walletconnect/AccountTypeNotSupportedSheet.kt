@@ -21,6 +21,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cash.p.terminal.R
 import cash.p.terminal.modules.manageaccounts.ManageAccountsModule
 import cash.p.terminal.modules.manageaccounts.ManageAccountsPage
+import cash.p.terminal.navigation.DesktopPresentation
 import cash.p.terminal.navigation.HSBottomSheet
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.navigateUpSafely
@@ -32,7 +33,9 @@ import kotlinx.parcelize.Parcelize
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
-class AccountTypeNotSupportedSheet(val input: Input) : HSBottomSheet() {
+class AccountTypeNotSupportedSheet(val input: Input) : HSBottomSheet(
+    DesktopPresentation.Window(closeOnClickOutside = true)
+) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {

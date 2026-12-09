@@ -27,6 +27,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cash.p.terminal.feature.wallet.AppRestarter
 import cash.p.terminal.shared.DesktopTestGraph
 import cash.p.terminal.shared.desktop.DesktopAppRestarter
+import cash.p.terminal.shared.TestMainWindow
 import cash.p.terminal.shared.TestWindowHost
 import cash.p.terminal.shared.desktop.vault.DesktopStorageSession
 import cash.p.terminal.shared.desktop.vault.DesktopVault
@@ -202,6 +203,20 @@ class DesktopRootDesktopTest {
     }
 
     @Test
+    fun noVault_languageChooserOpen_escClosesIt() = runDesktopComposeUiTest {
+        val window = TestMainWindow()
+        setContent { window.Provide { Root(DesktopVaultState.NoVault) } }
+        onNodeWithText(LANGUAGE_EN).performClick()
+        onNodeWithText(LANGUAGE_TITLE).assertExists()
+
+        runOnIdle { window.esc.back() }
+        mainClock.advanceTimeBy(EXIT_ANIMATION_MS)
+        waitForIdle()
+
+        onNodeWithText(LANGUAGE_TITLE).assertDoesNotExist()
+    }
+
+    @Test
     fun locked_unlockScreen_hasNoLanguageButton() = runDesktopComposeUiTest {
         setContent { Root(DesktopVaultState.Locked) }
         onNodeWithText(PASSWORD_EN).assertExists()
@@ -356,5 +371,7 @@ class DesktopRootDesktopTest {
         const val INTRO_TITLE = "DEX Messenger"
         const val CREATE_TITLE = "Create a password"
         const val LANGUAGE_EN = "English"
+        const val LANGUAGE_TITLE = "Language"
+        const val EXIT_ANIMATION_MS = 2_000L
     }
 }

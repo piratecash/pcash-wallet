@@ -22,7 +22,9 @@ import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.balance_sync_error_fixed_source
 import cash.p.terminal.resources.beam_locked_balance_info
 import cash.p.terminal.resources.hardware_connect_device_to_sync
+import cash.p.terminal.resources.hardware_unlock_device_to_sync
 import cash.p.terminal.resources.ledger_monero_confirm_view_key
+import cash.p.terminal.resources.trezor_usb_claimed_by_other_app
 import cash.p.terminal.strings.helpers.TranslatableString
 import cash.p.terminal.wallet.AdapterState
 import cash.p.terminal.wallet.Wallet
@@ -33,6 +35,9 @@ import cash.p.terminal.wallet.entities.TokenType
 import cash.p.terminal.wallet.zcashMnemonicAccount
 import cash.p.terminal.wallet.balance.BalanceItem
 import cash.p.terminal.wallet.balance.BalanceViewType
+import cash.p.terminal.wallet.hardware.DesktopUsbSetupException
+import cash.p.terminal.wallet.hardware.DesktopUsbSetupException.Problem
+import cash.p.terminal.wallet.hardware.HardwareDeviceLockedException
 import cash.p.terminal.wallet.entities.BalanceData
 import cash.p.terminal.wallet.policy.PlatformOperationSupport
 import com.piratecash.monero.signer.HardwareWalletErrorCode
@@ -209,6 +214,7 @@ class BalanceViewItemFactoryDisplaySyncStateTest {
             HardwareWalletOperationException(HardwareWalletErrorCode.DeviceNotFound, "usb device not found"),
             HardwareWalletOperationException(HardwareWalletErrorCode.PermissionDenied, "usb permission denied"),
             HardwareWalletOperationException(HardwareWalletErrorCode.Disconnected, "device disconnected"),
+            HardwareWalletOperationException(HardwareWalletErrorCode.PendingDeviceVerification, "confirm on device"),
         ).forEach { error ->
             assertEquals(
                 error.toString(),
@@ -216,6 +222,29 @@ class BalanceViewItemFactoryDisplaySyncStateTest {
                 viewItemWithTxError(error).errorMessage
             )
         }
+    }
+
+    @Test
+    fun viewItem_notSyncedTrezorClaimedByOtherApp_displaysBusyText() {
+        val error = HardwareWalletOperationException(HardwareWalletErrorCode.UsbInterfaceUnavailable, "busy").apply {
+            initCause(DesktopUsbSetupException(Problem.ClaimedByOtherApp, IllegalStateException()))
+        }
+
+        val viewItem = viewItemWithTxError(error)
+
+        assertEquals(Translator.getString(Res.string.trezor_usb_claimed_by_other_app), viewItem.errorMessage)
+        assertTrue(viewItem.syncErrorFromDevice)
+    }
+
+    @Test
+    fun viewItem_notSyncedTrezorLocked_displaysUnlockText() {
+        val error = HardwareWalletOperationException(HardwareWalletErrorCode.PendingDeviceVerification, "locked")
+            .apply { initCause(HardwareDeviceLockedException()) }
+
+        assertEquals(
+            Translator.getString(Res.string.hardware_unlock_device_to_sync),
+            viewItemWithTxError(error).errorMessage
+        )
     }
 
     @Test

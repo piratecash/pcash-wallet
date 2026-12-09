@@ -101,7 +101,7 @@ import cash.p.terminal.wallet.transaction.TransactionSource
 import io.horizontalsystems.core.IBackgroundManager
 import io.horizontalsystems.core.DispatcherProvider
 import io.horizontalsystems.core.entities.BlockchainType
-import io.horizontalsystems.tonkit.Address
+import io.horizontalsystems.tonkit.core.TonKit
 import org.koin.core.parameter.parametersOf
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
@@ -631,9 +631,7 @@ class AdapterFactory(
             version = source.requireTonWalletVersion(),
             blockchainType = source.blockchain.type,
         )
-        val address = tonKitWrapper.tonKit.receiveAddress
-
-        val tonTransactionConverter = tonTransactionConverter(address, source) ?: return null
+        val tonTransactionConverter = tonTransactionConverter(tonKitWrapper.tonKit, source) ?: return null
 
         return TonTransactionsAdapter(tonKitWrapper, tonTransactionConverter)
     }
@@ -678,13 +676,13 @@ class AdapterFactory(
     }
 
     fun tonTransactionConverter(
-        address: Address,
+        tonKit: TonKit,
         source: TransactionSource,
     ): TonTransactionConverter? {
         val version = source.requireTonWalletVersion()
         val baseToken = coinManager.getToken(TonAsset.Native(version).tokenQuery) ?: return null
         return TonTransactionConverter(
-            address,
+            tonKit,
             coinManager,
             source,
             baseToken,

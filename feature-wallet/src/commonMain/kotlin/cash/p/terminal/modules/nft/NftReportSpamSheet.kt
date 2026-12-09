@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import cash.p.terminal.modules.nft.operation.NftConfirmSheetContent
 import cash.p.terminal.modules.nft.operation.NftConfirmStyle
+import cash.p.terminal.navigation.DesktopPresentation
 import cash.p.terminal.navigation.HSBottomSheet
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.navigateUpSafely
@@ -16,7 +17,9 @@ import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import org.jetbrains.compose.resources.stringResource
 
 /** Confirms marking the collection called [collectionName] as spam; closes itself with [Confirmed]. */
-class NftReportSpamSheet(private val collectionName: String) : HSBottomSheet() {
+class NftReportSpamSheet(private val collectionName: String) : HSBottomSheet(
+    DesktopPresentation.Window(closeOnClickOutside = true)
+) {
 
     data object Confirmed
 

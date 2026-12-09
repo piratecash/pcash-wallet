@@ -5,6 +5,9 @@ import android.content.Context
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import cash.p.terminal.resources.Res
+import cash.p.terminal.resources.auth_detail_save_to_gallery
+import cash.p.terminal.resources.image_saved_to_gallery
 import io.horizontalsystems.core.DispatcherProvider
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -13,6 +16,9 @@ internal class AndroidLoginPhotoExporter(
     private val context: Context,
     private val dispatcherProvider: DispatcherProvider
 ) : LoginPhotoExporter {
+
+    override val saveLabel = Res.string.auth_detail_save_to_gallery
+    override val savedMessage = Res.string.image_saved_to_gallery
 
     override suspend fun save(photo: LoginPhoto): PhotoSaveResult = withContext(dispatcherProvider.io) {
         try {

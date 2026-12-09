@@ -1,5 +1,6 @@
 package cash.p.terminal.feature.wallet
 
+import androidx.compose.runtime.Composable
 import cash.p.terminal.core.getKoinInstance
 import cash.p.terminal.modules.activatetoken.ActivateTokenPage
 import cash.p.terminal.modules.manageaccounts.ManageAccountsModule
@@ -17,6 +18,14 @@ import kotlin.reflect.KClass
  */
 interface WalletPlatformPages {
     fun hardwareWallet(input: ManageAccountsModule.Input?): HSPage?
+
+    /** The hardware-card option of the add-hardware-wallet screen; nothing where cards are not supported. */
+    @Composable
+    fun HardwareCardConnect(navigation: HSNavigation, accountName: () -> String, onCreate: () -> Unit)
+
+    /** The Ledger option of the add-hardware-wallet screen; [onSetupFinish] tells whether an account was created. */
+    @Composable
+    fun LedgerConnect(navigation: HSNavigation, accountName: () -> String, onSetupFinish: (Boolean) -> Unit)
 
     /** Reports [ResetToFactoryResult]. */
     fun resetToFactory(account: Account): HSPage?

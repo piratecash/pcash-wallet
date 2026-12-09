@@ -29,6 +29,7 @@ import cash.p.terminal.modules.coin.overview.ui.Loading
 import cash.p.terminal.ui_compose.components.HSCircularProgressIndicator
 import cash.p.terminal.ui_compose.components.HsImage
 import cash.p.terminal.ui_compose.components.RowUniversal
+import cash.p.terminal.ui.compose.components.ErrorHudEffect
 import cash.p.terminal.ui.compose.components.ListEmptyView
 import cash.p.terminal.ui.compose.components.SearchBar
 import cash.p.terminal.ui_compose.components.SectionUniversalItem
@@ -62,6 +63,7 @@ fun ReceiveTokenSelectScreen(
     val fullCoins = uiState.fullCoins
     val coroutineScope = rememberCoroutineScope()
     val hud = rememberHudMessenger()
+    ErrorHudEffect(viewModel.errorEvent, viewModel::onErrorShown)
 
     Scaffold(
         containerColor = ComposeAppTheme.colors.backgroundBase,
