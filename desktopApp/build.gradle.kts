@@ -281,7 +281,7 @@ tasks.withType<AbstractJPackageTask>().configureEach {
 // Compose copies the app resources into the app image without their mode; the installers are built from that image.
 if (hostTorDir != null) {
     afterEvaluate {
-        tasks.named<AbstractJPackageTask>("createDistributable") {
+        val createDistributable = tasks.named<AbstractJPackageTask>("createDistributable") {
             doLast {
                 val tor = destinationDir.get().asFile.walkTopDown().singleOrNull { it.path.endsWith("resources/tor/tor") }
                 check(tor != null && tor.setExecutable(true, false) && tor.canExecute()) {
@@ -289,24 +289,41 @@ if (hostTorDir != null) {
                 }
             }
         }
+        // On Linux Compose would build the DEB from its own copy of the resources; package the image, like the DMG.
+        tasks.named<AbstractJPackageTask>("packageDeb") {
+            dependsOn(createDistributable)
+            appImage.set(createDistributable.flatMap { it.destinationDir.dir(applicationName) })
+            // Compose passes --icon only when jpackage builds the image itself.
+            freeArgs.addAll("--icon", "\"${appIconFile.absolutePath}\"")
+        }
     }
 }
 
 val androidBuildGradle = rootProject.file("app/build.gradle")
+val androidVersionName = Regex("""versionName\s*=?\s*["']([^"']+)["']""").find(androidBuildGradle.readText())
+    ?.groupValues?.get(1)
+    ?: throw GradleException("versionName is not found in ${androidBuildGradle.path}")
+val desktopBuildNumber: String? = providers.gradleProperty("desktopBuildNumber").orNull
 val desktopBuildInfoDir = layout.buildDirectory.dir("generated/desktopBuildInfo")
 
 // The desktop shows and reports the version of the Android app it is built from.
 val generateDesktopBuildInfo = tasks.register("generateDesktopBuildInfo") {
-    inputs.file(androidBuildGradle)
+    inputs.property("versionName", androidVersionName)
     outputs.dir(desktopBuildInfoDir)
     doLast {
-        val versionName = Regex("""versionName\s+"([^"]+)"""").find(androidBuildGradle.readText())?.groupValues?.get(1)
-            ?: throw GradleException("versionName is not found in ${androidBuildGradle.path}")
         val packageDir = desktopBuildInfoDir.get().dir("cash/p/terminal/desktop").asFile.apply { mkdirs() }
         File(packageDir, "DesktopBuildInfo.kt").writeText(
-            "package cash.p.terminal.desktop\n\ninternal const val APP_VERSION_NAME = \"$versionName\"\n"
+            "package cash.p.terminal.desktop\n\ninternal const val APP_VERSION_NAME = \"$androidVersionName\"\n"
         )
     }
+}
+
+// CI names the installers after it. A file, not stdout: the root build prints to stdout while configuring.
+tasks.register("writeDesktopVersion") {
+    val versionFile = layout.buildDirectory.file("desktop-version.txt")
+    inputs.property("versionName", androidVersionName)
+    outputs.file(versionFile)
+    doLast { versionFile.get().asFile.writeText(androidVersionName) }
 }
 
 kotlin.sourceSets.named("main") {
@@ -339,12 +356,16 @@ compose.desktop {
                 "jdk.unsupported",
             )
             packageName = applicationName
-            // CI passes 1.0.<run number> so every MSI gets a new ProductCode and upgrades the previous build;
-            // macOS rejects MAJOR == 0, so the Android 0.x versionName cannot be reused here.
-            packageVersion = providers.gradleProperty("desktopPackageVersion").getOrElse("1.0.0")
+            vendor = "PirateCash"
+            description = "P.CASH wallet"
+            copyright = "Copyright © PirateCash"
+            packageVersion = providers.gradleProperty("desktopPackageVersion").getOrElse(androidVersionName)
             appResourcesRootDir.set(layout.dir(stageNativeResources.map { it.destinationDir }))
             macOS {
                 iconFile.set(macIconFile)
+                bundleID = "cash.p.terminal"
+                appCategory = "public.app-category.finance"
+                packageBuildVersion = desktopBuildNumber
                 // Compose's default entitlements plus the camera: the hardened runtime denies the camera without it.
                 entitlementsFile.set(project.file("macos-entitlements.plist"))
                 // Without a usage description macOS terminates the app on its first camera access.
@@ -357,9 +378,23 @@ compose.desktop {
             }
             windows {
                 iconFile.set(project.file("icons/p-cash.ico"))
+                // jpackage derives the ProductCode from the version and never replaces a product of the same version,
+                // so an MSI must not carry the release version: 1.0.<CI run> upgrades the previous build.
+                msiPackageVersion = "1.0.${desktopBuildNumber ?: 0}"
+                dirChooser = false
+                menu = true
+                menuGroup = applicationName
+                shortcut = true
+                // Derived by jpackage from the former vendor "Unknown"; kept so existing installs still upgrade.
+                upgradeUuid = "8ECBABF9-2B3B-3D78-9D1A-B75926ECD947"
             }
             linux {
                 iconFile.set(appIconFile)
+                // apt treats an equal version as installed; CI builds sort after the release of their versionName.
+                debPackageVersion = desktopBuildNumber?.let { "$androidVersionName+ci$it" }
+                shortcut = true
+                menuGroup = "Office;Finance;"
+                debMaintainer = "i@p.cash"
             }
         }
     }
