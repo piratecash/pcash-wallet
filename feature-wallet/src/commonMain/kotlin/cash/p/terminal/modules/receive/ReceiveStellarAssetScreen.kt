@@ -2,6 +2,7 @@ package cash.p.terminal.modules.receive
 
 import cash.p.terminal.feature.wallet.ActivateTokenResult
 import cash.p.terminal.feature.wallet.WalletPlatformPages
+import cash.p.terminal.ui_compose.components.SheetButtons
 import cash.p.terminal.ui_compose.components.rememberHudMessenger
 import cash.p.terminal.ui_compose.components.showNotSupportedOnPlatform
 import org.koin.compose.koinInject
@@ -108,24 +109,30 @@ fun ReceiveStellarAssetScreen(
                     )
                 )
                 VSpacer(12.dp)
-                ButtonPrimaryYellow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 24.dp),
-                    title = stringResource(Res.string.Button_Activate),
-                    onClick = runActivation
-                )
-                VSpacer(12.dp)
-                ButtonPrimaryTransparent(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 24.dp),
-                    title = stringResource(Res.string.Button_Later),
-                    onClick = {
-                        scope.launch {
-                            sheetState.hide()
-                        }
-                    }
+                val buttonModifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp)
+                SheetButtons(
+                    primaryModifier = buttonModifier,
+                    secondaryModifier = Modifier.padding(top = 12.dp).then(buttonModifier),
+                    primary = {
+                        ButtonPrimaryYellow(
+                            modifier = it,
+                            title = stringResource(Res.string.Button_Activate),
+                            onClick = runActivation
+                        )
+                    },
+                    secondary = {
+                        ButtonPrimaryTransparent(
+                            modifier = it,
+                            title = stringResource(Res.string.Button_Later),
+                            onClick = {
+                                scope.launch {
+                                    sheetState.hide()
+                                }
+                            }
+                        )
+                    },
                 )
                 VSpacer(32.dp)
             }

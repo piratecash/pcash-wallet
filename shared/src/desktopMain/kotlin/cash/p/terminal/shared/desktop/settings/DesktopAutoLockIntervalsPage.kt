@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import cash.p.terminal.modules.settings.security.autolock.AutoLockInterval
+import cash.p.terminal.navigation.DesktopPresentation
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.navigateUpSafely
@@ -13,7 +14,9 @@ import cash.p.terminal.shared.settings.AutoLockIntervalsContent
 import io.horizontalsystems.core.DesktopSettingsStore
 import org.koin.compose.viewmodel.koinViewModel
 
-class DesktopAutoLockIntervalsPage : HSPage() {
+class DesktopAutoLockIntervalsPage : HSPage(
+    desktopPresentation = DesktopPresentation.Window(closeOnClickOutside = true),
+) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {

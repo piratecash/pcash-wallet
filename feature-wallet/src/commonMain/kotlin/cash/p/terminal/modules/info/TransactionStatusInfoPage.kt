@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import cash.p.terminal.modules.info.ui.InfoBody
 import cash.p.terminal.modules.info.ui.InfoSubHeader
+import cash.p.terminal.navigation.DesktopPresentation
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.navigateUpSafely
@@ -30,10 +31,11 @@ import cash.p.terminal.resources.ic_close_24
 import cash.p.terminal.strings.helpers.TranslatableString
 import cash.p.terminal.ui_compose.components.AppBar
 import cash.p.terminal.ui_compose.components.MenuItem
+import cash.p.terminal.ui_compose.components.PageScaffold
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import org.jetbrains.compose.resources.stringResource
 
-class TransactionStatusInfoPage : HSPage() {
+class TransactionStatusInfoPage : HSPage(desktopPresentation = DesktopPresentation.Window(closeOnClickOutside = true)) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {
@@ -45,34 +47,46 @@ class TransactionStatusInfoPage : HSPage() {
 private fun InfoScreen(
     onClose: () -> Unit
 ) {
-    Surface(color = ComposeAppTheme.colors.backgroundBase) {
-        Column {
-            AppBar(
-                title = stringResource(Res.string.TransactionInfo_Status),
-                menuItems = listOf(
-                    MenuItem(
-                        title = TranslatableString.ResString(Res.string.Button_Close),
-                        icon = Res.drawable.ic_close_24,
-                        onClick = onClose
+    PageScaffold(
+        title = stringResource(Res.string.TransactionInfo_Status),
+        onClose = onClose,
+        screen = {
+            Surface(color = ComposeAppTheme.colors.backgroundBase) {
+                Column {
+                    AppBar(
+                        title = stringResource(Res.string.TransactionInfo_Status),
+                        menuItems = listOf(
+                            MenuItem(
+                                title = TranslatableString.ResString(Res.string.Button_Close),
+                                icon = Res.drawable.ic_close_24,
+                                onClick = onClose
+                            )
+                        )
                     )
-                )
-            )
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-            ) {
-                InfoSubHeader(Res.string.StatusInfo_Pending)
-                InfoBody(Res.string.StatusInfo_PendingDescription)
-                InfoSubHeader(Res.string.StatusInfo_Processing)
-                InfoBody(Res.string.StatusInfo_ProcessingDescription)
-                InfoSubHeader(Res.string.StatusInfo_Confirmed)
-                InfoBody(Res.string.StatusInfo_ConfirmedDescription)
-                InfoSubHeader(Res.string.StatusInfo_Failed)
-                InfoBody(Res.string.StatusInfo_FailedDescription)
-                Spacer(Modifier.height(20.dp))
+                    StatusInfoColumn()
+                }
             }
-        }
+        },
+    ) {
+        StatusInfoColumn()
+    }
+}
+
+@Composable
+private fun StatusInfoColumn() {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+    ) {
+        InfoSubHeader(Res.string.StatusInfo_Pending)
+        InfoBody(Res.string.StatusInfo_PendingDescription)
+        InfoSubHeader(Res.string.StatusInfo_Processing)
+        InfoBody(Res.string.StatusInfo_ProcessingDescription)
+        InfoSubHeader(Res.string.StatusInfo_Confirmed)
+        InfoBody(Res.string.StatusInfo_ConfirmedDescription)
+        InfoSubHeader(Res.string.StatusInfo_Failed)
+        InfoBody(Res.string.StatusInfo_FailedDescription)
+        Spacer(Modifier.height(20.dp))
     }
 }

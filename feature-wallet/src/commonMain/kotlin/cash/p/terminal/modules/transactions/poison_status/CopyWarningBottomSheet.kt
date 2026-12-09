@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
+import cash.p.terminal.ui_compose.components.SheetButtons
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
@@ -81,37 +82,43 @@ fun CopyWarningBottomSheet(
                 subhead2_leah(annotatedStringResource(body3Res))
             }
             Spacer(Modifier.height(24.dp))
-            ButtonPrimaryRed(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp),
-                title = stringResource(
-                    when (action) {
-                        SuspiciousAddressAction.COPY -> Res.string.copy_warning_copy_anyway
-                        SuspiciousAddressAction.ADD_TO_CONTACTS -> Res.string.poison_warning_add_anyway
-                    }
-                ),
-                onClick = {
-                    scope.launch { sheetState.hide() }.invokeOnCompletion {
-                        onCopyAnyway()
-                    }
+            val buttonModifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+            SheetButtons(
+                primaryModifier = buttonModifier,
+                secondaryModifier = Modifier.padding(top = 12.dp).then(buttonModifier),
+                primary = {
+                    ButtonPrimaryRed(
+                        modifier = it,
+                        title = stringResource(
+                            when (action) {
+                                SuspiciousAddressAction.COPY -> Res.string.copy_warning_copy_anyway
+                                SuspiciousAddressAction.ADD_TO_CONTACTS -> Res.string.poison_warning_add_anyway
+                            }
+                        ),
+                        onClick = {
+                            scope.launch { sheetState.hide() }.invokeOnCompletion {
+                                onCopyAnyway()
+                            }
+                        },
+                    )
                 },
-            )
-            Spacer(Modifier.height(12.dp))
-            ButtonPrimaryTransparent(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp),
-                title = stringResource(
-                    when (action) {
-                        SuspiciousAddressAction.COPY -> Res.string.copy_warning_dont_copy
-                        SuspiciousAddressAction.ADD_TO_CONTACTS -> Res.string.poison_warning_dont_add
-                    }
-                ),
-                onClick = {
-                    scope.launch { sheetState.hide() }.invokeOnCompletion {
-                        onDismiss()
-                    }
+                secondary = {
+                    ButtonPrimaryTransparent(
+                        modifier = it,
+                        title = stringResource(
+                            when (action) {
+                                SuspiciousAddressAction.COPY -> Res.string.copy_warning_dont_copy
+                                SuspiciousAddressAction.ADD_TO_CONTACTS -> Res.string.poison_warning_dont_add
+                            }
+                        ),
+                        onClick = {
+                            scope.launch { sheetState.hide() }.invokeOnCompletion {
+                                onDismiss()
+                            }
+                        },
+                    )
                 },
             )
             Spacer(Modifier.height(32.dp))

@@ -16,10 +16,11 @@ import androidx.compose.material.ModalBottomSheetValue
 import androidx.compose.material.rememberModalBottomSheetState
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
@@ -76,10 +77,18 @@ fun ContactsScreen(
 ) {
     val uiState = viewModel.uiState
 
-    var bottomSheetType: ContactsScreenBottomSheetType? by remember { mutableStateOf(null) }
+    // Saveable like the sheet state itself: after an unlock the restored sheet shows its warning, not an empty card.
+    var bottomSheetType: ContactsScreenBottomSheetType? by rememberSaveable { mutableStateOf(null) }
     val bottomSheetState = rememberModalBottomSheetState(ModalBottomSheetValue.Hidden)
     val coroutineScope = rememberCoroutineScope()
-    var selectedContact by remember { mutableStateOf<Contact?>(null) }
+    var selectedContactUid by rememberSaveable { mutableStateOf<String?>(null) }
+    val selectedContact = uiState.contacts.find { it.uid == selectedContactUid }
+    // Contacts can be erased while the app is locked: a restored warning without its contact closes.
+    LaunchedEffect(bottomSheetType, selectedContact) {
+        if (bottomSheetType == ContactsScreenBottomSheetType.ReplaceAddressConfirmation && selectedContact == null) {
+            bottomSheetState.hide()
+        }
+    }
 
     AppModalBottomSheetLayout(
         sheetState = bottomSheetState,
@@ -168,7 +177,7 @@ fun ContactsScreen(
                                     coroutineScope.launch {
                                         bottomSheetType =
                                             ContactsScreenBottomSheetType.ReplaceAddressConfirmation
-                                        selectedContact = contact
+                                        selectedContactUid = contact.uid
                                         bottomSheetState.show()
                                     }
                                 } else {

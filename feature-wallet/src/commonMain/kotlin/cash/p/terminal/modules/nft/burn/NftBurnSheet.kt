@@ -15,6 +15,7 @@ import cash.p.terminal.modules.nft.operation.NftConfirmStyle
 import cash.p.terminal.modules.nft.operation.NftInfoRow
 import cash.p.terminal.modules.nft.operation.NftOperationOutcome
 import cash.p.terminal.modules.nft.operation.NftOperationSheetHost
+import cash.p.terminal.navigation.DesktopPresentation
 import cash.p.terminal.navigation.HSBottomSheet
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.navigateUpSafely
@@ -51,7 +52,7 @@ class NftBurnSheet(
     private val item: NftItemRecord,
     private val domain: String?,
     internal val namesRevealed: Boolean,
-) : HSBottomSheet() {
+) : HSBottomSheet(DesktopPresentation.Window(closeOnClickOutside = true)) {
 
     /** [outcome] is [NftOperationOutcome.Done] or [NftOperationOutcome.Ended]. */
     class Result(val outcome: NftOperationOutcome, val isDomain: Boolean)

@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import cash.p.terminal.resources.Alert_Loading
 import cash.p.terminal.resources.Button_Done
@@ -68,35 +69,107 @@ fun RestoreHeightScreen(
         topBar = topBar,
     ) { padding ->
         Column(modifier = Modifier.padding(padding)) {
-            Column(
+            RestoreHeightBody(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .windowInsetsPadding(contentWindowInsets)
-                    .verticalScroll(rememberScrollState()),
-            ) {
-                Spacer(Modifier.height(12.dp))
-                RestoreHeightOptions(
-                    mode = mode,
-                    onModeSelect = onModeSelect,
-                )
-                if (mode == RestoreHeightMode.ExistingWallet) {
-                    existingWalletContent()
-                }
-                additionalContent()
-            }
+                    .windowInsetsPadding(contentWindowInsets),
+                mode = mode,
+                onModeSelect = onModeSelect,
+                existingWalletContent = existingWalletContent,
+                additionalContent = additionalContent,
+            )
             ButtonsGroupWithShade {
-                ButtonPrimaryYellow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 16.dp, end = 16.dp),
-                    title = stringResource(if (loading) Res.string.Alert_Loading else Res.string.Button_Done),
-                    onClick = onDoneClick,
-                    enabled = doneEnabled && !loading,
-                )
+                DoneButton(loading, doneEnabled, onDoneClick, Modifier.padding(start = 16.dp, end = 16.dp))
             }
         }
     }
+}
+
+/** [RestoreHeightScreen] for a page desktop shows as a window sized by its content, with [title] in its header. */
+@Composable
+fun RestoreHeightPage(
+    title: String,
+    onClose: () -> Unit,
+    mode: RestoreHeightMode?,
+    onModeSelect: (RestoreHeightMode) -> Unit,
+    doneEnabled: Boolean,
+    onDoneClick: () -> Unit,
+    topBar: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    loading: Boolean = false,
+    contentWindowInsets: WindowInsets = WindowInsets(0),
+    existingWalletContent: @Composable ColumnScope.() -> Unit = {},
+    additionalContent: @Composable ColumnScope.() -> Unit = {},
+) {
+    PageScaffold(
+        title = title,
+        onClose = onClose,
+        modifier = modifier,
+        screen = {
+            RestoreHeightScreen(
+                mode = mode,
+                onModeSelect = onModeSelect,
+                doneEnabled = doneEnabled,
+                onDoneClick = onDoneClick,
+                topBar = topBar,
+                loading = loading,
+                contentWindowInsets = contentWindowInsets,
+                existingWalletContent = existingWalletContent,
+                additionalContent = additionalContent,
+            )
+        },
+    ) {
+        RestoreHeightBody(
+            modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
+            mode = mode,
+            onModeSelect = onModeSelect,
+            existingWalletContent = existingWalletContent,
+            additionalContent = additionalContent,
+        )
+        DoneButton(
+            loading = loading,
+            doneEnabled = doneEnabled,
+            onDoneClick = onDoneClick,
+            modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 24.dp),
+        )
+    }
+}
+
+@Composable
+private fun RestoreHeightBody(
+    mode: RestoreHeightMode?,
+    onModeSelect: (RestoreHeightMode) -> Unit,
+    existingWalletContent: @Composable ColumnScope.() -> Unit,
+    additionalContent: @Composable ColumnScope.() -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.verticalScroll(rememberScrollState())) {
+        Spacer(Modifier.height(12.dp))
+        RestoreHeightOptions(
+            mode = mode,
+            onModeSelect = onModeSelect,
+        )
+        if (mode == RestoreHeightMode.ExistingWallet) {
+            existingWalletContent()
+        }
+        additionalContent()
+    }
+}
+
+@Composable
+private fun DoneButton(
+    loading: Boolean,
+    doneEnabled: Boolean,
+    onDoneClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    ButtonPrimaryYellow(
+        modifier = Modifier.fillMaxWidth().then(modifier),
+        title = stringResource(if (loading) Res.string.Alert_Loading else Res.string.Button_Done),
+        onClick = onDoneClick,
+        enabled = doneEnabled && !loading,
+    )
 }
 
 @Composable
@@ -175,4 +248,31 @@ private fun RestoreHeightModeCell(
             }
         }
     }
+}
+
+@Preview
+@Composable
+private fun RestoreHeightPageWindowPreview() {
+    WindowPreview { RestoreHeightPreviewPage() }
+}
+
+@Preview
+@Composable
+private fun RestoreHeightPageScreenPreview() {
+    ComposeAppTheme {
+        RestoreHeightPreviewPage()
+    }
+}
+
+@Composable
+private fun RestoreHeightPreviewPage() {
+    RestoreHeightPage(
+        title = "Zcash",
+        onClose = {},
+        mode = RestoreHeightMode.ExistingWallet,
+        onModeSelect = {},
+        doneEnabled = true,
+        onDoneClick = {},
+        topBar = { AppBar(title = "Zcash") },
+    )
 }

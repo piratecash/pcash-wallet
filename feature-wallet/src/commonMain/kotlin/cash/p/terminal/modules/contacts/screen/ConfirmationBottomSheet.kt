@@ -14,6 +14,7 @@ import cash.p.terminal.ui_compose.BottomSheetHeader
 import cash.p.terminal.ui_compose.components.ButtonPrimaryRed
 import cash.p.terminal.ui_compose.components.ButtonPrimaryTransparent
 import cash.p.terminal.ui_compose.components.ButtonPrimaryYellow
+import cash.p.terminal.ui_compose.components.SheetButtons
 import cash.p.terminal.ui_compose.components.TextImportantWarning
 
 @Composable
@@ -42,39 +43,42 @@ fun ConfirmationBottomSheet(
 
         Spacer(modifier = Modifier.height(32.dp))
 
-        when (cautionType) {
-            Caution.Type.Error -> {
-                ButtonPrimaryRed(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 24.dp),
-                    title = confirmText,
-                    onClick = {
-                        onConfirm()
+        val buttonModifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp)
+        SheetButtons(
+            primaryModifier = buttonModifier,
+            secondaryModifier = Modifier.padding(top = 12.dp).then(buttonModifier),
+            primary = {
+                when (cautionType) {
+                    Caution.Type.Error -> {
+                        ButtonPrimaryRed(
+                            modifier = it,
+                            title = confirmText,
+                            onClick = {
+                                onConfirm()
+                            }
+                        )
                     }
-                )
-            }
 
-            Caution.Type.Warning -> {
-                ButtonPrimaryYellow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 24.dp),
-                    title = confirmText,
-                    onClick = {
-                        onConfirm()
+                    Caution.Type.Warning -> {
+                        ButtonPrimaryYellow(
+                            modifier = it,
+                            title = confirmText,
+                            onClick = {
+                                onConfirm()
+                            }
+                        )
                     }
+                }
+            },
+            secondary = {
+                ButtonPrimaryTransparent(
+                    modifier = it,
+                    title = cancelText,
+                    onClick = onClose
                 )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-        ButtonPrimaryTransparent(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp),
-            title = cancelText,
-            onClick = onClose
+            },
         )
         Spacer(Modifier.height(32.dp))
     }

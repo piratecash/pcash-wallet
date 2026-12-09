@@ -196,6 +196,7 @@ fun DeclinedTokensSelectBottomSheet(
     TransparentModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        closeOnClickOutside = false,
     ) {
         BottomSheetSelectorMultiple(
             config = config,

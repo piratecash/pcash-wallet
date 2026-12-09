@@ -28,6 +28,7 @@ import cash.p.terminal.modules.multiswap.exchange.MultiSwapExchangeViewModel
 import cash.p.terminal.modules.multiswap.providersettings.SwapProvidersSettingsPage
 import cash.p.terminal.modules.transactionInfo.TransactionInfoPage
 import cash.p.terminal.modules.transactions.TransactionsViewModel
+import cash.p.terminal.navigation.DesktopPresentation
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.navigateUpFrom
@@ -83,7 +84,7 @@ private class MultiSwapExchangeDetailPage(private val swapId: String) : HSPage()
 private class MultiSwapLeg2SelectProviderPage(
     private val swapId: String,
     private val detailOwner: KClass<out HSPage>,
-) : HSPage() {
+) : HSPage(desktopPresentation = DesktopPresentation.Window(closeOnClickOutside = true)) {
     @Composable
     override fun GetContent(navigation: HSNavigation) {
         val viewModel = navigation.exchangeViewModel(swapId, detailOwner)

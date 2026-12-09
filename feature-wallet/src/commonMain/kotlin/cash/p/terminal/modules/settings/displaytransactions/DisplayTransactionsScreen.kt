@@ -29,6 +29,7 @@ import org.jetbrains.compose.resources.stringResource
 import cash.p.terminal.ui_compose.components.AppBar
 import cash.p.terminal.ui_compose.components.CellUniversalLawrenceSection
 import cash.p.terminal.ui_compose.components.HsBackButton
+import cash.p.terminal.ui_compose.components.PageScaffold
 import cash.p.terminal.ui_compose.components.RowUniversal
 import cash.p.terminal.ui_compose.components.body_leah
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
@@ -40,28 +41,44 @@ internal fun DisplayTransactionsScreen(
     onItemSelect: (TransactionDisplayLevel) -> Unit,
     onBackPress: () -> Unit
 ) {
-    Column(
-        modifier = Modifier.background(color = ComposeAppTheme.colors.backgroundBase)
-    ) {
-        AppBar(
-            title = stringResource(Res.string.settings_display_transactions),
-            navigationIcon = {
-                HsBackButton(onClick = onBackPress)
-            }
-        )
-        Column(
-            Modifier.verticalScroll(rememberScrollState())
-        ) {
-            Spacer(Modifier.height(12.dp))
-            CellUniversalLawrenceSection(TransactionDisplayLevel.entries) { item ->
-                DisplayItemCell(
-                    title = stringResource(item.title),
-                    checked = item == selectedItem,
-                    onClick = { onItemSelect(item) }
+    PageScaffold(
+        title = stringResource(Res.string.settings_display_transactions),
+        onClose = onBackPress,
+        screen = {
+            Column(
+                modifier = Modifier.background(color = ComposeAppTheme.colors.backgroundBase)
+            ) {
+                AppBar(
+                    title = stringResource(Res.string.settings_display_transactions),
+                    navigationIcon = {
+                        HsBackButton(onClick = onBackPress)
+                    }
                 )
+                DisplayLevels(selectedItem, onItemSelect)
             }
-            Spacer(Modifier.height(24.dp))
+        },
+    ) {
+        DisplayLevels(selectedItem, onItemSelect)
+    }
+}
+
+@Composable
+private fun DisplayLevels(
+    selectedItem: TransactionDisplayLevel,
+    onItemSelect: (TransactionDisplayLevel) -> Unit,
+) {
+    Column(
+        Modifier.verticalScroll(rememberScrollState())
+    ) {
+        Spacer(Modifier.height(12.dp))
+        CellUniversalLawrenceSection(TransactionDisplayLevel.entries) { item ->
+            DisplayItemCell(
+                title = stringResource(item.title),
+                checked = item == selectedItem,
+                onClick = { onItemSelect(item) }
+            )
         }
+        Spacer(Modifier.height(24.dp))
     }
 }
 
