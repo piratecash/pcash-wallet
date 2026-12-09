@@ -238,16 +238,19 @@ class OfflineSignedTransactionsViewModel(
 
     private fun OfflineSignedAdapterRecords.findConfirmedTxHash(
         entity: OfflineSignedTransactionEntity,
-    ): String? =
-        records.firstOrNull {
+    ): String? {
+        // A failed Zcash record is a send that never reached the chain; a failed EVM one was mined and reverted.
+        val chainRecords = records.filterNot { it.failed && entity.blockchainTypeUid == BlockchainType.Zcash.uid }
+        return chainRecords.firstOrNull {
             it.transactionHash.offlineComparableHash(entity.blockchainTypeUid) ==
                 entity.txHash.offlineComparableHash(entity.blockchainTypeUid)
         }
             ?.transactionHash
             ?.offlineComparableHash(entity.blockchainTypeUid)
-            ?: records.firstOrNull { record ->
+            ?: chainRecords.firstOrNull { record ->
                 adapter.rawTransactionMatches(record.transactionHash, entity.rawHex)
             }?.transactionHash?.offlineComparableHash(entity.blockchainTypeUid)
+    }
 
     private fun ITransactionsAdapter.rawTransactionMatches(
         transactionHash: String,

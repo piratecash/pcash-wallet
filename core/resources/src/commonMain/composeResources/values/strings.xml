@@ -2743,6 +2743,10 @@ Proceed only if you\u0027re sure.</string>
     <string name="send_trezor_zcash_firmware_required">%1$s needs firmware %2$s or later to send to unified Zcash addresses. Update it, then try again — the app checks the firmware version again on your next Zcash transaction.</string>
     <string name="send_ledger_zcash_sapling_not_supported">Ledger does not send Zcash to Sapling addresses. Use a unified or transparent address.</string>
     <string name="send_ledger_zcash_transaction_too_large">This transaction is too large for the Ledger. Send a smaller amount.</string>
+    <string name="send_ledger_zcash_tex_from_shielded">Ledger cannot pay a TEX address from shielded funds. Send it from the transparent wallet.</string>
+    <string name="send_zcash_tex_not_supported">A wallet imported from a Sapling key cannot send to TEX addresses.</string>
+    <string name="send_zcash_tex_offline_not_supported">A payment to a TEX address from shielded funds cannot be signed offline. Send it online.</string>
+    <string name="send_zcash_tex_too_many_pending">Too many payments to TEX addresses are waiting for confirmation. Try again when one is confirmed.</string>
     <string name="send_failed_offline_prompt_title">Transaction not sent</string>
     <string name="send_failed_offline_prompt_message">Sign the transaction offline and send it later?</string>
 

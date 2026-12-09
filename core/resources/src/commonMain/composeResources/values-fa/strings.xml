@@ -2329,6 +2329,10 @@
     <string name="send_trezor_zcash_firmware_required">%1$s برای ارسال به آدرس‌های یکپارچه Zcash به فریمور %2$s یا جدیدتر نیاز دارد. دستگاه را به‌روزرسانی کنید و دوباره تلاش کنید — نسخه فریمور در تراکنش بعدی Zcash دوباره بررسی می‌شود.</string>
     <string name="send_ledger_zcash_sapling_not_supported">Ledger نمی‌تواند Zcash را به آدرس‌های Sapling ارسال کند. از یک آدرس یکپارچه (unified) یا شفاف استفاده کنید.</string>
     <string name="send_ledger_zcash_transaction_too_large">این تراکنش برای Ledger بیش از حد بزرگ است. مبلغ کمتری ارسال کنید.</string>
+    <string name="send_ledger_zcash_tex_from_shielded">Ledger نمی‌تواند از وجوه محافظت‌شده به آدرس TEX پرداخت کند. از کیف پول شفاف ارسال کنید.</string>
+    <string name="send_zcash_tex_not_supported">کیف پولی که از کلید Sapling وارد شده است نمی‌تواند به آدرس‌های TEX ارسال کند.</string>
+    <string name="send_zcash_tex_offline_not_supported">پرداخت به آدرس TEX از وجوه محافظت‌شده را نمی‌توان آفلاین امضا کرد. آن را آنلاین ارسال کنید.</string>
+    <string name="send_zcash_tex_too_many_pending">پرداخت‌های زیادی به آدرس‌های TEX در انتظار تأیید هستند. پس از تأیید یکی از آن‌ها دوباره تلاش کنید.</string>
     <string name="send_failed_offline_prompt_title">تراکنش ارسال نشد</string>
     <string name="send_failed_offline_prompt_message">تراکنش را آفلاین امضا کرده و بعداً ارسال کنید؟</string>
 

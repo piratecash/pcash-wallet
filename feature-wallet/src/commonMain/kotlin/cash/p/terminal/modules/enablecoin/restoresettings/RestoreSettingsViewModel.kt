@@ -66,13 +66,11 @@ class RestoreSettingsViewModel(
                 val changed =
                     request.initialConfig != null &&
                         request.initialConfig.birthdayHeight != tokenConfig.birthdayHeight
-                if (changed) {
-                    // A new restore height invalidates previously scanned local wallet data.
-                    request.accountId?.let { accountId ->
-                        accountCleaner.clearWalletForAccount(accountId, request.token)
-                    }
-                }
-                service.enter(tokenConfig, request.token)
+                // A new restore height invalidates previously scanned local wallet data.
+                val cleared = !changed ||
+                    request.accountId?.let { accountCleaner.clearWalletForAccount(it, request.token) } != false
+                // Data that could not be erased stays in use, so its old height must stay too.
+                if (cleared) service.enter(tokenConfig, request.token) else service.cancel(request.token)
             }
         }
         finishRequest(request)

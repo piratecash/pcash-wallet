@@ -2472,6 +2472,10 @@
     <string name="send_trezor_zcash_firmware_required">%1$s потребує прошивку %2$s або новішу для надсилання на unified-адреси Zcash. Оновіть пристрій і спробуйте ще раз — версія прошивки буде перевірена знову під час наступної транзакції Zcash.</string>
     <string name="send_ledger_zcash_sapling_not_supported">Ledger не надсилає Zcash на адреси Sapling. Використайте unified-адресу або прозору адресу.</string>
     <string name="send_ledger_zcash_transaction_too_large">Транзакція завелика для Ledger. Надішліть меншу суму.</string>
+    <string name="send_ledger_zcash_tex_from_shielded">Ledger не може оплатити TEX-адресу із захищених коштів. Надішліть із прозорого гаманця.</string>
+    <string name="send_zcash_tex_not_supported">Гаманець, імпортований із ключа Sapling, не може надсилати на TEX-адреси.</string>
+    <string name="send_zcash_tex_offline_not_supported">Платіж на TEX-адресу із захищених коштів не можна підписати офлайн. Надішліть його онлайн.</string>
+    <string name="send_zcash_tex_too_many_pending">Забагато платежів на TEX-адреси очікують підтвердження. Спробуйте знову, коли один із них підтвердиться.</string>
     <string name="send_failed_offline_prompt_title">Транзакцію не надіслано</string>
     <string name="send_failed_offline_prompt_message">Підписати транзакцію офлайн і надіслати пізніше?</string>
 

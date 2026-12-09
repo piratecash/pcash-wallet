@@ -58,6 +58,8 @@ interface ISendZcashAdapter : IBalanceAdapter, OfflineTransactionAdapter<SignedO
     suspend fun validate(address: String): ZcashAdapter.ZCashAddressType
     /** The form of [address] the signing device will show, so the user can compare the two. */
     fun addressShownOnDevice(address: String): String
+    /** A payment to [address] is two transactions (ZIP 320): no generic fee quote covers it. */
+    fun paysInTwoSteps(address: String): Boolean
     /** Returns the txid of the broadcast transaction. */
     suspend fun send(amount: BigDecimal, address: String, memo: String): String
     /** What [send] would charge. */

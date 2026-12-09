@@ -56,7 +56,7 @@ class ZcashAdapterSendPlanTest : ZcashAdapterTestFixture() {
         )
         coEvery { zcashWallet.sign(any(), any(), any()) } returns PREPARED
         coEvery { zcashWallet.extract(any()) } returns RAW
-        coEvery { zcashWallet.broadcast(any(), any(), any(), any()) } returns
+        coEvery { zcashWallet.broadcast(any(), any<PreparedTransaction>(), any(), any()) } returns
             BroadcastResult(errorCode = 0, message = TX_ID)
     }
 
@@ -200,8 +200,50 @@ class ZcashAdapterSendPlanTest : ZcashAdapterTestFixture() {
     }
 
     @Test
+    fun estimateFee_texPaymentWhileOwnTransactionsSync_isRefusedAsNotReady() = runTest(dispatcher) {
+        startAdapter()
+        coEvery { zcashWallet.prepare(any(), any(), any()) } throws ZcashException("[tex:ephemeral-not-ready] syncing")
+
+        assertEquals(
+            ZcashFeeEstimate.Refused(ZcashAdapter.ZcashError.TexNotReady),
+            adapter.estimateFee(zec(40_000), RECIPIENT, memo = ""),
+        )
+    }
+
+    @Test
+    fun estimateFee_tooManyTexPaymentsUnmined_isRefusedAsTooManyPending() = runTest(dispatcher) {
+        startAdapter()
+        coEvery { zcashWallet.prepare(any(), any(), any()) } throws ZcashException("[tex:too-many-pending] gap")
+
+        assertEquals(
+            ZcashFeeEstimate.Refused(ZcashAdapter.ZcashError.TexTooManyPending),
+            adapter.estimateFee(zec(40_000), RECIPIENT, memo = ""),
+        )
+    }
+
+    @Test
+    fun signOffline_twoStepPlan_isRefusedWithoutSigning() = runTest(dispatcher) {
+        val signer = RecordingSigner()
+        startAdapter(signer)
+        coEvery { zcashWallet.plan(any()) } returns TransactionPlan(
+            height = HEIGHT,
+            inputs = emptyList(),
+            outputs = emptyList(),
+            fee = SWEEP.fee,
+            canSign = true,
+            canBroadcast = true,
+            steps = 2,
+        )
+
+        assertFailsWith<ZcashAdapter.ZcashError.TexOfflineNotSupported> {
+            adapter.signOffline(OfflineZcashSignRequest(zec(40_000), RECIPIENT, memo = ""))
+        }
+        assertTrue(signer.signed.isEmpty())
+    }
+
+    @Test
     fun send_nodeRefusedAndReleasedTheInputs_isMarkedNotBroadcast() = runTest(dispatcher) {
-        coEvery { zcashWallet.broadcast(any(), any(), any(), any()) } returns
+        coEvery { zcashWallet.broadcast(any(), any<PreparedTransaction>(), any(), any()) } returns
             BroadcastResult(errorCode = -25, message = REFUSAL, inputsReleased = true)
         startAdapter()
 
@@ -214,7 +256,7 @@ class ZcashAdapterSendPlanTest : ZcashAdapterTestFixture() {
 
     @Test
     fun send_nodeRefusedAndKeptTheInputs_staysUnmarked() = runTest(dispatcher) {
-        coEvery { zcashWallet.broadcast(any(), any(), any(), any()) } returns
+        coEvery { zcashWallet.broadcast(any(), any<PreparedTransaction>(), any(), any()) } returns
             BroadcastResult(errorCode = -25, message = REFUSAL, inputsReleased = false)
         startAdapter()
 

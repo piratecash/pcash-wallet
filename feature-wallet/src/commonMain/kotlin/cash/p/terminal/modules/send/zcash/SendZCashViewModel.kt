@@ -98,8 +98,10 @@ class SendZCashViewModel(
     private val destinationAddress: Address
         get() = addressState.address ?: throw LocalizedException(Res.string.send_error_address_unavailable)
 
-    override val offlineSignSupported =
-        offlineSignAdapter != null && wallet.account.type is AccountType.Mnemonic
+    private val accountSignsOffline = offlineSignAdapter != null && wallet.account.type is AccountType.Mnemonic
+
+    override val offlineSignSupported: Boolean
+        get() = accountSignsOffline && addressState.address?.hex?.let(adapter::paysInTwoSteps) != true
 
     init {
         xRateService.getRateFlow(wallet.coin.uid).collectWith(viewModelScope) {

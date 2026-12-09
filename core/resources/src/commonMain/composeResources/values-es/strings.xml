@@ -2317,6 +2317,10 @@ La aplicación le permite crear una copia de seguridad con una contraseña senci
     <string name="send_trezor_zcash_firmware_required">%1$s necesita el firmware %2$s o posterior para enviar a direcciones unificadas de Zcash. Actualiza el dispositivo y vuelve a intentarlo — la versión del firmware se comprobará de nuevo en tu próxima transacción de Zcash.</string>
     <string name="send_ledger_zcash_sapling_not_supported">Ledger no envía Zcash a direcciones Sapling. Usa una dirección unificada o transparente.</string>
     <string name="send_ledger_zcash_transaction_too_large">Esta transacción es demasiado grande para el Ledger. Envía un importe menor.</string>
+    <string name="send_ledger_zcash_tex_from_shielded">Ledger no puede pagar a una dirección TEX con fondos protegidos. Envía desde la billetera transparente.</string>
+    <string name="send_zcash_tex_not_supported">Una billetera importada desde una clave Sapling no puede enviar a direcciones TEX.</string>
+    <string name="send_zcash_tex_offline_not_supported">Un pago a una dirección TEX con fondos protegidos no se puede firmar sin conexión. Envíalo en línea.</string>
+    <string name="send_zcash_tex_too_many_pending">Demasiados pagos a direcciones TEX esperan confirmación. Inténtalo de nuevo cuando se confirme uno.</string>
     <string name="send_failed_offline_prompt_title">Transacción no enviada</string>
     <string name="send_failed_offline_prompt_message">¿Firmar la transacción sin conexión y enviarla más tarde?</string>
 

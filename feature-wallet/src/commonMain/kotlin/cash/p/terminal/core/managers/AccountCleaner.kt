@@ -2,6 +2,7 @@ package cash.p.terminal.core.managers
 
 import cash.p.terminal.core.storage.StorageRouter
 import cash.p.terminal.domain.usecase.ClearZCashWalletDataUseCase
+import cash.p.terminal.domain.usecase.ZcashEraseResult
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.IAccountCleaner
@@ -62,20 +63,21 @@ class AccountCleaner(
     /**
      * Clear wallet data for tokens where birthday height can change.
      */
-    override suspend fun clearWalletForAccount(accountId: String, token: Token) {
+    override suspend fun clearWalletForAccount(accountId: String, token: Token): Boolean {
         if (token.isLitecoinMweb) {
             resetLitecoinMwebRestoreData(accountId)
-            return
+            return true
         }
 
-        if (isWalletActive(accountId, token)) return
+        if (isWalletActive(accountId, token)) return true
         if (token.blockchainType != BlockchainType.Monero) {
             return clearWalletData(accountId, token.blockchainType, accountDeleted = false)
         }
 
-        val account = liveOrStoredAccount(accountId) ?: return
+        val account = liveOrStoredAccount(accountId) ?: return true
         // Only its device can recreate a device wallet: RescanMoneroUseCase applies its height instead.
         if (account.type !is AccountType.HardwareDevice) clearMoneroWalletData(account)
+        return true
     }
 
     /**
@@ -103,13 +105,15 @@ class AccountCleaner(
         accountId: String,
         blockchainType: BlockchainType,
         accountDeleted: Boolean,
-    ) {
+    ): Boolean {
         when (blockchainType) {
             is BlockchainType.Zcash ->
-                clearZCashWalletDataUseCase.invoke(accountId, eraseIssuedAddresses = accountDeleted)
+                return clearZCashWalletDataUseCase.invoke(accountId, eraseIssuedAddresses = accountDeleted) !=
+                    ZcashEraseResult.NONE
             is BlockchainType.Monero -> liveOrStoredAccount(accountId)?.let { clearMoneroWalletData(it) }
             else -> Unit
         }
+        return true
     }
 
     // A tombstoned account is no longer in the live cache.
