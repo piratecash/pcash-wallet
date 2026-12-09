@@ -105,7 +105,7 @@
     <string name="Button_Share">Partilhar</string>
     <string name="Button_Apply">Aplicar</string>
     <string name="Button_SetAmount">Definir Quantidade</string>
-    <string name="button_info">Info</string>
+    <string name="button_info">Informações</string>
     <string name="not_enough_ton_for_fee">TON insuficiente para taxa. Seu saldo atual é %s TON.</string>
     <string name="check_fee_warning">Certifique-se de ter pelo menos %s para taxas ou a transação pode falhar</string>
     <string name="Error_OutOfRange">Não pode ser menor que %1$s ou mais do que %2$s</string>
@@ -758,7 +758,7 @@
     </plurals>
     <string name="zec_address_search_running">em andamento · %1$d%</string>
     <string name="zec_address_search_description">Encontra reembolsos de provedores de swap para endereços temporários que não aparecem após restaurar pela frase-semente.</string>
-    <string name="zec_address_search_info">Encontra reembolsos de provedores de swap para endereços temporários que a carteira não vê após restaurar apenas pela frase-semente. Após restaurar a partir de um backup, a busca não é necessária.\n\nA carteira continua verificando sozinha os endereços em que algo foi encontrado. Endereços vazios não são salvos. Se um reembolso chegou depois da data da verificação, toque em “%1$s”.</string>
+    <string name="zec_address_search_info">Encontra reembolsos de provedores de swap para endereços temporários que a carteira não vê após restaurar apenas pela frase-semente. Após restaurar a partir de um backup, a busca não é necessária.\n\nA carteira continua verificando sozinha os endereços em que algo foi encontrado. Endereços vazios não são salvos. Se um reembolso chegou depois da data da verificação, selecione “%1$s”.</string>
     <string name="zec_address_search_checked">Verificados</string>
     <string name="zec_address_search_more">Verificar mais</string>
     <plurals name="zec_address_search_total">
@@ -1224,7 +1224,7 @@
     <string name="blockchain_status_file_saved">Relatório salvo</string>
     <string name="btc_blockchain_settings_restore_source_change_warning">Após alterar a fonte, a carteira terá que ressincronizar.</string>
     <string name="send_confirmation_syncing_warning">A carteira ainda está sincronizando. Aguarde a conclusão da sincronização antes de enviar.</string>
-    <string name="send_confirmation_sync_error_warning">Falha na sincronização da carteira. Toque em Tentar novamente para reconectar.</string>
+    <string name="send_confirmation_sync_error_warning">Falha na sincronização da carteira. Selecione Tentar de novo para reconectar.</string>
     <string name="offline_transaction_sign_offline">Assinar offline</string>
     <string name="offline_transaction_sign_title">Assinatura offline</string>
     <string name="offline_transaction_signing">Assinando</string>
@@ -1350,6 +1350,8 @@
     <string name="SettingsTerms_DisablingPin">Desabilitando o PIN (código) no smartphone exclui todas as carteiras do aplicativo. As frases de recuperação serão necessárias para restaurar o acesso aos fundos.</string>
     <string name="SettingsTerms_JailBraking">O Jailbreaking (root), o uso de SO desatualizado e a instalação de aplicativos de fontes desconhecidas podem colocar em risco a segurança do dinheiro.</string>
     <string name="SettingsTerms_Bugs">Pode haver problemas de software não descobertos no código que irá ligá-lo e causar problemas no aplicativo.</string>
+    <string name="settings_terms_desktop_password">Sem senha do aplicativo, qualquer pessoa com acesso à sua conta de usuário no computador pode abrir as carteiras. A senha não pode ser recuperada: se você esquecê-la, os dados do aplicativo só poderão ser excluídos, e o acesso aos fundos só poderá ser restaurado a partir dos seus backups (frases de recuperação, chaves privadas ou arquivos de backup).</string>
+    <string name="settings_terms_desktop_security">Malware, programas de acesso remoto, um sistema operacional desatualizado, aplicativos de fontes desconhecidas e uma conta de usuário compartilhada com outras pessoas podem colocar em risco a segurança dos fundos.</string>
     <!--Setting_Tell Friends-->
     <string name="SettingsShare_Title">Compartilhar</string>
     <string name="SettingsShare_Text">Seja Free</string>
@@ -1469,6 +1471,7 @@
     <string name="ManageAccount_Wallets">Carteiras</string>
     <string name="ManageAccount_WatchAddresses">Observar endereços</string>
     <string name="ManageAccount_DeleteWarning">Você quer parar de acompanhar este endereço da carteira?</string>
+    <string name="ManageAccount_Delete_hardware_wallet_warning">Deseja excluir esta carteira de hardware?</string>
     <string name="Balance_Receive_BackupRequired_Description">Você precisa fazer backup de %1$s</string>
     <string name="balance_swap_backup_required_description">A troca ficará disponível depois que você fizer backup de %1$s</string>
     <!--Network Settings-->
@@ -1480,7 +1483,7 @@
     <string name="ShowKey_PrivateKeyCopyWarning_Cancel">Não Copiar</string>
     <!-- Backup Recovery Phrase -->
     <string name="BackupRecoveryPhrase_Title">Carteira de Backup</string>
-    <string name="BackupRecoveryPhrase_Description">Fazer backup desta carteira criando uma cópia de sua frase de recuperação. Será necessário para acessar a carteira se seu telefone for perdido, roubado, quebrado, etc.</string>
+    <string name="BackupRecoveryPhrase_Description">Faça uma cópia de segurança da frase de recuperação e da senha associada. Elas permitirão recuperar a carteira se seu dispositivo for perdido, roubado, quebrado, etc.</string>
     <string name="BackupRecoveryPhrase_ManualBackup">Backup Manual</string>
     <string name="BackupRecoveryPhrase_LocalBackup">Backup Local</string>
     <string name="BackupRecoveryPhrase_Later">Mais tarde</string>
@@ -1539,8 +1542,8 @@ O aplicativo permite que você crie um backup com uma senha simples para sua con
     <!-- Recovery Phrase -->
     <string name="RecoveryPhrase_Title">Frase de Recuperação</string>
     <string name="RecoveryPhrase_Description">Escreva essas palavras na ordem correta e mantenha-as em um lugar seguro</string>
-    <string name="RecoveryPhrase_ShowPhrase">Toque para mostrar a frase de recuperação</string>
-    <string name="tap_to_show_qr_code">Toque para mostrar o código QR</string>
+    <string name="RecoveryPhrase_ShowPhrase">Mostrar a frase de recuperação</string>
+    <string name="tap_to_show_qr_code">Mostrar o código QR</string>
     <string name="seed_qr_decryption_failed">Falha ao descriptografar. O código QR pode ter expirado ou é inválido.</string>
     <string name="seed_qr_invalid_format">Este não é um código QR de semente válido.</string>
     <string name="seed_qr_monero_restore_hint">Monero seed copied. Enable Monero toggle and enter height: %s</string>
@@ -1550,11 +1553,12 @@ O aplicativo permite que você crie um backup com uma senha simples para sua con
     <string name="RecoveryPhrase_CopyWarning_Title">Risco de Copiar</string>
     <!-- Evm Private Key -->
     <string name="EvmPrivateKey_Title">Chave Privada EVM</string>
-    <string name="EvmPrivateKey_ShowPrivateKey">Toque para mostrar a chave privada</string>
+    <string name="EvmPrivateKey_ShowPrivateKey">Mostrar a chave privada</string>
+    <string name="StellarSecretKey_ShowSecretKey">Mostrar a chave secreta</string>
     <!-- Bip32 Root Key -->
     <string name="Bip32RootKey">Chave Raiz BIP32</string>
     <!-- Account Extended Keys -->
-    <string name="ExtendedKey_TapToShowPrivateKey">Toque para mostrar a chave privada</string>
+    <string name="ExtendedKey_TapToShowPrivateKey">Mostrar a chave privada</string>
     <string name="ExtendedKey_AccountInfo">O número da conta dentro de uma frase de recuperação. Uma frase pode conter várias contas independentes, cada uma com suas próprias chaves e endereços. A maioria das carteiras usa a conta 0. Escolha outro número somente se seus fundos estiverem em outra conta.</string>
     <!-- Private Keys -->
     <string name="PrivateKeys_Title">Chave Privada</string>
@@ -1590,7 +1594,7 @@ O aplicativo permite que você crie um backup com uma senha simples para sua con
     <string name="BackupConfirmKey_Error_InvalidWord">Palavra inválida</string>
     <!--Manage Keys Delete Alert-->
     <string name="ManageKeys_Delete_Title">Excluir Carteira</string>
-    <string name="ManageKeys_Delete_FromPhone">Excluir do telefone</string>
+    <string name="manage_keys_delete_from_device">Excluir do dispositivo</string>
     <string name="ManageKeys_StopWatching">Parar de Acompanhar</string>
 
     <!-- Add Token -->
@@ -2195,6 +2199,8 @@ O aplicativo permite que você crie um backup com uma senha simples para sua con
     <string name="auth_detail_time_label">Hora:</string>
     <string name="auth_detail_save_to_gallery">Salvar na galeria</string>
     <string name="image_saved_to_gallery">Imagem salva na galeria</string>
+    <string name="image_saved">Imagem salva</string>
+    <string name="save_image">Salvar imagem</string>
     <string name="auth_detail_save_failed">Falha ao salvar imagem</string>
     <string name="auth_info_no_records">Ainda não há registros de autorização</string>
     <string name="send_sms_via_zec_title">Notificação de login</string>
@@ -2391,7 +2397,7 @@ O aplicativo permite que você crie um backup com uma senha simples para sua con
     <string name="beam_send_uncertain">O envio ainda pode estar em processamento. Tentar novamente verifica a mesma operação; não inicie outro envio.</string>
     <string name="beam_locked_balance_info">Os BEAM recebidos em um endereço Max Privacy ficam bloqueados até que surjam na rede transações protegidas mais recentes suficientes, no máximo 72 horas após a confirmação. Os demais BEAM recebidos ficam bloqueados apenas até serem confirmados.</string>
     <string name="beam_send_not_ready">A carteira BEAM não está pronta. Aguarde a sincronização.</string>
-    <string name="beam_send_quote_changed">O cálculo mudou. Verifique a operação novamente e toque em “Próximo” outra vez.</string>
+    <string name="beam_send_quote_changed">O cálculo mudou. Verifique a operação novamente e selecione “Próximo” outra vez.</string>
     <string name="beam_send_preview_error">Não foi possível preparar a transação. Confira o destinatário, o valor e o saldo disponível.</string>
     <string name="beam_send_recovery_in_progress">A carteira BEAM está recuperando seu estado, tente novamente em um instante</string>
     <string name="beam_send_regular_hint">A carteira do destinatário precisa estar online: essa transferência espera a resposta dele por até 12 horas e pode ser cancelada pelos detalhes da transação até então.</string>
@@ -2622,7 +2628,7 @@ O aplicativo permite que você crie um backup com uma senha simples para sua con
     <string name="nft_artwork_hidden_title">Imagem oculta</string>
     <string name="nft_artwork_hidden_reason">NFT não verificado pela TonAPI</string>
     <string name="nft_artwork_hidden_spam">NFT marcado como spam</string>
-    <string name="nft_artwork_hidden_tap">Toque para mostrar</string>
+    <string name="nft_artwork_hidden_tap">Mostrar</string>
     <string name="nft_report_spam">Denunciar spam</string>
     <string name="nft_report_title">Denunciar como spam?</string>
     <string name="nft_report_body">A coleção “%1$s” será ocultada e movida para a seção “Spam” do gerenciamento de coleções. Você pode restaurá-la lá com o botão “Não é spam”.</string>

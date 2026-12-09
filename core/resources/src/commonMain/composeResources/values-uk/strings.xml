@@ -99,7 +99,7 @@
     <string name="Button_Apply">Застосувати</string>
     <string name="Button_SetAmount">Встановити суму</string>
     <string name="Button_ContinueAnyway">Все одно продовжити</string>
-    <string name="button_info">Info</string>
+    <string name="button_info">Інформація</string>
     <string name="not_enough_ton_for_fee">Недостатньо TON для комісії. Ваш поточний баланс: %s TON.</string>
     <string name="check_fee_warning">Переконайтеся, що маєте щонайменше %s для комісій, інакше транзакція може не виконатися</string>
     <string name="Error_AssetNotEnabled">Отримувач не увімкнув %s, тому не може отримати.</string>
@@ -1353,6 +1353,8 @@
     <string name="SettingsTerms_DisablingPin">Вимкнення PIN-коду розблокування на смартфоні видаляє всі гаманці з програми. Для відновлення доступу до коштів знадобиться відновлення фраз.</string>
     <string name="SettingsTerms_JailBraking">Jailbreaking (rooting), використання застарілих ОС та встановлення програм з невідомих джерел можуть поставити під загрозу безпеку коштів.</string>
     <string name="SettingsTerms_Bugs">У процесі роботи коду можуть виникнути проблеми з програмним забезпеченням, що може призвести до збоїв програми.</string>
+    <string name="settings_terms_desktop_password">Без пароля програми гаманці відкриє будь-хто, хто має доступ до вашого облікового запису на комп\u0027ютері. Пароль не можна відновити: якщо його забути, дані програми можна лише видалити, а доступ до коштів повернуть тільки резервні копії (фрази відновлення, приватні ключі або файли резервних копій).</string>
+    <string name="settings_terms_desktop_security">Шкідливі програми, програми віддаленого доступу, застаріла ОС, програми з невідомих джерел та обліковий запис, яким користуються інші люди, можуть поставити під загрозу безпеку коштів.</string>
     <!--Setting_Tell Friends-->
     <string name="SettingsShare_Title">Поділитися</string>
     <string name="SettingsShare_Text">Будь вільним</string>
@@ -1481,7 +1483,7 @@
     <string name="ShowKey_PrivateKeyCopyWarning_Cancel">Не копіювати</string>
     <!-- Backup Recovery Phrase -->
     <string name="BackupRecoveryPhrase_Title">Резервна копія</string>
-    <string name="BackupRecoveryPhrase_Description">Зробіть резервну копію цього гаманця, створивши копію його фрази відновлення. Це буде необхідно для доступу до гаманця, якщо ваш телефон загублений, вкрадений, пошкоджений і т.д.</string>
+    <string name="BackupRecoveryPhrase_Description">Зробіть резервну копію фрази відновлення та пов\u0027язаної з нею кодової фрази. З ними ви зможете відновити гаманець, якщо ваш пристрій загублено, вкрадено, пошкоджено і т.д.</string>
     <string name="BackupRecoveryPhrase_ManualBackup">Ручне резервне копіювання</string>
     <string name="BackupRecoveryPhrase_LocalBackup">Локальна резервна копія</string>
     <string name="BackupRecoveryPhrase_Later">Пізніше</string>
@@ -1601,7 +1603,7 @@
     <string name="BackupConfirmKey_Error_InvalidWord">Невірне слово</string>
     <!--Manage Keys Delete Alert-->
     <string name="ManageKeys_Delete_Title">Видалити гаманець</string>
-    <string name="ManageKeys_Delete_FromPhone">Видалити з телефону</string>
+    <string name="manage_keys_delete_from_device">Видалити з пристрою</string>
     <string name="ManageKeys_StopWatching">Зупинити перегляд</string>
 
     <!-- Add Token -->
@@ -2357,6 +2359,8 @@
     <string name="auth_detail_time_label">Час:</string>
     <string name="auth_detail_save_to_gallery">Зберегти в галерею</string>
     <string name="image_saved_to_gallery">Зображення збережено в галерею</string>
+    <string name="image_saved">Зображення збережено</string>
+    <string name="save_image">Зберегти зображення</string>
     <string name="auth_detail_save_failed">Не вдалося зберегти зображення</string>
     <string name="auth_info_no_records">Записів про авторизацію ще немає</string>
     <string name="send_sms_via_zec_title">Сповіщення про вхід</string>
