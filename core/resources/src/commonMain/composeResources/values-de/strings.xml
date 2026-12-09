@@ -488,6 +488,9 @@
     <string name="Send_Confirmation_Action">Action</string>
     <string name="Send_Success">\u2713 Gesendet</string>
     <string name="send_success_queued">Transaktion in Warteschlange, wird gesendet wenn Peers verbunden sind</string>
+    <string name="send_maybe_sent_title">Überweisung wurde möglicherweise gesendet</string>
+    <string name="send_maybe_sent_description">Das Netzwerk hat die Überweisung nicht bestätigt, sie wurde aber eventuell trotzdem gesendet. Prüfen Sie den Transaktionsverlauf, bevor Sie erneut senden.</string>
+    <string name="send_maybe_sent_node_answer">Antwort des Netzwerks: %1$s</string>
     <string name="ScanQr_CameraPermission_Title">Erlaubnis nötig, um die Kamera zu verwalten</string>
     <string name="ScanQr_PleaseGrantCameraPermission">Bitte erteilen Sie der Kamera Genehmigung</string>
     <string name="ScanQr_NoCameraPermission">Keine Kamerarechte</string>

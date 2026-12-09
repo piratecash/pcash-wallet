@@ -478,6 +478,9 @@
     <string name="Send_RiskyAddress_AlertText">Вы собираетесь отправить средства на адрес с высоким уровнем риска. Продолжение может привести к потере средств или другим угрозам безопасности. Продолжая, вы принимаете возможные риски. Вы уверены, что хотите продолжить?</string>
     <string name="Send_Success">\u2713 Отправлено</string>
     <string name="send_success_queued">Транзакция в очереди, будет отправлена при подключении к пирам</string>
+    <string name="send_maybe_sent_title">Перевод, возможно, отправлен</string>
+    <string name="send_maybe_sent_description">Сеть не подтвердила перевод, но он мог уйти. Проверьте историю транзакций, прежде чем отправлять снова.</string>
+    <string name="send_maybe_sent_node_answer">Ответ сети: %1$s</string>
     <string name="ScanQr_CameraPermission_Title">Разрешение камеры</string>
     <string name="ScanQr_PleaseGrantCameraPermission">Пожалуйста, дайте разрешение на доступ к камере</string>
     <string name="ScanQr_NoCameraPermission">Нет разрешения для камеры</string>

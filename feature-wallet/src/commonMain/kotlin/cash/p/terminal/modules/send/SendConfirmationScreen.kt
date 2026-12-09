@@ -394,6 +394,15 @@ fun SendButton(
             )
         }
 
+        is SendResult.MaybeSent -> {
+            ButtonPrimaryYellow(
+                modifier = modifier,
+                title = title,
+                onClick = { },
+                enabled = false
+            )
+        }
+
         else -> {
             ButtonPrimaryYellow(
                 modifier = modifier,

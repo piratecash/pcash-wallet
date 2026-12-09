@@ -47,6 +47,7 @@ sealed class SendTransactionResult {
     private fun SendResult.recordUid(): String? = when (this) {
         is SendResult.Sent -> recordUid
         is SendResult.SentButQueued -> recordUid
+        is SendResult.MaybeSent -> recordUid
         is SendResult.Failed,
         SendResult.Sending -> null
     }

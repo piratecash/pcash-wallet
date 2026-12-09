@@ -490,6 +490,9 @@
     <string name="Send_Confirmation_Action">Action</string>
     <string name="Send_Success">\u2713 Enviado</string>
     <string name="send_success_queued">Transação em fila, será enviada quando os pares se conectarem</string>
+    <string name="send_maybe_sent_title">A transferência pode ter sido enviada</string>
+    <string name="send_maybe_sent_description">A rede não confirmou a transferência, mas ela pode ter sido enviada. Verifique o histórico de transações antes de enviar novamente.</string>
+    <string name="send_maybe_sent_node_answer">Resposta da rede: %1$s</string>
     <string name="ScanQr_CameraPermission_Title">Permissão da câmera</string>
     <string name="ScanQr_PleaseGrantCameraPermission">Por favor, permita acesso à câmera</string>
     <string name="ScanQr_NoCameraPermission">Sem permissão de acesso à câmera</string>

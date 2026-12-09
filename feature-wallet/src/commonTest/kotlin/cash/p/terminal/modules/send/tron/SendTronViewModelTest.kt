@@ -1,6 +1,11 @@
 package cash.p.terminal.modules.send.tron
 
 import cash.p.terminal.core.ISendTronAdapter
+import org.jetbrains.compose.resources.StringResource
+import io.mockk.mockkObject
+import io.horizontalsystems.core.Translator
+import cash.p.terminal.modules.send.SendResult
+import cash.p.terminal.core.TransactionMaybeSentException
 import cash.p.terminal.core.OfflineTransactionAdapter
 import cash.p.terminal.core.OfflineTronSignRequest
 import cash.p.terminal.core.SignedOfflineTronTransaction
@@ -482,6 +487,47 @@ class SendTronViewModelTest : KoinTest {
         advanceUntilIdle()
 
         coVerify(exactly = 1) { adapter.send(any(), any(), any()) }
+    }
+
+    @Test
+    fun onClickSendWithWarningCheck_maybeSent_warnsAndBlocksResend() = runTest(dispatcher) {
+        mockkObject(Translator)
+        every { Translator.getString(any(), *anyVararg()) } answers {
+            (listOf(firstArg<StringResource>().key) + secondArg<Array<out Any>>()).joinToString(" ")
+        }
+        coEvery { adapter.send(any(), any(), any()) } throws
+            TransactionMaybeSentException(TRON_TX_HASH, nodeAnswer = "SERVER_BUSY", cause = null)
+        val viewModel = confirmedViewModel(wallet)
+
+        viewModel.onClickSendWithWarningCheck()
+        advanceUntilIdle()
+        viewModel.onClickSendWithWarningCheck()
+        advanceUntilIdle()
+
+        assertEquals(SendResult.MaybeSent(TRON_TX_HASH), viewModel.sendResult)
+        val caution = viewModel.uiState.cautions.single()
+        assertTrue(caution.isWarning())
+        val description = caution.description.toString()
+        assertTrue(description.contains("send_maybe_sent_description"))
+        assertTrue(description.contains("send_maybe_sent_node_answer SERVER_BUSY"))
+        assertFalse(viewModel.uiState.sendEnabled)
+        coVerify { locallyCreatedTransactionRepository.markCreated(wallet, TRON_TX_HASH) }
+        coVerify(exactly = 1) { adapter.send(any(), any(), any()) }
+    }
+
+    @Test
+    fun onClickSendWithWarningCheck_failedThenRetried_sendsAgain() = runTest(dispatcher) {
+        coEvery { adapter.send(any(), any(), any()) } throws RuntimeException("refused") andThen TRON_TX_HASH
+        val viewModel = confirmedViewModel(wallet)
+
+        viewModel.onClickSendWithWarningCheck()
+        advanceUntilIdle()
+        assertTrue(viewModel.sendResult is SendResult.Failed)
+        viewModel.onClickSendWithWarningCheck()
+        advanceUntilIdle()
+
+        assertEquals(SendResult.Sent(TRON_TX_HASH), viewModel.sendResult)
+        coVerify(exactly = 2) { adapter.send(any(), any(), any()) }
     }
 
     @Test

@@ -10,6 +10,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.core.HSCaution
+import cash.p.terminal.core.TransactionMaybeSentException
 import cash.p.terminal.core.TransactionSettingsStorage
 import cash.p.terminal.core.MoneroSpendReadiness
 import cash.p.terminal.core.requiresTrezorPreparation
@@ -598,6 +599,8 @@ class SwapConfirmViewModel(
             } catch (e: ResponseError.RpcError) {
                 val caution = HSCaution(TranslatableString.PlainString(e.error.message))
                 sendResult = SendResult.Failed(caution)
+            } catch (e: TransactionMaybeSentException) {
+                sendResult = SendResult.MaybeSent(e.transactionHash)
             } catch (t: Throwable) {
                 sendResult = when (val hardwareError = t.toHardwareWalletError()) {
                     // A cancel on the device, or any other Tangem error, just resets the state.
