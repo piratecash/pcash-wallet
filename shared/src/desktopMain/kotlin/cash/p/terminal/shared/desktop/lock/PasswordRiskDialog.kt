@@ -1,7 +1,6 @@
 package cash.p.terminal.shared.desktop.lock
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -23,6 +22,7 @@ import cash.p.terminal.resources.desktop_password_risk_weak_title
 import cash.p.terminal.ui_compose.components.AppDialog
 import cash.p.terminal.ui_compose.components.ButtonPrimaryRed
 import cash.p.terminal.ui_compose.components.ButtonPrimaryTransparent
+import cash.p.terminal.ui_compose.components.SheetButtons
 import cash.p.terminal.ui_compose.components.VSpacer
 import cash.p.terminal.ui_compose.components.body_leah
 import cash.p.terminal.ui_compose.components.headline1_leah
@@ -34,7 +34,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun PasswordRiskDialog(consent: PasswordRiskConsent, confirmTitle: String, onConfirm: () -> Unit) {
     val warning = consent.warning ?: return
-    AppDialog(onDismissRequest = consent::onBack) {
+    AppDialog(onDismissRequest = consent::onBack, closeOnClickOutside = false) {
         Column(
             modifier = Modifier
                 .weight(1f, fill = false)
@@ -74,23 +74,30 @@ private fun RiskExplanation(risk: PasswordRisk) {
 }
 
 @Composable
-private fun ColumnScope.RiskActions(
+private fun RiskActions(
     confirmTitle: String,
     confirmEnabled: Boolean,
     onConfirm: () -> Unit,
     onBack: () -> Unit,
 ) {
-    ButtonPrimaryRed(
-        modifier = Modifier.fillMaxWidth(),
-        title = confirmTitle,
-        onClick = onConfirm,
-        enabled = confirmEnabled,
-    )
-    VSpacer(12.dp)
-    ButtonPrimaryTransparent(
-        modifier = Modifier.fillMaxWidth(),
-        title = stringResource(Res.string.desktop_password_risk_back),
-        onClick = onBack,
+    SheetButtons(
+        primaryModifier = Modifier.fillMaxWidth(),
+        secondaryModifier = Modifier.padding(top = 12.dp).then(Modifier.fillMaxWidth()),
+        primary = {
+            ButtonPrimaryRed(
+                modifier = it,
+                title = confirmTitle,
+                onClick = onConfirm,
+                enabled = confirmEnabled,
+            )
+        },
+        secondary = {
+            ButtonPrimaryTransparent(
+                modifier = it,
+                title = stringResource(Res.string.desktop_password_risk_back),
+                onClick = onBack,
+            )
+        },
     )
 }
 

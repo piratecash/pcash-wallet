@@ -31,6 +31,7 @@ import cash.p.terminal.ui_compose.components.ButtonPrimaryTransparent
 import cash.p.terminal.ui_compose.components.ButtonPrimaryYellow
 import cash.p.terminal.ui_compose.components.SectionUniversalItem
 import cash.p.terminal.ui_compose.ColorName
+import cash.p.terminal.ui_compose.components.SheetButtons
 import cash.p.terminal.ui_compose.components.TitleAndValueColoredCell
 import cash.p.terminal.ui_compose.components.body_grey
 import cash.p.terminal.ui_compose.components.headline1_leah
@@ -68,28 +69,35 @@ internal fun NftConfirmSheetContent(
             Header(icon, confirmStyle, title, body)
             if (rows.isNotEmpty()) NftRowsCard(rows)
             error?.let { CautionErrorBlock(it) }
-            val confirmModifier = Modifier.fillMaxWidth()
-            when (confirmStyle) {
-                NftConfirmStyle.Primary -> ButtonPrimaryYellow(
-                    modifier = confirmModifier,
-                    title = confirmTitle,
-                    enabled = confirmEnabled,
-                    loadingIndicator = inProgress,
-                    onClick = onConfirm,
-                )
-                NftConfirmStyle.Destructive -> ButtonPrimaryRed(
-                    modifier = confirmModifier,
-                    title = confirmTitle,
-                    enabled = confirmEnabled && !inProgress,
-                    loadingIndicator = inProgress,
-                    onClick = onConfirm,
-                )
-            }
-            ButtonPrimaryTransparent(
-                modifier = Modifier.fillMaxWidth(),
-                title = stringResource(Res.string.nft_domain_renew_cancel),
-                enabled = !inProgress,
-                onClick = onCancel,
+            SheetButtons(
+                primaryModifier = Modifier.fillMaxWidth(),
+                secondaryModifier = Modifier.fillMaxWidth(),
+                primary = {
+                    when (confirmStyle) {
+                        NftConfirmStyle.Primary -> ButtonPrimaryYellow(
+                            modifier = it,
+                            title = confirmTitle,
+                            enabled = confirmEnabled,
+                            loadingIndicator = inProgress,
+                            onClick = onConfirm,
+                        )
+                        NftConfirmStyle.Destructive -> ButtonPrimaryRed(
+                            modifier = it,
+                            title = confirmTitle,
+                            enabled = confirmEnabled && !inProgress,
+                            loadingIndicator = inProgress,
+                            onClick = onConfirm,
+                        )
+                    }
+                },
+                secondary = {
+                    ButtonPrimaryTransparent(
+                        modifier = it,
+                        title = stringResource(Res.string.nft_domain_renew_cancel),
+                        enabled = !inProgress,
+                        onClick = onCancel,
+                    )
+                },
             )
         }
     }

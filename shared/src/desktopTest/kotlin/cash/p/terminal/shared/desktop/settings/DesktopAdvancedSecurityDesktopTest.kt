@@ -11,6 +11,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.navigation3.runtime.NavBackStack
@@ -270,9 +271,10 @@ class DesktopDeleteContactsSettingsDesktopTest {
         onNodeWithText(SET).performClick()
         waitForIdle()
         assertIs<DesktopDeleteContactsTermsPage>(navigation.lastOrNull())
+        // The terms window is capped by the scene height: its checklist scrolls.
         onAllNodesWithText("I understand", substring = true).apply {
-            get(0).performClick()
-            get(1).performClick()
+            get(0).performScrollTo().performClick()
+            get(1).performScrollTo().performClick()
         }
         onNodeWithText("I Agree").performClick()
         waitForIdle()

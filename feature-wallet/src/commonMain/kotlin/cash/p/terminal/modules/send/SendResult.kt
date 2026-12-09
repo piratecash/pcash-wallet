@@ -7,4 +7,11 @@ sealed class SendResult {
     data class Sent(val recordUid: String? = null) : SendResult()
     data class SentButQueued(val recordUid: String? = null) : SendResult()
     class Failed(val caution: HSCaution) : SendResult()
+
+    /** The transaction may already be out; it must not be sent again from this screen. */
+    data class MaybeSent(val recordUid: String) : SendResult()
 }
+
+/** A send is running or already succeeded; only a failure (or nothing yet) allows a new one. */
+val SendResult?.isInFlightOrSent: Boolean
+    get() = this != null && this !is SendResult.Failed

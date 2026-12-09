@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -27,6 +29,7 @@ import cash.p.terminal.modules.manageaccounts.ManageAccountsModule.AccountViewIt
 import cash.p.terminal.modules.manageaccounts.ManageAccountsModule.ActionViewItem
 import cash.p.terminal.modules.importwallet.ImportWalletPage
 import cash.p.terminal.modules.watchaddress.WatchAddressPage
+import cash.p.terminal.navigation.DesktopPresentation
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.ui_compose.components.HsRadioButton
@@ -34,6 +37,7 @@ import cash.p.terminal.ui_compose.components.AppBar
 import cash.p.terminal.ui_compose.components.ButtonSecondaryCircle
 import cash.p.terminal.ui_compose.components.CellUniversalLawrenceSection
 import cash.p.terminal.ui_compose.components.HsBackButton
+import cash.p.terminal.ui_compose.components.PageScaffold
 import cash.p.terminal.ui_compose.components.PremiumHeader
 import cash.p.terminal.ui_compose.components.RowUniversal
 import cash.p.terminal.ui_compose.components.SectionHeaderWithIcon
@@ -65,7 +69,13 @@ import cash.p.terminal.resources.manage_accounts_section_hardware
 import cash.p.terminal.resources.manage_accounts_section_other
 import cash.p.terminal.resources.manage_accounts_section_watch
 
-class ManageAccountsPage(val input: ManageAccountsModule.Mode) : HSPage() {
+class ManageAccountsPage(val input: ManageAccountsModule.Mode) : HSPage(
+    desktopPresentation = if (input == ManageAccountsModule.Mode.Switcher) {
+        DesktopPresentation.Window(closeOnClickOutside = true)
+    } else {
+        DesktopPresentation.Screen
+    }
+) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {
@@ -78,8 +88,6 @@ fun ManageAccountsScreen(navigation: HSNavigation, mode: ManageAccountsModule.Mo
     BackupAlert(navigation)
 
     val viewModel: ManageAccountsViewModel = koinViewModel { parametersOf(mode) }
-    val walletPlatformPages = koinInject<WalletPlatformPages>()
-    val openAfterTerms = navigation.rememberTermsAcceptedAction<HSPage>(navigation::slideFromRight)
 
     val finish = viewModel.finish
 
@@ -87,138 +95,166 @@ fun ManageAccountsScreen(navigation: HSNavigation, mode: ManageAccountsModule.Mo
         navigation.navigateUp()
     }
 
-    Column(
-        modifier = Modifier
-            .background(color = ComposeAppTheme.colors.backgroundBase)
-            .navigationBarsPadding()
+    PageScaffold(
+        title = stringResource(Res.string.ManageAccounts_Title),
+        onClose = navigation::navigateUpSafely,
+        screen = {
+            Column(
+                modifier = Modifier
+                    .background(color = ComposeAppTheme.colors.backgroundBase)
+                    .navigationBarsPadding()
+            ) {
+                AppBar(
+                    title = stringResource(Res.string.ManageAccounts_Title),
+                    navigationIcon = { HsBackButton(onClick = { navigation.navigateUpSafely() }) }
+                )
+
+                LazyColumn(modifier = Modifier.background(color = ComposeAppTheme.colors.backgroundBase)) {
+                    item { ManageAccountsBody(viewModel, navigation, mode) }
+                }
+            }
+        },
     ) {
-        AppBar(
-            title = stringResource(Res.string.ManageAccounts_Title),
-            navigationIcon = { HsBackButton(onClick = { navigation.navigateUpSafely() }) }
+        Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+            ManageAccountsBody(viewModel, navigation, mode)
+        }
+    }
+}
+
+@Composable
+private fun ManageAccountsBody(
+    viewModel: ManageAccountsViewModel,
+    navigation: HSNavigation,
+    mode: ManageAccountsModule.Mode,
+) {
+    WalletSection(
+        accounts = viewModel.premiumAccountsState,
+        onSelect = viewModel::onSelect,
+        navigation = navigation,
+        frameColor = ComposeAppTheme.colors.brandDefault,
+        header = {
+            PremiumHeader(text = stringResource(Res.string.manage_accounts_premium_active))
+        }
+    )
+    WalletSection(
+        accounts = viewModel.regularAccountsState,
+        onSelect = viewModel::onSelect,
+        navigation = navigation,
+        header = {
+            SectionHeaderWithIcon(
+                iconRes = Res.drawable.ic_switch_wallet_24,
+                text = stringResource(Res.string.manage_accounts_section_other)
+            )
+        }
+    )
+    WalletSection(
+        accounts = viewModel.watchAccountsState,
+        onSelect = viewModel::onSelect,
+        navigation = navigation,
+        header = {
+            SectionHeaderWithIcon(
+                iconRes = Res.drawable.icon_binocule_20,
+                text = stringResource(Res.string.manage_accounts_section_watch)
+            )
+        }
+    )
+    WalletSection(
+        accounts = viewModel.hardwareAccountsState,
+        onSelect = viewModel::onSelect,
+        navigation = navigation,
+        header = {
+            SectionHeaderWithIcon(
+                iconRes = Res.drawable.ic_card,
+                text = stringResource(Res.string.manage_accounts_section_hardware)
+            )
+        }
+    )
+
+    AccountActionsSection(navigation, mode)
+
+    Spacer(modifier = Modifier.height(32.dp))
+}
+
+@Composable
+private fun AccountActionsSection(navigation: HSNavigation, mode: ManageAccountsModule.Mode) {
+    val walletPlatformPages = koinInject<WalletPlatformPages>()
+    val openAfterTerms = navigation.rememberTermsAcceptedAction<HSPage>(navigation::slideFromRight)
+
+    val args = when (mode) {
+        ManageAccountsModule.Mode.Manage -> ManageAccountsModule.Input(
+            ManageAccountsPage::class,
+            false
         )
 
-        LazyColumn(modifier = Modifier.background(color = ComposeAppTheme.colors.backgroundBase)) {
-            item {
-                WalletSection(
-                    accounts = viewModel.premiumAccountsState,
-                    onSelect = viewModel::onSelect,
-                    navigation = navigation,
-                    frameColor = ComposeAppTheme.colors.brandDefault,
-                    header = {
-                        PremiumHeader(text = stringResource(Res.string.manage_accounts_premium_active))
-                    }
-                )
-                WalletSection(
-                    accounts = viewModel.regularAccountsState,
-                    onSelect = viewModel::onSelect,
-                    navigation = navigation,
-                    header = {
-                        SectionHeaderWithIcon(
-                            iconRes = Res.drawable.ic_switch_wallet_24,
-                            text = stringResource(Res.string.manage_accounts_section_other)
-                        )
-                    }
-                )
-                WalletSection(
-                    accounts = viewModel.watchAccountsState,
-                    onSelect = viewModel::onSelect,
-                    navigation = navigation,
-                    header = {
-                        SectionHeaderWithIcon(
-                            iconRes = Res.drawable.icon_binocule_20,
-                            text = stringResource(Res.string.manage_accounts_section_watch)
-                        )
-                    }
-                )
-                WalletSection(
-                    accounts = viewModel.hardwareAccountsState,
-                    onSelect = viewModel::onSelect,
-                    navigation = navigation,
-                    header = {
-                        SectionHeaderWithIcon(
-                            iconRes = Res.drawable.ic_card,
-                            text = stringResource(Res.string.manage_accounts_section_hardware)
-                        )
-                    }
-                )
+        ManageAccountsModule.Mode.Switcher -> ManageAccountsModule.Input(
+            ManageAccountsPage::class,
+            true
+        )
+    }
 
-                val args = when (mode) {
-                    ManageAccountsModule.Mode.Manage -> ManageAccountsModule.Input(
-                        ManageAccountsPage::class,
-                        false
+    val actions = buildList {
+        add(
+            ActionViewItem(
+                Res.drawable.ic_plus,
+                Res.string.ManageAccounts_CreateNewWallet
+            ) {
+                openAfterTerms(
+                    CreateAccountPage(
+                        CreateAccountPage.Input(
+                            popOffOnSuccess = args.popOffOnSuccess,
+                            popOffInclusive = args.popOffInclusive
+                        )
                     )
-
-                    ManageAccountsModule.Mode.Switcher -> ManageAccountsModule.Input(
-                        ManageAccountsPage::class,
-                        true
-                    )
+                )
+            })
+        add(
+            ActionViewItem(
+                Res.drawable.ic_download_20,
+                Res.string.ManageAccounts_ImportWallet
+            ) {
+                navigation.slideFromRight(ImportWalletPage(args))
+            })
+        add(
+            ActionViewItem(
+                Res.drawable.icon_binocule_20,
+                Res.string.ManageAccounts_WatchAddress
+            ) {
+                navigation.slideFromRight(WatchAddressPage(args))
+            })
+        if (walletPlatformPages.hardwareWallet(args) != null) {
+            add(
+                ActionViewItem(
+                    icon = Res.drawable.ic_card,
+                    title = Res.string.hardware_wallet,
+                ) {
+                    walletPlatformPages.hardwareWallet(args)?.let { navigation.slideFromRight(it) }
                 }
+            )
+        }
+    }
 
-                val actions = buildList {
-                    add(
-                        ActionViewItem(
-                            Res.drawable.ic_plus,
-                            Res.string.ManageAccounts_CreateNewWallet
-                        ) {
-                            openAfterTerms(
-                                CreateAccountPage(
-                                    CreateAccountPage.Input(
-                                        popOffOnSuccess = args.popOffOnSuccess,
-                                        popOffInclusive = args.popOffInclusive
-                                    )
-                                )
-                            )
-                        })
-                    add(
-                        ActionViewItem(
-                            Res.drawable.ic_download_20,
-                            Res.string.ManageAccounts_ImportWallet
-                        ) {
-                            navigation.slideFromRight(ImportWalletPage(args))
-                        })
-                    add(
-                        ActionViewItem(
-                            Res.drawable.icon_binocule_20,
-                            Res.string.ManageAccounts_WatchAddress
-                        ) {
-                            navigation.slideFromRight(WatchAddressPage(args))
-                        })
-                    if (walletPlatformPages.hardwareWallet(args) != null) {
-                        add(
-                            ActionViewItem(
-                                icon = Res.drawable.ic_card,
-                                title = Res.string.hardware_wallet,
-                            ) {
-                                walletPlatformPages.hardwareWallet(args)?.let { navigation.slideFromRight(it) }
-                            }
-                        )
-                    }
-                }
+    CellUniversalLawrenceSection(actions) { ActionRow(it) }
+}
 
-                CellUniversalLawrenceSection(actions) {
-                    RowUniversal(
-                        onClick = it.callback
-                    ) {
-                        Icon(
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                            painter = painterResource(it.icon),
-                            contentDescription = null,
-                            tint = if (it.enabled) {
-                                ComposeAppTheme.colors.brandDefault
-                            } else {
-                                ComposeAppTheme.colors.iconDisabled
-                            }
-                        )
-                        if (it.enabled) {
-                            body_brand(text = stringResource(it.title))
-                        } else {
-                            body_disabled(text = stringResource(it.title))
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(32.dp))
+@Composable
+private fun ActionRow(action: ActionViewItem) {
+    RowUniversal(
+        onClick = action.callback
+    ) {
+        Icon(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            painter = painterResource(action.icon),
+            contentDescription = null,
+            tint = if (action.enabled) {
+                ComposeAppTheme.colors.brandDefault
+            } else {
+                ComposeAppTheme.colors.iconDisabled
             }
+        )
+        if (action.enabled) {
+            body_brand(text = stringResource(action.title))
+        } else {
+            body_disabled(text = stringResource(action.title))
         }
     }
 }

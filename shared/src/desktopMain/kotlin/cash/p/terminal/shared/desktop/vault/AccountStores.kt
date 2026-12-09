@@ -77,6 +77,8 @@ private class PointerLevelAccountsDao(
 
     override fun getCountByLevel(level: Int): Int = getAccountForLevel(level).size
 
+    override fun getCountMinLevel(level: Int): Int = getAll(level).size
+
     /** Once the row is gone the account is too: nothing may keep its store. */
     override fun clearDeleted(accountIds: List<String>) {
         delegate.clearDeleted(accountIds)

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
+import cash.p.terminal.navigation.DesktopPresentation
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
@@ -29,7 +30,9 @@ import cash.p.terminal.resources.BackupRecoveryPhrase_Title
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.ic_attention_24
 
-class BackupRecoveryPhraseSheet(val input: Account) : HSBottomSheet() {
+class BackupRecoveryPhraseSheet(val input: Account) : HSBottomSheet(
+    DesktopPresentation.Window(closeOnClickOutside = true)
+) {
 
     /** The opener authorizes it: a sheet-owned launcher is dropped when the PIN page replaces the sheet. */
     data class ShamirBackupRequested(val accountId: String)

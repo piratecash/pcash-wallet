@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import cash.p.terminal.ui_compose.components.SnackbarDuration
 import cash.p.terminal.ui_compose.components.rememberHudMessenger
 import cash.p.terminal.resources.Res
+import cash.p.terminal.resources.send_maybe_sent_title
 import cash.p.terminal.resources.send_success_queued
 import io.horizontalsystems.core.Translator
 import org.jetbrains.compose.resources.StringResource
@@ -62,6 +63,11 @@ fun SendResultHud(
             )
 
             is SendResult.Failed -> hud.showError(failureText.orEmpty())
+
+            is SendResult.MaybeSent -> hud.showWarning(
+                Translator.getString(Res.string.send_maybe_sent_title),
+                SnackbarDuration.LONG,
+            )
 
             null -> Unit
         }

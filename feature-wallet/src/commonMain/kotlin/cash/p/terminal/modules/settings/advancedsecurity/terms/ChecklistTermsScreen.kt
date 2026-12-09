@@ -16,10 +16,12 @@ import cash.p.terminal.resources.Button_IAgree
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.SecureReset_Terms_Warning
 import cash.p.terminal.resources.delete_all_contacts_terms_checkboxes
-import cash.p.terminal.ui_compose.components.ButtonsGroupWithShade
 import cash.p.terminal.ui_compose.components.AppBar
 import cash.p.terminal.ui_compose.components.ButtonPrimaryYellow
 import cash.p.terminal.ui_compose.components.HsBackButton
+import cash.p.terminal.ui_compose.components.LocalInWindow
+import cash.p.terminal.ui_compose.components.PageFooterButton
+import cash.p.terminal.ui_compose.components.PageScaffold
 import cash.p.terminal.ui_compose.components.TextImportantWarning
 import cash.p.terminal.ui_compose.components.TermsList
 import cash.p.terminal.ui_compose.components.VSpacer
@@ -41,26 +43,12 @@ fun ChecklistTermsScreen(
     modifier: Modifier = Modifier,
     checkboxesEnabled: Boolean = true,
 ) {
-    Scaffold(
-        modifier = modifier,
-        containerColor = ComposeAppTheme.colors.backgroundBase,
-        topBar = {
-            AppBar(
-                title = title,
-                navigationIcon = {
-                    HsBackButton(onClick = onNavigateBack)
-                }
-            )
-        }
-    ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .padding(paddingValues)
-                .fillMaxSize()
-        ) {
+    val inWindow = LocalInWindow.current
+    val body: @Composable (Modifier) -> Unit = {
+        Column(modifier = it) {
             Column(
                 modifier = Modifier
-                    .weight(1f)
+                    .weight(1f, fill = !inWindow)
                     .verticalScroll(rememberScrollState())
             ) {
                 VSpacer(12.dp)
@@ -71,17 +59,42 @@ fun ChecklistTermsScreen(
                     onItemClicked = if (checkboxesEnabled) onCheckboxToggle else { _ -> }
                 )
             }
-            ButtonsGroupWithShade {
+            val agreeButton = @Composable { buttonModifier: Modifier ->
                 ButtonPrimaryYellow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
+                    modifier = Modifier.fillMaxWidth().then(buttonModifier),
                     title = buttonTitle,
                     onClick = onAgreeClick,
                     enabled = buttonEnabled
                 )
             }
+            PageFooterButton(16.dp, agreeButton)
         }
+    }
+    PageScaffold(
+        title = title,
+        onClose = onNavigateBack,
+        screen = {
+            Scaffold(
+                modifier = modifier,
+                containerColor = ComposeAppTheme.colors.backgroundBase,
+                topBar = {
+                    AppBar(
+                        title = title,
+                        navigationIcon = {
+                            HsBackButton(onClick = onNavigateBack)
+                        }
+                    )
+                }
+            ) { paddingValues ->
+                body(
+                    Modifier
+                        .padding(paddingValues)
+                        .fillMaxSize()
+                )
+            }
+        },
+    ) {
+        body(Modifier)
     }
 }
 

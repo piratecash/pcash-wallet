@@ -63,6 +63,9 @@ import cash.p.terminal.shared.settings.SettingsPages
 import cash.p.terminal.ui_compose.components.HudMessenger
 import cash.p.terminal.ui_compose.components.UrlOpener
 import cash.p.terminal.feature.wallet.di.featureWalletModule
+import cash.p.terminal.feature.wallet.di.trezorWalletModule
+import cash.p.terminal.trezor.di.featureTrezorModule
+import cash.p.terminal.trezor.di.trezorUsbModule
 import cash.p.terminal.featureStacking.di.featureStackingModule
 import cash.p.terminal.premium.di.featurePremiumModule
 import cash.p.terminal.wallet.di.walletFeatureModule
@@ -115,6 +118,9 @@ val desktopFeatureModule = module {
     includes(
         walletFeatureModule,
         featureWalletModule,
+        trezorWalletModule,
+        featureTrezorModule,
+        trezorUsbModule,
         featureStackingModule,
         featurePremiumModule,
         desktopWalletModule,

@@ -1,5 +1,6 @@
 package cash.p.terminal.modules.unlinkaccount
 
+import cash.p.terminal.navigation.DesktopPresentation
 import org.jetbrains.compose.resources.getString
 import cash.p.terminal.ui_compose.components.rememberHudMessenger
 import org.koin.compose.viewmodel.koinViewModel
@@ -36,7 +37,9 @@ import cash.p.terminal.resources.ManageKeys_Delete_Title
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.ic_attention_red_24
 
-internal class UnlinkAccountSheet(val input: Account) : HSBottomSheet() {
+internal class UnlinkAccountSheet(val input: Account) : HSBottomSheet(
+    DesktopPresentation.Window(closeOnClickOutside = false)
+) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {

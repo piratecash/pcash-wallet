@@ -46,6 +46,7 @@ import cash.p.terminal.ui_compose.components.HsBackButton
 import cash.p.terminal.ui_compose.components.HSpacer
 import cash.p.terminal.ui_compose.components.InfoBottomSheet
 import cash.p.terminal.ui_compose.components.MenuItem
+import cash.p.terminal.ui_compose.components.PageScaffold
 import cash.p.terminal.ui_compose.components.RowUniversal
 import cash.p.terminal.ui_compose.components.VSpacer
 import cash.p.terminal.ui_compose.components.subhead1_leah
@@ -74,36 +75,63 @@ internal fun ShamirScaffold(
             onDismiss = { showInfo = false }
         )
     }
-    Scaffold(
-        containerColor = ComposeAppTheme.colors.backgroundBase,
-        topBar = {
-            AppBar(
-                title = title,
-                navigationIcon = { HsBackButton(onClick = onBack) },
-                menuItems = listOf(
-                    MenuItem(
-                        title = TranslatableString.ResString(Res.string.Info_Title),
-                        icon = Res.drawable.ic_info_24,
-                        onClick = { showInfo = true }
+    val infoItem = MenuItem(
+        title = TranslatableString.ResString(Res.string.Info_Title),
+        icon = Res.drawable.ic_info_24,
+        onClick = { showInfo = true }
+    )
+    PageScaffold(
+        title = title,
+        onClose = onBack,
+        menuItems = listOf(infoItem),
+        screen = {
+            Scaffold(
+                containerColor = ComposeAppTheme.colors.backgroundBase,
+                topBar = {
+                    AppBar(
+                        title = title,
+                        navigationIcon = { HsBackButton(onClick = onBack) },
+                        menuItems = listOf(infoItem)
                     )
-                )
-            )
-        }
-    ) { paddingValues ->
-        Column(Modifier.padding(paddingValues)) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState()),
-                content = content
-            )
-            ButtonsGroupWithShade {
-                Column(
-                    modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    content = buttons
-                )
+                }
+            ) { paddingValues ->
+                ShamirScreenBody(buttons, Modifier.padding(paddingValues), content)
             }
+        },
+    ) {
+        Column(
+            modifier = Modifier
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState()),
+            content = content
+        )
+        Column(
+            modifier = Modifier.padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            content = buttons
+        )
+    }
+}
+
+@Composable
+private fun ShamirScreenBody(
+    buttons: @Composable ColumnScope.() -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(modifier) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState()),
+            content = content
+        )
+        ButtonsGroupWithShade {
+            Column(
+                modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                content = buttons
+            )
         }
     }
 }

@@ -21,12 +21,13 @@ import io.horizontalsystems.core.IPinComponent
 import io.horizontalsystems.core.ISystemInfoManager
 import io.horizontalsystems.core.entities.AutoDeletePeriod
 import io.horizontalsystems.core.security.KeyStoreValidationError
-import kotlinx.coroutines.CoroutineExceptionHandler
+import co.touchlab.kermit.Logger
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
-import timber.log.Timber
+import kotlinx.coroutines.withContext
 
 class MainActivityViewModel(
     private val userManager: DefaultUserManager,
@@ -40,6 +41,8 @@ class MainActivityViewModel(
     private val keyStoreManager: IKeyStoreManager,
     private val loginRecordRepository: ILoginRecordRepository,
 ) : ViewModel() {
+
+    private val logger = Logger.withTag("MainActivityViewModel")
 
     val isLockedFlow = pinComponent.isLockedFlow
 
@@ -59,7 +62,8 @@ class MainActivityViewModel(
             }.distinctUntilChanged()
                 .filterNotNull()
                 .collect { level ->
-                    refreshUserLevelScopedState(level)
+                    launch { updatePremiumStatus() }
+                    launch { cleanupExpiredLoginRecords(level) }
                 }
         }
         viewModelScope.launch {
@@ -76,30 +80,25 @@ class MainActivityViewModel(
         }
     }
 
-    private fun refreshUserLevelScopedState(level: Int) {
-        updatePremiumStatus()
-        cleanupExpiredLoginRecords(level)
-    }
-
-    private fun updatePremiumStatus() {
-        viewModelScope.launch(
-            dispatcherProvider.io + CoroutineExceptionHandler { _, exception ->
-                Timber.e(exception, "Failed to refresh premium status")
+    private suspend fun updatePremiumStatus() {
+        try {
+            withContext(dispatcherProvider.io) {
+                if (!checkPremiumUseCase.update().isPremium()) {
+                    calculatorModeService.revokeIfMainPremiumLost()
+                }
             }
-        ) {
-            val premiumType = checkPremiumUseCase.update()
-            if (!premiumType.isPremium() && localStorage.isCalculatorModeEnabled) {
-                calculatorModeService.disableAfterPremiumLoss()
-            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            // An optional refresh: no failure of it may cancel the unlock collector.
+            logger.e(e) { "Failed to refresh premium status" }
         }
     }
 
-    private fun cleanupExpiredLoginRecords(level: Int) {
+    private suspend fun cleanupExpiredLoginRecords(level: Int) {
         val period = AutoDeletePeriod.fromValue(localStorage.getAutoDeleteLogsPeriod(level))
         if (period != AutoDeletePeriod.NEVER) {
-            viewModelScope.launch {
-                loginRecordRepository.deleteExpired(level, period)
-            }
+            loginRecordRepository.deleteExpired(level, period)
         }
     }
 

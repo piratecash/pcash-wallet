@@ -175,6 +175,16 @@ abstract class BaseSendViewModel<T>(
 
     fun toggleHideBalance() = balanceHiddenManager.toggleWalletBalanceHidden(wallet.tokenQueryId)
 
+    var sendResult by mutableStateOf<SendResult?>(null)
+        protected set
+
+    /** False while a send runs or after it succeeded: a tap handled before recomposition must not send again. */
+    protected fun startSending(): Boolean {
+        if (sendResult.isInFlightOrSent) return false
+        sendResult = SendResult.Sending
+        return true
+    }
+
     protected open fun getEstimatedFee(): BigDecimal? = null
     protected open fun onSendRequested() {}
 

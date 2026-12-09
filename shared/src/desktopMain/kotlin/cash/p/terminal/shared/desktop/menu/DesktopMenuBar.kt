@@ -5,6 +5,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyShortcut
 import androidx.compose.ui.window.FrameWindowScope
@@ -26,6 +27,7 @@ import cash.p.terminal.modules.settings.about.ContactOptionsSheet
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.resources.BackupManager_Title
 import cash.p.terminal.resources.Balance_Title
+import cash.p.terminal.resources.Button_Back
 import cash.p.terminal.resources.Button_Refresh
 import cash.p.terminal.resources.ManageAccount_SwitchWallet_Title
 import cash.p.terminal.resources.ManageCoins_title
@@ -53,7 +55,9 @@ import cash.p.terminal.shared.desktop.lock.DesktopRoot
 import cash.p.terminal.shared.desktop.qrscanner.DesktopOs
 import cash.p.terminal.shared.desktop.vault.DesktopVault
 import cash.p.terminal.shared.desktop.vault.DesktopVaultState
+import cash.p.terminal.shared.main.DesktopBackNavigation
 import cash.p.terminal.shared.main.DesktopMainPage
+import cash.p.terminal.shared.main.LocalDesktopBackNavigation
 import cash.p.terminal.shared.main.shownTab
 import cash.p.terminal.ui_compose.ModalOverlayTracker
 import cash.p.terminal.ui_compose.components.UrlOpener
@@ -67,7 +71,13 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import java.awt.AWTEvent
 import java.awt.Desktop
+import java.awt.Toolkit
+import java.awt.Window
+import java.awt.event.AWTEventListener
+import java.awt.event.MouseEvent
+import javax.swing.SwingUtilities
 
 private val isMac = DesktopOs.current == DesktopOs.MacOs
 
@@ -106,10 +116,12 @@ private fun FrameWindowScope.DesktopMenuBar(vaultState: DesktopVaultState, navig
         if (command == DesktopMenuCommand.Minimize) window.isMinimized = true else actions.execute(command)
     }
     if (isMac) MacAppMenuHandlers(actions)
+    val backNavigation = LocalDesktopBackNavigation.current
+    backNavigation?.let { MouseBackButton(it, enabled = context.unlocked) }
     MenuBar {
         if (!isMac) FileMenu(context, onCommand)
         WalletMenu(context, onCommand)
-        ViewMenu(context, balanceHidden, onCommand)
+        ViewMenu(context, balanceHidden, backNavigation, onCommand)
         if (isMac) {
             Menu(stringResource(Res.string.desktop_menu_window)) {
                 CommandItem(DesktopMenuCommand.Minimize, Res.string.desktop_menu_minimize, context, onCommand, Key.M)
@@ -229,9 +241,19 @@ private fun MenuBarScope.WalletMenu(context: DesktopMenuContext, onCommand: (Des
 private fun MenuBarScope.ViewMenu(
     context: DesktopMenuContext,
     balanceHidden: Boolean,
+    backNavigation: DesktopBackNavigation?,
     onCommand: (DesktopMenuCommand) -> Unit,
 ) {
     Menu(stringResource(Res.string.desktop_menu_view)) {
+        backNavigation?.let {
+            Item(
+                text = stringResource(Res.string.Button_Back),
+                enabled = context.unlocked && it.canGoBack,
+                shortcut = backShortcut,
+                onClick = it::back,
+            )
+            Separator()
+        }
         CommandItem(DesktopMenuCommand.ShowBalance, Res.string.Balance_Title, context, onCommand, Key.One)
         CommandItem(DesktopMenuCommand.ShowTransactions, Res.string.Transactions_Title, context, onCommand, Key.Two)
         CommandItem(DesktopMenuCommand.ShowMarket, Res.string.Market_Title, context, onCommand, Key.Three)
@@ -276,3 +298,28 @@ private fun MenuScope.CommandItem(
 
 private fun shortcut(key: Key, shift: Boolean = false) =
     KeyShortcut(key = key, ctrl = !isMac, meta = isMac, shift = shift)
+
+/** The platform's Back: Cmd+[ on macOS (Finder, Safari), Alt+Left on Windows and Linux. */
+private val backShortcut =
+    if (isMac) KeyShortcut(Key.LeftBracket, meta = true) else KeyShortcut(Key.DirectionLeft, alt = true)
+
+private const val MOUSE_BACK_BUTTON = 4
+
+/** The mouse Back button anywhere in this window, its windows included, runs the Back command. */
+@Composable
+private fun FrameWindowScope.MouseBackButton(backNavigation: DesktopBackNavigation, enabled: Boolean) {
+    val currentEnabled by rememberUpdatedState(enabled)
+    DisposableEffect(window, backNavigation) {
+        val listener = AWTEventListener { event ->
+            val mouse = event as? MouseEvent ?: return@AWTEventListener
+            if (currentEnabled && mouse.isBackPress() && mouse.sourceWindow() === window) backNavigation.back()
+        }
+        val toolkit = Toolkit.getDefaultToolkit()
+        toolkit.addAWTEventListener(listener, AWTEvent.MOUSE_EVENT_MASK)
+        onDispose { toolkit.removeAWTEventListener(listener) }
+    }
+}
+
+private fun MouseEvent.isBackPress() = id == MouseEvent.MOUSE_PRESSED && button == MOUSE_BACK_BUTTON
+
+private fun MouseEvent.sourceWindow(): Window? = component as? Window ?: SwingUtilities.getWindowAncestor(component)

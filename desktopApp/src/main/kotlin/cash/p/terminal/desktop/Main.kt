@@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.decodeToImageBitmap
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.window.DialogWindow
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
@@ -55,6 +58,7 @@ import io.horizontalsystems.dashlibnative.DashjBlsLibrary
 import io.horizontalsystems.ethereumkit.core.EthereumKit
 import io.horizontalsystems.sqlcipher.SqlCipherDriver
 import java.awt.Desktop
+import java.awt.Dimension
 import java.io.File
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
@@ -85,6 +89,16 @@ private val applicationScope = MainScope()
 
 // Releasing the lock holder releases the lock, so it stays referenced for the whole process.
 private var instanceLock: SingleInstanceLock? = null
+
+// A broken icon must not keep the wallet from opening: fall back to the platform default.
+private val appIcon: Painter? by lazy {
+    try {
+        BitmapPainter(checkNotNull(ClassLoader.getSystemResource("p-cash.png")).readBytes().decodeToImageBitmap())
+    } catch (e: Exception) {
+        Logger.withTag("Main").w(e) { "App icon is unavailable" }
+        null
+    }
+}
 
 fun main(args: Array<String>) {
     configureSwingLook()
@@ -132,7 +146,9 @@ fun main(args: Array<String>) {
             }
         }
         val windowState = rememberWindowState()
-        Window(onCloseRequest = quit, state = windowState, title = APPLICATION_NAME) {
+        Window(onCloseRequest = quit, state = windowState, title = APPLICATION_NAME, icon = appIcon) {
+            // Windows inside it are capped by its height: below this their content would be cut off.
+            LaunchedEffect(window) { window.minimumSize = Dimension(480, 560) }
             LaunchedEffect(appExit) {
                 appExit.requested.first { it }
                 quit()
@@ -157,6 +173,8 @@ private fun useBundledNatives() {
     System.setProperty("jna.library.path", resourcesDir)
     // Never unpack a jar's copy into a temp directory: only the packaged natives may load.
     System.setProperty("jna.nounpack", "true")
+    // usb4java loads its native by this name from java.library.path, which the launcher points here.
+    System.setProperty("org.usb4java.LibraryName", "usb4java")
 }
 
 /** Before anything touches AWT: macOS reads the menu bar placement once, at toolkit start. */
@@ -192,7 +210,7 @@ private fun closeAndExit(vault: DesktopVault, clipboard: DesktopClipboardManager
 }
 
 private fun showAlreadyRunning() = application {
-    DialogWindow(onCloseRequest = ::exitApplication, title = APPLICATION_NAME) {
+    DialogWindow(onCloseRequest = ::exitApplication, title = APPLICATION_NAME, icon = appIcon) {
         ComposeAppTheme {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 body_leah(text = stringResource(Res.string.desktop_already_running))

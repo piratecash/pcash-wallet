@@ -1,0 +1,45 @@
+import java.security.MessageDigest
+
+// Only the desktop application's dependencies target Windows. Gradle itself runs on Linux.
+gradle.afterProject { project ->
+    if (project.path != ':desktopApp') return
+    project.configurations.configureEach {
+        resolutionStrategy.eachDependency {
+            if (requested.group == 'org.jetbrains.compose.desktop' && requested.name == 'desktop-jvm-linux-x64') {
+                useTarget("org.jetbrains.compose.desktop:desktop-jvm-windows-x64:${requested.version}")
+            }
+        }
+    }
+
+    def runtime = project.configurations.runtimeClasspath
+    def jar = project.tasks.named('jar')
+    def natives = project.tasks.named('stageNativeResources')
+    project.tasks.register('stageWindowsClasspath') {
+        dependsOn jar, runtime, natives
+        doLast {
+            def input = new File('/build/input')
+            def counts = runtime.files.countBy { it.name }
+            runtime.files.each { file ->
+                if (!file.isFile() || !file.name.endsWith('.jar')) {
+                    throw new GradleException("Unexpected desktop classpath entry: $file")
+                }
+                def name = file.name
+                if (counts[name] > 1) {
+                    def hash = MessageDigest.getInstance('SHA-256').digest(file.bytes).encodeHex()
+                    name = name[0..-5] + "-${hash}.jar"
+                }
+                java.nio.file.Files.copy(file.toPath(), new File(input, name).toPath())
+            }
+            project.copy {
+                from jar.get().archiveFile
+                into input
+                rename { 'pcash-desktop.jar' }
+            }
+            project.copy {
+                def staged = natives.get().destinationDir
+                from new File(staged, 'windows-x64'), new File(staged, 'common')
+                into new File(input, 'resources')
+            }
+        }
+    }
+}

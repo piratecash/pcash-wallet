@@ -3,8 +3,10 @@ package cash.p.terminal.modules.balance.token
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import cash.p.terminal.core.getKoinInstance
 import cash.p.terminal.core.nft.NftCollectionsRepository
 import cash.p.terminal.core.usecase.GetRestoreHeightForWalletUseCase
@@ -26,6 +28,7 @@ import cash.p.terminal.modules.nft.manage.NftManagePage
 import cash.p.terminal.modules.nft.ui.NftCollectionsSection
 import cash.p.terminal.modules.offline.OfflineModeToggleViewModel
 import cash.p.terminal.modules.transactions.TransactionsViewModel
+import cash.p.terminal.navigation.DesktopPresentation
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.PageResumeEffect
@@ -184,7 +187,10 @@ class AssetSettingsPage(val wallet: Wallet) : HSPage() {
                 (wallet.account.origin == AccountOrigin.Restored || wallet.account.isHardwareWalletAccount))
         val signMessageVisible = wallet.token.blockchainType == BlockchainType.Bitcoin && !wallet.account.isWatchAccount
         val getRestoreHeight = remember { getKoinInstance<GetRestoreHeightForWalletUseCase>() }
-        val currentHeightText by produceState<String?>(null, wallet, creationBlockVisible) {
+        // The height editor may be a window over this page: re-read the height each time the page resumes.
+        var resumes by remember { mutableIntStateOf(0) }
+        PageResumeEffect(onResume = { resumes++ }, onPause = {})
+        val currentHeightText by produceState<String?>(null, wallet, creationBlockVisible, resumes) {
             value = if (creationBlockVisible) getRestoreHeight(wallet)?.toString() else null
         }
         AssetSettingsScreen(
@@ -239,7 +245,9 @@ internal fun OfflineModeErrorEffect(viewModel: OfflineModeToggleViewModel) {
     }
 }
 
-class CreationBlockPage(val wallet: Wallet) : HSPage() {
+class CreationBlockPage(val wallet: Wallet) : HSPage(
+    desktopPresentation = DesktopPresentation.Window(closeOnClickOutside = false),
+) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {

@@ -3,6 +3,7 @@ package cash.p.terminal.modules.send.ton
 import cash.p.terminal.core.ISendTonAdapter
 import cash.p.terminal.core.TonFeeEstimate
 import io.horizontalsystems.tonkit.FriendlyAddress
+import io.horizontalsystems.tonkit.core.TonKit
 import io.tonapi.infrastructure.ClientException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -15,24 +16,38 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.ton.kotlin.crypto.PublicKeyEd25519
 import java.io.Closeable
 import java.math.BigDecimal
 
 interface TonFeeEstimator {
-    suspend fun estimate(amount: BigDecimal, address: FriendlyAddress, memo: String?): TonFeeEstimate
+    suspend fun estimate(
+        amount: BigDecimal,
+        address: FriendlyAddress,
+        memo: String?,
+        encryptFor: PublicKeyEd25519?,
+    ): TonFeeEstimate
 }
 
 class AdapterTonFeeEstimator(private val adapter: ISendTonAdapter) : TonFeeEstimator {
-    override suspend fun estimate(amount: BigDecimal, address: FriendlyAddress, memo: String?) =
-        adapter.estimateFee(amount, address, memo)
+    override suspend fun estimate(
+        amount: BigDecimal,
+        address: FriendlyAddress,
+        memo: String?,
+        encryptFor: PublicKeyEd25519?,
+    ) = adapter.estimateFee(amount, address, memo, encryptFor)
 }
 
 class NftTransferFeeEstimator(
     private val adapter: ISendTonAdapter,
     private val nftAddress: String,
 ) : TonFeeEstimator {
-    override suspend fun estimate(amount: BigDecimal, address: FriendlyAddress, memo: String?) =
-        adapter.estimateNftTransferFee(nftAddress, address, memo)
+    override suspend fun estimate(
+        amount: BigDecimal,
+        address: FriendlyAddress,
+        memo: String?,
+        encryptFor: PublicKeyEd25519?,
+    ) = adapter.estimateNftTransferFee(nftAddress, address, memo, encryptFor)
 }
 
 class SendTonFeeService(
@@ -43,6 +58,7 @@ class SendTonFeeService(
         this(AdapterTonFeeEstimator(adapter), externalScope)
 
     private var memo: String? = null
+    private var encryptFor: PublicKeyEd25519? = null
     private var address: FriendlyAddress? = null
     private var amount: BigDecimal? = null
 
@@ -63,19 +79,32 @@ class SendTonFeeService(
         val amount = amount
         val address = address
         val memo = memo
+        val memoBytes = memo?.encodeToByteArray()?.size ?: 0
+        // An oversized comment fails the same way on every retry, so it is never estimated.
+        val memoFits = memoBytes <= TonKit.MAX_COMMENT_BYTES
+        val encryptFor = encryptFor
+        // The fee depends only on the comment size; a plain draft must not reach the emulation server.
+        val estimatedMemo = if (encryptFor == null) memo?.let { "x".repeat(memoBytes) } else memo
 
         estimateFeeJob?.cancel()
-        estimateFeeJob = coroutineScope.launch(Dispatchers.Default) {
-            if (amount != null && address != null) {
+        estimateFeeJob = coroutineScope.launch {
+            if (amount != null && address != null && memoFits) {
                 inProgress = true
                 emitState()
 
                 delay(1000)
                 ensureActive()
                 try {
-                    val estimated = estimator.estimate(amount, address, memo)
+                    val estimated = estimator.estimate(amount, address, estimatedMemo, encryptFor)
                     fee = FeeStatus.Success(estimated.fee, estimated.requiredTon)
-                    quote = TonFeeQuote(estimated.fee, amount, address, memo, estimated.nftNotTransferred)
+                    quote = TonFeeQuote(
+                        fee = estimated.fee,
+                        amount = amount,
+                        address = address,
+                        memo = memo,
+                        nftNotTransferred = estimated.nftNotTransferred,
+                        encryptFor = encryptFor,
+                    )
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Throwable) {
@@ -103,13 +132,22 @@ class SendTonFeeService(
     }
 
     fun setTonAddress(address: FriendlyAddress?) {
+        if (this.address.sameAs(address)) return
         this.address = address
 
         refreshFeeAndEmitState()
     }
 
     fun setMemo(memo: String?) {
+        if (this.memo == memo) return
         this.memo = memo
+
+        refreshFeeAndEmitState()
+    }
+
+    fun setEncryptFor(key: PublicKeyEd25519?) {
+        if (encryptFor == key) return
+        encryptFor = key
 
         refreshFeeAndEmitState()
     }
@@ -147,14 +185,19 @@ data class TonFeeQuote(
     val address: FriendlyAddress,
     val memo: String?,
     val nftNotTransferred: Boolean = false,
+    val encryptFor: PublicKeyEd25519? = null,
 ) {
-    fun matches(amount: BigDecimal, address: FriendlyAddress, memo: String?): Boolean =
+    fun matches(amount: BigDecimal, address: FriendlyAddress, memo: String?, encryptFor: PublicKeyEd25519?): Boolean =
         this.amount.compareTo(amount) == 0 &&
                 this.address.matches(address) &&
-                this.memo == memo
+                this.memo == memo &&
+                this.encryptFor == encryptFor
 }
 
 // FriendlyAddress has no equals; compare the canonical raw form plus bounceability.
-private fun FriendlyAddress.matches(other: FriendlyAddress): Boolean =
+internal fun FriendlyAddress.matches(other: FriendlyAddress): Boolean =
     isBounceable == other.isBounceable &&
             addrStd.toString(userFriendly = false) == other.addrStd.toString(userFriendly = false)
+
+internal fun FriendlyAddress?.sameAs(other: FriendlyAddress?): Boolean =
+    if (this == null || other == null) this === other else matches(other)

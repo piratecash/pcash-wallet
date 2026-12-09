@@ -76,6 +76,7 @@ class ZcashSessionManagerTest {
         coEvery { open(any()) } answers {
             OpenedZcashWallet(zcashWallet, 0, deepSweepRequired = true, serverUrl = currentServerUrl)
         }
+        coEvery { releaseDatabase(any()) } returns true
     }
 
     private val serverSelected = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
@@ -289,6 +290,35 @@ class ZcashSessionManagerTest {
     }
 
     @Test
+    fun closeForErase_sessionClosed_releasesTheDatabaseAfterClosingTheWallet() = runTest {
+        val manager = manager()
+        manager.acquire(wallet)
+
+        manager.closeForErase(ACCOUNT_ID)
+
+        coVerifyOrder {
+            zcashWallet.close()
+            walletOpener.releaseDatabase(ACCOUNT_ID)
+        }
+    }
+
+    @Test
+    fun closeForErase_unknownAccount_stillReleasesTheDatabase() = runTest {
+        manager().closeForErase(ACCOUNT_ID)
+
+        coVerify(exactly = 1) { walletOpener.releaseDatabase(ACCOUNT_ID) }
+    }
+
+    @Test
+    fun closeForErase_releaseFails_stillReportsClosed() = runTest {
+        coEvery { walletOpener.releaseDatabase(ACCOUNT_ID) } throws IllegalStateException("held")
+        val manager = manager()
+        manager.acquire(wallet)
+
+        assertTrue(manager.closeForErase(ACCOUNT_ID))
+    }
+
+    @Test
     fun closeForErase_duringActiveSync_cancelsItAndCloses() = runTest {
         val syncing = CompletableDeferred<Unit>()
         every { zcashWallet.sync(any()) } returns flow { syncing.await() }
@@ -322,6 +352,7 @@ class ZcashSessionManagerTest {
 
         assertFalse(closed)
         coVerify(exactly = 0) { zcashWallet.close() }
+        coVerify(exactly = 0) { walletOpener.releaseDatabase(any()) }
         assertSame(session, manager.acquire(wallet))
         coVerify(exactly = 1) { walletOpener.open(wallet) }
     }

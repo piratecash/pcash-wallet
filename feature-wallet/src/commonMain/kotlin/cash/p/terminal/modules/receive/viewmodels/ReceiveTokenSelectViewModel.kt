@@ -10,6 +10,8 @@ import cash.p.terminal.core.eligibleTokens
 import cash.p.terminal.core.isDefault
 import cash.p.terminal.core.utils.Utils
 import cash.p.terminal.modules.receive.FullCoinsProvider
+import cash.p.terminal.modules.send.catchingHardwareFailure
+import cash.p.terminal.ui.compose.components.ErrorHudEvent
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.IWalletManager
 import cash.p.terminal.wallet.Token
@@ -31,6 +33,8 @@ class ReceiveTokenSelectViewModel(
     private val adapterManager: IAdapterManager,
 ) : ViewModel() {
     var uiState by mutableStateOf(ReceiveTokenSelectUiState())
+    var errorEvent by mutableStateOf<ErrorHudEvent?>(null)
+        private set
     private val walletUseCase: WalletUseCase by inject(WalletUseCase::class.java)
     private val chainSupport: PlatformChainSupport by inject(PlatformChainSupport::class.java)
 
@@ -73,7 +77,14 @@ class ReceiveTokenSelectViewModel(
         }
     }
 
-    suspend fun getCoinForReceiveType(fullCoin: FullCoin): CoinForReceiveType? {
+    suspend fun getCoinForReceiveType(fullCoin: FullCoin): CoinForReceiveType? =
+        catchingHardwareFailure(onError = { errorEvent = ErrorHudEvent(it) }) { receiveTypeOf(fullCoin) }
+
+    fun onErrorShown() {
+        errorEvent = null
+    }
+
+    private suspend fun receiveTypeOf(fullCoin: FullCoin): CoinForReceiveType? {
         val eligibleTokens = fullCoin.eligibleTokens(activeAccount.type)
 
         return when {

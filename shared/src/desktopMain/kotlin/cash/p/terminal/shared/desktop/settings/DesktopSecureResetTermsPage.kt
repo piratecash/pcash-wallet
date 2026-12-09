@@ -3,6 +3,7 @@ package cash.p.terminal.shared.desktop.settings
 import androidx.compose.runtime.Composable
 import cash.p.terminal.modules.settings.advancedsecurity.securereset.SecureResetTermsScreen
 import cash.p.terminal.modules.settings.advancedsecurity.securereset.SecureResetTermsViewModel
+import cash.p.terminal.navigation.DesktopPresentation
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.navigateUpSafely
@@ -16,7 +17,9 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 /** As Android's `SecureResetTermsPage`. */
-class DesktopSecureResetTermsPage : HSPage() {
+class DesktopSecureResetTermsPage : HSPage(
+    desktopPresentation = DesktopPresentation.Window(closeOnClickOutside = false),
+) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {

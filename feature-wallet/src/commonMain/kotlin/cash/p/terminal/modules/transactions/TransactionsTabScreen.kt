@@ -252,7 +252,7 @@ internal fun TransactionCalendarBottomSheet(
     val hideThen: (() -> Unit) -> Unit = { action ->
         scope.launch { sheetState.hide() }.invokeOnCompletion { action() }
     }
-    TransparentModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    TransparentModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, closeOnClickOutside = false) {
         TransactionCalendarSheet(
             today = LocalDate.now(),
             appliedPeriod = period.period,

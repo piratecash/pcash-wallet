@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
+import cash.p.terminal.ui_compose.components.SheetButtons
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
@@ -227,6 +228,7 @@ private fun ConfirmNewAddressBottomSheet(
     TransparentModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
+        closeOnClickOutside = false,
     ) {
         ConfirmNewAddressSheetContent(
             dontAskAgain = dontAskAgain,
@@ -274,22 +276,26 @@ internal fun ConfirmNewAddressSheetContent(
 
         VSpacer(32.dp)
 
-        ButtonPrimaryYellow(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp),
-            title = stringResource(Res.string.receive_create_new),
-            onClick = onConfirm,
-        )
-
-        VSpacer(12.dp)
-
-        ButtonPrimaryTransparent(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp),
-            title = stringResource(Res.string.receive_keep_current),
-            onClick = onDismiss,
+        val buttonModifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp)
+        SheetButtons(
+            primaryModifier = buttonModifier,
+            secondaryModifier = Modifier.padding(top = 12.dp).then(buttonModifier),
+            primary = {
+                ButtonPrimaryYellow(
+                    modifier = it,
+                    title = stringResource(Res.string.receive_create_new),
+                    onClick = onConfirm,
+                )
+            },
+            secondary = {
+                ButtonPrimaryTransparent(
+                    modifier = it,
+                    title = stringResource(Res.string.receive_keep_current),
+                    onClick = onDismiss,
+                )
+            },
         )
 
         Spacer(Modifier.height(32.dp))

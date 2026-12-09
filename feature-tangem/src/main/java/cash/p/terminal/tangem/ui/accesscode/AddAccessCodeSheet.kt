@@ -13,6 +13,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import cash.p.terminal.navigation.DesktopPresentation
 import cash.p.terminal.navigation.HSBottomSheet
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.navigateUpSafely
@@ -27,7 +28,7 @@ import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import kotlinx.parcelize.Parcelize
 import org.koin.compose.viewmodel.koinViewModel
 
-class AddAccessCodeSheet : HSBottomSheet() {
+class AddAccessCodeSheet : HSBottomSheet(DesktopPresentation.Window(closeOnClickOutside = false)) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {

@@ -11,10 +11,12 @@ import androidx.compose.ui.Modifier
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
+import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.ui_compose.components.AppBar
 import cash.p.terminal.ui_compose.components.CellUniversalLawrenceSection
 import cash.p.terminal.ui_compose.components.HsBackButton
 import cash.p.terminal.ui_compose.components.InfoText
+import cash.p.terminal.ui_compose.components.PageScaffold
 import cash.p.terminal.ui_compose.components.RowUniversal
 import cash.p.terminal.ui_compose.components.SectionUniversalItem
 import cash.p.terminal.ui_compose.components.TextImportantWarning
@@ -34,44 +36,58 @@ fun AddressFormatSelectScreen(
     onSelect: (cash.p.terminal.wallet.Wallet) -> Unit,
     onBackPress: () -> Unit
 ) {
-    Scaffold(
-        containerColor = ComposeAppTheme.colors.backgroundBase,
-        topBar = {
-            AppBar(
-                title = stringResource(Res.string.Balance_Receive_AddressFormat),
-                navigationIcon = {
-                    HsBackButton(onClick = onBackPress)
-                },
-                menuItems = listOf()
-            )
-        }
-    ) {
-        Column(
-            modifier = Modifier
-                .padding(it)
-                .verticalScroll(rememberScrollState())
-        ) {
-            InfoText(
-                text = stringResource(Res.string.Balance_Receive_AddressFormatDescription)
-            )
-            VSpacer(20.dp)
-            CellUniversalLawrenceSection(addressFormatItems) { item ->
-                SectionUniversalItem {
-                    AddressFormatCell(
-                        title = item.title,
-                        subtitle = item.subtitle,
-                        onClick = {
-                            onSelect.invoke(item.wallet)
-                        }
+    PageScaffold(
+        title = stringResource(Res.string.Balance_Receive_AddressFormat),
+        onClose = onBackPress,
+        screen = {
+            Scaffold(
+                containerColor = ComposeAppTheme.colors.backgroundBase,
+                topBar = {
+                    AppBar(
+                        title = stringResource(Res.string.Balance_Receive_AddressFormat),
+                        navigationIcon = {
+                            HsBackButton(onClick = onBackPress)
+                        },
+                        menuItems = listOf()
                     )
                 }
+            ) {
+                AddressFormatBody(addressFormatItems, description, onSelect, Modifier.padding(it))
             }
-            VSpacer(32.dp)
-            TextImportantWarning(
-                modifier = Modifier.padding(horizontal = 16.dp),
-                text = description
-            )
+        },
+    ) {
+        AddressFormatBody(addressFormatItems, description, onSelect)
+    }
+}
+
+@Composable
+private fun AddressFormatBody(
+    addressFormatItems: List<AddressFormatItem>,
+    description: String,
+    onSelect: (Wallet) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.verticalScroll(rememberScrollState())) {
+        InfoText(
+            text = stringResource(Res.string.Balance_Receive_AddressFormatDescription)
+        )
+        VSpacer(20.dp)
+        CellUniversalLawrenceSection(addressFormatItems) { item ->
+            SectionUniversalItem {
+                AddressFormatCell(
+                    title = item.title,
+                    subtitle = item.subtitle,
+                    onClick = {
+                        onSelect.invoke(item.wallet)
+                    }
+                )
+            }
         }
+        VSpacer(32.dp)
+        TextImportantWarning(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            text = description
+        )
     }
 }
 

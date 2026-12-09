@@ -16,6 +16,7 @@ import cash.p.terminal.modules.contacts.DeleteContactsPinSettings
 import cash.p.terminal.modules.contacts.screen.ConfirmationBottomSheet
 import cash.p.terminal.modules.settings.advancedsecurity.terms.DeleteContactsTermsScreen
 import cash.p.terminal.modules.settings.advancedsecurity.terms.DeleteContactsTermsViewModel
+import cash.p.terminal.navigation.DesktopPresentation
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.navigateUpSafely
@@ -47,7 +48,9 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 /** As Android's `DeleteContactsTermsPage`; Agree checks the app password. */
-class DesktopDeleteContactsTermsPage : HSPage() {
+class DesktopDeleteContactsTermsPage : HSPage(
+    desktopPresentation = DesktopPresentation.Window(closeOnClickOutside = false),
+) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {

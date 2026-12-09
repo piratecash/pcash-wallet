@@ -9,6 +9,7 @@ import java.security.MessageDigest
 val isMacOs = System.getProperty("os.name").startsWith("Mac")
 val applicationName = "P.CASH"
 val macIconFile = project.file("icons/p-cash.icns")
+val appIconFile = project.file("icons/p-cash.png")
 
 plugins {
     alias(libs.plugins.jetbrains.kotlin.jvm)
@@ -74,6 +75,8 @@ val beamSdkDesktopJar = runtimeJar(beamSdk.group, "${beamSdk.name}-desktop")
 val openpnpCapture = libs.openpnp.capture.java.get()
 val openpnpCaptureJar = runtimeJar(openpnpCapture.group, openpnpCapture.name)
 val jnaJar = runtimeJar("net.java.dev.jna", "jna")
+val usb4java = libs.usb4java.get()
+val usb4javaJar = runtimeJar(usb4java.group, usb4java.name)
 
 // Compose picks the app-resources subdirectory by this name; the BEAM and Zcash jars name their natives by Rust target triple.
 val rustTripleResourceDirs = mapOf(
@@ -168,6 +171,15 @@ val stageNativeResources = tasks.register<Sync>("stageNativeResources") {
         eachFile { path = "${jnaNativeResourceDirs.getValue(relativePath.segments[3])}/$name" }
         includeEmptyDirs = false
     }
+    // usb4java extracts its native into a temp directory by default; Main.kt points it at this copy instead.
+    from({ usb4javaJar.map(::zipTree) }) {
+        include(jnaNativeResourceDirs.keys.map { "org/usb4java/$it/*" })
+        // The Windows dll is libusb4java.dll; System.loadLibrary("usb4java") looks for usb4java.dll there.
+        eachFile {
+            path = "${jnaNativeResourceDirs.getValue(relativePath.segments[2])}/${name.replace("libusb4java.dll", "usb4java.dll")}"
+        }
+        includeEmptyDirs = false
+    }
     // GPL-3.0 covers the bundled tor and requires its text to ship with it.
     from(files("THIRD_PARTY_NOTICES.md", "licenses")) { into("common/licenses") }
     if (hostTorDir != null) {
@@ -194,6 +206,7 @@ val stageNativeResources = tasks.register<Sync>("stageNativeResources") {
 
 val packagedNativeLibraries = listOf(
     "sqlcipher_jni", "beam_sdk_kmp", "openpnp-capture", "jnidispatch", "monerujo", "zcash_sdk_kmp", "dashjbls",
+    "usb4java",
 )
 val packagedNativeTargets = listOf("macos-arm64", "linux-x64", "windows-x64")
 
@@ -312,11 +325,18 @@ kotlin.sourceSets.named("main") {
     kotlin.srcDir(generateDesktopBuildInfo.map { desktopBuildInfoDir })
 }
 
+// The window icon reads the same PNG the Linux launcher gets.
+tasks.processResources {
+    from(appIconFile)
+}
+
 compose.desktop {
     application {
         mainClass = "cash.p.terminal.desktop.MainKt"
         // The storage keys stay in memory while the app is locked: no same-user attach and heap dump.
         jvmArgs += "-XX:+DisableAttachMechanism"
+        // usb4java loads its native from here instead of unpacking it into a temp directory.
+        jvmArgs += "-Djava.library.path=\$APPDIR/resources"
 
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
@@ -352,6 +372,9 @@ compose.desktop {
             windows {
                 iconFile.set(project.file("icons/p-cash.ico"))
             }
+            linux {
+                iconFile.set(appIconFile)
+            }
         }
     }
 }
@@ -364,8 +387,12 @@ tasks.withType<JavaExec>().configureEach {
 }
 
 afterEvaluate {
+    // Only the packaged launcher expands $APPDIR; Gradle-run JVMs get the prepared resources dir instead.
+    val appResourcesLibraryPath = "-Djava.library.path=${tasks.named<Sync>("prepareAppResources").get().destinationDir}"
+    tasks.named<JavaExec>("runRelease") { jvmArgs(appResourcesLibraryPath) }
     tasks.named<JavaExec>("run") {
         dependsOn(verifyNativeResources)
+        jvmArgs(appResourcesLibraryPath)
         if (isMacOs) {
             jvmArgs("-Xdock:name=$applicationName")
         }

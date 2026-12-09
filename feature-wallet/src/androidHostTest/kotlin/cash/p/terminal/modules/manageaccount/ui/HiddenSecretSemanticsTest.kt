@@ -24,7 +24,7 @@ class HiddenSecretSemanticsTest {
         setSeedPhraseList(hidden = true)
 
         composeTestRule.onNodeWithText(SECRET, substring = true).assertDoesNotExist()
-        composeTestRule.onNodeWithText("Tap to show recovery phrase", substring = true).assertExists()
+        composeTestRule.onNodeWithText("Show recovery phrase", substring = true).assertExists()
     }
 
     @Test

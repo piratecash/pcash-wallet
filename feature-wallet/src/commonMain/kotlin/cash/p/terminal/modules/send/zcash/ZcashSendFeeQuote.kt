@@ -3,6 +3,7 @@ package cash.p.terminal.modules.send.zcash
 import cash.p.terminal.core.HSCaution
 import cash.p.terminal.core.ISendZcashAdapter
 import cash.p.terminal.core.ZcashFeeEstimate
+import cash.p.terminal.core.adapters.zcash.ZcashAdapter
 import cash.p.terminal.modules.amount.SendAmountService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -73,8 +74,11 @@ class ZcashSendFeeQuote(private val adapter: ISendZcashAdapter) {
                 _quote.update { it.copy(isCurrent = false) }
                 delay(DEBOUNCE_MS)
                 publishUntilAvailable(
-                    fallback = { Quote(adapterFee, isCurrent = true) },
+                    // The generic fee is far below a two-step payment's, so it must not enable Send.
+                    fallback = { Quote(adapterFee, isCurrent = !adapter.paysInTwoSteps(address)) },
                     publish = { if (request.value == current) _quote.value = it },
+                    // Sync can finish without changing any input, so only asking again lifts it.
+                    isFinal = { it.refusal != ZcashAdapter.ZcashError.TexNotReady },
                 ) {
                     when (val estimate = adapter.estimateFee(amount, address, current.memo)) {
                         is ZcashFeeEstimate.Planned -> Quote(estimate.fee, isCurrent = true)
@@ -99,6 +103,7 @@ class ZcashSendFeeQuote(private val adapter: ISendZcashAdapter) {
                 publishUntilAvailable(
                     fallback = { adapter.maxSpendableBalance },
                     publish = { _availableBalance.value = it },
+                    isFinal = { true },
                 ) {
                     adapter.maxSendable(address, memo)
                 }
@@ -109,12 +114,13 @@ class ZcashSendFeeQuote(private val adapter: ISendZcashAdapter) {
     private suspend fun <T : Any> publishUntilAvailable(
         fallback: () -> T,
         publish: (T) -> Unit,
+        isFinal: (T) -> Boolean,
         load: suspend () -> T?,
     ) {
         while (true) {
             val result = load()
             publish(result ?: fallback())
-            if (result != null) return
+            if (result != null && isFinal(result)) return
             delay(RETRY_MS)
         }
     }

@@ -5,102 +5,39 @@ import cash.p.terminal.core.NonFatalReporter
 import cash.p.terminal.core.StorageLockedException
 import cash.p.terminal.core.UnsupportedAccountException
 import cash.p.terminal.core.WalletOnboardingStorage
-import cash.p.terminal.core.adapters.BitcoinDeviceSigner
-import cash.p.terminal.core.adapters.BitcoinHardwareSigners
-import cash.p.terminal.core.adapters.zcash.ZcashHardwareSigners
-import cash.p.terminal.core.adapters.zcash.ZcashTransactionSigner
 import cash.p.terminal.core.managers.BeamResetMarker
-import cash.p.terminal.core.managers.EvmHardwareSigners
 import cash.p.terminal.core.managers.KitStorageNaming
-import cash.p.terminal.core.managers.MoneroHardwareGateway
 import cash.p.terminal.core.managers.PlatformAccountDataCleaner
-import cash.p.terminal.core.managers.SolanaHardwareSigners
-import cash.p.terminal.core.managers.StellarHardwareSigners
 import cash.p.terminal.core.managers.TonHardwareSigners
-import cash.p.terminal.core.managers.TronHardwareSigners
 import cash.p.terminal.core.providers.AddressResolutionConfig
 import cash.p.terminal.core.storage.desktop.LevelSetting
 import cash.p.terminal.core.storage.desktop.VaultSafeDao
 import cash.p.terminal.core.usecase.MoneroWalletStorage
 import cash.p.terminal.core.usecase.walletsRootOrNull
 import cash.p.terminal.modules.balance.BalancePlatformActions
-import cash.p.terminal.modules.managewallets.HardwareWalletKeyProvisioner
-import cash.p.terminal.modules.managewallets.ProvisionResult
 import cash.p.terminal.network.data.EncodedSecrets
-import cash.p.terminal.resources.Res
-import cash.p.terminal.resources.platform_not_supported_yet
 import cash.p.terminal.shared.desktop.vault.DesktopVault
 import cash.p.terminal.shared.desktop.vault.DesktopVaultFiles
-import cash.p.terminal.tangem.domain.model.AddressBytesWithPublicKey
+import cash.p.terminal.shared.desktop.vault.KitDecoys
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountDeletionBlockedException
-import cash.p.terminal.wallet.AccountType
-import cash.p.terminal.wallet.IHardwarePublicKeyStorage
-import cash.p.terminal.wallet.Token
-import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.wallet.entities.HardwarePublicKey
-import cash.p.terminal.wallet.entities.TokenQuery
-import cash.p.terminal.wallet.entities.TokenType
-import cash.p.terminal.wallet.policy.HardwareWalletTokenPolicy
 import cash.p.terminal.wallet.useCases.IGetMoneroWalletFilesNameUseCase
 import cash.p.terminal.wallet.useCases.IRemoveMoneroWalletFilesUseCase
 import cash.p.terminal.wallet.useCases.MoneroWalletFiles
-import cash.p.terminal.wallet.useCases.ScanToAddUseCase
 import co.touchlab.kermit.Logger
-import com.solana.core.Account as SolanaAccount
-import com.solana.core.PublicKey
 import com.tonapps.blockchain.ton.contract.HashSigner
-import io.horizontalsystems.bitcoincore.transactions.builder.IInputSigner
-import io.horizontalsystems.bitcoincore.transactions.builder.ISchnorrInputSigner
 import io.horizontalsystems.core.DesktopSettingsStore
 import io.horizontalsystems.core.DispatcherProvider
 import io.horizontalsystems.core.IThirdKeyboard
-import io.horizontalsystems.core.Translator
-import io.horizontalsystems.core.entities.BlockchainType
-import io.horizontalsystems.ethereumkit.core.signer.Signer
-import io.horizontalsystems.ethereumkit.models.Chain
-import io.horizontalsystems.ethereumkit.models.RawTransaction
-import io.horizontalsystems.ethereumkit.models.Signature
-import io.horizontalsystems.stellarkit.Signer as StellarSigner
-import io.horizontalsystems.tronkit.transaction.Signer as TronSigner
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.nio.ByteBuffer
+import java.security.MessageDigest
 import java.security.SecureRandom
-
-/** Desktop has no hardware wallets: no account ever reaches the hardware keys or token policy. */
-object DesktopNoHardwareWallets : IHardwarePublicKeyStorage, HardwareWalletTokenPolicy {
-    override fun deleteAll() = Unit
-    override suspend fun save(keys: List<HardwarePublicKey>) = Unit
-    override suspend fun getKey(
-        accountId: String,
-        blockchainType: BlockchainType,
-        tokenType: TokenType,
-    ): HardwarePublicKey? = null
-
-    override suspend fun getKeyByBlockchain(accountId: String, blockchainType: BlockchainType): HardwarePublicKey? =
-        null
-
-    override suspend fun getAllPublicKeys(accountId: String): List<HardwarePublicKey> = emptyList()
-    override fun isSupported(blockchainType: BlockchainType, tokenType: TokenType) = false
-    override fun isSupported(account: Account, token: Token) = !account.isHardwareWalletAccount
-}
-
-object DesktopNoHardwareKeyProvisioner : HardwareWalletKeyProvisioner {
-    override suspend fun provisionPublicKeys(
-        account: Account,
-        tokenQueries: List<TokenQuery>,
-        moneroRestoreHeight: Long?,
-    ) = ProvisionResult.Failed(Translator.getString(Res.string.platform_not_supported_yet))
-}
-
-/** No device to scan on desktop, so a scan never adds a token. */
-object DesktopNoHardwareScanToAdd : ScanToAddUseCase {
-    override suspend fun addTokensByScan(blockchainsToDerive: List<TokenQuery>, cardId: String, accountId: String) =
-        false
-}
 
 /** TON Connect only (no WalletConnect, no store rating); the app content is not composed while locked. */
 class DesktopBalancePlatformActions(private val tonConnectManager: TonConnectManager) : BalancePlatformActions {
@@ -117,75 +54,9 @@ class DesktopBalancePlatformActions(private val tonConnectManager: TonConnectMan
     override fun onBalancePageInactive() = Unit
 }
 
-/** Unreachable: [DesktopPlatformChainSupport] keeps hardware accounts away from the kits. */
-object DesktopNoHardwareSigners :
-    EvmHardwareSigners,
-    BitcoinHardwareSigners,
-    SolanaHardwareSigners,
-    TronHardwareSigners,
-    StellarHardwareSigners,
-    TonHardwareSigners,
-    ZcashHardwareSigners,
-    MoneroHardwareGateway {
-    override suspend fun <T> execute(account: Account, block: (String) -> T): T =
-        throw UnsupportedAccountException()
-
-    override fun cardSigner(publicKey: HardwarePublicKey, key: AddressBytesWithPublicKey, chain: Chain): Signer =
-        throw UnsupportedAccountException()
-
-    override fun trezorSigner(
-        device: AccountType.TrezorDevice,
-        publicKey: HardwarePublicKey,
-        key: AddressBytesWithPublicKey,
-        chain: Chain,
-    ): Signer = throw UnsupportedAccountException()
-
-    override suspend fun signReconciled(
-        signer: Signer,
-        rawTransaction: RawTransaction,
-    ): Pair<RawTransaction, Signature>? = null
-
-    override fun cardEcdsaSigner(
-        accountId: String,
-        blockchainType: BlockchainType,
-        tokenType: TokenType,
-    ): IInputSigner = throw UnsupportedAccountException()
-
-    override fun cardSchnorrSigner(
-        accountId: String,
-        blockchainType: BlockchainType,
-        tokenType: TokenType,
-    ): ISchnorrInputSigner = throw UnsupportedAccountException()
-
-    override fun trezorSigner(
-        accountId: String,
-        blockchainType: BlockchainType,
-        tokenType: TokenType,
-        coin: String,
-    ): BitcoinDeviceSigner = throw UnsupportedAccountException()
-
-    override fun cardAccount(publicKey: PublicKey, hardwarePublicKey: HardwarePublicKey): SolanaAccount =
-        throw UnsupportedAccountException()
-
-    override fun trezorAccount(publicKey: PublicKey, hardwarePublicKey: HardwarePublicKey): SolanaAccount =
-        throw UnsupportedAccountException()
-
-    override fun cardSigner(hardwarePublicKey: HardwarePublicKey, expectedPublicKeyBytes: ByteArray): TronSigner =
-        throw UnsupportedAccountException()
-
-    override fun trezorSigner(expectedAddressBase58: String, derivationPath: String): TronSigner =
-        throw UnsupportedAccountException()
-
-    override fun cardSigner(hardwarePublicKey: HardwarePublicKey): StellarSigner =
-        throw UnsupportedAccountException()
-
-    override fun trezorSigner(publicKey: ByteArray, derivationPath: String, networkPassphrase: String): StellarSigner =
-        throw UnsupportedAccountException()
-
+/** TON has no Trezor signer and desktop has no cards, so no hardware account reaches the TON kit. */
+object DesktopNoTonHardwareSigners : TonHardwareSigners {
     override fun cardHashSigner(hardwarePublicKey: HardwarePublicKey): HashSigner =
-        throw UnsupportedAccountException()
-
-    override fun trezorSigner(wallet: Wallet, device: AccountType.TrezorDevice): ZcashTransactionSigner =
         throw UnsupportedAccountException()
 }
 
@@ -237,6 +108,13 @@ class DesktopMoneroWalletStorage(
 
     override fun newWalletPassword(): String =
         ByteArray(PASSWORD_BYTES).also(secureRandom::nextBytes).joinToString("") { "%02x".format(it) }
+
+    /** Named like the Monero decoys, so the file shows neither the account nor that it is a device's. */
+    override fun deviceWalletBaseName(account: Account, attempt: Int): String {
+        val digest = MessageDigest.getInstance("SHA-256").digest("${account.id}:$attempt".toByteArray())
+        val ageMs = Math.floorMod(ByteBuffer.wrap(digest).long, KitDecoys.MONERO_MAX_AGE_MS)
+        return KitDecoys.moneroWalletName(ageMs)
+    }
 
     private companion object {
         const val MONERO_DIRECTORY = "monero"

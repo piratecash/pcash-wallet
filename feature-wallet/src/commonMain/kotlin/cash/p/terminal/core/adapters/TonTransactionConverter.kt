@@ -3,6 +3,7 @@ package cash.p.terminal.core.adapters
 import cash.p.terminal.core.ICoinManager
 import cash.p.terminal.core.tryOrNull
 import cash.p.terminal.entities.NftItemRecord
+import cash.p.terminal.entities.TransactionMemo
 import cash.p.terminal.entities.TransactionValue
 import cash.p.terminal.entities.transactionrecords.LiquidityOperation
 import cash.p.terminal.entities.transactionrecords.LiquidityOperation.Direction
@@ -17,9 +18,11 @@ import cash.p.terminal.wallet.entities.tokenQuery
 import cash.p.terminal.wallet.transaction.TransactionSource
 import com.tonapps.wallet.data.core.entity.RawMessageEntity
 import io.horizontalsystems.tonkit.Address
+import io.horizontalsystems.tonkit.core.TonKit
 import io.horizontalsystems.tonkit.models.AccountAddress
 import io.horizontalsystems.tonkit.models.Action
 import io.horizontalsystems.tonkit.models.EmulationRisk
+import io.horizontalsystems.tonkit.models.EncryptedComment
 import io.horizontalsystems.tonkit.models.Event
 import io.horizontalsystems.tonkit.models.Jetton
 import io.horizontalsystems.tonkit.models.LiquidityDeposit
@@ -29,12 +32,13 @@ import java.math.BigDecimal
 import java.math.BigInteger
 
 class TonTransactionConverter(
-    private val address: Address,
+    private val tonKit: TonKit,
     private val coinManager: ICoinManager,
     private val source: TransactionSource,
     private val baseToken: Token,
     private val walletVersion: TonWalletVersion,
 ) {
+    private val address: Address = tonKit.receiveAddress
 
     fun createTransactionRecord(
         event: Event,
@@ -248,7 +252,7 @@ class TonTransactionConverter(
                         value = tonValue(tonTransfer.amount, true),
                         to = format(tonTransfer.recipient),
                         sentToSelf = tonTransfer.recipient.address == address,
-                        comment = tonTransfer.comment
+                        memo = memo(tonTransfer.comment, tonTransfer.encryptedComment, tonTransfer.sender)
                     )
                 }
 
@@ -257,7 +261,7 @@ class TonTransactionConverter(
                         value = tonValue(tonTransfer.amount, false),
                         from = format(tonTransfer.sender),
                         to = format(tonTransfer.recipient),
-                        comment = tonTransfer.comment
+                        memo = memo(tonTransfer.comment, tonTransfer.encryptedComment, tonTransfer.sender)
                     )
                 }
 
@@ -270,12 +274,12 @@ class TonTransactionConverter(
             val sender = jettonTransfer.sender
 
             return when {
-                jettonTransfer.sender?.address == address && recipient != null -> {
+                sender?.address == address && recipient != null -> {
                     TonTransactionRecord.Action.Type.Send(
                         value = jettonValue(jettonTransfer.jetton, jettonTransfer.amount, true),
                         to = format(recipient),
                         sentToSelf = jettonTransfer.recipient?.address == address,
-                        comment = jettonTransfer.comment
+                        memo = memo(jettonTransfer.comment, jettonTransfer.encryptedComment, sender)
                     )
                 }
 
@@ -284,7 +288,7 @@ class TonTransactionConverter(
                         value = jettonValue(jettonTransfer.jetton, jettonTransfer.amount, false),
                         from = format(sender),
                         to = recipient?.let { format(it) }.orEmpty(),
-                        comment = jettonTransfer.comment
+                        memo = memo(jettonTransfer.comment, jettonTransfer.encryptedComment, sender)
                     )
                 }
 
@@ -356,18 +360,27 @@ class TonTransactionConverter(
                 value = nftValue(nftTransfer.nft, BigDecimal.ONE.negate(), nftItems),
                 to = format(recipient),
                 sentToSelf = recipient.address == address,
-                comment = nftTransfer.comment,
+                memo = memo(nftTransfer.comment, nftTransfer.encryptedComment, sender),
             )
 
             recipient.address -> TonTransactionRecord.Action.Type.Receive(
                 value = nftValue(nftTransfer.nft, BigDecimal.ONE, nftItems),
                 from = format(sender),
                 to = format(recipient),
-                comment = nftTransfer.comment,
+                memo = memo(nftTransfer.comment, nftTransfer.encryptedComment, sender),
             )
 
             else -> null
         }
+    }
+
+    /** [sender] salts the cipher text, so it is the transfer's sender for both directions. */
+    private fun memo(comment: String?, encrypted: EncryptedComment?, sender: AccountAddress): TransactionMemo? = when {
+        comment != null -> TransactionMemo.Plain(comment)
+        encrypted == null -> null
+        !tonKit.canUseEncryptedComments -> TransactionMemo.Encrypted
+        else -> tryOrNull { tonKit.decryptComment(encrypted, sender.address) }?.let(TransactionMemo::Decrypted)
+            ?: TransactionMemo.Undecryptable
     }
 
     private fun nftValue(

@@ -6,12 +6,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
 
-/** Where a sheet's content registers its [BottomSheetDismissHandler]; owned by the sheet scene. */
-internal class BottomSheetDismissRegistry {
+/** Where a sheet's content registers its [BottomSheetDismissHandler]; owned by the sheet or window scene. */
+class BottomSheetDismissRegistry {
     var handler: (() -> Unit)? = null
 }
 
-internal val LocalBottomSheetDismissRegistry =
+val LocalBottomSheetDismissRegistry =
     staticCompositionLocalOf<BottomSheetDismissRegistry?> { null }
 
 /**

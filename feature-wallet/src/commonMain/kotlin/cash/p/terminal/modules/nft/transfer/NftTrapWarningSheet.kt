@@ -11,6 +11,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import cash.p.terminal.modules.nft.operation.NftInfoRow
 import cash.p.terminal.modules.nft.operation.NftRowsCard
+import cash.p.terminal.navigation.DesktopPresentation
 import cash.p.terminal.navigation.HSBottomSheet
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.navigateUpSafely
@@ -30,6 +31,7 @@ import cash.p.terminal.ui_compose.BottomSheetHeader
 import cash.p.terminal.ui_compose.ColorName
 import cash.p.terminal.ui_compose.components.ButtonPrimaryTransparent
 import cash.p.terminal.ui_compose.components.ButtonPrimaryYellow
+import cash.p.terminal.ui_compose.components.SheetButtons
 import cash.p.terminal.ui_compose.components.TextImportantError
 import cash.p.terminal.ui_compose.components.subhead2_grey
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
@@ -37,7 +39,9 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Asks once more before sending an NFT the emulation shows will not move; a [Result] means "send anyway". */
-class NftTrapWarningSheet(private val nftName: String, private val attached: String) : HSBottomSheet() {
+class NftTrapWarningSheet(private val nftName: String, private val attached: String) : HSBottomSheet(
+    DesktopPresentation.Window(closeOnClickOutside = true)
+) {
 
     class Result
 
@@ -97,16 +101,24 @@ internal fun NftTrapWarningSheetContent(
             modifier = Modifier.padding(start = 16.dp, top = 24.dp, end = 16.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            ButtonPrimaryYellow(
-                modifier = Modifier.fillMaxWidth(),
-                title = stringResource(Res.string.nft_trap_dont_send),
-                onClick = onDontSend,
-            )
-            ButtonPrimaryTransparent(
-                modifier = Modifier.fillMaxWidth(),
-                title = stringResource(Res.string.nft_trap_send_anyway),
-                textColor = error,
-                onClick = onSendAnyway,
+            SheetButtons(
+                primaryModifier = Modifier.fillMaxWidth(),
+                secondaryModifier = Modifier.fillMaxWidth(),
+                primary = {
+                    ButtonPrimaryYellow(
+                        modifier = it,
+                        title = stringResource(Res.string.nft_trap_dont_send),
+                        onClick = onDontSend,
+                    )
+                },
+                secondary = {
+                    ButtonPrimaryTransparent(
+                        modifier = it,
+                        title = stringResource(Res.string.nft_trap_send_anyway),
+                        textColor = error,
+                        onClick = onSendAnyway,
+                    )
+                },
             )
         }
     }

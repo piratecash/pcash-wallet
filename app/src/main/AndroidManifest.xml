@@ -23,6 +23,11 @@
     <uses-feature
         android:name="android.hardware.screen.portrait"
         android:required="false" />
+    <!-- Direct-USB Trezor support. required=false so the wallet still installs on devices without
+         USB host (they simply cannot use a cable-connected Trezor). -->
+    <uses-feature
+        android:name="android.hardware.usb.host"
+        android:required="false" />
 
     <queries>
         <package android:name="org.telegram.messenger" />

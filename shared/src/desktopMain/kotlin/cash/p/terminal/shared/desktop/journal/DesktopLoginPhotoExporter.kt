@@ -5,6 +5,9 @@ import cash.p.terminal.feature.logging.photo.LoginPhoto
 import cash.p.terminal.feature.logging.photo.LoginPhotoExporter
 import cash.p.terminal.feature.logging.photo.LoginPhotoSource
 import cash.p.terminal.feature.logging.photo.PhotoSaveResult
+import cash.p.terminal.resources.Res
+import cash.p.terminal.resources.image_saved
+import cash.p.terminal.resources.save_image
 import cash.p.terminal.shared.desktop.chooseFile
 import io.horizontalsystems.core.DispatcherProvider
 import io.horizontalsystems.core.ICurrentDateProvider
@@ -17,6 +20,9 @@ class DesktopLoginPhotoExporter(
     private val dateProvider: ICurrentDateProvider,
     private val dispatcherProvider: DispatcherProvider,
 ) : LoginPhotoExporter {
+
+    override val saveLabel = Res.string.save_image
+    override val savedMessage = Res.string.image_saved
 
     override suspend fun save(photo: LoginPhoto): PhotoSaveResult {
         val bytes = source.read(photo) ?: return PhotoSaveResult.FAILED

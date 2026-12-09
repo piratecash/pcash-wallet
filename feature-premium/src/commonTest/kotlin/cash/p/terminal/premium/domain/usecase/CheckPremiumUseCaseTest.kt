@@ -8,6 +8,7 @@ import cash.p.terminal.network.pirate.domain.repository.PiratePlaceRepository
 import cash.p.terminal.premium.data.config.PremiumConfig
 import cash.p.terminal.premium.data.dao.AccountPremiumCacheDao
 import cash.p.terminal.premium.data.dao.DemoPremiumUserDao
+import cash.p.terminal.premium.data.database.PremiumDatabaseRouter
 import cash.p.terminal.premium.data.model.AccountPremiumCacheEntity
 import cash.p.terminal.premium.data.repository.PremiumUserRepository
 import cash.p.terminal.premium.domain.usecase.CheckAdapterPremiumBalanceUseCase.Result.Insufficient
@@ -16,6 +17,7 @@ import cash.p.terminal.wallet.AccountOrigin
 import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.Token
+import cash.p.terminal.wallet.VisibleAccounts
 import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.wallet.WalletFactory
 import cash.p.terminal.wallet.entities.Coin
@@ -49,6 +51,9 @@ import org.junit.Before
 import org.junit.Test
 import java.math.BigDecimal
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+
+private const val MAIN_ACCOUNT_ID = "main-account"
 
 class CheckPremiumUseCaseTest {
 
@@ -425,7 +430,7 @@ class CheckPremiumUseCaseTest {
         }
 
     @Test
-    fun `getParentPremiumType returns parent cached premium when in duress mode`() =
+    fun `getParentPremiumType returns parent cached premium in a narrowed desktop session`() =
         runTest(dispatcher) {
             val mainAccount = mnemonicAccount(id = "main-account", level = 0)
             val duressAccount = mnemonicAccount(id = "duress-account", level = 1)
@@ -465,7 +470,7 @@ class CheckPremiumUseCaseTest {
                 )
             } throws IllegalStateException("Unexpected")
 
-            useCase = createUseCase()
+            useCase = createUseCase(sessionRootLevel = 1)
             advanceUntilIdle()
 
             assertEquals(PremiumType.NONE, useCase.getPremiumType())
@@ -473,7 +478,7 @@ class CheckPremiumUseCaseTest {
         }
 
     @Test
-    fun `getParentPremiumType returns trial when parent has trial premium`() = runTest(dispatcher) {
+    fun `getParentPremiumType returns parent trial in a narrowed desktop session`() = runTest(dispatcher) {
         val mainAccount = mnemonicAccount(id = "main-account", level = 0)
         val duressAccount = mnemonicAccount(id = "duress-account", level = 1)
 
@@ -512,14 +517,14 @@ class CheckPremiumUseCaseTest {
             )
         } throws IllegalStateException("Unexpected")
 
-        useCase = createUseCase()
+        useCase = createUseCase(sessionRootLevel = 1)
         advanceUntilIdle()
 
         assertEquals(PremiumType.TRIAL, useCase.getParentPremiumType(0))
     }
 
     @Test
-    fun `getParentPremiumType returns different type than current level`() = runTest(dispatcher) {
+    fun `getParentPremiumType returns parent type in a narrowed desktop session`() = runTest(dispatcher) {
         val mainAccount = mnemonicAccount(id = "main-account", level = 0)
         val duressAccount = mnemonicAccount(id = "duress-account", level = 1)
 
@@ -561,7 +566,7 @@ class CheckPremiumUseCaseTest {
             )
         } throws IllegalStateException("Unexpected")
 
-        useCase = createUseCase()
+        useCase = createUseCase(sessionRootLevel = 1)
         advanceUntilIdle()
 
         assertEquals(PremiumType.PIRATE, useCase.getPremiumType())
@@ -571,7 +576,7 @@ class CheckPremiumUseCaseTest {
     // ==================== update() tests for parent level ====================
 
     @Test
-    fun `update updates both current and parent levels`() = runTest(dispatcher) {
+    fun `update in a narrowed desktop session updates both current and parent levels`() = runTest(dispatcher) {
         val mainAccount = mnemonicAccount(id = "main-account", level = 0)
         val duressAccount = mnemonicAccount(id = "duress-account", level = 1)
 
@@ -595,7 +600,7 @@ class CheckPremiumUseCaseTest {
             )
         } throws IllegalStateException("Unexpected")
 
-        useCase = createUseCase()
+        useCase = createUseCase(sessionRootLevel = 1)
         advanceUntilIdle()
 
         useCase.update()
@@ -603,6 +608,29 @@ class CheckPremiumUseCaseTest {
         // Verify both levels were queried
         coVerify { premiumUserRepository.getByLevel(1) }
         coVerify { premiumUserRepository.getByLevel(0) }
+    }
+
+    @Test
+    fun update_duressLevelOnAndroid_doesNotQueryMainLevel() = runTest(dispatcher) {
+        stubTwoLevelAccounts(
+            mnemonicAccount(id = MAIN_ACCOUNT_ID, level = 0),
+            mnemonicAccount(id = "duress-account", level = 1),
+            currentLevel = 1
+        )
+        coEvery { premiumUserRepository.getByLevel(any()) } returns null
+        coEvery { premiumUserRepository.insert(any()) } returns Unit
+        coEvery { checkTrialPremiumUseCase.checkTrialPremiumStatus(any()) } returns TrialPremiumResult.NeedPremium
+        every { checkAdapterPremiumBalanceUseCase.invoke() } returns null
+        coEvery { getBnbAddressUseCase.deleteExcludeAccountIds(any()) } returns Unit
+        coEvery { getBnbAddressUseCase.getAddress(any<Account>()) } returns "0xaddress"
+        coEvery { binanceApi.getTokenBalance(any(), any()) } returns TokenBalance(BigDecimal.ZERO)
+
+        useCase = createUseCase()
+        advanceUntilIdle()
+        useCase.update()
+
+        coVerify { premiumUserRepository.getByLevel(1) }
+        coVerify(exactly = 0) { premiumUserRepository.getByLevel(0) }
     }
 
     // ==================== isPremiumWithParentInCache tests ====================
@@ -647,9 +675,7 @@ class CheckPremiumUseCaseTest {
             useCase = createUseCase()
             advanceUntilIdle()
 
-            val result = useCase.getParentPremiumType(userLevel = 0)
-
-            assertEquals(PremiumType.PIRATE, result)
+            assertTrue(useCase.isPremiumWithParentInCache(1))
         }
 
     @Test
@@ -697,9 +723,7 @@ class CheckPremiumUseCaseTest {
             useCase = createUseCase()
             advanceUntilIdle()
 
-            val result = useCase.getParentPremiumType(userLevel = 0)
-
-            assertEquals(PremiumType.PIRATE, result)
+            assertTrue(useCase.isPremiumWithParentInCache(1))
         }
 
     @Test
@@ -1644,6 +1668,329 @@ class CheckPremiumUseCaseTest {
         assertEquals(PremiumType.PIRATE, useCase.premiumTypesFlow.value["r1"])
     }
 
+    // ==================== Duress visits keep the main level's premium ====================
+
+    @Test
+    fun update_duressLevel_keepsMainPremiumRow() = runTest(dispatcher) {
+        val rows = duressVisitFixture(online = true)
+
+        rows.levelFlow.value = 1
+        advanceUntilIdle()
+
+        assertEquals(PremiumType.PIRATE, rows.stored[0]?.isPremium)
+        assertEquals(MAIN_ACCOUNT_ID, rows.stored[0]?.accountId)
+    }
+
+    @Test
+    fun getPremiumType_returnFromDuressOffline_keepsMainPremium() = runTest(dispatcher) {
+        val rows = duressVisitFixture(online = false)
+
+        rows.levelFlow.value = 1
+        advanceUntilIdle()
+        rows.levelFlow.value = 0
+        advanceUntilIdle()
+
+        assertEquals(PremiumType.PIRATE, useCase.getPremiumType())
+    }
+
+    @Test
+    fun isPremiumWithParentInCache_afterDuressUpdate_seesMainPremium() = runTest(dispatcher) {
+        val rows = duressVisitFixture(online = true)
+
+        rows.levelFlow.value = 1
+        advanceUntilIdle()
+
+        assertTrue(useCase.isPremiumWithParentInCache(1))
+    }
+
+    // ==================== isMainPremiumLost ====================
+
+    @Test
+    fun isMainPremiumLost_allMainAccountsConfirmedWithoutPremium_returnsTrue() = runTest(dispatcher) {
+        mainLevelFixture(mainAccount("a"), mainAccount("b"))
+
+        assertTrue(useCase.isMainPremiumLost())
+    }
+
+    @Test
+    fun isMainPremiumLost_duressLevel_returnsFalse() = runTest(dispatcher) {
+        val main = mainLevelFixture(mainAccount("a"))
+        main.visible = VisibleAccounts(level = 1, accountIds = setOf("a"))
+
+        assertFalse(useCase.isMainPremiumLost())
+    }
+
+    @Test
+    fun isMainPremiumLost_hiddenLevel_returnsFalse() = runTest(dispatcher) {
+        val main = mainLevelFixture(mainAccount("a"))
+        main.visible = VisibleAccounts(level = -1, accountIds = setOf("a"))
+
+        assertFalse(useCase.isMainPremiumLost())
+    }
+
+    @Test
+    fun isMainPremiumLost_undecryptedAccountInStorage_returnsFalse() = runTest(dispatcher) {
+        mainLevelFixture(mainAccount("a"), storedCount = 2)
+
+        assertFalse(useCase.isMainPremiumLost())
+    }
+
+    @Test
+    fun isMainPremiumLost_activeTrialOnInactiveAccount_returnsFalse() = runTest(dispatcher) {
+        val inactive = mainAccount("b")
+        mainLevelFixture(mainAccount("a"), inactive)
+        coEvery { checkTrialPremiumUseCase.checkTrialPremiumStatus(inactive) } returns TrialPremiumResult.DemoActive(3)
+
+        assertFalse(useCase.isMainPremiumLost())
+    }
+
+    @Test
+    fun isMainPremiumLost_trialUnresolved_returnsFalse() = runTest(dispatcher) {
+        mainLevelFixture(mainAccount("a"))
+
+        listOf(TrialPremiumResult.InvalidAddress, TrialPremiumResult.DemoError()).forEach { result ->
+            coEvery { checkTrialPremiumUseCase.checkTrialPremiumStatus(any()) } returns result
+            assertFalse(useCase.isMainPremiumLost(), "$result")
+        }
+    }
+
+    @Test
+    fun isMainPremiumLost_cachedNoneButNowOffline_returnsFalse() = runTest(dispatcher) {
+        mainLevelFixture(mainAccount("a"))
+        coEvery { binanceApi.getTokenBalance(any(), any()) } returns null
+
+        assertFalse(useCase.isMainPremiumLost())
+    }
+
+    @Test
+    fun isMainPremiumLost_pirateUnavailableCosaNone_returnsFalse() = runTest(dispatcher) {
+        mainLevelFixture(mainAccount("a"))
+        coEvery { binanceApi.getTokenBalance(PremiumConfig.PIRATE_CONTRACT_ADDRESS, any()) } returns null
+
+        assertFalse(useCase.isMainPremiumLost())
+    }
+
+    @Test
+    fun isMainPremiumLost_pirateBalance_returnsFalse() = runTest(dispatcher) {
+        seedAndHardwareAccounts("a").forEach { account ->
+            mainLevelFixture(account)
+            coEvery { binanceApi.getTokenBalance(PremiumConfig.PIRATE_CONTRACT_ADDRESS, any()) } returns
+                TokenBalance(PremiumConfig.MIN_PREMIUM_AMOUNT_PIRATE.toBigDecimal())
+
+            assertFalse(useCase.isMainPremiumLost(), "${account.type}")
+        }
+    }
+
+    @Test
+    fun isMainPremiumLost_addressUnknown_returnsFalse() = runTest(dispatcher) {
+        seedAndHardwareAccounts("a").forEach { account ->
+            mainLevelFixture(account)
+            coEvery { getBnbAddressUseCase.getAddress(any<Account>()) } returns null
+
+            assertFalse(useCase.isMainPremiumLost(), "${account.type}")
+        }
+    }
+
+    @Test
+    fun isMainPremiumLost_adapterTurnsPremiumDuringCheck_returnsFalse() = runTest(dispatcher) {
+        val account = mainAccount("a")
+        mainLevelFixture(account)
+        var adapterResult: CheckAdapterPremiumBalanceUseCase.Result? = null
+        every { checkAdapterPremiumBalanceUseCase.invoke() } answers { adapterResult }
+        coEvery { getBnbAddressUseCase.saveAddress(any(), any()) } returns Unit
+        coEvery { binanceApi.getTokenBalance(any(), any()) } answers {
+            adapterResult = CheckAdapterPremiumBalanceUseCase.Result.Premium(
+                account = account,
+                wallet = wallet(account, PremiumConfig.PIRATE_CONTRACT_ADDRESS),
+                address = "0xaddress",
+                coinType = PremiumConfig.COIN_TYPE_PIRATE,
+                premiumType = PremiumType.PIRATE
+            )
+            TokenBalance(BigDecimal.ZERO)
+        }
+
+        assertFalse(useCase.isMainPremiumLost())
+    }
+
+    @Test
+    fun isMainPremiumLost_accountWithoutBackup_countsAsNone() = runTest(dispatcher) {
+        mainLevelFixture(mainAccount("a"), mainAccount("b").copy(isBackedUp = false))
+
+        assertTrue(useCase.isMainPremiumLost())
+    }
+
+    @Test
+    fun isMainPremiumLost_displayedLevelPremium_returnsFalse() = runTest(dispatcher) {
+        mainLevelFixture(mainAccount("a"))
+        coEvery { premiumUserRepository.getByLevel(0) } returns PremiumUser(
+            level = 0,
+            accountId = "a",
+            address = "0xaddress",
+            lastCheckDate = System.currentTimeMillis(),
+            coinType = PremiumConfig.COIN_TYPE_PIRATE,
+            isPremium = PremiumType.PIRATE
+        )
+        useCase.update()
+
+        assertFalse(useCase.isMainPremiumLost())
+    }
+
+    @Test
+    fun isMainPremiumLost_allMainWalletsDeleted_returnsTrue() = runTest(dispatcher) {
+        mainLevelFixture()
+
+        assertTrue(useCase.isMainPremiumLost())
+    }
+
+    @Test
+    fun isMainPremiumLost_walletAddedDuringCheck_returnsFalse() = runTest(dispatcher) {
+        val main = mainLevelFixture(mainAccount("a"))
+        coEvery { binanceApi.getTokenBalance(any(), any()) } answers {
+            main.visible = VisibleAccounts(level = 0, accountIds = setOf("a", "new"))
+            TokenBalance(BigDecimal.ZERO)
+        }
+
+        assertFalse(useCase.isMainPremiumLost())
+    }
+
+    @Test
+    fun isMainPremiumLost_backupConfirmedDuringCheck_returnsFalse() = runTest(dispatcher) {
+        val withoutBackup = mainAccount("b").copy(isBackedUp = false)
+        val main = mainLevelFixture(mainAccount("a"), withoutBackup)
+        coEvery { binanceApi.getTokenBalance(any(), any()) } answers {
+            main.accounts = listOf(mainAccount("a"), withoutBackup.copy(isBackedUp = true))
+            TokenBalance(BigDecimal.ZERO)
+        }
+
+        assertFalse(useCase.isMainPremiumLost())
+    }
+
+    @Test
+    fun isMainPremiumLost_levelChangedDuringCheck_returnsFalse() = runTest(dispatcher) {
+        val main = mainLevelFixture(mainAccount("a"))
+        coEvery { binanceApi.getTokenBalance(any(), any()) } answers {
+            main.visible = VisibleAccounts(level = 1, accountIds = setOf("a"))
+            TokenBalance(BigDecimal.ZERO)
+        }
+
+        assertFalse(useCase.isMainPremiumLost())
+    }
+
+    @Test
+    fun isMainPremiumLost_visibleAccountNotDecryptedButCountMatches_returnsFalse() = runTest(dispatcher) {
+        val main = mainLevelFixture(mainAccount("a"), storedCount = 1)
+        main.visible = VisibleAccounts(level = 0, accountIds = setOf("a", "b"))
+
+        assertFalse(useCase.isMainPremiumLost())
+    }
+
+    @Test
+    fun isMainPremiumLost_trialActivatedOnInactiveAccountDuringCheck_returnsFalse() = runTest(dispatcher) {
+        trialActivatedDuringCheck(activatedId = "b")
+
+        assertFalse(useCase.isMainPremiumLost())
+    }
+
+    @Test
+    fun isMainPremiumLost_trialActivatedOnActiveAccountDuringCheck_returnsFalse() = runTest(dispatcher) {
+        trialActivatedDuringCheck(activatedId = "a")
+
+        assertFalse(useCase.isMainPremiumLost())
+    }
+
+    private fun TestScope.trialActivatedDuringCheck(activatedId: String) {
+        mainLevelFixture(mainAccount("a"), mainAccount("b"))
+        coEvery { activateTrialPremiumUseCase.activateTrialPremium(activatedId) } returns
+            TrialPremiumResult.DemoActive(daysLeft = 30)
+        coEvery { binanceApi.getTokenBalance(any(), any()) } coAnswers {
+            useCase.activateTrialPremium(activatedId)
+            TokenBalance(BigDecimal.ZERO)
+        }
+    }
+
+    private class MainLevel(var accounts: List<Account>, var visible: VisibleAccounts?)
+
+    private fun mainAccount(id: String) = mnemonicAccount(id = id, level = 0)
+
+    private fun seedAndHardwareAccounts(id: String) = listOf(
+        mainAccount(id),
+        mainAccount(id).copy(type = AccountType.HardwareCard("card-id", 0, "public-key", 0)),
+    )
+
+    /** Main level open with [accounts], every check online and answering "no premium". */
+    private fun TestScope.mainLevelFixture(vararg accounts: Account, storedCount: Int = accounts.size): MainLevel {
+        val main = MainLevel(accounts.toList(), VisibleAccounts(level = 0, accountIds = accounts.map { it.id }.toSet()))
+        every { userManager.currentUserLevelFlow } returns MutableStateFlow(0)
+        every { accountManager.accountsFlow } returns MutableStateFlow(accounts.toList())
+        every { accountManager.accounts } answers { main.accounts }
+        every { accountManager.visibleAccounts } answers { main.visible }
+        every { accountManager.mainAccountCount() } returns storedCount
+        every { accountManager.activeAccount } answers { main.accounts.firstOrNull() }
+        every { accountManager.account(any()) } answers { main.accounts.firstOrNull { it.id == firstArg() } }
+        coEvery { premiumUserRepository.getByLevel(any()) } returns null
+        coEvery { premiumUserRepository.insert(any()) } returns Unit
+        coEvery { checkTrialPremiumUseCase.checkTrialPremiumStatus(any()) } returns TrialPremiumResult.NeedPremium
+        every { checkAdapterPremiumBalanceUseCase.invoke() } returns null
+        coEvery { getBnbAddressUseCase.deleteExcludeAccountIds(any()) } returns Unit
+        coEvery { getBnbAddressUseCase.getAddress(any<Account>()) } returns "0xaddress"
+        coEvery { binanceApi.getTokenBalance(any(), any()) } returns TokenBalance(BigDecimal.ZERO)
+        coEvery { piratePlaceRepository.getInvestmentData(any(), any()) } throws IllegalStateException("offline")
+
+        useCase = createUseCase()
+        advanceUntilIdle()
+        return main
+    }
+
+    private class StoredRows(val levelFlow: MutableStateFlow<Int>, val stored: MutableMap<Int, PremiumUser>)
+
+    /** Main account visible only at level 0, a Duress account at levels 0 and 1, a fresh PIRATE row at level 0. */
+    private fun TestScope.duressVisitFixture(online: Boolean): StoredRows {
+        val main = mnemonicAccount(id = MAIN_ACCOUNT_ID, level = 0)
+        val duress = mnemonicAccount(id = "duress-account", level = 1)
+        val levelFlow = MutableStateFlow(0)
+        val visible = { if (levelFlow.value == 0) listOf(main, duress) else listOf(duress) }
+        every { userManager.currentUserLevelFlow } returns levelFlow
+        every { accountManager.accountsFlow } returns MutableStateFlow(listOf(main, duress))
+        every { accountManager.accounts } answers { visible() }
+        every { accountManager.activeAccount } answers { visible().first() }
+        every { accountManager.account(any()) } answers { visible().firstOrNull { it.id == firstArg() } }
+
+        val stored = mutableMapOf(
+            0 to PremiumUser(
+                level = 0,
+                accountId = main.id,
+                address = "0xmain",
+                lastCheckDate = System.currentTimeMillis(),
+                coinType = PremiumConfig.COIN_TYPE_PIRATE,
+                isPremium = PremiumType.PIRATE
+            )
+        )
+        coEvery { premiumUserRepository.getByLevel(any()) } answers { stored[firstArg()] }
+        coEvery { premiumUserRepository.getByLevels(any()) } answers {
+            firstArg<List<Int>>().mapNotNull { stored[it] }
+        }
+        coEvery { premiumUserRepository.insert(any()) } answers {
+            val row = firstArg<PremiumUser>()
+            stored[row.level] = row
+        }
+        coEvery { premiumUserRepository.deleteByAccount(any()) } answers {
+            stored.values.removeAll { it.accountId == firstArg<String>() }
+        }
+
+        coEvery { checkTrialPremiumUseCase.checkTrialPremiumStatus(any()) } returns TrialPremiumResult.NeedPremium
+        every { checkAdapterPremiumBalanceUseCase.invoke() } returns null
+        coEvery { getBnbAddressUseCase.deleteExcludeAccountIds(any()) } returns Unit
+        coEvery { getBnbAddressUseCase.deleteBnbAddress(any()) } returns Unit
+        coEvery { getBnbAddressUseCase.getAddress(any<Account>()) } returns "0xaddress"
+        coEvery { binanceApi.getTokenBalance(any(), any()) } returns
+            if (online) TokenBalance(BigDecimal.ZERO) else null
+        coEvery { piratePlaceRepository.getInvestmentData(any(), any()) } throws IllegalStateException("offline")
+
+        useCase = createUseCase()
+        advanceUntilIdle()
+        return StoredRows(levelFlow, stored)
+    }
+
     private fun stubNoAccounts() {
         every { userManager.currentUserLevelFlow } returns MutableStateFlow(UserManager.DEFAULT_USER_LEVEL)
         every { accountManager.accountsFlow } returns MutableStateFlow(emptyList())
@@ -1651,11 +1998,15 @@ class CheckPremiumUseCaseTest {
         every { accountManager.activeAccount } returns null
     }
 
-    private fun createUseCase(): CheckPremiumUseCaseImpl {
+    /** [sessionRootLevel] above 0 is a desktop session narrowed to a Duress safe. */
+    private fun createUseCase(sessionRootLevel: Int = 0): CheckPremiumUseCaseImpl {
         coEvery { demoPremiumUserDao.hasActiveTrialPremium() } returns false
+        val router = premiumDatabaseRouterOf(demoPremiumUserDao, accountPremiumCacheDao)
         return CheckPremiumUseCaseImpl(
             premiumUserRepository = premiumUserRepository,
-            premiumDatabaseRouter = premiumDatabaseRouterOf(demoPremiumUserDao, accountPremiumCacheDao),
+            premiumDatabaseRouter = object : PremiumDatabaseRouter by router {
+                override val rootLevel = sessionRootLevel
+            },
             binanceApi = binanceApi,
             piratePlaceRepository = piratePlaceRepository,
             accountManager = accountManager,

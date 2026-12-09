@@ -3,6 +3,7 @@ package cash.p.terminal.premium.domain.usecase
 import cash.p.terminal.modules.pin.core.UptimeProvider
 import cash.p.terminal.network.binance.api.BinanceApi
 import cash.p.terminal.network.binance.data.TokenBalance
+import cash.p.terminal.network.pirate.domain.enity.PremiumAccountEligibility
 import cash.p.terminal.network.pirate.domain.enity.TrialPremiumResult
 import cash.p.terminal.network.pirate.domain.repository.PiratePlaceRepository
 import cash.p.terminal.premium.data.config.PremiumConfig
@@ -13,7 +14,9 @@ import cash.p.terminal.premium.data.model.PremiumUser
 import cash.p.terminal.premium.data.repository.PremiumUserRepository
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.IAccountManager
+import cash.p.terminal.wallet.VisibleAccounts
 import cash.p.terminal.wallet.eligibleForPremium
+import cash.p.terminal.wallet.premiumEligibility
 import cash.p.terminal.wallet.managers.UserManager
 import co.touchlab.kermit.Logger
 import io.horizontalsystems.core.DispatcherProvider
@@ -271,12 +274,53 @@ internal class CheckPremiumUseCaseImpl(
         // Update current level
         updateForLevel(currentLevel)
 
-        // Update parent level if different
-        if (parentLevel != currentLevel) {
+        // Only a parent below the session root shares this level's database (a narrowed desktop safe); any
+        // other parent is refreshed by its own level, since this level cannot see the parent's accounts.
+        if (parentLevel != currentLevel && parentLevel < premiumDatabaseRouter.rootLevel) {
             updateForLevel(parentLevel)
         }
 
         return getPremiumType()
+    }
+
+    override suspend fun isMainPremiumLost(): Boolean = withContext(dispatcherProvider.default) {
+        val visible = accountManager.visibleAccounts
+            ?.takeIf { it.level == UserManager.MAIN_USER_LEVEL }
+            ?: return@withContext false
+        val accounts = accountsOf(visible)
+        val storedCount = withContext(dispatcherProvider.io) { accountManager.mainAccountCount() }
+        if (accounts.size != visible.accountIds.size || accounts.size != storedCount) return@withContext false
+        if (getPremiumType().isPremium()) return@withContext false
+
+        val eligibility = accounts.eligibilityById()
+        accounts.all { hasNoTrial(it) && hasNoTokenPremium(it) } && isStillMainWithoutPremium(visible, eligibility)
+    }
+
+    /** Nothing that decided the result changed while the live checks ran (`Account.equals` sees only the id). */
+    private fun isStillMainWithoutPremium(
+        visible: VisibleAccounts,
+        eligibility: Map<String, PremiumAccountEligibility>,
+    ) =
+        accountManager.visibleAccounts == visible &&
+            accountsOf(visible).eligibilityById() == eligibility &&
+            visible.accountIds.none { _trialPremiumCache.value[it] == true } &&
+            !getPremiumType().isPremium()
+
+    private fun accountsOf(visible: VisibleAccounts) = accountManager.accounts.filter { it.id in visible.accountIds }
+
+    private fun List<Account>.eligibilityById(): Map<String, PremiumAccountEligibility> =
+        associate { it.id to it.premiumEligibility() }
+
+    private suspend fun hasNoTrial(account: Account) =
+        when (checkTrialPremiumUseCase.checkTrialPremiumStatus(account)) {
+            TrialPremiumResult.NeedPremium, TrialPremiumResult.DemoExpired, TrialPremiumResult.DemoNotFound -> true
+            else -> false
+        }
+
+    private suspend fun hasNoTokenPremium(account: Account): Boolean {
+        if (!account.eligibleForPremium()) return true
+        val resolution = limitedCheck { resolvePremium(account, checkTrial = false) }
+        return resolution?.definitive == true && !resolution.type.isPremium()
     }
 
     private suspend fun updateForLevel(level: Int) {
@@ -619,29 +663,27 @@ internal class CheckPremiumUseCaseImpl(
      * display only (premiumTypesFlow).
      */
     private suspend fun scanAndCache(account: Account): PremiumType {
-        val resolution: PremiumResolution? = try {
-            withTimeoutOrNull(PREMIUM_CHECK_TIMEOUT_MS) {
-                premiumCheckSemaphore.withPermit {
-                    // Re-check the TOKEN cache (never trial): a concurrent warm-up may have cached it while
-                    // we waited. Trial must not short-circuit the token rescan.
-                    freshTokenType(account.id)?.let {
-                        return@withPermit PremiumResolution(it, definitive = false)
-                    }
-                    resolvePremium(account, checkTrial = false)
-                }
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            // Per-account isolation: one account's failure must not fail the whole scan.
-            null
-        }
-        resolution ?: return PremiumType.NONE
+        val resolution = limitedCheck {
+            // Re-check the TOKEN cache (never trial): a concurrent warm-up may have cached it while
+            // we waited. Trial must not short-circuit the token rescan.
+            freshTokenType(account.id)?.let { PremiumResolution(it, definitive = false) }
+                ?: resolvePremium(account, checkTrial = false)
+        } ?: return PremiumType.NONE
         // Cache only definitive token/NONE results (never a timeout/outage) so recovery is picked up next scan.
         if (resolution.definitive) {
             cacheTokenType(account.id, resolution.type)
         }
         return resolution.type
+    }
+
+    /** One live check, capped together with the wait for a permit; a failure is isolated to null. */
+    private suspend fun limitedCheck(check: suspend () -> PremiumResolution): PremiumResolution? = try {
+        withTimeoutOrNull(PREMIUM_CHECK_TIMEOUT_MS) { premiumCheckSemaphore.withPermit { check() } }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        // Per-account isolation: one account's failure must not fail the whole scan.
+        null
     }
 
     private suspend fun cacheTokenType(accountId: String, type: PremiumType) {

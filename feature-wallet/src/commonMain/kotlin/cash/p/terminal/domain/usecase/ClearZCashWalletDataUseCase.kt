@@ -26,9 +26,11 @@ class ClearZCashWalletDataUseCase(
 
     /**
      * Erases the account's wallet. Deletion is irreversible, so the caller must distinguish
-     * [ZcashEraseResult.NONE] — nothing was deleted and the account's data is unchanged, so a
-     * rollback is safe — from [ZcashEraseResult.PARTIAL]/[ZcashEraseResult.ALL], where the account
-     * has already lost data and must be committed to a fresh restore rather than resumed as-is.
+     * [ZcashEraseResult.NONE] — the key is kept and nothing the account needs to resume is lost (a
+     * rescan may already have dropped its pristine mark, its address-search progress, or, when only a
+     * sidecar was held, the main file to resync from the birthday), so a rollback is safe — from
+     * [ZcashEraseResult.PARTIAL]/[ZcashEraseResult.ALL], where the account has already lost data
+     * and must be committed to a fresh restore rather than resumed as-is.
      *
      * [eraseIssuedAddresses] is for account deletion only: a rescan must keep the swap addresses
      * already handed out, or the next swap could hand one out again.
@@ -47,14 +49,20 @@ class ClearZCashWalletDataUseCase(
             // so deleting it is what makes the next restore sweep deep again, with nothing to
             // remember to clear.
             val database = databaseFiles.delete(accountId)
+            // A rescan keeps the key of a database it could not delete: a new key would never open it.
+            // delete stops at the first file it cannot remove — the main one while the files are held.
+            if (!database && !eraseIssuedAddresses) {
+                zcashLogger.w { "Wallet erase NONE: database files are still held" }
+                return ZcashEraseResult.NONE
+            }
             val dbKey = tryOrNull { dbKeyProvider.drop(accountId) } == true
             val addresses = !eraseIssuedAddresses || tryOrNull {
                 zcashSingleUseAddressStorage.deleteAccountAddresses(accountId)
                 transparentIndexStore.clear(accountId)
             } != null
 
-            // Never NONE past this point: the session is closed, so this is no longer the untouched
-            // account a caller may resume as-is.
+            // Never NONE past this point: files or the key are gone, so this is no longer the account
+            // a caller may resume as-is.
             val result = if (listOf(database, dbKey, addresses, search).all { it }) ZcashEraseResult.ALL
             else ZcashEraseResult.PARTIAL
             return result.also {

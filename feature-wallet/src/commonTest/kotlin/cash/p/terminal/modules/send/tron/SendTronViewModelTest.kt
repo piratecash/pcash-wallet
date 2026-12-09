@@ -1,6 +1,11 @@
 package cash.p.terminal.modules.send.tron
 
 import cash.p.terminal.core.ISendTronAdapter
+import org.jetbrains.compose.resources.StringResource
+import io.mockk.mockkObject
+import io.horizontalsystems.core.Translator
+import cash.p.terminal.modules.send.SendResult
+import cash.p.terminal.core.TransactionMaybeSentException
 import cash.p.terminal.core.OfflineTransactionAdapter
 import cash.p.terminal.core.OfflineTronSignRequest
 import cash.p.terminal.core.SignedOfflineTronTransaction
@@ -24,6 +29,7 @@ import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountOrigin
 import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.IAdapterManager
+import cash.p.terminal.wallet.IBalanceAdapter
 import cash.p.terminal.wallet.MarketKitWrapper
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.Wallet
@@ -33,6 +39,7 @@ import cash.p.terminal.wallet.entities.Coin
 import cash.p.terminal.wallet.entities.TokenType
 import cash.p.terminal.wallet.managers.IBalanceHiddenManager
 import cash.p.terminal.wallet.policy.HardwareWalletTokenPolicy
+import io.horizontalsystems.core.IAppNumberFormatter
 import io.horizontalsystems.core.entities.Blockchain
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.core.entities.CurrencyValue
@@ -54,6 +61,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -63,6 +72,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
@@ -131,6 +141,7 @@ class SendTronViewModelTest : KoinTest {
                 single<MarketKitWrapper> { marketKit }
                 single { poisonAddressManager }
                 single { locallyCreatedTransactionRepository }
+                single<IAppNumberFormatter> { mockk(relaxed = true) }
             }
         )
     }
@@ -445,6 +456,81 @@ class SendTronViewModelTest : KoinTest {
     }
 
     @Test
+    fun onClickSendWithWarningCheck_tappedTwiceWhileSending_sendsOnce() = runTest(dispatcher) {
+        val broadcast = CompletableDeferred<String>()
+        coEvery { adapter.send(any(), any(), any()) } coAnswers { broadcast.await() }
+        val viewModel = confirmedViewModel(wallet)
+
+        viewModel.onClickSendWithWarningCheck()
+        viewModel.onClickSendWithWarningCheck()
+        broadcast.complete(TRON_TX_HASH)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { adapter.send(any(), any(), any()) }
+    }
+
+    @Test
+    fun onFeeWarningConfirmed_confirmedTwiceWhileSending_sendsOnce() = runTest(dispatcher) {
+        every { adapterManager.getAdapterForToken<IBalanceAdapter>(trxToken) } returns null
+        every { adapterManager.getAdjustedBalanceDataForToken(trxToken) } returns BalanceData(BigDecimal.TEN)
+        // An unconfined Main runs the base fee-balance collector before the subclass sets feeToken.
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val broadcast = CompletableDeferred<String>()
+        coEvery { adapter.send(any(), any(), any()) } coAnswers { broadcast.await() }
+        val viewModel = confirmedViewModel(createWallet(trc20Token()))
+        viewModel.onClickSendWithWarningCheck()
+        assertNotNull(viewModel.feeWarningData)
+
+        viewModel.onFeeWarningConfirmed()
+        viewModel.onFeeWarningConfirmed()
+        broadcast.complete(TRON_TX_HASH)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { adapter.send(any(), any(), any()) }
+    }
+
+    @Test
+    fun onClickSendWithWarningCheck_maybeSent_warnsAndBlocksResend() = runTest(dispatcher) {
+        mockkObject(Translator)
+        every { Translator.getString(any(), *anyVararg()) } answers {
+            (listOf(firstArg<StringResource>().key) + secondArg<Array<out Any>>()).joinToString(" ")
+        }
+        coEvery { adapter.send(any(), any(), any()) } throws
+            TransactionMaybeSentException(TRON_TX_HASH, nodeAnswer = "SERVER_BUSY", cause = null)
+        val viewModel = confirmedViewModel(wallet)
+
+        viewModel.onClickSendWithWarningCheck()
+        advanceUntilIdle()
+        viewModel.onClickSendWithWarningCheck()
+        advanceUntilIdle()
+
+        assertEquals(SendResult.MaybeSent(TRON_TX_HASH), viewModel.sendResult)
+        val caution = viewModel.uiState.cautions.single()
+        assertTrue(caution.isWarning())
+        val description = caution.description.toString()
+        assertTrue(description.contains("send_maybe_sent_description"))
+        assertTrue(description.contains("send_maybe_sent_node_answer SERVER_BUSY"))
+        assertFalse(viewModel.uiState.sendEnabled)
+        coVerify { locallyCreatedTransactionRepository.markCreated(wallet, TRON_TX_HASH) }
+        coVerify(exactly = 1) { adapter.send(any(), any(), any()) }
+    }
+
+    @Test
+    fun onClickSendWithWarningCheck_failedThenRetried_sendsAgain() = runTest(dispatcher) {
+        coEvery { adapter.send(any(), any(), any()) } throws RuntimeException("refused") andThen TRON_TX_HASH
+        val viewModel = confirmedViewModel(wallet)
+
+        viewModel.onClickSendWithWarningCheck()
+        advanceUntilIdle()
+        assertTrue(viewModel.sendResult is SendResult.Failed)
+        viewModel.onClickSendWithWarningCheck()
+        advanceUntilIdle()
+
+        assertEquals(SendResult.Sent(TRON_TX_HASH), viewModel.sendResult)
+        coVerify(exactly = 2) { adapter.send(any(), any(), any()) }
+    }
+
+    @Test
     fun onEnterAddress_trc20_doesNotUpdateLimit() = runTest(dispatcher) {
         val viewModel = createViewModel(wallet = createWallet(trc20Token()))
 
@@ -461,6 +547,16 @@ class SendTronViewModelTest : KoinTest {
         val viewModel = createViewModel(wallet = watchWallet)
 
         assertFalse(viewModel.offlineSignSupported)
+    }
+
+    private fun TestScope.confirmedViewModel(wallet: Wallet): SendTronViewModel {
+        val viewModel = createViewModel(wallet = wallet)
+        viewModel.onEnterAddress(address)
+        viewModel.onEnterAmount(amount)
+        advanceUntilIdle()
+        viewModel.onNavigateToConfirmation()
+        advanceUntilIdle()
+        return viewModel
     }
 
     private fun createViewModel(

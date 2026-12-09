@@ -3,6 +3,7 @@ package cash.p.terminal.modules.manageaccount.shamirbackup
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -76,7 +77,9 @@ import cash.p.terminal.ui_compose.components.ButtonPrimaryTransparent
 import cash.p.terminal.ui_compose.components.ButtonPrimaryYellow
 import cash.p.terminal.ui_compose.components.CellUniversalLawrenceSection
 import cash.p.terminal.ui_compose.components.HeaderText
+import cash.p.terminal.ui_compose.components.LocalInWindow
 import cash.p.terminal.ui_compose.components.RowUniversal
+import cash.p.terminal.ui_compose.components.SheetButtons
 import cash.p.terminal.ui_compose.components.TextImportantWarning
 import cash.p.terminal.ui_compose.components.VSpacer
 import cash.p.terminal.ui_compose.components.body_leah
@@ -328,57 +331,74 @@ internal fun ShamirWarningsScreen(
         title = stringResource(Res.string.shamir_backup_title),
         onBack = onBack,
         buttons = {
-            ButtonPrimaryYellow(
-                modifier = Modifier.fillMaxWidth(),
-                title = stringResource(Res.string.shamir_show_shares),
-                onClick = onShowShares
-            )
-            ButtonPrimaryTransparent(
-                modifier = Modifier.fillMaxWidth(),
-                title = stringResource(Res.string.Button_Back),
-                onClick = onBack
+            // The window has no padded wrapper around its buttons, so they bring their own.
+            val buttonModifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = if (LocalInWindow.current) 24.dp else 0.dp)
+            SheetButtons(
+                primaryModifier = buttonModifier,
+                secondaryModifier = buttonModifier,
+                primary = {
+                    ButtonPrimaryYellow(
+                        modifier = it,
+                        title = stringResource(Res.string.shamir_show_shares),
+                        onClick = onShowShares
+                    )
+                },
+                secondary = {
+                    ButtonPrimaryTransparent(
+                        modifier = it,
+                        title = stringResource(Res.string.Button_Back),
+                        onClick = onBack
+                    )
+                },
             )
         }
     ) {
-        ShamirStepIndicator(step = 2, title = stringResource(Res.string.shamir_step_warnings))
-        VSpacer(8.dp)
-        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            ShamirHeroIcon(Res.drawable.ic_attention_24)
-        }
-        VSpacer(24.dp)
-        ShamirTitle(
-            title = stringResource(Res.string.shamir_warning_title),
-            subtitle = pluralStringResource(Res.plurals.shamir_warning_description, scheme.total, scheme.total),
-            spacing = 6.dp
+        ShamirWarningsContent(scheme, showPassphraseWarning)
+    }
+}
+
+@Composable
+private fun ColumnScope.ShamirWarningsContent(scheme: ShamirScheme, showPassphraseWarning: Boolean) {
+    ShamirStepIndicator(step = 2, title = stringResource(Res.string.shamir_step_warnings))
+    VSpacer(8.dp)
+    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        ShamirHeroIcon(Res.drawable.ic_attention_24)
+    }
+    VSpacer(24.dp)
+    ShamirTitle(
+        title = stringResource(Res.string.shamir_warning_title),
+        subtitle = pluralStringResource(Res.plurals.shamir_warning_description, scheme.total, scheme.total),
+        spacing = 6.dp
+    )
+    VSpacer(16.dp)
+    ShamirChecklist(
+        listOf(
+            ShamirChecklistItem(stringResource(Res.string.shamir_warning_one_place), positive = false),
+            ShamirChecklistItem(stringResource(Res.string.shamir_warning_no_photos), positive = false),
+            ShamirChecklistItem(stringResource(Res.string.shamir_warning_separate_paper)),
+            ShamirChecklistItem(stringResource(Res.string.shamir_warning_different_places)),
         )
-        VSpacer(16.dp)
-        ShamirChecklist(
-            listOf(
-                ShamirChecklistItem(stringResource(Res.string.shamir_warning_one_place), positive = false),
-                ShamirChecklistItem(stringResource(Res.string.shamir_warning_no_photos), positive = false),
-                ShamirChecklistItem(stringResource(Res.string.shamir_warning_separate_paper)),
-                ShamirChecklistItem(stringResource(Res.string.shamir_warning_different_places)),
-            )
-        )
-        VSpacer(16.dp)
-        TextImportantInfo(
-            modifier = Modifier.padding(horizontal = 16.dp),
-            text = stringResource(Res.string.shamir_warning_old_sets)
-        )
-        if (showPassphraseWarning) {
-            VSpacer(16.dp)
-            TextImportantWarning(
-                modifier = Modifier.padding(horizontal = 16.dp),
-                text = stringResource(Res.string.shamir_warning_passphrase)
-            )
-        }
+    )
+    VSpacer(16.dp)
+    TextImportantInfo(
+        modifier = Modifier.padding(horizontal = 16.dp),
+        text = stringResource(Res.string.shamir_warning_old_sets)
+    )
+    if (showPassphraseWarning) {
         VSpacer(16.dp)
         TextImportantWarning(
             modifier = Modifier.padding(horizontal = 16.dp),
-            text = stringResource(Res.string.shamir_warning_not_shown_again)
+            text = stringResource(Res.string.shamir_warning_passphrase)
         )
-        VSpacer(32.dp)
     }
+    VSpacer(16.dp)
+    TextImportantWarning(
+        modifier = Modifier.padding(horizontal = 16.dp),
+        text = stringResource(Res.string.shamir_warning_not_shown_again)
+    )
+    VSpacer(32.dp)
 }
 
 @Composable

@@ -1,5 +1,6 @@
 package cash.p.terminal.modules.manageaccount.dialogs
 
+import cash.p.terminal.navigation.DesktopPresentation
 import io.horizontalsystems.core.common.CommonParcelable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -29,7 +30,7 @@ import cash.p.terminal.resources.ManageAccount_BackupRequired_Title
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.ic_attention_24
 
-class BackupRequiredSheet(val input: Input) : HSBottomSheet() {
+class BackupRequiredSheet(val input: Input) : HSBottomSheet(DesktopPresentation.Window(closeOnClickOutside = true)) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {

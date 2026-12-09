@@ -70,6 +70,7 @@ private fun ZCashOnlineConfirmation(
         fee = sendViewModel.uiState.fee,
         lockTimeInterval = confirmationData.lockTimeInterval,
         memo = confirmationData.memo,
+        memoEncrypted = true,
         rbfEnabled = confirmationData.rbfEnabled,
         onClickSend = sendViewModel::onClickSend,
         sendEntryPoint = sendEntryPoint,

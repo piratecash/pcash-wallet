@@ -66,6 +66,7 @@ import cash.p.terminal.ui_compose.components.HeaderText
 import cash.p.terminal.ui_compose.components.HsBackButton
 import cash.p.terminal.ui_compose.components.InfoBottomSheet
 import cash.p.terminal.ui_compose.components.InfoText
+import cash.p.terminal.ui_compose.components.PageScaffold
 import cash.p.terminal.ui_compose.components.RowUniversal
 import cash.p.terminal.ui_compose.components.TabItem
 import cash.p.terminal.ui_compose.components.Tabs
@@ -253,56 +254,71 @@ fun SignAddressSelectScreen(
     onBackClick: () -> Unit,
 ) {
     var tab by remember { mutableStateOf(AddressTab.Receive) }
-    Scaffold(
-        containerColor = ComposeAppTheme.colors.backgroundBase,
-        topBar = {
-            AppBar(
-                title = stringResource(Res.string.Balance_Address),
-                navigationIcon = { HsBackButton(onClick = onBackClick) },
-            )
+    PageScaffold(
+        title = stringResource(Res.string.Balance_Address),
+        onClose = onBackClick,
+        screen = {
+            Scaffold(
+                containerColor = ComposeAppTheme.colors.backgroundBase,
+                topBar = {
+                    AppBar(
+                        title = stringResource(Res.string.Balance_Address),
+                        navigationIcon = { HsBackButton(onClick = onBackClick) },
+                    )
+                },
+            ) { paddingValues ->
+                SignAddressSelectBody(input, tab, { tab = it }, onSelect, Modifier.padding(paddingValues))
+            }
         },
-    ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .padding(paddingValues)
-                .verticalScroll(rememberScrollState())
-        ) {
-            InfoText(text = stringResource(Res.string.sign_message_select_address_hint))
-            VSpacer(12.dp)
-            Tabs(
-                listOf(
-                    TabItem(
-                        stringResource(Res.string.Balance_Receive_ReceiveAddresses),
-                        tab == AddressTab.Receive,
-                        AddressTab.Receive,
-                    ),
-                    TabItem(
-                        stringResource(Res.string.Balance_Receive_ChangeAddresses),
-                        tab == AddressTab.Change,
-                        AddressTab.Change,
-                    ),
+    ) {
+        SignAddressSelectBody(input, tab, { tab = it }, onSelect)
+    }
+}
+
+@Composable
+private fun SignAddressSelectBody(
+    input: SignAddressSelectInput,
+    tab: AddressTab,
+    onTabClick: (AddressTab) -> Unit,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.verticalScroll(rememberScrollState())) {
+        InfoText(text = stringResource(Res.string.sign_message_select_address_hint))
+        VSpacer(12.dp)
+        Tabs(
+            listOf(
+                TabItem(
+                    stringResource(Res.string.Balance_Receive_ReceiveAddresses),
+                    tab == AddressTab.Receive,
+                    AddressTab.Receive,
                 ),
-                onClick = { tab = it },
-            )
-            VSpacer(12.dp)
-            if (tab == AddressTab.Receive) {
-                HeaderText(text = stringResource(Res.string.sign_message_current_receive_address))
-                CellUniversalLawrenceSection {
-                    AddressSelectCell(null, input.currentAddress, input.currentAddress == input.selectedAddress) {
-                        onSelect(input.currentAddress)
-                    }
-                }
-                VSpacer(24.dp)
-                HeaderText(text = stringResource(Res.string.sign_message_used))
-            }
-            val items = if (tab == AddressTab.Receive) input.receiveAddresses else input.changeAddresses
-            CellUniversalLawrenceSection(items) { item ->
-                AddressSelectCell(item.index + 1, item.address, item.address == input.selectedAddress) {
-                    onSelect(item.address)
+                TabItem(
+                    stringResource(Res.string.Balance_Receive_ChangeAddresses),
+                    tab == AddressTab.Change,
+                    AddressTab.Change,
+                ),
+            ),
+            onClick = onTabClick,
+        )
+        VSpacer(12.dp)
+        if (tab == AddressTab.Receive) {
+            HeaderText(text = stringResource(Res.string.sign_message_current_receive_address))
+            CellUniversalLawrenceSection {
+                AddressSelectCell(null, input.currentAddress, input.currentAddress == input.selectedAddress) {
+                    onSelect(input.currentAddress)
                 }
             }
-            VSpacer(32.dp)
+            VSpacer(24.dp)
+            HeaderText(text = stringResource(Res.string.sign_message_used))
         }
+        val items = if (tab == AddressTab.Receive) input.receiveAddresses else input.changeAddresses
+        CellUniversalLawrenceSection(items) { item ->
+            AddressSelectCell(item.index + 1, item.address, item.address == input.selectedAddress) {
+                onSelect(item.address)
+            }
+        }
+        VSpacer(32.dp)
     }
 }
 

@@ -11,6 +11,7 @@ import cash.p.terminal.modules.backuplocal.BackupLocalPage
 import cash.p.terminal.modules.blockchainstatus.BlockchainStatusPage
 import cash.p.terminal.modules.coin.CoinPage
 import cash.p.terminal.modules.createaccount.CreateAccountPage
+import cash.p.terminal.modules.hardwarewallet.HardwareWalletPage
 import cash.p.terminal.modules.manageaccount.backupkey.BackupKeyPage
 import cash.p.terminal.modules.manageaccounts.ManageAccountsModule
 import cash.p.terminal.modules.markdown.MarkdownPage
@@ -39,7 +40,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
-/** The desktop pages of the wallet screens: no hardware wallets, no app icons (entries hidden). */
+/** The desktop pages of the wallet screens: Trezor is the only hardware wallet, no app icons (entries hidden). */
 class DesktopWalletPages(private val urlOpener: UrlOpener) :
     AppPages, WalletPages, WalletPlatformPages, WalletSendPages {
     override fun coin(coinUid: String): HSPage = CoinPage(CoinFragmentInput(coinUid))
@@ -52,7 +53,18 @@ class DesktopWalletPages(private val urlOpener: UrlOpener) :
 
     override fun swap(tokenOut: Token): HSPage = SwapPage(tokenOut = tokenOut)
 
-    override fun hardwareWallet(input: ManageAccountsModule.Input?): HSPage? = null
+    override fun hardwareWallet(input: ManageAccountsModule.Input?): HSPage = HardwareWalletPage(input)
+
+    @Composable
+    override fun HardwareCardConnect(navigation: HSNavigation, accountName: () -> String, onCreate: () -> Unit) =
+        Unit
+
+    @Composable
+    override fun LedgerConnect(
+        navigation: HSNavigation,
+        accountName: () -> String,
+        onSetupFinish: (Boolean) -> Unit,
+    ) = Unit
     override fun resetToFactory(account: Account): HSPage? = null
     override fun faq(topic: FaqTopic): HSPage = DesktopMarkdownAssetPage(topic.assetPrefix)
     override fun appIcon(): HSPage? = null

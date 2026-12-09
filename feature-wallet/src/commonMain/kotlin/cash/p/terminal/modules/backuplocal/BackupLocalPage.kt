@@ -5,13 +5,22 @@ import cash.p.terminal.modules.backuplocal.fullbackup.SelectBackupItemsScreen
 import cash.p.terminal.modules.backuplocal.password.BackupType
 import cash.p.terminal.modules.backuplocal.password.LocalBackupPasswordScreen
 import cash.p.terminal.modules.backuplocal.terms.LocalBackupTermsScreen
+import cash.p.terminal.navigation.DesktopPresentation
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.navigateUpSafely
 import cash.p.terminal.navigation.removeLastUntilSafely
 import cash.p.terminal.wallet.Account
 
-class BackupLocalPage(val input: Account?) : HSPage(screenshotEnabled = false) {
+// One wallet: just the terms, a window on desktop; no wallet: the full wallet list.
+class BackupLocalPage(val input: Account?) : HSPage(
+    screenshotEnabled = false,
+    desktopPresentation = if (input != null) {
+        DesktopPresentation.Window(closeOnClickOutside = false)
+    } else {
+        DesktopPresentation.Screen
+    },
+) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {
@@ -33,7 +42,10 @@ class BackupLocalPage(val input: Account?) : HSPage(screenshotEnabled = false) {
     }
 }
 
-class LocalBackupTermsPage(val accountIds: List<String>) : HSPage(screenshotEnabled = false) {
+class LocalBackupTermsPage(val accountIds: List<String>) : HSPage(
+    screenshotEnabled = false,
+    desktopPresentation = DesktopPresentation.Window(closeOnClickOutside = false),
+) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {

@@ -7,6 +7,7 @@ import cash.p.terminal.core.StorageLockedException
 import cash.p.terminal.core.TestDispatcherProvider
 import cash.p.terminal.core.managers.AmlStatusManager
 import cash.p.terminal.core.managers.BitcoinKitDatabaseManager
+import cash.p.terminal.core.managers.MoneroHardwareGateway
 import cash.p.terminal.core.managers.OfflineModeManager
 import cash.p.terminal.core.managers.TonConnectManager
 import cash.p.terminal.core.managers.TransactionAdapterManager
@@ -68,6 +69,7 @@ class DesktopWalletSessionTest {
     private val lazyAdapterManager = lazy { adapterManager }
     private val tonConnectManager = mockk<TonConnectManager>(relaxed = true)
     private val lazyTonConnectManager = lazy { tonConnectManager }
+    private val moneroHardwareGateway = mockk<MoneroHardwareGateway>(relaxed = true)
     private val logGate = DesktopLogGate()
     private val logsDao = mockk<LogsDao>(relaxed = true)
     private val logs = GatedLogsDao(logsDao, logGate)
@@ -192,6 +194,26 @@ class DesktopWalletSessionTest {
         session.awaitReleased(setOf(KEPT_ACCOUNT))
 
         coVerify(exactly = 1) { tonConnectManager.retainAccounts(setOf(KEPT_ACCOUNT)) }
+    }
+
+    @Test
+    fun awaitReleased_servicesStarted_dropsTrezorSessionsOfTheHiddenAccounts() = runTest {
+        val session = startSession()
+        vaultState.value = unlocked()
+
+        session.awaitReleased(setOf(KEPT_ACCOUNT))
+
+        verify(exactly = 1) { moneroHardwareGateway.retainSessions(setOf(KEPT_ACCOUNT)) }
+    }
+
+    @Test
+    fun onSessionClosing_afterUnlock_dropsEveryTrezorSession() = runTest {
+        val session = startSession()
+        vaultState.value = unlocked()
+
+        session.onSessionClosing()
+
+        verify(exactly = 1) { moneroHardwareGateway.retainSessions(emptySet()) }
     }
 
     @Test
@@ -445,6 +467,7 @@ class DesktopWalletSessionTest {
                 bitcoinKitDatabaseManager = lazy { mockk<BitcoinKitDatabaseManager>(relaxed = true) },
                 amlStatusManager = lazy { mockk<AmlStatusManager>(relaxed = true) },
                 tonConnectManager = lazyTonConnectManager,
+                moneroHardwareGateway = lazy { moneroHardwareGateway },
                 logGate = logGate,
                 clipboard = clipboard,
             ),

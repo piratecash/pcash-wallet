@@ -14,6 +14,7 @@ import cash.p.terminal.modules.receive.ReceivePage
 import cash.p.terminal.modules.receive.viewmodels.BchAddressTypeSelectViewModel
 import cash.p.terminal.modules.receive.viewmodels.DerivationSelectViewModel
 import cash.p.terminal.modules.receive.viewmodels.ReceiveSharedViewModel
+import cash.p.terminal.navigation.DesktopPresentation
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.navigateUpSafely
@@ -53,7 +54,7 @@ class ReceiveChooseCoinPage : HSPage() {
     }
 }
 
-class BchAddressFormatPage : HSPage() {
+class BchAddressFormatPage : HSPage(desktopPresentation = DesktopPresentation.Window(closeOnClickOutside = true)) {
     @Composable
     override fun GetContent(navigation: HSNavigation) {
         val coinUid = navigation.receiveSharedViewModel().coinUid
@@ -71,7 +72,7 @@ class BchAddressFormatPage : HSPage() {
     }
 }
 
-class DerivationSelectPage : HSPage() {
+class DerivationSelectPage : HSPage(desktopPresentation = DesktopPresentation.Window(closeOnClickOutside = true)) {
     @Composable
     override fun GetContent(navigation: HSNavigation) {
         val coinUid = navigation.receiveSharedViewModel().coinUid
@@ -89,7 +90,7 @@ class DerivationSelectPage : HSPage() {
     }
 }
 
-class NetworkSelectPage : HSPage() {
+class NetworkSelectPage : HSPage(desktopPresentation = DesktopPresentation.Window(closeOnClickOutside = true)) {
     @Composable
     override fun GetContent(navigation: HSNavigation) {
         val viewModel = navigation.receiveSharedViewModel()

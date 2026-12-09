@@ -25,6 +25,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cash.p.terminal.feature.wallet.WalletPlatformPages
 import org.koin.compose.koinInject
+import cash.p.terminal.navigation.DesktopPresentation
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.navigateUpSafely
@@ -32,6 +33,7 @@ import cash.p.terminal.navigation.viewModelStoreOwnerForPage
 import cash.p.terminal.ui_compose.components.AppBar
 import cash.p.terminal.ui_compose.components.CellMultilineClear
 import cash.p.terminal.ui_compose.components.HsBackButton
+import cash.p.terminal.ui_compose.components.PageScaffold
 import cash.p.terminal.ui_compose.components.body_leah
 import cash.p.terminal.ui.compose.components.coinIconPlate
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
@@ -46,7 +48,7 @@ import cash.p.terminal.resources.ic_platform_placeholder_32
 import cash.p.terminal.resources.icon_20_check_1
 import cash.p.terminal.resources.icon_24_circle_coin
 
-class FilterBlockchainPage : HSPage() {
+class FilterBlockchainPage : HSPage(desktopPresentation = DesktopPresentation.Window(closeOnClickOutside = true)) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {
@@ -63,25 +65,38 @@ class FilterBlockchainPage : HSPage() {
 fun FilterBlockchainScreen(navigation: HSNavigation, viewModel: TransactionsViewModel) {
     val filterBlockchains by viewModel.filterBlockchainsFlow.collectAsStateWithLifecycle()
 
-    Surface(color = ComposeAppTheme.colors.backgroundBase) {
-        Column {
-            AppBar(
-                title = stringResource(Res.string.Transactions_Filter_ChooseBlockchain),
-                navigationIcon = {
-                    HsBackButton(onClick = navigation::navigateUpSafely)
-                }
-            )
-            filterBlockchains?.let { blockchains ->
-                LazyColumn(
-                    modifier = Modifier.navigationBarsPadding(),
-                    contentPadding = PaddingValues(bottom = 32.dp)
-                ) {
-                    items(blockchains) { filterItem ->
-                        BlockchainCell(viewModel, filterItem, navigation)
-                    }
+    val title = stringResource(Res.string.Transactions_Filter_ChooseBlockchain)
+    val list: @Composable (Modifier) -> Unit = { modifier ->
+        filterBlockchains?.let { blockchains ->
+            LazyColumn(
+                modifier = modifier,
+                contentPadding = PaddingValues(bottom = 32.dp)
+            ) {
+                items(blockchains) { filterItem ->
+                    BlockchainCell(viewModel, filterItem, navigation)
                 }
             }
         }
+    }
+
+    PageScaffold(
+        title = title,
+        onClose = navigation::navigateUpSafely,
+        screen = {
+            Surface(color = ComposeAppTheme.colors.backgroundBase) {
+                Column {
+                    AppBar(
+                        title = title,
+                        navigationIcon = {
+                            HsBackButton(onClick = navigation::navigateUpSafely)
+                        }
+                    )
+                    list(Modifier.navigationBarsPadding())
+                }
+            }
+        },
+    ) {
+        list(Modifier)
     }
 }
 

@@ -96,6 +96,14 @@ class HiddenWalletAccountVisibilityTest {
     }
 
     @Test
+    fun mainAccountCount_hiddenAndDeletedAccounts_areNotCounted() {
+        storage.save(testAccount(id = "deleted", level = 0))
+        storage.delete("deleted")
+
+        assertEquals(2, storage.mainAccountCount)
+    }
+
+    @Test
     fun setUserLevel_levelBelowRoot_opensItsWalletsAndItsActiveAccount() {
         storage.save(testAccount(id = "hidden-1-active", level = -1))
         storage.setActiveAccountId(-1, "hidden-1-active")
@@ -253,6 +261,9 @@ private class InMemoryAccountsDao : AccountsDao {
 
     override fun getCountByLevel(level: Int): Int =
         accounts.values.count { !it.deleted && it.level == level }
+
+    override fun getCountMinLevel(level: Int): Int =
+        accounts.values.count { !it.deleted && it.level >= level }
 
     override fun getLevel(id: String): Int? = accounts[id]?.takeUnless { it.deleted }?.level
 }

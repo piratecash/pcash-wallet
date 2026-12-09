@@ -30,9 +30,11 @@ import cash.p.terminal.ui.compose.components.restoreGenesisDateMillis
 import cash.p.terminal.ui.compose.components.restoreMaxDateMillis
 import cash.p.terminal.ui_compose.components.AppBar
 import cash.p.terminal.ui_compose.components.ButtonPrimaryYellow
-import cash.p.terminal.ui_compose.components.ButtonsGroupWithShade
 import cash.p.terminal.ui_compose.components.HsBackButton
 import cash.p.terminal.ui_compose.components.InfoText
+import cash.p.terminal.ui_compose.components.LocalInWindow
+import cash.p.terminal.ui_compose.components.PageFooterButton
+import cash.p.terminal.ui_compose.components.PageScaffold
 import cash.p.terminal.ui_compose.components.VSpacer
 import cash.p.terminal.ui_compose.components.subhead1_leah
 import cash.p.terminal.ui_compose.components.subhead2_grey
@@ -58,22 +60,33 @@ internal fun CreationBlockScreen(
         }
     }
 
-    Scaffold(
-        containerColor = ComposeAppTheme.colors.backgroundBase,
-        topBar = {
-            AppBar(
-                title = stringResource(Res.string.Restore_BirthdayHeight),
-                navigationIcon = { HsBackButton(onClick = onClose) }
-            )
-        }
-    ) { paddingValues ->
+    val content: @Composable (Modifier) -> Unit = {
         CreationBlockContent(
-            modifier = Modifier.padding(paddingValues),
+            modifier = it,
             uiState = uiState,
             onHeightChange = onHeightChange,
             onCalendarClick = { showDatePicker = true },
             onRescanClick = onRescanClick,
         )
+    }
+    PageScaffold(
+        title = stringResource(Res.string.Restore_BirthdayHeight),
+        onClose = onClose,
+        screen = {
+            Scaffold(
+                containerColor = ComposeAppTheme.colors.backgroundBase,
+                topBar = {
+                    AppBar(
+                        title = stringResource(Res.string.Restore_BirthdayHeight),
+                        navigationIcon = { HsBackButton(onClick = onClose) }
+                    )
+                }
+            ) { paddingValues ->
+                content(Modifier.padding(paddingValues))
+            }
+        },
+    ) {
+        content(Modifier)
     }
 
     if (showDatePicker) {
@@ -95,10 +108,11 @@ private fun CreationBlockContent(
     onRescanClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier.fillMaxSize()) {
+    val inWindow = LocalInWindow.current
+    Column(if (inWindow) modifier else modifier.fillMaxSize()) {
         Column(
             Modifier
-                .weight(1f)
+                .weight(1f, fill = !inWindow)
                 .verticalScroll(rememberScrollState())
         ) {
             VSpacer(12.dp)
@@ -117,18 +131,19 @@ private fun CreationBlockContent(
             VSpacer(12.dp)
             BlockDateRow(dateText = uiState.blockDateText)
         }
-        ButtonsGroupWithShade {
-            ButtonPrimaryYellow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp),
-                title = stringResource(Res.string.birthday_height_rescan),
-                enabled = uiState.changed && !uiState.loading,
-                loadingIndicator = uiState.loading,
-                onClick = onRescanClick,
-            )
-        }
+        PageFooterButton(24.dp, { RescanButton(uiState, onRescanClick, it) })
     }
+}
+
+@Composable
+private fun RescanButton(uiState: CreationBlockUiState, onRescanClick: () -> Unit, modifier: Modifier = Modifier) {
+    ButtonPrimaryYellow(
+        modifier = Modifier.fillMaxWidth().then(modifier),
+        title = stringResource(Res.string.birthday_height_rescan),
+        enabled = uiState.changed && !uiState.loading,
+        loadingIndicator = uiState.loading,
+        onClick = onRescanClick,
+    )
 }
 
 @Composable
