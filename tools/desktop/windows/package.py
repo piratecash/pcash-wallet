@@ -76,7 +76,7 @@ for path in sorted(image.rglob("*")):
         element(file_node, "Shortcut", Id="PcashMenu", Name="P.CASH", Directory="ProgramMenuFolder", Advertise="yes", Icon="PcashIcon", WorkingDirectory="INSTALLDIR")
     element(feature, "ComponentRef", Id=component_id)
 ET.ElementTree(xml).write("pcash.wxs", encoding="utf-8", xml_declaration=True)
-msi = "p.cash.msi"
+msi = os.environ["PACKAGE_FILENAME"]
 subprocess.run(["wixl", "-a", "x64", "-o", msi, "pcash.wxs"], check=True)
 summary = subprocess.check_output(["msiinfo", "suminfo", msi], text=True)
 assert "x64;1033" in summary, summary
