@@ -58,6 +58,7 @@ import io.horizontalsystems.dashlibnative.DashjBlsLibrary
 import io.horizontalsystems.ethereumkit.core.EthereumKit
 import io.horizontalsystems.sqlcipher.SqlCipherDriver
 import java.awt.Desktop
+import java.awt.Dimension
 import java.io.File
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
@@ -75,6 +76,10 @@ import javax.swing.UIManager
 import kotlin.system.exitProcess
 
 private const val APPLICATION_NAME = "P.CASH"
+
+// Frame size with decorations: the phone layout needs about 360 dp of content width.
+private const val MIN_WINDOW_WIDTH = 380
+private const val MIN_WINDOW_HEIGHT = 520
 private const val INSTANCE_LOCK_FILE = ".instance.lock"
 private const val BEAM_NATIVE_PATH_PROPERTY = "beam.sdk.native.path"
 private val NATIVE_DIR_PROPERTIES = listOf(
@@ -146,6 +151,7 @@ fun main(args: Array<String>) {
         }
         val windowState = rememberWindowState()
         Window(onCloseRequest = quit, state = windowState, title = APPLICATION_NAME, icon = appIcon) {
+            LaunchedEffect(window) { window.minimumSize = Dimension(MIN_WINDOW_WIDTH, MIN_WINDOW_HEIGHT) }
             LaunchedEffect(appExit) {
                 appExit.requested.first { it }
                 quit()
