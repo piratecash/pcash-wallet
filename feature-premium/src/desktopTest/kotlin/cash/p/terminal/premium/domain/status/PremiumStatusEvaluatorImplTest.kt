@@ -219,11 +219,14 @@ class PremiumStatusEvaluatorImplTest {
         stubSettled()
         stubBalances(FINALIZED, LEGACY_PIRATE)
         val history = CompletableDeferred<BscTransfersResult>()
+        val scanStarted = CompletableDeferred<Unit>()
         coEvery { transfersApi.transfers(PremiumCoin.PIRATE.contract, ADDRESS, any(), any(), any()) } coAnswers {
+            scanStarted.complete(Unit)
             history.await()
         }
         val run = async { evaluator.evaluate(ACCOUNT, ADDRESS) }
-        runCurrent()
+        // Room runs on its own threads: runCurrent() would not wait for the owner row to be written.
+        scanStarted.await()
 
         evaluator.forgetAllExcept(listOf("another-account"))
         history.complete(BscTransfersResult.Success(listOf(incoming(SNAPSHOT_BLOCK - 5, LEGACY_PIRATE.pirate))))
