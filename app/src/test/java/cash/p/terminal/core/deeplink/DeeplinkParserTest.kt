@@ -4,7 +4,7 @@ import cash.p.terminal.core.ICoinManager
 import cash.p.terminal.feature.miniapp.ui.connect.ConnectMiniAppDeeplinkInput
 import cash.p.terminal.feature.miniapp.ui.connect.ConnectMiniAppPage
 import cash.p.terminal.modules.multiswap.SwapPage
-import cash.p.terminal.modules.premium.about.AboutPremiumPage
+import cash.p.terminal.modules.premium.PremiumPage
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountOrigin
 import cash.p.terminal.wallet.AccountType
@@ -32,18 +32,18 @@ class DeeplinkParserTest {
     private val parser = DeeplinkParser(coinManager, mockk(relaxed = true), accountManager)
 
     @Test
-    fun parse_premium_opensAboutPremiumPageFromRight() {
+    fun parse_premium_opensPremiumPageFromRight() {
         val deeplinkPage = parser.parse("pcash://premium")
 
         assertEquals(false, deeplinkPage?.fromBottom)
-        assertNull(assertIs<AboutPremiumPage>(deeplinkPage?.page).input)
+        assertNull(assertIs<PremiumPage>(deeplinkPage?.page).input)
     }
 
     @Test
     fun parse_premiumWithWatchActiveAccount_returnsPremiumPage() {
         every { accountManager.activeAccount } returns account(AccountType.ThorchainAddress("thor1watched"))
 
-        assertIs<AboutPremiumPage>(parser.parse("pcash://premium")?.page)
+        assertIs<PremiumPage>(parser.parse("pcash://premium")?.page)
     }
 
     @Test

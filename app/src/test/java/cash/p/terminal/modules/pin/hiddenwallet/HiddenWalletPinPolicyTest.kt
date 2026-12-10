@@ -31,7 +31,7 @@ class HiddenWalletPinPolicyTest {
     @Test
     fun `blocks pin associated with hidden level that has wallets`() {
         every { pinComponent.getPinLevel("1234") } returns -1
-        every { accountsStorage.getWalletsCountByLevel(-1) } returns 2
+        every { accountsStorage.accountCount(-1) } returns 2
 
         assertFalse(policy.canUse("1234"))
     }
@@ -39,7 +39,7 @@ class HiddenWalletPinPolicyTest {
     @Test
     fun `allows pin associated with hidden level without wallets`() {
         every { pinComponent.getPinLevel("1234") } returns -2
-        every { accountsStorage.getWalletsCountByLevel(-2) } returns 0
+        every { accountsStorage.accountCount(-2) } returns 0
 
         assertTrue(policy.canUse("1234"))
     }

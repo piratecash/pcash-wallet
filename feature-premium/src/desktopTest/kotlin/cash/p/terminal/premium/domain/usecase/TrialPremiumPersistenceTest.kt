@@ -43,9 +43,23 @@ class TrialPremiumPersistenceTest {
 
     @Test
     fun checkTrialPremiumStatus_trialActivatedBeforeRestart_readsPersistedRowWithoutNetwork() = runTest {
+        val result = activateThenCheckAfterRestart(TrialPremiumResult.DemoActive(daysLeft = 7))
+
+        assertEquals(TrialPremiumResult.DemoActive(daysLeft = 7), result)
+        coVerify(exactly = 0) { piratePlaceRepository.checkTrialPremiumStatus(any()) }
+    }
+
+    @Test
+    fun activateTrialPremium_expiredWithoutStoredRow_trialUsedSurvivesRestart() = runTest {
+        val result = activateThenCheckAfterRestart(TrialPremiumResult.DemoExpired)
+
+        assertEquals(TrialPremiumResult.DemoExpired, result)
+        coVerify(exactly = 0) { piratePlaceRepository.checkTrialPremiumStatus(any()) }
+    }
+
+    private suspend fun activateThenCheckAfterRestart(activation: TrialPremiumResult): TrialPremiumResult {
         val dbFile = File(tempFolder.root, "premium.db")
-        coEvery { piratePlaceRepository.activateTrialPremium(any()) } returns
-                TrialPremiumResult.DemoActive(daysLeft = 7)
+        coEvery { piratePlaceRepository.activateTrialPremium(any()) } returns activation
 
         val beforeRestart = openDatabase(dbFile)
         ActivateTrialPremiumUseCase(
@@ -57,17 +71,14 @@ class TrialPremiumPersistenceTest {
         beforeRestart.close()
 
         val afterRestart = openDatabase(dbFile)
-        try {
+        return try {
             val router = routerOf(afterRestart)
-            val result = CheckTrialPremiumUseCase(
+            CheckTrialPremiumUseCase(
                 piratePlaceRepository = piratePlaceRepository,
                 premiumDatabaseRouter = router,
                 getBnbAddressUseCase = bnbAddressUseCase(router),
                 isDebug = false
             ).checkTrialPremiumStatus(account)
-
-            assertEquals(TrialPremiumResult.DemoActive(daysLeft = 7), result)
-            coVerify(exactly = 0) { piratePlaceRepository.checkTrialPremiumStatus(any()) }
         } finally {
             afterRestart.close()
         }

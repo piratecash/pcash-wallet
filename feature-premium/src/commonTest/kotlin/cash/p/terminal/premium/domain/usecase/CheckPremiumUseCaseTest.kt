@@ -11,8 +11,8 @@ import cash.p.terminal.premium.data.dao.DemoPremiumUserDao
 import cash.p.terminal.premium.data.database.PremiumDatabaseRouter
 import cash.p.terminal.premium.data.model.AccountPremiumCacheEntity
 import cash.p.terminal.premium.data.repository.PremiumUserRepository
-import cash.p.terminal.premium.domain.usecase.CheckAdapterPremiumBalanceUseCase.Result.Insufficient
 import cash.p.terminal.wallet.Account
+import cash.p.terminal.wallet.ActiveAccountState
 import cash.p.terminal.wallet.AccountOrigin
 import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.IAccountManager
@@ -27,9 +27,11 @@ import cash.p.terminal.wallet.policy.HardwareWalletTokenPolicy
 import cash.p.terminal.premium.data.model.PremiumUser
 import cash.p.terminal.core.TestDispatcherProvider
 import cash.p.terminal.premium.domain.premiumDatabaseRouterOf
+import cash.p.terminal.premium.domain.tokenPremiumSourceOf
 import io.horizontalsystems.core.entities.Blockchain
 import io.horizontalsystems.core.entities.BlockchainType
 import io.mockk.MockKAnnotations
+import io.mockk.clearMocks
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -42,6 +44,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -95,6 +98,9 @@ class CheckPremiumUseCaseTest {
 
     private lateinit var useCase: CheckPremiumUseCaseImpl
 
+    private val activeAccountState = MutableStateFlow<ActiveAccountState>(ActiveAccountState.NotLoaded)
+    private val balanceIncreases = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
     private val dispatcher = StandardTestDispatcher()
     private val testScope = TestScope(dispatcher)
     private val testDispatcherProvider = TestDispatcherProvider(dispatcher, testScope)
@@ -111,13 +117,22 @@ class CheckPremiumUseCaseTest {
         coEvery { accountPremiumCacheDao.upsert(any()) } returns Unit
         coEvery { accountPremiumCacheDao.deleteByAccountIds(any()) } returns Unit
         every { accountManager.getDeletedAccountIds() } returns emptyList()
+        every { accountManager.activeAccountStateFlow } returns activeAccountState
+        every { checkAdapterPremiumBalanceUseCase.activeBalanceIncreases } returns balanceIncreases
+        // Tests stub `accounts` as every stored account; a level sees those at or above it, as the storage does.
+        every { accountManager.accountsAtLevel(any()) } answers {
+            accountManager.accounts.filter { it.level >= firstArg<Int>() }
+        }
+        every { accountManager.accountCountAtLevel(any()) } answers { accountManager.accountsAtLevel(firstArg()).size }
+        every { accountManager.visibleAccounts } answers {
+            val level = userManager.currentUserLevelFlow.value
+            VisibleAccounts(level, accountManager.accountsAtLevel(level).map { it.id }.toSet())
+        }
     }
 
     @Test
-    fun `update falls back to remote when adapter insufficient`() = runTest(dispatcher) {
+    fun `update falls back to remote when adapter has no premium`() = runTest(dispatcher) {
         val account = mnemonicAccount()
-        val pirateWallet = wallet(account, contract = PremiumConfig.PIRATE_CONTRACT_ADDRESS)
-
         stubActiveAccount(account)
 
         coEvery { premiumUserRepository.getByLevel(1) } returns null
@@ -128,13 +143,7 @@ class CheckPremiumUseCaseTest {
         coEvery { checkTrialPremiumUseCase.checkTrialPremiumStatus(account) } returns TrialPremiumResult.NeedPremium
         coEvery { activateTrialPremiumUseCase.activateTrialPremium(any()) } returns TrialPremiumResult.DemoNotFound
 
-        val insufficient = Insufficient(
-            account = account,
-            wallet = pirateWallet,
-            address = "0xpirate",
-            coinType = PremiumConfig.COIN_TYPE_PIRATE
-        )
-        coEvery { checkAdapterPremiumBalanceUseCase.invoke() } returns insufficient
+        coEvery { checkAdapterPremiumBalanceUseCase.invoke() } returns null
 
         coEvery { getBnbAddressUseCase.deleteExcludeAccountIds(any()) } returns Unit
         coEvery { getBnbAddressUseCase.getAddress(account, any()) } returns "0xcosanta"
@@ -161,13 +170,10 @@ class CheckPremiumUseCaseTest {
         useCase = CheckPremiumUseCaseImpl(
             premiumUserRepository = premiumUserRepository,
             premiumDatabaseRouter = premiumDatabaseRouterOf(demoPremiumUserDao, accountPremiumCacheDao),
-            binanceApi = binanceApi,
-            piratePlaceRepository = piratePlaceRepository,
             accountManager = accountManager,
-            checkAdapterPremiumBalanceUseCase = checkAdapterPremiumBalanceUseCase,
+            tokenPremium = tokenPremium(),
             checkTrialPremiumUseCase = checkTrialPremiumUseCase,
             activateTrialPremiumUseCase = activateTrialPremiumUseCase,
-            getBnbAddressUseCase = getBnbAddressUseCase,
             userManager = userManager,
             uptimeProvider = uptimeProvider,
             dispatcherProvider = testDispatcherProvider
@@ -253,7 +259,7 @@ class CheckPremiumUseCaseTest {
         coEvery { checkTrialPremiumUseCase.checkTrialPremiumStatus(account) } returns TrialPremiumResult.NeedPremium
         coEvery { activateTrialPremiumUseCase.activateTrialPremium(any()) } returns TrialPremiumResult.DemoNotFound
 
-        val premiumResult = CheckAdapterPremiumBalanceUseCase.Result.Premium(
+        val premiumResult = CheckAdapterPremiumBalanceUseCase.Premium(
             account = account,
             wallet = cosantaWallet,
             address = "0xcosanta",
@@ -293,53 +299,6 @@ class CheckPremiumUseCaseTest {
 
         verify(atLeast = 2) { checkAdapterPremiumBalanceUseCase.invoke() }
         coVerify { premiumUserRepository.insert(match { it.isPremium == PremiumType.COSA }) }
-    }
-
-    @Test
-    fun `getPremiumType remains none when adapter reports insufficient`() = runTest(dispatcher) {
-        val account = mnemonicAccount()
-        val pirateWallet = wallet(account, PremiumConfig.PIRATE_CONTRACT_ADDRESS)
-
-        stubActiveAccount(account)
-
-        coEvery { premiumUserRepository.getByLevel(1) } returns null
-        coEvery { premiumUserRepository.getByLevel(0) } returns null
-        coEvery { premiumUserRepository.insert(any()) } returns Unit
-        coEvery { premiumUserRepository.deleteByAccount(any()) } returns Unit
-
-        coEvery { checkTrialPremiumUseCase.checkTrialPremiumStatus(account) } returns TrialPremiumResult.NeedPremium
-        coEvery { activateTrialPremiumUseCase.activateTrialPremium(any()) } returns TrialPremiumResult.DemoNotFound
-
-        val insufficient = Insufficient(
-            account = account,
-            wallet = pirateWallet,
-            address = "0xpirate",
-            coinType = PremiumConfig.COIN_TYPE_PIRATE
-        )
-        every { checkAdapterPremiumBalanceUseCase.invoke() } returnsMany listOf(null, insufficient)
-
-        coEvery { getBnbAddressUseCase.deleteExcludeAccountIds(any()) } returns Unit
-        coEvery { getBnbAddressUseCase.getAddress(account, any()) } returns "0xcached"
-        coEvery { getBnbAddressUseCase.getAddress(account) } returns "0xcached"
-        coEvery { getBnbAddressUseCase.saveAddress(any(), any()) } returns Unit
-        coEvery { getBnbAddressUseCase.deleteBnbAddress(any()) } returns Unit
-
-        coEvery { binanceApi.getTokenBalance(any(), any()) } returns TokenBalance(BigDecimal.ZERO)
-        coEvery {
-            piratePlaceRepository.getInvestmentData(
-                any(),
-                any()
-            )
-        } throws IllegalStateException("Unexpected pirate call")
-
-        useCase = createUseCase()
-
-        advanceUntilIdle()
-
-        val result = useCase.getPremiumType()
-
-        assertEquals(PremiumType.NONE, result)
-        verify(atLeast = 2) { checkAdapterPremiumBalanceUseCase.invoke() }
     }
 
     @Test
@@ -762,13 +721,10 @@ class CheckPremiumUseCaseTest {
             useCase = CheckPremiumUseCaseImpl(
                 premiumUserRepository = premiumUserRepository,
                 premiumDatabaseRouter = premiumDatabaseRouterOf(demoPremiumUserDao, accountPremiumCacheDao),
-                binanceApi = binanceApi,
-                piratePlaceRepository = piratePlaceRepository,
                 accountManager = accountManager,
-                checkAdapterPremiumBalanceUseCase = checkAdapterPremiumBalanceUseCase,
+                tokenPremium = tokenPremium(),
                 checkTrialPremiumUseCase = checkTrialPremiumUseCase,
                 activateTrialPremiumUseCase = activateTrialPremiumUseCase,
-                getBnbAddressUseCase = getBnbAddressUseCase,
                 userManager = userManager,
                 uptimeProvider = uptimeProvider,
                 dispatcherProvider = testDispatcherProvider
@@ -1703,6 +1659,155 @@ class CheckPremiumUseCaseTest {
         assertTrue(useCase.isPremiumWithParentInCache(1))
     }
 
+    @Test
+    fun update_pinSwitchedBeforeAdapterRead_newLevelWalletNotStoredUnderOldLevel() = runTest(dispatcher) {
+        val rows = duressVisitFixture(online = true)
+        rows.levelFlow.value = 1
+        advanceUntilIdle()
+        every { checkAdapterPremiumBalanceUseCase.invoke() } answers {
+            accountManager.activeAccount?.takeIf { it.id == MAIN_ACCOUNT_ID }?.let { main ->
+                CheckAdapterPremiumBalanceUseCase.Premium(
+                    account = main,
+                    wallet = wallet(main, PremiumConfig.PIRATE_CONTRACT_ADDRESS),
+                    address = "0xmain",
+                    coinType = PremiumConfig.COIN_TYPE_PIRATE,
+                    premiumType = PremiumType.PIRATE
+                )
+            }
+        }
+        coEvery { premiumUserRepository.getByLevel(1) } answers {
+            rows.levelFlow.value = 0
+            null
+        }
+
+        useCase.update()
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) {
+            premiumUserRepository.insert(match { it.level == 1 && it.accountId == MAIN_ACCOUNT_ID })
+        }
+    }
+
+    @Test
+    fun update_pinSwitchedBeforeLevelEvaluation_attributesOnlyTheLevelsAccounts() = runTest(dispatcher) {
+        val rows = duressVisitFixture(online = true)
+        rows.levelFlow.value = 1
+        advanceUntilIdle()
+        coEvery { getBnbAddressUseCase.getAddress(match<Account> { it.id == MAIN_ACCOUNT_ID }) } returns "0xmain"
+        coEvery {
+            binanceApi.getTokenBalance(PremiumConfig.COSANTA_CONTRACT_ADDRESS, "0xmain")
+        } returns TokenBalance(PremiumConfig.MIN_PREMIUM_AMOUNT_COSANTA.toBigDecimal() + BigDecimal.ONE)
+        coEvery { premiumUserRepository.getByLevel(1) } answers {
+            rows.levelFlow.value = 0
+            null
+        }
+
+        useCase.update()
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) {
+            premiumUserRepository.insert(match { it.level == 1 && it.accountId == MAIN_ACCOUNT_ID })
+        }
+    }
+
+    @Test
+    fun update_duressLevel_keepsAnotherLevelsBnbAddress() = runTest(dispatcher) {
+        val rows = duressVisitFixture(online = true)
+
+        rows.levelFlow.value = 1
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) { getBnbAddressUseCase.deleteExcludeAccountIds(match { MAIN_ACCOUNT_ID !in it }) }
+    }
+
+    @Test
+    fun update_levelRecordNotDecrypted_keepsStoredPremium() = runTest(dispatcher) {
+        val readable = mnemonicAccount()
+        stubActiveAccount(readable)
+        every { accountManager.accountCountAtLevel(1) } returns 2
+        coEvery { premiumUserRepository.getByLevel(1) } returns PremiumUser(
+            level = 1,
+            accountId = readable.id,
+            address = "0xaddress",
+            lastCheckDate = 0,
+            coinType = PremiumConfig.COIN_TYPE_PIRATE,
+            isPremium = PremiumType.PIRATE
+        )
+        val inserted = recordInserts()
+        coEvery { checkTrialPremiumUseCase.checkTrialPremiumStatus(any()) } returns TrialPremiumResult.NeedPremium
+        every { checkAdapterPremiumBalanceUseCase.invoke() } returns null
+        coEvery { getBnbAddressUseCase.getAddress(readable) } returns "0xaddress"
+        coEvery { binanceApi.getTokenBalance(any(), any()) } returns TokenBalance(BigDecimal.ZERO)
+
+        useCase = createUseCase()
+        advanceUntilIdle()
+
+        assertTrue(inserted.none { it.level == 1 })
+        assertEquals(PremiumType.PIRATE, useCase.getPremiumType())
+    }
+
+    // ==================== A balance increase re-checks the level ====================
+
+    @Test
+    fun balanceIncrease_levelNotPremium_checksOnceFinalizedDespiteFreshRow() = runTest(dispatcher) {
+        val account = balanceIncreaseFixture(storedType = PremiumType.NONE)
+
+        balanceIncreases.tryEmit(Unit)
+        advanceTimeBy(PremiumConfig.FINALITY_WAIT_MS - 1)
+        runCurrent()
+        coVerify(exactly = 0) { getBnbAddressUseCase.getAddress(account) }
+
+        advanceUntilIdle()
+        coVerify(exactly = 1) { getBnbAddressUseCase.getAddress(account) }
+    }
+
+    @Test
+    fun balanceIncrease_recheckGrants_publishesToAccountTypes() = runTest(dispatcher) {
+        val account = balanceIncreaseFixture(storedType = PremiumType.NONE)
+        assertEquals(PremiumType.NONE, useCase.premiumTypesFlow.value[account.id])
+        coEvery { binanceApi.getTokenBalance(PremiumConfig.PIRATE_CONTRACT_ADDRESS, "0xaddress") } returns
+            TokenBalance(PremiumConfig.MIN_PREMIUM_AMOUNT_PIRATE.toBigDecimal())
+
+        balanceIncreases.tryEmit(Unit)
+        advanceUntilIdle()
+
+        assertEquals(PremiumType.PIRATE, useCase.premiumTypesFlow.value[account.id])
+    }
+
+    @Test
+    fun balanceIncrease_levelPremium_doesNotCheck() = runTest(dispatcher) {
+        val account = balanceIncreaseFixture(storedType = PremiumType.PIRATE)
+
+        balanceIncreases.tryEmit(Unit)
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) { getBnbAddressUseCase.getAddress(account) }
+    }
+
+    /** Level 1 with a row checked just now, the warm-up done and its calls forgotten. */
+    private fun TestScope.balanceIncreaseFixture(storedType: PremiumType): Account {
+        val account = mnemonicAccount()
+        stubActiveAccount(account)
+        coEvery { premiumUserRepository.getByLevel(1) } returns PremiumUser(
+            level = 1,
+            accountId = account.id,
+            address = "0xaddress",
+            lastCheckDate = System.currentTimeMillis(),
+            coinType = PremiumConfig.COIN_TYPE_PIRATE,
+            isPremium = storedType
+        )
+        coEvery { premiumUserRepository.insert(any()) } returns Unit
+        coEvery { checkTrialPremiumUseCase.checkTrialPremiumStatus(account) } returns TrialPremiumResult.NeedPremium
+        every { checkAdapterPremiumBalanceUseCase.invoke() } returns null
+        coEvery { getBnbAddressUseCase.deleteExcludeAccountIds(any()) } returns Unit
+        coEvery { getBnbAddressUseCase.getAddress(account) } returns "0xaddress"
+        coEvery { binanceApi.getTokenBalance(any(), any()) } returns TokenBalance(BigDecimal.ZERO)
+        useCase = createUseCase()
+        advanceUntilIdle()
+        clearRecordedCalls(getBnbAddressUseCase)
+        return account
+    }
+
     // ==================== isMainPremiumLost ====================
 
     @Test
@@ -1795,11 +1900,11 @@ class CheckPremiumUseCaseTest {
     fun isMainPremiumLost_adapterTurnsPremiumDuringCheck_returnsFalse() = runTest(dispatcher) {
         val account = mainAccount("a")
         mainLevelFixture(account)
-        var adapterResult: CheckAdapterPremiumBalanceUseCase.Result? = null
+        var adapterResult: CheckAdapterPremiumBalanceUseCase.Premium? = null
         every { checkAdapterPremiumBalanceUseCase.invoke() } answers { adapterResult }
         coEvery { getBnbAddressUseCase.saveAddress(any(), any()) } returns Unit
         coEvery { binanceApi.getTokenBalance(any(), any()) } answers {
-            adapterResult = CheckAdapterPremiumBalanceUseCase.Result.Premium(
+            adapterResult = CheckAdapterPremiumBalanceUseCase.Premium(
                 account = account,
                 wallet = wallet(account, PremiumConfig.PIRATE_CONTRACT_ADDRESS),
                 address = "0xaddress",
@@ -1898,6 +2003,146 @@ class CheckPremiumUseCaseTest {
         assertFalse(useCase.isMainPremiumLost())
     }
 
+    // ==================== client-side status ====================
+
+    @Test
+    fun update_noneAndUnknownMixed_doesNotPersistLevelNone() = runTest(dispatcher) {
+        mainLevelFixture(mainAccount("a"), mainAccount("b"))
+        val inserted = recordInserts()
+        coEvery { getBnbAddressUseCase.getAddress(match<Account> { it.id == "b" }) } returns "0xb"
+        coEvery { binanceApi.getTokenBalance(any(), "0xb") } returns null
+
+        useCase.update()
+
+        assertEquals(emptyList(), inserted)
+    }
+
+    @Test
+    fun update_everyAddressDefinitiveNone_persistsLevelNone() = runTest(dispatcher) {
+        mainLevelFixture(mainAccount("a"), mainAccount("b"))
+        val inserted = recordInserts()
+
+        useCase.update()
+
+        assertEquals(listOf(PremiumType.NONE), inserted.map { it.isPremium })
+    }
+
+    @Test
+    fun update_adapterUnsyncedZeroAndChainUnknown_doesNotPersistNone() = runTest(dispatcher) {
+        mainLevelFixture(mainAccount("a"))
+        val inserted = recordInserts()
+        // The adapter never reports a NONE, so only the chain could, and it is unreachable.
+        every { checkAdapterPremiumBalanceUseCase.invoke() } returns null
+        coEvery { binanceApi.getTokenBalance(any(), any()) } returns null
+
+        assertEquals(PremiumType.NONE, useCase.update())
+        assertEquals(emptyList(), inserted)
+    }
+
+    @Test
+    fun update_eligibleAddressUnknownAndOtherNone_doesNotPersistLevelNone() = runTest(dispatcher) {
+        mainLevelFixture(mainAccount("a"), mainAccount("b"))
+        val inserted = recordInserts()
+        coEvery { getBnbAddressUseCase.getAddress(match<Account> { it.id == "b" }) } returns null
+
+        useCase.update()
+
+        assertEquals(emptyList(), inserted)
+    }
+
+    @Test
+    fun update_storedWinnerNotActive_evaluatesActiveAccountFirst() = runTest(dispatcher) {
+        val main = mainLevelFixture(mainAccount("a"), mainAccount("b"), mainAccount("c"))
+        every { accountManager.activeAccount } returns main.accounts.last()
+        coEvery { premiumUserRepository.getByLevel(0) } returns PremiumUser(
+            level = 0,
+            accountId = "a",
+            address = "0xa",
+            lastCheckDate = 0,
+            coinType = PremiumConfig.COIN_TYPE_PIRATE,
+            isPremium = PremiumType.PIRATE,
+        )
+        val order = recordEvaluationOrder()
+
+        useCase.update()
+
+        assertEquals("0xc", order.first())
+    }
+
+    @Test
+    fun checkPremiumByBalanceForAccount_statusUnknown_keepsCachedType() = runTest(dispatcher) {
+        val account = mnemonicAccount()
+        stubActiveAccount(account, level = UserManager.DEFAULT_USER_LEVEL)
+        coEvery { accountPremiumCacheDao.getAll() } returns listOf(
+            AccountPremiumCacheEntity(account.id, PremiumType.PIRATE, 123L)
+        )
+        coEvery { getBnbAddressUseCase.getAddress(account) } returns "0xaddr"
+        coEvery { binanceApi.getTokenBalance(any(), any()) } returns null
+        coEvery { checkTrialPremiumUseCase.checkTrialPremiumStatus(account) } returns TrialPremiumResult.NeedPremium
+
+        useCase = createUseCase()
+        advanceUntilIdle()
+
+        assertEquals(PremiumType.PIRATE, useCase.checkPremiumByBalanceForAccount(account))
+    }
+
+    @Test
+    fun getPremiumType_duringSlowRefresh_keepsPreviousType() = runTest(dispatcher) {
+        mainLevelFixture(mainAccount("a"))
+        coEvery { binanceApi.getTokenBalance(PremiumConfig.PIRATE_CONTRACT_ADDRESS, any()) } returns
+            TokenBalance(PremiumConfig.MIN_PREMIUM_AMOUNT_PIRATE.toBigDecimal())
+        assertEquals(PremiumType.PIRATE, useCase.update())
+        coEvery { binanceApi.getTokenBalance(any(), any()) } coAnswers {
+            delay(10_000)
+            TokenBalance(BigDecimal.ZERO)
+        }
+
+        val refresh = async { useCase.update() }
+        runCurrent()
+
+        assertEquals(PremiumType.PIRATE, useCase.getPremiumType())
+        refresh.await()
+    }
+
+    @Test
+    fun update_activeAccountNotFirst_evaluatesActiveAccountFirst() = runTest(dispatcher) {
+        val main = mainLevelFixture(mainAccount("a"), mainAccount("b"), mainAccount("c"))
+        every { accountManager.activeAccount } returns main.accounts.last()
+        val order = recordEvaluationOrder()
+
+        useCase.update()
+
+        assertEquals("0xc", order.first())
+    }
+
+    @Test
+    fun getPremiumTypesForAccounts_activeAccountNotFirst_evaluatesActiveAccountFirst() = runTest(dispatcher) {
+        val main = mainLevelFixture(mainAccount("a"), mainAccount("b"), mainAccount("c"))
+        every { accountManager.activeAccount } returns main.accounts.last()
+        every { uptimeProvider.uptime } returns PremiumConfig.PREMIUM_CHECK_INTERVAL * 10
+        val order = recordEvaluationOrder()
+
+        useCase.getPremiumTypesForAccounts(main.accounts)
+
+        assertEquals("0xc", order.first())
+    }
+
+    private fun recordInserts(): MutableList<PremiumUser> {
+        val inserted = mutableListOf<PremiumUser>()
+        coEvery { premiumUserRepository.insert(capture(inserted)) } returns Unit
+        return inserted
+    }
+
+    private fun recordEvaluationOrder(): List<String> {
+        val order = mutableListOf<String>()
+        coEvery { getBnbAddressUseCase.getAddress(any<Account>()) } answers { "0x" + firstArg<Account>().id }
+        coEvery { binanceApi.getTokenBalance(PremiumConfig.PIRATE_CONTRACT_ADDRESS, any()) } answers {
+            order += secondArg<String>()
+            TokenBalance(BigDecimal.ZERO)
+        }
+        return order
+    }
+
     private fun TestScope.trialActivatedDuringCheck(activatedId: String) {
         mainLevelFixture(mainAccount("a"), mainAccount("b"))
         coEvery { activateTrialPremiumUseCase.activateTrialPremium(activatedId) } returns
@@ -1907,6 +2152,41 @@ class CheckPremiumUseCaseTest {
             TokenBalance(BigDecimal.ZERO)
         }
     }
+
+    @Test
+    fun warmUp_activeAccountChanged_checksAgain() = runTest(dispatcher) {
+        val first = mainAccount("first")
+        val second = mainAccount("second")
+        mainLevelFixture(first, second)
+        clearRecordedCalls(getBnbAddressUseCase)
+
+        every { accountManager.activeAccount } returns second
+        activeAccountState.value = ActiveAccountState.ActiveAccount(second)
+        advanceUntilIdle()
+
+        coVerify(atLeast = 1) { getBnbAddressUseCase.getAddress(second) }
+    }
+
+    @Test
+    fun warmUp_activeAccountAnnouncedUnchanged_doesNotCheckAgain() = runTest(dispatcher) {
+        val first = mainAccount("first")
+        mainLevelFixture(first)
+        clearRecordedCalls(getBnbAddressUseCase)
+
+        activeAccountState.value = ActiveAccountState.ActiveAccount(first)
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) { getBnbAddressUseCase.getAddress(any<Account>()) }
+    }
+
+    private fun clearRecordedCalls(mock: Any) = clearMocks(
+        mock,
+        answers = false,
+        recordedCalls = true,
+        childMocks = false,
+        verificationMarks = false,
+        exclusionRules = false,
+    )
 
     private class MainLevel(var accounts: List<Account>, var visible: VisibleAccounts?)
 
@@ -1924,7 +2204,7 @@ class CheckPremiumUseCaseTest {
         every { accountManager.accountsFlow } returns MutableStateFlow(accounts.toList())
         every { accountManager.accounts } answers { main.accounts }
         every { accountManager.visibleAccounts } answers { main.visible }
-        every { accountManager.mainAccountCount() } returns storedCount
+        every { accountManager.accountCountAtLevel(UserManager.MAIN_USER_LEVEL) } returns storedCount
         every { accountManager.activeAccount } answers { main.accounts.firstOrNull() }
         every { accountManager.account(any()) } answers { main.accounts.firstOrNull { it.id == firstArg() } }
         coEvery { premiumUserRepository.getByLevel(any()) } returns null
@@ -1998,6 +2278,9 @@ class CheckPremiumUseCaseTest {
         every { accountManager.activeAccount } returns null
     }
 
+    private fun tokenPremium() =
+        tokenPremiumSourceOf(getBnbAddressUseCase, checkAdapterPremiumBalanceUseCase, binanceApi)
+
     /** [sessionRootLevel] above 0 is a desktop session narrowed to a Duress safe. */
     private fun createUseCase(sessionRootLevel: Int = 0): CheckPremiumUseCaseImpl {
         coEvery { demoPremiumUserDao.hasActiveTrialPremium() } returns false
@@ -2007,13 +2290,10 @@ class CheckPremiumUseCaseTest {
             premiumDatabaseRouter = object : PremiumDatabaseRouter by router {
                 override val rootLevel = sessionRootLevel
             },
-            binanceApi = binanceApi,
-            piratePlaceRepository = piratePlaceRepository,
             accountManager = accountManager,
-            checkAdapterPremiumBalanceUseCase = checkAdapterPremiumBalanceUseCase,
+            tokenPremium = tokenPremium(),
             checkTrialPremiumUseCase = checkTrialPremiumUseCase,
             activateTrialPremiumUseCase = activateTrialPremiumUseCase,
-            getBnbAddressUseCase = getBnbAddressUseCase,
             userManager = userManager,
             uptimeProvider = uptimeProvider,
             dispatcherProvider = testDispatcherProvider

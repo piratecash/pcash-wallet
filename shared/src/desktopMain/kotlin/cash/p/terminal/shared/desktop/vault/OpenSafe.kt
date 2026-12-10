@@ -13,6 +13,7 @@ import cash.p.terminal.feature.logging.journal.JournalDatabase_Impl
 import cash.p.terminal.feature.logging.journal.JournalStore
 import cash.p.terminal.premium.data.database.PremiumDatabase
 import cash.p.terminal.premium.data.database.PremiumDatabaseConstructor
+import cash.p.terminal.premium.data.database.migrations.premiumDriverMigrations
 import cash.p.terminal.shared.desktop.journal.JournalKeys
 import cash.p.terminal.shared.desktop.journal.JournalSetting
 import cash.p.terminal.shared.desktop.journal.bytes
@@ -138,6 +139,7 @@ internal class SafeOpener(private val environment: StorageEnvironment) {
             environment.files.premiumFile(slot),
             key,
             PremiumDatabaseConstructor::initialize,
+            premiumDriverMigrations,
         )
         return closingOnFailure(premium) { premium.apply { openNow() } }
     }

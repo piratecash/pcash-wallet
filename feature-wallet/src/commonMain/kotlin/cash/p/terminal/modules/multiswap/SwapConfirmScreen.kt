@@ -1,5 +1,6 @@
 package cash.p.terminal.modules.multiswap
 
+import cash.p.terminal.modules.premium.rememberPremiumLossCheck
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -104,6 +105,7 @@ data class SwapConfirmQuoteParams(
     val direction: SwapAmountDirection,
     val requestedAmountOut: BigDecimal?,
     val multiSwapLegInfo: MultiSwapLegInfo?,
+    val acceptedPremiumLoss: BigDecimal? = null,
 )
 
 data class SwapConfirmBalanceParams(
@@ -122,8 +124,10 @@ fun SwapConfirmScreen(
     onToggleHideBalance: () -> Unit,
     onReapprove: () -> Unit,
     onOpenSettings: (() -> Unit)? = null,
+    onSendFree: ((BigDecimal) -> Unit)? = null,
 ) {
     val viewModel = swapConfirmViewModel(navigation, quoteParams)
+    val premiumLossCheck = navigation.navigation.rememberPremiumLossCheck(onSendFree)
     val uiState = viewModel.uiState
     val hasInsufficientFeeBalance = hasInsufficientFeeTokenBalance(
         token = uiState.tokenIn,
@@ -138,7 +142,9 @@ fun SwapConfirmScreen(
         refresh = viewModel::refresh,
         reapprove = onReapprove,
         retryAdapter = viewModel::retryAdapterSync,
-        send = viewModel::onClickSendWithWarningCheck,
+        send = {
+            premiumLossCheck.run(viewModel::premiumLossSheet, balanceParams.balanceHidden, viewModel::sendIfQuoteFresh)
+        },
         retryMoneroPreparation = viewModel::retryMoneroPreparation,
         toggleMevProtection = viewModel::toggleMevProtection,
     )
@@ -147,6 +153,7 @@ fun SwapConfirmScreen(
         hasAdapterError = viewModel.hasAdapterError,
         sendResult = viewModel.sendResult,
         inlineFeeWarningData = viewModel.inlineFeeWarningData,
+        premiumChecking = premiumLossCheck.checking,
     )
 
     SwapResultEffects(viewModel, navigation, quoteParams.multiSwapLegInfo)
@@ -196,6 +203,7 @@ private fun swapConfirmViewModel(
             direction = params.direction,
             requestedAmountOut = params.requestedAmountOut,
             multiSwapLegInfo = params.multiSwapLegInfo,
+            acceptedPremiumLoss = params.acceptedPremiumLoss,
         ),
     )
 }
@@ -238,21 +246,20 @@ private fun ColumnScope.SwapConfirmButtons(
     hasFeeProblem: Boolean,
 ) {
     val hasErrorCaution = swapConfirmHasErrorCaution(uiState.cautions, uiState.feeCaution)
-    val moneroSpendReadiness = uiState.moneroSpendReadiness
-    when {
-        uiState.loading -> SwapLoadingButton()
-        uiState.criticalError != null || uiState.finalQuoteCancelled -> RefreshSwapButton(stringResource(Res.string.Button_Refresh), actions.refresh)
-        moneroSpendReadiness != null && moneroSpendReadiness != MoneroSpendReadiness.Ready ->
+    when (uiState.quoteStatus) {
+        SwapQuoteStatus.Loading -> SwapLoadingButton()
+        SwapQuoteStatus.Failed -> RefreshSwapButton(stringResource(Res.string.Button_Refresh), actions.refresh)
+        SwapQuoteStatus.MoneroNotReady ->
             MoneroSpendReadinessStatus(
-                spendReadiness = moneroSpendReadiness,
+                spendReadiness = checkNotNull(uiState.moneroSpendReadiness),
                 preparationInProgress = uiState.moneroPreparationInProgress,
                 preparationError = uiState.moneroPreparationError,
                 preparationRetryAvailable = uiState.moneroPreparationRetryAvailable,
                 onRetry = actions.retryMoneroPreparation,
             )
-        !uiState.validQuote -> InvalidQuoteButton(uiState, hasErrorCaution, actions)
-        uiState.expired -> ExpiredQuoteButton(actions.refresh)
-        else -> ReadySwapButton(uiState, runtime, actions, hasFeeProblem, hasErrorCaution)
+        SwapQuoteStatus.Invalid -> InvalidQuoteButton(uiState, hasErrorCaution, actions)
+        SwapQuoteStatus.Expired -> ExpiredQuoteButton(actions.refresh)
+        SwapQuoteStatus.Ready -> ReadySwapButton(uiState, runtime, actions, hasFeeProblem, hasErrorCaution)
     }
 }
 
@@ -356,7 +363,7 @@ private fun ReadySwapButton(
     hasFeeProblem: Boolean,
     hasErrorCaution: Boolean,
 ) {
-    Column {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
         AdapterStatus(runtime, actions.retryAdapter)
         // Disable button during swap and navigation delay (allow retry only on Failed).
         val swapInProgress = runtime.sendResult.isInFlightOrSent
@@ -370,10 +377,11 @@ private fun ReadySwapButton(
             enabled = isSwapConfirmButtonEnabled(
                 isSynced = runtime.isSynced,
                 swapInProgress = swapInProgress,
-                hasRequiredQuoteData = uiState.amountOut != null && uiState.networkFee != null,
+                hasRequiredQuoteData = uiState.hasRequiredQuoteData,
                 hasBlockingFeeState = hasFeeProblem,
                 hasErrorCaution = hasErrorCaution,
-            ),
+            ) && !runtime.premiumChecking,
+            loadingIndicator = runtime.premiumChecking,
             onClick = actions.send,
         )
         uiState.expiresIn?.let {
@@ -566,6 +574,7 @@ private data class SwapConfirmRuntime(
     val hasAdapterError: Boolean,
     val sendResult: SendResult?,
     val inlineFeeWarningData: NetworkFeeWarningData?,
+    val premiumChecking: Boolean,
 )
 
 // A fee shortage is shown in the fee section, so the generic "quote is invalid" must not hide it.

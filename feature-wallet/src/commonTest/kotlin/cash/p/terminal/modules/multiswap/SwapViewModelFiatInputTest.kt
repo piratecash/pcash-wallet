@@ -50,6 +50,10 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import cash.p.terminal.modules.premium.PremiumSpendGuard
+import cash.p.terminal.modules.premium.PremiumLossSheetState
+import cash.p.terminal.wallet.Account
+import cash.p.terminal.wallet.IAccountManager
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
@@ -132,6 +136,8 @@ class SwapViewModelFiatInputTest {
         every { anyWalletVisibilityChangedFlow } returns MutableSharedFlow()
     }
     private val refundAddressReservation = mockk<ZcashRefundAddressReservation>(relaxed = true)
+    private val account = mockk<Account>()
+    private val premiumSpendGuard = mockk<PremiumSpendGuard>()
     private val viewModelStore = ViewModelStore()
 
     @Before
@@ -144,6 +150,8 @@ class SwapViewModelFiatInputTest {
                     single<IBalanceHiddenManager> { balanceHiddenManager }
                     single<WalletUseCase> { mockk(relaxed = true) }
                     single<ZcashRefundAddressReservation> { refundAddressReservation }
+                    single<PremiumSpendGuard> { premiumSpendGuard }
+                    single<IAccountManager> { mockk { every { activeAccount } returns account } }
                 }
             )
         }
@@ -544,6 +552,30 @@ class SwapViewModelFiatInputTest {
         coVerify(exactly = 0) { provider.temporaryRefundAddress(any(), any()) }
         assertFalse(viewModel.uiState.refundAddressError)
         assertNull(viewModel.uiState.refundNotice)
+    }
+
+    @Test
+    fun onPremiumChecked_afterShownSheet_acceptsItsAmountUntilTheNextCheckFindsNoLoss() = runTest(dispatcher) {
+        val amountOut = BigDecimal("8.8")
+        val quote = quoteFrom(mockk(relaxed = true))
+        every { quote.amountIn } returns BigDecimal(3_000)
+        every { quote.amountInMax } returns null
+        every { quote.amountOut } returns amountOut
+        val sheet = mockk<PremiumLossSheetState> { every { this@mockk.amount } returns BigDecimal(3_000) }
+        coEvery {
+            premiumSpendGuard.swapLossSheet(account, tokenOut, BigDecimal(3_000), tokenOut, amountOut, null)
+        } returns sheet andThen null
+        val viewModel = createViewModel()
+        quoteStateFlow.value = quoteStateFlow.value.copy(quote = quote)
+        advanceUntilIdle()
+
+        viewModel.premiumLossSheet()
+        viewModel.onPremiumChecked()
+        assertEquals(BigDecimal(3_000), viewModel.acceptedPremiumLoss)
+
+        viewModel.premiumLossSheet()
+        viewModel.onPremiumChecked()
+        assertNull(viewModel.acceptedPremiumLoss)
     }
 
     private fun refundAddressProvider() = mockk<IMultiSwapProvider>(relaxed = true) {
