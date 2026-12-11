@@ -731,6 +731,7 @@
     <string name="Swap_Approving">Aprovando</string>
     <string name="Swap_Swapping">Trocando</string>
     <string name="Swap_Quoting">Cotação</string>
+    <string name="swap_checking_other_options">Buscando outras opções</string>
     <string name="Swap_Providers">Provedores</string>
     <string name="Swap_SwapProvider_Title">Provedor de swap</string>
     <string name="Swap_AmountMin">(min)</string>
@@ -758,6 +759,13 @@
     <string name="zec_refund_notice_restore">Cada troca recebe um novo endereço. Depois de restaurar apenas com a frase-semente, os endereços podem se repetir e o reembolso pode não ser encontrado automaticamente. Para evitar isso, faça um backup. Um reembolso que sumiu é encontrado pela busca de endereços nas configurações de ZEC.</string>
     <string name="zec_refund_address_copy">Copiar endereço</string>
     <string name="zec_refund_address_explorer">Ver no explorador</string>
+    <string name="zec_address_hint_button">Escolher outro tipo de endereço ZEC</string>
+    <string name="zec_address_hint_single">No momento não há nenhuma troca disponível para ZEC %1$s. A troca de %2$s por ZEC está disponível para o endereço %3$s desta carteira.</string>
+    <string name="zec_address_hint_several">No momento não há nenhuma troca disponível para ZEC %1$s. A troca de %2$s por ZEC está disponível para outros tipos de endereço desta carteira.</string>
+    <string name="zec_address_hint_title">Troca por ZEC</string>
+    <string name="zec_address_hint_description">A Zcash usa três endereços dentro da mesma carteira — transparent, unified e shielded. Os provedores de troca não são compatíveis com todos. Troca de %1$s por ZEC por tipo de endereço:</string>
+    <string name="zec_address_hint_unavailable">Indisponível</string>
+    <string name="zec_address_hint_receive">Receber em ZEC %1$s</string>
     <string name="zec_refund_address_error">Não foi possível obter o endereço de reembolso</string>
     <string name="zec_address_search_title">Busca de endereços</string>
     <plurals name="zec_address_search_addresses">

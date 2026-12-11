@@ -917,6 +917,7 @@ Proceed only if you\u0027re sure.</string>
     <string name="Swap_Approving">Approving</string>
     <string name="Swap_Swapping">Swapping</string>
     <string name="Swap_Quoting">Quoting</string>
+    <string name="swap_checking_other_options">Checking other options</string>
     <string name="Swap_Providers">Providers</string>
     <string name="swap_through">Via</string>
     <string name="swap_you_send">You Send</string>
@@ -967,6 +968,13 @@ Proceed only if you\u0027re sure.</string>
     <string name="zec_refund_notice_restore">Each swap gets a new address. After restoring from the seed phrase only, addresses may repeat and a refund may not be found on its own. To avoid this, make a backup. A missing refund can be found with the address search in ZEC settings.</string>
     <string name="zec_refund_address_copy">Copy address</string>
     <string name="zec_refund_address_explorer">View in explorer</string>
+    <string name="zec_address_hint_button">Choose another ZEC address type</string>
+    <string name="zec_address_hint_single">For ZEC %1$s there is no swap available right now. Swapping %2$s to ZEC is available to the %3$s address of this wallet.</string>
+    <string name="zec_address_hint_several">For ZEC %1$s there is no swap available right now. Swapping %2$s to ZEC is available to other address types of this wallet.</string>
+    <string name="zec_address_hint_title">Swap to ZEC</string>
+    <string name="zec_address_hint_description">Zcash uses three addresses within a single wallet — transparent, unified, and shielded. Not all of them are supported by swap providers. Swapping %1$s to ZEC by address type:</string>
+    <string name="zec_address_hint_unavailable">Unavailable</string>
+    <string name="zec_address_hint_receive">Receive to ZEC %1$s</string>
     <string name="zec_refund_address_error">Could not get a refund address</string>
     <string name="zec_address_search_title">Address search</string>
     <plurals name="zec_address_search_addresses">

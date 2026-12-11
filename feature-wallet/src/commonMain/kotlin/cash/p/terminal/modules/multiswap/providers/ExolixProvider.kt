@@ -121,54 +121,52 @@ class ExolixProvider(
         amountIn: BigDecimal,
         settings: Map<String, Any?>
     ): ISwapQuote = withContext(dispatcherProvider.io) {
-        mutex.withLock {
-            val assetIn = requireAsset(tokenIn)
-            val assetOut = requireAsset(tokenOut)
-            val key = getCacheKey(assetIn, assetOut)
-            val cachedValue = minAmount[key]
-            val cachedTimestamp = minAmountTimestamp[key] ?: 0L
-            if (cachedValue != null &&
-                (System.currentTimeMillis() - cachedTimestamp < CACHE_MIN_AMOUNT_DURATION) &&
-                cachedValue > amountIn
-            ) {
-                throw SwapDepositTooSmall(cachedValue)
-            }
-
-            val rate = try {
-                exolixRepository.getRate(
-                    coinFrom = assetIn.coin,
-                    networkFrom = assetIn.network,
-                    coinTo = assetOut.coin,
-                    networkTo = assetOut.network,
-                    amount = amountIn,
-                    rateType = RATE_TYPE,
-                )
-            } catch (e: BackendExolixResponseError) {
-                val amount = e.message.extractBigDecimal() ?: throw e
-                throw SwapDepositTooSmall(amount)
-            } catch (e: Exception) {
-                throw IllegalStateException("ExolixProvider: error fetching amount", e)
-            }
-
-            minAmount.put(key, rate.minAmount)
-            minAmountTimestamp.put(key, System.currentTimeMillis())
-            if (rate.minAmount > amountIn) {
-                throw SwapDepositTooSmall(rate.minAmount)
-            }
-
-            val actionRequired = getCreateTokenActionRequired(listOf(tokenIn, tokenOut))
-
-            SwapQuoteOffChain(
-                amountOut = rate.toAmount,
-                priceImpact = null,
-                fields = emptyList(),
-                settings = emptyList(),
-                tokenIn = tokenIn,
-                tokenOut = tokenOut,
-                amountIn = amountIn,
-                actionRequired = actionRequired
-            )
+        val assetIn = requireAsset(tokenIn)
+        val assetOut = requireAsset(tokenOut)
+        val key = getCacheKey(assetIn, assetOut)
+        val cachedValue = minAmount[key]
+        val cachedTimestamp = minAmountTimestamp[key] ?: 0L
+        if (cachedValue != null &&
+            (System.currentTimeMillis() - cachedTimestamp < CACHE_MIN_AMOUNT_DURATION) &&
+            cachedValue > amountIn
+        ) {
+            throw SwapDepositTooSmall(cachedValue)
         }
+
+        val rate = try {
+            exolixRepository.getRate(
+                coinFrom = assetIn.coin,
+                networkFrom = assetIn.network,
+                coinTo = assetOut.coin,
+                networkTo = assetOut.network,
+                amount = amountIn,
+                rateType = RATE_TYPE,
+            )
+        } catch (e: BackendExolixResponseError) {
+            val amount = e.message.extractBigDecimal() ?: throw e
+            throw SwapDepositTooSmall(amount)
+        } catch (e: Exception) {
+            throw IllegalStateException("ExolixProvider: error fetching amount", e)
+        }
+
+        minAmount.put(key, rate.minAmount)
+        minAmountTimestamp.put(key, System.currentTimeMillis())
+        if (rate.minAmount > amountIn) {
+            throw SwapDepositTooSmall(rate.minAmount)
+        }
+
+        val actionRequired = getCreateTokenActionRequired(listOf(tokenIn, tokenOut))
+
+        SwapQuoteOffChain(
+            amountOut = rate.toAmount,
+            priceImpact = null,
+            fields = emptyList(),
+            settings = emptyList(),
+            tokenIn = tokenIn,
+            tokenOut = tokenOut,
+            amountIn = amountIn,
+            actionRequired = actionRequired
+        )
     }
 
     override fun getCreateTokenActionRequired(tokens: List<Token>): ActionCreate? =

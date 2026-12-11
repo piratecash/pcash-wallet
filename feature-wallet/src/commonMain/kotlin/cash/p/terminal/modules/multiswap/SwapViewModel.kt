@@ -28,6 +28,8 @@ import io.horizontalsystems.core.CurrencyManager
 import io.horizontalsystems.core.ViewModelUiState
 import io.horizontalsystems.core.entities.Currency
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.koin.java.KoinJavaComponent.inject
@@ -38,6 +40,9 @@ import cash.p.terminal.core.getKoinInstance
 import cash.p.terminal.manager.IConnectivityManager
 import kotlin.reflect.KClass
 import androidx.lifecycle.viewmodel.CreationExtras
+
+/** A shorter search keeps the usual label, so the text does not flicker. */
+private const val OTHER_OPTIONS_LABEL_DELAY_MS = 300L
 
 private enum class MultiSwapRouteRefreshState { Idle, Refreshing, Failed }
 
@@ -61,6 +66,7 @@ class SwapViewModel(
 
     private var networkState = networkAvailabilityService.stateFlow.value
     private var quoteState = quoteService.stateFlow.value
+    private var searchingOtherOptions = false
     private var balanceState = balanceService.stateFlow.value
     private var priceImpactState = priceImpactService.stateFlow.value
     private var timerState = timerService.stateFlow.value
@@ -108,6 +114,13 @@ class SwapViewModel(
         viewModelScope.launch {
             quoteService.stateFlow.collect {
                 handleUpdatedQuoteState(it)
+            }
+        }
+        viewModelScope.launch {
+            quoteService.searchingOtherOptions.collectLatest { searching ->
+                if (searching) delay(OTHER_OPTIONS_LABEL_DELAY_MS)
+                searchingOtherOptions = searching
+                emitState()
             }
         }
         viewModelScope.launch {
@@ -218,6 +231,8 @@ class SwapViewModel(
             tokenOutAction = quoteState.tokenOutAction,
             tronAccountControlledByOthers = tronAccountControlledByOthers,
             tronResources = balanceState.tronResources,
+            zcashAddressHint = quoteState.zcashAddressHint.takeIf { networkState.error == null },
+            searchingOtherOptions = searchingOtherOptions,
         )
     }
 
@@ -649,6 +664,8 @@ data class SwapUiState(
     val tokenOutAction: ISwapProviderAction? = null,
     val tronAccountControlledByOthers: Boolean = false,
     val tronResources: AccountResources? = null,
+    val zcashAddressHint: ZcashAddressHint? = null,
+    val searchingOtherOptions: Boolean = false,
 ) {
     private val requestedAmount: BigDecimal?
         get() = when (direction) {
@@ -669,7 +686,7 @@ data class SwapUiState(
                 amount == null || amount <= BigDecimal.ZERO ->
                     SwapStep.InputRequired(InputType.Amount)
                 // No fresh quote for the current input yet (fetching or pending debounce) - keep loading
-                quoting || quote == null -> SwapStep.Quoting
+                quoting || quote == null -> SwapStep.Quoting(searchingOtherOptions)
                 quote.actionRequired != null ->
                     SwapStep.ActionRequired(requireNotNull(quote.actionRequired))
                 tokenOutAction != null -> SwapStep.ActionRequired(tokenOutAction)
@@ -687,7 +704,7 @@ data class ZcashRefundNotice(
 
 sealed class SwapStep {
     data class InputRequired(val inputType: InputType) : SwapStep()
-    object Quoting : SwapStep()
+    data class Quoting(val searchingOtherOptions: Boolean) : SwapStep()
     data class Error(val error: Throwable) : SwapStep()
     object Proceed : SwapStep()
     data class ActionRequired(val action: ISwapProviderAction) : SwapStep()

@@ -711,6 +711,7 @@
     <string name="Swap_Approving">Разрешение</string>
     <string name="Swap_Swapping">Обмен</string>
     <string name="Swap_Quoting">Котировка</string>
+    <string name="swap_checking_other_options">Ищем другие варианты</string>
     <string name="Swap_Providers">Провайдеры</string>
     <string name="swap_through">Через</string>
     <string name="swap_you_send">Вы отправляете</string>
@@ -754,6 +755,13 @@
     <string name="zec_refund_notice_restore">Каждый обмен получает новый адрес. После восстановления только по сид-фразе адреса могут повториться, а возврат не найтись сам. Чтобы этого не было, сделайте резервную копию. Пропавший возврат найдёт поиск адресов в настройках ZEC.</string>
     <string name="zec_refund_address_copy">Скопировать адрес</string>
     <string name="zec_refund_address_explorer">Посмотреть в эксплорере</string>
+    <string name="zec_address_hint_button">Выбрать другой тип адреса ZEC</string>
+    <string name="zec_address_hint_single">Для ZEC %1$s сейчас нет доступного обмена. Обмен %2$s на ZEC доступен на %3$s-адрес этого кошелька.</string>
+    <string name="zec_address_hint_several">Для ZEC %1$s сейчас нет доступного обмена. Обмен %2$s на ZEC доступен на другие типы адреса этого кошелька.</string>
+    <string name="zec_address_hint_title">Обмен на ZEC</string>
+    <string name="zec_address_hint_description">Zcash использует три адреса в рамках одного кошелька — transparent, unified и shielded. Обменные провайдеры поддерживают не все. Обмен %1$s на ZEC по типам адреса:</string>
+    <string name="zec_address_hint_unavailable">Недоступно</string>
+    <string name="zec_address_hint_receive">Получить на ZEC %1$s</string>
     <string name="zec_refund_address_error">Не удалось получить адрес для возврата</string>
     <string name="zec_address_search_title">Поиск адресов</string>
     <plurals name="zec_address_search_addresses">

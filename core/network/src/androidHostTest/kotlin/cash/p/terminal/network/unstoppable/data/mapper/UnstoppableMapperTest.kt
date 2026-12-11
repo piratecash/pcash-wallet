@@ -75,6 +75,13 @@ class UnstoppableMapperTest {
         assertEquals("0xSpender", execution.approval?.spender)
     }
 
+    @Test
+    fun mapRoute_nonPositiveBuyAmount_mapsToNull() {
+        listOf("0", "0.00", "-1").forEach { amount ->
+            assertNull(mapper.mapRoute(RouteDto(expectedBuyAmount = BigDecimal(amount))).expectedBuyAmount)
+        }
+    }
+
     private val json = Json { ignoreUnknownKeys = true }
 
     private fun track(body: String) = mapper.mapTrack(json.decodeFromString<TrackResponseDto>(body))

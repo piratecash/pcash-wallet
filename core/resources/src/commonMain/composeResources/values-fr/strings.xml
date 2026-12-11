@@ -727,6 +727,7 @@
     <string name="Swap_Approving">Approbation</string>
     <string name="Swap_Swapping">Swap en cours</string>
     <string name="Swap_Quoting">Quotation</string>
+    <string name="swap_checking_other_options">Recherche d’autres options</string>
     <string name="Swap_Providers">Service</string>
     <string name="Swap_SwapProvider_Title">Fournisseur de swap</string>
     <string name="Swap_AmountMin">(montant minimal)</string>
@@ -754,6 +755,13 @@
     <string name="zec_refund_notice_restore">Chaque swap reçoit une nouvelle adresse. Après une restauration uniquement avec la phrase secrète, les adresses peuvent se répéter et le remboursement peut ne pas être retrouvé automatiquement. Pour l\u0027éviter, faites une sauvegarde. Un remboursement manquant sera retrouvé par la recherche d\u0027adresses dans les paramètres ZEC.</string>
     <string name="zec_refund_address_copy">Copier l\u0027adresse</string>
     <string name="zec_refund_address_explorer">Voir dans l\u0027explorateur</string>
+    <string name="zec_address_hint_button">Choisir un autre type d\u0027adresse ZEC</string>
+    <string name="zec_address_hint_single">Aucun swap n\u0027est disponible pour ZEC %1$s actuellement. Le swap de %2$s vers ZEC est disponible vers l\u0027adresse %3$s de ce portefeuille.</string>
+    <string name="zec_address_hint_several">Aucun swap n\u0027est disponible pour ZEC %1$s actuellement. Le swap de %2$s vers ZEC est disponible vers d\u0027autres types d\u0027adresse de ce portefeuille.</string>
+    <string name="zec_address_hint_title">Swap vers ZEC</string>
+    <string name="zec_address_hint_description">Zcash utilise trois adresses au sein d\u0027un même portefeuille — transparent, unified et shielded. Les fournisseurs de swap ne les prennent pas toutes en charge. Swap de %1$s vers ZEC par type d\u0027adresse :</string>
+    <string name="zec_address_hint_unavailable">Non disponible</string>
+    <string name="zec_address_hint_receive">Recevoir sur ZEC %1$s</string>
     <string name="zec_refund_address_error">Impossible d\u0027obtenir l\u0027adresse de remboursement</string>
     <string name="zec_address_search_title">Recherche d\u0027adresses</string>
     <plurals name="zec_address_search_addresses">

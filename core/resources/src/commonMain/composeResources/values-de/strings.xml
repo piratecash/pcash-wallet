@@ -725,6 +725,7 @@
     <string name="Swap_Approving">Wird bestätigt</string>
     <string name="Swap_Swapping">Wird getauscht</string>
     <string name="Swap_Quoting">Preisabfrage</string>
+    <string name="swap_checking_other_options">Suche nach Alternativen</string>
     <string name="Swap_Providers">Anbieter</string>
     <string name="Swap_SwapProvider_Title">Swap-Anbieter</string>
     <string name="Swap_AmountMin">(Min.)</string>
@@ -752,6 +753,13 @@
     <string name="zec_refund_notice_restore">Jeder Swap erhält eine neue Adresse. Nach einer Wiederherstellung nur mit der Seed-Phrase können sich Adressen wiederholen und eine Rückerstattung wird nicht von selbst gefunden. Um das zu vermeiden, erstellen Sie ein Backup. Eine fehlende Rückerstattung findet die Adresssuche in den ZEC-Einstellungen.</string>
     <string name="zec_refund_address_copy">Adresse kopieren</string>
     <string name="zec_refund_address_explorer">Im Explorer ansehen</string>
+    <string name="zec_address_hint_button">Anderen ZEC-Adresstyp wählen</string>
+    <string name="zec_address_hint_single">Für ZEC %1$s ist derzeit kein Tausch verfügbar. Der Tausch von %2$s in ZEC ist auf die %3$s-Adresse dieser Wallet möglich.</string>
+    <string name="zec_address_hint_several">Für ZEC %1$s ist derzeit kein Tausch verfügbar. Der Tausch von %2$s in ZEC ist auf andere Adresstypen dieser Wallet möglich.</string>
+    <string name="zec_address_hint_title">Tausch in ZEC</string>
+    <string name="zec_address_hint_description">Zcash verwendet drei Adressen innerhalb einer Wallet — transparent, unified und shielded. Tauschanbieter unterstützen nicht alle davon. Tausch von %1$s in ZEC nach Adresstyp:</string>
+    <string name="zec_address_hint_unavailable">Nicht verfügbar</string>
+    <string name="zec_address_hint_receive">Auf ZEC %1$s empfangen</string>
     <string name="zec_refund_address_error">Rückerstattungsadresse konnte nicht abgerufen werden</string>
     <string name="zec_address_search_title">Adresssuche</string>
     <plurals name="zec_address_search_addresses">
