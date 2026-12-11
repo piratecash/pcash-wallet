@@ -147,6 +147,7 @@ import cash.p.terminal.core.managers.TronKitDatabaseKeyProvider
 import cash.p.terminal.core.managers.AndroidTronKitDatabaseKeyProvider
 import cash.p.terminal.core.INetworkManager
 import cash.p.terminal.core.managers.NetworkManager
+import cash.p.terminal.core.managers.UserLevelChangeLock
 import cash.p.terminal.modules.markdown.MarkdownSource
 import cash.p.terminal.modules.markdown.NetworkManagerMarkdownSource
 import cash.p.terminal.core.providers.AppConfigProvider
@@ -365,6 +366,7 @@ val managerModule = module {
         )
     }
     singleOf(::TransactionMonitor)
+    singleOf(::UserLevelChangeLock)
     singleOf(::BackgroundWalletPreparer)
     singleOf(::TransactionNotificationCoordinator)
     single {
@@ -394,7 +396,8 @@ val managerModule = module {
             backgroundManager = get(),
             resetUseCase = get(),
             deleteAllContactsUseCase = get(),
-            dispatcherProvider = get()
+            dispatcherProvider = get(),
+            levelChangeLock = get(),
         )
     } binds arrayOf(IPinComponent::class, PinStateInfo::class)
     singleOf(::PinSecretActionAuthorizer) bind SecretActionAuthorizer::class
