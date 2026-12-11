@@ -1,0 +1,64 @@
+package cash.p.terminal.network.binance.api
+
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.toByteArray
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
+import io.ktor.http.headersOf
+import io.ktor.serialization.kotlinx.json.json
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class EthereumRpcApiImplTest {
+
+    private val bodies = mutableListOf<String>()
+    private var answer = """{"jsonrpc":"2.0","id":1,"result":"0x1"}"""
+
+    private val api = EthereumRpcApiImpl(
+        HttpClient(
+            MockEngine { request ->
+                bodies += String(request.body.toByteArray())
+                respond(answer, headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()))
+            }
+        ) {
+            install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true; isLenient = true }) }
+        }
+    )
+
+    @Test
+    fun getTokenBalanceAt_blockTag_isSentAsLastParam() = runTest {
+        api.getTokenBalanceAt("https://rpc", "0xc", "0xAb", "0x2a")
+
+        assertTrue(bodies.single().contains(""""0x2a"]"""))
+        assertTrue(bodies.single().contains("0x70a08231" + "ab".padStart(64, '0').replace("ab", "Ab")))
+    }
+
+    @Test
+    fun blockTimestamp_headerObject_returnsTimestampField() = runTest {
+        answer = """{"jsonrpc":"2.0","id":1,"result":{"number":"0x10","timestamp":"0x65f0a000"}}"""
+
+        assertEquals("0x65f0a000", api.blockTimestamp("https://rpc", 16))
+        assertTrue(bodies.single().contains(""""params":["0x10",false]"""))
+    }
+
+    @Test
+    fun blockTimestamp_nullBlock_returnsNull() = runTest {
+        answer = """{"jsonrpc":"2.0","id":1,"result":null}"""
+
+        assertNull(api.blockTimestamp("https://rpc", 16))
+    }
+
+    @Test
+    fun blockNumber_errorResponse_returnsNull() = runTest {
+        answer = """{"jsonrpc":"2.0","id":1,"error":{"code":-32000,"message":"boom"}}"""
+
+        assertNull(api.blockNumber("https://rpc"))
+    }
+}

@@ -31370,7 +31370,6 @@ SPLcash/p/terminal/modules/pin/unlock/PinUnlockViewModel;-><init>(Lio/horizontal
 SPLcash/p/terminal/modules/pin/unlock/PinUnlockViewModel;->getUiState()Lcash/p/terminal/modules/pin/unlock/PinUnlockModule$PinUnlockViewState;
 SPLcash/p/terminal/modules/pin/unlock/PinUnlockViewModel;->setUiState(Lcash/p/terminal/modules/pin/unlock/PinUnlockModule$PinUnlockViewState;)V
 SPLcash/p/terminal/modules/pin/unlock/PinUnlockViewModel;->updateLockoutState()V
-Lcash/p/terminal/modules/premium/about/AboutPremiumViewModel;
 Lcash/p/terminal/modules/premium/settings/PollingInterval;
 SPLcash/p/terminal/modules/premium/settings/PollingInterval;->$values()[Lcash/p/terminal/modules/premium/settings/PollingInterval;
 SPLcash/p/terminal/modules/premium/settings/PollingInterval;-><clinit>()V

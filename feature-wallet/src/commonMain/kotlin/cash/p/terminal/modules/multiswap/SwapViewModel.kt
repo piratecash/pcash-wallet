@@ -10,6 +10,7 @@ import cash.p.terminal.core.HSCaution
 import cash.p.terminal.modules.multiswap.action.ISwapProviderAction
 import cash.p.terminal.modules.multiswap.action.ActionCreate
 import cash.p.terminal.modules.multiswap.providers.IMultiSwapProvider
+import cash.p.terminal.modules.multiswap.providers.isOffChain
 import cash.p.terminal.modules.multiswap.providers.ZcashRefundAddressReservation
 import cash.p.terminal.modules.multiswap.providers.ZcashRefundAddressUnavailable
 import cash.p.terminal.modules.multiswap.settings.SwapSettingRecipient
@@ -29,8 +30,17 @@ import io.horizontalsystems.core.ViewModelUiState
 import io.horizontalsystems.core.entities.Currency
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import cash.p.terminal.modules.premium.PremiumAmountHintState
+import cash.p.terminal.modules.premium.PremiumLossSheetState
+import cash.p.terminal.modules.premium.PremiumReserve
+import cash.p.terminal.modules.premium.PremiumSpendGuard
+import cash.p.terminal.modules.premium.premiumCoin
+import cash.p.terminal.wallet.IAccountManager
 import kotlinx.coroutines.launch
 import org.koin.java.KoinJavaComponent.inject
 import io.horizontalsystems.tronkit.models.AccountResources
@@ -85,6 +95,14 @@ class SwapViewModel(
     private val currency = currencyManager.baseCurrency
     private val balanceHiddenManager: IBalanceHiddenManager by inject(IBalanceHiddenManager::class.java)
     private val walletUseCase: WalletUseCase by inject(WalletUseCase::class.java)
+    private val premiumSpendGuard: PremiumSpendGuard by inject(PremiumSpendGuard::class.java)
+    private val accountManager: IAccountManager by inject(IAccountManager::class.java)
+    private var premiumReserve: PremiumReserve? = null
+    private var shownPremiumLoss: BigDecimal? = null
+
+    /** The amount whose Premium loss the user accepted on Next; the confirm screen does not ask again up to it. */
+    var acceptedPremiumLoss: BigDecimal? = null
+        private set
     private val refundAddressReservation: ZcashRefundAddressReservation by inject(
         ZcashRefundAddressReservation::class.java
     )
@@ -126,6 +144,20 @@ class SwapViewModel(
         viewModelScope.launch {
             balanceService.stateFlow.collect {
                 handleUpdatedBalanceState(it)
+            }
+        }
+        viewModelScope.launch {
+            quoteService.stateFlow.map { it.tokenIn }.distinctUntilChanged().collectLatest { token ->
+                premiumReserve = null
+                emitState()
+                if (token == null) return@collectLatest
+                // The free part shrinks with the balance: another transaction mined while the form is open.
+                balanceService.stateFlow.map { it.balance }.distinctUntilChanged().collectLatest {
+                    premiumReserve(token).collect {
+                        premiumReserve = it
+                        emitState()
+                    }
+                }
             }
         }
         viewModelScope.launch {
@@ -233,7 +265,14 @@ class SwapViewModel(
             tronResources = balanceState.tronResources,
             zcashAddressHint = quoteState.zcashAddressHint.takeIf { networkState.error == null },
             searchingOtherOptions = searchingOtherOptions,
+            premiumHint = premiumReserve?.hint(quoteState.amountIn),
         )
+    }
+
+    private fun premiumReserve(token: Token): Flow<PremiumReserve?> {
+        if (token.premiumCoin() == null) return flowOf(null)
+        val account = accountManager.activeAccount ?: return flowOf(null)
+        return premiumSpendGuard.reserve(account, token)
     }
 
     private fun fetchRefundNotice() {
@@ -437,7 +476,8 @@ class SwapViewModel(
 
     fun onEnterAmountPercentage(percentage: Int) {
         val tokenIn = quoteState.tokenIn ?: return
-        val availableBalance = balanceState.balance ?: return
+        val balance = balanceState.balance ?: return
+        val availableBalance = premiumReserve?.let { premiumSpendGuard.maxSpend(it, balance) } ?: balance
 
         val amount = availableBalance
             .times(BigDecimal(percentage / 100.0))
@@ -485,6 +525,23 @@ class SwapViewModel(
     fun onActionCompleted() = quoteService.onActionCompleted()
 
     fun getCurrentQuote() = quoteState.quote
+
+    /** Checked on the quote shown; the confirm screen checks the final quote again. */
+    suspend fun premiumLossSheet(): PremiumLossSheetState? {
+        val quote = quoteState.quote
+        val account = accountManager.activeAccount
+        shownPremiumLoss = null
+        if (quote == null || account == null) return null
+        val returned = quote.amountOut.takeUnless { quote.provider.isOffChain }
+        val recipient = SwapSettingRecipient(quoteService.swapSettings, quote.tokenOut).value?.hex
+        val amountIn = quote.amountInMax ?: quote.amountIn
+        return premiumSpendGuard.swapLossSheet(account, quote.tokenIn, amountIn, quote.tokenOut, returned, recipient)
+            .also { shownPremiumLoss = it?.amount }
+    }
+
+    fun onPremiumChecked() {
+        acceptedPremiumLoss = shownPremiumLoss
+    }
     fun getSettings() = quoteService.swapSettings
 
     private fun setTokenAmount(value: BigDecimal?, direction: SwapAmountDirection) {
@@ -666,6 +723,7 @@ data class SwapUiState(
     val tronResources: AccountResources? = null,
     val zcashAddressHint: ZcashAddressHint? = null,
     val searchingOtherOptions: Boolean = false,
+    val premiumHint: PremiumAmountHintState? = null,
 ) {
     private val requestedAmount: BigDecimal?
         get() = when (direction) {

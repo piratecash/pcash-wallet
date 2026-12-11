@@ -1,5 +1,7 @@
 package cash.p.terminal.modules.multiswap
 
+import cash.p.terminal.modules.premium.PremiumAmountHint
+import cash.p.terminal.modules.premium.rememberPremiumLossCheck
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.Image
@@ -357,6 +359,7 @@ private class SwapConfirmPage : HSPage() {
                 direction = viewModel.uiState.direction,
                 requestedAmountOut = viewModel.uiState.requestedAmountOut,
                 multiSwapLegInfo = multiSwapLegInfo,
+                acceptedPremiumLoss = viewModel.acceptedPremiumLoss,
             ),
             balanceParams = SwapConfirmBalanceParams(
                 provider = viewModel.uiState.quote?.provider,
@@ -374,6 +377,10 @@ private class SwapConfirmPage : HSPage() {
             },
             onOpenSettings = {
                 navigation.slideFromRight(SwapTransactionSettingsPage(SwapConfirmPage::class))
+            },
+            onSendFree = { free ->
+                viewModel.onEnterAmount(free)
+                navigation.navigateUpFrom(this@SwapConfirmPage)
             },
         )
     }
@@ -482,7 +489,8 @@ private fun SwapMainScreen(
     val actionLauncher = navigation.rememberResultLauncher<Any, ISwapProviderAction> { result, action ->
         if (action.isCompleted(result)) viewModel.onActionCompleted()
     }
-    val controller = remember(viewModel, navigation, manageWalletsViewModel, hud, actionLauncher) {
+    val premiumLossCheck = navigation.rememberPremiumLossCheck(viewModel::onEnterAmount)
+    val controller = remember(viewModel, navigation, manageWalletsViewModel, hud, actionLauncher, premiumLossCheck) {
         SwapScreenController(
             input = SwapInputController(
                 enterAmount = viewModel::onEnterAmount,
@@ -504,7 +512,13 @@ private fun SwapMainScreen(
                 selectTokenOut = viewModel::onSelectTokenOut,
                 refreshQuote = viewModel::reQuote,
                 retryRefundAddress = viewModel::onRetryRefundAddress,
-                proceed = { navigation.slideFromRight(buildNextPage(viewModel.uiState)) },
+                proceed = {
+                    premiumLossCheck.run(viewModel::premiumLossSheet, viewModel.uiState.balanceHidden) {
+                        viewModel.onPremiumChecked()
+                        navigation.slideFromRight(buildNextPage(viewModel.uiState))
+                    }
+                },
+                premiumChecking = { premiumLossCheck.checking },
                 toggleBalance = {
                     hud.vibrate()
                     viewModel.toggleHideBalance()
@@ -559,6 +573,8 @@ private class SwapScreenController(
     val retryRefundAddress: () -> Unit
         get() = operations.retryRefundAddress
     fun proceed() = operations.proceed()
+    val premiumChecking: Boolean
+        get() = operations.premiumChecking()
     fun toggleBalance() = operations.toggleBalance()
 
     fun executeAction(action: ISwapProviderAction) = operations.executeAction(action)
@@ -587,6 +603,7 @@ private data class SwapOperationsController(
     val refreshQuote: () -> Unit,
     val retryRefundAddress: () -> Unit,
     val proceed: () -> Unit,
+    val premiumChecking: () -> Boolean,
     val toggleBalance: () -> Unit,
     val executeAction: (ISwapProviderAction) -> Unit,
 )
@@ -699,7 +716,8 @@ private fun SwapStepButton(
         SwapStep.Proceed -> ButtonPrimaryYellow(
             modifier = swapButtonModifier(),
             title = stringResource(Res.string.Swap_Proceed),
-            enabled = uiState.canProceed,
+            enabled = uiState.canProceed && !controller.premiumChecking,
+            loadingIndicator = controller.premiumChecking,
             onClick = controller::proceed,
         )
     }
@@ -823,6 +841,7 @@ private fun SwapQuoteInfo(
 @Composable
 private fun SwapWarnings(uiState: SwapUiState, onRetryRefundAddress: () -> Unit) {
     Column {
+        uiState.premiumHint?.let { PremiumAmountHint(it, uiState.balanceHidden) }
         uiState.refundNotice?.let { notice ->
             var sheetOpened by remember { mutableStateOf(false) }
             VSpacer(height = 12.dp)

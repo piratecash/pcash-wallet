@@ -11,6 +11,7 @@ import cash.p.terminal.core.storage.StaticAppDatabaseProvider
 import cash.p.terminal.entities.ActiveAccount
 import cash.p.terminal.wallet.entities.AccountRecord
 import cash.p.terminal.wallet.managers.IBalanceHiddenManager
+import cash.p.terminal.wallet.managers.UserManager
 import cash.p.terminal.wallet.useCases.IGetMoneroWalletFilesNameUseCase
 import cash.p.terminal.wallet.useCases.RemoveMoneroWalletFilesUseCase
 import io.mockk.coEvery
@@ -90,17 +91,17 @@ class HiddenWalletAccountVisibilityTest {
 
     @Test
     fun `accounts storage counts wallets per hidden level`() {
-        assertEquals(1, storage.getWalletsCountByLevel(-1))
-        assertEquals(1, storage.getWalletsCountByLevel(-2))
-        assertEquals(0, storage.getWalletsCountByLevel(-99))
+        assertEquals(1, storage.accountCount(-1))
+        assertEquals(1, storage.accountCount(-2))
+        assertEquals(0, storage.accountCount(-99))
     }
 
     @Test
-    fun mainAccountCount_hiddenAndDeletedAccounts_areNotCounted() {
+    fun accountCount_mainLevel_hiddenAndDeletedAccountsAreNotCounted() {
         storage.save(testAccount(id = "deleted", level = 0))
         storage.delete("deleted")
 
-        assertEquals(2, storage.mainAccountCount)
+        assertEquals(2, storage.accountCount(UserManager.MAIN_USER_LEVEL))
     }
 
     @Test
