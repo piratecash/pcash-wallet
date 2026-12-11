@@ -2,6 +2,7 @@ package cash.p.terminal.core.notifications.polling
 
 import cash.p.terminal.core.managers.EffectiveMonitoredChains
 import cash.p.terminal.core.managers.TransactionAdapterManager
+import cash.p.terminal.core.managers.UserLevelChangeLock
 import cash.p.terminal.premium.domain.usecase.CheckPremiumUseCase
 import cash.p.terminal.premium.domain.usecase.PremiumType
 import cash.p.terminal.wallet.IAccountManager
@@ -33,23 +34,31 @@ class BackgroundWalletPreparer(
     private val transactionAdapterManager: TransactionAdapterManager,
     private val effectiveMonitoredChains: EffectiveMonitoredChains,
     private val checkPremiumUseCase: CheckPremiumUseCase,
+    private val levelChangeLock: UserLevelChangeLock,
     private val dispatcherProvider: DispatcherProvider,
 ) {
     private val logger = Logger.withTag("BackgroundWalletPreparer")
 
     suspend fun prepare(): BackgroundWalletState = withContext(dispatcherProvider.io) {
-        val isLocked = userManager.getUserLevel() == UserManager.DEFAULT_USER_LEVEL && pinComponent.isPinSet
-        val state = when {
-            isLocked && hasDuressPin() -> BackgroundWalletState.NOTHING_TO_MONITOR
-            isLocked && !loadMainLevel() -> BackgroundWalletState.NOT_READY
-            else -> awaitWallet()
-        }
+        val state = levelChangeLock.withLock { lockedState() } ?: awaitWallet()
         logger.d { "Wallet state: $state" }
         state
     }
 
-    /** Until the unlock nothing may hint at the main wallet. */
-    private fun hasDuressPin(): Boolean = pinComponent.getAllPinLevels().any { it > UserManager.MAIN_USER_LEVEL }
+    /** Null when the app is unlocked: the session owns the level. */
+    private fun lockedState(): BackgroundWalletState? {
+        val isLocked = userManager.getUserLevel() == UserManager.DEFAULT_USER_LEVEL && pinComponent.isPinSet
+        return when {
+            !isLocked -> null
+            hasOtherWalletPin() -> BackgroundWalletState.NOTHING_TO_MONITOR
+            !loadMainLevel() -> BackgroundWalletState.NOT_READY
+            else -> null
+        }
+    }
+
+    /** A duress or hidden-wallet PIN may open another wallet: until the unlock nothing may hint at the main one. */
+    private fun hasOtherWalletPin(): Boolean =
+        pinComponent.getAllPinLevels().any { it != UserManager.MAIN_USER_LEVEL }
 
     /** The app stays locked. */
     private fun loadMainLevel(): Boolean {

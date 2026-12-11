@@ -4,6 +4,7 @@ import cash.p.terminal.core.ILocalStorage
 import cash.p.terminal.core.ITransactionsAdapter
 import cash.p.terminal.core.TestDispatcherProvider
 import cash.p.terminal.core.managers.EffectiveMonitoredChains
+import cash.p.terminal.core.managers.HeldTrackingLock
 import cash.p.terminal.core.managers.TransactionAdapterManager
 import cash.p.terminal.premium.domain.usecase.CheckPremiumUseCase
 import cash.p.terminal.premium.domain.usecase.PremiumType
@@ -52,6 +53,8 @@ class BackgroundWalletPreparerTest {
     private val transactionAdapterManager = mockk<TransactionAdapterManager>()
     private val localStorage = mockk<ILocalStorage>(relaxed = true)
     private val checkPremiumUseCase = mockk<CheckPremiumUseCase>(relaxed = true)
+    private val levelChangeLock = HeldTrackingLock()
+    private val levelChangesOutsideLock = mutableListOf<String>()
 
     private val preparer = BackgroundWalletPreparer(
         pinComponent = pinComponent,
@@ -61,6 +64,7 @@ class BackgroundWalletPreparerTest {
         transactionAdapterManager = transactionAdapterManager,
         effectiveMonitoredChains = EffectiveMonitoredChains(localStorage, accountManager, mockk(relaxed = true)),
         checkPremiumUseCase = checkPremiumUseCase,
+        levelChangeLock = levelChangeLock.lock,
         dispatcherProvider = TestDispatcherProvider(dispatcher, TestScope(dispatcher)),
     )
 
@@ -69,12 +73,21 @@ class BackgroundWalletPreparerTest {
         setPinLevels(UserManager.MAIN_USER_LEVEL)
         every { userManager.currentUserLevelFlow } returns levelFlow
         every { userManager.getUserLevel() } answers { levelFlow.value }
-        every { userManager.initUserLevel(any()) } answers { openWallet(firstArg()) }
-        every { userManager.resetUserLevel() } answers { levelFlow.value = UserManager.DEFAULT_USER_LEVEL }
+        every { userManager.initUserLevel(any()) } answers {
+            recordOutsideLock("initUserLevel")
+            openWallet(firstArg())
+        }
+        every { userManager.resetUserLevel() } answers {
+            recordOutsideLock("resetUserLevel")
+            levelFlow.value = UserManager.DEFAULT_USER_LEVEL
+        }
         every { accountManager.accounts } answers { accounts }
         every { accountManager.activeAccount } answers { accounts.firstOrNull() }
         every { accountManager.mainAccountCount() } returns 1
-        every { accountManager.unload() } answers { accounts = emptyList() }
+        every { accountManager.unload() } answers {
+            recordOutsideLock("unload")
+            accounts = emptyList()
+        }
         every { walletManager.activeWalletsAccountIdFlow } returns walletsAccountIdFlow
         every { walletManager.activeWallets } returns listOf(wallet)
         every { transactionAdapterManager.adaptersReadyFlow } returns adaptersFlow
@@ -90,12 +103,25 @@ class BackgroundWalletPreparerTest {
     }
 
     @Test
-    fun prepare_hiddenWalletPin_loadsMainLevel() = runTest(dispatcher) {
+    fun prepare_hiddenWalletPin_loadsNothing() = runTest(dispatcher) {
         setPinLevels(UserManager.MAIN_USER_LEVEL, -1)
+
+        assertEquals(BackgroundWalletState.NOTHING_TO_MONITOR, preparer.prepare())
+
+        verify(exactly = 0) { userManager.initUserLevel(any()) }
+    }
+
+    @Test
+    fun prepare_unlockedWhileWaitingForLock_leavesLevelToSession() = runTest(dispatcher) {
+        coEvery { levelChangeLock.lock.withLock<Any?>(any()) } coAnswers {
+            openWallet(-1)
+            firstArg<suspend () -> Any?>().invoke()
+        }
 
         assertEquals(BackgroundWalletState.READY, preparer.prepare())
 
-        assertEquals(UserManager.MAIN_USER_LEVEL, levelFlow.value)
+        verify(exactly = 0) { userManager.initUserLevel(any()) }
+        assertEquals(-1, levelFlow.value)
     }
 
     @Test
@@ -158,6 +184,7 @@ class BackgroundWalletPreparerTest {
         assertTrue(accounts.isEmpty())
 
         assertEquals(BackgroundWalletState.READY, preparer.prepare())
+        assertEquals(emptyList<String>(), levelChangesOutsideLock)
     }
 
     @Test
@@ -219,6 +246,10 @@ class BackgroundWalletPreparerTest {
         adaptersFlow.value = emptyMap()
 
         assertEquals(BackgroundWalletState.READY, preparer.prepare())
+    }
+
+    private fun recordOutsideLock(call: String) {
+        if (!levelChangeLock.held) levelChangesOutsideLock += call
     }
 
     private fun setPinLevels(vararg levels: Int) {
