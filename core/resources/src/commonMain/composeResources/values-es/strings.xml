@@ -726,6 +726,7 @@
     <string name="Swap_Approving">Aprobando</string>
     <string name="Swap_Swapping">Swap en curso</string>
     <string name="Swap_Quoting">Cotización</string>
+    <string name="swap_checking_other_options">Buscando otras opciones</string>
     <string name="Swap_Providers">Proveedores</string>
     <string name="Swap_SwapProvider_Title">Proveedor de intercambio</string>
     <string name="Swap_AmountMin">(min)</string>
@@ -753,6 +754,13 @@
     <string name="zec_refund_notice_restore">Cada swap recibe una dirección nueva. Tras restaurar solo con la frase semilla, las direcciones pueden repetirse y el reembolso puede no encontrarse por sí solo. Para evitarlo, haga una copia de seguridad. Un reembolso perdido lo encuentra la búsqueda de direcciones en los ajustes de ZEC.</string>
     <string name="zec_refund_address_copy">Copiar dirección</string>
     <string name="zec_refund_address_explorer">Ver en el explorador</string>
+    <string name="zec_address_hint_button">Elegir otro tipo de dirección ZEC</string>
+    <string name="zec_address_hint_single">Ahora no hay ningún intercambio disponible para ZEC %1$s. El intercambio de %2$s a ZEC está disponible a la dirección %3$s de esta billetera.</string>
+    <string name="zec_address_hint_several">Ahora no hay ningún intercambio disponible para ZEC %1$s. El intercambio de %2$s a ZEC está disponible a otros tipos de dirección de esta billetera.</string>
+    <string name="zec_address_hint_title">Intercambio a ZEC</string>
+    <string name="zec_address_hint_description">Zcash usa tres direcciones dentro de una misma billetera: transparent, unified y shielded. Los proveedores de intercambio no las admiten todas. Intercambio de %1$s a ZEC por tipo de dirección:</string>
+    <string name="zec_address_hint_unavailable">No disponible</string>
+    <string name="zec_address_hint_receive">Recibir en ZEC %1$s</string>
     <string name="zec_refund_address_error">No se pudo obtener la dirección de reembolso</string>
     <string name="zec_address_search_title">Búsqueda de direcciones</string>
     <plurals name="zec_address_search_addresses">

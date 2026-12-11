@@ -38,6 +38,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -87,8 +88,10 @@ class SwapViewModelFiatInputTest {
             amountInMax = null,
         )
     )
+    private val searchingOtherOptionsFlow = MutableStateFlow(false)
     private val quoteService = mockk<SwapQuoteService>(relaxed = true) {
         every { stateFlow } returns quoteStateFlow
+        every { searchingOtherOptions } returns searchingOtherOptionsFlow
         every { swapSettings } returns emptyMap()
     }
     private val balanceStateFlow = MutableSharedFlow<TokenBalanceService.State>(replay = 1).also {
@@ -312,6 +315,39 @@ class SwapViewModelFiatInputTest {
 
         verify(exactly = 1) { quoteService.clearPreferredProvider() }
         verify(exactly = 1) { quoteService.setAmount(BigDecimal("5"), SwapAmountDirection.In) }
+    }
+
+    @Test
+    fun currentStep_longSearchForOtherOptions_changesOnlyTheStepAfterDelay() = runTest(dispatcher) {
+        val viewModel = createViewModel()
+        quoteStateFlow.value = quoteStateFlow.value.copy(quoting = true, amountIn = BigDecimal.ONE)
+        advanceUntilIdle()
+        clearMocks(balanceService, timerService, answers = false, recordedCalls = true)
+
+        searchingOtherOptionsFlow.value = true
+        advanceTimeBy(290)
+        assertEquals(SwapStep.Quoting(searchingOtherOptions = false), viewModel.uiState.currentStep)
+
+        advanceTimeBy(20)
+        assertEquals(SwapStep.Quoting(searchingOtherOptions = true), viewModel.uiState.currentStep)
+        verify(exactly = 0) {
+            balanceService.setToken(any())
+            timerService.start(any())
+            timerService.reset()
+        }
+    }
+
+    @Test
+    fun currentStep_shortSearchForOtherOptions_keepsUsualQuoting() = runTest(dispatcher) {
+        val viewModel = createViewModel()
+        quoteStateFlow.value = quoteStateFlow.value.copy(quoting = true, amountIn = BigDecimal.ONE)
+        searchingOtherOptionsFlow.value = true
+        advanceTimeBy(200)
+
+        searchingOtherOptionsFlow.value = false
+        advanceTimeBy(150)
+
+        assertEquals(SwapStep.Quoting(searchingOtherOptions = false), viewModel.uiState.currentStep)
     }
 
     @Test

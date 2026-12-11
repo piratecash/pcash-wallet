@@ -17,6 +17,7 @@ import cash.p.terminal.modules.multiswap.MultiSwapOnChainMonitor
 import cash.p.terminal.modules.multiswap.MultiSwapRouteResolver
 import cash.p.terminal.modules.multiswap.StellarTrustlineActionResolver
 import cash.p.terminal.modules.multiswap.SwapQuoteService
+import cash.p.terminal.modules.multiswap.ZcashAddressHintResolver
 import cash.p.terminal.modules.multiswap.providers.ChangeNowProvider
 import cash.p.terminal.modules.multiswap.providers.ExolixProvider
 import cash.p.terminal.modules.multiswap.providers.MayaProvider
@@ -48,6 +49,7 @@ import org.koin.dsl.module
 
 val swapProvidersModule = module {
     factoryOf(::SwapQuoteService)
+    factoryOf(::ZcashAddressHintResolver)
     singleOf(::SwapProviderTransactionFactory)
     singleOf(::OffChainSwapProviderSupport)
     singleOf(::ZcashRefundAddressReservation)

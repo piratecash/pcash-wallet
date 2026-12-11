@@ -24,7 +24,7 @@ import cash.p.terminal.network.unstoppable.domain.entity.UnstoppableTrackLeg
 
 internal class UnstoppableMapper {
     fun mapRoute(dto: RouteDto) = UnstoppableRoute(
-        expectedBuyAmount = dto.expectedBuyAmount,
+        expectedBuyAmount = dto.expectedBuyAmount?.takeIf { it.signum() > 0 },
         minBuyAmount = dto.minBuyAmount,
         estimatedTimeSeconds = dto.estimatedTime?.total,
         approvalSpender = dto.approvalSpender,

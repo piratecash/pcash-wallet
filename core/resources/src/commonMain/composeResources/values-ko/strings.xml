@@ -731,6 +731,7 @@
     <string name="Swap_Approving">승인 중</string>
     <string name="Swap_Swapping">스와핑</string>
     <string name="Swap_Quoting">견적</string>
+    <string name="swap_checking_other_options">다른 옵션 찾는 중</string>
     <string name="Swap_Providers">제공자</string>
     <string name="Swap_SwapProvider_Title">교환 제공자</string>
     <string name="Swap_AmountMin">(분)</string>
@@ -758,6 +759,13 @@
     <string name="zec_refund_notice_restore">스왑마다 새 주소가 발급됩니다. 시드 문구만으로 복원하면 주소가 반복될 수 있고 환불이 자동으로 발견되지 않을 수 있습니다. 이를 방지하려면 백업을 만드세요. 누락된 환불은 ZEC 설정의 주소 검색으로 찾을 수 있습니다.</string>
     <string name="zec_refund_address_copy">주소 복사</string>
     <string name="zec_refund_address_explorer">탐색기에서 보기</string>
+    <string name="zec_address_hint_button">다른 ZEC 주소 유형 선택</string>
+    <string name="zec_address_hint_single">현재 ZEC %1$s(으)로 가능한 스왑이 없습니다. %2$s에서 ZEC로의 스왑은 이 지갑의 %3$s 주소로 가능합니다.</string>
+    <string name="zec_address_hint_several">현재 ZEC %1$s(으)로 가능한 스왑이 없습니다. %2$s에서 ZEC로의 스왑은 이 지갑의 다른 주소 유형으로 가능합니다.</string>
+    <string name="zec_address_hint_title">ZEC로 스왑</string>
+    <string name="zec_address_hint_description">Zcash는 하나의 지갑에서 transparent, unified, shielded 세 가지 주소를 사용합니다. 스왑 제공자가 모든 주소를 지원하지는 않습니다. 주소 유형별 %1$s → ZEC 스왑:</string>
+    <string name="zec_address_hint_unavailable">이용 불가</string>
+    <string name="zec_address_hint_receive">ZEC %1$s(으)로 받기</string>
     <string name="zec_refund_address_error">환불 주소를 가져오지 못했습니다</string>
     <string name="zec_address_search_title">주소 검색</string>
     <plurals name="zec_address_search_addresses">

@@ -731,6 +731,7 @@
     <string name="Swap_Approving">Approving</string>
     <string name="Swap_Swapping">در حال جابجایی</string>
     <string name="Swap_Quoting">دریافت قیمت</string>
+    <string name="swap_checking_other_options">در حال جستجوی گزینه‌های دیگر</string>
     <string name="Swap_Providers">ارائه‌دهندگان</string>
     <string name="Swap_SwapProvider_Title">ارائه‌دهنده مبادله</string>
     <string name="Swap_AmountMin">(دقیقه)</string>
@@ -758,6 +759,13 @@
     <string name="zec_refund_notice_restore">هر سواپ آدرس جدیدی می‌گیرد. پس از بازیابی فقط با عبارت بازیابی، آدرس‌ها ممکن است تکرار شوند و بازگشت وجه خودکار پیدا نشود. برای جلوگیری از این مشکل، پشتیبان بگیرید. بازگشت وجهِ گم‌شده را جستجوی آدرس در تنظیمات ZEC پیدا می‌کند.</string>
     <string name="zec_refund_address_copy">کپی آدرس</string>
     <string name="zec_refund_address_explorer">مشاهده در اکسپلورر</string>
+    <string name="zec_address_hint_button">انتخاب نوع دیگر آدرس ZEC</string>
+    <string name="zec_address_hint_single">در حال حاضر برای ZEC %1$s مبادله‌ای در دسترس نیست. مبادله %2$s به ZEC برای آدرس %3$s این کیف پول در دسترس است.</string>
+    <string name="zec_address_hint_several">در حال حاضر برای ZEC %1$s مبادله‌ای در دسترس نیست. مبادله %2$s به ZEC برای انواع دیگر آدرس این کیف پول در دسترس است.</string>
+    <string name="zec_address_hint_title">مبادله به ZEC</string>
+    <string name="zec_address_hint_description">Zcash در یک کیف پول از سه آدرس استفاده می‌کند — transparent، unified و shielded. ارائه‌دهندگان مبادله از همه آن‌ها پشتیبانی نمی‌کنند. مبادله %1$s به ZEC بر اساس نوع آدرس:</string>
+    <string name="zec_address_hint_unavailable">در دسترس نیست</string>
+    <string name="zec_address_hint_receive">دریافت در ZEC %1$s</string>
     <string name="zec_refund_address_error">دریافت آدرس بازگشت وجه ممکن نشد</string>
     <string name="zec_address_search_title">جستجوی آدرس‌ها</string>
     <plurals name="zec_address_search_addresses">

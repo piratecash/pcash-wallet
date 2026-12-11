@@ -731,6 +731,7 @@
     <string name="Swap_Approving">Onaylanıyor</string>
     <string name="Swap_Swapping">Takas</string>
     <string name="Swap_Quoting">Alıntı</string>
+    <string name="swap_checking_other_options">Diğer seçenekler aranıyor</string>
     <string name="Swap_Providers">Sağlayıcılar</string>
     <string name="Swap_SwapProvider_Title">Swap Sağlayıcısı</string>
     <string name="Swap_AmountMin">(dk)</string>
@@ -758,6 +759,13 @@
     <string name="zec_refund_notice_restore">Her swap yeni bir adres alır. Yalnızca seed ifadesiyle geri yüklemeden sonra adresler tekrar edebilir ve iade kendiliğinden bulunmayabilir. Bunu önlemek için yedek alın. Kayıp iadeyi ZEC ayarlarındaki adres araması bulur.</string>
     <string name="zec_refund_address_copy">Adresi kopyala</string>
     <string name="zec_refund_address_explorer">Gezginde görüntüle</string>
+    <string name="zec_address_hint_button">Başka bir ZEC adres türü seç</string>
+    <string name="zec_address_hint_single">ZEC %1$s için şu anda kullanılabilir takas yok. %2$s - ZEC takası bu cüzdanın %3$s adresine yapılabilir.</string>
+    <string name="zec_address_hint_several">ZEC %1$s için şu anda kullanılabilir takas yok. %2$s - ZEC takası bu cüzdanın diğer adres türlerine yapılabilir.</string>
+    <string name="zec_address_hint_title">ZEC takası</string>
+    <string name="zec_address_hint_description">Zcash tek bir cüzdan içinde üç adres kullanır — transparent, unified ve shielded. Takas sağlayıcıları hepsini desteklemez. Adres türüne göre %1$s - ZEC takası:</string>
+    <string name="zec_address_hint_unavailable">Kullanılamıyor</string>
+    <string name="zec_address_hint_receive">ZEC %1$s adresine al</string>
     <string name="zec_refund_address_error">İade adresi alınamadı</string>
     <string name="zec_address_search_title">Adres arama</string>
     <plurals name="zec_address_search_addresses">

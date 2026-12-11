@@ -164,6 +164,7 @@ import cash.p.terminal.resources.ic_arrow_big_down_20
 import cash.p.terminal.resources.ic_arrow_right
 import cash.p.terminal.resources.ic_arrow_swap3_20
 import cash.p.terminal.resources.ic_info_20
+import cash.p.terminal.resources.swap_checking_other_options
 import cash.p.terminal.resources.swap_estimated_amount_warning
 import cash.p.terminal.resources.swap_no_enabled_providers
 import cash.p.terminal.resources.swap_no_providers_for_this_amount
@@ -508,6 +509,7 @@ private fun SwapMainScreen(
             operations = SwapOperationsController(
                 timeRemainingProgress = { viewModel.timeRemainingProgress },
                 switchPairs = viewModel::onSwitchPairs,
+                selectTokenOut = viewModel::onSelectTokenOut,
                 refreshQuote = viewModel::reQuote,
                 retryRefundAddress = viewModel::onRetryRefundAddress,
                 proceed = {
@@ -564,6 +566,8 @@ private class SwapScreenController(
     fun enterAmountPercentage(percentage: Int) = input.enterAmountPercentage(percentage)
     fun openProvider() = navigation.openProvider()
     fun openSettings() = navigation.openSettings()
+    val selectTokenOut: (Token) -> Unit
+        get() = operations.selectTokenOut
     val refreshQuote: () -> Unit
         get() = operations.refreshQuote
     val retryRefundAddress: () -> Unit
@@ -595,6 +599,7 @@ private data class SwapNavigationController(
 private data class SwapOperationsController(
     val timeRemainingProgress: () -> Float?,
     val switchPairs: () -> Unit,
+    val selectTokenOut: (Token) -> Unit,
     val refreshQuote: () -> Unit,
     val retryRefundAddress: () -> Unit,
     val proceed: () -> Unit,
@@ -697,8 +702,8 @@ private fun SwapStepButton(
 ) {
     when (val currentStep = uiState.currentStep) {
         is SwapStep.InputRequired -> DisabledSwapButton(inputRequiredTitle(currentStep.inputType))
-        SwapStep.Quoting -> DisabledSwapButton(stringResource(Res.string.Swap_Quoting), loading = true)
-        is SwapStep.Error -> DisabledSwapButton(swapErrorText(currentStep.error))
+        is SwapStep.Quoting -> QuotingButton(currentStep.searchingOtherOptions)
+        is SwapStep.Error -> SwapErrorStep(uiState, currentStep.error, controller)
         is SwapStep.ActionRequired -> {
             val action = currentStep.action
             ButtonPrimaryDefault(
@@ -715,6 +720,38 @@ private fun SwapStepButton(
             loadingIndicator = controller.premiumChecking,
             onClick = controller::proceed,
         )
+    }
+}
+
+@Composable
+private fun SwapErrorStep(uiState: SwapUiState, error: Throwable, controller: SwapScreenController) {
+    val hint = uiState.zcashAddressHint
+    val tokenIn = uiState.tokenIn
+    val tokenOut = uiState.tokenOut
+    if (hint != null && tokenIn != null && tokenOut != null) {
+        ZcashAddressHintSection(hint, tokenIn, tokenOut, uiState.direction, onSelect = controller.selectTokenOut)
+    } else {
+        DisabledSwapButton(swapErrorText(error))
+    }
+}
+
+@Composable
+private fun QuotingButton(searchingOtherOptions: Boolean) = DisabledSwapButton(
+    title = stringResource(
+        if (searchingOtherOptions) Res.string.swap_checking_other_options else Res.string.Swap_Quoting
+    ),
+    loading = true,
+)
+
+@Preview
+@Composable
+private fun QuotingButtonPreview() {
+    ComposeAppTheme {
+        Column {
+            QuotingButton(searchingOtherOptions = false)
+            VSpacer(height = 12.dp)
+            QuotingButton(searchingOtherOptions = true)
+        }
     }
 }
 

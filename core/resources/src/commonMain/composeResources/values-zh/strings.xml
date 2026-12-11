@@ -727,6 +727,7 @@
     <string name="Swap_Approving">审批中</string>
     <string name="Swap_Swapping">交易中...</string>
     <string name="Swap_Quoting">引述</string>
+    <string name="swap_checking_other_options">正在查找其他方案</string>
     <string name="Swap_Providers">服务提供商</string>
     <string name="Swap_SwapProvider_Title">掉期供应商</string>
     <string name="Swap_AmountMin">(最小金额)</string>
@@ -754,6 +755,13 @@
     <string name="zec_refund_notice_restore">每次兑换都会获得新地址。仅通过助记词恢复后，地址可能重复，退款可能无法自动找到。为避免这种情况，请做好备份。丢失的退款可通过 ZEC 设置中的地址搜索找回。</string>
     <string name="zec_refund_address_copy">复制地址</string>
     <string name="zec_refund_address_explorer">在浏览器中查看</string>
+    <string name="zec_address_hint_button">选择其他 ZEC 地址类型</string>
+    <string name="zec_address_hint_single">ZEC %1$s 目前没有可用的兑换。%2$s 兑换 ZEC 可使用此钱包的 %3$s 地址接收。</string>
+    <string name="zec_address_hint_several">ZEC %1$s 目前没有可用的兑换。%2$s 兑换 ZEC 可使用此钱包的其他地址类型接收。</string>
+    <string name="zec_address_hint_title">兑换为 ZEC</string>
+    <string name="zec_address_hint_description">Zcash 在同一个钱包中使用三种地址 — transparent、unified 和 shielded。兑换服务商并不支持全部类型。按地址类型查看 %1$s 兑换 ZEC：</string>
+    <string name="zec_address_hint_unavailable">不可用</string>
+    <string name="zec_address_hint_receive">接收到 ZEC %1$s</string>
     <string name="zec_refund_address_error">无法获取退款地址</string>
     <string name="zec_address_search_title">地址搜索</string>
     <plurals name="zec_address_search_addresses">
