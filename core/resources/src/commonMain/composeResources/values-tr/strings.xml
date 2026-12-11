@@ -1957,6 +1957,8 @@ Uygulama, kolaylık sağlaması için basit bir şifreyle yedek oluşturmanıza 
     <string name="premium_push_notifications_warning">İşlem bildirimlerini alabilmek için uygulama seçilen blok zincirleri için arka planda aktif kalabilir. Bu durum, uygulamayı kullanmadığınız zamanlarda bile pil tüketimini artırabilir.</string>
     <string name="push_notifications_calculator_mode_warning">Hesap makinesi modu etkin. Anlık bildirimler bu cihazda bir kripto uygulaması olduğunu açığa çıkarabilir. Bildirimleri etkinleştirmek istediğinizden emin misiniz?</string>
     <string name="calculator_mode_push_notifications_warning">Anlık bildirimler etkin. Uygulama, hesap makinesi modunda bile cüzdan bildirimleri gösterebilir. Gizliliği artırmak için anlık bildirimleri devre dışı bırakmak ister misiniz?</string>
+    <string name="enable_push_when_duress_set_warning">Duress Modu ayarlanmış. Anlık bildirimler, kilit ekranında bile ana cüzdanınızın işlemlerini gösterip onu açığa çıkarabilir. Uygulama yeniden başladıktan sonra bildirimler yalnızca kilidini açtığınızda gelir. Bildirimleri etkinleştirmek istediğinizden emin misiniz?</string>
+    <string name="set_duress_when_push_enabled_warning">Anlık bildirimler etkin. Kilit ekranında bile ana cüzdanınızın işlemlerini gösterip onu açığa çıkarabilirler. Gizliliği artırmak için anlık bildirimleri devre dışı bırakmak ister misiniz?</string>
     <string name="push_notification_polling_interval">Kontrol aralığı</string>
     <string name="push_notification_interval_realtime">Gerçek zamanlı</string>
     <string name="push_notification_interval_5min">Her 5 dakika</string>

@@ -19,13 +19,24 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import cash.p.terminal.R
-import cash.p.terminal.modules.calculator.CalculatorModePushNotificationsWarningDialog
 import cash.p.terminal.modules.calculator.domain.CalculatorAutoLockOption
+import cash.p.terminal.modules.premium.settings.DisablePushNotificationsWarningDialog
+import cash.p.terminal.resources.Res
+import cash.p.terminal.resources.calculator_auto_lock_title
+import cash.p.terminal.resources.calculator_mode
+import cash.p.terminal.resources.calculator_mode_push_notifications_warning
+import cash.p.terminal.resources.calculator_pin_settings_intro
+import cash.p.terminal.resources.calculator_pin_settings_leading_zeros
+import cash.p.terminal.resources.calculator_pin_settings_outro
+import cash.p.terminal.resources.calculator_pin_settings_throttle_invisible
+import cash.p.terminal.resources.calculator_pin_settings_title
+import cash.p.terminal.resources.calculator_pin_settings_unlock_method_expression
+import cash.p.terminal.resources.calculator_pin_settings_unlock_method_pin
+import cash.p.terminal.resources.calculator_pin_settings_unlock_methods_title
+import cash.p.terminal.resources.ic_calculator
+import cash.p.terminal.resources.ic_lock_20
 import cash.p.terminal.ui_compose.components.AppBar
 import cash.p.terminal.ui_compose.components.AppCloseWarningBottomSheet
 import cash.p.terminal.ui_compose.components.CellUniversalLawrenceSection
@@ -38,6 +49,8 @@ import cash.p.terminal.ui_compose.components.body_leah
 import cash.p.terminal.ui_compose.components.subhead2_grey
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun CalculatorPinSettingsScreen(
@@ -50,7 +63,8 @@ internal fun CalculatorPinSettingsScreen(
     var disablePushNotifications by rememberSaveable { mutableStateOf(false) }
     var showPushNotificationsWarning by rememberSaveable { mutableStateOf(false) }
 
-    CalculatorModePushNotificationsWarningDialog(
+    DisablePushNotificationsWarningDialog(
+        warningText = stringResource(Res.string.calculator_mode_push_notifications_warning),
         onCloseClick = { showPushNotificationsWarning = false },
         onDisablePushClick = {
             showPushNotificationsWarning = false
@@ -106,7 +120,7 @@ private fun CalculatorPinSettingsContent(
         containerColor = ComposeAppTheme.colors.backgroundBase,
         topBar = {
             AppBar(
-                title = stringResource(R.string.calculator_pin_settings_title),
+                title = stringResource(Res.string.calculator_pin_settings_title),
                 navigationIcon = { HsBackButton(onClick = onClose) },
             )
         }
@@ -167,13 +181,13 @@ private fun SettingsSection(
                 RowUniversal(modifier = Modifier.padding(horizontal = 16.dp)) {
                     Icon(
                         modifier = Modifier.size(24.dp),
-                        painter = painterResource(R.drawable.ic_calculator),
+                        painter = painterResource(Res.drawable.ic_calculator),
                         contentDescription = null,
                         tint = ComposeAppTheme.colors.iconSecondary,
                     )
                     body_leah(
                         modifier = Modifier.padding(start = 16.dp, end = 16.dp),
-                        text = stringResource(R.string.calculator_mode),
+                        text = stringResource(Res.string.calculator_mode),
                         maxLines = 1,
                     )
                     Spacer(Modifier.weight(1f))
@@ -185,8 +199,8 @@ private fun SettingsSection(
             },
             {
                 HsSettingCell(
-                    title = R.string.calculator_auto_lock_title,
-                    icon = R.drawable.ic_lock_20,
+                    title = Res.string.calculator_auto_lock_title,
+                    icon = Res.drawable.ic_lock_20,
                     value = autoLockTitle,
                     onClick = onAutoLockClick,
                 )
@@ -198,16 +212,16 @@ private fun SettingsSection(
 @Composable
 private fun Description() {
     Column(modifier = Modifier.padding(horizontal = 32.dp, vertical = 12.dp)) {
-        subhead2_grey(text = stringResource(R.string.calculator_pin_settings_intro))
+        subhead2_grey(text = stringResource(Res.string.calculator_pin_settings_intro))
         VSpacer(12.dp)
-        subhead2_grey(text = stringResource(R.string.calculator_pin_settings_unlock_methods_title))
-        BulletItem(stringResource(R.string.calculator_pin_settings_unlock_method_pin))
-        BulletItem(stringResource(R.string.calculator_pin_settings_unlock_method_expression))
-        BulletItem(stringResource(R.string.calculator_pin_settings_leading_zeros))
+        subhead2_grey(text = stringResource(Res.string.calculator_pin_settings_unlock_methods_title))
+        BulletItem(stringResource(Res.string.calculator_pin_settings_unlock_method_pin))
+        BulletItem(stringResource(Res.string.calculator_pin_settings_unlock_method_expression))
+        BulletItem(stringResource(Res.string.calculator_pin_settings_leading_zeros))
         VSpacer(12.dp)
-        subhead2_grey(text = stringResource(R.string.calculator_pin_settings_throttle_invisible))
+        subhead2_grey(text = stringResource(Res.string.calculator_pin_settings_throttle_invisible))
         VSpacer(12.dp)
-        subhead2_grey(text = stringResource(R.string.calculator_pin_settings_outro))
+        subhead2_grey(text = stringResource(Res.string.calculator_pin_settings_outro))
     }
 }
 

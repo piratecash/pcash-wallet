@@ -85,6 +85,7 @@ class KeepAliveOrderingTest {
         val btcWallet = mockk<Wallet>(relaxed = true)
         every { btcWallet.token.blockchainType } returns BlockchainType.Bitcoin
         val walletManager = mockk<IWalletManager>(relaxed = true)
+        every { walletManager.activeWalletsAccountIdFlow } returns MutableStateFlow("account")
         every { walletManager.activeWallets } returns listOf(btcWallet)
 
         val backgroundManager = mockk<BackgroundManager>(relaxed = true)
@@ -156,6 +157,7 @@ class KeepAliveOrderingTest {
         val solWallet = mockk<Wallet>(relaxed = true)
         every { solWallet.token.blockchainType } returns BlockchainType.Solana
         val walletManager = mockk<IWalletManager>(relaxed = true)
+        every { walletManager.activeWalletsAccountIdFlow } returns MutableStateFlow("account")
         every { walletManager.activeWallets } returns listOf(solWallet)
 
         val backgroundManager = mockk<BackgroundManager>(relaxed = true)

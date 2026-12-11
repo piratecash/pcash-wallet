@@ -1953,6 +1953,8 @@
     <string name="premium_push_notifications_warning">거래 알림을 받으려면 선택한 블록체인에 대해 앱이 백그라운드에서 계속 활성 상태로 유지될 수 있습니다. 이로 인해 앱을 사용하지 않을 때도 배터리 사용량이 늘어날 수 있습니다.</string>
     <string name="push_notifications_calculator_mode_warning">계산기 모드가 켜져 있습니다. 푸시 알림으로 이 기기에 암호화폐 앱이 설치되어 있음이 드러날 수 있습니다. 알림을 켜시겠습니까?</string>
     <string name="calculator_mode_push_notifications_warning">푸시 알림이 켜져 있습니다. 앱이 계산기 모드에서도 지갑 알림을 표시할 수 있습니다. 개인정보 보호를 위해 푸시 알림을 끄시겠습니까?</string>
+    <string name="enable_push_when_duress_set_warning">긴급 상황 모드가 설정되어 있습니다. 푸시 알림이 잠금 화면에서도 기본 지갑의 거래를 표시하여 그 존재가 드러날 수 있습니다. 앱이 다시 시작된 후에는 앱을 잠금 해제해야 알림이 옵니다. 알림을 켜시겠습니까?</string>
+    <string name="set_duress_when_push_enabled_warning">푸시 알림이 켜져 있습니다. 잠금 화면에서도 기본 지갑의 거래를 표시하여 그 존재가 드러날 수 있습니다. 개인정보 보호를 위해 푸시 알림을 끄시겠습니까?</string>
     <string name="push_notification_polling_interval">확인 간격</string>
     <string name="push_notification_interval_realtime">실시간</string>
     <string name="push_notification_interval_5min">5분마다</string>

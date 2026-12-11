@@ -79,6 +79,7 @@ import cash.p.terminal.core.notifications.NotificationDeduplicator
 import cash.p.terminal.core.notifications.TransactionMonitor
 import cash.p.terminal.core.notifications.TransactionNotificationCoordinator
 import cash.p.terminal.core.notifications.TransactionNotificationManager
+import cash.p.terminal.core.notifications.polling.BackgroundWalletPreparer
 import cash.p.terminal.core.notifications.polling.BeamTransactionsPoller
 import cash.p.terminal.core.notifications.polling.BtcLikeTransactionsPoller
 import cash.p.terminal.core.notifications.polling.EvmTransactionsPoller
@@ -364,6 +365,7 @@ val managerModule = module {
         )
     }
     singleOf(::TransactionMonitor)
+    singleOf(::BackgroundWalletPreparer)
     singleOf(::TransactionNotificationCoordinator)
     single {
         get<Context>().getSystemService(Context.CONNECTIVITY_SERVICE) as AndroidConnectivityManager
