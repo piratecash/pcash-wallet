@@ -6,7 +6,9 @@ import cash.p.terminal.core.managers.BtcBlockchainManager
 import cash.p.terminal.core.managers.EvmBlockchainManager
 import cash.p.terminal.core.managers.SolanaRpcSourceManager
 import cash.p.terminal.wallet.MarketKitWrapper
+import cash.p.terminal.wallet.managers.UserManager
 import io.horizontalsystems.core.DispatcherProvider
+import io.horizontalsystems.core.IPinComponent
 import io.horizontalsystems.core.entities.Blockchain
 import io.horizontalsystems.core.entities.BlockchainType
 import io.mockk.clearMocks
@@ -43,6 +45,8 @@ class PushNotificationsViewModelTest {
     private val solanaRpcSourceManager = mockk<SolanaRpcSourceManager>(relaxed = true)
     private val marketKit = mockk<MarketKitWrapper>(relaxed = true)
     private val localStorage = mockk<ILocalStorage>(relaxed = true)
+    private val pinComponent = mockk<IPinComponent>(relaxed = true)
+    private val userManager = mockk<UserManager>(relaxed = true)
 
     @Before
     fun setUp() {
@@ -93,7 +97,25 @@ class PushNotificationsViewModelTest {
         marketKit = marketKit,
         dispatcherProvider = testDispatcherProvider,
         localStorage = localStorage,
+        pinComponent = pinComponent,
+        userManager = userManager,
     )
+
+    @Test
+    fun isDuressWarningNeeded_duressPinSet_onlyOnMainLevel() = runTest(dispatcher) {
+        every { pinComponent.isDuressPinSet() } returns true
+
+        mapOf(UserManager.MAIN_USER_LEVEL to true, 1 to false, -1 to false).forEach { (level, expected) ->
+            every { userManager.getUserLevel() } returns level
+
+            assertEquals(expected, createViewModel().uiState.isDuressWarningNeeded, "level $level")
+        }
+    }
+
+    @Test
+    fun isDuressWarningNeeded_noDuressPin_returnsFalse() = runTest(dispatcher) {
+        assertFalse(createViewModel().uiState.isDuressWarningNeeded)
+    }
 
     @Test
     fun setShowNotifications_enabled_persistsToStorage() = runTest(dispatcher) {

@@ -2317,6 +2317,8 @@
     <string name="premium_push_notifications_warning">Чтобы получать уведомления о транзакциях, приложение может оставаться активным в фоне для выбранных блокчейнов. Это может увеличить расход батареи, даже когда вы не пользуетесь приложением.</string>
     <string name="push_notifications_calculator_mode_warning">У вас включён режим калькулятора. Push-уведомления могут раскрывать наличие крипто-приложения на устройстве. Вы уверены, что хотите включить уведомления?</string>
     <string name="calculator_mode_push_notifications_warning">У вас включены push-уведомления. Приложение может показывать уведомления от кошелька даже в режиме калькулятора. Вы хотите отключить push-уведомления для повышения приватности?</string>
+    <string name="enable_push_when_duress_set_warning">У вас настроен режим Duress. Push-уведомления могут показать транзакции основного кошелька даже на экране блокировки и выдать его. После перезапуска приложения они приходят только после его разблокировки. Вы уверены, что хотите включить уведомления?</string>
+    <string name="set_duress_when_push_enabled_warning">У вас включены push-уведомления. Они могут показать транзакции основного кошелька даже на экране блокировки и выдать его. Вы хотите отключить push-уведомления для повышения приватности?</string>
     <string name="push_notification_polling_interval">Интервал проверки</string>
     <string name="push_notification_interval_realtime">В реальном времени</string>
     <string name="push_notification_interval_5min">Каждые 5 минут</string>

@@ -2602,6 +2602,8 @@ Proceed only if you\u0027re sure.</string>
     <string name="premium_push_notifications_warning">To receive transaction notifications, the app may stay active in the background for selected blockchains. This can increase battery usage even when you\u0027re not using the app.</string>
     <string name="push_notifications_calculator_mode_warning">Calculator mode is enabled. Push notifications may reveal that a crypto app is installed on this device. Are you sure you want to enable notifications?</string>
     <string name="calculator_mode_push_notifications_warning">Push notifications are enabled. The app may show wallet notifications even in calculator mode. Do you want to disable push notifications to improve privacy?</string>
+    <string name="enable_push_when_duress_set_warning">Duress Mode is set up. Push notifications may show transactions of your main wallet, even on the lock screen, and reveal it. After the app restarts they arrive only once you unlock it. Are you sure you want to enable notifications?</string>
+    <string name="set_duress_when_push_enabled_warning">Push notifications are enabled. They may show transactions of your main wallet, even on the lock screen, and reveal it. Do you want to disable push notifications to improve privacy?</string>
     <string name="push_notification_polling_interval">Check Interval</string>
     <string name="push_notification_interval_realtime">Real-time</string>
     <string name="push_notification_interval_5min">Every 5 minutes</string>

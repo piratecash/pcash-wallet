@@ -10,12 +10,15 @@ import org.koin.compose.viewmodel.koinViewModel
 import cash.p.terminal.core.fullRestart
 import cash.p.terminal.core.getKoinInstance
 import cash.p.terminal.core.rememberAuthorizedAction
-import cash.p.terminal.modules.calculator.CalculatorModePushNotificationsWarningDialog
 import cash.p.terminal.modules.calculator.domain.CalculatorModeService
 import cash.p.terminal.modules.calculator.rememberEnableCalculatorMode
+import cash.p.terminal.modules.premium.settings.DisablePushNotificationsWarningDialog
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.navigateUpSafely
+import cash.p.terminal.resources.Res
+import cash.p.terminal.resources.calculator_mode_push_notifications_warning
+import org.jetbrains.compose.resources.stringResource
 
 class AppIconPage : HSPage() {
 
@@ -30,7 +33,8 @@ class AppIconPage : HSPage() {
             activity?.fullRestart()
         }
 
-        CalculatorModePushNotificationsWarningDialog(
+        DisablePushNotificationsWarningDialog(
+            warningText = stringResource(Res.string.calculator_mode_push_notifications_warning),
             onCloseClick = { showCalculatorPushWarning = false },
             onDisablePushClick = {
                 showCalculatorPushWarning = false
