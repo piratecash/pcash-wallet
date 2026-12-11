@@ -1,6 +1,8 @@
 package cash.p.terminal.premium.domain.usecase
 
 import cash.p.terminal.premium.data.config.PremiumConfig
+import cash.p.terminal.premium.domain.status.PremiumChain
+import cash.p.terminal.premium.domain.status.SnapshotPhase
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountOrigin
 import cash.p.terminal.wallet.AccountType
@@ -23,6 +25,10 @@ import io.mockk.MockKAnnotations
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
 import io.mockk.mockk
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
@@ -43,6 +49,8 @@ class CheckAdapterPremiumBalanceUseCaseTest {
     @MockK
     private lateinit var adapterManager: IAdapterManager
 
+    private val premiumChain = mockk<PremiumChain> { every { snapshotPhase } returns SnapshotPhase.PROMO }
+
     private lateinit var useCase: CheckAdapterPremiumBalanceUseCase
     private val walletFactory = WalletFactory(object : HardwareWalletTokenPolicy {
         override fun isSupported(blockchainType: BlockchainType, tokenType: TokenType) = true
@@ -52,7 +60,7 @@ class CheckAdapterPremiumBalanceUseCaseTest {
     fun setup() {
         MockKAnnotations.init(this)
         useCase =
-            CheckAdapterPremiumBalanceUseCaseImpl(accountManager, walletManager, adapterManager)
+            CheckAdapterPremiumBalanceUseCaseImpl(accountManager, walletManager, adapterManager, premiumChain)
     }
 
     @Test
@@ -92,7 +100,7 @@ class CheckAdapterPremiumBalanceUseCaseTest {
 
         val result = useCase()
 
-        val premium = assertIs<CheckAdapterPremiumBalanceUseCase.Result.Premium>(result)
+        val premium = assertIs<CheckAdapterPremiumBalanceUseCase.Premium>(result)
         assertEquals(PremiumType.PIRATE, premium.premiumType)
         assertEquals(PremiumConfig.COIN_TYPE_PIRATE, premium.coinType)
         assertEquals("0x123", premium.address)
@@ -114,12 +122,12 @@ class CheckAdapterPremiumBalanceUseCaseTest {
 
         val result = useCase()
 
-        val premium = assertIs<CheckAdapterPremiumBalanceUseCase.Result.Premium>(result)
+        val premium = assertIs<CheckAdapterPremiumBalanceUseCase.Premium>(result)
         assertEquals("0xabc", premium.address)
     }
 
     @Test
-    fun `invoke returns insufficient pirate when balance below threshold`() = runTest {
+    fun `invoke returns null when pirate balance below threshold`() = runTest {
         val account = mnemonicAccount()
         val wallet = pirateWallet(account)
         val balanceAdapter = balanceAdapter(
@@ -135,9 +143,8 @@ class CheckAdapterPremiumBalanceUseCaseTest {
 
         val result = useCase()
 
-        val insufficient = assertIs<CheckAdapterPremiumBalanceUseCase.Result.Insufficient>(result)
-        assertEquals(PremiumConfig.COIN_TYPE_PIRATE, insufficient.coinType)
-        assertEquals("0x456", insufficient.address)
+        // The adapter never reports a NONE: an unsynced or low balance is not proof.
+        assertNull(result)
     }
 
     @Test
@@ -156,14 +163,14 @@ class CheckAdapterPremiumBalanceUseCaseTest {
 
         val result = useCase()
 
-        val premium = assertIs<CheckAdapterPremiumBalanceUseCase.Result.Premium>(result)
+        val premium = assertIs<CheckAdapterPremiumBalanceUseCase.Premium>(result)
         assertEquals(PremiumType.COSA, premium.premiumType)
         assertEquals(PremiumConfig.COIN_TYPE_COSANTA, premium.coinType)
         assertEquals("0x789", premium.address)
     }
 
     @Test
-    fun `invoke returns insufficient cosanta when balance below threshold`() = runTest {
+    fun `invoke returns null when cosanta balance below threshold`() = runTest {
         val account = mnemonicAccount()
         val wallet = cosantaWallet(account)
         val balanceAdapter = balanceAdapter(
@@ -179,9 +186,34 @@ class CheckAdapterPremiumBalanceUseCaseTest {
 
         val result = useCase()
 
-        val insufficient = assertIs<CheckAdapterPremiumBalanceUseCase.Result.Insufficient>(result)
-        assertEquals(PremiumConfig.COIN_TYPE_COSANTA, insufficient.coinType)
-        assertEquals("0x987", insufficient.address)
+        // The adapter never reports a NONE: an unsynced or low balance is not proof.
+        assertNull(result)
+    }
+
+    @Test
+    fun invoke_snapshotPhaseNotKnownPromo_returnsNull() = runTest {
+        for (phase in listOf(SnapshotPhase.SETTLED, SnapshotPhase.UNKNOWN)) {
+            val account = mnemonicAccount()
+            val wallet = pirateWallet(account)
+            every { premiumChain.snapshotPhase } returns phase
+            every { accountManager.activeAccount } returns account
+            every { walletManager.activeWallets } returns listOf(wallet)
+            every { adapterManager.getAdapterForWallet<IBalanceAdapter>(wallet) } returns
+                balanceAdapter(PremiumConfig.MIN_PREMIUM_AMOUNT_PIRATE.toBigDecimal(), AdapterState.Synced)
+            every { adapterManager.getReceiveAdapterForWallet(wallet) } returns receiveAdapter("0x123")
+
+            assertNull(useCase(), phase.name)
+        }
+    }
+
+    @Test
+    fun activeBalanceIncreases_balanceGrows_emits() = runTest {
+        assertEquals(1, increasesSeen(BigDecimal.ONE, BigDecimal.TEN))
+    }
+
+    @Test
+    fun activeBalanceIncreases_balanceDrops_doesNotEmit() = runTest {
+        assertEquals(0, increasesSeen(BigDecimal.TEN, BigDecimal.ONE))
     }
 
     @Test
@@ -199,6 +231,27 @@ class CheckAdapterPremiumBalanceUseCaseTest {
         every { adapterManager.getReceiveAdapterForWallet(wallet) } returns receiveAdapter("0xabc")
 
         assertNull(useCase())
+    }
+
+    private suspend fun TestScope.increasesSeen(vararg balances: BigDecimal): Int {
+        val account = mnemonicAccount()
+        val wallet = pirateWallet(account)
+        val updates = MutableSharedFlow<Wallet>()
+        var balance = balances.first()
+        every { accountManager.activeAccount } returns account
+        every { adapterManager.walletBalanceUpdatedFlow } returns updates
+        every { adapterManager.getAdapterForWallet<IBalanceAdapter>(wallet) } answers {
+            balanceAdapter(balance, AdapterState.Synced)
+        }
+        var seen = 0
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            useCase.activeBalanceIncreases.collect { seen++ }
+        }
+        balances.forEach {
+            balance = it
+            updates.emit(wallet)
+        }
+        return seen
     }
 
     private fun mnemonicAccount(): Account = Account(

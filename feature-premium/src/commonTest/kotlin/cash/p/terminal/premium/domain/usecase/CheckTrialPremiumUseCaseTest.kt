@@ -18,6 +18,8 @@ import org.junit.Before
 import org.junit.Test
 import kotlin.test.assertEquals
 import cash.p.terminal.wallet.MnemonicScheme
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class CheckTrialPremiumUseCaseTest {
 
@@ -91,6 +93,60 @@ class CheckTrialPremiumUseCaseTest {
 
             assertEquals(TrialPremiumResult.DemoExpired, result)
             coVerify(exactly = 1) { piratePlaceRepository.checkTrialPremiumStatus(walletAddress) }
+        }
+
+    @Test
+    fun checkTrialPremiumStatus_zeroDayMarkerWithClockSetBack_returnsExpiredWithoutNetwork() =
+        runTest(dispatcher) {
+            stubCachedUser(daysLeft = 0, lastCheckDate = System.currentTimeMillis() + 10 * day)
+
+            val result = createUseCase(isDebug = false).checkTrialPremiumStatus(account)
+
+            assertEquals(TrialPremiumResult.DemoExpired, result)
+            coVerify(exactly = 0) { piratePlaceRepository.checkTrialPremiumStatus(any()) }
+        }
+
+    @Test
+    fun checkTrialPremiumStatus_serverSaysExpiredOrNotFound_writesZeroDayMarker() =
+        runTest(dispatcher) {
+            listOf(TrialPremiumResult.DemoExpired, TrialPremiumResult.DemoNotFound).forEach { answer ->
+                stubCachedUser(daysLeft = 5, lastCheckDate = System.currentTimeMillis() - 10 * day)
+                coEvery { piratePlaceRepository.checkTrialPremiumStatus(walletAddress) } returns answer
+
+                createUseCase(isDebug = false).checkTrialPremiumStatus(account)
+            }
+
+            coVerify(exactly = 2) {
+                demoPremiumUserDao.insert(match { it.address == walletAddress && it.daysLeft == 0 })
+            }
+        }
+
+    @Test
+    fun checkTrialPremiumStatus_debugBuildNoServerAnswerZeroDayMarker_returnsExpired() =
+        runTest(dispatcher) {
+            stubCachedUser(daysLeft = 0, lastCheckDate = System.currentTimeMillis())
+            coEvery { piratePlaceRepository.checkTrialPremiumStatus(walletAddress) } returns null
+
+            val result = createUseCase(isDebug = true).checkTrialPremiumStatus(account)
+
+            assertEquals(TrialPremiumResult.DemoExpired, result)
+        }
+
+    @Test
+    fun isTrialProvenActive_countdownElapsedAndNoServerAnswer_false() =
+        runTest(dispatcher) {
+            stubCachedUser(daysLeft = 1, lastCheckDate = System.currentTimeMillis() - 2 * day)
+            coEvery { piratePlaceRepository.checkTrialPremiumStatus(walletAddress) } returns null
+
+            assertFalse(createUseCase(isDebug = false).isTrialProvenActive(account))
+        }
+
+    @Test
+    fun isTrialProvenActive_countdownRunning_true() =
+        runTest(dispatcher) {
+            stubCachedUser(daysLeft = 3, lastCheckDate = System.currentTimeMillis())
+
+            assertTrue(createUseCase(isDebug = false).isTrialProvenActive(account))
         }
 
     private fun stubCachedUser(daysLeft: Int, lastCheckDate: Long) {

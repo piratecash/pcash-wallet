@@ -61,5 +61,8 @@ data class Colors(
     val contentOnColor: Color,
     val premiumGradientStart: Color,
     val premiumGradientEnd: Color,
+    val premiumHeaderFade60: Color,
+    val premiumHeaderFade0: Color,
+    val premiumTitleShadow: Color,
     val transparent: Color = Color.Transparent,
 )

@@ -12,6 +12,6 @@ class HiddenWalletPinPolicy(
         val existingLevel = pinComponent.getPinLevel(pin) ?: return true
         if (existingLevel >= 0) return false
 
-        return accountsStorage.getWalletsCountByLevel(existingLevel) == 0
+        return accountsStorage.accountCount(existingLevel) == 0
     }
 }
