@@ -51,6 +51,7 @@ private val CREDENTIAL_HEADERS = setOf(
     HttpHeaders.SetCookie.lowercase(),
     "x-api-key",
     "api-key",
+    "apikey",
 )
 private val QUERY_CREDENTIAL = Regex("([?&](?:api_key|apikey)=)[^&\\s]+", RegexOption.IGNORE_CASE)
 

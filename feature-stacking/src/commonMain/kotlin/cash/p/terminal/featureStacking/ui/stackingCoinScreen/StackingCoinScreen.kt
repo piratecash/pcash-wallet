@@ -250,17 +250,10 @@ private fun NoCoins(
             modifier = Modifier.padding(top = 4.dp)
         )
         if (premiumType == PremiumType.NONE) {
-            val buyPremiumStringResId = stringResource(Res.string.buy_to_activate_premium).format(
-                if (uiState.stackingType == StackingType.PCASH) {
-                    "${PremiumConfig.MIN_PREMIUM_AMOUNT_PIRATE} ${StackingType.PCASH.value}"
-                } else {
-                    "${PremiumConfig.MIN_PREMIUM_AMOUNT_COSANTA} ${StackingType.COSANTA.value}"
-                }
-            )
             Text(
                 style = ComposeAppTheme.typography.subhead2,
                 color = ComposeAppTheme.colors.textSecondary,
-                text = buyPremiumStringResId,
+                text = stringResource(Res.string.buy_to_activate_premium),
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 16.dp)
             )
@@ -456,6 +449,8 @@ private fun TotalSection(
                         StackingType.COSANTA,
                         PremiumConfig.MIN_PREMIUM_AMOUNT_COSANTA
                     )
+
+                    PremiumType.NEW_TERMS -> stringResource(Res.string.premium_available)
 
                     PremiumType.TRIAL -> "⭐ " +
                         pluralStringResource(Res.plurals.premium_demo_days_left, daysPremiumLeft)

@@ -4,3 +4,5 @@ fun <T> T?.requireNotNull(field: String): T {
     checkNotNull(this) { "$field is NULL" }
     return this
 }
+
+fun String.toKeyList(): List<String> = split(",").map { it.trim() }

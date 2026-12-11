@@ -1,5 +1,7 @@
 package cash.p.terminal.modules.send.evm
 
+import cash.p.terminal.modules.premium.PremiumAmountHint
+import cash.p.terminal.modules.premium.rememberPremiumLossCheck
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -108,6 +110,30 @@ private fun SendEvmScreen(
         val focusRequester = remember { FocusRequester() }
         var percentageAmountUnique by remember { mutableStateOf<AmountUnique?>(null) }
         var coinAmount by remember { mutableStateOf<BigDecimal?>(null) }
+        val maxAmount = viewModel.spendableForMax(availableBalance)
+        val premiumLossCheck = navigation.rememberPremiumLossCheck { free ->
+            percentageAmountUnique = AmountUnique(free)
+            coinAmount = free
+            viewModel.onEnterAmount(free)
+        }
+        // The check and the confirmation must see one draft: an edit while the check runs drops the proceed.
+        fun checkedProceed(proceed: (recipient: String?) -> Unit) {
+            val draft = viewModel.premiumDraft()
+            premiumLossCheck.run({ viewModel.premiumLossSheet(draft) }, viewModel.balanceHidden) {
+                if (viewModel.isCurrent(draft)) proceed(draft.recipient)
+            }
+        }
+        val onProceed = {
+            checkedProceed { recipient ->
+                actions.onNextClick(
+                    ProceedActionData(
+                        address = recipient,
+                        wallet = wallet,
+                        type = SendConfirmationPage.Type.Evm,
+                    )
+                )
+            }
+        }
 
         LaunchedEffect(Unit) {
             focusRequester.requestFocus()
@@ -128,18 +154,10 @@ private fun SendEvmScreen(
             title = title,
             proceedEnabled = proceedEnabled,
             onCloseClick = { navigation.navigateUpSafely() },
-            onSendClick = {
-                actions.onNextClick(
-                    ProceedActionData(
-                        address = uiState.address?.hex,
-                        wallet = wallet,
-                        type = SendConfirmationPage.Type.Evm,
-                    )
-                )
-            },
+            onSendClick = onProceed,
             bottomOverlay = {
                 SendSuggestionsBar(
-                    availableBalance = availableBalance,
+                    availableBalance = maxAmount,
                     coinDecimal = viewModel.coinMaxAllowedDecimals,
                     coinAmount = coinAmount,
                     onAmountChange = { amount ->
@@ -173,7 +191,7 @@ private fun SendEvmScreen(
             HSAmountInput(
                 modifier = Modifier.padding(horizontal = 16.dp),
                 focusRequester = focusRequester,
-                availableBalance = availableBalance,
+                availableBalance = maxAmount,
                 caution = amountCaution,
                 coinCode = wallet.coin.code,
                 coinDecimal = viewModel.coinMaxAllowedDecimals,
@@ -191,6 +209,7 @@ private fun SendEvmScreen(
                 // Read straight from the ViewModel: a local copy could outlive a newer manual input.
                 percentageAmountUnique = maxAmountUnique ?: percentageAmountUnique,
             )
+            viewModel.premiumHint()?.let { PremiumAmountHint(it, viewModel.balanceHidden) }
 
             VSpacer(height = 12.dp)
             FeeInfoSection(
@@ -233,7 +252,7 @@ private fun SendEvmScreen(
             OfflineSignActionCell(
                 supported = viewModel.offlineSignSupported,
                 enabled = proceedEnabled,
-                onClick = actions.onOfflineSignClick,
+                onClick = { checkedProceed { actions.onOfflineSignClick() } },
             )
 
             ButtonPrimaryYellow(
@@ -241,16 +260,9 @@ private fun SendEvmScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 24.dp),
                 title = stringResource(Res.string.Send_DialogProceed),
-                onClick = {
-                    actions.onNextClick(
-                        ProceedActionData(
-                            address = uiState.address?.hex,
-                            wallet = wallet,
-                            type = SendConfirmationPage.Type.Evm,
-                        )
-                    )
-                },
-                enabled = proceedEnabled
+                onClick = onProceed,
+                enabled = proceedEnabled && !premiumLossCheck.checking,
+                loadingIndicator = premiumLossCheck.checking,
             )
         }
     }

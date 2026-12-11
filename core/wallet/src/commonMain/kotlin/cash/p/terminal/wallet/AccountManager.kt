@@ -306,7 +306,7 @@ class AccountManager(
 
     override fun getDeletedAccountIds() = storage.getDeletedAccountIds()
     override fun clearDeleted(accountIds: List<String>) = storage.clearDeleted(accountIds)
-    override fun mainAccountCount() = storage.mainAccountCount
+    override fun accountCountAtLevel(level: Int) = storage.accountCount(level)
 
     override fun accountsAtLevel(level: Int): List<Account> {
         return storage.allAccounts(level)

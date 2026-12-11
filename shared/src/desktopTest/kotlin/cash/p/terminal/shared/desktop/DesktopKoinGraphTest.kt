@@ -310,7 +310,7 @@ import cash.p.terminal.modules.manageaccount.publickeys.PublicKeysViewModel
 import cash.p.terminal.modules.manageaccount.zcashkeys.ZcashKeysViewModel
 import cash.p.terminal.modules.moneroconfigure.MoneroConfigureViewModel
 import cash.p.terminal.modules.mwebconfigure.MwebConfigureViewModel
-import cash.p.terminal.modules.premium.about.AboutPremiumViewModel
+import cash.p.terminal.modules.premium.PremiumViewModel
 import cash.p.terminal.modules.restoreaccount.duplicatewallet.DuplicateWalletViewModel
 import cash.p.terminal.modules.restoreaccount.restoremnemonic.RestoreMnemonicViewModel
 import cash.p.terminal.modules.restoreaccount.restoremnemonicnonstandard.RestoreMnemonicNonStandardViewModel
@@ -519,7 +519,7 @@ class DesktopKoinGraphTest {
     private fun viewModelsBuiltAfterTheFirstUnlock(): List<Pair<KClass<*>, ParametersDefinition?>> {
         val wallet = mockk<Wallet>(relaxed = true)
         return listOf(
-            AboutPremiumViewModel::class to null,
+            PremiumViewModel::class to null,
             ManageAccountsViewModel::class to { parametersOf(ManageAccountsModule.Mode.Manage) },
             BalanceViewModel::class to null,
             BalanceAccountsViewModel::class to null,
