@@ -27,8 +27,11 @@ import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
+import io.mockk.spyk
 import io.mockk.unmockkAll
 import io.mockk.verify
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -44,6 +47,7 @@ import kotlin.test.assertFailsWith
 private const val ACCOUNT_ID = "account"
 private const val BIRTHDAY = 2_500_000
 private const val DB_ACCOUNT_ID = 7
+private const val UNREADABLE = "error returned from database: (code: 26) file is not a database"
 
 class ZcashWalletOpenerImplTest {
 
@@ -56,6 +60,7 @@ class ZcashWalletOpenerImplTest {
     private val birthdayProvider = mockk<ZcashBirthdayProvider>(relaxed = true)
     private val dbKeyProvider = mockk<ZcashDbKeyProvider>(relaxed = true)
     private val zcashWallet = mockk<ZcashWallet>(relaxed = true)
+    private val addressSearch = mockk<ZcashAddressSearch>(relaxed = true)
     private val serverManager = mockk<ZcashServerManager> {
         every { serverConfig(any()) } returns ServerConfig(url = "https://zec.rocks:443", transport = Transport.DIRECT)
     }
@@ -71,6 +76,7 @@ class ZcashWalletOpenerImplTest {
         mockkObject(ZcashWallet.Companion)
         coEvery { ZcashSdk.initialize(any(), any()) } returns Unit
         coEvery { ZcashWallet.open(any(), any(), any(), any()) } returns zcashWallet
+        coEvery { ZcashWallet.releaseDatabase(any(), any()) } returns true
         coEvery { zcashWallet.accounts() } returns emptyList()
         coEvery { zcashWallet.restoreAccount(any(), any(), any(), any(), any(), any()) } returns DB_ACCOUNT_ID
 
@@ -240,6 +246,83 @@ class ZcashWalletOpenerImplTest {
     }
 
     @Test
+    fun open_unreadableDatabase_erasesItAndRestoresFromTheStoredBirthday() = runTest {
+        val database = storedDatabase()
+        databaseFiles.markPristine(ACCOUNT_ID)
+        failFirstOpen(ZcashException(UNREADABLE))
+
+        assertTrue(opener().open(wallet()).deepSweepRequired)
+
+        assertFalse(database.exists())
+        verifyOpens(2)
+        coVerify(exactly = 1) { addressSearch.clear(ACCOUNT_ID) }
+        coVerify(exactly = 1) {
+            zcashWallet.restoreAccount(name = any(), key = any(), birthHeight = BIRTHDAY, passphrase = any())
+        }
+    }
+
+    @Test
+    fun open_otherDatabaseFailureQuotingAnUnreadableOne_keepsTheDatabase() = runTest {
+        assertOpenFailsKeeping(
+            storedDatabase(),
+            "error returned from database: (code: 14) unable to open database file [sqlite: 26: $UNREADABLE]",
+        )
+        coVerify(exactly = 0) { addressSearch.clear(any()) }
+    }
+
+    @Test
+    fun open_unreadableAgainAfterTheErase_throwsWithoutAThirdOpen() = runTest {
+        storedDatabase()
+        coEvery { ZcashWallet.open(any(), any(), any(), any()) } throws ZcashException(UNREADABLE)
+
+        assertFailsWith<ZcashException> { opener().open(wallet()) }
+
+        verifyOpens(2)
+    }
+
+    @Test
+    fun open_unreadableDatabaseStaysHeld_keepsTheKeyAndReportsTheFailure() = runTest {
+        assertOpenFailsKeeping(heldDatabase())
+        verify(exactly = 0) { dbKeyProvider.drop(any()) }
+    }
+
+    @Test
+    fun open_unreadableDatabaseReleasedLate_isErasedOnALaterAttempt() = runTest {
+        val holder = heldDatabase()
+        failFirstOpen(ZcashException(UNREADABLE))
+        launch {
+            delay(250)
+            holder.delete()
+        }
+
+        assertEquals(DB_ACCOUNT_ID, opener().open(wallet()).dbAccountId)
+
+        assertFalse(databaseFiles.databaseFile(ACCOUNT_ID).exists())
+    }
+
+    @Test
+    fun open_searchProgressCannotBeCleared_keepsTheUnreadableDatabase() = runTest {
+        coEvery { addressSearch.clear(ACCOUNT_ID) } throws RuntimeException("locked")
+
+        assertOpenFailsKeeping(storedDatabase())
+    }
+
+    @Test
+    fun open_unreadableDatabaseNotReleasedByTheKit_isKept() = runTest {
+        coEvery { ZcashWallet.releaseDatabase(any(), any()) } returns false
+
+        assertOpenFailsKeeping(storedDatabase())
+    }
+
+    @Test
+    fun open_vaultLocksDuringTheOpen_stillHandsOverTheWallet() = runTest {
+        databaseFiles = spyk(databaseFiles)
+        every { databaseFiles.isPristine(ACCOUNT_ID) } returns true andThenThrows IllegalStateException("locked")
+
+        assertTrue(opener().open(wallet()).deepSweepRequired)
+    }
+
+    @Test
     fun open_restoreDatabaseFailure_logsFilesystemDiagnosticsAndRethrows() = runTest {
         CapturedAppLog().use { appLog ->
             val failure = ZcashException("unable to open database file")
@@ -330,7 +413,34 @@ class ZcashWalletOpenerImplTest {
         dbKeyProvider = dbKeyProvider,
         serverManager = serverManager,
         failureReporter = failureReporter,
+        addressSearch = addressSearch,
     )
+
+    private fun failFirstOpen(failure: ZcashException) {
+        coEvery { ZcashWallet.open(any(), any(), any(), any()) } throws failure andThen zcashWallet
+    }
+
+    private suspend fun assertOpenFailsKeeping(file: File, message: String = UNREADABLE) {
+        val failure = ZcashException(message)
+        failFirstOpen(failure)
+        assertSame(failure, assertFailsWith<ZcashException> { opener().open(wallet()) })
+        assertTrue(file.exists())
+        verifyOpens(1)
+    }
+
+    private fun verifyOpens(count: Int) =
+        coVerify(exactly = count) { ZcashWallet.open(any(), any(), any(), any()) }
+
+    private fun storedDatabase() = databaseFiles.databaseFile(ACCOUNT_ID).apply {
+        parentFile?.mkdirs()
+        writeText("encrypted with another key")
+    }
+
+    /** A directory with a child refuses to be deleted, as a file held open does on Windows. */
+    private fun heldDatabase() = File(databaseFiles.databaseFile(ACCOUNT_ID), "holder").apply {
+        parentFile?.mkdirs()
+        createNewFile()
+    }
 
     private fun wallet(
         passphrase: String = "",
