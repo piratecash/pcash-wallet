@@ -1,5 +1,6 @@
 package cash.p.terminal.modules.address
 
+import com.piratecash.monero.MoneroNative
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.ethereumkit.core.EthereumKit
 import org.junit.Assert.assertEquals
@@ -15,6 +16,12 @@ class AddressParsingDesktopTest {
     @Before
     fun registerEvmCryptoProvider() {
         EthereumKit.init()
+    }
+
+    // A previous test in this JVM may have stubbed MoneroNative.load() while Wallet initialized.
+    @Before
+    fun loadMoneroLibrary() {
+        MoneroNative.load()
     }
 
     @Test

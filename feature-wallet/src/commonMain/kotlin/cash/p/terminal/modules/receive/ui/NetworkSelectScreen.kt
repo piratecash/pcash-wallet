@@ -25,6 +25,7 @@ import cash.p.terminal.ui_compose.components.AppBar
 import cash.p.terminal.ui_compose.components.CellUniversalLawrenceSection
 import cash.p.terminal.ui_compose.components.HsBackButton
 import cash.p.terminal.ui_compose.components.InfoText
+import cash.p.terminal.ui_compose.components.PageScaffold
 import cash.p.terminal.ui_compose.components.RowUniversal
 import cash.p.terminal.ui_compose.components.SectionUniversalItem
 import cash.p.terminal.ui_compose.components.VSpacer
@@ -32,6 +33,7 @@ import cash.p.terminal.ui_compose.components.rememberHudMessenger
 import cash.p.terminal.ui_compose.components.showNotSupportedOnPlatform
 import cash.p.terminal.ui_compose.components.body_leah
 import cash.p.terminal.ui_compose.components.subhead2_grey
+import cash.p.terminal.ui.compose.components.ErrorHudEffect
 import cash.p.terminal.ui.compose.components.coinIconPlate
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import cash.p.terminal.wallet.Account
@@ -54,58 +56,72 @@ fun NetworkSelectScreen(
     onSelect: (Wallet) -> Unit
 ) {
     val viewModel = koinViewModel<NetworkSelectViewModel> { parametersOf(activeAccount, fullCoin) }
+    PageScaffold(
+        title = stringResource(Res.string.Balance_Network),
+        onClose = navigation::navigateUpSafely,
+        screen = {
+            Scaffold(
+                containerColor = ComposeAppTheme.colors.backgroundBase,
+                topBar = {
+                    AppBar(
+                        title = stringResource(Res.string.Balance_Network),
+                        navigationIcon = {
+                            HsBackButton(onClick = navigation::navigateUpSafely)
+                        },
+                        menuItems = listOf()
+                    )
+                }
+            ) {
+                Column(Modifier.padding(it)) {
+                    NetworkList(viewModel, onSelect, Modifier.weight(1f))
+                }
+            }
+        },
+    ) {
+        NetworkList(viewModel, onSelect)
+    }
+}
+
+@Composable
+private fun NetworkList(
+    viewModel: NetworkSelectViewModel,
+    onSelect: (Wallet) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val coroutineScope = rememberCoroutineScope()
     val hud = rememberHudMessenger()
+    ErrorHudEffect(viewModel.errorEvent, viewModel::onErrorShown)
 
-    Scaffold(
-        containerColor = ComposeAppTheme.colors.backgroundBase,
-        topBar = {
-            AppBar(
-                title = stringResource(Res.string.Balance_Network),
-                navigationIcon = {
-                    HsBackButton(onClick = navigation::navigateUpSafely)
-                },
-                menuItems = listOf()
-            )
-        }
-    ) {
-        Column(Modifier.padding(it)) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState())
-            ) {
-                InfoText(
-                    text = stringResource(Res.string.Balance_NetworkSelectDescription)
-                )
-                VSpacer(20.dp)
-                CellUniversalLawrenceSection(viewModel.eligibleTokens) { token ->
-                    val blockchain = token.blockchain
-                    val description = if (token.title.isNotBlank()) {
-                        "${blockchain.description} ${token.title}"
-                    } else {
-                        blockchain.description
-                    }
-                    SectionUniversalItem {
-                        NetworkCell(
-                            title = blockchain.name,
-                            subtitle = description,
-                            imageUrl = blockchain.type.imageUrl,
-                            onClick = {
-                                if (viewModel.isSupported(token)) {
-                                    coroutineScope.launch {
-                                        viewModel.getOrCreateWallet(token)?.let(onSelect)
-                                    }
-                                } else {
-                                    hud.showNotSupportedOnPlatform()
-                                }
+    Column(modifier = modifier.verticalScroll(rememberScrollState())) {
+        InfoText(
+            text = stringResource(Res.string.Balance_NetworkSelectDescription)
+        )
+        VSpacer(20.dp)
+        CellUniversalLawrenceSection(viewModel.eligibleTokens) { token ->
+            val blockchain = token.blockchain
+            val description = if (token.title.isNotBlank()) {
+                "${blockchain.description} ${token.title}"
+            } else {
+                blockchain.description
+            }
+            SectionUniversalItem {
+                NetworkCell(
+                    title = blockchain.name,
+                    subtitle = description,
+                    imageUrl = blockchain.type.imageUrl,
+                    onClick = {
+                        if (viewModel.isSupported(token)) {
+                            coroutineScope.launch {
+                                viewModel.getOrCreateWallet(token)?.let(onSelect)
                             }
-                        )
+                        } else {
+                            hud.showNotSupportedOnPlatform()
+                        }
                     }
-                }
-                VSpacer(32.dp)
+                )
             }
         }
+        VSpacer(32.dp)
     }
 }
 

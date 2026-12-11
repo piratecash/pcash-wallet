@@ -8,6 +8,8 @@ import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.core.HSCaution
 import cash.p.terminal.core.ISendTronAdapter
 import cash.p.terminal.core.LocalizedException
+import cash.p.terminal.core.TransactionMaybeSentException
+import cash.p.terminal.core.toCaution
 import cash.p.terminal.core.ethereum.CautionViewItem
 import cash.p.terminal.core.ethereum.toCautionViewItem
 import cash.p.terminal.core.isNative
@@ -233,6 +235,11 @@ class SendTransactionServiceTron(
                     )
                 }
             }
+        } catch (e: TransactionMaybeSentException) {
+            markTransactionCreated(e.transactionHash)
+            cautions = listOf(e.toCaution().toCautionViewItem())
+            emitState()
+            throw e
         } catch (e: Throwable) {
             cautions = listOf(createCaution(e))
             emitState()

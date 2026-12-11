@@ -6,6 +6,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import cash.p.terminal.ledger.domain.LedgerUserOperations
+import cash.p.terminal.navigation.DesktopPresentation
 import cash.p.terminal.navigation.HSBottomSheet
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
@@ -47,7 +48,7 @@ internal class ScreenTestPage(private val screen: @Composable (HSNavigation) -> 
     }
 }
 
-internal class TestSheet : HSBottomSheet() {
+internal class TestSheet : HSBottomSheet(DesktopPresentation.Window(closeOnClickOutside = true)) {
     @Composable
     override fun GetContent(navigation: HSNavigation) = Unit
 }

@@ -7,11 +7,8 @@ import cash.p.terminal.modules.transactionInfo.TransactionInfoViewItem.Value
 import cash.p.terminal.modules.transactionInfo.TransactionViewItemFactoryHelper
 import cash.p.terminal.modules.transactionInfo.TransactionViewItemFactoryHelper.getSwapEventSectionItems
 import cash.p.terminal.modules.transactions.TransactionStatus
-import io.horizontalsystems.core.Translator
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.core.entities.CurrencyValue
-import cash.p.terminal.resources.Res
-import cash.p.terminal.resources.TransactionInfo_Memo
 
 object TonHelper {
     fun getViewItemsForAction(
@@ -37,14 +34,7 @@ object TonHelper {
                         showCopyWarning = showCopyWarning,
                     )
                 )
-                actionType.comment?.let {
-                    itemsForAction.add(
-                        Value(
-                            Translator.getString(Res.string.TransactionInfo_Memo),
-                            it
-                        )
-                    )
-                }
+                actionType.memo?.let { itemsForAction.add(TransactionInfoViewItem.Memo(it)) }
             }
 
             is TonTransactionRecord.Action.Type.Receive -> {
@@ -59,14 +49,7 @@ object TonHelper {
                         blockchainType = blockchainType,
                     )
                 )
-                actionType.comment?.let {
-                    itemsForAction.add(
-                        Value(
-                            Translator.getString(Res.string.TransactionInfo_Memo),
-                            it
-                        )
-                    )
-                }
+                actionType.memo?.let { itemsForAction.add(TransactionInfoViewItem.Memo(it)) }
             }
 
             is TonTransactionRecord.Action.Type.Burn -> {

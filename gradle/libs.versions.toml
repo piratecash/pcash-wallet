@@ -74,24 +74,26 @@ secp256k1 = "0.24.0"
 
 tonKotlin = "0.5.0" # updated for ktor 3.x compatibility
 orgJson = "20250517"
-piratecash-ton = "v2.0.0-pcash.25"
+piratecash-ton = "v2.0.0-pcash.28"
 beam-sdk = "v0.3.3"
+
 openpnp-capture-java = "v0.0.30-2-pcash.2"
 # The version openpnp-capture-java resolves to: its jnidispatch natives are the ones packaged.
 jna = "5.13.0"
-piratecash-bitcoin = "v0.1.0-pcash.52"
+piratecash-bitcoin = "v0.1.0-pcash.53"
 
 hd-wallet-kit = "1.0.2"
 stellar-kit = "v2.0.0-pcash.9"
 thorchain-kit = "1.4.0"
-trezor-kit = "1.4.2"
+trezor-kit = "1.5.1"
 ledger-kit = "0.6.9"
+usb4java = "1.3.6"
 piratecash-ethereum = "v1.0.0-pcash.13"
 piratecash-solana = "v2.0.0-pcash.11"
 monero-kit-android = "v0.18.3.4-pcash.29"
 netcipher = "2.1.0"
 solanakt = "v1.0.0-pcash.5"
-piratecash-tron = "v2.0.0-pcash.10"
+piratecash-tron = "v2.0.0-pcash.11"
 tangem-sdk = "3.9.2-pcash.5"
 gson = "2.13.2"
 retrofit = "3.0.0"
@@ -104,7 +106,7 @@ android-core-ktx = "1.18.0"
 twitterText = "3.1.0"
 workRuntimeKtx = "2.11.2"
 workRxjava2 = "2.11.2"
-zcashSdkKmp = "v1.6.7"
+zcashSdkKmp = "v1.6.11"
 junitJupiter = "6.0.3"
 google-play-core = "2.1.0"
 bitcoinj = "0.17"
@@ -260,7 +262,9 @@ bitcoin-kit-sqlcipher-driver = { group = "com.github.piratecash.bitcoin-kit-andr
 hd-wallet-kit = { group = "com.github.piratecash.hd-wallet-kit-android", name = "hd-wallet-kit-kmp", version.ref = "hd-wallet-kit" }
 stellar-kit = { group = "com.github.piratecash.stellar-kit-android", name = "stellarkit", version.ref = "stellar-kit" }
 thorchain-kit = { group = "com.github.piratecash.thorchain-kit-android", name = "thorchainkit", version.ref = "thorchain-kit" }
-trezor-kit = { group = "com.github.piratecash", name = "trezor-kit-android", version.ref = "trezor-kit" }
+trezor-kit = { group = "com.github.piratecash.trezor-kit-android", name = "trezorkit", version.ref = "trezor-kit" }
+trezor-kit-core = { group = "com.github.piratecash.trezor-kit-android", name = "trezorkit-core", version.ref = "trezor-kit" }
+usb4java = { module = "com.sparrowwallet:usb4java", version.ref = "usb4java" }
 ledger-kit = { group = "com.github.piratecash.ledger-kit", name = "ledgerkit", version.ref = "ledger-kit" }
 solana-kit = { group = "com.github.piratecash.solana-kit-android", name = "solanakit", version.ref = "piratecash-solana" }
 monero-kit = { group = "com.github.piratecash.monero-kit-android", name = "monerokit", version.ref = "monero-kit-android" }

@@ -2,6 +2,7 @@ package cash.p.terminal.modules.send.zcash
 
 import cash.p.terminal.core.ISendZcashAdapter
 import cash.p.terminal.core.ZcashFeeEstimate
+import cash.p.terminal.core.adapters.zcash.ZcashAdapter
 import cash.p.terminal.entities.Address
 import cash.p.terminal.modules.amount.SendAmountService
 import io.mockk.coEvery
@@ -109,6 +110,18 @@ class ZcashSendFeeQuoteTest {
         settle()
 
         assertQuote(quote, ADAPTER_FEE, isCurrent = true)
+    }
+
+    @Test
+    fun quote_planningFailsForATwoStepPayment_isTheAdapterFeeButNotCurrent() = runTest(dispatcher) {
+        coEvery { adapter.estimateFee(any(), any(), any()) } returns ZcashFeeEstimate.Unavailable
+        every { adapter.paysInTwoSteps(ADDRESS) } returns true
+        val quote = startedQuote()
+
+        quote.send(AMOUNT, ADDRESS)
+        settle()
+
+        assertQuote(quote, ADAPTER_FEE, isCurrent = false)
     }
 
     @Test
@@ -375,6 +388,22 @@ class ZcashSendFeeQuoteTest {
 
         assertEquals(ZcashSendFeeQuote.Quote(ADAPTER_FEE, isCurrent = true, refusal = REFUSAL), quote.quote.value)
         coVerify(exactly = 1) { adapter.estimateFee(any(), any(), any()) }
+    }
+
+    @Test
+    fun quote_texNotReadyThenReady_updatesTheFeeForTheUnchangedInput() = runTest(dispatcher) {
+        val notReady = ZcashFeeEstimate.Refused(ZcashAdapter.ZcashError.TexNotReady)
+        coEvery { adapter.estimateFee(any(), any(), any()) } returns notReady
+        val quote = startedQuote()
+        quote.send(AMOUNT, ADDRESS)
+        settle()
+        assertEquals(notReady.reason, quote.quote.value.refusal)
+        coEvery { adapter.estimateFee(any(), any(), any()) } returns ZcashFeeEstimate.Planned(ESTIMATE)
+
+        advanceTimeBy(RETRY_MS)
+        runCurrent()
+
+        assertQuote(quote, ESTIMATE, isCurrent = true)
     }
 
     @Test

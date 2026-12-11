@@ -43,9 +43,9 @@ naming:
     active: true
     # Allow PascalCase for Composable functions
     functionPattern: '([a-z][a-zA-Z0-9]*)|([A-Z][a-zA-Z0-9]*)'
-    # Defaults of detekt 1.23.8 plus androidHostTest, the unit-test source set of KMP modules,
-    # which the defaults predate. Test names follow methodName_scenario_expectedOutcome.
-    excludes: ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/jvmTest/**', '**/androidUnitTest/**', '**/androidInstrumentedTest/**', '**/androidHostTest/**', '**/desktopTest/**', '**/testDebug/**', '**/jsTest/**', '**/iosTest/**']
+    # Defaults of detekt 1.23.8 plus the KMP unit-test source sets (androidHostTest, desktopTest,
+    # jvmCommonTest), which the defaults predate. Test names follow methodName_scenario_expectedOutcome.
+    excludes: ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/jvmTest/**', '**/androidUnitTest/**', '**/androidInstrumentedTest/**', '**/androidHostTest/**', '**/desktopTest/**', '**/jvmCommonTest/**', '**/testDebug/**', '**/jsTest/**', '**/iosTest/**']
   TopLevelPropertyNaming:
     active: true
     constantPattern: '[A-Z][A-Za-z0-9_]*'
@@ -171,6 +171,8 @@ Compose:
   # Material
   Material2:
     active: true  # catch Material 2 usage (forbidden per CLAUDE.md)
+    # The deprecated sheet adapter takes the M2 sheet state by contract: its platform bodies and tests import M2.
+    excludes: ['**/AppModalBottomSheetLayout.*.kt', '**/AppModalBottomSheetLayoutDesktopTest.kt']
 
   # Visibility
   DefaultsVisibility:
@@ -192,9 +194,15 @@ custom-rules:
     includes: ['**/commonMain/**']
   ForbiddenCall:
     active: true
+  DirectModalBottomSheet:
+    active: true
+    includes: ['**/commonMain/**', '**/desktopMain/**']
+    # The Android sheet scene of the nav host (desktop uses WindowPageSceneStrategy), and the desktop M2
+    # adapter whose invisible sheet only anchors the state under its window.
+    excludes: ['**/core/navigation/src/commonMain/**/BottomSheetSceneStrategy.kt', '**/core/ui-compose/src/desktopMain/**/AppModalBottomSheetLayout.desktop.kt']
   NotNullAssertion:
     active: true
-    excludes: &testSources ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/jvmTest/**', '**/androidUnitTest/**', '**/androidInstrumentedTest/**', '**/androidHostTest/**', '**/desktopTest/**', '**/testDebug/**']
+    excludes: &testSources ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/jvmTest/**', '**/androidUnitTest/**', '**/androidInstrumentedTest/**', '**/androidHostTest/**', '**/desktopTest/**', '**/jvmCommonTest/**', '**/testDebug/**']
   ViewModelContextParameter:
     active: true
   RunCatchingGetOrNull:

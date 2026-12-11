@@ -82,6 +82,7 @@ fun SelectDateBottomSheet(
     TransparentModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
+        closeOnClickOutside = false,
     ) {
         BottomSheetHeader(
             title = stringResource(Res.string.select_date_title),

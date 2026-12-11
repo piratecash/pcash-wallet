@@ -67,6 +67,7 @@ import cash.p.terminal.modules.multiswap.providers.IMultiSwapProvider
 import cash.p.terminal.modules.multiswap.providers.isOffChain
 import cash.p.terminal.modules.multiswap.settings.SwapTransactionSettingsScreen
 import cash.p.terminal.modules.multiswap.exchange.MultiSwapExchangeScreen
+import cash.p.terminal.navigation.DesktopPresentation
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.navigateUpFrom
@@ -231,7 +232,8 @@ private class SwapSelectCoinPage(private val direction: SwapCoinDirection) : HSP
     }
 }
 
-private class SwapSelectProviderPage : HSPage() {
+private class SwapSelectProviderPage :
+    HSPage(desktopPresentation = DesktopPresentation.Window(closeOnClickOutside = true)) {
     @Composable
     override fun GetContent(navigation: HSNavigation) {
         val viewModel = navigation.swapViewModel()
@@ -301,7 +303,8 @@ private class SwapRouteInfoPage : HSPage() {
     }
 }
 
-private class SwapSelectLeg2ProviderPage : HSPage() {
+private class SwapSelectLeg2ProviderPage :
+    HSPage(desktopPresentation = DesktopPresentation.Window(closeOnClickOutside = true)) {
     @Composable
     override fun GetContent(navigation: HSNavigation) {
         val viewModel = navigation.swapViewModel()

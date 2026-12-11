@@ -14,6 +14,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
+import cash.p.terminal.ui_compose.components.SheetButtons
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
@@ -56,41 +57,52 @@ fun AmlCheckInfoBottomSheet(
                 }
             }
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .border(1.dp, ComposeAppTheme.colors.borderDefault, RoundedCornerShape(12.dp))
-                    .padding(16.dp)
-            ) {
-                body_leah(text = stringResource(Res.string.aml_check_info_description))
-            }
+            AmlDescriptionCard()
             Spacer(Modifier.height(8.dp))
-            ButtonPrimaryYellow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 24.dp, top = 12.dp, end = 24.dp),
-                title = stringResource(Res.string.premium_settings),
-                onClick = {
-                    scope.launch { sheetState.hide() }.invokeOnCompletion {
-                        onPremiumSettingsClick()
-                    }
-                }
-            )
-            ButtonPrimaryTransparent(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 24.dp, top = 12.dp, end = 24.dp),
-                title = stringResource(Res.string.aml_check_info_later),
-                onClick = {
-                    scope.launch { sheetState.hide() }.invokeOnCompletion {
-                        onLaterClick()
-                    }
-                }
+            val buttonModifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 24.dp, top = 12.dp, end = 24.dp)
+            SheetButtons(
+                primaryModifier = buttonModifier,
+                secondaryModifier = buttonModifier,
+                primary = {
+                    ButtonPrimaryYellow(
+                        modifier = it,
+                        title = stringResource(Res.string.premium_settings),
+                        onClick = {
+                            scope.launch { sheetState.hide() }.invokeOnCompletion {
+                                onPremiumSettingsClick()
+                            }
+                        }
+                    )
+                },
+                secondary = {
+                    ButtonPrimaryTransparent(
+                        modifier = it,
+                        title = stringResource(Res.string.aml_check_info_later),
+                        onClick = {
+                            scope.launch { sheetState.hide() }.invokeOnCompletion {
+                                onLaterClick()
+                            }
+                        }
+                    )
+                },
             )
             Spacer(Modifier.height(32.dp))
         }
     }
 }
 
+@Composable
+private fun AmlDescriptionCard() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .border(1.dp, ComposeAppTheme.colors.borderDefault, RoundedCornerShape(12.dp))
+            .padding(16.dp)
+    ) {
+        body_leah(text = stringResource(Res.string.aml_check_info_description))
+    }
+}

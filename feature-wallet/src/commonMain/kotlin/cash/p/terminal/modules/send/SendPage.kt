@@ -1,7 +1,9 @@
 package cash.p.terminal.modules.send
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -10,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.SoftwareKeyboardController
+import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import cash.p.terminal.core.adapters.BeamAdapter
 import cash.p.terminal.core.ISendBitcoinAdapter
@@ -28,7 +31,8 @@ import cash.p.terminal.modules.send.address.AddressCheckerControl
 import cash.p.terminal.modules.send.address.isSmartContractCheckSupported
 import cash.p.terminal.modules.send.bitcoin.SendBitcoinScreen
 import cash.p.terminal.modules.send.bitcoin.SendBitcoinViewModel
-import cash.p.terminal.modules.send.bitcoin.advanced.BtcTransactionInputSortInfoScreen
+import cash.p.terminal.modules.info.ui.InfoBody
+import cash.p.terminal.modules.info.ui.InfoPage
 import cash.p.terminal.modules.send.bitcoin.advanced.SendBtcAdvancedSettingsScreen
 import cash.p.terminal.modules.send.bitcoin.utxoexpert.UtxoExpertModeScreen
 import cash.p.terminal.modules.send.evm.SendEvmPageContent
@@ -47,6 +51,7 @@ import cash.p.terminal.modules.send.tron.SendTronViewModel
 import cash.p.terminal.modules.send.zcash.SendZCashPageContent
 import cash.p.terminal.modules.send.zcash.SendZCashViewModel
 import cash.p.terminal.modules.sendtokenselect.PrefilledData
+import cash.p.terminal.navigation.DesktopPresentation
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.navigateUpSafely
@@ -65,6 +70,8 @@ import cash.p.terminal.modules.send.beam.isNativeBeamSendWallet
 import org.koin.java.KoinJavaComponent.inject
 import co.touchlab.kermit.Logger
 import kotlin.reflect.KClass
+import cash.p.terminal.resources.BtcBlockchainSettings_TransactionInputsOutputs
+import cash.p.terminal.resources.BtcBlockchainSettings_TransactionInputsOutputsDescription
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.Send_RiskyAddress_AlertText
 import cash.p.terminal.resources.send_error_adapter_not_found
@@ -540,10 +547,17 @@ class SendBtcAdvancedSettingsPage : HSPage() {
     }
 }
 
-class TransactionInputsSortInfoPage : HSPage() {
+class TransactionInputsSortInfoPage :
+    HSPage(desktopPresentation = DesktopPresentation.Window(closeOnClickOutside = true)) {
     @Composable
     override fun GetContent(navigation: HSNavigation) {
-        BtcTransactionInputSortInfoScreen { navigation.navigateUpSafely() }
+        InfoPage(
+            title = Res.string.BtcBlockchainSettings_TransactionInputsOutputs,
+            onClose = navigation::navigateUpSafely,
+        ) {
+            InfoBody(Res.string.BtcBlockchainSettings_TransactionInputsOutputsDescription)
+            Spacer(Modifier.height(20.dp))
+        }
     }
 }
 

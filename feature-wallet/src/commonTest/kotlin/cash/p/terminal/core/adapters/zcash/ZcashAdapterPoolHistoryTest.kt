@@ -95,6 +95,29 @@ class ZcashAdapterPoolHistoryTest : ZcashAdapterTestFixture() {
         assertTrue(records(AddressSpecType.Transparent, shielding().copy(height = 0, fee = 0)).isEmpty())
     }
 
+    @Test
+    fun getTransactions_failedSend_isAFailedRecordInTheSendingWalletOnly() = runTest(dispatcher) {
+        val failedSend = transaction(mapOf(Pool.ORCHARD to -MOVED)).copy(fee = 0, failed = true)
+
+        val sent = records(AddressSpecType.Unified, failedSend).single()
+
+        assertTrue(sent.failed)
+        assertEquals(MOVED.convertZatoshiToZec().negate(), sent.mainValue.decimalValue)
+        assertTrue(records(AddressSpecType.Transparent, failedSend).isEmpty())
+    }
+
+    /** Both TEX steps merged: the ephemeral output and its spend cancel out in the transparent pool. */
+    @Test
+    fun getTransactions_mergedTexPayment_isListedInTheSendingWalletOnly() = runTest(dispatcher) {
+        val texPayment = transaction(mapOf(Pool.ORCHARD to -(MOVED + 2 * FEE))).copy(fee = 2 * FEE)
+
+        val sent = records(AddressSpecType.Unified, texPayment).single()
+
+        assertFalse(sent.failed)
+        assertEquals(MOVED.convertZatoshiToZec().negate(), sent.mainValue.decimalValue)
+        assertTrue(records(AddressSpecType.Transparent, texPayment).isEmpty())
+    }
+
     private fun shielding() =
         transaction(mapOf(Pool.TRANSPARENT to -(SHIELDED + FEE), Pool.ORCHARD to SHIELDED))
 

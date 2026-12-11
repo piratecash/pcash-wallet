@@ -14,13 +14,14 @@ deb=(desktopApp/build/compose/binaries/main/deb/*.deb)
 
 # Compose's DEB task skips the createDistributable hook that makes Tor executable.
 tor_dir=opt/p.cash/lib/app/resources/tor
+output="/out/$PACKAGE_FILENAME"
 dpkg-deb --raw-extract "${deb[0]}" /build/unpacked
 if [[ -x /build/unpacked/$tor_dir/tor ]]; then
-    cp "${deb[0]}" /out/p.cash.deb
+    cp "${deb[0]}" "$output"
 else
     chmod 0755 "/build/unpacked/$tor_dir/tor"
-    dpkg-deb -Zzstd --build /build/unpacked /out/p.cash.deb
+    dpkg-deb -Zzstd --build /build/unpacked "$output"
 fi
 mkdir /build/check
-dpkg-deb --fsys-tarfile /out/p.cash.deb | tar -xf - -C /build/check "./$tor_dir"
+dpkg-deb --fsys-tarfile "$output" | tar -xf - -C /build/check "./$tor_dir"
 LD_LIBRARY_PATH="/build/check/$tor_dir" "/build/check/$tor_dir/tor" --version

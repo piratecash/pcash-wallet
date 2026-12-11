@@ -39,11 +39,13 @@ import cash.p.terminal.shared.desktop.DesktopWipeCoordinator
 import cash.p.terminal.shared.desktop.WipeProgress
 import cash.p.terminal.shared.desktop.rememberDesktopDarkTheme
 import cash.p.terminal.shared.desktop.vault.DesktopVault
+import cash.p.terminal.shared.main.ProvideDesktopBackNavigation
 import cash.p.terminal.shared.main.ScreenCaptureProtectedEffect
 import cash.p.terminal.shared.main.ScreenCaptureProtection
 import cash.p.terminal.shared.desktop.vault.DesktopStorageSession
 import cash.p.terminal.shared.desktop.vault.DesktopVaultState
 import cash.p.terminal.shared.desktop.vault.UnlockOutcome
+import cash.p.terminal.shared.main.DesktopBackNavigation
 import cash.p.terminal.shared.main.DesktopHudMessenger
 import cash.p.terminal.shared.main.DesktopMainPage
 import cash.p.terminal.strings.helpers.LocaleType
@@ -120,37 +122,40 @@ internal fun DesktopRootContent(
     val shownSession = remember { Ref<DesktopStorageSession>() }
     (vaultState as? DesktopVaultState.Unlocked)?.let { shownSession.value = it.session }
 
+    val backNavigation = remember { DesktopBackNavigation() }
     // Keyed by the language: a composition reads the locale of the resources when it is created.
-    key(localeTag) {
-        CompositionLocalProvider(LocalLayoutDirection provides layoutDirectionFor(localeTag)) {
-            Box(modifier = modifier.fillMaxSize().background(ComposeAppTheme.colors.backgroundBase)) {
-                // An app restart (after a full backup restore) starts over the same way; the storage stays open.
-                key(vaultGeneration, appGeneration, shownSession.value) {
-                    // Outlives the lock: the ViewModel stores of the pages hang off this owner.
-                    SessionViewModelStore {
-                        val root = remember { rootPage() }
-                        val navigation = remember { HSNavigation(NavBackStack(root)) }
-                        LaunchedEffect(navigation) {
-                            // As on Android: a level change while the app is up returns to the main screen.
-                            levelChanges.collect { navigation.removeLastUntil(root::class, inclusive = false) }
-                        }
-                        // In every vault state: one menu bar per session, never swapped on lock or unlock.
-                        menu(vaultState, navigation)
-                        val appState = rememberSaveableStateHolder()
-                        if (vaultState is DesktopVaultState.Unlocked) {
-                            appState.SaveableStateProvider(APP_STATE_KEY) { appContent(navigation) }
+    ProvideDesktopBackNavigation(backNavigation) {
+        key(localeTag) {
+            CompositionLocalProvider(LocalLayoutDirection provides layoutDirectionFor(localeTag)) {
+                Box(modifier = modifier.fillMaxSize().background(ComposeAppTheme.colors.backgroundBase)) {
+                    // An app restart (after a full backup restore) starts over the same way; the storage stays open.
+                    key(vaultGeneration, appGeneration, shownSession.value) {
+                        // Outlives the lock: the ViewModel stores of the pages hang off this owner.
+                        SessionViewModelStore {
+                            val root = remember { rootPage() }
+                            val navigation = remember { HSNavigation(NavBackStack(root)) }
+                            LaunchedEffect(navigation) {
+                                // As on Android: a level change while the app is up returns to the main screen.
+                                levelChanges.collect { navigation.removeLastUntil(root::class, inclusive = false) }
+                            }
+                            // In every vault state: one menu bar per session, never swapped on lock or unlock.
+                            menu(vaultState, navigation)
+                            val appState = rememberSaveableStateHolder()
+                            if (vaultState is DesktopVaultState.Unlocked) {
+                                appState.SaveableStateProvider(APP_STATE_KEY) { appContent(navigation) }
+                            }
                         }
                     }
-                }
-                // As on Android while locked: the password screens stay out of screen capture.
-                if (vaultState !is DesktopVaultState.Unlocked) {
-                    ScreenCaptureProtectedEffect(koinInject<ScreenCaptureProtection>())
-                }
-                when (vaultState) {
-                    DesktopVaultState.NoVault -> LockScreen { FirstRunGate() }
-                    DesktopVaultState.Locked ->
-                        if (enteringHiddenWallet) EnteringWallet() else LockScreen { UnlockGate(wipeFailed) }
-                    is DesktopVaultState.Unlocked -> Unit
+                    // As on Android while locked: the password screens stay out of screen capture.
+                    if (vaultState !is DesktopVaultState.Unlocked) {
+                        ScreenCaptureProtectedEffect(koinInject<ScreenCaptureProtection>())
+                    }
+                    when (vaultState) {
+                        DesktopVaultState.NoVault -> LockScreen { FirstRunGate() }
+                        DesktopVaultState.Locked ->
+                            if (enteringHiddenWallet) EnteringWallet() else LockScreen { UnlockGate(wipeFailed) }
+                        is DesktopVaultState.Unlocked -> Unit
+                    }
                 }
             }
         }

@@ -9,6 +9,7 @@ import cash.p.terminal.entities.LastBlockInfo
 import cash.p.terminal.entities.SwapDuration
 import cash.p.terminal.entities.transactionrecords.TransactionRecord
 import cash.p.terminal.modules.transactions.TransactionStatus
+import cash.p.terminal.core.managers.TonHelper
 import cash.p.terminal.modules.swapprogress.SupportContact
 import cash.p.terminal.modules.swapprogress.SwapProgressSummary
 import cash.p.terminal.network.swaprepository.SwapProvider
@@ -26,6 +27,7 @@ import cash.p.terminal.entities.transactionrecords.ton.TonTransactionRecord
 import io.horizontalsystems.tonkit.models.Event
 import cash.p.terminal.entities.transactionrecords.evm.EvmTransactionRecord
 import cash.p.terminal.entities.transactionrecords.evm.TransferEvent
+import cash.p.terminal.entities.TransactionMemo
 import cash.p.terminal.entities.TransactionValue
 import cash.p.terminal.entities.transactionrecords.PendingTransactionRecord
 import cash.p.terminal.entities.transactionrecords.thorchain.ThorchainTransactionRecord
@@ -1262,6 +1264,45 @@ class TransactionInfoViewItemFactoryTest {
         assertEquals(false, items.any { it is TransactionInfoViewItem.TransactionHash })
     }
 
+    @Test
+    fun getViewItemSections_zcashMemo_showsDecryptedMemo() {
+        assertEquals(TransactionMemo.Decrypted("hi"), memoOf(BlockchainType.Zcash, bitcoinRecord(memo = "hi")))
+    }
+
+    @Test
+    fun getViewItemSections_bitcoinMemo_showsPlainMemo() {
+        assertEquals(TransactionMemo.Plain("hi"), memoOf(BlockchainType.Bitcoin, bitcoinRecord(memo = "hi")))
+    }
+
+    @Test
+    fun getViewItemsForAction_tonUndecryptableMemo_keepsMemoState() {
+        val value = TransactionValue.CoinValue(pendingRecord("to").token, BigDecimal.ONE)
+        val action = TonTransactionRecord.Action(
+            TonTransactionRecord.Action.Type.Send(
+                value = value,
+                to = "to",
+                sentToSelf = false,
+                memo = TransactionMemo.Undecryptable,
+            ),
+            TransactionStatus.Completed,
+        )
+
+        val items = TonHelper.getViewItemsForAction(action, emptyMap(), BlockchainType.Ton, hideAmount = false)
+
+        val memo = items.filterIsInstance<TransactionInfoViewItem.Memo>().single().memo
+        assertEquals(TransactionMemo.Undecryptable, memo)
+    }
+
+    private fun memoOf(blockchainType: BlockchainType, record: TransactionRecord) = TransactionInfoViewItemFactory(
+        offlineOperationGate = mockk(relaxed = true),
+        wallet = null,
+        blockchainType = blockchainType,
+        evmKitWrapper = null,
+        platformOperationSupport = allOperationsSupported,
+        unstoppableProviderTitles = mockk(relaxed = true),
+    ).getViewItemSections(transactionInfoItem(record)).flatten()
+        .filterIsInstance<TransactionInfoViewItem.Memo>().single().memo
+
     private fun bitcoinSectionItems(record: BitcoinTransactionRecord) =
         TransactionViewItemFactoryHelper.getBitcoinSectionItems(record, lastBlockInfo = null)
 
@@ -1270,6 +1311,7 @@ class TransactionInfoViewItemFactoryTest {
         replacedByHash: String? = null,
         replacesHash: String? = null,
         ownReplacementConflict: Boolean = false,
+        memo: String? = null,
     ): BitcoinTransactionRecord {
         val token = pendingRecord("to").token
         return BitcoinTransactionRecord(
@@ -1285,7 +1327,7 @@ class TransactionInfoViewItemFactoryTest {
             confirmationsThreshold = 1,
             timestamp = 1_000L,
             failed = false,
-            memo = null,
+            memo = memo,
             source = TransactionSource(token.blockchain, mockk<Account>(relaxed = true), null),
             transactionRecordType = TransactionRecordType.BITCOIN_OUTGOING,
             fee = null,

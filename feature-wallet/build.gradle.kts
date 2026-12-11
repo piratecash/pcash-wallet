@@ -1,4 +1,6 @@
+import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 
 plugins {
     kotlin("multiplatform")
@@ -80,6 +82,17 @@ kotlin {
 
     compilerOptions {
         freeCompilerArgs.add("-Xexpect-actual-classes")
+    }
+
+    // jvmCommon: the hardware-wallet code over the JVM-only Trezor kit, shared by both JVM targets.
+    @OptIn(ExperimentalKotlinGradlePluginApi::class)
+    applyDefaultHierarchyTemplate {
+        common {
+            group("jvmCommon") {
+                withJvm()
+                withCompilations { it.platformType == KotlinPlatformType.androidJvm }
+            }
+        }
     }
 
     sourceSets {
@@ -177,11 +190,17 @@ kotlin {
                 implementation(project(":core:core"))
                 implementation(project(":feature-tangem"))
                 implementation(project(":feature-mini-app"))
-                implementation(project(":feature-trezor"))
                 implementation(libs.android.core.ktx)
                 implementation(libs.appcompat)
                 implementation(project.dependencies.platform(libs.compose.bom))
                 implementation(libs.androidx.ui.tooling.preview)
+            }
+        }
+
+        getByName("jvmCommonMain") {
+            dependencies {
+                // api: the platforms load the Trezor Koin modules next to the hardware-wallet ones.
+                api(project(":feature-trezor"))
             }
         }
 
@@ -235,3 +254,10 @@ tasks.withType<Test>().configureEach {
 tasks.withType<Test>().matching { it.name in setOf("testAndroidHostTest", "desktopTest") }.configureEach {
     forkEvery = 80
 }
+
+extra["trezorEmulatorScenarios"] = listOf(
+    "TrezorEmulatorMoneroTest.create_deviceWalletThroughGateway_hasMnemonicMoneroAddress",
+)
+apply(from = rootProject.file("gradle/trezor-emulator-test.gradle.kts"))
+// Both suites wipe the same emulator, so they must never overlap under --parallel.
+tasks.named("desktopEmulatorTest") { mustRunAfter(":feature-trezor:desktopEmulatorTest") }

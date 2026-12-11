@@ -24,6 +24,8 @@ class MoneroDeviceOperationGateway(
 
     override fun retainSessions(accountIds: Set<String>) = trezor.retainSessions(accountIds)
 
-    private fun gatewayFor(account: Account): MoneroHardwareGateway =
-        if (account.type is AccountType.LedgerDevice) ledger else trezor
+    private fun gatewayFor(account: Account): MoneroHardwareGateway = when (account.moneroHardwareDevice) {
+        is AccountType.TrezorDevice -> trezor
+        is AccountType.LedgerDevice -> ledger
+    }
 }

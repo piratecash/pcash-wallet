@@ -41,5 +41,12 @@ kotlin {
                 api(project(":core:core"))
             }
         }
+        getByName("desktopMain") {
+            dependencies {
+                api(libs.trezor.kit.core)
+                implementation(libs.hd.wallet.kit)
+                implementation(libs.kotlinx.serialization.json)
+            }
+        }
     }
 }

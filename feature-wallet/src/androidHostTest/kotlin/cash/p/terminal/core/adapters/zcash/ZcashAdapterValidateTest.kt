@@ -1,5 +1,9 @@
 package cash.p.terminal.core.adapters.zcash
 
+import cash.p.terminal.core.managers.NotBroadcastException
+import cash.p.terminal.wallet.Account
+import cash.p.terminal.wallet.AccountType
+import cash.p.terminal.wallet.entities.TokenType.AddressSpecType
 import cash.p.zcash.AddressReceivers
 import cash.p.zcash.ZcashAddressKind
 import cash.p.zcash.ZcashSdk
@@ -7,13 +11,19 @@ import cash.p.zcash.addressKind
 import cash.p.zcash.addressReceivers
 import cash.p.zcash.orchardOnlyAddress
 import cash.p.zcash.transparentAddressOfTex
+import io.mockk.coVerify
 import io.mockk.every
+import io.mockk.mockk
 import io.mockk.mockkStatic
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.math.BigDecimal
 import kotlin.test.assertFailsWith
 
 /**
@@ -253,6 +263,105 @@ class ZcashAdapterValidateTest : ZcashAdapterTestFixture() {
 
     // endregion
 
+    // region TEX (ZIP 320): paid from transparent inputs only
+
+    @Test
+    fun validate_ledgerUnifiedAccount_texAddress_throwsLedgerTexFromShielded() = runTest(dispatcher) {
+        stubLedgerAccount()
+        every { ZcashSdk.addressKind(TEX_ADDRESS, any()) } returns ZcashAddressKind.TEX
+        adapter = createAdapter(AddressSpecType.Unified)
+
+        assertFailsWith<ZcashAdapter.ZcashError.LedgerTexFromShielded> {
+            adapter.validate(TEX_ADDRESS)
+        }
+    }
+
+    @Test
+    fun validate_ledgerTransparentAccount_texAddress_returnsShielded() = runTest(dispatcher) {
+        stubLedgerAccount()
+        every { ZcashSdk.addressKind(TEX_ADDRESS, any()) } returns ZcashAddressKind.TEX
+        adapter = createAdapter(AddressSpecType.Transparent)
+
+        assertEquals(ZcashAdapter.ZCashAddressType.Shielded, adapter.validate(TEX_ADDRESS))
+    }
+
+    @Test
+    fun validate_saplingKeyAccount_texAddress_throwsTexNotSupported() = runTest(dispatcher) {
+        stubSaplingKeyAccount()
+        every { ZcashSdk.addressKind(TEX_ADDRESS, any()) } returns ZcashAddressKind.TEX
+        adapter = createAdapter(AddressSpecType.Shielded)
+
+        assertFailsWith<ZcashAdapter.ZcashError.TexNotSupported> {
+            adapter.validate(TEX_ADDRESS)
+        }
+    }
+
+    @Test
+    fun validate_mnemonicUnifiedAccount_texAddress_returnsShielded() = runTest(dispatcher) {
+        every { ZcashSdk.addressKind(TEX_ADDRESS, any()) } returns ZcashAddressKind.TEX
+        adapter = createAdapter(AddressSpecType.Unified)
+
+        assertEquals(ZcashAdapter.ZCashAddressType.Shielded, adapter.validate(TEX_ADDRESS))
+    }
+
+    /** The duress notification sends without [ZcashAdapter.validate], so the send path refuses too. */
+    @Test
+    fun send_ledgerUnifiedAccount_texAddress_failsBeforeTheBroadcast() = runTest(dispatcher) {
+        stubLedgerAccount()
+        every { ZcashSdk.addressKind(TEX_ADDRESS, any()) } returns ZcashAddressKind.TEX
+        adapter = createAdapter(AddressSpecType.Unified)
+        adapter.start()
+        advanceUntilIdle()
+
+        val failure = assertFailsWith<NotBroadcastException> {
+            adapter.send(BigDecimal("0.001"), TEX_ADDRESS, memo = "")
+        }
+
+        assertTrue(failure.cause is ZcashAdapter.ZcashError.LedgerTexFromShielded)
+        coVerify(exactly = 0) { zcashWallet.prepare(any(), any(), any()) }
+    }
+
+    @Test
+    fun paysInTwoSteps_unifiedWalletTexAddress_isTrue() = runTest(dispatcher) {
+        every { ZcashSdk.addressKind(TEX_ADDRESS, any()) } returns ZcashAddressKind.TEX
+        adapter = createAdapter(AddressSpecType.Unified)
+
+        assertTrue(adapter.paysInTwoSteps(TEX_ADDRESS))
+    }
+
+    @Test
+    fun paysInTwoSteps_transparentWalletTexAddress_isFalse() = runTest(dispatcher) {
+        every { ZcashSdk.addressKind(TEX_ADDRESS, any()) } returns ZcashAddressKind.TEX
+        adapter = createAdapter(AddressSpecType.Transparent)
+
+        assertFalse(adapter.paysInTwoSteps(TEX_ADDRESS))
+    }
+
+    @Test
+    fun paysInTwoSteps_unifiedWalletUnifiedAddress_isFalse() = runTest(dispatcher) {
+        every { ZcashSdk.addressKind(UNIFIED_ADDRESS, any()) } returns ZcashAddressKind.UNIFIED
+        adapter = createAdapter(AddressSpecType.Unified)
+
+        assertFalse(adapter.paysInTwoSteps(UNIFIED_ADDRESS))
+    }
+
+    @Test
+    fun isTransparentZcashAddress_texAddress_isTrue() {
+        every { ZcashSdk.addressKind(TEX_ADDRESS, any()) } returns ZcashAddressKind.TEX
+
+        assertTrue(isTransparentZcashAddress(TEX_ADDRESS))
+    }
+
+    private fun stubSaplingKeyAccount() {
+        val account = mockk<Account>(relaxed = true) {
+            every { id } returns ACCOUNT_ID
+            every { type } returns AccountType.ZCashSaplingKey(SAPLING_SPENDING_KEY)
+        }
+        every { wallet.account } returns account
+    }
+
+    // endregion
+
     private companion object {
         const val TRANSPARENT_ADDRESS = "t1RecipientAddress"
         const val SAPLING_ADDRESS = "zs1RecipientAddress"
@@ -263,5 +372,6 @@ class ZcashAdapterValidateTest : ZcashAdapterTestFixture() {
         const val ZIP320_TEX_ADDRESS = "tex1s2rt77ggv6q989lr49rkgzmh5slsksa9khdgte"
         const val ZIP320_TRANSPARENT_ADDRESS = "t1VmmGiyjVNeCjxDZzg7vZmd99WyzVby9yC"
         const val TEX_ADDRESS = "tex1RecipientAddress"
+        const val SAPLING_SPENDING_KEY = "secret-extended-key-main1qsaplingspendingkey"
     }
 }

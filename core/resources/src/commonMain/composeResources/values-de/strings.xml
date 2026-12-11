@@ -91,7 +91,12 @@
     <string name="trezor_not_initialized_description">Dieser Trezor ist noch nicht eingerichtet. Schließen Sie die Einrichtung auf dem Gerät ab und verbinden Sie es erneut.</string>
     <string name="trezor_not_initialized_cta">Einrichtungsanleitung</string>
     <string name="trezor_connect_failed">Verbindung mit Trezor fehlgeschlagen.</string>
+    <string name="trezor_usb_os_access_denied">Das System blockiert den Zugriff auf Trezor. Fügen Sie die udev-Regeln gemäß der Anleitung von Trezor hinzu und verbinden Sie das Gerät erneut.</string>
+    <string name="trezor_usb_driver_missing">Windows hat keinen Treiber für Trezor. Installieren Sie den WinUSB-Treiber mit Zadig und verbinden Sie das Gerät erneut.</string>
+    <string name="trezor_usb_claimed_by_other_app">Trezor wird von einer anderen App verwendet. Schließen Sie Trezor Suite und versuchen Sie es erneut.</string>
+    <string name="trezor_usb_open_instructions">Anleitung öffnen</string>
     <string name="hardware_connect_device_to_sync">Verbinden Sie das Gerät zur Synchronisierung</string>
+    <string name="hardware_unlock_device_to_sync">Entsperren Sie das Gerät, um die Synchronisierung fortzusetzen</string>
     <string name="Button_Activate">Aktivieren</string>
     <string name="activation_required_dialog_description">Um %1$s zu erhalten, müssen Sie den Token aktivieren. Das Stellar-Netzwerk verlangt für jeden Token eine Vertrauenslinie (Trustline). Ohne sie kann Ihre Wallet %2$s nicht empfangen — die Transaktion wird abgelehnt und die Gelder werden nicht zugestellt.</string>
     <string name="activate_you_activate">Sie aktivieren</string>
@@ -488,6 +493,9 @@
     <string name="Send_Confirmation_Action">Action</string>
     <string name="Send_Success">\u2713 Gesendet</string>
     <string name="send_success_queued">Transaktion in Warteschlange, wird gesendet wenn Peers verbunden sind</string>
+    <string name="send_maybe_sent_title">Überweisung wurde möglicherweise gesendet</string>
+    <string name="send_maybe_sent_description">Das Netzwerk hat die Überweisung nicht bestätigt, sie wurde aber eventuell trotzdem gesendet. Prüfen Sie den Transaktionsverlauf, bevor Sie erneut senden.</string>
+    <string name="send_maybe_sent_node_answer">Antwort des Netzwerks: %1$s</string>
     <string name="ScanQr_CameraPermission_Title">Erlaubnis nötig, um die Kamera zu verwalten</string>
     <string name="ScanQr_PleaseGrantCameraPermission">Bitte erteilen Sie der Kamera Genehmigung</string>
     <string name="ScanQr_NoCameraPermission">Keine Kamerarechte</string>
@@ -753,7 +761,7 @@
     </plurals>
     <string name="zec_address_search_running">läuft · %1$d%</string>
     <string name="zec_address_search_description">Findet Rückerstattungen von Swap-Anbietern an temporäre Adressen, die nach der Wiederherstellung aus der Seed-Phrase nicht sichtbar sind.</string>
-    <string name="zec_address_search_info">Findet Rückerstattungen von Swap-Anbietern an temporäre Adressen, die die Wallet nach einer Wiederherstellung nur aus der Seed-Phrase nicht sieht. Nach einer Wiederherstellung aus einem Backup ist die Suche nicht nötig.\n\nAdressen, auf denen etwas gefunden wurde, prüft die Wallet danach selbst. Leere Adressen werden nicht gespeichert. Ist eine Rückerstattung nach dem Prüfdatum eingegangen, tippen Sie auf „%1$s“.</string>
+    <string name="zec_address_search_info">Findet Rückerstattungen von Swap-Anbietern an temporäre Adressen, die die Wallet nach einer Wiederherstellung nur aus der Seed-Phrase nicht sieht. Nach einer Wiederherstellung aus einem Backup ist die Suche nicht nötig.\n\nAdressen, auf denen etwas gefunden wurde, prüft die Wallet danach selbst. Leere Adressen werden nicht gespeichert. Ist eine Rückerstattung nach dem Prüfdatum eingegangen, wählen Sie „%1$s“.</string>
     <string name="zec_address_search_checked">Geprüft</string>
     <string name="zec_address_search_more">Weitere prüfen</string>
     <plurals name="zec_address_search_total">
@@ -1219,7 +1227,7 @@
     <string name="blockchain_status_file_saved">Bericht gespeichert</string>
     <string name="btc_blockchain_settings_restore_source_change_warning">Nach dem Ändern der Quelle muss die Brieftasche sich selbst synchronisieren.</string>
     <string name="send_confirmation_syncing_warning">Wallet synchronisiert sich noch. Bitte warten Sie, bis die Synchronisierung abgeschlossen ist, bevor Sie senden.</string>
-    <string name="send_confirmation_sync_error_warning">Wallet-Synchronisierung fehlgeschlagen. Tippen Sie auf „Wiederholen", um erneut zu verbinden.</string>
+    <string name="send_confirmation_sync_error_warning">Wallet-Synchronisierung fehlgeschlagen. Wählen Sie „Wiederholen“, um erneut zu verbinden.</string>
     <string name="offline_transaction_sign_offline">Offline signieren</string>
     <string name="offline_transaction_sign_title">Offline-Signatur</string>
     <string name="offline_transaction_signing">Wird signiert</string>
@@ -1349,6 +1357,8 @@
     <string name="SettingsTerms_DisablingPin">Das Deaktivieren der PIN (Code) auf dem Smartphone löscht alle Brieftaschen aus der App. Wiederherstellungs-Phrasen werden benötigt, um den Zugriff auf Gelder wiederherzustellen.</string>
     <string name="SettingsTerms_JailBraking">Jailbreaking (Rooting), Verwendung veralteter Betriebssysteme und das Installieren von Apps aus unbekannten Quellen könnten die Sicherheit des Geldes gefährden.</string>
     <string name="SettingsTerms_Bugs">Möglicherweise gibt es unentdeckte Softwarefehler in dem Code, der diese App aktiviert, was zu Fehlfunktionen der App führen kann.</string>
+    <string name="settings_terms_desktop_password">Ohne App-Passwort kann jeder mit Zugriff auf Ihr Benutzerkonto am Computer die Wallets öffnen. Das Passwort kann nicht wiederhergestellt werden: Wenn Sie es vergessen, lassen sich die App-Daten nur löschen, und der Zugriff auf Gelder ist danach nur über Ihre Backups möglich (Wiederherstellungsphrasen, private Schlüssel oder Backup-Dateien).</string>
+    <string name="settings_terms_desktop_security">Schadsoftware, Fernzugriffsprogramme, ein veraltetes Betriebssystem, Apps aus unbekannten Quellen und ein Benutzerkonto, das auch andere nutzen, können die Sicherheit der Gelder gefährden.</string>
     <!--Setting_Tell Friends-->
     <string name="SettingsShare_Title">Teilen</string>
     <string name="SettingsShare_Text">Sei unaufhaltsam</string>
@@ -1462,6 +1472,7 @@
     <string name="ManageAccount_Wallets">Wallets</string>
     <string name="ManageAccount_WatchAddresses">Watch-Adresse</string>
     <string name="ManageAccount_DeleteWarning">Möchten Sie die Beobachtung dieser Wallet-Adresse beenden?</string>
+    <string name="ManageAccount_Delete_hardware_wallet_warning">Möchten Sie diese Hardware-Wallet löschen?</string>
     <string name="Balance_Receive_BackupRequired_Description">Sie müssen %1$s sichern</string>
     <string name="balance_swap_backup_required_description">Tauschen ist verfügbar, sobald Sie %1$s gesichert haben</string>
     <!--Network Settings-->
@@ -1473,7 +1484,7 @@
     <string name="ShowKey_PrivateKeyCopyWarning_Cancel">Nicht kopieren</string>
     <!-- Backup Recovery Phrase -->
     <string name="BackupRecoveryPhrase_Title">Wallet sichern</string>
-    <string name="BackupRecoveryPhrase_Description">Sichern Sie diese Brieftasche durch Erstellen einer Kopie ihrer Wiederherstellungs-Phrase. Es wird benötigt, um auf die Brieftasche zuzugreifen, wenn Ihr Telefon verloren geht, gestohlen, kaputt usw.</string>
+    <string name="BackupRecoveryPhrase_Description">Erstellen Sie eine Sicherungskopie der Wiederherstellungs-Phrase und des zugehörigen Passworts. Damit können Sie die Brieftasche wiederherstellen, wenn Ihr Gerät verloren geht, gestohlen wird, kaputtgeht usw.</string>
     <string name="BackupRecoveryPhrase_ManualBackup">Manuelle Sicherung</string>
     <string name="BackupRecoveryPhrase_LocalBackup">Lokale Sicherung</string>
     <string name="BackupRecoveryPhrase_Later">Später</string>
@@ -1532,8 +1543,8 @@ Die App ermöglicht es Ihnen, aus Bequemlichkeit ein Backup mit einem einfachen 
     <!-- Recovery Phrase -->
     <string name="RecoveryPhrase_Title">Wiederherstellungsphrase</string>
     <string name="RecoveryPhrase_Description">Schreibe diese Wörter in die richtige Reihenfolge und halte sie an einem sicheren Ort</string>
-    <string name="RecoveryPhrase_ShowPhrase">Tippen, um Wiederherstellungsphrase anzuzeigen</string>
-    <string name="tap_to_show_qr_code">Tippen, um QR-Code anzuzeigen</string>
+    <string name="RecoveryPhrase_ShowPhrase">Wiederherstellungsphrase anzeigen</string>
+    <string name="tap_to_show_qr_code">QR-Code anzeigen</string>
     <string name="seed_qr_decryption_failed">Entschlüsselung fehlgeschlagen. Der QR-Code ist möglicherweise abgelaufen oder ungültig.</string>
     <string name="seed_qr_invalid_format">Dies ist kein gültiger Seed-QR-Code.</string>
     <string name="seed_qr_monero_restore_hint">Monero seed copied. Enable Monero toggle and enter height: %s</string>
@@ -1543,11 +1554,12 @@ Die App ermöglicht es Ihnen, aus Bequemlichkeit ein Backup mit einem einfachen 
     <string name="RecoveryPhrase_CopyWarning_Title">Kopierrisiko</string>
     <!-- Evm Private Key -->
     <string name="EvmPrivateKey_Title">EVM privater Schlüssel</string>
-    <string name="EvmPrivateKey_ShowPrivateKey">Tippen um privaten Schlüssel anzuzeigen</string>
+    <string name="EvmPrivateKey_ShowPrivateKey">Privaten Schlüssel anzeigen</string>
+    <string name="StellarSecretKey_ShowSecretKey">Geheimen Schlüssel anzeigen</string>
     <!-- Bip32 Root Key -->
     <string name="Bip32RootKey">BIP32 Root Key</string>
     <!-- Account Extended Keys -->
-    <string name="ExtendedKey_TapToShowPrivateKey">Tippen um privaten Schlüssel anzuzeigen</string>
+    <string name="ExtendedKey_TapToShowPrivateKey">Privaten Schlüssel anzeigen</string>
     <string name="ExtendedKey_AccountInfo">Die Kontonummer innerhalb einer Wiederherstellungsphrase. Eine Phrase kann mehrere unabhängige Konten enthalten, jedes mit eigenen Schlüsseln und Adressen. Die meisten Wallets verwenden Konto 0. Wählen Sie eine andere Nummer nur, wenn sich Ihr Guthaben in einem anderen Konto befindet.</string>
     <!-- Private Keys -->
     <string name="PrivateKeys_Title">Private Schlüssel</string>
@@ -1583,7 +1595,7 @@ Die App ermöglicht es Ihnen, aus Bequemlichkeit ein Backup mit einem einfachen 
     <string name="BackupConfirmKey_Error_InvalidWord">Ungültiges Wort</string>
     <!--Manage Keys Delete Alert-->
     <string name="ManageKeys_Delete_Title">Wallet löschen</string>
-    <string name="ManageKeys_Delete_FromPhone">Von Telefon löschen</string>
+    <string name="manage_keys_delete_from_device">Vom Gerät löschen</string>
     <string name="ManageKeys_StopWatching">Beobachten stoppen</string>
     <!-- Add Token -->
     <string name="AddToken_Title">Token hinzufügen</string>
@@ -2188,6 +2200,8 @@ Die App ermöglicht es Ihnen, aus Bequemlichkeit ein Backup mit einem einfachen 
     <string name="auth_detail_time_label">Zeit:</string>
     <string name="auth_detail_save_to_gallery">In Galerie speichern</string>
     <string name="image_saved_to_gallery">Bild in Galerie gespeichert</string>
+    <string name="image_saved">Bild gespeichert</string>
+    <string name="save_image">Bild speichern</string>
     <string name="auth_detail_save_failed">Bild konnte nicht gespeichert werden</string>
     <string name="auth_info_no_records">Noch keine Autorisierungsdatensätze</string>
     <string name="send_sms_via_zec_title">Anmeldehinweis</string>
@@ -2290,11 +2304,24 @@ Die App ermöglicht es Ihnen, aus Bequemlichkeit ein Backup mit einem einfachen 
     <string name="send_hardware_time_lock_not_supported">Diese Hardware-Wallet unterstützt keine zeitgesperrten Transaktionen.</string>
     <string name="send_trezor_zcash_memo_not_supported">Trezor kann einer Zcash-Transaktion kein Memo anhängen. Entfernen Sie das Memo, um fortzufahren.</string>
     <string name="send_memo_too_long">Memo ist zu lang: %1$d von %2$d Bytes</string>
+    <string name="send_encrypt_comment">Kommentar verschlüsseln</string>
+    <string name="send_encrypt_comment_public">Jeder kann den Kommentar sehen</string>
+    <string name="send_encrypt_comment_private">Nur Sie und der Empfänger können ihn lesen</string>
+    <string name="send_encrypt_comment_not_activated">Die Wallet des Empfängers ist noch nicht aktiviert</string>
+    <string name="send_encrypt_comment_unavailable">Für diesen Empfänger nicht verschlüsselbar</string>
+    <string name="send_encrypt_comment_check_failed">Die Wallet des Empfängers konnte nicht geprüft werden</string>
+    <string name="send_encrypt_comment_check_failed_retry">Die Wallet des Empfängers konnte nicht geprüft werden. Versuchen Sie es erneut oder schalten Sie die Verschlüsselung aus</string>
+    <string name="transaction_info_memo_undecryptable">Entschlüsselung fehlgeschlagen</string>
+    <string name="transaction_info_memo_encrypted">Verschlüsselt</string>
     <string name="send_trezor_zcash_transparent_only">Trezor kann Zcash nur an transparente Adressen senden.</string>
     <string name="send_trezor_zcash_unified_no_transparent_receiver">Diese Unified-Adresse enthält keinen transparenten Empfänger, daher kann Trezor keine Überweisung dorthin senden.</string>
     <string name="send_trezor_zcash_firmware_required">%1$s benötigt Firmware %2$s oder neuer, um an Zcash-Unified-Adressen zu senden. Aktualisieren Sie das Gerät und versuchen Sie es erneut — die Firmware-Version wird bei der nächsten Zcash-Transaktion erneut geprüft.</string>
     <string name="send_ledger_zcash_sapling_not_supported">Ledger sendet keine Zcash an Sapling-Adressen. Verwenden Sie eine Unified-Adresse oder eine transparente Adresse.</string>
     <string name="send_ledger_zcash_transaction_too_large">Diese Transaktion ist zu groß für den Ledger. Senden Sie einen kleineren Betrag.</string>
+    <string name="send_ledger_zcash_tex_from_shielded">Ledger kann eine TEX-Adresse nicht aus abgeschirmtem Guthaben bezahlen. Senden Sie aus der transparenten Wallet.</string>
+    <string name="send_zcash_tex_not_supported">Eine aus einem Sapling-Schlüssel importierte Wallet kann nicht an TEX-Adressen senden.</string>
+    <string name="send_zcash_tex_offline_not_supported">Eine Zahlung an eine TEX-Adresse aus abgeschirmtem Guthaben kann nicht offline signiert werden. Senden Sie sie online.</string>
+    <string name="send_zcash_tex_too_many_pending">Zu viele Zahlungen an TEX-Adressen warten auf Bestätigung. Versuchen Sie es erneut, sobald eine bestätigt ist.</string>
     <string name="send_failed_offline_prompt_title">Transaktion nicht gesendet</string>
     <string name="send_failed_offline_prompt_message">Transaktion offline signieren und später senden?</string>
 
@@ -2383,7 +2410,7 @@ Die App ermöglicht es Ihnen, aus Bequemlichkeit ein Backup mit einem einfachen 
     <string name="beam_send_uncertain">Die Sendung wird möglicherweise noch verarbeitet. Erneutes Versuchen prüft denselben Vorgang; starten Sie keine neue Sendung.</string>
     <string name="beam_locked_balance_info">BEAM, die an eine Max-Privacy-Adresse empfangen wurden, bleiben gesperrt, bis genügend neuere abgeschirmte Transaktionen im Netzwerk erscheinen, höchstens 72 Stunden nach der Bestätigung. Andere eingehende BEAM sind nur bis zur Bestätigung gesperrt.</string>
     <string name="beam_send_not_ready">Die BEAM-Wallet ist nicht bereit. Warten Sie auf die Synchronisierung.</string>
-    <string name="beam_send_quote_changed">Die Berechnung hat sich geändert. Prüfen Sie den Vorgang erneut und tippen Sie dann nochmals auf „Weiter“.</string>
+    <string name="beam_send_quote_changed">Die Berechnung hat sich geändert. Prüfen Sie den Vorgang erneut und wählen Sie dann nochmals „Weiter“.</string>
     <string name="beam_send_preview_error">Transaktion konnte nicht vorbereitet werden. Prüfen Sie Empfänger, Betrag und verfügbares Guthaben.</string>
     <string name="beam_send_recovery_in_progress">BEAM-Wallet stellt ihren Zustand wieder her, versuchen Sie es in Kürze erneut</string>
     <string name="beam_send_regular_hint">Die Wallet des Empfängers muss online sein: Diese Übertragung wartet bis zu 12 Stunden auf eine Antwort und kann bis dahin in den Transaktionsdetails abgebrochen werden.</string>
@@ -2609,7 +2636,7 @@ Die App ermöglicht es Ihnen, aus Bequemlichkeit ein Backup mit einem einfachen 
     <string name="nft_artwork_hidden_title">Bild ausgeblendet</string>
     <string name="nft_artwork_hidden_reason">NFT nicht von TonAPI geprüft</string>
     <string name="nft_artwork_hidden_spam">NFT als Spam markiert</string>
-    <string name="nft_artwork_hidden_tap">Zum Anzeigen tippen</string>
+    <string name="nft_artwork_hidden_tap">Anzeigen</string>
     <string name="nft_report_spam">Spam melden</string>
     <string name="nft_report_title">Als Spam melden?</string>
     <string name="nft_report_body">Die Sammlung „%1$s“ wird ausgeblendet und in den Bereich „Spam“ der Sammlungsverwaltung verschoben. Dort kannst du sie mit „Kein Spam“ wiederherstellen.</string>

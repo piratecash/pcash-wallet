@@ -76,7 +76,12 @@
     <string name="trezor_not_initialized_description">Ce Trezor n\u0027est pas encore configuré. Terminez la configuration sur l\u0027appareil, puis reconnectez-le.</string>
     <string name="trezor_not_initialized_cta">Guide de configuration</string>
     <string name="trezor_connect_failed">Impossible de se connecter au Trezor.</string>
+    <string name="trezor_usb_os_access_denied">Le système bloque l\u0027accès au Trezor. Ajoutez les règles udev en suivant les instructions de Trezor, puis reconnectez-le.</string>
+    <string name="trezor_usb_driver_missing">Windows n\u0027a pas de pilote pour le Trezor. Installez le pilote WinUSB avec Zadig, puis reconnectez-le.</string>
+    <string name="trezor_usb_claimed_by_other_app">Le Trezor est utilisé par une autre application. Fermez Trezor Suite et réessayez.</string>
+    <string name="trezor_usb_open_instructions">Ouvrir les instructions</string>
     <string name="hardware_connect_device_to_sync">Connectez l\u0027appareil pour synchroniser</string>
+    <string name="hardware_unlock_device_to_sync">Déverrouillez l\u0027appareil pour poursuivre la synchronisation</string>
     <string name="Button_Restore">Restaurer</string>
     <string name="Button_Reset">Réinitialiser</string>
     <string name="Button_Understand">J’ai Compris</string>
@@ -105,7 +110,7 @@
     <string name="Button_Share">Partager</string>
     <string name="Button_Apply">Appliquer</string>
     <string name="Button_SetAmount">Définir le montant</string>
-    <string name="button_info">Info</string>
+    <string name="button_info">Informations</string>
     <string name="not_enough_ton_for_fee">TON insuffisant pour les frais. Votre solde actuel est de %s TON.</string>
     <string name="check_fee_warning">Assurez-vous de disposer d\u0027au moins %s pour les frais, sinon la transaction risque d\u0027échouer</string>
     <string name="Error_OutOfRange">Il doit contenir au moins %1$s et faire un maximum de %2$s caractères</string>
@@ -490,6 +495,9 @@
     <string name="Send_Confirmation_Action">Action</string>
     <string name="Send_Success">\u2713 Envoyé</string>
     <string name="send_success_queued">Transaction en file d\u0027attente, sera envoyée lors de la connexion aux pairs</string>
+    <string name="send_maybe_sent_title">Le transfert a peut-être été envoyé</string>
+    <string name="send_maybe_sent_description">Le réseau n\u0027a pas confirmé le transfert, mais il a peut-être été envoyé. Vérifiez l\u0027historique des transactions avant de renvoyer.</string>
+    <string name="send_maybe_sent_node_answer">Réponse du réseau : %1$s</string>
     <string name="ScanQr_CameraPermission_Title">Besoin d\u0027un accès à la caméra</string>
     <string name="ScanQr_PleaseGrantCameraPermission">Veuillez autoriser l\u0027accès à l\u0027appareil photo</string>
     <string name="ScanQr_NoCameraPermission">Pas de permission caméra</string>
@@ -1349,6 +1357,8 @@
     <string name="SettingsTerms_DisablingPin">La désactivation du code PIN (code) sur le smartphone supprime tous les portefeuilles de l\u0027application. Des phrases de récupération seront nécessaires pour restaurer l\u0027accès aux fonds.</string>
     <string name="SettingsTerms_JailBraking">La mise en prison (root), l\u0027utilisation d\u0027un système d\u0027exploitation obsolète et l\u0027installation d\u0027applications à partir de sources inconnues peuvent mettre en danger la sécurité des fonds.</string>
     <string name="SettingsTerms_Bugs">Il peut y avoir des problèmes de logiciels non découverts dans le code alimentant cette application, ce qui peut causer un dysfonctionnement de l\u0027application.</string>
+    <string name="settings_terms_desktop_password">Sans mot de passe de l\u0027application, toute personne ayant accès à votre compte utilisateur sur l\u0027ordinateur peut ouvrir les portefeuilles. Le mot de passe ne peut pas être récupéré : si vous l\u0027oubliez, les données de l\u0027application peuvent seulement être supprimées, et l\u0027accès aux fonds ne pourra être rétabli qu\u0027à partir de vos sauvegardes (phrases de récupération, clés privées ou fichiers de sauvegarde).</string>
+    <string name="settings_terms_desktop_security">Les logiciels malveillants, les logiciels d\u0027accès à distance, un système d\u0027exploitation obsolète, les applications de sources inconnues et un compte utilisateur partagé avec d\u0027autres personnes peuvent mettre en danger la sécurité des fonds.</string>
     <!--Setting_Tell Friends-->
     <string name="SettingsShare_Title">Partager</string>
     <string name="SettingsShare_Text">Soyez Free</string>
@@ -1468,6 +1478,7 @@
     <string name="ManageAccount_Wallets">Portefeuilles</string>
     <string name="ManageAccount_WatchAddresses">Adresse à suivre</string>
     <string name="ManageAccount_DeleteWarning">Voulez-vous arrêter de surveiller cette adresse de portefeuille ?</string>
+    <string name="ManageAccount_Delete_hardware_wallet_warning">Voulez-vous supprimer ce portefeuille matériel ?</string>
     <string name="Balance_Receive_BackupRequired_Description">Vous devez sauvegarder %1$s</string>
     <string name="balance_swap_backup_required_description">L\u0027échange sera disponible une fois %1$s sauvegardé</string>
     <!--Network Settings-->
@@ -1479,7 +1490,7 @@
     <string name="ShowKey_PrivateKeyCopyWarning_Cancel">Ne pas copier</string>
     <!-- Backup Recovery Phrase -->
     <string name="BackupRecoveryPhrase_Title">Sauvegarder le portefeuille</string>
-    <string name="BackupRecoveryPhrase_Description">Sauvegarder ce portefeuille en créant une copie de sa phrase de récupération. Il sera nécessaire pour accéder au portefeuille si votre téléphone est perdu, volé, cassé, etc.</string>
+    <string name="BackupRecoveryPhrase_Description">Créez une copie de sauvegarde de la phrase de récupération et de la phrase d\u0027authentification associée. Elles vous permettront de récupérer le portefeuille si votre appareil est perdu, volé, cassé, etc.</string>
     <string name="BackupRecoveryPhrase_ManualBackup">Sauvegarde manuelle</string>
     <string name="BackupRecoveryPhrase_LocalBackup">Sauvegarde locale</string>
     <string name="BackupRecoveryPhrase_Later">Plus tard</string>
@@ -1550,6 +1561,7 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <!-- Evm Private Key -->
     <string name="EvmPrivateKey_Title">Clé privée EVM</string>
     <string name="EvmPrivateKey_ShowPrivateKey">Appuyez pour afficher la clé privée</string>
+    <string name="StellarSecretKey_ShowSecretKey">Appuyez pour afficher la clé secrète</string>
     <!-- Bip32 Root Key -->
     <string name="Bip32RootKey">BIP32 Root Key</string>
     <!-- Account Extended Keys -->
@@ -1589,7 +1601,7 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <string name="BackupConfirmKey_Error_InvalidWord">Mot incorrect</string>
     <!--Manage Keys Delete Alert-->
     <string name="ManageKeys_Delete_Title">Supprimer le portefeuille</string>
-    <string name="ManageKeys_Delete_FromPhone">Supprimer de l\u0027appareil</string>
+    <string name="manage_keys_delete_from_device">Supprimer de l\u0027appareil</string>
     <string name="ManageKeys_StopWatching">Arrêter de surveiller</string>
 
     <!-- Add Token -->
@@ -2194,6 +2206,8 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <string name="auth_detail_time_label">Heure :</string>
     <string name="auth_detail_save_to_gallery">Enregistrer dans la galerie</string>
     <string name="image_saved_to_gallery">Image enregistrée dans la galerie</string>
+    <string name="image_saved">Image enregistrée</string>
+    <string name="save_image">Enregistrer l\u0027image</string>
     <string name="auth_detail_save_failed">Échec de l\u0027enregistrement de l\u0027image</string>
     <string name="auth_info_no_records">Aucun enregistrement d\u0027autorisation pour le moment</string>
     <string name="send_sms_via_zec_title">Notification de connexion</string>
@@ -2296,11 +2310,24 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <string name="send_hardware_time_lock_not_supported">Ce portefeuille matériel ne prend pas en charge les transactions à verrouillage temporel.</string>
     <string name="send_trezor_zcash_memo_not_supported">Trezor ne peut pas joindre de mémo à une transaction Zcash. Supprimez le mémo pour continuer.</string>
     <string name="send_memo_too_long">Le mémo est trop long : %1$d sur %2$d octets</string>
+    <string name="send_encrypt_comment">Chiffrer le commentaire</string>
+    <string name="send_encrypt_comment_public">Tout le monde peut voir le commentaire</string>
+    <string name="send_encrypt_comment_private">Seuls vous et le destinataire pouvez le lire</string>
+    <string name="send_encrypt_comment_not_activated">Le portefeuille du destinataire n\u0027est pas encore activé</string>
+    <string name="send_encrypt_comment_unavailable">Chiffrement impossible pour ce destinataire</string>
+    <string name="send_encrypt_comment_check_failed">Impossible de vérifier le portefeuille du destinataire</string>
+    <string name="send_encrypt_comment_check_failed_retry">Impossible de vérifier le portefeuille du destinataire. Réessayez ou désactivez le chiffrement</string>
+    <string name="transaction_info_memo_undecryptable">Échec du déchiffrement</string>
+    <string name="transaction_info_memo_encrypted">Chiffré</string>
     <string name="send_trezor_zcash_transparent_only">Trezor ne peut envoyer des Zcash qu\u0027à des adresses transparentes.</string>
     <string name="send_trezor_zcash_unified_no_transparent_receiver">Cette adresse unifiée ne contient pas de destinataire transparent, Trezor ne peut donc pas y envoyer de transfert.</string>
     <string name="send_trezor_zcash_firmware_required">%1$s nécessite le firmware %2$s ou une version ultérieure pour envoyer vers des adresses unifiées Zcash. Mettez à jour l\u0027appareil, puis réessayez — la version du firmware sera vérifiée à nouveau lors de votre prochaine transaction Zcash.</string>
     <string name="send_ledger_zcash_sapling_not_supported">Ledger n’envoie pas de Zcash vers des adresses Sapling. Utilisez une adresse unifiée ou transparente.</string>
     <string name="send_ledger_zcash_transaction_too_large">Cette transaction est trop volumineuse pour le Ledger. Envoyez un montant plus faible.</string>
+    <string name="send_ledger_zcash_tex_from_shielded">Ledger ne peut pas payer une adresse TEX avec des fonds protégés. Envoyez depuis le portefeuille transparent.</string>
+    <string name="send_zcash_tex_not_supported">Un portefeuille importé depuis une clé Sapling ne peut pas envoyer vers des adresses TEX.</string>
+    <string name="send_zcash_tex_offline_not_supported">Un paiement vers une adresse TEX avec des fonds protégés ne peut pas être signé hors ligne. Envoyez-le en ligne.</string>
+    <string name="send_zcash_tex_too_many_pending">Trop de paiements vers des adresses TEX attendent une confirmation. Réessayez quand l’un d’eux sera confirmé.</string>
     <string name="send_failed_offline_prompt_title">Transaction non envoyée</string>
     <string name="send_failed_offline_prompt_message">Signer la transaction hors ligne et envoyer plus tard ?</string>
 
@@ -2621,7 +2648,7 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <string name="nft_artwork_hidden_title">Image masquée</string>
     <string name="nft_artwork_hidden_reason">NFT non vérifié par TonAPI</string>
     <string name="nft_artwork_hidden_spam">NFT signalé comme spam</string>
-    <string name="nft_artwork_hidden_tap">Touchez pour afficher</string>
+    <string name="nft_artwork_hidden_tap">Afficher</string>
     <string name="nft_report_spam">Signaler comme spam</string>
     <string name="nft_report_title">Signaler comme spam ?</string>
     <string name="nft_report_body">La collection « %1$s » sera masquée et placée dans la section « Spam » de la gestion des collections. Vous pourrez la restaurer là-bas avec le bouton « Pas du spam ».</string>

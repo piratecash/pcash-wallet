@@ -1,3 +1,62 @@
+## 🚀 Version 2.2.267 Update
+_Release date: December 9, 2026_
+
+### ✨ New Features
+
+- **Added encrypted comments on TON**
+  Supported wallets can encrypt comments on TON, Jetton, and NFT transfers so only the sender and recipient can read them. If encryption fails, the app won't send the comment in plain text unless you turn encryption off.
+
+- **Added swap provider search**
+  Search transaction history by exchange or DEX name, regardless of capitalization. Searching by provider name works when that name is saved in the swap history.
+
+### 🔒 Security and Privacy
+
+- **Prevented duplicate transfers from repeated taps**
+  Tapping the confirmation button again no longer starts a second transfer while the first is in progress or after it has been sent.
+
+- **Prevented accidental TRON resends after a connection loss**
+  If the result of a TRX or TRC-20 transfer is unclear, the app looks for the transaction on-chain. If it can't confirm the outcome, it asks you to check your history and prevents a resend from the same screen. The same applies to swaps from TRON.
+
+- **Fixed the calculator icon changing unexpectedly**
+  The calculator icon now stays in place when opening Duress Mode or a hidden wallet.
+
+- **Updated database libraries**
+  Updated the SQLite and SQLCipher libraries used by Bitcoin and related networks, Zcash, and BEAM. BEAM wallets open faster after the first launch with the updated database.
+
+### ⚙️ Improvements
+
+- **Added support for sending shielded ZEC to TEX addresses**
+  When sending online from a supported software wallet, the app handles the payment in two steps. The payment appears as one entry in transaction history with the combined fee.
+
+- **Added haptic feedback to calculator keys**
+  Key presses trigger a short vibration on supported phones when touch feedback is enabled in system settings.
+
+- **Improved Monero sync recovery on Trezor**
+  If the device locks, the app prompts you to unlock it and resumes syncing automatically afterward.
+
+### 🐛 Fixes
+
+- **Fixed Monero restore after an interrupted first sync**
+  If the app is closed before the first block loads, syncing starts from the selected restore date or height when reopened. If this issue already left your balance and history empty, set the correct restore height again.
+
+### 🖥️ Desktop
+
+- **Added Trezor support over USB on macOS, Windows, and Linux**
+  Connect your wallet, verify addresses, send and swap assets, and sign messages on supported networks. Monero is supported on Trezor Safe 5.
+
+- **Short actions now open in dialogs**
+  Password confirmations, pickers, and help open over the current screen. Enter confirms input and Esc closes the dialog.
+
+- **Fixed a Zcash rescan error with Trezor on Windows**
+
+- **Fixed a crash when creating or importing a Monero wallet on Windows**
+
+- **Updated the desktop terms of use**
+  They now describe the app password and security risks relevant to computers.
+
+- **Restored the P.CASH icon on Windows and Linux**
+  The app icon appears in the window and taskbar, and in the application menu on Linux.
+
 ## 🚀 Version 2.1.266 Update
 _Release date: December 3, 2026_
 

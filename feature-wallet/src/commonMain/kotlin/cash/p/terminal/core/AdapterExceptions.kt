@@ -3,6 +3,9 @@ package cash.p.terminal.core
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.SwapSettings_Error_InvalidAddress
 import cash.p.terminal.resources.platform_not_supported_yet
+import cash.p.terminal.resources.send_maybe_sent_description
+import cash.p.terminal.resources.send_maybe_sent_node_answer
+import cash.p.terminal.resources.send_maybe_sent_title
 import cash.p.terminal.strings.helpers.TranslatableString
 import io.horizontalsystems.core.Translator
 import io.horizontalsystems.ethereumkit.api.jsonrpc.JsonRpc
@@ -14,6 +17,23 @@ class UnsupportedAccountException : Exception()
 class LocalizedException(val errorTextRes: StringResource, vararg val formatArgs: Any) : Exception()
 class MoneroRescanException(override val message: String?) : Exception()
 class ZcashRescanException(override val message: String?) : Exception()
+
+/** The transaction was signed and handed to the network, but whether it went out is unknown: never send it again. */
+class TransactionMaybeSentException(
+    val transactionHash: String,
+    val nodeAnswer: String?,
+    cause: Throwable?,
+) : Exception("Broadcast unconfirmed", cause) // A message from the cause would carry the hash into App Status.
+
+fun TransactionMaybeSentException.toCaution(): HSCaution {
+    val description = Translator.getString(Res.string.send_maybe_sent_description)
+    val answer = nodeAnswer?.let { Translator.getString(Res.string.send_maybe_sent_node_answer, it) }
+    return HSCaution(
+        s = TranslatableString.ResString(Res.string.send_maybe_sent_title),
+        type = HSCaution.Type.Warning,
+        description = TranslatableString.PlainString(listOfNotNull(description, answer).joinToString("\n")),
+    )
+}
 
 /** The wallet's chain has no adapter on this platform yet. */
 class NotSupportedOnPlatformException : Exception(Translator.getString(Res.string.platform_not_supported_yet))

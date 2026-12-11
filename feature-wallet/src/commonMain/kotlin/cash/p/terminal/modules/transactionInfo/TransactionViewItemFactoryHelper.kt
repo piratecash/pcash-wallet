@@ -57,7 +57,6 @@ import cash.p.terminal.resources.TransactionInfo_FeeEstimated
 import cash.p.terminal.resources.TransactionInfo_From
 import cash.p.terminal.resources.TransactionInfo_HistoricalRate
 import cash.p.terminal.resources.TransactionInfo_LockedUntil
-import cash.p.terminal.resources.TransactionInfo_Memo
 import cash.p.terminal.resources.transaction_info_replaced_by_transaction
 import cash.p.terminal.resources.transaction_info_replaces_transaction
 import cash.p.terminal.resources.TransactionInfo_Price
@@ -87,12 +86,6 @@ object TransactionViewItemFactoryHelper {
         get() = getKoinInstance()
     private val addressMetadataManager: AddressMetadataManager
         get() = getKoinInstance()
-
-    fun getMemoItem(memo: String) =
-        TransactionInfoViewItem.Value(
-            Translator.getString(Res.string.TransactionInfo_Memo),
-            memo
-        )
 
     private fun getFeeAmountString(
         rate: CurrencyValue?,

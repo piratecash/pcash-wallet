@@ -8,20 +8,21 @@ import org.junit.Test
 class UnstoppableProviderTest {
 
     @Test
-    fun excluded_containsQuickExExolixAndLetsExchange() {
+    fun excluded_containsQuickExAndExolix() {
+        // LetsExchange returns to this set together with YiFiProvider.
         assertEquals(
-            setOf(UnstoppableProvider.QuickEx, UnstoppableProvider.Exolix, UnstoppableProvider.LetsExchange),
+            setOf(UnstoppableProvider.QuickEx, UnstoppableProvider.Exolix),
             UnstoppableProvider.EXCLUDED
         )
     }
 
     @Test
-    fun registrable_neverYieldsAnExcludedEntry_andYieldsTheOtherSeven() {
+    fun registrable_neverYieldsAnExcludedEntry_andYieldsTheOtherEight() {
         val registrable = UnstoppableProvider.registrable()
 
         assertTrue(registrable.none { it in UnstoppableProvider.EXCLUDED })
         assertEquals(UnstoppableProvider.entries.size - UnstoppableProvider.EXCLUDED.size, registrable.size)
-        assertEquals(7, registrable.size)
+        assertEquals(8, registrable.size)
     }
 
     @Test

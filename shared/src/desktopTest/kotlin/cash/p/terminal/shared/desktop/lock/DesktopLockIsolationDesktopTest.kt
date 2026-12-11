@@ -26,6 +26,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.navigationevent.compose.rememberNavigationEventDispatcherOwner
+import cash.p.terminal.navigation.DesktopPresentation
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.shared.DesktopTestGraph
@@ -113,6 +114,22 @@ class DesktopLockIsolationDesktopTest {
     }
 
     @Test
+    fun unlock_afterALockWithAWindowPageOpen_showsTheWindowAgain() = runDesktopComposeUiTest {
+        var vaultState by mutableStateOf<DesktopVaultState>(unlocked())
+        setContent { Root(vaultState) { navigation -> AppWithNavigation(navigation) } }
+        onNodeWithText(OPEN_WINDOW).performClick()
+        onNodeWithText(KEEP_STATE).performClick()
+        onNodeWithText(KEPT_STATE).assertExists()
+
+        runOnIdle { vaultState = DesktopVaultState.Locked }
+        onNodeWithText(KEEP_STATE).assertDoesNotExist()
+        runOnIdle { vaultState = unlocked() }
+
+        onNodeWithText(KEPT_STATE).assertExists()
+        onNodeWithText(OPEN_WINDOW).assertExists()
+    }
+
+    @Test
     fun levelChange_underTheLock_returnsToTheMainPageForTheNextUnlock() = runDesktopComposeUiTest {
         var vaultState by mutableStateOf<DesktopVaultState>(unlocked())
         setContent { Root(vaultState) { navigation -> AppWithNavigation(navigation) } }
@@ -186,15 +203,25 @@ class DesktopLockIsolationDesktopTest {
     private inner class FirstPage : HSPage() {
         @Composable
         override fun GetContent(navigation: HSNavigation) {
-            body_leah(
-                text = OPEN_SECOND,
-                modifier = Modifier.clickable { navigation.slideFromRight(SecondPage()) },
-            )
+            Column {
+                body_leah(
+                    text = OPEN_SECOND,
+                    modifier = Modifier.clickable { navigation.slideFromRight(SecondPage()) },
+                )
+                body_leah(
+                    text = OPEN_WINDOW,
+                    modifier = Modifier.clickable {
+                        navigation.slideFromRight(SecondPage(DesktopPresentation.Window(closeOnClickOutside = true)))
+                    },
+                )
+            }
         }
     }
 
     /** Stands in for a page the user left open: a ViewModel and state that must survive the lock. */
-    private inner class SecondPage : HSPage() {
+    private inner class SecondPage(
+        presentation: DesktopPresentation = DesktopPresentation.Screen,
+    ) : HSPage(desktopPresentation = presentation) {
         @Composable
         override fun GetContent(navigation: HSNavigation) {
             viewModel<TrackingViewModel>(factory = trackingFactory())
@@ -227,6 +254,7 @@ class DesktopLockIsolationDesktopTest {
 
     private companion object {
         const val DIALOG_ITEM = "dialog-item"
+        const val OPEN_WINDOW = "open-window"
         const val FIELD_TEXT = "field-text"
         const val OPEN_SECOND = "open-second"
         const val KEEP_STATE = "keep-state"

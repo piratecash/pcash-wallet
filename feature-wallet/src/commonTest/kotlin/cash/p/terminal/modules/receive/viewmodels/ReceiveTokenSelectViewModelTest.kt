@@ -11,8 +11,10 @@ import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.wallet.entities.Coin
 import cash.p.terminal.wallet.entities.FullCoin
 import cash.p.terminal.wallet.entities.TokenType
+import cash.p.terminal.wallet.hardware.DesktopUsbSetupException
 import cash.p.terminal.wallet.policy.PlatformChainSupport
 import cash.p.terminal.wallet.useCases.WalletUseCase
+import io.horizontalsystems.core.Translator
 import io.horizontalsystems.core.entities.Blockchain
 import io.horizontalsystems.core.entities.BlockchainType
 import io.mockk.coEvery
@@ -20,6 +22,8 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.verify
 import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -27,6 +31,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import org.jetbrains.compose.resources.StringResource
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -35,6 +40,7 @@ import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -68,6 +74,7 @@ class ReceiveTokenSelectViewModelTest {
     fun tearDown() {
         stopKoin()
         Dispatchers.resetMain()
+        unmockkObject(Translator)
     }
 
     @Test
@@ -86,6 +93,20 @@ class ReceiveTokenSelectViewModelTest {
         val result = viewModel().getCoinForReceiveType(fullCoin(BlockchainType.Ethereum))
 
         assertEquals(CoinForReceiveType.Single(wallet), result)
+    }
+
+    @Test
+    fun getCoinForReceiveType_trezorClaimedByOtherApp_showsBusyTextAndReturnsNull() = runTest {
+        mockkObject(Translator)
+        every { Translator.getString(any(), *anyVararg()) } answers { firstArg<StringResource>().key }
+        coEvery { walletUseCase.createWalletIfNotExists(any()) } throws
+            DesktopUsbSetupException(DesktopUsbSetupException.Problem.ClaimedByOtherApp, IllegalStateException())
+        val viewModel = viewModel()
+
+        val result = viewModel.getCoinForReceiveType(fullCoin(BlockchainType.Ethereum))
+
+        assertNull(result)
+        assertEquals("trezor_usb_claimed_by_other_app", viewModel.errorEvent?.message)
     }
 
     @Test

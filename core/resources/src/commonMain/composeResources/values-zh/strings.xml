@@ -91,7 +91,12 @@
     <string name="trezor_not_initialized_description">此 Trezor 尚未设置。请在设备上完成设置，然后重新连接。</string>
     <string name="trezor_not_initialized_cta">设置指南</string>
     <string name="trezor_connect_failed">无法连接到 Trezor。</string>
+    <string name="trezor_usb_os_access_denied">系统阻止了对 Trezor 的访问。请按照 Trezor 的说明添加 udev 规则，然后重新连接。</string>
+    <string name="trezor_usb_driver_missing">Windows 没有 Trezor 的驱动程序。请使用 Zadig 安装 WinUSB 驱动程序，然后重新连接。</string>
+    <string name="trezor_usb_claimed_by_other_app">Trezor 正被其他应用使用。请关闭 Trezor Suite 后重试。</string>
+    <string name="trezor_usb_open_instructions">打开说明</string>
     <string name="hardware_connect_device_to_sync">连接设备以同步</string>
+    <string name="hardware_unlock_device_to_sync">解锁设备以继续同步</string>
     <string name="Button_Activate">激活</string>
     <string name="activation_required_dialog_description">要接收 %1$s，您需要激活该代币。Stellar 网络要求为每个代币建立信任线（trustline）。没有信任线，您的钱包将无法接收 %2$s——交易会被拒绝，资金也不会到账。</string>
     <string name="activate_you_activate">您将激活</string>
@@ -105,7 +110,7 @@
     <string name="Button_Share">分享</string>
     <string name="Button_Apply">应用</string>
     <string name="Button_SetAmount">设定金额</string>
-    <string name="button_info">Info</string>
+    <string name="button_info">信息</string>
     <string name="not_enough_ton_for_fee">TON不足以支付费用。您当前余额为%s TON。</string>
     <string name="check_fee_warning">请确保至少有 %s 用于手续费，否则交易可能会失败</string>
     <string name="Error_OutOfRange">不能小于 %1$s 或大于 %2$s</string>
@@ -490,6 +495,9 @@
     <string name="Send_Confirmation_Action">Action</string>
     <string name="Send_Success">\u2713已发送</string>
     <string name="send_success_queued">交易已排队，将在连接到节点后发送</string>
+    <string name="send_maybe_sent_title">转账可能已发送</string>
+    <string name="send_maybe_sent_description">网络未确认此转账，但它可能已经发出。再次发送前请查看交易记录。</string>
+    <string name="send_maybe_sent_node_answer">网络响应：%1$s</string>
     <string name="ScanQr_CameraPermission_Title">允许打开相机权限</string>
     <string name="ScanQr_PleaseGrantCameraPermission">请授予相机权限</string>
     <string name="ScanQr_NoCameraPermission">没有拍照权限</string>
@@ -1347,6 +1355,8 @@
     <string name="SettingsTerms_DisablingPin">在智能手机上禁用解锁 PIN (代码)会删除应用程序中的所有钱包。恢复资金访问将需要恢复短语。</string>
     <string name="SettingsTerms_JailBraking">使用过时的 OS，安装来自未知来源的应用可能危及资金安全。</string>
     <string name="SettingsTerms_Bugs">这个应用程序的代码可能会出现未发现的软件问题，可能导致应用程序故障。</string>
+    <string name="settings_terms_desktop_password">如果不设置应用密码，任何能访问您电脑用户账户的人都可以打开钱包。密码无法找回：一旦忘记，只能删除应用数据，之后只能通过备份（恢复短语、私钥或备份文件）恢复对资金的访问。</string>
+    <string name="settings_terms_desktop_security">恶意软件、远程访问软件、过时的操作系统、来源不明的应用以及与他人共用的电脑账户都可能危及资金安全。</string>
     <!--Setting_Tell Friends-->
     <string name="SettingsShare_Title">分享</string>
     <string name="SettingsShare_Text">Be P.CASH</string>
@@ -1461,6 +1471,7 @@
     <string name="ManageAccount_Wallets">钱包</string>
     <string name="ManageAccount_WatchAddresses">观察地址</string>
     <string name="ManageAccount_DeleteWarning">您要停止监视这个钱包地址吗？</string>
+    <string name="ManageAccount_Delete_hardware_wallet_warning">要删除此硬件钱包吗？</string>
     <string name="Balance_Receive_BackupRequired_Description">您需要备份 %1$s</string>
     <string name="balance_swap_backup_required_description">备份 %1$s 后即可使用互兑交易</string>
     <!--Network Settings-->
@@ -1472,7 +1483,7 @@
     <string name="ShowKey_PrivateKeyCopyWarning_Cancel">不复制</string>
     <!-- Backup Recovery Phrase -->
     <string name="BackupRecoveryPhrase_Title">备份钱包</string>
-    <string name="BackupRecoveryPhrase_Description">通过创建一个恢复短语来备份这个钱包。 如果您的手机丢失、被盗、损坏等等，将需要它来访问钱包。</string>
+    <string name="BackupRecoveryPhrase_Description">请备份恢复短语及其关联的密码。如果您的设备丢失、被盗、损坏等，可以用它们恢复钱包。</string>
     <string name="BackupRecoveryPhrase_ManualBackup">进行手动备份</string>
     <string name="BackupRecoveryPhrase_LocalBackup">本地备份</string>
     <string name="BackupRecoveryPhrase_Later">稍后</string>
@@ -1541,6 +1552,7 @@
     <!-- Evm Private Key -->
     <string name="EvmPrivateKey_Title">EVM 私钥</string>
     <string name="EvmPrivateKey_ShowPrivateKey">点击显示私钥</string>
+    <string name="StellarSecretKey_ShowSecretKey">点击显示密钥</string>
     <!-- Bip32 Root Key -->
     <string name="Bip32RootKey">BIP32 Root Key</string>
     <!-- Account Extended Keys -->
@@ -1580,7 +1592,7 @@
     <string name="BackupConfirmKey_Error_InvalidWord">无效单词</string>
     <!--Manage Keys Delete Alert-->
     <string name="ManageKeys_Delete_Title">删除钱包</string>
-    <string name="ManageKeys_Delete_FromPhone">从电话删除</string>
+    <string name="manage_keys_delete_from_device">从设备删除</string>
     <string name="ManageKeys_StopWatching">停止监视</string>
 
     <!-- Add Token -->
@@ -2179,6 +2191,8 @@
     <string name="auth_detail_time_label">时间：</string>
     <string name="auth_detail_save_to_gallery">保存到相册</string>
     <string name="image_saved_to_gallery">图片已保存到相册</string>
+    <string name="image_saved">图片已保存</string>
+    <string name="save_image">保存图片</string>
     <string name="auth_detail_save_failed">保存图片失败</string>
     <string name="auth_info_no_records">暂无授权记录</string>
     <string name="send_sms_via_zec_title">登录通知</string>
@@ -2281,11 +2295,24 @@
     <string name="send_hardware_time_lock_not_supported">此硬件钱包不支持时间锁定交易。</string>
     <string name="send_trezor_zcash_memo_not_supported">Trezor 无法为 Zcash 交易添加备注。请删除备注后继续。</string>
     <string name="send_memo_too_long">备注过长：%1$d/%2$d 字节</string>
+    <string name="send_encrypt_comment">加密备注</string>
+    <string name="send_encrypt_comment_public">所有人都能看到备注</string>
+    <string name="send_encrypt_comment_private">只有你和收款人可以阅读</string>
+    <string name="send_encrypt_comment_not_activated">收款人的钱包尚未激活</string>
+    <string name="send_encrypt_comment_unavailable">无法为此收款人加密</string>
+    <string name="send_encrypt_comment_check_failed">无法检查收款人的钱包</string>
+    <string name="send_encrypt_comment_check_failed_retry">无法检查收款人的钱包。请重试或关闭加密</string>
+    <string name="transaction_info_memo_undecryptable">解密失败</string>
+    <string name="transaction_info_memo_encrypted">已加密</string>
     <string name="send_trezor_zcash_transparent_only">Trezor 只能将 Zcash 发送到透明地址。</string>
     <string name="send_trezor_zcash_unified_no_transparent_receiver">该统一地址不包含透明接收方，因此 Trezor 无法向其发送转账。</string>
     <string name="send_trezor_zcash_firmware_required">%1$s 需要 %2$s 或更高版本的固件才能发送到 Zcash 统一地址。请更新设备后重试——应用会在您下次进行 Zcash 交易时重新检查固件版本。</string>
     <string name="send_ledger_zcash_sapling_not_supported">Ledger 无法向 Sapling 地址发送 Zcash。请使用统一地址或透明地址。</string>
     <string name="send_ledger_zcash_transaction_too_large">该交易过大，Ledger 无法签名。请发送较小的金额。</string>
+    <string name="send_ledger_zcash_tex_from_shielded">Ledger 无法用屏蔽资金向 TEX 地址付款。请从透明钱包发送。</string>
+    <string name="send_zcash_tex_not_supported">从 Sapling 密钥导入的钱包无法向 TEX 地址发送。</string>
+    <string name="send_zcash_tex_offline_not_supported">用屏蔽资金向 TEX 地址付款无法离线签名。请在线发送。</string>
+    <string name="send_zcash_tex_too_many_pending">等待确认的 TEX 地址付款过多。请在其中一笔确认后重试。</string>
     <string name="send_failed_offline_prompt_title">交易未发送</string>
     <string name="send_failed_offline_prompt_message">离线签署交易并稍后发送？</string>
 
@@ -2373,7 +2400,7 @@
     <string name="beam_send_uncertain">发送可能仍在处理中。重试会检查同一操作，请勿发起新的发送。</string>
     <string name="beam_locked_balance_info">通过 Max Privacy 地址收到的 BEAM 会保持锁定，直到网络上出现足够多较新的屏蔽交易，最长为确认后 72 小时。其他收到的 BEAM 仅在确认前处于锁定状态。</string>
     <string name="beam_send_not_ready">BEAM 钱包尚未就绪。请等待同步完成。</string>
-    <string name="beam_send_quote_changed">预估已更改。请重试以确认此操作的状态，然后再次点按“继续”。</string>
+    <string name="beam_send_quote_changed">预估已更改。请重试以确认此操作的状态，然后再次点击“继续”。</string>
     <string name="beam_send_preview_error">无法准备交易。请检查接收方、金额和可用余额。</string>
     <string name="beam_send_recovery_in_progress">BEAM 钱包正在恢复状态，请稍后重试</string>
     <string name="beam_send_regular_hint">接收方的钱包必须在线：此转账最多等待其回复 12 小时，在此之前可在交易详情中取消。</string>

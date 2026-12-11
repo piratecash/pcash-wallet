@@ -113,7 +113,8 @@ enum class UnstoppableProvider(
          * would duplicate the same liquidity under a different provider id. LetsExchange is
          * routed through [YiFiProvider] instead.
          */
-        val EXCLUDED: Set<UnstoppableProvider> = setOf(QuickEx, Exolix, LetsExchange)
+        // LetsExchange is served by Unstoppable while YiFi is hidden; exclude it again when YiFi returns.
+        val EXCLUDED: Set<UnstoppableProvider> = setOf(QuickEx, Exolix /*, LetsExchange */)
 
         fun registrable(): List<UnstoppableProvider> = entries.filterNot { it in EXCLUDED }
 

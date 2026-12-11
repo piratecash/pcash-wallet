@@ -1,6 +1,6 @@
 package cash.p.terminal.di
 
-import cash.p.terminal.modules.hardwarewallet.HardwareWalletViewModel
+import cash.p.terminal.modules.hardwarewallet.HardwareCardViewModel
 import cash.p.terminal.modules.main.MainActivityViewModel
 import cash.p.terminal.modules.main.MainViewModel
 import cash.p.terminal.modules.softwareupdate.SoftwareUpdateViewModel
@@ -49,7 +49,7 @@ val viewModelModule = module {
     viewModelOf(::WCRequestEvmViewModel)
     viewModelOf(::PrivacyViewModel)
     viewModelOf(::AppIconViewModel)
-    viewModelOf(::HardwareWalletViewModel)
+    viewModelOf(::HardwareCardViewModel)
     viewModelOf(::ResetToFactorySettingsViewModel)
     viewModelOf(::SecuritySettingsViewModel)
     viewModelOf(::SecurityTorSettingsViewModel)

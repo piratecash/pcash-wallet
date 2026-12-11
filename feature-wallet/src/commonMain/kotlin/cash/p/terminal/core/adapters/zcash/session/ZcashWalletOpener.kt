@@ -19,4 +19,7 @@ class OpenedZcashWallet(
 /** Turns a pcash wallet into an open [ZcashWallet] — database path, server and keys included. */
 interface ZcashWalletOpener {
     suspend fun open(wallet: Wallet): OpenedZcashWallet
+
+    /** Lets the account's database files be deleted; call it only once no wallet on them is open. */
+    suspend fun releaseDatabase(accountId: String): Boolean
 }

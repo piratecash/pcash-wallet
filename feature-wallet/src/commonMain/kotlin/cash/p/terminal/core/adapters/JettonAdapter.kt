@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.reactive.asFlow
 import org.ton.block.AddrStd
+import org.ton.kotlin.crypto.PublicKeyEd25519
 import java.math.BigDecimal
 import java.math.BigInteger
 import kotlin.random.Random
@@ -115,12 +116,18 @@ class JettonAdapter(
         return TokenTransferCost(fee = estimate.fee, requiredBalance = estimate.requiredTon)
     }
 
-    override suspend fun send(amount: BigDecimal, address: FriendlyAddress, memo: String?) {
+    override suspend fun send(
+        amount: BigDecimal,
+        address: FriendlyAddress,
+        memo: String?,
+        encryptFor: PublicKeyEd25519?,
+    ) {
         tonKit.send(
             requireJettonWalletAddress(),
             address,
             amount.movePointRight(decimals).toBigInteger(),
-            memo
+            memo,
+            encryptFor,
         )
     }
 
@@ -136,6 +143,7 @@ class JettonAdapter(
             seqno = tonRequest.seqno,
             validUntil = tonRequest.validUntil,
             fee = tonRequest.fee.movePointRight(nativeToken.decimals).toBigInteger(),
+            encryptCommentFor = tonRequest.encryptFor,
         )
         return SignedOfflineTonTransaction(
             rawHex = signed.raw.toRawHexString(),
@@ -155,11 +163,13 @@ class JettonAdapter(
         amount: BigDecimal,
         address: FriendlyAddress,
         memo: String?,
+        encryptFor: PublicKeyEd25519?,
     ): TonFeeEstimate = tonKit.estimateFee(
         jettonWallet = requireJettonWalletAddress(),
         recipient = address,
         amount = amount.movePointRight(decimals).toBigInteger(),
-        comment = memo
+        comment = memo,
+        encryptCommentFor = encryptFor,
     ).toAppEstimate()
 
     private fun requireJettonWalletAddress(): Address =

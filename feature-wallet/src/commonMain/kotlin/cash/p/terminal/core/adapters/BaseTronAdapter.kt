@@ -8,17 +8,20 @@ import cash.p.terminal.core.OfflineSignRequest
 import cash.p.terminal.core.OfflineTransactionAdapter
 import cash.p.terminal.core.OfflineTronSignRequest
 import cash.p.terminal.core.SignedOfflineTronTransaction
+import cash.p.terminal.core.TransactionMaybeSentException
 import cash.p.terminal.core.canonicalTransactionHash
 import cash.p.terminal.core.hexToByteArray
 import cash.p.terminal.entities.transactionrecords.tron.TronTransactionRecord
 import cash.p.terminal.core.managers.RawTransactionHex
 import cash.p.terminal.core.managers.TronKitWrapper
+import cash.p.terminal.core.managers.normalizedTokenLabel
 import cash.p.terminal.core.toRawHexString
 import cash.p.terminal.modules.send.tron.toTronFeeBreakdown
 import cash.p.terminal.wallet.IAdapter
 import cash.p.terminal.wallet.IBalanceAdapter
 import cash.p.terminal.wallet.IReceiveAdapter
 import cash.p.terminal.wallet.ReceiveAccountStatus
+import io.horizontalsystems.tronkit.TronKit
 import io.horizontalsystems.tronkit.models.AccountResources
 import io.horizontalsystems.tronkit.models.AccountStatus
 import io.horizontalsystems.tronkit.models.Address
@@ -116,14 +119,29 @@ abstract class BaseTronAdapter(
     override suspend fun send(contract: Contract, feeLimit: Long?): String {
         val signer = signer ?: throw TronSignerNotInitializedException()
 
-        return tronKit.send(contract, signer, feeLimit)
+        return translatingUnconfirmed { tronKit.send(contract, signer, feeLimit) }
     }
 
     override suspend fun send(createdTransaction: CreatedTransaction): String {
         val signer = signer ?: throw TronSignerNotInitializedException()
 
-        return tronKit.send(createdTransaction, signer)
+        return translatingUnconfirmed { tronKit.send(createdTransaction, signer) }
     }
+
+    private inline fun translatingUnconfirmed(send: () -> String): String =
+        try {
+            send()
+        } catch (e: TronKit.TransactionError.BroadcastUnconfirmed) {
+            throw TransactionMaybeSentException(e.txId, e.nodeAnswer(), e)
+        }
+
+    /** The node's text is untrusted network data shown in the UI. */
+    private fun TronKit.TransactionError.BroadcastUnconfirmed.nodeAnswer(): String? =
+        (cause as? TronKit.TransactionError.BroadcastFailed)
+            ?.let { it.message?.takeIf(String::isNotBlank) ?: it.code }
+            ?.normalizedTokenLabel()
+            ?.take(200)
+            ?.ifBlank { null }
 
     override suspend fun signOffline(request: OfflineSignRequest): SignedOfflineTronTransaction {
         require(request is OfflineTronSignRequest) { "OfflineTronSignRequest is required" }

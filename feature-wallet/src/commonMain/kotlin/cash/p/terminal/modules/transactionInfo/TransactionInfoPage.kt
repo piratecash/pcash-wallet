@@ -55,6 +55,7 @@ import cash.p.terminal.ui.compose.components.SectionTitleCell
 import cash.p.terminal.ui.compose.components.TransactionAmountCell
 import cash.p.terminal.ui.compose.components.TransactionInfoAddressCell
 import cash.p.terminal.ui.compose.components.TransactionInfoAwaitingSwapResultCell
+import cash.p.terminal.ui.compose.components.TransactionInfoMemoCell
 import cash.p.terminal.ui.compose.components.TransactionInfoBeamCancelCell
 import cash.p.terminal.ui.compose.components.TransactionInfoBtcLockCell
 import cash.p.terminal.ui.compose.components.TransactionInfoContactCell
@@ -463,6 +464,10 @@ fun TransactionInfoSection(
                                 value = viewItem.value,
                             )
                         }
+                    }
+
+                    is TransactionInfoViewItem.Memo -> {
+                        add { TransactionInfoMemoCell(viewItem.memo) }
                     }
 
                     is TransactionInfoViewItem.ValueClickable -> {

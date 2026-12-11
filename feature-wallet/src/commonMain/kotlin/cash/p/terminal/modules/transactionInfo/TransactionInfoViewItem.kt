@@ -2,6 +2,7 @@ package cash.p.terminal.modules.transactionInfo
 
 
 import cash.p.terminal.core.managers.EvmKitWrapper
+import cash.p.terminal.entities.TransactionMemo
 import cash.p.terminal.modules.contacts.model.Contact
 import cash.p.terminal.modules.offline.OperationAvailability
 import cash.p.terminal.modules.transactions.AmlStatus
@@ -42,6 +43,8 @@ sealed class TransactionInfoViewItem {
     ) : TransactionInfoViewItem()
 
     class Value(val title: String, val value: String) : TransactionInfoViewItem()
+
+    class Memo(val memo: TransactionMemo) : TransactionInfoViewItem()
 
     class AwaitingSwapResult(val title: String) : TransactionInfoViewItem()
 

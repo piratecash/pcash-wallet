@@ -12,12 +12,14 @@ fi
 source "$tools_dir/desktop/release-files.sh"
 
 build_in_docker() {
-    local platform=$1 context=$2 image="pcash-desktop-$1:local"
+    local platform=${1%/*} filename=${1##*/} context=$2
+    local image="pcash-desktop-$platform:local"
     docker build --platform linux/amd64 --tag "$image" "$tools_dir/desktop/$context"
     docker run --rm -i --platform linux/amd64 \
         --mount type=volume,source=pcash-desktop-gradle-linux-amd64,target=/gradle \
         --mount "type=bind,source=$pending/$platform,target=/out" \
-        -e GRADLE_USER_HOME=/gradle -e "PACKAGE_VERSION=$version" "$image" < "$scratch/source.tar"
+        -e GRADLE_USER_HOME=/gradle -e "PACKAGE_VERSION=$version" \
+        -e "PACKAGE_FILENAME=$filename" "$image" < "$scratch/source.tar"
 }
 
 build_desktop() {
@@ -40,8 +42,8 @@ build_desktop() {
     [[ $(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist") == "$version" ]]
     /usr/bin/ditto -c -k --sequesterRsrc --keepParent "$app" "$pending/${files[0]}"
     cd "$repo"
-    build_in_docker linux-x64 linux
-    build_in_docker windows-x64 windows
+    build_in_docker "${files[1]}" linux
+    build_in_docker "${files[2]}" windows
 }
 
 with_release_lock build_desktop

@@ -15,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import cash.p.terminal.core.Caution
 import cash.p.terminal.resources.Button_Add
@@ -26,6 +27,7 @@ import cash.p.terminal.ui_compose.components.AppBar
 import cash.p.terminal.ui_compose.components.ButtonPrimaryYellow
 import cash.p.terminal.ui_compose.components.ButtonsGroupWithShade
 import cash.p.terminal.ui_compose.components.MenuItem
+import cash.p.terminal.ui_compose.components.PageScaffold
 import cash.p.terminal.ui_compose.entities.DataState
 import cash.p.terminal.ui_compose.entities.FormsInputStateWarning
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
@@ -40,42 +42,55 @@ fun AddSourceScreen(
     windowInsets: WindowInsets = NavigationBarDefaults.windowInsets,
     fields: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .windowInsetsPadding(windowInsets)
-            .background(ComposeAppTheme.colors.backgroundBase)
-    ) {
-        AppBar(
-            title = title,
-            menuItems = listOf(
-                MenuItem(
-                    title = TranslatableString.ResString(Res.string.Button_Close),
-                    icon = Res.drawable.ic_close_24,
-                    onClick = onClose
+    PageScaffold(
+        title = title,
+        onClose = onClose,
+        screen = {
+            Column(
+                modifier = modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(windowInsets)
+                    .background(ComposeAppTheme.colors.backgroundBase)
+            ) {
+                AppBar(
+                    title = title,
+                    menuItems = listOf(
+                        MenuItem(
+                            title = TranslatableString.ResString(Res.string.Button_Close),
+                            icon = Res.drawable.ic_close_24,
+                            onClick = onClose
+                        )
+                    )
                 )
-            )
-        )
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-        ) {
-            Spacer(modifier = Modifier.height(12.dp))
-            fields()
-            Spacer(Modifier.height(60.dp))
-        }
+                Fields(60.dp, Modifier.weight(1f), fields)
 
-        ButtonsGroupWithShade {
-            ButtonPrimaryYellow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp),
-                title = stringResource(Res.string.Button_Add),
-                onClick = onAdd,
-            )
-        }
+                ButtonsGroupWithShade {
+                    AddButton(onAdd, Modifier.padding(horizontal = 24.dp))
+                }
+            }
+        },
+    ) {
+        Fields(0.dp, Modifier.weight(1f, fill = false), fields)
+        AddButton(onAdd, Modifier.padding(start = 24.dp, top = 12.dp, end = 24.dp, bottom = 24.dp))
     }
+}
+
+@Composable
+private fun Fields(bottomSpace: Dp, modifier: Modifier = Modifier, fields: @Composable ColumnScope.() -> Unit) {
+    Column(modifier = modifier.verticalScroll(rememberScrollState())) {
+        Spacer(modifier = Modifier.height(12.dp))
+        fields()
+        Spacer(Modifier.height(bottomSpace))
+    }
+}
+
+@Composable
+private fun AddButton(onAdd: () -> Unit, modifier: Modifier = Modifier) {
+    ButtonPrimaryYellow(
+        modifier = Modifier.fillMaxWidth().then(modifier),
+        title = stringResource(Res.string.Button_Add),
+        onClick = onAdd,
+    )
 }
 
 fun Caution?.toInputState(): DataState.Error? = when (this?.type) {

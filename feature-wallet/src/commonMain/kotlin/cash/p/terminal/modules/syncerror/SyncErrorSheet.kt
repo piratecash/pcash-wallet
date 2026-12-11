@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import cash.p.terminal.core.isEvm
 import cash.p.terminal.modules.btcblockchainsettings.BtcBlockchainSettingsPage
 import cash.p.terminal.modules.evmnetwork.EvmNetworkPage
+import cash.p.terminal.navigation.DesktopPresentation
 import cash.p.terminal.navigation.HSBottomSheet
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.navigateUpFrom
@@ -45,7 +46,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
-class SyncErrorSheet(val input: Input) : HSBottomSheet() {
+class SyncErrorSheet(val input: Input) : HSBottomSheet(DesktopPresentation.Window(closeOnClickOutside = true)) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {

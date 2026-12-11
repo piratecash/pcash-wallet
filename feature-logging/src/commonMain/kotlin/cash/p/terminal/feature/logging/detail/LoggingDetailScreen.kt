@@ -60,7 +60,6 @@ import cash.p.terminal.resources.authorization_information
 import cash.p.terminal.resources.ic_download_24
 import cash.p.terminal.resources.ic_duress_log
 import cash.p.terminal.resources.ic_no_image
-import cash.p.terminal.resources.image_saved_to_gallery
 import cash.p.terminal.resources.login_logging_delete_record_confirmation
 import cash.p.terminal.ui_compose.components.AppBar
 import cash.p.terminal.ui_compose.components.ButtonPrimaryRed
@@ -106,7 +105,7 @@ fun LoggingDetailScreen(
             onDownloadClick = { photo ->
                 scope.launch {
                     when (viewModel.savePhoto(photo)) {
-                        PhotoSaveResult.SAVED -> hud.showSuccess(getString(Res.string.image_saved_to_gallery))
+                        PhotoSaveResult.SAVED -> hud.showSuccess(getString(viewModel.photoSavedMessage))
                         PhotoSaveResult.FAILED -> hud.showError(getString(Res.string.auth_detail_save_failed))
                         PhotoSaveResult.CANCELLED -> Unit
                     }
@@ -242,7 +241,7 @@ private fun AuthorizationDetailContent(
                         ) {
                             Icon(
                                 painter = painterResource(Res.drawable.ic_download_24),
-                                contentDescription = stringResource(Res.string.auth_detail_save_to_gallery),
+                                contentDescription = stringResource(uiState.saveLabel),
                                 tint = ComposeAppTheme.colors.contentInverse
                             )
                         }
@@ -494,6 +493,7 @@ private fun AuthorizationDetailContentPreview() {
     ComposeAppTheme {
         AuthorizationDetailContent(
             uiState = LoggingDetailUiState(
+                saveLabel = Res.string.auth_detail_save_to_gallery,
                 records = previewRecords,
                 selectedId = 1L  // Use actual ID from previewRecords
             ),
