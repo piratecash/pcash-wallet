@@ -36,7 +36,9 @@ internal expect fun DisablePlatformDialogDim()
 @Composable
 internal expect fun TrackDialogForeground()
 
-val AppDialogDefaultModifier: Modifier = Modifier.widthIn(max = 400.dp).fillMaxWidth()
+val AppDialogDefaultMaxWidth = 400.dp
+
+val AppDialogDefaultModifier: Modifier = Modifier.widthIn(max = AppDialogDefaultMaxWidth).fillMaxWidth()
 
 /** [closeOnClickOutside] applies on desktop only: there a window holding input ignores a click outside. */
 @Composable

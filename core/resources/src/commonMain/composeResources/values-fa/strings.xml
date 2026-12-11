@@ -1403,29 +1403,59 @@
     <string name="ManageCoins_Search">Name, code or contract address</string>
     <string name="ManageCoins_AddToken">اضافه کردن نشان</string>
     <string name="ManageCoins_NoResults">نتیجه ای پیدا نشد. اگر آدرس قرارداد هوشمند آن را می‌دانید، سعی کنید توکن را به صورت دستی اضافه کنید.</string>
-    <string name="ManageCoins_BipsDescription">4 قالب آدرس رایج وجود دارد که کیف‌پول‌های %1$s می‌توانند برای دریافت پرداخت‌های ورودی از آن‌ها استفاده کنند:
-\n
-\n- BIP-44 (قدیمی‌تر)
-\n- BIP-49
-\n- BIP-84 (توصیه‌شده)
-\n- BIP-86 (جدیدترین)
-\n
-\nبا اینکه کیف‌پول P.CASH از هر 4 مورد پشتیبانی می‌کند، توصیه می‌شود از کیف‌پول %2$s با قالب BIP-84 استفاده کنید. کیف‌پول‌هایی که با این قالب کار می‌کنند هنگام ارسال تراکنش‌های %3$s کمترین کارمزد را پرداخت می‌کنند.</string>
-    <string name="manage_coins_bips_description_litecoin">5 قالب آدرس رایج وجود دارد که کیف‌پول‌های %1$s می‌توانند برای دریافت پرداخت‌های ورودی از آن‌ها استفاده کنند:
-\n
-\n- BIP-44 (قدیمی‌تر)
-\n- BIP-49
-\n- BIP-84 (توصیه‌شده)
-\n- BIP-86 (جدیدترین)
-\n- MWEB (خصوصی)
-\n
-\nبا اینکه کیف‌پول P.CASH از هر 5 مورد پشتیبانی می‌کند، توصیه می‌شود از کیف‌پول %2$s با قالب BIP-84 استفاده کنید. کیف‌پول‌هایی که با این قالب کار می‌کنند هنگام ارسال تراکنش‌های %3$s کمترین کارمزد را پرداخت می‌کنند.</string>
-    <string name="ManageCoins_BchTypeDescription">There are 2 address formats Bitcoin Cash wallets can use to receive incoming payments:
-\n
-\n- TYPE0 (older)
-\n- TYPE145 (newer)
-\n
-\nWhile P.CASH wallet supports both of them it recommends to use a Bitcoin Cash wallet operating in TYPE145 format.</string>
+    <string name="token_guide_title_formats">قالب‌های آدرس</string>
+    <string name="token_guide_title_zcash">انواع آدرس</string>
+    <string name="token_guide_title_ton">نسخه‌های کیف پول</string>
+    <string name="token_guide_title_networks">شبکه‌های %1$s</string>
+    <string name="token_guide_intro_formats">P.CASH از همه قالب‌های اصلی آدرس %1$s پشتیبانی می‌کند. آن‌ها در شکل آدرس، سازگاری و کارمزد با هم فرق دارند.</string>
+    <string name="token_guide_intro_bch">P.CASH از دو نوع کیف پول Bitcoin Cash پشتیبانی می‌کند. عبارت بازیابی یکی است، اما هر نوع آدرس‌ها و بالانس جداگانه‌ای دارد.</string>
+    <string name="token_guide_intro_zcash">P.CASH از سه نوع آدرس Zcash پشتیبانی می‌کند. آن‌ها در آنچه روی بلاکچین دیده می‌شود و در سرویس‌هایی که می‌پذیرندشان فرق دارند.</string>
+    <string name="token_guide_intro_ton">P.CASH از دو نسخه کیف پول TON پشتیبانی می‌کند. عبارت بازیابی یکی است، اما هر نسخه آدرس و بالانس جداگانه‌ای دارد.</string>
+    <string name="token_guide_intro_piratecash">PIRATE در سه شبکه وجود دارد. سکه یکی است، اما آدرس و بالانس در هر شبکه جداست. تنها راه انتقال سکه از یک شبکه به شبکه دیگر، سواپ است.</string>
+    <string name="token_guide_intro_cosanta">COSA در دو شبکه وجود دارد. سکه یکی است، اما آدرس و بالانس در هر شبکه جداست. تنها راه انتقال سکه از یک شبکه به شبکه دیگر، سواپ است.</string>
+    <string name="token_guide_recommended_for_most">پیشنهادی · مناسب بیشتر کاربران</string>
+    <string name="token_guide_recommended_for_staking">پیشنهادی · استیکینگ اینجا کار می‌کند</string>
+    <string name="token_guide_badge_private">خصوصی</string>
+    <string name="token_guide_badge_standard">استاندارد</string>
+    <string name="token_guide_badge_old">قدیمی</string>
+    <string name="token_guide_badge_universal">همه‌منظوره</string>
+    <string name="token_guide_badge_open">عمومی</string>
+    <string name="token_guide_badge_new">جدید</string>
+    <string name="token_guide_badge_own_network">شبکه مستقل</string>
+    <string name="token_guide_address_starts_with">آدرس با این شروع می‌شود</string>
+    <string name="token_guide_address_usually_starts_with">آدرس معمولاً با این شروع می‌شود</string>
+    <string name="token_guide_own_address_version">برای هر نسخه جدا</string>
+    <string name="token_guide_own_address_variant">برای هر نوع جدا</string>
+    <string name="token_guide_staking">استیکینگ</string>
+    <string name="token_guide_staking_available">موجود</string>
+    <string name="token_guide_staking_unavailable">موجود نیست</string>
+    <string name="token_guide_contract">قرارداد</string>
+    <string name="token_guide_jetton_address">آدرس Jetton</string>
+    <string name="token_guide_btc_bip44">قالب قدیمی Bitcoin. تقریباً همه‌جا کار می‌کند، اما کارمزدش از همه بیشتر است.</string>
+    <string name="token_guide_btc_bip49">قالب گذار SegWit. برای سرویس‌های قدیمی که آدرس‌های bc1 را نمی‌پذیرند.</string>
+    <string name="token_guide_btc_bip86">جدیدترین قالب آدرس Bitcoin. هنوز همه صرافی‌ها و کیف پول‌ها از آن پشتیبانی نمی‌کنند.</string>
+    <string name="token_guide_ltc_bip44">قالب قدیمی Litecoin. تقریباً همه‌جا کار می‌کند، اما کارمزد معمولاً بیشتر است.</string>
+    <string name="token_guide_ltc_bip49">قالب گذار SegWit. با سرویس‌های قدیمی سازگاری خوبی دارد.</string>
+    <string name="token_guide_ltc_bip86">جدیدترین قالب آدرس Litecoin با پشتیبانی از Taproot.</string>
+    <string name="token_guide_ltc_mweb">MimbleWimble Extension Blocks: برای انتقال‌های خصوصی Litecoin.</string>
+    <string name="token_guide_bip84">قالب مدرن %1$s. معمولاً کمترین کارمزد را دارد و تقریباً همه کیف پول‌ها و صرافی‌ها آن را می‌پذیرند.</string>
+    <string name="token_guide_bch_type145">نوع مدرن. مناسب کیف پول‌های جدید.</string>
+    <string name="token_guide_bch_type0">اگر BCH شما در یک کیف پول قدیمی است، لازم است.</string>
+    <string name="token_guide_zcash_unified">یک آدرس برای انتقال‌های خصوصی و معمولی. مناسب بیشتر کاربران.</string>
+    <string name="token_guide_zcash_shielded">آدرس Sapling. در انتقال بین آدرس‌های خصوصی، مبلغ‌ها و آدرس‌ها را پنهان می‌کند. اگر سرویسی آدرس‌های u1 را نمی‌پذیرد، لازم است.</string>
+    <string name="token_guide_zcash_transparent">همه‌چیز روی بلاکچین دیده می‌شود، مانند Bitcoin. برای صرافی‌هایی که با آدرس‌های خصوصی کار نمی‌کنند.</string>
+    <string name="token_guide_ton_v4r2">نسخه کلاسیک کیف پول TON. به‌طور پیش‌فرض استفاده می‌شود و آدرسش را همه صرافی‌ها و کیف پول‌ها می‌پذیرند.</string>
+    <string name="token_guide_ton_w5">نسخه جدید کیف پول TON. آدرس و بالانس جداگانه از همان عبارت. هنوز همه سرویس‌ها از آن پشتیبانی نمی‌کنند.</string>
+    <string name="token_guide_network_bnb">استیکینگ و پرداخت‌ها فقط در این شبکه کار می‌کنند. کارمزد شبکه با BNB پرداخت می‌شود.</string>
+    <string name="token_guide_network_own">سکه در شبکه مستقل %1$s. فقط می‌توانید به آدرس‌های همین شبکه ارسال کنید.</string>
+    <string name="token_guide_network_ton">PIRATE در شبکه TON. کارمزد شبکه با GRAM پرداخت می‌شود.</string>
+    <string name="token_guide_hint_title">نمی‌دانید کدام را انتخاب کنید؟</string>
+    <string name="token_guide_hint_formats">%1$s را انتخاب کنید: این قالب پیشنهادی برای انتقال‌های معمولی %2$s است.</string>
+    <string name="token_guide_hint_bch">%1$s را انتخاب کنید. اگر کیف پول قدیمی را بازیابی کرده‌اید و بالانس‌تان دیده نمی‌شود، Type 0 را روشن کنید.</string>
+    <string name="token_guide_hint_zcash">آدرس %1$s خود را به فرستنده بدهید: هم برای انتقال خصوصی و هم معمولی کار می‌کند. اگر سرویس نپذیرفت، آدرس Transparent (t1…) بدهید.</string>
+    <string name="token_guide_hint_ton">%1$s را انتخاب کنید: این نسخه به‌طور پیش‌فرض استفاده می‌شود و آدرسش را همه صرافی‌ها و کیف پول‌ها می‌پذیرند.</string>
+    <string name="token_guide_hint_networks">برای کسب درآمد از استیکینگ، سکه‌های خود را در شبکه %1$s نگه دارید. فقط در شبکه‌ای ارسال کنید که گیرنده انتظارش را دارد.</string>
+    <string name="token_guide_birthday_description">ارتفاع بلوکی که کیف پول %1$s شما در آن ساخته شد.</string>
     <string name="ManageCoins_ContractAddress">CONTRACT ADDRESS</string>
 
     <!--Manage Accounts-->
