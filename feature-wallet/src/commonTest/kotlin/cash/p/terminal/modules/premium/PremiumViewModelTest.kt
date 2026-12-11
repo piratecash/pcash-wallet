@@ -60,7 +60,8 @@ class PremiumViewModelTest {
 
     private val dispatcher = UnconfinedTestDispatcher()
     private val account = Account(
-        "id", "Main wallet", AccountType.Mnemonic(List(12) { "word$it" }, "", MnemonicScheme.Standard), AccountOrigin.Created, 0,
+        "id", "Main wallet", AccountType.Mnemonic(List(12) { "word$it" }, "", MnemonicScheme.Standard),
+        AccountOrigin.Created, 0,
         isBackedUp = true,
     )
     private val accountManager = mockk<IAccountManager> { every { activeAccount } returns account }
