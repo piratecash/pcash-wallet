@@ -21,9 +21,9 @@ import cash.p.terminal.wallet.Clearable
 import cash.p.terminal.wallet.IAdapterManager
 import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.wallet.transaction.TransactionSource
+import io.horizontalsystems.core.DispatcherProvider
 import io.horizontalsystems.core.entities.CurrencyValue
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
@@ -44,6 +44,7 @@ class TokenTransactionsService(
     private val transactionSyncStateRepository: TransactionSyncStateRepository,
     private val transactionAdapterManager: TransactionAdapterManager,
     private val spamManager: SpamManager,
+    dispatcherProvider: DispatcherProvider,
 ) : Clearable {
     private enum class RecordsLoadFailure {
         AdapterUnavailable,
@@ -68,7 +69,7 @@ class TokenTransactionsService(
     private val _historyExhaustedFlow = MutableStateFlow(false)
     val historyExhaustedFlow: StateFlow<Boolean> = _historyExhaustedFlow.asStateFlow()
 
-    private val coroutineScope = CoroutineScope(Dispatchers.IO)
+    private val coroutineScope = CoroutineScope(dispatcherProvider.io)
     private val searchPaging = SearchPaging()
     private var emptyBatchFallbackJob: Job? = null
 

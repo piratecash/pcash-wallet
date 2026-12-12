@@ -15,6 +15,7 @@ import cash.p.terminal.wallet.IAdapterManager
 import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.wallet.entities.Coin
 import cash.p.terminal.wallet.transaction.TransactionSource
+import io.horizontalsystems.core.DefaultDispatcherProvider
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -138,6 +139,7 @@ class TokenTransactionsServiceServiceVersionTest : KoinTest {
             transactionSyncStateRepository = syncStateRepository,
             transactionAdapterManager = adapterManager,
             spamManager = spamManager,
+            dispatcherProvider = DefaultDispatcherProvider(),
         )
         service.start()
 
@@ -186,6 +188,7 @@ class TokenTransactionsServiceServiceVersionTest : KoinTest {
             transactionSyncStateRepository = syncStateRepository,
             transactionAdapterManager = adapterManager,
             spamManager = spamManager,
+            dispatcherProvider = DefaultDispatcherProvider(),
         )
 
         // getLastBlockInfo runs while building items inside _transactionItems.update {}. Capture
@@ -226,6 +229,7 @@ class TokenTransactionsServiceServiceVersionTest : KoinTest {
             transactionSyncStateRepository = syncStateRepository,
             transactionAdapterManager = adapterManager,
             spamManager = spamManager,
+            dispatcherProvider = DefaultDispatcherProvider(),
         )
 
         // Captured while the real first page is being built (inside _transactionItems.update, before
@@ -277,6 +281,7 @@ class TokenTransactionsServiceServiceVersionTest : KoinTest {
             transactionSyncStateRepository = syncStateRepository,
             transactionAdapterManager = adapterManager,
             spamManager = spamManager,
+            dispatcherProvider = DefaultDispatcherProvider(),
         )
         service.start()
 
@@ -325,6 +330,7 @@ class TokenTransactionsServiceServiceVersionTest : KoinTest {
             transactionSyncStateRepository = syncStateRepository,
             transactionAdapterManager = adapterManager,
             spamManager = spamManager,
+            dispatcherProvider = DefaultDispatcherProvider(),
         )
 
         // Captured while the real first page is being built (inside _transactionItems.update, before
@@ -403,6 +409,7 @@ class TokenTransactionsServiceServiceVersionTest : KoinTest {
             transactionSyncStateRepository = syncStateRepository,
             transactionAdapterManager = adapterManager,
             spamManager = spamManager,
+            dispatcherProvider = DefaultDispatcherProvider(),
         )
         service.start()
 
@@ -602,6 +609,7 @@ class TokenTransactionsServiceServiceVersionTest : KoinTest {
             transactionSyncStateRepository = syncStateRepository,
             transactionAdapterManager = adapterManager,
             spamManager = spamManager,
+            dispatcherProvider = DefaultDispatcherProvider(),
         )
 
         service.start()
@@ -642,6 +650,7 @@ class TokenTransactionsServiceServiceVersionTest : KoinTest {
             transactionSyncStateRepository = syncStateRepository,
             transactionAdapterManager = adapterManager,
             spamManager = spamManager,
+            dispatcherProvider = DefaultDispatcherProvider(),
         )
         service.start()
 
@@ -868,6 +877,7 @@ class TokenTransactionsServiceServiceVersionTest : KoinTest {
         transactionSyncStateRepository = syncStateRepository,
         transactionAdapterManager = adapterManager,
         spamManager = spamManager,
+        dispatcherProvider = DefaultDispatcherProvider(),
     )
 
     private fun adapterInitializationScenario() = AdapterInitializationScenario(
