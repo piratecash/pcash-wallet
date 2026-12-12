@@ -13,7 +13,7 @@ class DesktopTorSettings(
         get() = platform.isSupported && store.flag(TOR_ENABLED) == true
         set(value) = store.setFlag(TOR_ENABLED, value)
 
-    private companion object {
-        const val TOR_ENABLED = "torEnabled"
+    companion object {
+        internal const val TOR_ENABLED = "torEnabled"
     }
 }

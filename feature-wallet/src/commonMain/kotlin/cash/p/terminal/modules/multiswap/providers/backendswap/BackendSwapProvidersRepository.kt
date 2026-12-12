@@ -1,5 +1,6 @@
 package cash.p.terminal.modules.multiswap.providers.backendswap
 
+import cash.p.terminal.core.PreferencesReloadable
 import cash.p.terminal.core.tryOrNull
 import cash.p.terminal.modules.multiswap.providers.SwapProvidersStorage
 import cash.p.terminal.network.backendswap.data.repository.BackendSwapRepository
@@ -20,7 +21,7 @@ class BackendSwapProvidersRepository(
     private val backendSwapRepository: BackendSwapRepository,
     private val storage: SwapProvidersStorage,
     private val dispatcherProvider: DispatcherProvider,
-) {
+) : PreferencesReloadable {
     private val _providers = MutableStateFlow(load())
     val providers: StateFlow<List<BackendSwapProviderInfo>> = _providers.asStateFlow()
 
@@ -45,6 +46,10 @@ class BackendSwapProvidersRepository(
         withContext(dispatcherProvider.io) {
             storage.backendProviders = json.encodeToString(usable.map(StoredProvider::from))
         }
+    }
+
+    override fun reload() {
+        _providers.value = load()
     }
 
     private fun load(): List<BackendSwapProviderInfo> =

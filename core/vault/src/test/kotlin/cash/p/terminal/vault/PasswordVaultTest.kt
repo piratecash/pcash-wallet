@@ -29,15 +29,18 @@ class PasswordVaultTest {
     private val vault by lazy { PasswordVault(file, lightParams, crypto) }
     private val tagsFile by lazy { File(folder.root, "actions") }
     private val erasePassword = "erase contacts".toCharArray()
+    private val resetPassword = "secure reset".toCharArray()
     private val tagged by lazy { PasswordVault(file, lightParams, crypto, tagsFile) }
 
     private class CountingCrypto : VaultCrypto by DefaultVaultCrypto {
         var derivations = 0
         var attempts = 0
+        var tagComparisons = 0
 
         fun reset() {
             derivations = 0
             attempts = 0
+            tagComparisons = 0
         }
 
         override fun deriveKek(password: ByteArray, salt: ByteArray, params: Argon2Params): ByteArray {
@@ -48,6 +51,11 @@ class PasswordVaultTest {
         override fun openEnvelope(envelope: ByteArray, kek: ByteArray, aad: ByteArray): ByteArray? {
             attempts++
             return DefaultVaultCrypto.openEnvelope(envelope, kek, aad)
+        }
+
+        override fun tagEquals(stored: ByteArray, expected: ByteArray): Boolean {
+            tagComparisons++
+            return DefaultVaultCrypto.tagEquals(stored, expected)
         }
     }
 
@@ -570,7 +578,7 @@ class PasswordVaultTest {
         tagged.setEraseTag(erasePassword, 3)
         tagged.setEraseTag(otherPassword, 4)
 
-        tagged.clearEraseTag(3)
+        tagged.clearEraseTag(VaultAction.ERASE_CONTACTS, 3)
 
         assertEquals(UnlockResult.WrongPassword, tagged.unlock(erasePassword))
         assertEquals(UnlockResult.EraseContacts, tagged.unlock(otherPassword))
@@ -582,9 +590,73 @@ class PasswordVaultTest {
         tagged.create(password)
         tagged.setEraseTag(erasePassword, 3)
 
-        assertTrue(tagged.matchesEraseTag(erasePassword, 3))
-        assertFalse(tagged.matchesEraseTag(erasePassword, 4))
-        assertFalse(tagged.matchesEraseTag(otherPassword, 3))
+        assertTrue(tagged.matchesEraseTag(VaultAction.ERASE_CONTACTS, erasePassword, 3))
+        assertFalse(tagged.matchesEraseTag(VaultAction.ERASE_CONTACTS, erasePassword, 4))
+        assertFalse(tagged.matchesEraseTag(VaultAction.ERASE_CONTACTS, otherPassword, 3))
+        assertFalse(tagged.matchesEraseTag(VaultAction.SECURE_RESET, erasePassword, 3))
+    }
+
+    @Test
+    fun unlock_resetPassword_returnsSecureResetOnlyForThatPassword() {
+        tagged.create(password)
+        tagged.setEraseTag(resetPassword, 3, VaultAction.SECURE_RESET)
+        tagged.setEraseTag(erasePassword, 3)
+
+        assertEquals(UnlockResult.SecureReset, tagged.unlock(resetPassword))
+        assertEquals(UnlockResult.EraseContacts, tagged.unlock(erasePassword))
+        assertEquals(UnlockResult.WrongPassword, tagged.unlock(otherPassword))
+        assertTrue(tagged.opensAny(resetPassword))
+    }
+
+    @Test
+    fun unlock_envelopePasswordWithEqualResetTag_returnsSuccess() {
+        tagged.create(password)
+        tagged.setEraseTag(password, 0, VaultAction.SECURE_RESET)
+
+        assertTrue(tagged.unlock(password) is UnlockResult.Success)
+    }
+
+    @Test
+    fun unlock_nonOpeningPassword_sameWorkForEitherTagOrNone() {
+        tagged.create(password)
+        tagged.setEraseTag(erasePassword, 3)
+        tagged.setEraseTag(resetPassword, 5, VaultAction.SECURE_RESET)
+
+        val work = listOf(erasePassword, resetPassword, otherPassword).map {
+            crypto.reset()
+            tagged.unlock(it)
+            Triple(crypto.derivations, crypto.attempts, crypto.tagComparisons)
+        }
+
+        assertEquals(List(3) { Triple(1, 32, 2 * PasswordVault.SLOT_COUNT) }, work)
+    }
+
+    @Test
+    fun clearEraseTags_slot_clearsBothActions() {
+        tagged.create(password)
+        tagged.setEraseTag(erasePassword, 3)
+        tagged.setEraseTag(resetPassword, 3, VaultAction.SECURE_RESET)
+        tagged.setEraseTag(otherPassword, 4, VaultAction.SECURE_RESET)
+
+        tagged.clearEraseTags(3)
+
+        assertEquals(UnlockResult.WrongPassword, tagged.unlock(erasePassword))
+        assertEquals(UnlockResult.WrongPassword, tagged.unlock(resetPassword))
+        assertEquals(UnlockResult.SecureReset, tagged.unlock(otherPassword))
+    }
+
+    @Test
+    fun ensureEraseTags_versionOneFile_keepsEraseTagsAndMigrates() {
+        tagged.create(password)
+        tagged.setEraseTag(erasePassword, 3)
+        tagsFile.writeBytes(byteArrayOf(1) + tagsFile.readBytes().copyOfRange(1, EraseTags.V1_FILE_SIZE))
+
+        assertEquals(UnlockResult.EraseContacts, tagged.unlock(erasePassword))
+        tagged.ensureEraseTags()
+
+        assertEquals(EraseTags.FILE_SIZE, tagsFile.length().toInt())
+        assertEquals(UnlockResult.EraseContacts, tagged.unlock(erasePassword))
+        assertEquals(UnlockResult.WrongPassword, tagged.unlock(resetPassword))
     }
 
     @Test
@@ -620,15 +692,18 @@ class PasswordVaultTest {
         tagged.create(password)
 
         assertThrows(IllegalArgumentException::class.java) { tagged.setEraseTag(erasePassword, 24) }
-        assertThrows(IllegalArgumentException::class.java) { tagged.clearEraseTag(-1) }
+        assertThrows(IllegalArgumentException::class.java) { tagged.clearEraseTag(VaultAction.ERASE_CONTACTS, -1) }
         assertThrows(IllegalStateException::class.java) { vault.setEraseTag(erasePassword, 0) }
         assertFalse(tagsFile.exists())
     }
 
     private fun created(): CreateResult.Created = vault.create(password) as CreateResult.Created
 
-    private fun PasswordVault.setEraseTag(password: CharArray, slot: Int) =
-        publishEraseTag(slot, eraseTag(password, slot))
+    private fun PasswordVault.setEraseTag(
+        password: CharArray,
+        slot: Int,
+        action: VaultAction = VaultAction.ERASE_CONTACTS,
+    ) = publishEraseTag(action, slot, eraseTag(action, password, slot))
 
     private fun assertAllocation(root: Int, pool: Set<Int>, positions: Int) {
         assertFalse(root in pool)

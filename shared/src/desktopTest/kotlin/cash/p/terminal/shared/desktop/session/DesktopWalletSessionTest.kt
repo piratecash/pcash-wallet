@@ -1,7 +1,8 @@
 package cash.p.terminal.shared.desktop.session
 
+import cash.p.terminal.modules.contacts.ContactsFileStorage
 import cash.p.terminal.modules.contacts.ContactsRepository
-import cash.p.terminal.core.ITermsManager
+import cash.p.terminal.core.PreferencesReloadable
 import cash.p.terminal.core.StorageLockedException
 import cash.p.terminal.core.TestDispatcherProvider
 import cash.p.terminal.core.managers.AmlStatusManager
@@ -22,6 +23,8 @@ import cash.p.terminal.shared.desktop.vault.DesktopVaultState
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.IAdapterManager
 import cash.p.terminal.wallet.managers.UserManager
+import io.horizontalsystems.core.DesktopClipboardManager
+import io.horizontalsystems.core.DispatcherProvider
 import io.horizontalsystems.core.storage.LogEntry
 import io.horizontalsystems.core.storage.LogsDao
 import io.mockk.coEvery
@@ -32,6 +35,8 @@ import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
@@ -39,8 +44,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DesktopWalletSessionTest {
@@ -49,7 +60,6 @@ class DesktopWalletSessionTest {
     private val vault = mockk<DesktopVault> { every { state } returns vaultState }
     private val userManager = mockk<UserManager>(relaxed = true)
     private val accountManager = mockk<IAccountManager>(relaxed = true)
-    private val termsManager = mockk<ITermsManager>(relaxed = true)
     private val contactsRepository = mockk<ContactsRepository>(relaxed = true)
     private val checkPremiumUseCase = mockk<CheckPremiumUseCase>(relaxed = true)
     private val walletServicesStarter = mockk<WalletServicesStarter>(relaxed = true)
@@ -63,6 +73,9 @@ class DesktopWalletSessionTest {
     private val logGate = DesktopLogGate()
     private val logsDao = mockk<LogsDao>(relaxed = true)
     private val logs = GatedLogsDao(logsDao, logGate)
+    private val preferenceHolder = mockk<PreferencesReloadable>(relaxed = true)
+    private val lazyPreferenceHolders = lazy { listOf(preferenceHolder) }
+    private val clipboard = mockk<DesktopClipboardManager>(relaxed = true)
 
     @Test
     fun start_resumeOfOneSession_loadsTheWalletOnce() = runTest {
@@ -252,7 +265,7 @@ class DesktopWalletSessionTest {
             checkPremiumUseCase.stopWarmUp()
             accountManager.unload()
             userManager.resetUserLevel()
-            termsManager.reload()
+            preferenceHolder.reload()
         }
         verify { contactsRepository.clear() }
     }
@@ -338,14 +351,113 @@ class DesktopWalletSessionTest {
         verify(exactly = 1) { logsDao.insert(LOG_ENTRY) }
     }
 
-    private fun TestScope.startSession(): DesktopWalletSession {
-        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+    @Test
+    fun onPreferencesReset_servicesStarted_reloadsEveryHolder() = runTest {
+        val session = startSession()
+        vaultState.value = unlocked()
+
+        session.onPreferencesReset()
+
+        verify(exactly = 1) { preferenceHolder.reload() }
+    }
+
+    @Test
+    fun onPreferencesReset_beforeTheFirstUnlock_neverBuildsTheHolders() = runTest {
+        val session = startSession()
+
+        session.onPreferencesReset()
+
+        assertFalse(lazyPreferenceHolders.isInitialized())
+    }
+
+    @Test
+    fun onStorageErased_afterTheServicesStarted_syncsTheLabelsOnceForTheNextSession() = runTest {
+        val session = startSession()
+        vaultState.value = unlocked()
+
+        session.onStorageErased()
+        vaultState.value = unlocked()
+        vaultState.value = unlocked()
+
+        coVerify(exactly = 1) { walletServicesStarter.start() }
+        coVerify(exactly = 1) { walletServicesStarter.syncLabels() }
+    }
+
+    @Test
+    fun onPreferencesReset_beforeTheFirstUnlock_reloadsOnceTheNextSessionOpens() = runTest {
+        val session = startSession()
+        session.onPreferencesReset()
+
+        vaultState.value = unlocked()
+        vaultState.value = DesktopVaultState.Locked
+        vaultState.value = unlocked()
+
+        verify(exactly = 1) { preferenceHolder.reload() }
+    }
+
+    @Test
+    fun onStorageErased_copiedSecret_isClearedOnTheMainDispatcher() = runTest {
+        val mainThread = Executors.newSingleThreadExecutor { Thread(it, MAIN_THREAD) }.asCoroutineDispatcher()
+        val clearedOn = CompletableDeferred<Thread>()
+        every { clipboard.clearCopiedSecret() } answers { clearedOn.complete(Thread.currentThread()) }
+        try {
+            val testDispatchers = TestDispatcherProvider(UnconfinedTestDispatcher(testScheduler), backgroundScope)
+            val session = startSession(dispatchers = object : DispatcherProvider by testDispatchers {
+                override val main = mainThread
+            })
+
+            session.onStorageErased()
+
+            assertEquals(MAIN_THREAD, clearedOn.await().name.substringBefore(" @"))
+        } finally {
+            mainThread.close()
+        }
+    }
+
+    @Test
+    fun onStorageErased_contactsStillLoading_neverPublishesTheOldContacts() = runTest {
+        val reading = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val written = CountDownLatch(1)
+        val contacts = ContactsRepository(mockk(relaxed = true), object : ContactsFileStorage {
+            override fun read(): String {
+                reading.countDown()
+                release.await()
+                return OLD_CONTACTS
+            }
+
+            override fun write(json: String) = written.countDown()
+        })
+        contacts.initialize()
+        assertTrue(reading.await(5, TimeUnit.SECONDS))
+        val session = startSession(contacts = contacts)
+
+        val erasing = thread { runBlocking { session.onStorageErased() } }
+        // The clear has either returned or is waiting for the load: only then may the load go on.
+        awaitWaitingOrDone(erasing)
+        release.countDown()
+        erasing.join(5_000)
+
+        // The clear's write runs on the load's thread, after the load.
+        assertTrue(written.await(5, TimeUnit.SECONDS))
+        assertEquals(emptyList(), contacts.contactsFlow.value)
+    }
+
+    private fun awaitWaitingOrDone(thread: Thread) {
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+        while (thread.isAlive && thread.state != Thread.State.WAITING && System.nanoTime() < deadline) Thread.sleep(1)
+    }
+
+    private fun TestScope.startSession(
+        contacts: ContactsRepository = contactsRepository,
+        dispatchers: DispatcherProvider =
+            TestDispatcherProvider(UnconfinedTestDispatcher(testScheduler), backgroundScope),
+    ): DesktopWalletSession {
         return DesktopWalletSession(
             vault = vault,
             userManager = userManager,
             accountManager = accountManager,
-            termsManager = termsManager,
-            contactsRepository = contactsRepository,
+            contactsRepository = contacts,
             checkPremiumUseCase = lazyCheckPremiumUseCase,
             walletServicesStarter = lazy { walletServicesStarter },
             accountHolders = DesktopWalletAccountHolders(
@@ -357,12 +469,16 @@ class DesktopWalletSessionTest {
                 tonConnectManager = lazyTonConnectManager,
                 moneroHardwareGateway = lazy { moneroHardwareGateway },
                 logGate = logGate,
+                clipboard = clipboard,
             ),
-            dispatcherProvider = TestDispatcherProvider(dispatcher, backgroundScope),
+            preferenceHolders = lazyPreferenceHolders,
+            dispatcherProvider = dispatchers,
         ).also { it.start(backgroundScope) }
     }
 
     private companion object {
+        const val MAIN_THREAD = "main-thread"
+        const val OLD_CONTACTS = """[{"uid":"old","name":"Old contact","addresses":[]}]"""
         const val KEPT_ACCOUNT = "kept-account"
         val LOG_ENTRY = LogEntry(date = 1, level = 4, actionId = "upper-account", message = "stopping")
     }

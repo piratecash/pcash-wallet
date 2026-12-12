@@ -1939,21 +1939,21 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <string name="calculator_auto_lock_title">Verrouillage auto.</string>
     <string name="calculator_error_divide_by_zero">Impossible de diviser par 0</string>
     <string name="appearance_app_icon_premium">PREMIUM</string>
-    <string name="SecureReset_Pin_Title">PIN de Réinitialisation Sécurisée</string>
-    <string name="SecureReset_Pin_Description">Créer un code PIN pour la réinitialisation sécurisée</string>
+    <string name="SecureReset_Pin_Title">Code de réinitialisation sécurisée</string>
+    <string name="SecureReset_Pin_Description">Créer un code pour la réinitialisation sécurisée</string>
     <string name="SecureReset_Terms_Title">Conditions</string>
     <string name="SecureReset_Terms_Warning">Lisez attentivement les termes et conditions.</string>
     <string name="SecureReset_Terms_Warning_NoBackup">Pour utiliser cette fonctionnalité, veuillez sauvegarder tous les portefeuilles.</string>
     <string-array name="SecureReset_Terms_Checkboxes">
-        <item>La saisie du code PIN spécifié lors de l\u0027autorisation entraînera la suppression de toutes les informations, y compris les portefeuilles.</item>
+        <item>Saisir ce code sur l’écran de déverrouillage supprimera toutes les informations, y compris les portefeuilles.</item>
         <item>Si vous n\u0027avez pas effectué de copies de sauvegarde des clés privées de tous les portefeuilles, vous perdrez l\u0027accès à tous vos fonds.</item>
         <item>L\u0027utilisateur est conscient des risques et comprend que cette action sera irréversible.</item>
-        <item>Après la réinitialisation, votre PIN principal deviendra votre PIN de réinitialisation, et le PIN de réinitialisation sera désactivé.</item>
+        <item>Après la réinitialisation, ce code deviendra votre code principal et la réinitialisation sécurisée sera désactivée.</item>
     </string-array>
-    <string name="delete_all_contacts_terms_agreement"><![CDATA[Accord d’utilisation pour configurer un code PIN permettant de supprimer le carnet d’adresses crypto<br/><br/>En configurant un code PIN, vous confirmez comprendre sa finalité en tant que mécanisme de protection de votre confidentialité.<br/><b>1. Fonction de protection du code PIN</b><br/>Ce code PIN est destiné à la suppression d’urgence du carnet d’adresses crypto de l’appareil afin d’éviter une possible compromission de vos liens financiers et des adresses enregistrées par des tiers.<br/><b>2. Mécanisme de fonctionnement</b><br/>La saisie du code PIN configuré entraînera la suppression immédiate de votre carnet d’adresses crypto stocké sur cet appareil.<br/><b>3. Caractère irréversible de la suppression</b><br/>La suppression du carnet d’adresses après la saisie du code PIN est définitive et irréversible.<br/><b>4. Absence de restauration</b><br/>En cas de suppression du carnet d’adresses, les données ne peuvent pas être restaurées, sauf si une sauvegarde a été créée au préalable.<br/><b>5. Stockage local</b><br/>Le carnet d’adresses est stocké exclusivement localement sur votre appareil et n’est transmis ni aux développeurs ni à des serveurs externes.]]></string>
+    <string name="delete_all_contacts_terms_agreement"><![CDATA[Accord d’utilisation pour configurer un code permettant de supprimer le carnet d’adresses crypto<br/><br/>En configurant un code, vous confirmez comprendre sa finalité en tant que mécanisme de protection de votre confidentialité.<br/><b>1. Fonction de protection du code</b><br/>Ce code est destiné à la suppression d’urgence du carnet d’adresses crypto de l’appareil afin d’éviter une possible compromission de vos liens financiers et des adresses enregistrées par des tiers.<br/><b>2. Mécanisme de fonctionnement</b><br/>La saisie du code configuré sur l’écran de déverrouillage entraînera la suppression immédiate de votre carnet d’adresses crypto stocké sur cet appareil.<br/><b>3. Caractère irréversible de la suppression</b><br/>La suppression du carnet d’adresses après la saisie du code est définitive et irréversible.<br/><b>4. Absence de restauration</b><br/>En cas de suppression du carnet d’adresses, les données ne peuvent pas être restaurées, sauf si une sauvegarde a été créée au préalable.<br/><b>5. Stockage local</b><br/>Le carnet d’adresses est stocké exclusivement localement sur votre appareil et n’est transmis ni aux développeurs ni à des serveurs externes.]]></string>
     <string-array name="delete_all_contacts_terms_checkboxes">
-        <item>Je comprends que le code PIN est utilisé pour supprimer immédiatement le carnet d\u0027adresses crypto.</item>
-        <item>Je comprends qu\u0027après la saisie du code PIN, le carnet d\u0027adresses sera supprimé sans possibilité de restauration sans sauvegarde.</item>
+        <item>Je comprends que le code est utilisé pour supprimer immédiatement le carnet d\u0027adresses crypto.</item>
+        <item>Je comprends qu\u0027après la saisie du code sur l’écran de déverrouillage, le carnet d\u0027adresses sera supprimé sans possibilité de restauration sans sauvegarde.</item>
     </string-array>
 
     <!--Premium Screens-->
@@ -2093,8 +2093,8 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <string name="pin_set_for_login_logging_passcode">Définir un code pour protéger le journal de connexion</string>
     <string name="confirm_pin_to_disable_login_logging_passcode">Entrer le code pour désactiver le journal de connexion</string>
     <string name="pin_set_for_delete_all_contacts">Définir un code pour supprimer tous les contacts</string>
-    <string name="confirm_pin_to_disable_delete_all_contacts_passcode">Entrez le code pour désactiver Supprimer tous les contacts</string>
-    <string name="disable_delete_contacts_passcode_warning">Par mesure de sécurité, nous vous recommandons de ne pas utiliser l\u0027action de copie pour cette valeur.</string>
+    <string name="confirm_pin_to_disable_delete_all_contacts_passcode">Entrez le code de suppression des contacts</string>
+    <string name="disable_delete_contacts_passcode_warning">Saisir ce code sur l’écran de déverrouillage ne supprimera plus votre carnet d’adresses.</string>
     <string name="confirm_pin_to_access_login_logging">Entrer le code pour accéder au journal de connexion</string>
     <string name="PinSet_ErrorPinInUse">Ce mot de passe est déjà utilisé.</string>
     <!--Edit Pin-->
@@ -2855,14 +2855,6 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <string name="desktop_journal_password_set_description">Définissez un mot de passe qui protège le journal des connexions. Il doit être différent des mots de passe qui déverrouillent vos portefeuilles</string>
     <string name="desktop_journal_password_access_description">Saisissez le mot de passe du journal pour ouvrir le journal des connexions</string>
     <string name="desktop_journal_password_disable_description">Saisissez le mot de passe du journal pour le désactiver</string>
-    <string name="desktop_delete_contacts_password_title">Mot de passe de suppression des contacts</string>
-    <string name="desktop_delete_contacts_password_set_description">Saisir ce mot de passe sur l\'écran de déverrouillage supprime immédiatement votre carnet d\'adresses de cet ordinateur. Il doit être différent de vos autres mots de passe</string>
-    <string name="desktop_delete_contacts_password_disable_description">Saisissez le mot de passe de suppression des contacts pour le désactiver</string>
-    <string name="desktop_delete_contacts_terms_warning">En définissant ce mot de passe, vous confirmez comprendre son rôle : protéger votre vie privée. Le saisir sur l\'écran de déverrouillage supprime immédiatement et de façon irréversible le carnet d\'adresses crypto stocké sur cet ordinateur. Le carnet d\'adresses n\'est conservé qu\'en local et ne peut pas être restauré sans sauvegarde.</string>
-    <string-array name="desktop_delete_contacts_terms">
-        <item>Je comprends que ce mot de passe sert à supprimer immédiatement le carnet d\'adresses crypto.</item>
-        <item>Je comprends qu\'après la saisie de ce mot de passe, le carnet d\'adresses sera supprimé et ne pourra pas être restauré sans sauvegarde.</item>
-    </string-array>
     <string name="sign_message_title">Signer un message</string>
     <string name="sign_message_intro">La signature prouve que l\'adresse vous appartient. Les plateformes d\'échange la demandent lorsque vous ajoutez une adresse de retrait. Elle ne donne aucun accès à vos fonds.</string>
     <string name="sign_message_message">Message</string>

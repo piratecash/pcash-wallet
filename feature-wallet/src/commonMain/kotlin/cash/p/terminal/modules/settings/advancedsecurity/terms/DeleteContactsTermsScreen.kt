@@ -10,38 +10,44 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringArrayResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import cash.p.terminal.R
+import cash.p.terminal.resources.AdvancedSecurity_Terms_Title
+import cash.p.terminal.resources.Button_IAgree
+import cash.p.terminal.resources.Res
+import cash.p.terminal.resources.delete_all_contacts_terms_agreement
+import cash.p.terminal.resources.delete_all_contacts_terms_checkboxes
 import cash.p.terminal.ui_compose.AnnotatedResourceString
 import cash.p.terminal.ui_compose.components.TextImportantWarning
 import cash.p.terminal.ui_compose.components.subhead2_leah
 import cash.p.terminal.ui_compose.entities.TermItem
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
+import org.jetbrains.compose.resources.stringArrayResource
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
-internal fun DeleteContactsTermsScreen(
+fun DeleteContactsTermsScreen(
     uiState: DeleteContactsTermsUiState,
     onCheckboxToggle: (Int) -> Unit,
     onAgreeClick: () -> Unit,
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    val agreementHtml = stringResource(R.string.delete_all_contacts_terms_agreement)
+    val agreementHtml = stringResource(Res.string.delete_all_contacts_terms_agreement)
     val agreement = remember(agreementHtml) {
         parseDeleteContactsAgreement(agreementHtml)
     }
 
     ChecklistTermsScreen(
-        title = stringResource(R.string.AdvancedSecurity_Terms_Title),
+        title = stringResource(Res.string.AdvancedSecurity_Terms_Title),
         terms = uiState.terms,
-        buttonTitle = stringResource(R.string.Button_IAgree),
+        buttonTitle = stringResource(Res.string.Button_IAgree),
         buttonEnabled = uiState.agreeEnabled,
         onCheckboxToggle = onCheckboxToggle,
         onAgreeClick = onAgreeClick,
         onNavigateBack = onNavigateBack,
+        modifier = modifier,
         warningContent = {
             if (agreement == null) {
                 TextImportantWarning(
@@ -150,10 +156,10 @@ private val SECTION_REGEX = Regex(
 )
 
 @Suppress("UnusedPrivateMember")
-@Preview(showBackground = true)
+@Preview
 @Composable
 private fun DeleteContactsTermsScreenPreview() {
-    val termTitles = stringArrayResource(R.array.delete_all_contacts_terms_checkboxes)
+    val termTitles = stringArrayResource(Res.array.delete_all_contacts_terms_checkboxes)
     val terms = termTitles.mapIndexed { index, title ->
         TermItem(
             id = index,

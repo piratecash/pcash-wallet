@@ -1943,21 +1943,21 @@ Uygulama, kolaylık sağlaması için basit bir şifreyle yedek oluşturmanıza 
     <string name="calculator_auto_lock_title">Otomatik kilit</string>
     <string name="calculator_error_divide_by_zero">0\u0027a bölünemez</string>
     <string name="appearance_app_icon_premium">PREMIUM</string>
-    <string name="SecureReset_Pin_Title">Güvenli Sıfırlama PIN\u0027i</string>
-    <string name="SecureReset_Pin_Description">Güvenli Sıfırlama için PIN oluşturun</string>
+    <string name="SecureReset_Pin_Title">Güvenli sıfırlama kodu</string>
+    <string name="SecureReset_Pin_Description">Güvenli sıfırlama için bir kod oluşturun</string>
     <string name="SecureReset_Terms_Title">Şartlar</string>
     <string name="SecureReset_Terms_Warning">Şartları ve koşulları dikkatlice okuyun.</string>
     <string name="SecureReset_Terms_Warning_NoBackup">Bu özelliği kullanmak için lütfen tüm cüzdanları yedekleyin.</string>
     <string-array name="SecureReset_Terms_Checkboxes">
-        <item>Yetkilendirme sırasında belirtilen PIN\u0027in girilmesi, cüzdanlar dahil tüm bilgilerin silinmesine neden olacaktır.</item>
+        <item>Bu kodun kilit açma ekranında girilmesi, cüzdanlar dahil tüm bilgileri silecektir.</item>
         <item>Tüm cüzdanlar için özel anahtarların yedek kopyalarını yapmadıysanız, tüm fonlarınıza erişiminizi kaybedersiniz.</item>
         <item>Kullanıcı risklerin farkındadır ve bu eylemin geri alınamaz olacağını anlar.</item>
-        <item>Sıfırlama sonrasında ana PIN\u0027iniz sıfırlama PIN\u0027iniz olacak ve sıfırlama PIN\u0027i kapatılacaktır.</item>
+        <item>Sıfırlamadan sonra bu kod ana kodunuz olacak ve güvenli sıfırlama kapatılacaktır.</item>
     </string-array>
-    <string name="delete_all_contacts_terms_agreement"><![CDATA[Kripto adres defterini silmek için PIN kodu oluşturulmasına ilişkin kullanıcı sözleşmesi<br/><br/>Bir PIN kodu oluşturarak, onun amacını gizliliğinizi koruyan bir mekanizma olarak anladığınızı onaylarsınız.<br/><b>1. PIN kodunun koruyucu işlevi</b><br/>Bu PIN kodu, mali bağlantılarınızın ve kayıtlı adreslerinizin üçüncü taraflarca olası şekilde ele geçirilmesini önlemek amacıyla cihazdaki kripto adres defterinin acil olarak silinmesi için tasarlanmıştır.<br/><b>2. Çalışma mekanizması</b><br/>Ayarlanan PIN kodunun girilmesi, bu cihazda saklanan kripto adres defterinizin derhal silinmesine yol açar.<br/><b>3. Silmenin geri döndürülemezliği</b><br/>PIN kodu girildikten sonra adres defterinin silinmesi kesin ve geri döndürülemez bir işlemdir.<br/><b>4. Geri yükleme yok</b><br/>Adres defteri silinirse, önceden bir yedek oluşturulmadıysa veriler geri yüklenemez.<br/><b>5. Yerel saklama</b><br/>Adres defteri yalnızca cihazınızda yerel olarak saklanır ve geliştiricilere veya harici sunuculara aktarılmaz.]]></string>
+    <string name="delete_all_contacts_terms_agreement"><![CDATA[Kripto adres defterini silmek için kod oluşturulmasına ilişkin kullanıcı sözleşmesi<br/><br/>Bir kod oluşturarak, onun amacını gizliliğinizi koruyan bir mekanizma olarak anladığınızı onaylarsınız.<br/><b>1. Kodun koruyucu işlevi</b><br/>Bu kod, mali bağlantılarınızın ve kayıtlı adreslerinizin üçüncü taraflarca olası şekilde ele geçirilmesini önlemek amacıyla cihazdaki kripto adres defterinin acil olarak silinmesi için tasarlanmıştır.<br/><b>2. Çalışma mekanizması</b><br/>Ayarlanan kodun kilit açma ekranında girilmesi, bu cihazda saklanan kripto adres defterinizin derhal silinmesine yol açar.<br/><b>3. Silmenin geri döndürülemezliği</b><br/>Kod girildikten sonra adres defterinin silinmesi kesin ve geri döndürülemez bir işlemdir.<br/><b>4. Geri yükleme yok</b><br/>Adres defteri silinirse, önceden bir yedek oluşturulmadıysa veriler geri yüklenemez.<br/><b>5. Yerel saklama</b><br/>Adres defteri yalnızca cihazınızda yerel olarak saklanır ve geliştiricilere veya harici sunuculara aktarılmaz.]]></string>
     <string-array name="delete_all_contacts_terms_checkboxes">
-        <item>PIN kodunun kripto adres defterini hemen silmek için kullanıldığını anlıyorum.</item>
-        <item>PIN kodunu girdikten sonra adres defterinin, yedek olmadan geri yükleme imkânı olmaksızın silineceğini anlıyorum.</item>
+        <item>Bu kodun kripto adres defterini hemen silmek için kullanıldığını anlıyorum.</item>
+        <item>Bu kodu kilit açma ekranında girdikten sonra adres defterinin, yedek olmadan geri yükleme imkânı olmaksızın silineceğini anlıyorum.</item>
     </string-array>
     <!--Premium Screens-->
     <string name="premium_available">⭐️ Premium</string>
@@ -2095,8 +2095,8 @@ Uygulama, kolaylık sağlaması için basit bir şifreyle yedek oluşturmanıza 
     <string name="pin_set_for_login_logging_passcode">Giriş günlüğünü korumak için şifre belirleyin</string>
     <string name="confirm_pin_to_disable_login_logging_passcode">Giriş günlüğünü devre dışı bırakmak için şifreyi girin</string>
     <string name="pin_set_for_delete_all_contacts">Tüm kişileri silmek için bir kod belirleyin</string>
-    <string name="confirm_pin_to_disable_delete_all_contacts_passcode">Tüm kişileri sil özelliğini kapatmak için kodu girin</string>
-    <string name="disable_delete_contacts_passcode_warning">Güvenlik önlemi olarak, bu değer için kopyalama işlemini kullanmamanızı öneririz.</string>
+    <string name="confirm_pin_to_disable_delete_all_contacts_passcode">Kişileri silme kodunu girin</string>
+    <string name="disable_delete_contacts_passcode_warning">Bu kodun kilit açma ekranında girilmesi artık adres defterinizi silmeyecek.</string>
     <string name="confirm_pin_to_access_login_logging">Giriş günlüğüne erişmek için şifreyi girin</string>
     <string name="PinSet_ErrorPinInUse">Bu şifre zaten kullanılıyor.</string>
     <!--Edit Pin-->
@@ -2845,14 +2845,6 @@ Uygulama, kolaylık sağlaması için basit bir şifreyle yedek oluşturmanıza 
     <string name="desktop_journal_password_set_description">Giriş günlüğünü koruyan bir şifre belirleyin. Cüzdanlarınızın kilidini açan şifrelerden farklı olmalıdır</string>
     <string name="desktop_journal_password_access_description">Giriş günlüğünü açmak için günlük şifresini girin</string>
     <string name="desktop_journal_password_disable_description">Kapatmak için günlük şifresini girin</string>
-    <string name="desktop_delete_contacts_password_title">Kişileri silme şifresi</string>
-    <string name="desktop_delete_contacts_password_set_description">Bu şifrenin kilit açma ekranında girilmesi, adres defterinizi bu bilgisayardan hemen siler. Diğer şifrelerinizden farklı olmalıdır</string>
-    <string name="desktop_delete_contacts_password_disable_description">Kapatmak için kişileri silme şifresini girin</string>
-    <string name="desktop_delete_contacts_terms_warning">Bu şifreyi belirleyerek amacını anladığınızı onaylarsınız: gizliliğinizi korumak. Kilit açma ekranında girilmesi, bu bilgisayarda saklanan kripto adres defterini hemen ve geri döndürülemez biçimde siler. Adres defteri yalnızca yerel olarak saklanır ve yedek olmadan geri yüklenemez.</string>
-    <string-array name="desktop_delete_contacts_terms">
-        <item>Bu şifrenin kripto adres defterini hemen silmek için kullanıldığını anlıyorum.</item>
-        <item>Bu şifre girildikten sonra adres defterinin silineceğini ve yedek olmadan geri yüklenemeyeceğini anlıyorum.</item>
-    </string-array>
     <string name="sign_message_title">Mesaj imzala</string>
     <string name="sign_message_intro">İmza, adresin size ait olduğunu kanıtlar. Borsalar, çekim adresi eklediğinizde bunu ister. İmza, fonlarınıza erişim sağlamaz.</string>
     <string name="sign_message_message">Mesaj</string>

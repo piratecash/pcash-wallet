@@ -1935,21 +1935,21 @@
     <string name="calculator_auto_lock_title">自动锁定</string>
     <string name="calculator_error_divide_by_zero">不能除以 0</string>
     <string name="appearance_app_icon_premium">高级</string>
-    <string name="SecureReset_Pin_Title">安全重置PIN</string>
-    <string name="SecureReset_Pin_Description">创建安全重置PIN</string>
+    <string name="SecureReset_Pin_Title">安全重置密码</string>
+    <string name="SecureReset_Pin_Description">创建安全重置密码</string>
     <string name="SecureReset_Terms_Title">条款</string>
     <string name="SecureReset_Terms_Warning">请仔细阅读条款和条件。</string>
     <string name="SecureReset_Terms_Warning_NoBackup">要使用此功能，请备份所有钱包。</string>
     <string-array name="SecureReset_Terms_Checkboxes">
-        <item>在授权期间输入指定的PIN将导致删除所有信息，包括钱包。</item>
+        <item>在解锁界面输入此密码将删除所有信息，包括钱包。</item>
         <item>如果您没有备份所有钱包的私钥，您将失去对所有资金的访问权限。</item>
         <item>用户了解风险并理解此操作将不可逆转。</item>
-        <item>重置后，您的主PIN将成为您的重置PIN，重置PIN将被关闭。</item>
+        <item>重置后，此密码将成为您的主密码，安全重置将被关闭。</item>
     </string-array>
-    <string name="delete_all_contacts_terms_agreement"><![CDATA[关于设置用于删除加密地址簿的 PIN 码的用户协议<br/><br/>设置 PIN 码即表示您确认理解其用途，即作为保护您隐私的机制。<br/><b>1. PIN 码的保护功能</b><br/>该 PIN 码用于在紧急情况下从设备中删除加密地址簿，以防止第三方可能获取您的金融关联信息和已保存地址。<br/><b>2. 作用机制</b><br/>输入已设置的 PIN 码后，保存在本设备中的加密地址簿将被立即删除。<br/><b>3. 删除不可逆</b><br/>输入 PIN 码后删除地址簿是最终且不可逆的操作。<br/><b>4. 无法恢复</b><br/>如果地址簿被删除，除非事先创建了备份，否则数据无法恢复。<br/><b>5. 本地存储</b><br/>地址簿仅保存在您的设备本地，不会传输给开发者或外部服务器。]]></string>
+    <string name="delete_all_contacts_terms_agreement"><![CDATA[关于设置用于删除加密地址簿的密码的用户协议<br/><br/>设置密码即表示您确认理解其用途，即作为保护您隐私的机制。<br/><b>1.密码的保护功能</b><br/>该密码用于在紧急情况下从设备中删除加密地址簿，以防止第三方可能获取您的金融关联信息和已保存地址。<br/><b>2. 作用机制</b><br/>在解锁界面输入已设置的密码后，保存在本设备中的加密地址簿将被立即删除。<br/><b>3. 删除不可逆</b><br/>输入密码后删除地址簿是最终且不可逆的操作。<br/><b>4. 无法恢复</b><br/>如果地址簿被删除，除非事先创建了备份，否则数据无法恢复。<br/><b>5. 本地存储</b><br/>地址簿仅保存在您的设备本地，不会传输给开发者或外部服务器。]]></string>
     <string-array name="delete_all_contacts_terms_checkboxes">
-        <item>我理解该 PIN 码用于立即删除加密地址簿。</item>
-        <item>我理解输入 PIN 码后，地址簿将在没有备份副本的情况下被删除且无法恢复。</item>
+        <item>我理解该密码用于立即删除加密地址簿。</item>
+        <item>我理解在解锁界面输入密码后，地址簿将在没有备份副本的情况下被删除且无法恢复。</item>
     </string-array>
     
     <!--Premium Screens-->
@@ -2087,8 +2087,8 @@
     <string name="pin_set_for_login_logging_passcode">设置密码以保护登录日志</string>
     <string name="confirm_pin_to_disable_login_logging_passcode">输入密码以禁用登录日志</string>
     <string name="pin_set_for_delete_all_contacts">设置一个密码以删除所有联系人</string>
-    <string name="confirm_pin_to_disable_delete_all_contacts_passcode">输入密码以禁用\u0022删除所有联系人\u0022</string>
-    <string name="disable_delete_contacts_passcode_warning">出于安全考虑，我们建议您不要对此值使用复制操作。</string>
+    <string name="confirm_pin_to_disable_delete_all_contacts_passcode">输入删除联系人密码</string>
+    <string name="disable_delete_contacts_passcode_warning">在解锁界面输入此密码将不再删除您的地址簿。</string>
     <string name="confirm_pin_to_access_login_logging">输入密码以访问登录日志</string>
     <string name="PinSet_ErrorPinInUse">此密码已被使用.</string>
     <!--Edit Pin-->
@@ -2818,14 +2818,6 @@
     <string name="desktop_journal_password_set_description">设置一个用于保护登录日志的密码。它必须与用于解锁钱包的密码不同</string>
     <string name="desktop_journal_password_access_description">输入日志密码以打开登录日志</string>
     <string name="desktop_journal_password_disable_description">输入日志密码以将其关闭</string>
-    <string name="desktop_delete_contacts_password_title">删除联系人密码</string>
-    <string name="desktop_delete_contacts_password_set_description">在解锁界面输入此密码会立即从这台电脑上删除您的地址簿。它必须与您的其他密码不同</string>
-    <string name="desktop_delete_contacts_password_disable_description">输入删除联系人密码以将其关闭</string>
-    <string name="desktop_delete_contacts_terms_warning">设置此密码即表示您明白其用途：保护您的隐私。在解锁界面输入它会立即且不可恢复地删除这台电脑上保存的加密地址簿。地址簿仅保存在本地，没有备份就无法恢复。</string>
-    <string-array name="desktop_delete_contacts_terms">
-        <item>我明白此密码用于立即删除加密地址簿。</item>
-        <item>我明白输入此密码后地址簿将被删除，没有备份就无法恢复。</item>
-    </string-array>
     <string name="sign_message_title">签名消息</string>
     <string name="sign_message_intro">签名可以证明该地址属于您。交易所在您添加提现地址时会要求提供签名。签名不会授予对您资金的任何访问权限。</string>
     <string name="sign_message_message">消息</string>
