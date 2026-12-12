@@ -8,6 +8,7 @@ import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import cash.p.terminal.ui_compose.components.ButtonSecondary
@@ -17,6 +18,9 @@ import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.ic_delete_20
 
 val SuggestionsBarHeight: Dp = 44.dp
+
+/** Desktop buttons take focus on press, so a bar shown only while its field is focused would vanish before the click. */
+internal fun Modifier.keepTextFieldFocus(): Modifier = focusProperties { canFocus = false }
 
 @Composable
 fun SuggestionsBar(

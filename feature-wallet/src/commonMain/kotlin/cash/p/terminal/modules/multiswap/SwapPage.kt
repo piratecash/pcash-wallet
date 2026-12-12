@@ -84,6 +84,7 @@ import cash.p.terminal.ui.compose.components.CardsSwapInfo
 import cash.p.terminal.ui.compose.components.CoinImage
 import cash.p.terminal.ui.compose.components.HSRow
 import cash.p.terminal.ui.compose.components.SuggestionsBar
+import cash.p.terminal.ui.compose.components.keepTextFieldFocus
 import cash.p.terminal.ui.compose.observeKeyboardState
 import cash.p.terminal.ui_compose.components.AppBar
 import cash.p.terminal.ui_compose.components.ButtonPrimaryDefault
@@ -932,19 +933,59 @@ private fun SwapSuggestions(
 ) {
     if (inputFocus == SwapInputFocus.None || !keyboardOpen) return
     val focusManager = LocalFocusManager.current
-    val hasBalance = uiState.availableBalance?.signum() == 1
-    val percentagesEnabled = inputFocus == SwapInputFocus.AmountIn
-    SuggestionsBar(
-        modifier = modifier.imePadding(),
-        onDelete = { inputFocus.clear(controller) },
+    SwapSuggestionsBar(
+        percentagesEnabled = inputFocus == SwapInputFocus.AmountIn,
+        hasBalance = uiState.availableBalance?.signum() == 1,
+        deleteEnabled = inputFocus.hasValue(uiState),
         onSelect = {
             focusManager.clearFocus()
             controller.enterAmountPercentage(it)
         },
+        onDelete = { inputFocus.clear(controller) },
+        modifier = modifier,
+    )
+}
+
+@Composable
+internal fun SwapSuggestionsBar(
+    percentagesEnabled: Boolean,
+    hasBalance: Boolean,
+    deleteEnabled: Boolean,
+    onSelect: (Int) -> Unit,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    SuggestionsBar(
+        modifier = modifier.imePadding().keepTextFieldFocus(),
+        onDelete = onDelete,
+        onSelect = onSelect,
         percents = if (percentagesEnabled) listOf(25, 50, 75, 100) else emptyList(),
         selectEnabled = hasBalance && percentagesEnabled,
-        deleteEnabled = inputFocus.hasValue(uiState),
+        deleteEnabled = deleteEnabled,
     )
+}
+
+@Preview
+@Composable
+private fun SwapSuggestionsBarPreview() {
+    ComposeAppTheme {
+        Column {
+            SwapSuggestionsBar(
+                percentagesEnabled = true,
+                hasBalance = true,
+                deleteEnabled = true,
+                onSelect = {},
+                onDelete = {},
+            )
+            SwapSuggestionsBar(
+                percentagesEnabled = false,
+                hasBalance = true,
+                deleteEnabled = true,
+                onSelect = {},
+                onDelete = {},
+            )
+        }
+    }
 }
 
 private fun SwapInputFocus.clear(controller: SwapScreenController) {

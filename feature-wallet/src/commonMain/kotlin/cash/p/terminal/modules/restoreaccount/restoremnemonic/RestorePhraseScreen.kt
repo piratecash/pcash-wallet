@@ -54,6 +54,7 @@ import cash.p.terminal.resources.Res
 import cash.p.terminal.strings.helpers.TranslatableString
 import cash.p.terminal.ui.compose.components.BoxTyler44
 import cash.p.terminal.ui.compose.components.ThirdPartyKeyboardWarning
+import cash.p.terminal.ui.compose.components.keepTextFieldFocus
 import cash.p.terminal.ui.compose.components.rememberThirdPartyKeyboardWarningState
 import cash.p.terminal.ui.compose.components.FormsInput
 import cash.p.terminal.ui.compose.components.RestoreHeightInput
@@ -490,6 +491,7 @@ fun SuggestionsBar(
                     items(wordSuggestions.options) { suggestion ->
                         val wordItem = wordSuggestions.wordItem
                         ButtonSecondary(
+                            modifier = Modifier.keepTextFieldFocus(),
                             onClick = {
                                 onClick.invoke(wordItem, suggestion)
                             }

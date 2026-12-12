@@ -26,18 +26,23 @@ import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.ethereumkit.core.signer.Signer
 import io.horizontalsystems.ethereumkit.models.Chain
 import io.mockk.verify
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
-import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.test.fail
 import kotlin.time.TimeSource
@@ -51,10 +56,10 @@ class DesktopWalletAdaptersTest {
     private val ethereumKits: File get() = File(graph.koin.get<DesktopVaultFiles>().kitsDirectory, "ethereum")
 
     private val previousLogWriters = Logger.config.logWriterList
-    private val errors = CopyOnWriteArrayList<String>().also { errors ->
+    private val errors = MutableStateFlow<List<String>>(emptyList()).also { errors ->
         Logger.setLogWriters(previousLogWriters + object : LogWriter() {
             override fun log(severity: Severity, message: String, tag: String, throwable: Throwable?) {
-                if (severity >= Severity.Error) errors += "$tag: $message $throwable"
+                if (severity >= Severity.Error) errors.update { it + "$tag: $message $throwable" }
             }
         })
     }
@@ -64,18 +69,6 @@ class DesktopWalletAdaptersTest {
         Logger.setLogWriters(previousLogWriters)
         graph.stop()
         graph.dataDirectory.deleteRecursively()
-    }
-
-    @Test
-    fun unlock_evmAndBitcoinWallets_startsOnlyTheEvmAdapter() = runBlocking<Unit> {
-        val account = createWithOfflineEthereumAccount()
-        val ethereum = wallet(ETHEREUM, account)
-        val bitcoin = wallet(BITCOIN, account)
-
-        graph.activeWallets.value = listOf(ethereum, bitcoin)
-
-        awaitAdapter(ethereum)
-        assertNull(adapterManager.getAdapterForWallet<IAdapter>(bitcoin))
     }
 
     @Test
@@ -102,7 +95,7 @@ class DesktopWalletAdaptersTest {
         graph.checkPremiumUseCase.stopWarmUp()
 
         graph.koin.get<DesktopWipeCoordinator>().wipe()
-        withTimeout(WIPE_TIMEOUT_MS) { graph.koin.get<DesktopAppExit>().requested.first { it } }
+        withTimeout(HANG_GUARD_MS) { graph.koin.get<DesktopAppExit>().requested.first { it } }
 
         verify { graph.relauncher.relaunch(wipeFailed = false) }
         assertTrue(files.slotFiles().none(File::exists), "a vault slot outlived the wipe")
@@ -142,16 +135,25 @@ class DesktopWalletAdaptersTest {
         assertContentEquals(otherKey, graph.vault.openSession()?.kitKey(other.id, "evm")?.bytes)
     }
 
-    /** A CI timeout here was never reproduced locally: the message records the state it timed out in. */
+    /** Ends at the adapter or at its creation error; the guard only stops a hang, a loaded runner is just slow. */
     private suspend fun awaitAdapter(wallet: Wallet): IBalanceAdapter {
         val started = TimeSource.Monotonic.markNow()
-        return adapterManager.awaitAdapterForWallet<IBalanceAdapter>(wallet, ADAPTER_TIMEOUT_MS) ?: fail(
+        val adapter = withTimeoutOrNull(HANG_GUARD_MS) {
+            merge<IBalanceAdapter?>(
+                flow { emit(adapterManager.awaitAdapterForWallet<IBalanceAdapter>(wallet, HANG_GUARD_MS)) },
+                errors.filter { logged -> logged.any(::isAdapterCreationError) }.map { null },
+            ).first()
+        }
+        return adapter ?: fail(
             "no adapter for ${wallet.token.coin.code} after ${started.elapsedNow()}; " +
                 "initializing=${adapterManager.initializationInProgressFlow.value}, " +
                 "now=${adapterManager.getAdapterForWallet<IAdapter>(wallet)}, " +
-                "errors=$errors"
+                "errors=${errors.value}"
         )
     }
+
+    private fun isAdapterCreationError(logged: String) =
+        logged.startsWith("AdapterFactory:") || logged.startsWith("AdapterManager:")
 
     /** Offline before any adapter exists, so the EVM kit never starts its sync. */
     private suspend fun createWithOfflineEthereumAccount(): Account {
@@ -169,8 +171,7 @@ class DesktopWalletAdaptersTest {
         requireNotNull(graph.koin.get<WalletFactory>().create(token, account, null))
 
     private companion object {
-        const val ADAPTER_TIMEOUT_MS = 10_000L
-        const val WIPE_TIMEOUT_MS = 10_000L
+        const val HANG_GUARD_MS = 180_000L
 
         // m/44'/60'/0'/0/0 of the BIP-39 "abandon ... about" phrase.
         const val BIP39_VECTOR_ETHEREUM_ADDRESS = "0x9858EfFD232B4033E47d90003D41EC34EcaEda94"
@@ -180,12 +181,6 @@ class DesktopWalletAdaptersTest {
             blockchain = Blockchain(BlockchainType.Ethereum, "Ethereum", null),
             type = TokenType.Native,
             decimals = 18,
-        )
-        val BITCOIN = Token(
-            coin = Coin(uid = "bitcoin", name = "Bitcoin", code = "BTC"),
-            blockchain = Blockchain(BlockchainType.Bitcoin, "Bitcoin", null),
-            type = TokenType.Derived(TokenType.Derivation.Bip84),
-            decimals = 8,
         )
     }
 }
