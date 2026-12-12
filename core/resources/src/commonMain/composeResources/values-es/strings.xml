@@ -3041,4 +3041,28 @@ La aplicación le permite crear una copia de seguridad con una contraseña senci
         <item quantity="one">Compra ahora: Premium no se interrumpirá después del %1$s y el umbral seguirá siendo unas %2$d vez menor. Cotización del %3$s.</item>
         <item quantity="other">Compra ahora: Premium no se interrumpirá después del %1$s y el umbral seguirá siendo unas %2$d veces menor. Cotización del %3$s.</item>
     </plurals>
+    <string name="transaction_delivery_send_offline">Enviar sin conexión</string>
+    <string name="transaction_delivery_resend">Enviar de nuevo</string>
+    <string name="transaction_delivery_removed_warning">Transacción eliminada del historial de la cartera: la red no la confirmó</string>
+    <string name="transaction_delivery_sheet_title">Estado del envío</string>
+    <string name="transaction_delivery_network">Red</string>
+    <string name="transaction_delivery_peers">Nodos</string>
+    <string name="transaction_delivery_peers_value">Conectados %1$d, listos %2$d</string>
+    <string name="transaction_delivery_last_resend">Reenvío</string>
+    <string name="transaction_delivery_last_resend_value">%1$s · %2$s</string>
+    <string name="transaction_delivery_stage_pending">La red aún no ha confirmado la transacción</string>
+    <string name="transaction_delivery_stage_in_network">En la red, esperando un bloque</string>
+    <string name="transaction_delivery_stage_confirmed">Confirmada en un bloque</string>
+    <string name="transaction_delivery_stage_invalid">La transacción no es válida: la red no la confirmó</string>
+    <string name="transaction_delivery_stage_not_found">Eliminada del historial de la cartera: la red no la confirmó</string>
+    <plurals name="transaction_delivery_submitted_peers">
+        <item quantity="one">Ofrecida a %1$d nodo</item>
+        <item quantity="other">Ofrecida a %1$d nodos</item>
+    </plurals>
+    <string name="transaction_delivery_submitted_api">Entregada a la red</string>
+    <string name="transaction_delivery_no_recipients">Ahora no hay suficientes nodos para enviar. Lo reintentaremos automáticamente</string>
+    <string name="transaction_delivery_already_in_network">La transacción ya está en la red</string>
+    <string name="transaction_delivery_not_pending">La transacción ya no está pendiente de envío</string>
+    <string name="transaction_delivery_raw_unavailable">La transacción ya no está disponible</string>
+    <string name="send_queued_button">En cola</string>
 </resources>

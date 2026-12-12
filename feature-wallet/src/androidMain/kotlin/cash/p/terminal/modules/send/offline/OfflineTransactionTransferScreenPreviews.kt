@@ -14,7 +14,7 @@ import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 private fun OfflineTransactionTransferScreenPreview() {
     ComposeAppTheme {
         OfflineTransactionTransferScreen(
-            transaction = previewOfflineSignedTransaction,
+            content = previewOfflineSignedTransaction.toTransferContent(OfflineTransactionFormat.Raw),
             selectedFormat = OfflineTransactionFormat.Raw,
             onBackClick = {},
             onDoneClick = {},
@@ -31,7 +31,8 @@ private fun OfflineTransactionTransferScreenPreview() {
 private fun OfflineTransactionTransferScreenAnimatedPreview() {
     ComposeAppTheme {
         OfflineTransactionTransferScreen(
-            transaction = previewOfflineSignedTransaction.copy(rawHex = "ab".repeat(1_000)),
+            content = previewOfflineSignedTransaction.copy(rawHex = "ab".repeat(1_000))
+                .toTransferContent(OfflineTransactionFormat.Raw),
             selectedFormat = OfflineTransactionFormat.Raw,
             onBackClick = {},
             onDoneClick = {},
@@ -48,7 +49,8 @@ private fun OfflineTransactionTransferScreenAnimatedPreview() {
 private fun OfflineTransactionTransferScreenQrUnavailablePreview() {
     ComposeAppTheme {
         OfflineTransactionTransferScreen(
-            transaction = previewOfflineSignedTransaction.copy(rawHex = "ab".repeat(100_000)),
+            content = previewOfflineSignedTransaction.copy(rawHex = "ab".repeat(100_000))
+                .toTransferContent(OfflineTransactionFormat.Raw),
             selectedFormat = OfflineTransactionFormat.Raw,
             onBackClick = {},
             onDoneClick = {},

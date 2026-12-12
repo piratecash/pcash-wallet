@@ -2,7 +2,7 @@ package cash.p.terminal.core.adapters
 
 import cash.p.terminal.core.BroadcastRawTransactionResult
 import cash.p.terminal.core.BroadcastRawTransactionStatus
-import cash.p.terminal.core.BitcoinSwapSendResult
+import cash.p.terminal.core.BitcoinSendResult
 import cash.p.terminal.core.IFeeRateProvider
 import cash.p.terminal.core.IMwebAddressValidator
 import cash.p.terminal.core.ISendBitcoinAdapter
@@ -1011,50 +1011,9 @@ class LitecoinAdapter(
         rbfEnabled: Boolean,
         changeToFirstInput: Boolean,
         utxoFilters: UtxoFilters
-    ): String {
+    ): BitcoinSendResult {
         val mwebSource = mwebSendSource(address)
             ?: return super.send(
-                amount,
-                address,
-                memo,
-                feeRate,
-                unspentOutputs,
-                pluginData,
-                transactionSorting,
-                rbfEnabled,
-                changeToFirstInput,
-                utxoFilters
-            )
-
-        return sendViaMweb(
-            mwebSource,
-            amount,
-            address,
-            memo,
-            feeRate,
-            unspentOutputs,
-            pluginData,
-            transactionSorting,
-            rbfEnabled,
-            changeToFirstInput,
-            utxoFilters
-        ).uid
-    }
-
-    override suspend fun sendForSwap(
-        amount: BigDecimal,
-        address: String,
-        memo: String?,
-        feeRate: Int,
-        unspentOutputs: List<UnspentOutputInfo>?,
-        pluginData: Map<Byte, IPluginData>?,
-        transactionSorting: TransactionDataSortMode?,
-        rbfEnabled: Boolean,
-        changeToFirstInput: Boolean,
-        utxoFilters: UtxoFilters
-    ): BitcoinSwapSendResult {
-        val mwebSource = mwebSendSource(address)
-            ?: return super.sendForSwap(
                 amount,
                 address,
                 memo,
@@ -1094,7 +1053,7 @@ class LitecoinAdapter(
         rbfEnabled: Boolean,
         changeToFirstInput: Boolean,
         utxoFilters: UtxoFilters
-    ): BitcoinSwapSendResult {
+    ): BitcoinSendResult {
         val value = atomicAmount(amount) ?: throw LocalizedException(Res.string.litecoin_mweb_invalid_amount)
         val sentAt = System.currentTimeMillis() / 1000
         val result = kit.send(
@@ -1112,7 +1071,7 @@ class LitecoinAdapter(
         )
 
         return when (result) {
-            is LitecoinSendResult.Public -> BitcoinSwapSendResult(
+            is LitecoinSendResult.Public -> BitcoinSendResult(
                 uid = result.transaction.header.uid,
                 canonicalHashReversedHex = result.transaction.header.hash.toReversedHex()
             )
@@ -1123,7 +1082,7 @@ class LitecoinAdapter(
                 // output id, or local fallback), so reuse it for both the record uid and the
                 // canonical hash used for swap status polling.
                 val id = mwebSendTransactionId(result.transaction, address, value, sentAt)
-                BitcoinSwapSendResult(uid = id, canonicalHashReversedHex = id)
+                BitcoinSendResult(uid = id, canonicalHashReversedHex = id)
             }
         }
     }
@@ -1345,8 +1304,8 @@ class LitecoinAdapter(
         return true
     }
 
-    override fun isTransactionInSendQueue(txHash: String): Boolean {
-        return !mwebMode && super.isTransactionInSendQueue(txHash)
+    override fun isTransactionInSendQueue(transactionHash: String): Boolean {
+        return !mwebMode && super.isTransactionInSendQueue(transactionHash)
     }
 
     @Synchronized

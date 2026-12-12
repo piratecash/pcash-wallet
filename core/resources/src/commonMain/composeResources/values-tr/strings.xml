@@ -3036,4 +3036,28 @@ Uygulama, kolaylık sağlaması için basit bir şifreyle yedek oluşturmanıza 
     <plurals name="premium_trial_buy_now">
         <item quantity="other">Şimdi satın alın: Premium %1$s sonrasında kesilmez ve eşik yaklaşık %2$d kat daha düşük kalır. %3$s kuru.</item>
     </plurals>
+    <string name="transaction_delivery_send_offline">Çevrimdışı gönder</string>
+    <string name="transaction_delivery_resend">Yeniden gönder</string>
+    <string name="transaction_delivery_removed_warning">İşlem cüzdan geçmişinden kaldırıldı: ağ onu doğrulamadı</string>
+    <string name="transaction_delivery_sheet_title">Gönderim durumu</string>
+    <string name="transaction_delivery_network">Ağ</string>
+    <string name="transaction_delivery_peers">Düğümler</string>
+    <string name="transaction_delivery_peers_value">Bağlı %1$d, hazır %2$d</string>
+    <string name="transaction_delivery_last_resend">Yeniden gönderim</string>
+    <string name="transaction_delivery_last_resend_value">%1$s · %2$s</string>
+    <string name="transaction_delivery_stage_pending">Ağ işlemi henüz doğrulamadı</string>
+    <string name="transaction_delivery_stage_in_network">Ağda, bir blok bekliyor</string>
+    <string name="transaction_delivery_stage_confirmed">Bir blokta doğrulandı</string>
+    <string name="transaction_delivery_stage_invalid">İşlem geçersiz: ağ onu doğrulamadı</string>
+    <string name="transaction_delivery_stage_not_found">Cüzdan geçmişinden kaldırıldı: ağ onu doğrulamadı</string>
+    <plurals name="transaction_delivery_submitted_peers">
+        <item quantity="one">%1$d düğüme sunuldu</item>
+        <item quantity="other">%1$d düğüme sunuldu</item>
+    </plurals>
+    <string name="transaction_delivery_submitted_api">Ağa iletildi</string>
+    <string name="transaction_delivery_no_recipients">Şu anda göndermek için yeterli düğüm yok. Otomatik olarak yeniden deneyeceğiz</string>
+    <string name="transaction_delivery_already_in_network">İşlem zaten ağda</string>
+    <string name="transaction_delivery_not_pending">İşlem artık gönderilmeyi beklemiyor</string>
+    <string name="transaction_delivery_raw_unavailable">İşlem artık mevcut değil</string>
+    <string name="send_queued_button">Sırada</string>
 </resources>

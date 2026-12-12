@@ -2,6 +2,8 @@ package cash.p.terminal.modules.transactionInfo
 
 import org.jetbrains.compose.resources.StringResource
 import cash.p.terminal.core.TestCoreApp
+import cash.p.terminal.core.TransactionDeliveryInfo
+import cash.p.terminal.core.TransactionDeliveryInfo.Stage
 import cash.p.terminal.wallet.policy.PlatformOperationSupport
 import cash.p.beam.BeamTransactionDirection
 import cash.p.beam.BeamTransactionStatus
@@ -1293,6 +1295,149 @@ class TransactionInfoViewItemFactoryTest {
         assertEquals(TransactionMemo.Undecryptable, memo)
     }
 
+    @Test
+    fun getViewItemSections_ownNewTransaction_offersOfflineSendAndRebroadcast() {
+        val items = deliveryItems(ownBitcoinRecord(), Stage.Pending)
+
+        assertTrue(items.any { it is TransactionInfoViewItem.OfflineSend })
+        assertEquals(OperationAvailability.Available, items.rebroadcast().availability)
+    }
+
+    @Test
+    fun getViewItemSections_ownInvalidTransaction_offersOfflineSendOnly() {
+        val items = deliveryItems(ownBitcoinRecord(), Stage.Invalid)
+
+        assertTrue(items.any { it is TransactionInfoViewItem.OfflineSend })
+        assertTrue(items.none { it is TransactionInfoViewItem.Rebroadcast })
+    }
+
+    @Test
+    fun getViewItemSections_incomingInvalidTransaction_offersOfflineSendOnly() {
+        val record = bitcoinRecord(
+            recordType = TransactionRecordType.BITCOIN_INCOMING,
+            showRawTransaction = true,
+            hasDeliveryStatus = true,
+        )
+
+        val items = deliveryItems(record, Stage.Invalid)
+
+        assertTrue(items.any { it is TransactionInfoViewItem.OfflineSend })
+        assertTrue(items.none { it is TransactionInfoViewItem.Rebroadcast })
+    }
+
+    @Test
+    fun getViewItemSections_transactionAlreadyInNetworkOrMined_offersNoDeliveryAction() {
+        listOf(Stage.InNetwork, Stage.Confirmed).forEach { stage ->
+            assertNoDeliveryAction(deliveryItems(ownBitcoinRecord(), stage))
+        }
+    }
+
+    @Test
+    fun getViewItemSections_incomingPendingTransaction_offersNoDeliveryAction() {
+        val record = bitcoinRecord(recordType = TransactionRecordType.BITCOIN_INCOMING, hasDeliveryStatus = true)
+
+        assertNoDeliveryAction(deliveryItems(record, Stage.Pending))
+    }
+
+    @Test
+    fun getViewItemSections_recordWithoutDeliveryStatus_offersNoDeliveryAction() {
+        assertNoDeliveryAction(deliveryItems(bitcoinRecord(), delivery = null))
+    }
+
+    @Test
+    fun getViewItemSections_transactionRemovedFromWallet_showsWarningInsteadOfActions() {
+        val sections = deliverySections(ownBitcoinRecord(), Stage.NotFound)
+
+        assertNoDeliveryAction(sections.flatten())
+        assertTrue(sections.any { section -> section.singleOrNull() is TransactionInfoViewItem.WarningMessage })
+    }
+
+    @Test
+    fun getViewItemSections_offlineModeBlocksNetwork_rebroadcastIsBlockedOffline() {
+        val items = deliveryItems(ownBitcoinRecord(), Stage.Pending, OperationAvailability.BlockedOffline)
+
+        assertEquals(OperationAvailability.BlockedOffline, items.rebroadcast().availability)
+        assertTrue(items.any { it is TransactionInfoViewItem.OfflineSend })
+    }
+
+    @Test
+    fun getViewItemSections_pendingBitcoinRecord_statusCarriesDelivery() {
+        val delivery = TransactionDeliveryInfo(Stage.Pending, connectedPeers = 2, readyPeers = 1)
+
+        val status = deliveryItems(ownBitcoinRecord(), delivery = delivery)
+            .filterIsInstance<TransactionInfoViewItem.Status>().single()
+
+        assertSame(delivery, status.delivery)
+    }
+
+    @Test
+    fun getViewItemSections_originalSupersededBySpeedUp_offersNoDeliveryAction() {
+        val delivery = TransactionDeliveryInfo(Stage.Pending, connectedPeers = 1, readyPeers = 1, replaced = true)
+
+        assertNoDeliveryAction(deliveryItems(ownBitcoinRecord(), delivery = delivery))
+    }
+
+    @Test
+    fun getViewItemSections_minedBitcoinRecord_statusKeepsDeliveryForOpenSheet() {
+        val delivery = TransactionDeliveryInfo(Stage.Confirmed, connectedPeers = 2, readyPeers = 2)
+
+        val status = deliveryItems(bitcoinRecord(hasDeliveryStatus = true, blockHeight = 100), delivery = delivery)
+            .filterIsInstance<TransactionInfoViewItem.Status>().single()
+
+        assertTrue(status.status != TransactionStatus.Pending)
+        assertSame(delivery, status.delivery)
+    }
+
+    private fun ownBitcoinRecord() = bitcoinRecord(
+        showRawTransaction = true,
+        canRebroadcast = true,
+        hasDeliveryStatus = true,
+    )
+
+    private fun List<TransactionInfoViewItem>.rebroadcast() =
+        filterIsInstance<TransactionInfoViewItem.Rebroadcast>().single()
+
+    private fun assertNoDeliveryAction(items: List<TransactionInfoViewItem>) {
+        assertTrue(
+            items.none { it is TransactionInfoViewItem.OfflineSend || it is TransactionInfoViewItem.Rebroadcast }
+        )
+    }
+
+    private fun deliveryItems(
+        record: BitcoinTransactionRecord,
+        stage: Stage,
+        availability: OperationAvailability = OperationAvailability.Available,
+    ) = deliveryItems(record, TransactionDeliveryInfo(stage, connectedPeers = 1, readyPeers = 1), availability)
+
+    private fun deliveryItems(
+        record: BitcoinTransactionRecord,
+        delivery: TransactionDeliveryInfo?,
+        availability: OperationAvailability = OperationAvailability.Available,
+    ) = deliverySections(record, delivery, availability).flatten()
+
+    private fun deliverySections(
+        record: BitcoinTransactionRecord,
+        stage: Stage,
+    ) = deliverySections(record, TransactionDeliveryInfo(stage, connectedPeers = 1, readyPeers = 1))
+
+    private fun deliverySections(
+        record: BitcoinTransactionRecord,
+        delivery: TransactionDeliveryInfo?,
+        availability: OperationAvailability = OperationAvailability.Available,
+    ): List<List<TransactionInfoViewItem>> {
+        val gate = mockk<OfflineOperationGate>(relaxed = true) {
+            every { availability(beamWallet, any(), any()) } returns availability
+        }
+        return TransactionInfoViewItemFactory(
+            offlineOperationGate = gate,
+            wallet = beamWallet,
+            blockchainType = BlockchainType.Bitcoin,
+            evmKitWrapper = null,
+            platformOperationSupport = allOperationsSupported,
+            unstoppableProviderTitles = mockk(relaxed = true),
+        ).getViewItemSections(transactionInfoItem(record, delivery = delivery))
+    }
+
     private fun memoOf(blockchainType: BlockchainType, record: TransactionRecord) = TransactionInfoViewItemFactory(
         offlineOperationGate = mockk(relaxed = true),
         wallet = null,
@@ -1312,6 +1457,11 @@ class TransactionInfoViewItemFactoryTest {
         replacesHash: String? = null,
         ownReplacementConflict: Boolean = false,
         memo: String? = null,
+        recordType: TransactionRecordType = TransactionRecordType.BITCOIN_OUTGOING,
+        showRawTransaction: Boolean = false,
+        canRebroadcast: Boolean = false,
+        hasDeliveryStatus: Boolean = false,
+        blockHeight: Int? = null,
     ): BitcoinTransactionRecord {
         val token = pendingRecord("to").token
         return BitcoinTransactionRecord(
@@ -1323,26 +1473,29 @@ class TransactionInfoViewItemFactoryTest {
             uid = "uid",
             transactionHash = "hash",
             transactionIndex = 0,
-            blockHeight = null,
+            blockHeight = blockHeight,
             confirmationsThreshold = 1,
             timestamp = 1_000L,
             failed = false,
             memo = memo,
             source = TransactionSource(token.blockchain, mockk<Account>(relaxed = true), null),
-            transactionRecordType = TransactionRecordType.BITCOIN_OUTGOING,
+            transactionRecordType = recordType,
             fee = null,
             lockInfo = null,
             conflictingHash = conflictingHash,
-            showRawTransaction = false,
+            showRawTransaction = showRawTransaction,
             replacedByHash = replacedByHash,
             replacesHash = replacesHash,
             ownReplacementConflict = ownReplacementConflict,
+            canRebroadcast = canRebroadcast,
+            hasDeliveryStatus = hasDeliveryStatus,
         )
     }
 
     private fun transactionInfoItem(
         record: TransactionRecord,
         offlineStatus: ColoredValue? = null,
+        delivery: TransactionDeliveryInfo? = null,
     ) = TransactionInfoItem(
         record = record,
         externalStatus = null,
@@ -1351,6 +1504,7 @@ class TransactionInfoViewItemFactoryTest {
         rates = emptyMap(),
         hideAmount = false,
         offlineStatus = offlineStatus,
+        delivery = delivery,
     )
 
     private fun solanaNftAmount(tokenName: String?): TransactionInfoViewItem.NftAmount =

@@ -3050,4 +3050,28 @@ O aplicativo permite que você crie um backup com uma senha simples para sua con
         <item quantity="one">Compre agora: o Premium não será interrompido após %1$s e o limite ficará cerca de %2$d vez menor. Cotação de %3$s.</item>
         <item quantity="other">Compre agora: o Premium não será interrompido após %1$s e o limite ficará cerca de %2$d vezes menor. Cotação de %3$s.</item>
     </plurals>
+    <string name="transaction_delivery_send_offline">Enviar offline</string>
+    <string name="transaction_delivery_resend">Enviar novamente</string>
+    <string name="transaction_delivery_removed_warning">Transação removida do histórico da carteira: a rede não a confirmou</string>
+    <string name="transaction_delivery_sheet_title">Status do envio</string>
+    <string name="transaction_delivery_network">Rede</string>
+    <string name="transaction_delivery_peers">Nós</string>
+    <string name="transaction_delivery_peers_value">Conectados %1$d, prontos %2$d</string>
+    <string name="transaction_delivery_last_resend">Reenvio</string>
+    <string name="transaction_delivery_last_resend_value">%1$s · %2$s</string>
+    <string name="transaction_delivery_stage_pending">A rede ainda não confirmou a transação</string>
+    <string name="transaction_delivery_stage_in_network">Na rede, aguardando um bloco</string>
+    <string name="transaction_delivery_stage_confirmed">Confirmada em um bloco</string>
+    <string name="transaction_delivery_stage_invalid">A transação é inválida: a rede não a confirmou</string>
+    <string name="transaction_delivery_stage_not_found">Removida do histórico da carteira: a rede não a confirmou</string>
+    <plurals name="transaction_delivery_submitted_peers">
+        <item quantity="one">Oferecida a %1$d nó</item>
+        <item quantity="other">Oferecida a %1$d nós</item>
+    </plurals>
+    <string name="transaction_delivery_submitted_api">Entregue à rede</string>
+    <string name="transaction_delivery_no_recipients">No momento não há nós suficientes para enviar. Vamos tentar novamente automaticamente</string>
+    <string name="transaction_delivery_already_in_network">A transação já está na rede</string>
+    <string name="transaction_delivery_not_pending">A transação não aguarda mais o envio</string>
+    <string name="transaction_delivery_raw_unavailable">A transação não está mais disponível</string>
+    <string name="send_queued_button">Na fila</string>
 </resources>

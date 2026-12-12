@@ -3239,4 +3239,30 @@
         <item quantity="many">Купите сейчас: Премиум не прервётся после %1$s, а порог останется примерно в %2$d раз ниже. Курс на %3$s.</item>
         <item quantity="other">Купите сейчас: Премиум не прервётся после %1$s, а порог останется примерно в %2$d раза ниже. Курс на %3$s.</item>
     </plurals>
+    <string name="transaction_delivery_send_offline">Отправить офлайн</string>
+    <string name="transaction_delivery_resend">Отправить повторно</string>
+    <string name="transaction_delivery_removed_warning">Транзакция удалена из истории кошелька: сеть её не подтвердила</string>
+    <string name="transaction_delivery_sheet_title">Статус отправки</string>
+    <string name="transaction_delivery_network">Сеть</string>
+    <string name="transaction_delivery_peers">Узлы</string>
+    <string name="transaction_delivery_peers_value">Подключено %1$d, готовы %2$d</string>
+    <string name="transaction_delivery_last_resend">Повторная отправка</string>
+    <string name="transaction_delivery_last_resend_value">%1$s · %2$s</string>
+    <string name="transaction_delivery_stage_pending">Сеть ещё не подтвердила транзакцию</string>
+    <string name="transaction_delivery_stage_in_network">В сети, ждёт подтверждения в блоке</string>
+    <string name="transaction_delivery_stage_confirmed">Подтверждена в блоке</string>
+    <string name="transaction_delivery_stage_invalid">Транзакция недействительна: сеть её не подтвердила</string>
+    <string name="transaction_delivery_stage_not_found">Удалена из истории кошелька: сеть её не подтвердила</string>
+    <plurals name="transaction_delivery_submitted_peers">
+        <item quantity="one">Предложена %1$d узлу</item>
+        <item quantity="few">Предложена %1$d узлам</item>
+        <item quantity="many">Предложена %1$d узлам</item>
+        <item quantity="other">Предложена %1$d узла</item>
+    </plurals>
+    <string name="transaction_delivery_submitted_api">Передана в сеть</string>
+    <string name="transaction_delivery_no_recipients">Сейчас недостаточно узлов для отправки. Повторим автоматически</string>
+    <string name="transaction_delivery_already_in_network">Транзакция уже в сети</string>
+    <string name="transaction_delivery_not_pending">Транзакция больше не ожидает отправки</string>
+    <string name="transaction_delivery_raw_unavailable">Транзакция больше недоступна</string>
+    <string name="send_queued_button">В очереди</string>
 </resources>

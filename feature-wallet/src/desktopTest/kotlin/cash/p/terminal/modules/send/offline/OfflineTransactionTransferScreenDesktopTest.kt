@@ -22,7 +22,8 @@ class OfflineTransactionTransferScreenDesktopTest {
             ComposeAppTheme {
                 CompositionLocalProvider(LocalHudMessenger provides mockk(relaxed = true)) {
                     OfflineTransactionTransferScreen(
-                        transaction = OfflineSignedTransaction("00", "pcash:tx:v1:dogecoin:x", "hash", 0),
+                        content = OfflineSignedTransaction("00", "pcash:tx:v1:dogecoin:x", "hash", 0)
+                            .toTransferContent(OfflineTransactionFormat.Pcash),
                         selectedFormat = OfflineTransactionFormat.Pcash,
                         onBackClick = {},
                         onDoneClick = {},

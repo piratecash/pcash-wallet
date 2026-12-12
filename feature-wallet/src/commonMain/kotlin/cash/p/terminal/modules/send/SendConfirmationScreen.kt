@@ -30,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -83,6 +84,7 @@ import cash.p.terminal.resources.Send_Confirmation_To
 import cash.p.terminal.resources.Send_Confirmation_YouSend
 import cash.p.terminal.resources.Send_Sending
 import cash.p.terminal.resources.Send_Success
+import cash.p.terminal.resources.send_queued_button
 import cash.p.terminal.resources.offline_transaction_sign_offline
 import cash.p.terminal.resources.send_confirmation_domain
 import cash.p.terminal.resources.send_confirmation_sync_error_warning
@@ -391,7 +393,7 @@ fun SendButton(
         is SendResult.SentButQueued -> {
             ButtonPrimaryYellow(
                 modifier = modifier,
-                title = stringResource(Res.string.Send_Success),
+                title = stringResource(sendResult.sentButtonTitle()),
                 onClick = { },
                 enabled = false
             )
@@ -459,3 +461,7 @@ private fun MemoCellPreview() {
         }
     }
 }
+
+/** No peer has taken the transaction yet: the button says it is queued, not sent. */
+internal fun SendResult?.sentButtonTitle(sent: StringResource = Res.string.Send_Success): StringResource =
+    if (this is SendResult.SentButQueued) Res.string.send_queued_button else sent

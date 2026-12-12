@@ -1,8 +1,11 @@
 package cash.p.terminal.modules.transactionInfo
 
 import cash.p.terminal.core.ITransactionsAdapter
+import cash.p.terminal.core.RebroadcastOutcome
+import cash.p.terminal.core.TransactionDeliveryInfo
 import cash.p.terminal.core.TransactionExplorerData
 import cash.p.terminal.core.adapters.BeamAdapter
+import cash.p.terminal.core.adapters.BitcoinBaseAdapter
 import cash.p.terminal.core.managers.AmlStatusManager
 import cash.p.terminal.core.managers.PendingTransactionMatcher
 import cash.p.terminal.core.managers.PoisonAddressManager
@@ -77,6 +80,7 @@ class TransactionInfoService(
     private val poisonAddressManager: PoisonAddressManager by inject(PoisonAddressManager::class.java)
 
     private val mutex = Mutex()
+    private val deliveryMutex = Mutex()
 
     private val logger = Logger.withTag("TransactionInfoService")
     private var detailsScope: CoroutineScope? = null
@@ -331,10 +335,50 @@ class TransactionInfoService(
         checkNotNull(adapter as? BeamAdapter) { "BEAM adapter unavailable" }.cancelTransaction(transactionId)
     }
 
+    suspend fun refreshDelivery() {
+        deliveryMutex.withLock {
+            val delivery = readDelivery() ?: return
+            updateItem { it.copy(delivery = delivery) }
+        }
+    }
+
+    suspend fun rebroadcast(): RebroadcastOutcome {
+        val adapter = checkNotNull(deliveryAdapter()) { "Bitcoin adapter unavailable" }
+        try {
+            return withContext(dispatcherProvider.io) { adapter.rebroadcast(transactionHash) }
+        } finally {
+            refreshDelivery()
+        }
+    }
+
+    // Only bitcoin-kit records report a delivery state, so the cast meets bitcoin adapters only.
+    private fun deliveryAdapter(): BitcoinBaseAdapter? =
+        (adapter as? BitcoinBaseAdapter)?.takeIf {
+            (transactionRecord as? BitcoinTransactionRecord)?.hasDeliveryStatus == true
+        }
+
+    private suspend fun readDelivery(): TransactionDeliveryInfo? {
+        val adapter = deliveryAdapter() ?: return null
+        val hash = transactionHash
+        return try {
+            withContext(dispatcherProvider.io) { adapter.deliveryInfo(hash) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logger.w(e) { "Failed to read transaction delivery state" }
+            null
+        }
+    }
+
     suspend fun start() = withContext(dispatcherProvider.io) {
         detailsScope = this
         requestMissingDetails(transactionRecord)
-        handlePoisonStatusUpdate(computePoisonStatus(transactionRecord))
+        val poisonStatus = computePoisonStatus(transactionRecord)
+        val delivery = readDelivery()
+        updateItem { it.copy(poisonStatus = poisonStatus, delivery = delivery) }
+
+        // Before the swap-provider request below, so a relay or deletion meanwhile still reaches the page.
+        adapter?.let { launchRecordUpdates(it) }
 
         // Resolve once and capture the stable PK so the observer and periodic
         // refresh keep reading the same swap row.
@@ -363,28 +407,6 @@ class TransactionInfoService(
         launchUnstoppableSwapProgress()
 
         adapter?.let { adapter ->
-            launch {
-                adapter.getTransactionRecordsFlow(null, FilterTransactionType.All, null)
-                    .collect { transactionRecords ->
-                        val record = transactionRecords.find { it == transactionRecord }
-
-                        if (record != null) {
-                            handleRecordUpdate(record)
-                        }
-
-                        if (_transactionRecord is PendingTransactionRecord) {
-                            val matchedReal = findMatchingRealTransaction(
-                                pending = _transactionRecord as PendingTransactionRecord,
-                                allRecords = transactionRecords
-                            )
-
-                            if (matchedReal != null) {
-                                updateRecord(matchedReal)
-                            }
-                        }
-                    }
-            }
-
             launch {
                 adapter.lastBlockUpdatedFlowable.asFlow()
                     .collect {
@@ -415,6 +437,35 @@ class TransactionInfoService(
 
         fetchRates()
         fetchAmlStatus()
+    }
+
+    private fun CoroutineScope.launchRecordUpdates(adapter: ITransactionsAdapter) {
+        launch {
+            adapter.getTransactionRecordsFlow(null, FilterTransactionType.All, null)
+                .collect { transactionRecords ->
+                    val record = transactionRecords.find { it == transactionRecord }
+
+                    if (record != null) {
+                        handleRecordUpdate(record)
+                    }
+
+                    if (_transactionRecord is PendingTransactionRecord) {
+                        val matchedReal = findMatchingRealTransaction(
+                            pending = _transactionRecord as PendingTransactionRecord,
+                            allRecords = transactionRecords
+                        )
+
+                        if (matchedReal != null) {
+                            updateRecord(matchedReal)
+                        }
+                    }
+                    refreshDelivery()
+                }
+        }
+
+        launch {
+            adapter.getTransactionsReloadSignalFlow().collect { refreshDelivery() }
+        }
     }
 
     private fun CoroutineScope.launchUnstoppableSwapProgress() {
@@ -551,12 +602,6 @@ class TransactionInfoService(
     private suspend fun handleAmlStatusUpdate(status: cash.p.terminal.modules.transactions.AmlStatus?) {
         mutex.withLock {
             transactionInfoItem = transactionInfoItem.copy(amlStatus = status)
-        }
-    }
-
-    private suspend fun handlePoisonStatusUpdate(poisonStatus: PoisonStatus) {
-        mutex.withLock {
-            transactionInfoItem = transactionInfoItem.copy(poisonStatus = poisonStatus)
         }
     }
 

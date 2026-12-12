@@ -3012,4 +3012,27 @@
     <plurals name="premium_trial_buy_now">
         <item quantity="other">지금 구매하세요: %1$s 이후에도 프리미엄이 중단되지 않으며 기준이 약 %2$d배 낮게 유지됩니다. %3$s 기준 시세.</item>
     </plurals>
+    <string name="transaction_delivery_send_offline">오프라인으로 보내기</string>
+    <string name="transaction_delivery_resend">다시 보내기</string>
+    <string name="transaction_delivery_removed_warning">거래가 지갑 내역에서 삭제되었습니다: 네트워크에서 확인되지 않았습니다</string>
+    <string name="transaction_delivery_sheet_title">전송 상태</string>
+    <string name="transaction_delivery_network">네트워크</string>
+    <string name="transaction_delivery_peers">노드</string>
+    <string name="transaction_delivery_peers_value">연결됨 %1$d, 준비됨 %2$d</string>
+    <string name="transaction_delivery_last_resend">재전송</string>
+    <string name="transaction_delivery_last_resend_value">%1$s · %2$s</string>
+    <string name="transaction_delivery_stage_pending">네트워크가 아직 거래를 확인하지 않았습니다</string>
+    <string name="transaction_delivery_stage_in_network">네트워크에 있으며 블록을 기다리는 중</string>
+    <string name="transaction_delivery_stage_confirmed">블록에서 확인됨</string>
+    <string name="transaction_delivery_stage_invalid">유효하지 않은 거래입니다: 네트워크에서 확인되지 않았습니다</string>
+    <string name="transaction_delivery_stage_not_found">지갑 내역에서 삭제됨: 네트워크에서 확인되지 않았습니다</string>
+    <plurals name="transaction_delivery_submitted_peers">
+        <item quantity="other">%1$d개 노드에 전달함</item>
+    </plurals>
+    <string name="transaction_delivery_submitted_api">네트워크로 전달됨</string>
+    <string name="transaction_delivery_no_recipients">지금은 전송할 노드가 충분하지 않습니다. 자동으로 다시 시도합니다</string>
+    <string name="transaction_delivery_already_in_network">거래가 이미 네트워크에 있습니다</string>
+    <string name="transaction_delivery_not_pending">거래가 더 이상 전송 대기 중이 아닙니다</string>
+    <string name="transaction_delivery_raw_unavailable">거래를 더 이상 사용할 수 없습니다</string>
+    <string name="send_queued_button">대기 중</string>
 </resources>
