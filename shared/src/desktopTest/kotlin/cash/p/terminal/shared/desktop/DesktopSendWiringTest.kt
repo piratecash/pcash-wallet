@@ -75,6 +75,6 @@ class DesktopSendWiringTest {
 
     @Test
     fun confirmation_beamCancelOrZcashRescan_opensConfirmationSheet() {
-        assertIs<ConfirmationDialogSheet>(pages.confirmation("Title", "Warning", "Confirm", "Cancel") {})
+        assertIs<ConfirmationDialogSheet>(pages.confirmation("Title", "Warning", "Confirm", "Cancel", onConfirm = {}))
     }
 }

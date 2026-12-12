@@ -149,6 +149,7 @@ import cash.p.terminal.core.managers.BeamSendCoordinator
 import cash.p.terminal.core.managers.BeamSessionFactory
 import cash.p.terminal.core.managers.BeamSessionOwner
 import cash.p.terminal.wallet.AccountDeletionPreflight
+import cash.p.terminal.core.managers.HistoryRescanManager
 import cash.p.terminal.core.managers.SpamManager
 import cash.p.terminal.core.managers.TransactionAdapterManager
 import cash.p.terminal.core.managers.WalletServicesStarter
@@ -388,6 +389,7 @@ val featureWalletModule = module {
     singleOf(::AdapterFactory)
     singleOf(::AdapterManager)
     singleOf(::TransactionAdapterManager)
+    singleOf(::HistoryRescanManager)
     single<IAdapterManager> { get<AdapterManager>() }
     singleOf(::OfflineNetworkController)
     singleOf(::MoneroWalletServiceProvider)

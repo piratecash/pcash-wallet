@@ -1,6 +1,8 @@
 package cash.p.terminal.core.adapters
 
 import cash.p.terminal.core.ITransactionsAdapter
+import cash.p.terminal.core.RescannedRecord
+import cash.p.terminal.core.TransactionRescanAdapter
 import cash.p.terminal.core.managers.TonKitWrapper
 import cash.p.terminal.core.managers.toAdapterState
 import cash.p.terminal.core.tryOrNull
@@ -23,6 +25,7 @@ import io.horizontalsystems.tonkit.models.Tag
 import io.horizontalsystems.tonkit.models.TagQuery
 import io.reactivex.Flowable
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.rx2.asFlowable
@@ -30,7 +33,7 @@ import kotlinx.coroutines.rx2.asFlowable
 class TonTransactionsAdapter(
     tonKitWrapper: TonKitWrapper,
     private val tonTransactionConverter: TonTransactionConverter,
-) : ITransactionsAdapter {
+) : ITransactionsAdapter, TransactionRescanAdapter {
 
     private val tonKit = tonKitWrapper.tonKit
 
@@ -120,6 +123,22 @@ class TonTransactionsAdapter(
     } catch (e: NotSupportedException) {
         emptyFlow()
     }
+
+    override val rescannedFlow: Flow<Unit>
+        get() = tonKit.rescannedFlow
+
+    override val historyRescanReadyFlow: Flow<Boolean>
+        get() = tonKit.eventSyncStateFlow.map { it.toAdapterState() is AdapterState.Synced }.distinctUntilChanged()
+
+    override fun canRescan(record: TransactionRecord): Boolean =
+        record is TonTransactionRecord && !record.inProgress
+
+    override suspend fun rescanTransaction(record: TransactionRecord): RescannedRecord? =
+        tonKit.rescanEvent(record.transactionHash)?.let {
+            RescannedRecord(tonTransactionConverter.createTransactionRecord(it.event), it.changed)
+        }
+
+    override suspend fun rescanHistory() = tonKit.rescanHistory()
 
     override fun getTransactionUrl(transactionHash: String): String {
         return "https://tonviewer.com/transaction/$transactionHash"

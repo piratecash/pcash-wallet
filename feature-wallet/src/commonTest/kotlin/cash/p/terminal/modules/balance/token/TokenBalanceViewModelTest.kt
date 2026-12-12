@@ -14,6 +14,8 @@ import cash.p.terminal.core.adapters.zcash.session.ZcashSyncScheduler
 import cash.p.terminal.core.managers.AmlStatusManager
 import cash.p.terminal.core.managers.AddressLabelManager
 import cash.p.terminal.core.managers.EvmBlockchainManager
+import cash.p.terminal.core.managers.HistoryRescanManager
+import cash.p.terminal.core.managers.HistoryRescanState
 import cash.p.terminal.core.managers.LocallyCreatedTransactionRepository
 import cash.p.terminal.core.managers.NumberFormatter
 import cash.p.terminal.core.managers.OfflineKey
@@ -25,6 +27,8 @@ import cash.p.terminal.modules.contacts.ContactsRepository
 import cash.p.terminal.core.managers.PriceManager
 import cash.p.terminal.core.managers.StackingInfo
 import cash.p.terminal.core.managers.StackingManager
+import cash.p.terminal.modules.balance.token.TokenBalanceModule.HistoryRescanCardState
+import cash.p.terminal.modules.balance.token.TokenBalanceModule.HistoryRescanRowState
 import cash.p.terminal.modules.balance.token.addresspoisoning.AddressPoisoningViewMode
 import cash.p.terminal.modules.displayoptions.DisplayDiffOptionType
 import cash.p.terminal.modules.displayoptions.DisplayPricePeriod
@@ -179,8 +183,16 @@ class TokenBalanceViewModelTest : KoinTest {
         every { labelsChangedFlow } returns addressLabelsChangedFlow
     }
     private val offlineStateFlow = MutableStateFlow<Map<OfflineKey, OfflineBlockchain>>(emptyMap())
+    private val pausedNetworksFlow = MutableStateFlow<Set<OfflineKey>>(emptySet())
     private val offlineModeManager = mockk<OfflineModeManager>(relaxed = true) {
         every { stateFlow } returns offlineStateFlow
+        every { effectiveFlow } returns pausedNetworksFlow
+    }
+    private val rescanStatesFlow = MutableStateFlow<Map<OfflineKey, HistoryRescanState>>(emptyMap())
+    private val rescanReadyFlow = MutableStateFlow(true)
+    private val historyRescanManager = mockk<HistoryRescanManager>(relaxed = true) {
+        every { states } returns rescanStatesFlow
+        every { readyFlow(any()) } returns rescanReadyFlow
     }
 
     // Controllable flows
@@ -2512,6 +2524,82 @@ class TokenBalanceViewModelTest : KoinTest {
         )
     }
 
+    @Test
+    fun historyRescan_unsupportedNetwork_isHidden() = runTest(dispatcher) {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        assertEquals(null, viewModel.uiState.historyRescan)
+    }
+
+    @Test
+    fun historyRescan_readinessAndOfflineChange_rowFollows() = runTest(dispatcher) {
+        val key = setRescannableWallet()
+        val viewModel = createViewModel()
+        assertEquals(HistoryRescanRowState.Available, viewModel.uiState.historyRescan?.row)
+
+        rescanReadyFlow.value = false
+        assertEquals(HistoryRescanRowState.AwaitingSync, viewModel.uiState.historyRescan?.row)
+
+        pausedNetworksFlow.value = setOf(key)
+        assertEquals(HistoryRescanRowState.Offline, viewModel.uiState.historyRescan?.row)
+        assertEquals(null, viewModel.uiState.historyRescan?.card)
+    }
+
+    @Test
+    fun historyRescan_running_showsProgressInRowAndCard() = runTest(dispatcher) {
+        val key = setRescannableWallet()
+        val viewModel = createViewModel()
+
+        rescanStatesFlow.value = mapOf(key to HistoryRescanState.Running())
+
+        val state = checkNotNull(viewModel.uiState.historyRescan)
+        assertEquals(HistoryRescanRowState.Running, state.row)
+        assertEquals(HistoryRescanCardState.Running, state.card)
+    }
+
+    @Test
+    fun historyRescan_failed_retryIsEnabledOnlyWhenRescanCanStart() = runTest(dispatcher) {
+        val key = setRescannableWallet()
+        val viewModel = createViewModel()
+        rescanStatesFlow.value = mapOf(key to HistoryRescanState.Failed)
+        assertEquals(HistoryRescanCardState.Failed(retryEnabled = true), viewModel.uiState.historyRescan?.card)
+
+        rescanReadyFlow.value = false
+        assertEquals(HistoryRescanCardState.Failed(retryEnabled = false), viewModel.uiState.historyRescan?.card)
+
+        rescanReadyFlow.value = true
+        pausedNetworksFlow.value = setOf(key)
+        assertEquals(HistoryRescanCardState.Failed(retryEnabled = false), viewModel.uiState.historyRescan?.card)
+    }
+
+    @Test
+    fun historyRescan_completed_isReportedUntilShown() = runTest(dispatcher) {
+        val key = setRescannableWallet()
+        every { historyRescanManager.clearCompleted(key) } answers { rescanStatesFlow.value = emptyMap() }
+        rescanStatesFlow.value = mapOf(key to HistoryRescanState.Completed)
+        val viewModel = createViewModel()
+        assertEquals(true, viewModel.uiState.historyRescan?.completed)
+
+        viewModel.onRescanResultShown()
+
+        assertEquals(false, viewModel.uiState.historyRescan?.completed)
+    }
+
+    @Test
+    fun startHistoryRescan_startsTheWholeNetworkOfTheAccount() = runTest(dispatcher) {
+        val key = setRescannableWallet()
+
+        createViewModel().startHistoryRescan()
+
+        verify(exactly = 1) { historyRescanManager.start(key) }
+    }
+
+    private fun setRescannableWallet(): OfflineKey {
+        testWallet = createTestWallet(blockchainType = BlockchainType.Stellar, blockchainName = "Stellar")
+        return OfflineKey(testWallet.account.id, BlockchainType.Stellar)
+    }
+
     private fun createViewModel(): TokenBalanceViewModel = TokenBalanceViewModel(
         totalBalance = totalBalance,
         wallet = testWallet,
@@ -2534,6 +2622,7 @@ class TokenBalanceViewModelTest : KoinTest {
         numberFormatter = numberFormatter,
         contactsRepository = contactsRepository,
         offlineModeManager = offlineModeManager,
+        historyRescanManager = historyRescanManager,
     )
 
     private fun createHiddenState(
@@ -2564,10 +2653,11 @@ class TokenBalanceViewModelTest : KoinTest {
             decimals = 8
         )
         return mockk<Wallet>(relaxed = true) {
-            every { this@mockk.token } returns testToken
             every { this@mockk.coin } returns coin
             every { this@mockk.account } returns account
             every { tokenQueryId } returns testToken.tokenQuery.id
+            // Last: the getters stubbed above read the token and would leave a mock in its place.
+            every { this@mockk.token } returns testToken
         }
     }
 

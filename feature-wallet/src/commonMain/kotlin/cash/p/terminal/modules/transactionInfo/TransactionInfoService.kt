@@ -1,9 +1,14 @@
 package cash.p.terminal.modules.transactionInfo
 
 import cash.p.terminal.core.ITransactionsAdapter
+import cash.p.terminal.core.RescannedRecord
 import cash.p.terminal.core.TransactionExplorerData
+import cash.p.terminal.core.TransactionRescanAdapter
 import cash.p.terminal.core.adapters.BeamAdapter
+import cash.p.terminal.core.getKoinInstance
 import cash.p.terminal.core.managers.AmlStatusManager
+import cash.p.terminal.core.managers.OfflineKey
+import cash.p.terminal.core.managers.OfflineModeManager
 import cash.p.terminal.core.managers.PendingTransactionMatcher
 import cash.p.terminal.core.managers.PoisonAddressManager
 import cash.p.terminal.modules.transactions.poison_status.PoisonStatus
@@ -44,6 +49,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -75,6 +82,7 @@ class TransactionInfoService(
     )
     private val amlStatusManager: AmlStatusManager by inject(AmlStatusManager::class.java)
     private val poisonAddressManager: PoisonAddressManager by inject(PoisonAddressManager::class.java)
+    private val offlineModeManager: OfflineModeManager = getKoinInstance()
 
     private val mutex = Mutex()
 
@@ -92,6 +100,10 @@ class TransactionInfoService(
 
     val transactionHash: String get() = transactionRecord.transactionHash
     val source: TransactionSource get() = transactionRecord.source
+
+    private val rescanAdapter = adapter as? TransactionRescanAdapter
+    private val isNetworkPaused: Boolean
+        get() = offlineModeManager.isNetworkPaused(OfflineKey(source.account.id, source.blockchain.type))
 
     // Not a StateFlow: record equality is uid-only, so a re-emitted record with new fields would be dropped.
     private val _transactionInfoItemFlow = MutableSharedFlow<TransactionInfoItem>(
@@ -121,6 +133,7 @@ class TransactionInfoService(
         swapCoinCodeIn = null,
         poisonStatus = PoisonStatus.BLOCKCHAIN,
         offlineStatus = offlineStatus,
+        rescanState = rescanStateOf(transactionRecord),
     )
         private set(value) {
             field = value
@@ -331,6 +344,31 @@ class TransactionInfoService(
         checkNotNull(adapter as? BeamAdapter) { "BEAM adapter unavailable" }.cancelTransaction(transactionId)
     }
 
+    private fun rescanStateOf(record: TransactionRecord): TransactionRescanState? = when {
+        rescanAdapter == null -> null
+        // A failed record without a block (replaced by a speed-up, never broadcast) will not be confirmed.
+        !rescanAdapter.canRescan(record) -> TransactionRescanState.AwaitingConfirmation.takeUnless { record.failed }
+        isNetworkPaused -> TransactionRescanState.Offline
+        else -> TransactionRescanState.Available
+    }
+
+    suspend fun rescan(): TransactionRescanResult = withContext(dispatcherProvider.io) {
+        val rescanned = rescannedRecordOrNull() ?: return@withContext TransactionRescanResult.Failed
+        handleRecordUpdate(rescanned.record)
+        if (rescanned.changed) TransactionRescanResult.Updated else TransactionRescanResult.Unchanged
+    }
+
+    private suspend fun rescannedRecordOrNull(): RescannedRecord? {
+        if (rescanAdapter == null || isNetworkPaused) return null
+        return try {
+            rescanAdapter.rescanTransaction(transactionRecord)
+        } catch (e: Throwable) {
+            currentCoroutineContext().ensureActive()
+            logger.w { "Transaction rescan failed: ${e::class.simpleName}" }
+            null
+        }
+    }
+
     suspend fun start() = withContext(dispatcherProvider.io) {
         detailsScope = this
         requestMissingDetails(transactionRecord)
@@ -406,6 +444,12 @@ class TransactionInfoService(
         }
 
         launch {
+            offlineModeManager.effectiveFlow.collect {
+                updateItem { it.copy(rescanState = rescanStateOf(it.record)) }
+            }
+        }
+
+        launch {
             amlStatusManager.statusUpdates.collect { update ->
                 if (update.uid == transactionRecord.uid) {
                     handleAmlStatusUpdate(update.status)
@@ -450,7 +494,7 @@ class TransactionInfoService(
                 .toUniversalStatus()
         }
 
-    private suspend fun fetchRates() = withContext(dispatcherProvider.io) {
+    suspend fun fetchRates() = withContext(dispatcherProvider.io) {
         val originalUids = coinUidsForRates
         val timestamp = transactionRecord.timestamp
 
@@ -511,6 +555,7 @@ class TransactionInfoService(
                 record = transactionRecord,
                 recordRevision = transactionInfoItem.recordRevision + 1,
                 poisonStatus = poisonStatus,
+                rescanState = rescanStateOf(transactionRecord),
             )
         }
         requestMissingDetails(transactionRecord)
@@ -532,7 +577,8 @@ class TransactionInfoService(
 
     private suspend fun handleRates(rates: Map<String, CurrencyValue>) {
         mutex.withLock {
-            transactionInfoItem = transactionInfoItem.copy(rates = rates)
+            // A rescan and the opening of the screen ask for rates on their own and may finish in any order.
+            transactionInfoItem = transactionInfoItem.copy(rates = transactionInfoItem.rates + rates)
         }
     }
 

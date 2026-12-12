@@ -210,6 +210,7 @@ class TransactionRecordRepository(
         transactionWallets: List<TransactionWallet>,
         contact: Contact?,
     ): Boolean {
+        updateRecreatedAdapters()
         if (this.transactionWallets == transactionWallets && adaptersMap.isNotEmpty() &&
             !hasNewlyAvailableAdapter()
         ) return false
@@ -220,6 +221,13 @@ class TransactionRecordRepository(
         adaptersMap = rebuildAdapters(adaptersMap, selectedFilterTransactionType, contact)
         buildExtraSwapAdapters(contact)
         return true
+    }
+
+    // The manager recreates an adapter when a token is added or the sync source changes; the old one may be stopped.
+    private fun updateRecreatedAdapters() {
+        (adaptersMap.values + extraSwapAdaptersMap.values).forEach { wrapper ->
+            adapterManager.getAdapter(wrapper.transactionWallet.source)?.let(wrapper::setTransactionsAdapter)
+        }
     }
 
     private fun hasNewlyAvailableAdapter(): Boolean {

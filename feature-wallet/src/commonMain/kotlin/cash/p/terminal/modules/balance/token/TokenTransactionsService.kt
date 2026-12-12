@@ -17,6 +17,9 @@ import cash.p.terminal.modules.transactions.TransactionSyncStateRepository
 import cash.p.terminal.modules.transactions.TransactionWallet
 import cash.p.terminal.modules.transactions.TransactionsRateRepository
 import cash.p.terminal.modules.transactions.currencyValue
+import cash.p.terminal.modules.transactions.recordsAfter
+import cash.p.terminal.modules.transactions.uidsWithChangedValue
+import cash.p.terminal.modules.transactions.withRecord
 import cash.p.terminal.wallet.Clearable
 import cash.p.terminal.wallet.IAdapterManager
 import cash.p.terminal.wallet.Wallet
@@ -32,6 +35,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -381,17 +385,12 @@ class TokenTransactionsService(
         }
 
         val action = searchPaging.actionFor(newRecords, spamManager::shouldHide)
-        if (action != SearchPaging.Action.Publish) {
-            markRecordsLoaded()
-            if (action == SearchPaging.Action.LoadNext) loadNext()
-            return
-        }
-
-        publishRecords(transactionRecords, capturedVersion)
+        publishRecords(currentItems.recordsAfter(action, transactionRecords), capturedVersion)
 
         // Mark loaded only after the items are published, so a consumer that observes
         // syncing flip to false always sees the new list — never an empty intermediate state.
         markRecordsLoaded()
+        if (action == SearchPaging.Action.LoadNext) loadNext()
     }
 
     private fun setSearchState(state: SearchScanState, capturedVersion: Int) {
@@ -409,10 +408,10 @@ class TokenTransactionsService(
         transactionRecords: List<TransactionRecord>,
         capturedVersion: Int,
     ) {
-        _transactionItems.update { latestItems ->
+        val previousItems = _transactionItems.getAndUpdate { latestItems ->
             // Re-check inside the CAS loop: setTransactionType() may have run between the
             // outer check and here.
-            if (capturedVersion != serviceVersion) return@update latestItems
+            if (capturedVersion != serviceVersion) return@getAndUpdate latestItems
 
             transactionRecords.mapNotNull { record ->
                 val existingItem = latestItems.find { it.record == record }
@@ -426,10 +425,11 @@ class TokenTransactionsService(
                 } else if (existingItem.record === record) {
                     existingItem
                 } else {
-                    existingItem.withUpdatedListData(record = record)
+                    existingItem.withRecord(record, rateRepository)
                 }
             }
         }
+        previousItems.uidsWithChangedValue(transactionRecords).forEach(::fetchRateIfNeeded)
     }
 
     fun refreshList() {

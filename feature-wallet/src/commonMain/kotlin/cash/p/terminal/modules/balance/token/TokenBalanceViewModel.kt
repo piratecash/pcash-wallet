@@ -20,7 +20,7 @@ import cash.p.terminal.core.isNative
 import cash.p.terminal.core.managers.AddressLabelManager
 import cash.p.terminal.core.managers.AmlStatusManager
 import cash.p.terminal.core.managers.EvmBlockchainManager
-import cash.p.terminal.core.managers.OfflineKey
+import cash.p.terminal.core.managers.HistoryRescanManager
 import cash.p.terminal.core.managers.OfflineModeManager
 import cash.p.terminal.core.managers.PendingTransactionRegistrar
 import cash.p.terminal.core.managers.PoisonAddressManager
@@ -28,6 +28,8 @@ import cash.p.terminal.core.managers.PriceManager
 import cash.p.terminal.core.managers.StackingManager
 import cash.p.terminal.core.managers.TransactionHiddenManager
 import cash.p.terminal.core.managers.broadcasting
+import cash.p.terminal.core.managers.offlineKey
+import cash.p.terminal.core.managers.supportsHistoryRescan
 import cash.p.terminal.core.NetworkSettingsStorage
 import cash.p.terminal.core.TransactionSettingsStorage
 import cash.p.terminal.core.providers.SharedAppConfig
@@ -45,6 +47,7 @@ import cash.p.terminal.modules.balance.BalanceViewItemFactory
 import cash.p.terminal.modules.balance.BalanceViewModel
 import cash.p.terminal.modules.balance.TotalBalance
 import cash.p.terminal.modules.balance.TotalService
+import cash.p.terminal.modules.balance.token.TokenBalanceModule.HistoryRescanUiState
 import cash.p.terminal.modules.balance.token.TokenBalanceModule.StakingStatus
 import cash.p.terminal.modules.balance.token.TokenBalanceModule.TokenBalanceUiState
 import cash.p.terminal.modules.contacts.ContactsRepository
@@ -154,6 +157,7 @@ class TokenBalanceViewModel(
     private val numberFormatter: IAppNumberFormatter,
     private val contactsRepository: ContactsRepository,
     private val offlineModeManager: OfflineModeManager,
+    private val historyRescanManager: HistoryRescanManager,
 ) : ViewModelUiState<TokenBalanceUiState>(), TransactionSearchController.Host, TransactionCalendarController.Host {
 
     private val logger = AppLogger("TokenBalanceViewModel-${wallet.coin.code}")
@@ -240,7 +244,9 @@ class TokenBalanceViewModel(
     private var networkFeeWarning: TokenBalanceModule.NetworkFeeWarningBannerData? = null
     private var networkFeeWarningDismissed =
         networkSettings.isNetworkFeeWarningDismissed(wallet.token.blockchainType.uid)
+    private val networkKey = wallet.offlineKey
     private var offlineSince: Long? = null
+    private var historyRescan: HistoryRescanUiState? = null
 
     private val addressSearchSupported = wallet.token.blockchainType == BlockchainType.Zcash &&
         TokenType.AddressSpecType.Transparent in wallet.account.type.zcashAddressSpecs()
@@ -254,6 +260,7 @@ class TokenBalanceViewModel(
     init {
         observeMoneroAdapter()
         if (addressSearchSupported) observeAddressSearch()
+        if (wallet.token.blockchainType.supportsHistoryRescan) observeHistoryRescan()
 
         viewModelScope.launch {
             marketFavoritesManager.favoriteCoinUids.collect { uids ->
@@ -313,7 +320,7 @@ class TokenBalanceViewModel(
         // A paused chain stops emitting balance items, so nothing else would recompute the view item.
         viewModelScope.launch {
             offlineModeManager.stateFlow.collect { rows ->
-                offlineSince = rows[OfflineKey(wallet.account.id, wallet.token.blockchainType)]
+                offlineSince = rows[networkKey]
                     ?.takeIf { it.offline }
                     ?.let { it.lastSyncedAt ?: it.enabledAt }
                 balanceService.balanceItem
@@ -634,7 +641,27 @@ class TokenBalanceViewModel(
         moneroKeyImageSyncError = moneroKeyImageSyncError,
         moneroFullWalletRecoveryAvailable = moneroFullWalletRecoveryAvailable,
         backupRequired = currentAccount().requiresBackupForActions(),
+        historyRescan = historyRescan,
     )
+
+    private fun observeHistoryRescan() {
+        viewModelScope.launch {
+            combine(
+                historyRescanManager.states.map { it[networkKey] },
+                historyRescanManager.readyFlow(networkKey),
+                offlineModeManager.effectiveFlow.map { networkKey in it },
+            ) { state, ready, offline ->
+                HistoryRescanUiState.from(state, ready, offline)
+            }.collect {
+                historyRescan = it
+                emitState()
+            }
+        }
+    }
+
+    fun startHistoryRescan() = historyRescanManager.start(networkKey)
+
+    fun onRescanResultShown() = historyRescanManager.clearCompleted(networkKey)
 
     private fun observeMoneroAdapter() {
         val adapter = if (wallet.token.blockchainType == BlockchainType.Monero) {

@@ -16,6 +16,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.koin.java.KoinJavaComponent.inject
@@ -214,18 +215,16 @@ class TransactionsService(
             return
         }
 
-        when (searchPaging.actionFor(newRecords, spamManager::shouldHide)) {
-            SearchPaging.Action.LoadNext -> return loadNext()
-            SearchPaging.Action.Ignore -> return
-            SearchPaging.Action.Publish -> publishRecords(transactionRecords, capturedVersion)
-        }
+        val action = searchPaging.actionFor(newRecords, spamManager::shouldHide)
+        publishRecords(currentItems.recordsAfter(action, transactionRecords), capturedVersion)
+        if (action == SearchPaging.Action.LoadNext) loadNext()
     }
 
     private suspend fun publishRecords(transactionRecords: List<TransactionRecord>, capturedVersion: Int) {
-        _transactionItems.update { latestItems ->
+        val previousItems = _transactionItems.getAndUpdate { latestItems ->
             // Re-check version inside CAS loop — if set() or cancelPendingLoads()
             // ran between the outer check and this point, discard stale data.
-            if (capturedVersion != serviceVersion) return@update latestItems
+            if (capturedVersion != serviceVersion) return@getAndUpdate latestItems
 
             transactionRecords.mapNotNull { record ->
                 val existingItem = latestItems.find { it.record == record }
@@ -239,10 +238,11 @@ class TransactionsService(
                 } else if (existingItem.record === record) {
                     existingItem
                 } else {
-                    existingItem.withUpdatedListData(record = record)
+                    existingItem.withRecord(record, rateRepository)
                 }
             }
         }
+        previousItems.uidsWithChangedValue(transactionRecords).forEach(::fetchRateIfNeeded)
     }
 
     private fun setSearchState(state: SearchScanState, capturedVersion: Int) {

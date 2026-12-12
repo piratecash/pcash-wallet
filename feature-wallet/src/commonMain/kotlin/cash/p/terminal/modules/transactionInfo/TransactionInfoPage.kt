@@ -6,6 +6,7 @@ import cash.p.terminal.ui_compose.components.showNotSupportedOnPlatform
 import cash.p.terminal.ui_compose.components.rememberHudMessenger
 import cash.p.terminal.feature.wallet.AppRestarter
 import cash.p.terminal.feature.wallet.WalletPlatformPages
+import cash.p.terminal.feature.wallet.rescanConfirmation
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,11 +22,13 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import cash.p.terminal.core.managers.AmlStatusManager
@@ -76,9 +79,12 @@ import cash.p.terminal.ui.compose.components.WarningMessageCell
 import cash.p.terminal.ui.compose.BalanceHideOnFlipHandling
 import cash.p.terminal.ui_compose.CoinFragmentInput
 import cash.p.terminal.ui_compose.components.AppBar
+import cash.p.terminal.ui_compose.components.CellSpinner
 import cash.p.terminal.ui_compose.components.CellUniversalLawrenceSection
 import cash.p.terminal.ui_compose.components.ConnectionStatusView
+import cash.p.terminal.ui_compose.components.HsSettingCell
 import cash.p.terminal.ui_compose.components.MenuItem
+import cash.p.terminal.ui_compose.components.SnackbarDuration
 import cash.p.terminal.ui_compose.components.TitleAndValueCell
 import cash.p.terminal.ui_compose.components.TitleAndValueClickableCell
 import cash.p.terminal.ui_compose.components.TitleAndValueColoredCell
@@ -87,6 +93,17 @@ import cash.p.terminal.resources.Button_Confirm
 import cash.p.terminal.resources.TransactionInfo_Title
 import cash.p.terminal.resources.beam_cancel_confirmation
 import cash.p.terminal.resources.beam_cancel_transaction
+import cash.p.terminal.resources.ic_rescan_24
+import cash.p.terminal.resources.rescan_confirm_title
+import cash.p.terminal.resources.rescan_in_progress
+import cash.p.terminal.resources.rescan_offline
+import cash.p.terminal.resources.rescan_transaction
+import cash.p.terminal.resources.rescan_transaction_awaiting_confirmation
+import cash.p.terminal.resources.rescan_transaction_confirm_text
+import cash.p.terminal.resources.rescan_transaction_failed
+import cash.p.terminal.resources.rescan_transaction_in_progress_description
+import cash.p.terminal.resources.rescan_transaction_unchanged
+import cash.p.terminal.resources.rescan_transaction_updated
 
 class TransactionInfoPage : HSPage() {
 
@@ -114,6 +131,7 @@ class TransactionInfoPage : HSPage() {
                 viewModel.onBeamCancelMessageShown()
             }
         }
+        TransactionRescanResultEffect(viewModel.rescanResult, viewModel::onRescanResultShown)
 
         TransactionInfoScreen(
             state = TransactionInfoScreenState(
@@ -127,9 +145,32 @@ class TransactionInfoPage : HSPage() {
                 onToggleBalanceVisibility = viewModel::toggleBalanceVisibility,
                 getRawTransaction = viewModel::getRawTransaction,
                 onBeamCancel = viewModel::cancelBeamTransaction,
+                onRescan = viewModel::rescan,
             ),
             navigation = navigation,
         )
+    }
+}
+
+@Composable
+internal fun TransactionRescanResultEffect(result: TransactionRescanResult?, onShow: () -> Unit) {
+    val hud = rememberHudMessenger()
+    val currentOnShow by rememberUpdatedState(onShow)
+    LaunchedEffect(result) {
+        when (result) {
+            TransactionRescanResult.Updated ->
+                hud.showSuccess(Translator.getString(Res.string.rescan_transaction_updated))
+            TransactionRescanResult.Unchanged ->
+                hud.showMessage(
+                    text = Translator.getString(Res.string.rescan_transaction_unchanged),
+                    icon = null,
+                    duration = SnackbarDuration.SHORT,
+                )
+            TransactionRescanResult.Failed ->
+                hud.showError(Translator.getString(Res.string.rescan_transaction_failed))
+            null -> return@LaunchedEffect
+        }
+        currentOnShow()
     }
 }
 
@@ -145,6 +186,7 @@ private class TransactionInfoScreenActions(
     val onToggleBalanceVisibility: () -> Unit,
     val getRawTransaction: () -> String?,
     val onBeamCancel: (String) -> Unit,
+    val onRescan: () -> Unit,
 )
 
 @Composable
@@ -299,6 +341,12 @@ private fun TransactionInfo(
     onAmlRiskClick: (List<String>, AmlStatus) -> Unit = { _, _ -> },
 ) {
     val hud = rememberHudMessenger()
+    val onRescanClick = rescanConfirmation(
+        title = stringResource(Res.string.rescan_confirm_title),
+        warningText = stringResource(Res.string.rescan_transaction_confirm_text),
+        navigation = navigation,
+        onConfirm = actions.onRescan,
+    )
     LazyColumn(
         modifier = Modifier.navigationBarsPadding(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -326,8 +374,37 @@ private fun TransactionInfo(
                 onAmlInfoClick = onAmlInfoClick,
                 onPendingStatusTap = onPendingStatusTap,
                 onAmlRiskClick = onAmlRiskClick,
+                onRescanClick = onRescanClick,
             )
         }
+    }
+}
+
+@Composable
+private fun RescanCell(state: TransactionRescanState, onClick: () -> Unit) {
+    val running = state == TransactionRescanState.Running
+    HsSettingCell(
+        title = if (running) Res.string.rescan_in_progress else Res.string.rescan_transaction,
+        icon = Res.drawable.ic_rescan_24,
+        onClick = onClick.takeIf { state == TransactionRescanState.Available },
+        enabled = running || state == TransactionRescanState.Available,
+        subtitle = when (state) {
+            TransactionRescanState.Available -> null
+            TransactionRescanState.Running -> Res.string.rescan_transaction_in_progress_description
+            TransactionRescanState.AwaitingConfirmation -> Res.string.rescan_transaction_awaiting_confirmation
+            TransactionRescanState.Offline -> Res.string.rescan_offline
+        },
+        trailing = { if (running) CellSpinner() },
+    )
+}
+
+@Preview
+@Composable
+private fun RescanCellPreview() {
+    ComposeAppTheme {
+        CellUniversalLawrenceSection(
+            TransactionRescanState.entries.map { state -> { RescanCell(state, onClick = {}) } }
+        )
     }
 }
 
@@ -359,9 +436,13 @@ private fun BeamCancelCell(
         availability = viewItem.availability,
         wallet = viewItem.wallet,
         onCancel = {
-            val confirmation = platformPages.confirmation(title, warning, confirmTitle, closeTitle) {
-                onBeamCancel(viewItem.transactionHash)
-            }
+            val confirmation = platformPages.confirmation(
+                title = title,
+                warningText = warning,
+                actionButtonTitle = confirmTitle,
+                transparentButtonTitle = closeTitle,
+                onConfirm = { onBeamCancel(viewItem.transactionHash) },
+            )
             confirmation?.let(navigation::slideFromBottom) ?: hud.showNotSupportedOnPlatform()
         },
     )
@@ -377,6 +458,7 @@ fun TransactionInfoSection(
     onAmlInfoClick: () -> Unit = {},
     onPendingStatusTap: (() -> Unit)? = null,
     onAmlRiskClick: (List<String>, AmlStatus) -> Unit = { _, _ -> },
+    onRescanClick: () -> Unit = {},
 ) {
     //items without background
     if (section.size == 1) {
@@ -591,6 +673,10 @@ fun TransactionInfoSection(
                                 )
                             }
                         }
+                    }
+
+                    is TransactionInfoViewItem.Rescan -> {
+                        add { RescanCell(viewItem.state, onRescanClick) }
                     }
 
                     is TransactionInfoViewItem.SupportEmail -> {

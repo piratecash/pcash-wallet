@@ -747,6 +747,36 @@ data class TransactionItem(
     }
 }
 
+/** The shown currency value stays valid only while the coin, the amount and the date are the same. */
+private fun TransactionRecord.hasSameValueAs(other: TransactionRecord): Boolean =
+    mainValue == other.mainValue && timestamp == other.timestamp
+
+internal fun TransactionItem.withRecord(
+    record: TransactionRecord,
+    rateRepository: TransactionsRateRepository,
+): TransactionItem {
+    return withUpdatedListData(
+        record = record,
+        currencyValue = if (record.hasSameValueAs(this.record)) currencyValue else record.currencyValue(rateRepository),
+    )
+}
+
+/** A page that adds only hidden rows may still correct the shown ones, but never replaces them. */
+internal fun List<TransactionItem>.recordsAfter(
+    action: SearchPaging.Action,
+    records: List<TransactionRecord>,
+): List<TransactionRecord> {
+    if (action == SearchPaging.Action.Publish) return records
+    val newestRecords = records.associateBy { it.uid }
+    return map { newestRecords[it.record.uid] ?: it.record }
+}
+
+/** Uids of [records] already shown here with another value: their rows never ask for a rate again. */
+internal fun List<TransactionItem>.uidsWithChangedValue(records: List<TransactionRecord>): List<String> {
+    val shownRecords = associate { it.record.uid to it.record }
+    return records.filter { shownRecords[it.uid]?.hasSameValueAs(it) == false }.map { it.uid }
+}
+
 @Immutable
 data class TransactionViewItem(
     val uid: String,

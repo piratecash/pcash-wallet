@@ -1338,12 +1338,10 @@ class TransactionRecordRepositoryWalletSwitchTest {
         )
         advanceUntilIdle()
 
-        // set() builds two adapter maps internally (adaptersMap + extraSwapAdaptersMap),
-        // so each newly created adapter triggers 2 getAdapter() calls on the first appearance.
-        // Without reuse, the second set() would invoke getAdapter(source1) twice more (= 4 total).
-        // With reuse the count stays at 2 — proof that previousAdapters.remove() reused the wrapper.
-        verify(exactly = 2) { adapterManager.getAdapter(source1) }
-        verify(exactly = 2) { adapterManager.getAdapter(source2) }
+        // set() builds two adapter maps internally (adaptersMap + extraSwapAdaptersMap), and a new wrapper
+        // subscribes to its adapter once. Without reuse the second set() would subscribe twice more (= 4 total).
+        verify(exactly = 2) { adapter1.getTransactionsReloadSignalFlow() }
+        verify(exactly = 2) { adapter2.getTransactionsReloadSignalFlow() }
 
         repository.clear()
     }
@@ -1841,6 +1839,68 @@ class TransactionRecordRepositoryWalletSwitchTest {
             emissions.size
         )
 
+        collectorJob.cancel()
+        repository.clear()
+    }
+
+    @Test
+    fun set_adapterOfTheSameWalletRecreated_reReadsLoadedPagesFromTheNewOne() = runTest {
+        val testDispatcher = UnconfinedTestDispatcher(testScheduler)
+        startKoinForTests()
+        val wallets = listOf(walletFor(searchToken, searchSource))
+        fun history(name: String) = (0 until 100).map { fixtureRecord("$name-$it", 1_000_000L - it) }
+        var current = pagedAdapter(history("old"))
+        val newUpdates = MutableSharedFlow<List<TransactionRecord>>(extraBufferCapacity = 1)
+        val served = mutableListOf<String>()
+        val adapterManager = mockk<TransactionAdapterManager>(relaxed = true) {
+            every { getAdapter(searchSource) } answers { current }
+        }
+        val repository = createRepository(adapterManager, testDispatcher, this)
+        val (emissions, collectorJob) = collectRecordUids(repository, testDispatcher)
+        val set = { repository.set(wallets, wallets.first(), FilterTransactionType.All, null, null, null) }
+        assertTrue(set())
+        repository.reloadItems()
+        advanceUntilIdle()
+        repository.loadNext()
+        advanceUntilIdle()
+        assertEquals(40, emissions.last().size)
+
+        current = pagedAdapter(history("new"), served, newUpdates)
+        assertFalse(set())
+        advanceUntilIdle()
+        assertEquals((0 until 40).map { "new-$it" }, emissions.last())
+
+        served.clear()
+        newUpdates.emit(emptyList())
+        advanceUntilIdle()
+        assertTrue(served.isNotEmpty())
+
+        collectorJob.cancel()
+        repository.clear()
+    }
+
+    @Test
+    fun set_adapterGoneWithoutReplacement_keepsReadingThePreviousOne() = runTest {
+        val testDispatcher = UnconfinedTestDispatcher(testScheduler)
+        startKoinForTests()
+        val wallets = listOf(walletFor(searchToken, searchSource))
+        var current: ITransactionsAdapter? = pagedAdapter(noise(5))
+        val adapterManager = mockk<TransactionAdapterManager>(relaxed = true) {
+            every { getAdapter(searchSource) } answers { current }
+        }
+        val repository = createRepository(adapterManager, testDispatcher, this)
+        val (emissions, collectorJob) = collectRecordUids(repository, testDispatcher)
+        val set = { repository.set(wallets, wallets.first(), FilterTransactionType.All, null, null, null) }
+        set()
+        repository.reloadItems()
+        advanceUntilIdle()
+
+        current = null
+        set()
+        repository.reload()
+        advanceUntilIdle()
+
+        assertEquals((0 until 5).map { "noise-$it" }, emissions.last())
         collectorJob.cancel()
         repository.clear()
     }

@@ -17,7 +17,7 @@ class HudHelperMessenger(private val view: View) : HudMessenger {
         shown = HudHelper.showSuccessMessage(view, text, icon)
     }
 
-    override fun showMessage(text: String, icon: DrawableResource, duration: SnackbarDuration) {
+    override fun showMessage(text: String, icon: DrawableResource?, duration: SnackbarDuration) {
         shown = HudHelper.showMessage(view, text, duration, iconResource = icon)
     }
 

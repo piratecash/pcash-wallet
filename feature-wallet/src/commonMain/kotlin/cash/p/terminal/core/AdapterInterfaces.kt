@@ -132,6 +132,22 @@ interface ITransactionsAdapter {
         listOf(TransactionExplorerData(explorerTitle, getTransactionUrl(record.transactionHash)))
 }
 
+interface TransactionRescanAdapter {
+    val rescannedFlow: Flow<Unit>
+
+    /** Ordinary sync has caught up, so the stored history is complete enough to be read again. */
+    val historyRescanReadyFlow: Flow<Boolean>
+
+    fun canRescan(record: TransactionRecord): Boolean
+
+    /** Re-reads a stored record from the network; null when the kit does not store it. */
+    suspend fun rescanTransaction(record: TransactionRecord): RescannedRecord?
+
+    suspend fun rescanHistory()
+}
+
+class RescannedRecord(val record: TransactionRecord, val changed: Boolean)
+
 data class TransactionExplorerData(val title: String, val url: String?)
 
 class UnsupportedFilterException : Exception()

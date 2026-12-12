@@ -17,6 +17,9 @@ import cash.p.terminal.modules.transactions.addressMetadataChangesFlow
 import cash.p.terminal.wallet.managers.IBalanceHiddenManager
 import cash.p.terminal.wallet.transaction.TransactionSource
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import cash.p.terminal.resources.Res
@@ -47,6 +50,13 @@ class TransactionInfoViewModel(
     var beamCancelMessage by mutableStateOf<StringResource?>(null)
         private set
 
+    private val _rescanning = MutableStateFlow(false)
+    val rescanning: StateFlow<Boolean> = _rescanning.asStateFlow()
+
+    /** Outcome of the last rescan; null while there is nothing to show. */
+    var rescanResult by mutableStateOf<TransactionRescanResult?>(null)
+        private set
+
     init {
         viewModelScope.launch {
             combine(
@@ -56,9 +66,12 @@ class TransactionInfoViewModel(
                     poisonAddressesChangedFlow = poisonAddressManager.poisonDbChangedFlow,
                     labelsChangedFlow = addressLabelManager.labelsChangedFlow,
                 ),
-            ) { transactionInfoItem, _ ->
+                rescanning,
+            ) { transactionInfoItem, _, rescanning ->
                 val updatedItem = transactionInfoItem.copy(
-                    poisonStatus = service.computePoisonStatus(transactionInfoItem.record)
+                    poisonStatus = service.computePoisonStatus(transactionInfoItem.record),
+                    rescanState = transactionInfoItem.rescanState
+                        ?.let { if (rescanning) TransactionRescanState.Running else it },
                 )
                 factory.getViewItemSections(updatedItem)
             }.collect { items ->
@@ -88,6 +101,20 @@ class TransactionInfoViewModel(
 
     fun onBeamCancelMessageShown() {
         beamCancelMessage = null
+    }
+
+    fun rescan() {
+        if (!_rescanning.compareAndSet(expect = false, update = true)) return
+        viewModelScope.launch {
+            rescanResult = service.rescan()
+            _rescanning.value = false
+            // The rescan may have changed the date or the coins; a slow price server must not hold its result.
+            if (rescanResult != TransactionRescanResult.Failed) service.fetchRates()
+        }
+    }
+
+    fun onRescanResultShown() {
+        rescanResult = null
     }
 
     fun deletePendingTransaction() {

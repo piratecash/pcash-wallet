@@ -3,8 +3,12 @@ package cash.p.terminal.modules.transactionInfo
 import cash.p.beam.BeamTransactionStatus
 import cash.p.terminal.core.ITransactionsAdapter
 import cash.p.terminal.core.TestDispatcherProvider
+import cash.p.terminal.core.RescannedRecord
 import cash.p.terminal.core.TransactionExplorerData
+import cash.p.terminal.core.TransactionRescanAdapter
 import cash.p.terminal.core.managers.AmlStatusManager
+import cash.p.terminal.core.managers.OfflineKey
+import cash.p.terminal.core.managers.OfflineModeManager
 import cash.p.terminal.core.managers.PendingTransactionMatcher
 import cash.p.terminal.core.managers.PoisonAddressManager
 import cash.p.terminal.core.storage.SwapProviderTransactionsStorage
@@ -49,6 +53,7 @@ import io.mockk.mockk
 import io.mockk.spyk
 import io.mockk.unmockkAll
 import io.mockk.verify
+import io.reactivex.BackpressureStrategy
 import io.reactivex.subjects.PublishSubject
 import junit.framework.TestCase.assertEquals
 import junit.framework.TestCase.assertNull
@@ -97,6 +102,11 @@ class TransactionInfoServiceTest : KoinTest {
     private val pendingTransactionMatcher = spyk(PendingTransactionMatcher())
     private val amlStatusManager = mockk<AmlStatusManager>(relaxed = true)
     private val poisonAddressManager = mockk<PoisonAddressManager>(relaxed = true)
+    private val pausedNetworks = MutableStateFlow<Set<OfflineKey>>(emptySet())
+    private val offlineModeManager = mockk<OfflineModeManager> {
+        every { effectiveFlow } returns pausedNetworks
+        every { isNetworkPaused(any<OfflineKey>()) } answers { firstArg<OfflineKey>() in pausedNetworks.value }
+    }
     private lateinit var dispatcherProvider: DispatcherProvider
 
     private val lastBlockSubject = PublishSubject.create<Unit>()
@@ -109,6 +119,7 @@ class TransactionInfoServiceTest : KoinTest {
                 single { pendingTransactionMatcher }
                 single { amlStatusManager }
                 single { poisonAddressManager }
+                single { offlineModeManager }
             }
         )
     }
@@ -128,7 +139,7 @@ class TransactionInfoServiceTest : KoinTest {
         } returns listOf(TransactionExplorerData("Explorer", "https://explorer.com/tx/0xabc"))
         every { adapter.lastBlockInfo } returns null
         every { adapter.lastBlockUpdatedFlowable } returns lastBlockSubject.toFlowable(
-            io.reactivex.BackpressureStrategy.LATEST
+            BackpressureStrategy.LATEST
         )
         every {
             adapter.getTransactionRecordsFlow(any(), any(), any())
@@ -174,7 +185,8 @@ class TransactionInfoServiceTest : KoinTest {
 
     private fun createService(
         initialTransactionRecord: TransactionRecord = transactionRecord,
-        userSwapTransactionId: String? = null
+        userSwapTransactionId: String? = null,
+        adapter: ITransactionsAdapter = this.adapter,
     ) = TransactionInfoService(
         initialTransactionRecord = initialTransactionRecord,
         userSwapTransactionId = userSwapTransactionId,
@@ -229,6 +241,130 @@ class TransactionInfoServiceTest : KoinTest {
         assertSame(updated, service.transactionRecord)
         assertSame(updated, service.transactionInfoItemFlow.first().record)
     }
+
+    @Test
+    fun rescan_recordChanged_showsTheNewRecordAndItsRates() = runTest(dispatcher) {
+        val rescanAdapter = rescanAdapter()
+        coEvery { rescanAdapter.rescanTransaction(any()) } returns
+            RescannedRecord(beamHistoryRecord(status = BeamTransactionStatus.Registering), changed = true)
+        coEvery { marketKit.coinHistoricalPriceSingle(any(), any(), any()) } returns BigDecimal.TEN
+        val service = createService(beamHistoryRecord(), adapter = rescanAdapter)
+
+        val result = service.rescan()
+        service.fetchRates()
+
+        assertEquals(TransactionRescanResult.Updated, result)
+        val item = service.transactionInfoItem
+        assertEquals(BeamTransactionStatus.Registering, (item.record as BeamTransactionRecord).sdkStatus)
+        assertEquals(1L, item.recordRevision)
+        assertEquals(true, item.rates.isNotEmpty())
+    }
+
+    @Test
+    fun fetchRates_laterRequestReturnsNothing_keepsTheRatesAlreadyShown() = runTest(dispatcher) {
+        coEvery {
+            marketKit.coinHistoricalPriceSingle(any(), any(), any())
+        } returns BigDecimal.TEN andThenThrows Exception("offline")
+        val service = createService(beamHistoryRecord())
+
+        service.fetchRates()
+        val shownRates = service.transactionInfoItem.rates
+        service.fetchRates()
+
+        assertEquals(true, shownRates.isNotEmpty())
+        assertEquals(shownRates, service.transactionInfoItem.rates)
+    }
+
+    @Test
+    fun rescan_recordUnchanged_reportsUnchanged() = runTest(dispatcher) {
+        val rescanAdapter = rescanAdapter()
+        coEvery { rescanAdapter.rescanTransaction(any()) } returns RescannedRecord(transactionRecord, changed = false)
+
+        assertEquals(TransactionRescanResult.Unchanged, createService(adapter = rescanAdapter).rescan())
+    }
+
+    @Test
+    fun rescan_recordNotStoredByTheKit_reportsFailure() = runTest(dispatcher) {
+        val rescanAdapter = rescanAdapter()
+        coEvery { rescanAdapter.rescanTransaction(any()) } returns null
+
+        assertEquals(TransactionRescanResult.Failed, createService(adapter = rescanAdapter).rescan())
+    }
+
+    @Test
+    fun rescan_kitThrowsNonException_reportsFailureAndKeepsTheRecord() = runTest(dispatcher) {
+        val rescanAdapter = rescanAdapter()
+        coEvery { rescanAdapter.rescanTransaction(any()) } throws object : Throwable("node error") {}
+        val service = createService(adapter = rescanAdapter)
+
+        assertEquals(TransactionRescanResult.Failed, service.rescan())
+        assertSame(transactionRecord, service.transactionRecord)
+    }
+
+    @Test
+    fun rescan_networkWentOffline_failsWithoutCallingTheKit() = runTest(dispatcher) {
+        val rescanAdapter = rescanAdapter()
+        val service = createService(beamHistoryRecord(), adapter = rescanAdapter)
+        pausedNetworks.value = setOf(networkKey(service))
+
+        assertEquals(TransactionRescanResult.Failed, service.rescan())
+        coVerify(exactly = 0) { rescanAdapter.rescanTransaction(any()) }
+    }
+
+    @Test
+    fun rescanState_unsupportedNetwork_isNull() = runTest(dispatcher) {
+        assertNull(createService().transactionInfoItem.rescanState)
+    }
+
+    @Test
+    fun rescanState_networkPausedAndResumed_followsOfflineMode() = runTest(dispatcher) {
+        val service = createService(beamHistoryRecord(), adapter = rescanAdapter())
+        backgroundScope.launch { service.start() }
+        advanceUntilIdle()
+        assertEquals(TransactionRescanState.Available, service.transactionInfoItem.rescanState)
+
+        pausedNetworks.value = setOf(networkKey(service))
+        advanceUntilIdle()
+        assertEquals(TransactionRescanState.Offline, service.transactionInfoItem.rescanState)
+
+        pausedNetworks.value = emptySet()
+        advanceUntilIdle()
+        assertEquals(TransactionRescanState.Available, service.transactionInfoItem.rescanState)
+    }
+
+    @Test
+    fun rescanState_recordGetsConfirmed_becomesAvailable() = runTest(dispatcher) {
+        val unconfirmed = beamHistoryRecord(status = BeamTransactionStatus.Registering)
+        val confirmed = beamHistoryRecord()
+        val rescanAdapter = rescanAdapter()
+        every { rescanAdapter.canRescan(any()) } answers { firstArg<TransactionRecord>() === confirmed }
+        val service = createService(unconfirmed, adapter = rescanAdapter)
+        assertEquals(TransactionRescanState.AwaitingConfirmation, service.transactionInfoItem.rescanState)
+
+        service.updateRecord(confirmed)
+
+        assertEquals(TransactionRescanState.Available, service.transactionInfoItem.rescanState)
+    }
+
+    @Test
+    fun rescanState_failedRecordThatCannotBeRescanned_isNull() = runTest(dispatcher) {
+        val rescanAdapter = rescanAdapter()
+        every { rescanAdapter.canRescan(any()) } returns false
+
+        val service = createService(beamHistoryRecord(status = BeamTransactionStatus.Failed), adapter = rescanAdapter)
+
+        assertNull(service.transactionInfoItem.rescanState)
+    }
+
+    private interface RescanningTransactionsAdapter : ITransactionsAdapter, TransactionRescanAdapter
+
+    private fun rescanAdapter() = mockk<RescanningTransactionsAdapter>(relaxed = true) {
+        every { canRescan(any()) } returns true
+        every { lastBlockUpdatedFlowable } returns lastBlockSubject.toFlowable(BackpressureStrategy.LATEST)
+    }
+
+    private fun networkKey(service: TransactionInfoService) =
+        OfflineKey(service.source.account.id, service.source.blockchain.type)
 
     @Test
     fun start_anyRecord_requestsMissingDetailsOnce() = runTest(dispatcher) {

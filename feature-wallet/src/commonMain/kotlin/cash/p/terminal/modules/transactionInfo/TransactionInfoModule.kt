@@ -76,7 +76,13 @@ data class TransactionInfoItem(
     val offlineStatus: ColoredValue? = null,
     // Record equality identifies the transaction, not changes to its status or details.
     val recordRevision: Long = 0,
+    /** Null hides the rescan row: this network cannot re-read a transaction. */
+    val rescanState: TransactionRescanState? = null,
 )
+
+enum class TransactionRescanState { Available, Running, AwaitingConfirmation, Offline }
+
+enum class TransactionRescanResult { Updated, Unchanged, Failed }
 
 val BlockchainType.resendable: Boolean
     get() =

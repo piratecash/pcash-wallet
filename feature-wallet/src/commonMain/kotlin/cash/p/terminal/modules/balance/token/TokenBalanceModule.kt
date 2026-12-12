@@ -1,6 +1,7 @@
 package cash.p.terminal.modules.balance.token
 
 import cash.p.terminal.core.MoneroSpendReadiness
+import cash.p.terminal.core.managers.HistoryRescanState
 import cash.p.terminal.featureStacking.ui.staking.StackingType
 import cash.p.terminal.modules.balance.BalanceViewItem
 import cash.p.terminal.modules.balance.DefaultBalanceXRateRepository
@@ -46,6 +47,7 @@ fun Scope.tokenBalanceViewModel(wallet: Wallet) = TokenBalanceViewModel(
     numberFormatter = get(),
     contactsRepository = get(),
     offlineModeManager = get(),
+    historyRescanManager = get(),
 )
 
 class TokenBalanceModule {
@@ -60,6 +62,41 @@ class TokenBalanceModule {
 
     sealed interface Event {
         data class OpenSend(val wallet: Wallet) : Event
+    }
+
+    enum class HistoryRescanRowState { Available, Running, AwaitingSync, Offline }
+
+    sealed interface HistoryRescanCardState {
+        data object Running : HistoryRescanCardState
+        data class Failed(val retryEnabled: Boolean) : HistoryRescanCardState
+    }
+
+    data class HistoryRescanUiState(
+        val row: HistoryRescanRowState,
+        val card: HistoryRescanCardState?,
+        /** True until the success is shown once. */
+        val completed: Boolean,
+    ) {
+        companion object {
+            fun from(
+                state: HistoryRescanState?,
+                ready: Boolean,
+                offline: Boolean,
+            ): HistoryRescanUiState {
+                val row = when {
+                    state is HistoryRescanState.Running -> HistoryRescanRowState.Running
+                    offline -> HistoryRescanRowState.Offline
+                    !ready -> HistoryRescanRowState.AwaitingSync
+                    else -> HistoryRescanRowState.Available
+                }
+                val card = when (state) {
+                    is HistoryRescanState.Running -> HistoryRescanCardState.Running
+                    HistoryRescanState.Failed -> HistoryRescanCardState.Failed(row == HistoryRescanRowState.Available)
+                    HistoryRescanState.Completed, null -> null
+                }
+                return HistoryRescanUiState(row, card, completed = state == HistoryRescanState.Completed)
+            }
+        }
     }
 
     data class TokenBalanceUiState(
@@ -102,6 +139,8 @@ class TokenBalanceModule {
         val moneroKeyImageSyncError: StringResource? = null,
         val moneroFullWalletRecoveryAvailable: Boolean = false,
         val backupRequired: Boolean = false,
+        /** Null hides the rescan row and card: this network cannot rescan its history. */
+        val historyRescan: HistoryRescanUiState? = null,
     ) {
         val moneroKeyImageSyncRequired: Boolean
             get() =

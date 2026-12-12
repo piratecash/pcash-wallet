@@ -121,6 +121,8 @@ sealed class TransactionInfoViewItem {
         val availability: OperationAvailability,
     ) : TransactionInfoViewItem()
 
+    class Rescan(val state: TransactionRescanState) : TransactionInfoViewItem()
+
     class WarningMessage(val message: String) : TransactionInfoViewItem()
 
     object PoisonWarning : TransactionInfoViewItem()

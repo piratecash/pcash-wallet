@@ -1129,6 +1129,49 @@ class TransactionInfoViewItemFactoryTest {
             )
         ).flatten()
 
+    @Test
+    fun getViewItemSections_rescanStateWithExplorerLink_addsRescanRowLastInExplorerSection() {
+        TransactionRescanState.entries.forEach { state ->
+            val section = rescanSections(state, explorerUrl = "https://explorer/tx").single { section ->
+                section.any { it is TransactionInfoViewItem.Explorer }
+            }
+
+            assertEquals(2, section.size)
+            assertEquals(state, (section.last() as TransactionInfoViewItem.Rescan).state)
+        }
+    }
+
+    @Test
+    fun getViewItemSections_rescanStateWithoutExplorerLink_addsRescanRowAsOwnSection() {
+        TransactionRescanState.entries.forEach { state ->
+            val section = rescanSections(state, explorerUrl = null).last()
+
+            assertEquals(state, (section.single() as TransactionInfoViewItem.Rescan).state)
+        }
+    }
+
+    @Test
+    fun getViewItemSections_noRescanState_hasNoRescanRow() {
+        val items = rescanSections(state = null, explorerUrl = "https://explorer/tx").flatten()
+
+        assertEquals(false, items.any { it is TransactionInfoViewItem.Rescan })
+    }
+
+    private fun rescanSections(state: TransactionRescanState?, explorerUrl: String?) =
+        TransactionInfoViewItemFactory(
+            offlineOperationGate = mockk(relaxed = true),
+            wallet = null,
+            blockchainType = BlockchainType.Bitcoin,
+            evmKitWrapper = null,
+            platformOperationSupport = allOperationsSupported,
+            unstoppableProviderTitles = mockk(relaxed = true),
+        ).getViewItemSections(
+            transactionInfoItem(pendingRecord(toAddress = "")).copy(
+                explorerData = listOf(TransactionInfoModule.ExplorerData("Explorer", explorerUrl)),
+                rescanState = state,
+            )
+        )
+
     private fun stubDurationPatterns() {
         stubPattern(Res.string.duration_short_hours, "%1\$dh")
         stubPattern(Res.string.duration_short_minutes, "%1\$dm")

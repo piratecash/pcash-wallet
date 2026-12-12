@@ -219,7 +219,7 @@ class OfflineModeManager(
     }
 }
 
-private val Wallet.offlineKey: OfflineKey
+internal val Wallet.offlineKey: OfflineKey
     get() = OfflineKey(account.id, token.blockchainType)
 
 // Top-level so the class's member count stays under detekt's TooManyFunctions threshold.

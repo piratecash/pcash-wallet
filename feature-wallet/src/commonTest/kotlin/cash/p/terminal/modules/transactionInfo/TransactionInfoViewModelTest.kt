@@ -12,10 +12,14 @@ import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.unmockkAll
+import io.mockk.coVerify
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -119,6 +123,56 @@ class TransactionInfoViewModelTest {
 
         assertNull(viewModel.beamCancelMessage)
     }
+
+    @Test
+    fun rescan_eachOutcome_isReportedOnceWithoutWaitingForRates() = runTest(dispatcher) {
+        coEvery { service.fetchRates() } coAnswers { awaitCancellation() }
+        val viewModel = createViewModel()
+
+        TransactionRescanResult.entries.forEach { result ->
+            coEvery { service.rescan() } returns result
+            viewModel.rescan()
+            advanceUntilIdle()
+            assertEquals(result, viewModel.rescanResult)
+            assertEquals(false, viewModel.rescanning.value)
+
+            viewModel.onRescanResultShown()
+            assertNull(viewModel.rescanResult)
+        }
+    }
+
+    @Test
+    fun rescan_running_rowShowsProgressAndSecondTapIsIgnored() = runTest(dispatcher) {
+        val shownStates = mutableListOf<TransactionRescanState?>()
+        every { service.transactionInfoItemFlow } returns flowOf(infoItem(TransactionRescanState.Available))
+        coEvery { factory.getViewItemSections(any()) } answers {
+            shownStates += firstArg<TransactionInfoItem>().rescanState
+            emptyList()
+        }
+        val outcome = CompletableDeferred<TransactionRescanResult>()
+        coEvery { service.rescan() } coAnswers { outcome.await() }
+        val viewModel = createViewModel()
+
+        viewModel.rescan()
+        viewModel.rescan()
+        advanceUntilIdle()
+        assertEquals(TransactionRescanState.Running, shownStates.last())
+        coVerify(exactly = 1) { service.rescan() }
+
+        outcome.complete(TransactionRescanResult.Updated)
+        advanceUntilIdle()
+        assertEquals(TransactionRescanState.Available, shownStates.last())
+    }
+
+    private fun infoItem(rescanState: TransactionRescanState?) = TransactionInfoItem(
+        record = record,
+        externalStatus = null,
+        lastBlockInfo = null,
+        explorerData = emptyList(),
+        rates = emptyMap(),
+        hideAmount = false,
+        rescanState = rescanState,
+    )
 
     private fun createViewModel() = TransactionInfoViewModel(
         service = service,

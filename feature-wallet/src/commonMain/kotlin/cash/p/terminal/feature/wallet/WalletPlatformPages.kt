@@ -1,16 +1,27 @@
 package cash.p.terminal.feature.wallet
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import cash.p.terminal.core.getKoinInstance
 import cash.p.terminal.modules.activatetoken.ActivateTokenPage
 import cash.p.terminal.modules.manageaccounts.ManageAccountsModule
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
+import cash.p.terminal.resources.Button_Cancel
+import cash.p.terminal.resources.Res
+import cash.p.terminal.resources.ic_rescan_24
+import cash.p.terminal.resources.rescan_action
+import cash.p.terminal.ui_compose.components.rememberHudMessenger
+import cash.p.terminal.ui_compose.components.showNotSupportedOnPlatform
+import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.Wallet
 import io.horizontalsystems.core.entities.Blockchain
 import io.horizontalsystems.core.ui.dialogs.ConfirmationDialogSheet
 import kotlin.reflect.KClass
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 
 /**
  * Pages and hardware-card flows of the wallet screens that only a platform provides.
@@ -60,9 +71,11 @@ interface WalletPlatformPages {
         actionButtonTitle: String,
         transparentButtonTitle: String,
         onConfirm: () -> Unit,
+        icon: DrawableResource? = null,
+        iconTint: Color? = null,
     ): HSPage? = ConfirmationDialogSheet(
         title = title,
-        icon = null,
+        icon = icon,
         warningTitle = null,
         warningText = warningText,
         actionButtonTitle = actionButtonTitle,
@@ -70,6 +83,7 @@ interface WalletPlatformPages {
         listener = object : ConfirmationDialogSheet.Listener {
             override fun onActionButtonClick() = onConfirm()
         },
+        iconTint = iconTint,
     )
 }
 
@@ -77,6 +91,33 @@ data class ActivateTokenResult(val activated: Boolean)
 
 fun HSNavigation.openFaq(topic: FaqTopic) {
     getKoinInstance<WalletPlatformPages>().faq(topic)?.let { slideFromBottom(it) }
+}
+
+/** Click action that asks before a rescan; [onConfirm] runs when the user agrees. */
+@Composable
+internal fun rescanConfirmation(
+    title: String,
+    warningText: String,
+    navigation: HSNavigation,
+    onConfirm: () -> Unit,
+): () -> Unit {
+    val platformPages = koinInject<WalletPlatformPages>()
+    val hud = rememberHudMessenger()
+    val actionTitle = stringResource(Res.string.rescan_action)
+    val cancelTitle = stringResource(Res.string.Button_Cancel)
+    val iconTint = ComposeAppTheme.colors.iconSecondary
+    return {
+        val confirmation = platformPages.confirmation(
+            title = title,
+            warningText = warningText,
+            actionButtonTitle = actionTitle,
+            transparentButtonTitle = cancelTitle,
+            onConfirm = onConfirm,
+            icon = Res.drawable.ic_rescan_24,
+            iconTint = iconTint,
+        )
+        confirmation?.let(navigation::slideFromBottom) ?: hud.showNotSupportedOnPlatform()
+    }
 }
 
 data class ResetToFactoryResult(val success: Boolean)

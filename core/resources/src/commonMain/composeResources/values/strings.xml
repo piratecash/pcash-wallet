@@ -168,6 +168,26 @@
     <string name="birthday_height_rescan">Rescan</string>
     <string name="birthday_height_rescan_confirm_title">Rescan wallet?</string>
     <string name="birthday_height_rescan_confirm_text">Local wallet data will be cleared and synchronization will start from the new height. This may take time and traffic.</string>
+    <string name="rescan_action">Rescan</string>
+    <string name="rescan_transaction">Rescan transaction</string>
+    <string name="rescan_confirm_title">Rescan?</string>
+    <string name="rescan_transaction_confirm_text">This transaction\u0027s data will be downloaded again from the blockchain. The memo, contact and provider swap history will be kept.</string>
+    <string name="rescan_in_progress">Rescanning…</string>
+    <string name="rescan_transaction_in_progress_description">Loading data from the blockchain</string>
+    <string name="rescan_transaction_updated">Transaction updated</string>
+    <string name="rescan_transaction_unchanged">No changes: the data matches the blockchain</string>
+    <string name="rescan_transaction_failed">Couldn\u0027t rescan. Try again</string>
+    <string name="rescan_transaction_awaiting_confirmation">Available once confirmed on the blockchain</string>
+    <string name="rescan_offline">Not available in offline mode</string>
+    <string name="rescan_data_section">Data</string>
+    <string name="rescan_history">Rescan history</string>
+    <string name="rescan_history_description">Downloads the history of %1$s and all its tokens from the blockchain again if transactions are displayed incorrectly.</string>
+    <string name="rescan_history_confirm_text">The history of %1$s and all its tokens will be downloaded from the blockchain again. This may take a few minutes and use data. Transactions created by the wallet, partner swap history and memos will be kept.</string>
+    <string name="rescan_history_in_progress">Rescanning history…</string>
+    <string name="rescan_history_in_progress_description">Showing the last known transactions. The list will update automatically.</string>
+    <string name="rescan_history_updated">History updated</string>
+    <string name="rescan_history_failed">Couldn\u0027t rescan</string>
+    <string name="rescan_history_awaiting_sync">Available after synchronization is complete.</string>
     <string name="create_wallet_n_words_monero">%s words (Monero only)</string>
     <string name="CreateWallet_Error_EmptyPassphrase">Passphrase cannot be empty</string>
     <string name="CreateWallet_Error_PassphraseForbiddenSymbols">Please use only supported symbols: <![CDATA[A-Z a-z 0-9 \u0027 " ` & / ? ! : ; . , ~ * $ = + - [ ](){} <> \ _ # @ | % ]]></string>

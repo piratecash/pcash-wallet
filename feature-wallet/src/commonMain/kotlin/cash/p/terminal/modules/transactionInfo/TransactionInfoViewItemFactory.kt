@@ -934,7 +934,8 @@ class TransactionInfoViewItemFactory(
         } else {
             emptyList()
         }
-        val linkItems = explorerItems + unstoppableSupportItems(transactionItem)
+        val linkItems = explorerItems + unstoppableSupportItems(transactionItem) +
+            listOfNotNull(transactionItem.rescanState?.let(TransactionInfoViewItem::Rescan))
         if (linkItems.isNotEmpty()) {
             itemSections.add(linkItems)
         }
