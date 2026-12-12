@@ -1435,24 +1435,59 @@
     <string name="initial_message_create_wallet_body">Чтобы создать кошелёк, приложите карту, как показано выше и не убирайте её до завершения операции.</string>
     <string name="ManageCoins_AddToken">Добавить токен</string>
     <string name="ManageCoins_NoResults">Ничего не найдено. Попробуйте добавить токен вручную, если вы знаете его адрес смарт-контракта.</string>
-    <string name="ManageCoins_BipsDescription">Существует 4 распространенных формата адресов %1$s кошельков для получения входящих платежей:
-\n
-\n- BIP-44 (более старый)
-\n- BIP-49 
-\n- BIP-84 (рекомендованный)
-\n- BIP-86 (самый новый)
-\n
-\nХотя кошелек P.CASH поддерживает все три формата, рекомендуется использовать %2$s кошелек, работающий в формате BIP84. Кошельки, работающие в этом формате, платят наименьшую комиссию при отправке %3$s транзакций.</string>
-    <string name="manage_coins_bips_description_litecoin">Существует 5 распространенных форматов адресов %1$s кошельков для получения входящих платежей:
-\n
-\n- BIP-44 (более старый)
-\n- BIP-49
-\n- BIP-84 (рекомендованный)
-\n- BIP-86 (самый новый)
-\n- MWEB (приватный)
-\n
-\nХотя кошелек P.CASH поддерживает все пять форматов, рекомендуется использовать %2$s кошелек, работающий в формате BIP84. Кошельки, работающие в этом формате, платят наименьшую комиссию при отправке %3$s транзакций.</string>
-    <string name="ManageCoins_BchTypeDescription">Существует 2 формата адресов, которые кошельки Bitcoin Cash могут использовать для приема входящих платежей:\n\n- TYPE 0 (более старый)\n- TYPE 145 (более новый)\n\nХотя кошелек P.CASH поддерживает оба формата, рекомендуется использовать кошелек Bitcoin Cash, работающий в формате TYPE 145.</string>
+    <string name="token_guide_title_formats">Форматы адресов</string>
+    <string name="token_guide_title_zcash">Виды адресов</string>
+    <string name="token_guide_title_ton">Версии кошелька</string>
+    <string name="token_guide_title_networks">Сети %1$s</string>
+    <string name="token_guide_intro_formats">P.CASH поддерживает все основные форматы адресов %1$s. Они отличаются видом адреса, совместимостью и комиссиями.</string>
+    <string name="token_guide_intro_bch">P.CASH поддерживает два варианта кошелька Bitcoin Cash. Фраза восстановления одна, но у каждого варианта свои адреса и свой баланс.</string>
+    <string name="token_guide_intro_zcash">P.CASH поддерживает три вида адресов Zcash. Они отличаются тем, что видно в блокчейне, и тем, какие сервисы их принимают.</string>
+    <string name="token_guide_intro_ton">P.CASH поддерживает две версии кошелька TON. Фраза восстановления одна, но у каждой версии свой адрес и свой баланс.</string>
+    <string name="token_guide_intro_piratecash">PIRATE есть в трёх сетях. Это одна монета, но адрес и баланс в каждой сети свои. Перевести монеты из одной сети в другую можно только обменом.</string>
+    <string name="token_guide_intro_cosanta">COSA есть в двух сетях. Это одна монета, но адрес и баланс в каждой сети свои. Перевести монеты из одной сети в другую можно только обменом.</string>
+    <string name="token_guide_recommended_for_most">Рекомендуем · подходит большинству</string>
+    <string name="token_guide_recommended_for_staking">Рекомендуем · здесь работает стэкинг</string>
+    <string name="token_guide_badge_private">Приватный</string>
+    <string name="token_guide_badge_standard">Стандартный</string>
+    <string name="token_guide_badge_old">Старый</string>
+    <string name="token_guide_badge_universal">Универсальный</string>
+    <string name="token_guide_badge_open">Открытый</string>
+    <string name="token_guide_badge_new">Новый</string>
+    <string name="token_guide_badge_own_network">Своя сеть</string>
+    <string name="token_guide_address_starts_with">Адрес начинается с</string>
+    <string name="token_guide_address_usually_starts_with">Адрес обычно начинается с</string>
+    <string name="token_guide_own_address_version">свой у каждой версии</string>
+    <string name="token_guide_own_address_variant">свой у каждого варианта</string>
+    <string name="token_guide_staking">Стэкинг</string>
+    <string name="token_guide_staking_available">Есть</string>
+    <string name="token_guide_staking_unavailable">Нет</string>
+    <string name="token_guide_contract">Контракт</string>
+    <string name="token_guide_jetton_address">Адрес жетона</string>
+    <string name="token_guide_btc_bip44">Старый формат Bitcoin. Работает почти везде, но комиссии самые высокие.</string>
+    <string name="token_guide_btc_bip49">Переходный формат SegWit. Для старых сервисов, которые не принимают адреса bc1.</string>
+    <string name="token_guide_btc_bip86">Самый новый формат адресов Bitcoin. Пока поддерживают не все биржи и кошельки.</string>
+    <string name="token_guide_ltc_bip44">Старый формат Litecoin. Работает почти везде, но комиссии обычно выше.</string>
+    <string name="token_guide_ltc_bip49">Переходный формат SegWit. Хорошо совместим со старыми сервисами.</string>
+    <string name="token_guide_ltc_bip86">Самый новый формат адресов Litecoin с поддержкой Taproot.</string>
+    <string name="token_guide_ltc_mweb">MimbleWimble Extension Blocks: для приватных переводов Litecoin.</string>
+    <string name="token_guide_bip84">Современный формат %1$s. Обычно самые низкие комиссии, его принимают почти все кошельки и биржи.</string>
+    <string name="token_guide_bch_type145">Современный вариант. Подходит для новых кошельков.</string>
+    <string name="token_guide_bch_type0">Нужен, если BCH лежат в старом кошельке.</string>
+    <string name="token_guide_zcash_unified">Один адрес и для приватных, и для обычных переводов. Подходит большинству.</string>
+    <string name="token_guide_zcash_shielded">Адрес Sapling. Скрывает суммы и адреса в переводах между приватными адресами. Нужен, если сервис не принимает адреса u1.</string>
+    <string name="token_guide_zcash_transparent">Всё видно в блокчейне, как у Bitcoin. Для бирж, которые не работают с приватными адресами.</string>
+    <string name="token_guide_ton_v4r2">Классическая версия кошелька TON. Используется по умолчанию, адрес принимают все биржи и кошельки.</string>
+    <string name="token_guide_ton_w5">Новая версия кошелька TON. Отдельный адрес и баланс от той же фразы. Пока поддерживают не все сервисы.</string>
+    <string name="token_guide_network_bnb">Стэкинг и выплаты работают только в этой сети. Комиссия сети платится в BNB.</string>
+    <string name="token_guide_network_own">Монета в собственной сети %1$s. Отправлять можно только на адреса этой сети.</string>
+    <string name="token_guide_network_ton">PIRATE в сети TON. Комиссия сети платится в GRAM.</string>
+    <string name="token_guide_hint_title">Не знаете, что выбрать?</string>
+    <string name="token_guide_hint_formats">Выберите %1$s — это рекомендуемый формат для обычных переводов %2$s.</string>
+    <string name="token_guide_hint_bch">Выберите %1$s. Если восстановили старый кошелёк и не видите баланс, включите Type 0.</string>
+    <string name="token_guide_hint_zcash">Давайте отправителю адрес %1$s: он работает и для приватных, и для обычных переводов. Если сервис его не принимает, дайте Transparent (t1…).</string>
+    <string name="token_guide_hint_ton">Выберите %1$s — эта версия используется по умолчанию, и её адрес принимают все биржи и кошельки.</string>
+    <string name="token_guide_hint_networks">Чтобы получать доход от стэкинга, держите монеты в сети %1$s. Отправляйте только в той сети, в которой их ждёт получатель.</string>
+    <string name="token_guide_birthday_description">Высота блока, на которой был создан ваш %1$s кошелёк.</string>
     <string name="ManageCoins_ContractAddress">АДРЕС КОНТРАКТА</string>
 
     <!--Manage Accounts-->

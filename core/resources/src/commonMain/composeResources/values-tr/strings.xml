@@ -1413,29 +1413,59 @@
     <string name="ManageCoins_Search">Ad, kod veya sözleşme adresi</string>
     <string name="ManageCoins_AddToken">Token Ekle</string>
     <string name="ManageCoins_NoResults">Hiçbir sonuç bulunamadı. Akıllı sözleşme adresini biliyorsanız tokeni manüel olarak eklemeyi deneyin.</string>
-    <string name="ManageCoins_BipsDescription">%1$s cüzdanının gelen ödemeleri almak için kullanabileceği 4 yaygın adres biçimi vardır:
-\n
-\n- BIP-44 (eski)
-\n- BİP-49
-\n- BIP-84 (önerilen)
-\n- BIP-86 (en yeni)
-\n
-\nDurdurulamaz cüzdan 4 tanesini de desteklerken, BIP-84 formatında çalışan bir %2$s cüzdanı kullanmanızı önerir. Bu biçimde çalışan cüzdanlar, %3$s işlemi gönderirken en düşük ücreti öderler.</string>
-    <string name="manage_coins_bips_description_litecoin">%1$s cüzdanının gelen ödemeleri almak için kullanabileceği 5 yaygın adres biçimi vardır:
-\n
-\n- BIP-44 (eski)
-\n- BIP-49
-\n- BIP-84 (önerilen)
-\n- BIP-86 (en yeni)
-\n- MWEB (gizli)
-\n
-\nP.CASH cüzdanı bunların 5\u0027ini de desteklese de, BIP-84 formatında çalışan bir %2$s cüzdanı kullanmanız önerilir. Bu biçimde çalışan cüzdanlar, %3$s işlemi gönderirken en düşük ücreti öderler.</string>
-    <string name="ManageCoins_BchTypeDescription">Bitcoin Cash cüzdanlarının gelen ödemeleri almak için kullanabileceği 2 adres formatı vardır: 
-\n 
-\n- TYPE0 (eski) 
-\n- TYPE145 (daha yeni) 
-\n 
-\nP.CASH cüzdan her ikisini de desteklerken, TYPE145 formatında çalışan bir Bitcoin Cash cüzdanı kullanmanızı önerir.</string>
+    <string name="token_guide_title_formats">Adres biçimleri</string>
+    <string name="token_guide_title_zcash">Adres türleri</string>
+    <string name="token_guide_title_ton">Cüzdan sürümleri</string>
+    <string name="token_guide_title_networks">%1$s ağları</string>
+    <string name="token_guide_intro_formats">P.CASH, tüm başlıca %1$s adres biçimlerini destekler. Adresin görünümü, uyumluluk ve ücretler açısından farklılık gösterirler.</string>
+    <string name="token_guide_intro_bch">P.CASH, iki Bitcoin Cash cüzdan türünü destekler. Kurtarma cümlesi aynıdır, ancak her türün kendi adresleri ve kendi bakiyesi vardır.</string>
+    <string name="token_guide_intro_zcash">P.CASH, üç Zcash adres türünü destekler. Blokzincirde nelerin görünür olduğu ve hangi hizmetlerin kabul ettiği açısından farklılık gösterirler.</string>
+    <string name="token_guide_intro_ton">P.CASH, iki TON cüzdan sürümünü destekler. Kurtarma cümlesi aynıdır, ancak her sürümün kendi adresi ve kendi bakiyesi vardır.</string>
+    <string name="token_guide_intro_piratecash">PIRATE üç ağda bulunur. Aynı coindir, ancak adres ve bakiye her ağda ayrıdır. Coinleri bir ağdan diğerine taşımanın tek yolu swap yapmaktır.</string>
+    <string name="token_guide_intro_cosanta">COSA iki ağda bulunur. Aynı coindir, ancak adres ve bakiye her ağda ayrıdır. Coinleri bir ağdan diğerine taşımanın tek yolu swap yapmaktır.</string>
+    <string name="token_guide_recommended_for_most">Önerilen · çoğu kişiye uygun</string>
+    <string name="token_guide_recommended_for_staking">Önerilen · staking burada çalışır</string>
+    <string name="token_guide_badge_private">Gizli</string>
+    <string name="token_guide_badge_standard">Standart</string>
+    <string name="token_guide_badge_old">Eski</string>
+    <string name="token_guide_badge_universal">Evrensel</string>
+    <string name="token_guide_badge_open">Açık</string>
+    <string name="token_guide_badge_new">Yeni</string>
+    <string name="token_guide_badge_own_network">Kendi ağı</string>
+    <string name="token_guide_address_starts_with">Adres şununla başlar</string>
+    <string name="token_guide_address_usually_starts_with">Adres genellikle şununla başlar</string>
+    <string name="token_guide_own_address_version">her sürümde ayrı</string>
+    <string name="token_guide_own_address_variant">her türde ayrı</string>
+    <string name="token_guide_staking">Staking</string>
+    <string name="token_guide_staking_available">Var</string>
+    <string name="token_guide_staking_unavailable">Yok</string>
+    <string name="token_guide_contract">Kontrat</string>
+    <string name="token_guide_jetton_address">Jetton adresi</string>
+    <string name="token_guide_btc_bip44">Eski Bitcoin biçimi. Neredeyse her yerde çalışır ancak ücretleri en yüksektir.</string>
+    <string name="token_guide_btc_bip49">Geçiş dönemi SegWit biçimi. bc1 adreslerini kabul etmeyen eski hizmetler için.</string>
+    <string name="token_guide_btc_bip86">En yeni Bitcoin adres biçimi. Henüz tüm borsalar ve cüzdanlar desteklemiyor.</string>
+    <string name="token_guide_ltc_bip44">Eski Litecoin biçimi. Neredeyse her yerde çalışır ancak ücretler genellikle daha yüksektir.</string>
+    <string name="token_guide_ltc_bip49">Geçiş dönemi SegWit biçimi. Eski hizmetlerle iyi uyum sağlar.</string>
+    <string name="token_guide_ltc_bip86">Taproot desteğiyle en yeni Litecoin adres biçimi.</string>
+    <string name="token_guide_ltc_mweb">MimbleWimble Extension Blocks: gizli Litecoin transferleri için.</string>
+    <string name="token_guide_bip84">Modern %1$s biçimi. Genellikle en düşük ücretlere sahiptir ve neredeyse tüm cüzdanlar ile borsalar tarafından kabul edilir.</string>
+    <string name="token_guide_bch_type145">Modern tür. Yeni cüzdanlara uygundur.</string>
+    <string name="token_guide_bch_type0">BCH bakiyeniz eski bir cüzdandaysa gerekir.</string>
+    <string name="token_guide_zcash_unified">Gizli ve normal transferler için tek adres. Çoğu kişiye uygundur.</string>
+    <string name="token_guide_zcash_shielded">Bir Sapling adresi. Gizli adresler arasındaki transferlerde tutarları ve adresleri gizler. Bir hizmet u1 adreslerini kabul etmiyorsa gerekir.</string>
+    <string name="token_guide_zcash_transparent">Her şey Bitcoin’deki gibi blokzincirde görünür. Gizli adreslerle çalışmayan borsalar için.</string>
+    <string name="token_guide_ton_v4r2">Klasik TON cüzdan sürümü. Varsayılan olarak kullanılır, adresi tüm borsalar ve cüzdanlar tarafından kabul edilir.</string>
+    <string name="token_guide_ton_w5">Yeni TON cüzdan sürümü. Aynı cümleden ayrı bir adres ve bakiye. Henüz tüm hizmetler desteklemiyor.</string>
+    <string name="token_guide_network_bnb">Staking ve ödemeler yalnızca bu ağda çalışır. Ağ ücreti BNB ile ödenir.</string>
+    <string name="token_guide_network_own">Coin, kendi %1$s ağında. Yalnızca bu ağdaki adreslere gönderebilirsiniz.</string>
+    <string name="token_guide_network_ton">TON ağındaki PIRATE. Ağ ücreti GRAM ile ödenir.</string>
+    <string name="token_guide_hint_title">Hangisini seçeceğinizi bilmiyor musunuz?</string>
+    <string name="token_guide_hint_formats">%1$s seçin: Bu, normal %2$s transferleri için önerilen biçimdir.</string>
+    <string name="token_guide_hint_bch">%1$s seçin. Eski bir cüzdanı geri yüklediyseniz ve bakiyenizi görmüyorsanız Type 0’ı açın.</string>
+    <string name="token_guide_hint_zcash">Gönderene %1$s adresinizi verin: Hem gizli hem normal transferlerde çalışır. Hizmet kabul etmezse Transparent (t1…) adres verin.</string>
+    <string name="token_guide_hint_ton">%1$s seçin: Bu sürüm varsayılan olarak kullanılır ve adresi tüm borsalar ve cüzdanlar tarafından kabul edilir.</string>
+    <string name="token_guide_hint_networks">Staking geliri elde etmek için coinlerinizi %1$s ağında tutun. Yalnızca alıcının beklediği ağdan gönderin.</string>
+    <string name="token_guide_birthday_description">%1$s cüzdanınızın oluşturulduğu blok yüksekliği.</string>
     <string name="ManageCoins_ContractAddress">CONTRACT ADRESİ</string>
 
     <!--Manage Accounts-->

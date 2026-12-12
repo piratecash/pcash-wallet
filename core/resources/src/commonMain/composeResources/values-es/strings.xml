@@ -1408,24 +1408,59 @@
     <string name="ManageCoins_Search">Nombre, código o dirección del contrato</string>
     <string name="ManageCoins_AddToken">Añadir Token</string>
     <string name="ManageCoins_NoResults">No se han encontrado resultados. Intente añadir un token manualmente si conoce su dirección de contrato inteligente.</string>
-    <string name="ManageCoins_BipsDescription">Hay 4 formatos de dirección comunes de monederos %1$s que pueden usar para recibir pagos entrantes:
-\n
-\n- BIP-44 (más antiguo)
-\n- BIP-49
-\n- BIP-84 (recomendado)
-\n- BIP-86 (más reciente)
-\n
-\nMientras que el monedero imparable soporta todos los 4 de ellos recomienda usar un monedero %2$s que opere en formato BIP-84. Las billeteras que operan en este formato pueden pagar las comisiones más bajas al enviar transacciones %3$s.</string>
-    <string name="manage_coins_bips_description_litecoin">Existen 5 formatos de dirección comunes que los monederos %1$s pueden usar para recibir pagos entrantes:
-\n
-\n- BIP-44 (más antiguo)
-\n- BIP-49
-\n- BIP-84 (recomendado)
-\n- BIP-86 (más reciente)
-\n- MWEB (privado)
-\n
-\nAunque el monedero P.CASH admite los 5, se recomienda usar un monedero %2$s que opere en formato BIP-84. Los monederos que operan en este formato pagan las comisiones más bajas al enviar transacciones %3$s.</string>
-    <string name="ManageCoins_BchTypeDescription">Hay 2 formatos de dirección de las carteras Bitcoin Cash pueden usar para recibir pagos entrantes:\n\n- TYPE 0 (más antiguo)\n- TYPE 145 (más reciente)\n\nMientras que el monedero imparable soporta ambos se recomienda usar un monedero Bitcoin Cash que funcione en formato TYPE 145.</string>
+    <string name="token_guide_title_formats">Formatos de dirección</string>
+    <string name="token_guide_title_zcash">Tipos de dirección</string>
+    <string name="token_guide_title_ton">Versiones de la billetera</string>
+    <string name="token_guide_title_networks">Redes de %1$s</string>
+    <string name="token_guide_intro_formats">P.CASH admite los principales formatos de dirección de %1$s. Se diferencian en el aspecto de la dirección, la compatibilidad y las comisiones.</string>
+    <string name="token_guide_intro_bch">P.CASH admite dos tipos de billetera de Bitcoin Cash. La frase de recuperación es la misma, pero cada tipo tiene sus propias direcciones y su propio saldo.</string>
+    <string name="token_guide_intro_zcash">P.CASH admite tres tipos de direcciones de Zcash. Se diferencian en lo que se ve en la blockchain y en qué servicios las aceptan.</string>
+    <string name="token_guide_intro_ton">P.CASH admite dos versiones de la billetera de TON. La frase de recuperación es la misma, pero cada versión tiene su propia dirección y su propio saldo.</string>
+    <string name="token_guide_intro_piratecash">PIRATE existe en tres redes. Es la misma moneda, pero la dirección y el saldo son independientes en cada red. La única forma de pasar monedas de una red a otra es un swap.</string>
+    <string name="token_guide_intro_cosanta">COSA existe en dos redes. Es la misma moneda, pero la dirección y el saldo son independientes en cada red. La única forma de pasar monedas de una red a otra es un swap.</string>
+    <string name="token_guide_recommended_for_most">Recomendado · para la mayoría</string>
+    <string name="token_guide_recommended_for_staking">Recomendado · aquí funciona el staking</string>
+    <string name="token_guide_badge_private">Privada</string>
+    <string name="token_guide_badge_standard">Estándar</string>
+    <string name="token_guide_badge_old">Antiguo</string>
+    <string name="token_guide_badge_universal">Universal</string>
+    <string name="token_guide_badge_open">Pública</string>
+    <string name="token_guide_badge_new">Nueva</string>
+    <string name="token_guide_badge_own_network">Red propia</string>
+    <string name="token_guide_address_starts_with">La dirección empieza por</string>
+    <string name="token_guide_address_usually_starts_with">La dirección suele empezar por</string>
+    <string name="token_guide_own_address_version">distinta en cada versión</string>
+    <string name="token_guide_own_address_variant">distinta en cada tipo</string>
+    <string name="token_guide_staking">Staking</string>
+    <string name="token_guide_staking_available">Disponible</string>
+    <string name="token_guide_staking_unavailable">No disponible</string>
+    <string name="token_guide_contract">Contrato</string>
+    <string name="token_guide_jetton_address">Dirección del jetton</string>
+    <string name="token_guide_btc_bip44">El formato antiguo de Bitcoin. Funciona casi en todas partes, pero tiene las comisiones más altas.</string>
+    <string name="token_guide_btc_bip49">Un formato SegWit de transición. Para servicios antiguos que no aceptan direcciones bc1.</string>
+    <string name="token_guide_btc_bip86">El formato de dirección más nuevo de Bitcoin. Aún no todos los exchanges y billeteras lo admiten.</string>
+    <string name="token_guide_ltc_bip44">El formato antiguo de Litecoin. Funciona casi en todas partes, pero las comisiones suelen ser más altas.</string>
+    <string name="token_guide_ltc_bip49">Un formato SegWit de transición. Funciona bien con servicios antiguos.</string>
+    <string name="token_guide_ltc_bip86">El formato de dirección más nuevo de Litecoin, con soporte de Taproot.</string>
+    <string name="token_guide_ltc_mweb">MimbleWimble Extension Blocks: para transferencias privadas de Litecoin.</string>
+    <string name="token_guide_bip84">El formato moderno de %1$s. Suele tener las comisiones más bajas y lo aceptan casi todas las billeteras y exchanges.</string>
+    <string name="token_guide_bch_type145">El tipo moderno. Sirve para billeteras nuevas.</string>
+    <string name="token_guide_bch_type0">Es necesario si sus BCH están en una billetera antigua.</string>
+    <string name="token_guide_zcash_unified">Una sola dirección para transferencias privadas y normales. Sirve para la mayoría.</string>
+    <string name="token_guide_zcash_shielded">Una dirección Sapling. Oculta importes y direcciones en las transferencias entre direcciones privadas. Es necesaria si un servicio no acepta direcciones u1.</string>
+    <string name="token_guide_zcash_transparent">Todo es visible en la blockchain, como en Bitcoin. Para exchanges que no trabajan con direcciones privadas.</string>
+    <string name="token_guide_ton_v4r2">La versión clásica de la billetera de TON. Se usa por defecto y su dirección la aceptan todos los exchanges y billeteras.</string>
+    <string name="token_guide_ton_w5">La nueva versión de la billetera de TON. Dirección y saldo aparte con la misma frase. Aún no todos los servicios la admiten.</string>
+    <string name="token_guide_network_bnb">El staking y los pagos funcionan solo en esta red. La comisión de red se paga en BNB.</string>
+    <string name="token_guide_network_own">La moneda en su propia red de %1$s. Solo puede enviarla a direcciones de esta red.</string>
+    <string name="token_guide_network_ton">PIRATE en la red TON. La comisión de red se paga en GRAM.</string>
+    <string name="token_guide_hint_title">¿No sabe cuál elegir?</string>
+    <string name="token_guide_hint_formats">Elija %1$s: es el formato recomendado para las transferencias normales de %2$s.</string>
+    <string name="token_guide_hint_bch">Elija %1$s. Si restauró una billetera antigua y no ve su saldo, active Type 0.</string>
+    <string name="token_guide_hint_zcash">Dé al remitente su dirección %1$s: sirve para transferencias privadas y normales. Si el servicio no la acepta, dé una dirección Transparent (t1…).</string>
+    <string name="token_guide_hint_ton">Elija %1$s: esta versión se usa por defecto y su dirección la aceptan todos los exchanges y billeteras.</string>
+    <string name="token_guide_hint_networks">Para ganar con el staking, mantenga sus monedas en la red %1$s. Envíe solo por la red en la que el destinatario las espera.</string>
+    <string name="token_guide_birthday_description">La altura del bloque en el que se creó su billetera de %1$s.</string>
     <string name="ManageCoins_ContractAddress">AÑADIR CONTRACTO</string>
 
     <!--Manage Accounts-->

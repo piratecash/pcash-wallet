@@ -5,6 +5,7 @@ import cash.p.terminal.core.managers.RestoreSettings
 import cash.p.terminal.core.managers.UserDeletedWalletManager
 import cash.p.terminal.core.usecase.OfflineModeUseCase
 import cash.p.terminal.core.usecase.RescanMoneroUseCase
+import cash.p.terminal.modules.configuredtoken.token
 import cash.p.terminal.modules.enablecoin.restoresettings.RestoreSettingsService
 import cash.p.terminal.modules.receive.FullCoinsProvider
 import cash.p.terminal.wallet.Account
@@ -210,6 +211,22 @@ class ManageWalletsServiceTest : KoinTest {
         assertEquals(listOf(solanaToken), items.map { it.token })
         assertEquals(listOf(true), items.map { it.available })
         verify(exactly = 0) { hardwareWalletTokenPolicy.isSupported(any<Account>(), any<Token>()) }
+    }
+
+    @Test
+    fun itemsFlow_nativeTokens_haveInfoOnlyWithSeveralVariants() = runTest(dispatcher) {
+        every { hardwareWalletTokenPolicy.isSupported(account, any<Token>()) } returns true
+        val chains = listOf(
+            BlockchainType.Ton, BlockchainType.PirateCash, BlockchainType.Cosanta, BlockchainType.Dash
+        )
+
+        val withInfo = chains.filter { blockchainType ->
+            val token = token(blockchainType.uid, blockchainType, TokenType.Native)
+            service = serviceFor(account, FullCoin(token.coin, listOf(token)))
+            awaitItems().single().hasInfo
+        }
+
+        assertEquals(listOf(BlockchainType.Ton, BlockchainType.PirateCash, BlockchainType.Cosanta), withInfo)
     }
 
     private fun serviceFor(account: Account, fullCoin: FullCoin): ManageWalletsService {

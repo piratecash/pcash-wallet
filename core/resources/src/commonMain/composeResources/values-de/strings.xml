@@ -1408,24 +1408,59 @@
     <string name="ManageCoins_Search">Name, Code oder Vertragsadresse</string>
     <string name="ManageCoins_AddToken">Token hinzufügen</string>
     <string name="ManageCoins_NoResults">Keine Ergebnisse gefunden. Versuchen Sie, den Token manuell hinzuzufügen, wenn Sie die Adresse des Smart Contracts kennen.</string>
-    <string name="ManageCoins_BipsDescription">Es gibt 4 gängige Adressformate %1$s Brieftaschen zum Empfang eingehender Zahlungen:
-\n
-\n- BIP-44 (älter)
-\n- BIP-49
-\n- BIP-84 (empfohlen)
-\n- BIP-86 (neueste)
-\n
-\nWährend unaufhaltsame Brieftasche alle 4 von ihnen unterstützt, empfiehlt es sich, eine %2$s Brieftasche im BIP-84 Format zu verwenden. Die Brieftaschen in diesem Format zahlen die niedrigsten Gebühren beim Senden von %3$s -Transaktionen.</string>
-    <string name="manage_coins_bips_description_litecoin">Es gibt 5 gängige Adressformate, die %1$s-Wallets zum Empfang eingehender Zahlungen verwenden können:
-\n
-\n- BIP-44 (älter)
-\n- BIP-49
-\n- BIP-84 (empfohlen)
-\n- BIP-86 (neueste)
-\n- MWEB (privat)
-\n
-\nObwohl die P.CASH-Wallet alle 5 davon unterstützt, wird empfohlen, eine %2$s-Wallet im BIP-84-Format zu verwenden. Wallets in diesem Format zahlen die niedrigsten Gebühren beim Senden von %3$s-Transaktionen.</string>
-    <string name="ManageCoins_BchTypeDescription">Es gibt 2 Adressformate Bitcoin Cash Wallets zum Empfang eingehender Zahlungen:\n\n- TYPE 0 (älter)\n- TYPE 145 (neuer)\n\nWährend unaufhaltsame Brieftaschen beide unterstützt, empfiehlt es sich, ein Bitcoin Cash Wallet im TYPE 145 Format zu verwenden.</string>
+    <string name="token_guide_title_formats">Adressformate</string>
+    <string name="token_guide_title_zcash">Adresstypen</string>
+    <string name="token_guide_title_ton">Wallet-Versionen</string>
+    <string name="token_guide_title_networks">%1$s-Netzwerke</string>
+    <string name="token_guide_intro_formats">P.CASH unterstützt alle gängigen %1$s-Adressformate. Sie unterscheiden sich im Aussehen der Adresse, in der Kompatibilität und in den Gebühren.</string>
+    <string name="token_guide_intro_bch">P.CASH unterstützt zwei Bitcoin-Cash-Wallet-Typen. Die Wiederherstellungsphrase ist dieselbe, aber jeder Typ hat eigene Adressen und ein eigenes Guthaben.</string>
+    <string name="token_guide_intro_zcash">P.CASH unterstützt drei Zcash-Adresstypen. Sie unterscheiden sich darin, was in der Blockchain sichtbar ist und welche Dienste sie akzeptieren.</string>
+    <string name="token_guide_intro_ton">P.CASH unterstützt zwei TON-Wallet-Versionen. Die Wiederherstellungsphrase ist dieselbe, aber jede Version hat eine eigene Adresse und ein eigenes Guthaben.</string>
+    <string name="token_guide_intro_piratecash">PIRATE gibt es in drei Netzwerken. Es ist dieselbe Münze, aber Adresse und Guthaben sind in jedem Netzwerk getrennt. Münzen lassen sich nur per Swap von einem Netzwerk in ein anderes übertragen.</string>
+    <string name="token_guide_intro_cosanta">COSA gibt es in zwei Netzwerken. Es ist dieselbe Münze, aber Adresse und Guthaben sind in jedem Netzwerk getrennt. Münzen lassen sich nur per Swap von einem Netzwerk in ein anderes übertragen.</string>
+    <string name="token_guide_recommended_for_most">Empfohlen · für die meisten geeignet</string>
+    <string name="token_guide_recommended_for_staking">Empfohlen · Staking funktioniert hier</string>
+    <string name="token_guide_badge_private">Privat</string>
+    <string name="token_guide_badge_standard">Standard</string>
+    <string name="token_guide_badge_old">Alt</string>
+    <string name="token_guide_badge_universal">Universell</string>
+    <string name="token_guide_badge_open">Öffentlich</string>
+    <string name="token_guide_badge_new">Neu</string>
+    <string name="token_guide_badge_own_network">Eigenes Netzwerk</string>
+    <string name="token_guide_address_starts_with">Adresse beginnt mit</string>
+    <string name="token_guide_address_usually_starts_with">Adresse beginnt meist mit</string>
+    <string name="token_guide_own_address_version">eigene für jede Version</string>
+    <string name="token_guide_own_address_variant">eigene für jeden Typ</string>
+    <string name="token_guide_staking">Staking</string>
+    <string name="token_guide_staking_available">Verfügbar</string>
+    <string name="token_guide_staking_unavailable">Nicht verfügbar</string>
+    <string name="token_guide_contract">Contract</string>
+    <string name="token_guide_jetton_address">Jetton-Adresse</string>
+    <string name="token_guide_btc_bip44">Das alte Bitcoin-Format. Funktioniert fast überall, hat aber die höchsten Gebühren.</string>
+    <string name="token_guide_btc_bip49">Ein SegWit-Übergangsformat. Für ältere Dienste, die keine bc1-Adressen akzeptieren.</string>
+    <string name="token_guide_btc_bip86">Das neueste Bitcoin-Adressformat. Noch nicht alle Börsen und Wallets unterstützen es.</string>
+    <string name="token_guide_ltc_bip44">Das alte Litecoin-Format. Funktioniert fast überall, die Gebühren sind aber meist höher.</string>
+    <string name="token_guide_ltc_bip49">Ein SegWit-Übergangsformat. Gut kompatibel mit älteren Diensten.</string>
+    <string name="token_guide_ltc_bip86">Das neueste Litecoin-Adressformat mit Taproot-Unterstützung.</string>
+    <string name="token_guide_ltc_mweb">MimbleWimble Extension Blocks: für private Litecoin-Überweisungen.</string>
+    <string name="token_guide_bip84">Das moderne %1$s-Format. Meist die niedrigsten Gebühren, wird von fast allen Wallets und Börsen akzeptiert.</string>
+    <string name="token_guide_bch_type145">Der moderne Typ. Passt zu neuen Wallets.</string>
+    <string name="token_guide_bch_type0">Nötig, wenn Ihre BCH in einer alten Wallet liegen.</string>
+    <string name="token_guide_zcash_unified">Eine Adresse für private und normale Überweisungen. Passt für die meisten.</string>
+    <string name="token_guide_zcash_shielded">Eine Sapling-Adresse. Verbirgt Beträge und Adressen bei Überweisungen zwischen privaten Adressen. Nötig, wenn ein Dienst keine u1-Adressen akzeptiert.</string>
+    <string name="token_guide_zcash_transparent">Alles ist in der Blockchain sichtbar, wie bei Bitcoin. Für Börsen, die nicht mit privaten Adressen arbeiten.</string>
+    <string name="token_guide_ton_v4r2">Die klassische TON-Wallet-Version. Wird standardmäßig verwendet, ihre Adresse akzeptieren alle Börsen und Wallets.</string>
+    <string name="token_guide_ton_w5">Die neue TON-Wallet-Version. Eigene Adresse und eigenes Guthaben aus derselben Phrase. Noch nicht alle Dienste unterstützen sie.</string>
+    <string name="token_guide_network_bnb">Staking und Auszahlungen funktionieren nur in diesem Netzwerk. Die Netzwerkgebühr wird in BNB bezahlt.</string>
+    <string name="token_guide_network_own">Die Münze im eigenen %1$s-Netzwerk. Senden ist nur an Adressen dieses Netzwerks möglich.</string>
+    <string name="token_guide_network_ton">PIRATE im TON-Netzwerk. Die Netzwerkgebühr wird in GRAM bezahlt.</string>
+    <string name="token_guide_hint_title">Unsicher, was Sie wählen sollen?</string>
+    <string name="token_guide_hint_formats">Wählen Sie %1$s: Das ist das empfohlene Format für normale %2$s-Überweisungen.</string>
+    <string name="token_guide_hint_bch">Wählen Sie %1$s. Wenn Sie eine alte Wallet wiederhergestellt haben und Ihr Guthaben nicht sehen, aktivieren Sie Type 0.</string>
+    <string name="token_guide_hint_zcash">Geben Sie dem Absender Ihre %1$s-Adresse: Sie funktioniert für private und normale Überweisungen. Wenn der Dienst sie nicht akzeptiert, geben Sie eine Transparent-Adresse (t1…) an.</string>
+    <string name="token_guide_hint_ton">Wählen Sie %1$s: Diese Version wird standardmäßig verwendet, und ihre Adresse wird von allen Börsen und Wallets akzeptiert.</string>
+    <string name="token_guide_hint_networks">Für Staking-Erträge halten Sie Ihre Münzen im %1$s-Netzwerk. Senden Sie nur in dem Netzwerk, in dem der Empfänger sie erwartet.</string>
+    <string name="token_guide_birthday_description">Die Blockhöhe, bei der Ihre %1$s-Wallet erstellt wurde.</string>
     <string name="ManageCoins_ContractAddress">CONTRACT ADRESSE</string>
 
     <!--Manage Accounts-->

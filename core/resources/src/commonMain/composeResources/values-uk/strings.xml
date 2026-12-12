@@ -1415,24 +1415,59 @@
     <string name="initial_message_create_wallet_body">Щоб створити гаманець, прикладіть картку, як показано вище, і не прибирайте її до завершення операції.</string>
     <string name="ManageCoins_AddToken">Додати токен</string>
     <string name="ManageCoins_NoResults">Нічого не знайдено. Спробуйте додати токен вручну, якщо ви знаєте його адресу смарт-контракту.</string>
-    <string name="ManageCoins_BipsDescription">Існує 4 поширених формати адрес %1$s гаманців для отримання вхідних платежів:
-\n
-\n- BIP-44 (старіший)
-\n- BIP-49
-\n- BIP-84 (рекомендований)
-\n- BIP-86 (найновіший)
-\n
-\nХоча гаманець P.CASH підтримує всі три формати, рекомендується використовувати %2$s гаманець, що працює у форматі BIP84. Гаманці, що працюють у цьому форматі, сплачують найменшу комісію при надсиланні %3$s транзакцій.</string>
-    <string name="manage_coins_bips_description_litecoin">Існує 5 поширених форматів адрес %1$s гаманців для отримання вхідних платежів:
-\n
-\n- BIP-44 (старіший)
-\n- BIP-49
-\n- BIP-84 (рекомендований)
-\n- BIP-86 (найновіший)
-\n- MWEB (приватний)
-\n
-\nХоча гаманець P.CASH підтримує всі п\u0027ять форматів, рекомендується використовувати %2$s гаманець, що працює у форматі BIP84. Гаманці, що працюють у цьому форматі, сплачують найменшу комісію при надсиланні %3$s транзакцій.</string>
-    <string name="ManageCoins_BchTypeDescription">Існує 2 формати адрес, які гаманці Bitcoin Cash можуть використовувати для прийому вхідних платежів:\n\n- TYPE 0 (старіший)\n- TYPE 145 (новіший)\n\nХоча гаманець P.CASH підтримує обидва формати, рекомендується використовувати гаманець Bitcoin Cash, що працює у форматі TYPE 145.</string>
+    <string name="token_guide_title_formats">Формати адрес</string>
+    <string name="token_guide_title_zcash">Види адрес</string>
+    <string name="token_guide_title_ton">Версії гаманця</string>
+    <string name="token_guide_title_networks">Мережі %1$s</string>
+    <string name="token_guide_intro_formats">P.CASH підтримує всі основні формати адрес %1$s. Вони відрізняються виглядом адреси, сумісністю та комісіями.</string>
+    <string name="token_guide_intro_bch">P.CASH підтримує два варіанти гаманця Bitcoin Cash. Фраза відновлення одна, але в кожного варіанта свої адреси та свій баланс.</string>
+    <string name="token_guide_intro_zcash">P.CASH підтримує три види адрес Zcash. Вони відрізняються тим, що видно в блокчейні, і тим, які сервіси їх приймають.</string>
+    <string name="token_guide_intro_ton">P.CASH підтримує дві версії гаманця TON. Фраза відновлення одна, але в кожної версії своя адреса та свій баланс.</string>
+    <string name="token_guide_intro_piratecash">PIRATE є в трьох мережах. Це одна монета, але адреса й баланс у кожній мережі свої. Переказати монети з однієї мережі в іншу можна лише обміном.</string>
+    <string name="token_guide_intro_cosanta">COSA є у двох мережах. Це одна монета, але адреса й баланс у кожній мережі свої. Переказати монети з однієї мережі в іншу можна лише обміном.</string>
+    <string name="token_guide_recommended_for_most">Рекомендуємо · підходить більшості</string>
+    <string name="token_guide_recommended_for_staking">Рекомендуємо · тут працює стейкінг</string>
+    <string name="token_guide_badge_private">Приватний</string>
+    <string name="token_guide_badge_standard">Стандартний</string>
+    <string name="token_guide_badge_old">Старий</string>
+    <string name="token_guide_badge_universal">Універсальний</string>
+    <string name="token_guide_badge_open">Відкритий</string>
+    <string name="token_guide_badge_new">Новий</string>
+    <string name="token_guide_badge_own_network">Власна мережа</string>
+    <string name="token_guide_address_starts_with">Адреса починається з</string>
+    <string name="token_guide_address_usually_starts_with">Адреса зазвичай починається з</string>
+    <string name="token_guide_own_address_version">своя в кожної версії</string>
+    <string name="token_guide_own_address_variant">своя в кожного варіанта</string>
+    <string name="token_guide_staking">Стейкінг</string>
+    <string name="token_guide_staking_available">Є</string>
+    <string name="token_guide_staking_unavailable">Немає</string>
+    <string name="token_guide_contract">Контракт</string>
+    <string name="token_guide_jetton_address">Адреса жетона</string>
+    <string name="token_guide_btc_bip44">Старий формат Bitcoin. Працює майже скрізь, але комісії найвищі.</string>
+    <string name="token_guide_btc_bip49">Перехідний формат SegWit. Для старих сервісів, які не приймають адреси bc1.</string>
+    <string name="token_guide_btc_bip86">Найновіший формат адрес Bitcoin. Поки що підтримують не всі біржі та гаманці.</string>
+    <string name="token_guide_ltc_bip44">Старий формат Litecoin. Працює майже скрізь, але комісії зазвичай вищі.</string>
+    <string name="token_guide_ltc_bip49">Перехідний формат SegWit. Добре сумісний зі старими сервісами.</string>
+    <string name="token_guide_ltc_bip86">Найновіший формат адрес Litecoin із підтримкою Taproot.</string>
+    <string name="token_guide_ltc_mweb">MimbleWimble Extension Blocks: для приватних переказів Litecoin.</string>
+    <string name="token_guide_bip84">Сучасний формат %1$s. Зазвичай найнижчі комісії, його приймають майже всі гаманці та біржі.</string>
+    <string name="token_guide_bch_type145">Сучасний варіант. Підходить для нових гаманців.</string>
+    <string name="token_guide_bch_type0">Потрібен, якщо ваші BCH лежать у старому гаманці.</string>
+    <string name="token_guide_zcash_unified">Одна адреса і для приватних, і для звичайних переказів. Підходить більшості.</string>
+    <string name="token_guide_zcash_shielded">Адреса Sapling. Приховує суми та адреси в переказах між приватними адресами. Потрібна, якщо сервіс не приймає адреси u1.</string>
+    <string name="token_guide_zcash_transparent">Усе видно в блокчейні, як у Bitcoin. Для бірж, які не працюють із приватними адресами.</string>
+    <string name="token_guide_ton_v4r2">Класична версія гаманця TON. Використовується за замовчуванням, її адресу приймають усі біржі та гаманці.</string>
+    <string name="token_guide_ton_w5">Нова версія гаманця TON. Окрема адреса й баланс від тієї самої фрази. Поки що підтримують не всі сервіси.</string>
+    <string name="token_guide_network_bnb">Стейкінг і виплати працюють лише в цій мережі. Комісія мережі сплачується в BNB.</string>
+    <string name="token_guide_network_own">Монета у власній мережі %1$s. Надсилати можна лише на адреси цієї мережі.</string>
+    <string name="token_guide_network_ton">PIRATE в мережі TON. Комісія мережі сплачується в GRAM.</string>
+    <string name="token_guide_hint_title">Не знаєте, що обрати?</string>
+    <string name="token_guide_hint_formats">Оберіть %1$s — це рекомендований формат для звичайних переказів %2$s.</string>
+    <string name="token_guide_hint_bch">Оберіть %1$s. Якщо ви відновили старий гаманець і не бачите баланс, увімкніть Type 0.</string>
+    <string name="token_guide_hint_zcash">Давайте відправнику адресу %1$s: вона працює і для приватних, і для звичайних переказів. Якщо сервіс її не приймає, дайте Transparent (t1…).</string>
+    <string name="token_guide_hint_ton">Оберіть %1$s — ця версія використовується за замовчуванням, і її адресу приймають усі біржі та гаманці.</string>
+    <string name="token_guide_hint_networks">Щоб отримувати дохід від стейкінгу, тримайте монети в мережі %1$s. Надсилайте лише в тій мережі, в якій їх чекає отримувач.</string>
+    <string name="token_guide_birthday_description">Висота блока, на якій було створено ваш гаманець %1$s.</string>
     <string name="ManageCoins_ContractAddress">АДРЕСА КОНТРАКТУ</string>
 
     <!--Manage Accounts-->

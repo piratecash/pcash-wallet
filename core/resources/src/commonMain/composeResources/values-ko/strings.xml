@@ -1413,24 +1413,59 @@
     <string name="ManageCoins_Search">이름, 코드 또는 계약 주소</string>
     <string name="ManageCoins_AddToken">토큰 추가</string>
     <string name="ManageCoins_NoResults">검색 결과가 없습니다. 스마트 계약 주소를 알고 있는 경우 토큰을 수동으로 추가해 보십시오.</string>
-    <string name="ManageCoins_BipsDescription">%1$s 지갑이 입금을 받는 데 사용할 수 있는 4가지 일반적인 주소 형식이 있습니다.
-\n
-\n- BIP44(이전)
-\n- BIP49
-\n- BIP84 (추천)
-\n- BIP 86 (최신)
-\n
-\nP.CASH 지갑은 4가지 모두를 지원하지만 BIP-84 형식으로 작동하는 %2$s 지갑을 사용하는 것이 좋습니다. 이 형식으로 작동하는 지갑은 %3$s 거래를 보낼 때 가장 낮은 수수료를 지불합니다.</string>
-    <string name="manage_coins_bips_description_litecoin">%1$s 지갑이 입금을 받는 데 사용할 수 있는 5가지 일반적인 주소 형식이 있습니다.
-\n
-\n- BIP-44 (이전)
-\n- BIP-49
-\n- BIP-84 (추천)
-\n- BIP-86 (최신)
-\n- MWEB (비공개)
-\n
-\nP.CASH 지갑은 5가지 모두를 지원하지만 BIP-84 형식으로 작동하는 %2$s 지갑을 사용하는 것이 좋습니다. 이 형식으로 작동하는 지갑은 %3$s 거래를 보낼 때 가장 낮은 수수료를 지불합니다.</string>
-    <string name="ManageCoins_BchTypeDescription">비트코인 캐시 지갑이 수신 지불을 받는 데 사용할 수 있는 2가지 주소 형식이 있습니다.\n\n- 유형 0(이전)\n- 유형 145(최신)\n\nP.CASH 지갑은 두 가지를 모두 지원하지만 비트코인 캐시를 사용하는 것이 좋습니다. TYPE 145 형식으로 작동하는 지갑.</string>
+    <string name="token_guide_title_formats">주소 형식</string>
+    <string name="token_guide_title_zcash">주소 유형</string>
+    <string name="token_guide_title_ton">지갑 버전</string>
+    <string name="token_guide_title_networks">%1$s 네트워크</string>
+    <string name="token_guide_intro_formats">P.CASH는 %1$s의 모든 주요 주소 형식을 지원합니다. 주소 모양, 호환성, 수수료가 서로 다릅니다.</string>
+    <string name="token_guide_intro_bch">P.CASH는 Bitcoin Cash 지갑 두 가지 유형을 지원합니다. 복구 문구는 같지만 유형마다 주소와 잔액이 따로 있습니다.</string>
+    <string name="token_guide_intro_zcash">P.CASH는 Zcash 주소 세 가지 유형을 지원합니다. 블록체인에 보이는 정보와 허용하는 서비스가 서로 다릅니다.</string>
+    <string name="token_guide_intro_ton">P.CASH는 TON 지갑 두 가지 버전을 지원합니다. 복구 문구는 같지만 버전마다 주소와 잔액이 따로 있습니다.</string>
+    <string name="token_guide_intro_piratecash">PIRATE는 세 가지 네트워크에 있습니다. 같은 코인이지만 네트워크마다 주소와 잔액이 따로입니다. 코인을 다른 네트워크로 옮기는 방법은 스왑뿐입니다.</string>
+    <string name="token_guide_intro_cosanta">COSA는 두 가지 네트워크에 있습니다. 같은 코인이지만 네트워크마다 주소와 잔액이 따로입니다. 코인을 다른 네트워크로 옮기는 방법은 스왑뿐입니다.</string>
+    <string name="token_guide_recommended_for_most">추천 · 대부분에게 적합</string>
+    <string name="token_guide_recommended_for_staking">추천 · 여기서 스테이킹 가능</string>
+    <string name="token_guide_badge_private">비공개</string>
+    <string name="token_guide_badge_standard">표준</string>
+    <string name="token_guide_badge_old">구형</string>
+    <string name="token_guide_badge_universal">범용</string>
+    <string name="token_guide_badge_open">공개</string>
+    <string name="token_guide_badge_new">신규</string>
+    <string name="token_guide_badge_own_network">자체 네트워크</string>
+    <string name="token_guide_address_starts_with">주소 시작 문자</string>
+    <string name="token_guide_address_usually_starts_with">주소는 보통 다음으로 시작</string>
+    <string name="token_guide_own_address_version">버전마다 별도</string>
+    <string name="token_guide_own_address_variant">유형마다 별도</string>
+    <string name="token_guide_staking">스테이킹</string>
+    <string name="token_guide_staking_available">가능</string>
+    <string name="token_guide_staking_unavailable">불가</string>
+    <string name="token_guide_contract">컨트랙트</string>
+    <string name="token_guide_jetton_address">Jetton 주소</string>
+    <string name="token_guide_btc_bip44">기존 Bitcoin 형식입니다. 거의 어디서나 쓸 수 있지만 수수료가 가장 높습니다.</string>
+    <string name="token_guide_btc_bip49">과도기 SegWit 형식입니다. bc1 주소를 지원하지 않는 오래된 서비스용입니다.</string>
+    <string name="token_guide_btc_bip86">가장 최신 Bitcoin 주소 형식입니다. 아직 모든 거래소와 지갑이 지원하지는 않습니다.</string>
+    <string name="token_guide_ltc_bip44">기존 Litecoin 형식입니다. 거의 어디서나 쓸 수 있지만 수수료가 보통 더 높습니다.</string>
+    <string name="token_guide_ltc_bip49">과도기 SegWit 형식입니다. 오래된 서비스와 잘 호환됩니다.</string>
+    <string name="token_guide_ltc_bip86">Taproot을 지원하는 가장 최신 Litecoin 주소 형식입니다.</string>
+    <string name="token_guide_ltc_mweb">MimbleWimble Extension Blocks: Litecoin 비공개 전송용입니다.</string>
+    <string name="token_guide_bip84">현대적인 %1$s 형식입니다. 보통 수수료가 가장 낮고 거의 모든 지갑과 거래소에서 지원합니다.</string>
+    <string name="token_guide_bch_type145">최신 유형입니다. 새 지갑에 적합합니다.</string>
+    <string name="token_guide_bch_type0">예전 지갑에 BCH가 있다면 필요합니다.</string>
+    <string name="token_guide_zcash_unified">비공개 전송과 일반 전송에 모두 쓰는 주소 하나입니다. 대부분에게 적합합니다.</string>
+    <string name="token_guide_zcash_shielded">Sapling 주소입니다. 비공개 주소 간 전송에서 금액과 주소를 숨깁니다. 서비스가 u1 주소를 지원하지 않을 때 필요합니다.</string>
+    <string name="token_guide_zcash_transparent">Bitcoin처럼 모든 내용이 블록체인에 보입니다. 비공개 주소를 쓰지 않는 거래소용입니다.</string>
+    <string name="token_guide_ton_v4r2">클래식 TON 지갑 버전입니다. 기본으로 사용되며, 주소를 모든 거래소와 지갑에서 지원합니다.</string>
+    <string name="token_guide_ton_w5">새로운 TON 지갑 버전입니다. 같은 문구로 별도의 주소와 잔액이 생깁니다. 아직 모든 서비스가 지원하지는 않습니다.</string>
+    <string name="token_guide_network_bnb">스테이킹과 지급은 이 네트워크에서만 가능합니다. 네트워크 수수료는 BNB로 냅니다.</string>
+    <string name="token_guide_network_own">자체 %1$s 네트워크의 코인입니다. 이 네트워크의 주소로만 보낼 수 있습니다.</string>
+    <string name="token_guide_network_ton">TON 네트워크의 PIRATE입니다. 네트워크 수수료는 GRAM으로 냅니다.</string>
+    <string name="token_guide_hint_title">무엇을 골라야 할지 모르겠나요?</string>
+    <string name="token_guide_hint_formats">%1$s을(를) 선택하세요. 일반 %2$s 전송에 권장되는 형식입니다.</string>
+    <string name="token_guide_hint_bch">%1$s을(를) 선택하세요. 예전 지갑을 복원했는데 잔액이 보이지 않으면 Type 0을 켜세요.</string>
+    <string name="token_guide_hint_zcash">보내는 사람에게 %1$s 주소를 알려 주세요. 비공개 전송과 일반 전송 모두 가능합니다. 서비스가 지원하지 않으면 Transparent(t1…) 주소를 알려 주세요.</string>
+    <string name="token_guide_hint_ton">%1$s을(를) 선택하세요. 이 버전이 기본이며, 주소를 모든 거래소와 지갑에서 지원합니다.</string>
+    <string name="token_guide_hint_networks">스테이킹 수익을 받으려면 코인을 %1$s 네트워크에 두세요. 받는 사람이 기다리는 네트워크로만 보내세요.</string>
+    <string name="token_guide_birthday_description">%1$s 지갑이 생성된 블록 높이입니다.</string>
     <string name="ManageCoins_ContractAddress">계약 주소</string>
     <!-- Experimental Feature -->
     <!-- Bitcoin Hodling -->
