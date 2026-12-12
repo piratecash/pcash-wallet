@@ -8,6 +8,7 @@ import cash.p.terminal.core.HSCaution
 import cash.p.terminal.core.HardwareWalletSupport
 import cash.p.terminal.core.IMwebAddressValidator
 import cash.p.terminal.core.TransactionSettingsStorage
+import cash.p.terminal.core.BitcoinSendResult
 import cash.p.terminal.core.ISendBitcoinAdapter
 import cash.p.terminal.core.LocalizedException
 import cash.p.terminal.core.OfflineBitcoinSignRequest
@@ -460,9 +461,9 @@ class SendBitcoinViewModel(
             }
 
             pendingTxId = pendingRegistrar.register(pendingTransactionDraft(request))
-            val transactionHash = broadcastTransaction(request)
-            pendingTxId?.let { pendingRegistrar.updateTxId(it, transactionHash) }
-            completeSuccessfulSend(request.address, transactionHash, logger)
+            val sendResult = broadcastTransaction(request)
+            pendingTxId?.let { pendingRegistrar.updateTxId(it, sendResult.uid) }
+            completeSuccessfulSend(request.address, sendResult, logger)
         } catch (e: Throwable) {
             pendingTxId?.let { pendingRegistrar.deleteFailed(it) }
             if (e.isHardwareWalletCancelled()) {
@@ -509,7 +510,7 @@ class SendBitcoinViewModel(
         )
     }
 
-    private suspend fun broadcastTransaction(request: SendRequest): String {
+    private suspend fun broadcastTransaction(request: SendRequest): BitcoinSendResult {
         return adapter.send(
             amount = request.amount,
             address = request.address.hex,
@@ -524,15 +525,15 @@ class SendBitcoinViewModel(
         )
     }
 
-    private fun completeSuccessfulSend(address: Address, transactionHash: String, logger: AppLogger) {
-        val isQueued = adapter.isTransactionInSendQueue(transactionHash)
+    private fun completeSuccessfulSend(address: Address, result: BitcoinSendResult, logger: AppLogger) {
+        val isQueued = adapter.isTransactionInSendQueue(result.canonicalHashReversedHex)
 
         logger.info("success, queued=$isQueued")
         onSendSuccess(address.hex)
         sendResult = if (isQueued) {
-            SendResult.SentButQueued(transactionHash)
+            SendResult.SentButQueued(result.uid)
         } else {
-            SendResult.Sent(transactionHash)
+            SendResult.Sent(result.uid)
         }
 
         this.address?.let {

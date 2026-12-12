@@ -17,6 +17,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -117,7 +118,6 @@ import cash.p.terminal.resources.TransactionInfo_Approved
 import cash.p.terminal.resources.TransactionInfo_ContactName
 import cash.p.terminal.resources.TransactionInfo_DoubleSpendNote
 import cash.p.terminal.resources.TransactionInfo_Id
-import cash.p.terminal.resources.TransactionInfo_RawTransaction
 import cash.p.terminal.resources.TransactionInfo_Received
 import cash.p.terminal.resources.TransactionInfo_Sent
 import cash.p.terminal.resources.TransactionInfo_SentToSelfNote
@@ -143,6 +143,8 @@ import cash.p.terminal.resources.ic_double_spend_20
 import cash.p.terminal.resources.ic_info_20
 import cash.p.terminal.resources.ic_language
 import cash.p.terminal.resources.ic_outgoingraw_24
+import cash.p.terminal.resources.ic_refresh_20
+import cash.p.terminal.resources.transaction_delivery_resend
 import cash.p.terminal.resources.ic_share_20
 import cash.p.terminal.resources.ic_star_filled_20
 import cash.p.terminal.resources.icon_20_user_plus
@@ -646,17 +648,17 @@ fun TransactionInfoStatusCell(
                 .weight(1f)
                 .defaultMinSize(minWidth = 8.dp)
         )
+        val pendingTapModifier = Modifier.clickable(
+            enabled = status == TransactionStatus.Pending,
+            interactionSource = remember { MutableInteractionSource() },
+            indication = null,
+            onClick = onPendingTap ?: { }
+        )
         subhead1_leah(
             text = stringResource(statusTitle(status)),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(end = 8.dp)
-                .clickable(
-                    enabled = status == TransactionStatus.Pending,
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = onPendingTap ?: { }
-                )
+            modifier = Modifier.padding(end = 8.dp).then(pendingTapModifier)
         )
 
         when (status) {
@@ -677,7 +679,9 @@ fun TransactionInfoStatusCell(
             }
 
             TransactionStatus.Pending -> {
-                HSCircularProgressIndicator(progress = 0.15f, size = 20.dp)
+                Box(modifier = pendingTapModifier) {
+                    HSCircularProgressIndicator(progress = 0.15f, size = 20.dp)
+                }
             }
 
             is TransactionStatus.Processing -> {
@@ -1036,22 +1040,53 @@ fun TransactionInfoLinkCell(
 }
 
 @Composable
-fun TransactionInfoRawTransaction(rawTransaction: () -> String?) {
-    val copyWithHud = rememberCopyWithHud()
+fun TransactionInfoRebroadcastCell(
+    availability: OperationAvailability,
+    wallet: Wallet?,
+    inProgress: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val offlineGatedAction = rememberOfflineGatedAction(wallet)
+
     RowUniversal(
-        modifier = Modifier.padding(horizontal = 16.dp),
+        modifier = modifier.padding(horizontal = 16.dp),
+        enabled = !inProgress,
+        onClick = { offlineGatedAction.onClick(availability, onClick) }
     ) {
-        subhead2_grey(
-            text = stringResource(Res.string.TransactionInfo_RawTransaction),
-            modifier = Modifier.padding(end = 16.dp)
+        if (inProgress) {
+            HSCircularProgressIndicator(progress = 0.15f, size = 20.dp)
+        } else {
+            Image(
+                modifier = Modifier.size(20.dp),
+                painter = painterResource(Res.drawable.ic_refresh_20),
+                contentDescription = null,
+            )
+        }
+        body_leah(
+            text = stringResource(Res.string.transaction_delivery_resend),
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = 16.dp)
         )
-        Spacer(Modifier.weight(1f))
-        ButtonSecondaryCircle(
-            icon = Res.drawable.ic_copy_20,
-            onClick = {
-                rawTransaction()?.let(copyWithHud)
+    }
+
+    offlineGatedAction.Sheet()
+}
+
+@Preview
+@Composable
+private fun TransactionInfoRebroadcastCellPreview() {
+    ComposeAppTheme {
+        Column {
+            listOf(false, true).forEach { inProgress ->
+                TransactionInfoRebroadcastCell(
+                    availability = OperationAvailability.Available,
+                    wallet = null,
+                    inProgress = inProgress,
+                    onClick = {},
+                )
             }
-        )
+        }
     }
 }
 

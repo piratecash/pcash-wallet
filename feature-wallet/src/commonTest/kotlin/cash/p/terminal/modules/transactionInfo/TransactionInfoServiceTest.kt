@@ -2,8 +2,12 @@ package cash.p.terminal.modules.transactionInfo
 
 import cash.p.beam.BeamTransactionStatus
 import cash.p.terminal.core.ITransactionsAdapter
+import cash.p.terminal.core.RebroadcastOutcome
 import cash.p.terminal.core.TestDispatcherProvider
+import cash.p.terminal.core.TransactionDeliveryInfo
+import cash.p.terminal.core.TransactionDeliveryInfo.Stage
 import cash.p.terminal.core.TransactionExplorerData
+import cash.p.terminal.core.adapters.BitcoinBaseAdapter
 import cash.p.terminal.core.managers.AmlStatusManager
 import cash.p.terminal.core.managers.PendingTransactionMatcher
 import cash.p.terminal.core.managers.PoisonAddressManager
@@ -14,6 +18,7 @@ import cash.p.terminal.entities.TransactionValue
 import cash.p.terminal.entities.transactionrecords.PendingTransactionRecord
 import cash.p.terminal.entities.transactionrecords.TransactionRecord
 import cash.p.terminal.entities.transactionrecords.TransactionRecordType
+import cash.p.terminal.entities.transactionrecords.bitcoin.BitcoinTransactionRecord
 import cash.p.terminal.entities.transactionrecords.evm.EvmTransactionRecord
 import cash.p.terminal.entities.transactionrecords.beam.BeamTransactionRecord
 import cash.p.terminal.entities.transactionrecords.thorchain.ThorchainTransactionRecord
@@ -51,7 +56,10 @@ import io.mockk.unmockkAll
 import io.mockk.verify
 import io.reactivex.subjects.PublishSubject
 import junit.framework.TestCase.assertEquals
+import junit.framework.TestCase.assertFalse
 import junit.framework.TestCase.assertNull
+import junit.framework.TestCase.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -121,18 +129,7 @@ class TransactionInfoServiceTest : KoinTest {
         every { transactionRecord.uid } returns "tx-uid-1"
         every { transactionRecord.transactionHash } returns "0xabc"
         every { transactionRecord.timestamp } returns 1000L
-        every { adapter.explorerTitle } returns "Explorer"
-        every { adapter.getTransactionUrl(any()) } returns "https://explorer.com/tx/0xabc"
-        every {
-            adapter.getTransactionExplorerData(any())
-        } returns listOf(TransactionExplorerData("Explorer", "https://explorer.com/tx/0xabc"))
-        every { adapter.lastBlockInfo } returns null
-        every { adapter.lastBlockUpdatedFlowable } returns lastBlockSubject.toFlowable(
-            io.reactivex.BackpressureStrategy.LATEST
-        )
-        every {
-            adapter.getTransactionRecordsFlow(any(), any(), any())
-        } returns MutableStateFlow(emptyList())
+        stubTransactionsAdapter(adapter)
         every { swapProviderTransactionsStorage.observeByDate(any()) } returns emptyFlow()
         every { unstoppableRepository.observeTrack(any()) } returns trackFlow
         val hiddenFlow = MutableStateFlow(false)
@@ -145,6 +142,22 @@ class TransactionInfoServiceTest : KoinTest {
         every { balanceHiddenManager.balanceHidden } returns false
         every { amlStatusManager.statusUpdates } returns MutableSharedFlow()
         coEvery { poisonAddressManager.getPoisonStatus(any()) } returns PoisonStatus.BLOCKCHAIN
+    }
+
+    private fun stubTransactionsAdapter(adapter: ITransactionsAdapter) {
+        every { adapter.explorerTitle } returns "Explorer"
+        every { adapter.getTransactionUrl(any()) } returns "https://explorer.com/tx/0xabc"
+        every {
+            adapter.getTransactionExplorerData(any())
+        } returns listOf(TransactionExplorerData("Explorer", "https://explorer.com/tx/0xabc"))
+        every { adapter.lastBlockInfo } returns null
+        every { adapter.lastBlockUpdatedFlowable } returns lastBlockSubject.toFlowable(
+            io.reactivex.BackpressureStrategy.LATEST
+        )
+        every {
+            adapter.getTransactionRecordsFlow(any(), any(), any())
+        } returns MutableStateFlow(emptyList())
+        every { adapter.getTransactionsReloadSignalFlow() } returns emptyFlow()
     }
 
     @After
@@ -174,7 +187,8 @@ class TransactionInfoServiceTest : KoinTest {
 
     private fun createService(
         initialTransactionRecord: TransactionRecord = transactionRecord,
-        userSwapTransactionId: String? = null
+        userSwapTransactionId: String? = null,
+        adapter: ITransactionsAdapter = this.adapter,
     ) = TransactionInfoService(
         initialTransactionRecord = initialTransactionRecord,
         userSwapTransactionId = userSwapTransactionId,
@@ -762,6 +776,107 @@ class TransactionInfoServiceTest : KoinTest {
         assertEquals(fee, (latest?.record as? ThorchainTransactionRecord)?.fee)
     }
 
+    @Test
+    fun reloadSignal_transactionDeleted_deliveryReportsRemoval() = runTest(dispatcher) {
+        val delivery = DeliveryFixture()
+        val service = startedService(delivery)
+
+        delivery.stage = Stage.NotFound
+        delivery.reloadSignal.emit(Unit)
+        advanceUntilIdle()
+
+        val item = service.transactionInfoItemFlow.first()
+        assertEquals(Stage.NotFound, item.delivery?.stage)
+        assertTrue(item.removedFromWallet)
+    }
+
+    @Test
+    fun start_invalidTransaction_deliveryInvalidNotRemoved() = runTest(dispatcher) {
+        val delivery = DeliveryFixture(initialStage = Stage.Invalid)
+        val service = startedService(delivery)
+
+        val item = service.transactionInfoItemFlow.first()
+        assertEquals(Stage.Invalid, item.delivery?.stage)
+        assertFalse(item.removedFromWallet)
+        assertTrue(item.canSendOffline)
+    }
+
+    @Test
+    fun recordEmission_swapProviderRequestOutstanding_updatesDelivery() = runTest(dispatcher) {
+        coEvery { swapProviderTransactionsStorage.getTransaction("cn-tx-1") } returns createFinishedSwapTransaction()
+        coEvery {
+            updateSwapProviderTransactionsStatusUseCase.updateTransactionStatusByDate(1000L)
+        } coAnswers { CompletableDeferred<TransactionStatusEnum?>().await() }
+        val delivery = DeliveryFixture()
+        val service = startedService(delivery, userSwapTransactionId = "cn-tx-1")
+
+        delivery.stage = Stage.InNetwork
+        delivery.records.emit(listOf(delivery.record))
+        advanceUntilIdle()
+
+        assertEquals(Stage.InNetwork, service.transactionInfoItemFlow.first().delivery?.stage)
+    }
+
+    @Test
+    fun reloadSignal_deliveryRefreshed_keepsListMappedRecord() = runTest(dispatcher) {
+        val delivery = DeliveryFixture()
+        val service = startedService(delivery)
+
+        delivery.stage = Stage.InNetwork
+        delivery.reloadSignal.emit(Unit)
+        advanceUntilIdle()
+
+        val item = service.transactionInfoItemFlow.first()
+        assertEquals(Stage.InNetwork, item.delivery?.stage)
+        assertSame(delivery.record, item.record)
+        assertSame(delivery.record, service.transactionRecord)
+    }
+
+    @Test
+    fun rebroadcast_submitted_refreshesDelivery() = runTest(dispatcher) {
+        val delivery = DeliveryFixture()
+        val service = startedService(delivery)
+        coEvery { delivery.adapter.rebroadcast(DELIVERY_HASH) } coAnswers {
+            delivery.stage = Stage.InNetwork
+            RebroadcastOutcome.Submitted(2)
+        }
+
+        val outcome = service.rebroadcast()
+
+        assertEquals(RebroadcastOutcome.Submitted(2), outcome)
+        assertEquals(Stage.InNetwork, service.transactionInfoItemFlow.first().delivery?.stage)
+    }
+
+    private inner class DeliveryFixture(initialStage: Stage = Stage.Pending) {
+        var stage = initialStage
+        val records = MutableSharedFlow<List<TransactionRecord>>()
+        val reloadSignal = MutableSharedFlow<Unit>()
+        val record = mockk<BitcoinTransactionRecord>(relaxed = true) {
+            every { uid } returns "btc-uid"
+            every { transactionHash } returns DELIVERY_HASH
+            every { hasDeliveryStatus } returns true
+            every { showRawTransaction } returns true
+        }
+        val adapter = mockk<BitcoinBaseAdapter>(relaxed = true).also { adapter ->
+            stubTransactionsAdapter(adapter)
+            every { adapter.getTransactionRecordsFlow(any(), any(), any()) } returns records
+            every { adapter.getTransactionsReloadSignalFlow() } returns reloadSignal
+            every { adapter.deliveryInfo(DELIVERY_HASH) } answers {
+                TransactionDeliveryInfo(stage, connectedPeers = 1, readyPeers = 1)
+            }
+        }
+    }
+
+    private fun TestScope.startedService(
+        fixture: DeliveryFixture,
+        userSwapTransactionId: String? = null,
+    ): TransactionInfoService {
+        val service = createService(fixture.record, userSwapTransactionId, fixture.adapter)
+        backgroundScope.launch { service.start() }
+        advanceUntilIdle()
+        return service
+    }
+
     private fun createThorchainRecord(token: Token, fee: TransactionValue?) = ThorchainTransactionRecord(
         uid = "HASH-rune",
         transaction = Transaction("HASH", 1, 1_000L, "send", "success", null, emptyList(), emptyList()),
@@ -865,6 +980,10 @@ class TransactionInfoServiceTest : KoinTest {
         type = type,
         decimals = decimals,
     )
+
+    private companion object {
+        val DELIVERY_HASH = "a".repeat(64)
+    }
 
     private fun createSource(blockchain: Blockchain): TransactionSource {
         val account = Account(

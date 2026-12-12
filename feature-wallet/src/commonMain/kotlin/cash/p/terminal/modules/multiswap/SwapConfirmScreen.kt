@@ -29,6 +29,7 @@ import cash.p.terminal.modules.multiswap.ui.SwapProviderField
 import cash.p.terminal.modules.multiswap.exchanges.MultiSwapExchangesPage
 import cash.p.terminal.modules.send.SendResult
 import cash.p.terminal.modules.send.SendResultHud
+import cash.p.terminal.modules.send.sentButtonTitle
 import cash.p.terminal.modules.send.isInFlightOrSent
 import cash.p.terminal.modules.send.hasInsufficientFeeTokenBalance
 import cash.p.terminal.modules.send.fee.NetworkFeeWarningOverlay
@@ -373,7 +374,7 @@ private fun ReadySwapButton(
         }
         ButtonPrimaryYellow(
             modifier = Modifier.fillMaxWidth(),
-            title = stringResource(Res.string.Swap),
+            title = stringResource(runtime.sendResult.sentButtonTitle(Res.string.Swap)),
             enabled = isSwapConfirmButtonEnabled(
                 isSynced = runtime.isSynced,
                 swapInProgress = swapInProgress,

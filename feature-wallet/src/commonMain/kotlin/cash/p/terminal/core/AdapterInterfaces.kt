@@ -175,23 +175,10 @@ interface ISendBitcoinAdapter {
         rbfEnabled: Boolean,
         changeToFirstInput: Boolean,
         utxoFilters: UtxoFilters
-    ): String
+    ): BitcoinSendResult
 
-    // Used for swap sends: returns both the record uid (history matching) and the canonical tx hash (status polling).
-    suspend fun sendForSwap(
-        amount: BigDecimal,
-        address: String,
-        memo: String?,
-        feeRate: Int,
-        unspentOutputs: List<UnspentOutputInfo>?,
-        pluginData: Map<Byte, IPluginData>?,
-        transactionSorting: TransactionDataSortMode?,
-        rbfEnabled: Boolean,
-        changeToFirstInput: Boolean,
-        utxoFilters: UtxoFilters
-    ): BitcoinSwapSendResult
-
-    fun isTransactionInSendQueue(txHash: String): Boolean
+    /** [transactionHash] is the canonical hash ([BitcoinSendResult.canonicalHashReversedHex]). */
+    fun isTransactionInSendQueue(transactionHash: String): Boolean
 
     fun satoshiToBTC(value: Long): BigDecimal
 }
@@ -382,7 +369,32 @@ data class SignedOfflineZcashTransaction(
     val txHash: String,
     val fee: BigDecimal,
 )
-data class BitcoinSwapSendResult(val uid: String, val canonicalHashReversedHex: String)
+/** [uid] matches the history record; [canonicalHashReversedHex] identifies the transaction in the kit and the network. */
+data class BitcoinSendResult(val uid: String, val canonicalHashReversedHex: String)
+
+data class TransactionDeliveryInfo(
+    val stage: Stage,
+    val connectedPeers: Int,
+    val readyPeers: Int,
+    /** A live local replacement (speed-up or cancel) supersedes this transaction. */
+    val replaced: Boolean = false,
+) {
+    enum class Stage { NotFound, Pending, InNetwork, Confirmed, Invalid }
+}
+
+sealed interface RebroadcastOutcome {
+    /** [recipients] is the number of peers offered the transaction; null when the API accepted it. */
+    data class Submitted(val recipients: Int?) : RebroadcastOutcome
+
+    /** Nothing sent now; the kit retries automatically while the network is active. */
+    data object NoRecipients : RebroadcastOutcome
+
+    data object InNetwork : RebroadcastOutcome
+
+    data object NotPending : RebroadcastOutcome
+
+    data class Failed(val error: Throwable) : RebroadcastOutcome
+}
 
 interface ISendEthereumAdapter : IBalanceAdapter {
     val evmTransactionRepository: EvmTransactionRepository

@@ -3048,4 +3048,28 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
         <item quantity="one">Achetez maintenant : Premium ne sera pas interrompu après le %1$s et le seuil restera environ %2$d fois plus bas. Cours du %3$s.</item>
         <item quantity="other">Achetez maintenant : Premium ne sera pas interrompu après le %1$s et le seuil restera environ %2$d fois plus bas. Cours du %3$s.</item>
     </plurals>
+    <string name="transaction_delivery_send_offline">Envoyer hors ligne</string>
+    <string name="transaction_delivery_resend">Renvoyer</string>
+    <string name="transaction_delivery_removed_warning">Transaction supprimée de l\u0027historique du portefeuille : le réseau ne l\u0027a pas confirmée</string>
+    <string name="transaction_delivery_sheet_title">État de l\u0027envoi</string>
+    <string name="transaction_delivery_network">Réseau</string>
+    <string name="transaction_delivery_peers">Nœuds</string>
+    <string name="transaction_delivery_peers_value">Connectés %1$d, prêts %2$d</string>
+    <string name="transaction_delivery_last_resend">Nouvel envoi</string>
+    <string name="transaction_delivery_last_resend_value">%1$s · %2$s</string>
+    <string name="transaction_delivery_stage_pending">Le réseau n\u0027a pas encore confirmé la transaction</string>
+    <string name="transaction_delivery_stage_in_network">Dans le réseau, en attente d\u0027un bloc</string>
+    <string name="transaction_delivery_stage_confirmed">Confirmée dans un bloc</string>
+    <string name="transaction_delivery_stage_invalid">Transaction invalide : le réseau ne l\u0027a pas confirmée</string>
+    <string name="transaction_delivery_stage_not_found">Supprimée de l\u0027historique du portefeuille : le réseau ne l\u0027a pas confirmée</string>
+    <plurals name="transaction_delivery_submitted_peers">
+        <item quantity="one">Proposée à %1$d nœud</item>
+        <item quantity="other">Proposée à %1$d nœuds</item>
+    </plurals>
+    <string name="transaction_delivery_submitted_api">Transmise au réseau</string>
+    <string name="transaction_delivery_no_recipients">Pas assez de nœuds pour envoyer pour le moment. Nouvel essai automatique</string>
+    <string name="transaction_delivery_already_in_network">La transaction est déjà dans le réseau</string>
+    <string name="transaction_delivery_not_pending">La transaction n\u0027attend plus d\u0027être envoyée</string>
+    <string name="transaction_delivery_raw_unavailable">La transaction n\u0027est plus disponible</string>
+    <string name="send_queued_button">En file d\u0027attente</string>
 </resources>

@@ -28,6 +28,7 @@ import cash.p.terminal.resources.TransactionInfoOptions_Rbf_UnableToReplace
 import cash.p.terminal.resources.transaction_error_invalid_derivation_path
 import cash.p.terminal.strings.helpers.TranslatableString
 import cash.p.terminal.wallet.entities.Coin
+import io.horizontalsystems.bitcoincore.extensions.toReversedHex
 import io.horizontalsystems.bitcoincore.managers.AccountPublicKeyManager
 import io.horizontalsystems.bitcoincore.rbf.ReplacementTransaction
 import io.horizontalsystems.bitcoincore.rbf.ReplacementTransactionBuilder.BuildError
@@ -249,7 +250,7 @@ class ResendBitcoinViewModel(
             recordBitcoinReplacement(adapter.wallet.account.id, blockchainType.uid, transactionRecord, fullTransaction)
             val txHash = fullTransaction.header.uid
 
-            val isQueued = adapter.isTransactionInSendQueue(txHash)
+            val isQueued = adapter.isTransactionInSendQueue(fullTransaction.header.hash.toReversedHex())
             logger.info("success, queued=$isQueued")
 
             sendResult = if (isQueued) {

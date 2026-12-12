@@ -282,7 +282,7 @@ class SendTransactionServiceBitcoin(
     override suspend fun sendTransaction(mevProtectionEnabled: Boolean): SendTransactionResult.Btc =
         withContext(Dispatchers.IO) {
             try {
-                val sendResult = adapter.sendForSwap(
+                val sendResult = adapter.send(
                     amount = amountState.amount!!,
                     address = addressState.validAddress?.hex!!,
                     memo = memo,
@@ -294,7 +294,7 @@ class SendTransactionServiceBitcoin(
                     changeToFirstInput = changeToFirstInput,
                     utxoFilters = utxoFilters
                 )
-                val isQueued = adapter.isTransactionInSendQueue(sendResult.uid)
+                val isQueued = adapter.isTransactionInSendQueue(sendResult.canonicalHashReversedHex)
                 markTransactionCreated(sendResult.uid)
                 SendTransactionResult.Btc(
                     uid = sendResult.uid,

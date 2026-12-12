@@ -1,5 +1,6 @@
 package cash.p.terminal.modules.transactionInfo
 
+import cash.p.terminal.core.RebroadcastOutcome
 import cash.p.terminal.core.managers.AddressLabelManager
 import cash.p.terminal.core.managers.BeamSendCoordinator.Reason
 import cash.p.terminal.core.managers.BeamSendCoordinator.SendException
@@ -7,22 +8,29 @@ import cash.p.terminal.core.managers.PendingTransactionRepository
 import cash.p.terminal.core.managers.PoisonAddressManager
 import cash.p.terminal.entities.transactionrecords.TransactionRecord
 import cash.p.terminal.modules.contacts.ContactsRepository
+import cash.p.terminal.modules.offline.OfflineOperationGate
+import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.wallet.managers.IBalanceHiddenManager
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.unmockkAll
+import io.mockk.verify
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
@@ -43,6 +51,8 @@ class TransactionInfoViewModelTest {
     private val pendingTransactionRepository = mockk<PendingTransactionRepository>(relaxed = true)
     private val poisonAddressManager = mockk<PoisonAddressManager>(relaxed = true)
     private val addressLabelManager = mockk<AddressLabelManager>(relaxed = true)
+    private val offlineOperationGate = mockk<OfflineOperationGate>(relaxed = true)
+    private val wallet = mockk<Wallet>(relaxed = true)
 
     @Before
     fun setUp() {
@@ -120,6 +130,108 @@ class TransactionInfoViewModelTest {
         assertNull(viewModel.beamCancelMessage)
     }
 
+    @Test
+    fun rebroadcast_eachKitOutcome_storedAndReported() = runTest(dispatcher) {
+        val viewModel = createViewModel()
+        val outcomes = listOf(
+            RebroadcastOutcome.Submitted(3),
+            RebroadcastOutcome.Submitted(null),
+            RebroadcastOutcome.NoRecipients,
+            RebroadcastOutcome.InNetwork,
+            RebroadcastOutcome.NotPending,
+        )
+
+        outcomes.forEach { outcome ->
+            coEvery { service.rebroadcast() } returns outcome
+            viewModel.rebroadcast()
+            advanceUntilIdle()
+
+            assertEquals(outcome, viewModel.lastRebroadcastOutcome)
+            assertEquals(TransactionDeliveryMessage.Rebroadcast(outcome), viewModel.deliveryMessage)
+        }
+    }
+
+    @Test
+    fun rebroadcast_serviceFails_reportsFailureWithError() = runTest(dispatcher) {
+        val error = IllegalStateException("kit stopped")
+        coEvery { service.rebroadcast() } throws error
+        val viewModel = createViewModel()
+
+        viewModel.rebroadcast()
+        advanceUntilIdle()
+
+        assertEquals(RebroadcastOutcome.Failed(error), viewModel.lastRebroadcastOutcome)
+        assertFalse(viewModel.rebroadcastInProgress)
+    }
+
+    @Test
+    fun rebroadcast_offlineMode_doesNotReachTheKit() = runTest(dispatcher) {
+        every { offlineOperationGate.isBlocked(wallet) } returns true
+        val viewModel = createViewModel()
+
+        viewModel.rebroadcast()
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) { service.rebroadcast() }
+        assertNull(viewModel.lastRebroadcastOutcome)
+        assertNull(viewModel.deliveryMessage)
+    }
+
+    @Test
+    fun init_offlineModeToggled_rebuildsSections() = runTest(dispatcher) {
+        val blocked = MutableStateFlow(false)
+        every { offlineOperationGate.blockedFlow(wallet) } returns blocked
+        every { service.transactionInfoItemFlow } returns MutableStateFlow(mockk<TransactionInfoItem>(relaxed = true))
+        createViewModel()
+        advanceUntilIdle()
+
+        blocked.value = true
+        advanceUntilIdle()
+
+        verify(exactly = 2) { factory.getViewItemSections(any()) }
+    }
+
+    @Test
+    fun rebroadcast_tappedAgainWhileInFlight_resendsOnce() = runTest(dispatcher) {
+        val result = CompletableDeferred<RebroadcastOutcome>()
+        coEvery { service.rebroadcast() } coAnswers { result.await() }
+        val viewModel = createViewModel()
+
+        viewModel.rebroadcast()
+        viewModel.rebroadcast()
+        result.complete(RebroadcastOutcome.NoRecipients)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { service.rebroadcast() }
+        assertFalse(viewModel.rebroadcastInProgress)
+    }
+
+    @Test
+    fun getRawTransaction_transactionGone_refreshesDeliveryAndReportsIt() = runTest(dispatcher) {
+        every { service.getRawTransaction() } returns null
+        val viewModel = createViewModel()
+
+        val rawTransaction = viewModel.getRawTransaction()
+        advanceUntilIdle()
+
+        assertNull(rawTransaction)
+        coVerify(exactly = 1) { service.refreshDelivery() }
+        assertEquals(TransactionDeliveryMessage.RawTransactionUnavailable, viewModel.deliveryMessage)
+    }
+
+    @Test
+    fun onDeliverySheetShown_sheetOpen_refreshesEveryTwoSecondsUntilHidden() = runTest(dispatcher) {
+        val viewModel = createViewModel()
+
+        viewModel.onDeliverySheetShown()
+        advanceTimeBy(4_001)
+        coVerify(exactly = 3) { service.refreshDelivery() }
+
+        viewModel.onDeliverySheetHidden()
+        advanceTimeBy(10_000)
+        coVerify(exactly = 3) { service.refreshDelivery() }
+    }
+
     private fun createViewModel() = TransactionInfoViewModel(
         service = service,
         factory = factory,
@@ -128,6 +240,8 @@ class TransactionInfoViewModelTest {
         pendingTransactionRepository = pendingTransactionRepository,
         poisonAddressManager = poisonAddressManager,
         addressLabelManager = addressLabelManager,
+        offlineOperationGate = offlineOperationGate,
+        wallet = wallet,
     )
 
     private companion object {

@@ -3214,4 +3214,30 @@
         <item quantity="many">Купіть зараз: Преміум не перерветься після %1$s, а поріг залишиться приблизно у %2$d разів нижчим. Курс на %3$s.</item>
         <item quantity="other">Купіть зараз: Преміум не перерветься після %1$s, а поріг залишиться приблизно у %2$d рази нижчим. Курс на %3$s.</item>
     </plurals>
+    <string name="transaction_delivery_send_offline">Надіслати офлайн</string>
+    <string name="transaction_delivery_resend">Надіслати повторно</string>
+    <string name="transaction_delivery_removed_warning">Транзакцію видалено з історії гаманця: мережа її не підтвердила</string>
+    <string name="transaction_delivery_sheet_title">Статус надсилання</string>
+    <string name="transaction_delivery_network">Мережа</string>
+    <string name="transaction_delivery_peers">Вузли</string>
+    <string name="transaction_delivery_peers_value">Підключено %1$d, готові %2$d</string>
+    <string name="transaction_delivery_last_resend">Повторне надсилання</string>
+    <string name="transaction_delivery_last_resend_value">%1$s · %2$s</string>
+    <string name="transaction_delivery_stage_pending">Мережа ще не підтвердила транзакцію</string>
+    <string name="transaction_delivery_stage_in_network">У мережі, чекає підтвердження в блоці</string>
+    <string name="transaction_delivery_stage_confirmed">Підтверджена в блоці</string>
+    <string name="transaction_delivery_stage_invalid">Транзакція недійсна: мережа її не підтвердила</string>
+    <string name="transaction_delivery_stage_not_found">Видалена з історії гаманця: мережа її не підтвердила</string>
+    <plurals name="transaction_delivery_submitted_peers">
+        <item quantity="one">Запропоновано %1$d вузлу</item>
+        <item quantity="few">Запропоновано %1$d вузлам</item>
+        <item quantity="many">Запропоновано %1$d вузлам</item>
+        <item quantity="other">Запропоновано %1$d вузла</item>
+    </plurals>
+    <string name="transaction_delivery_submitted_api">Передано в мережу</string>
+    <string name="transaction_delivery_no_recipients">Зараз недостатньо вузлів для надсилання. Повторимо автоматично</string>
+    <string name="transaction_delivery_already_in_network">Транзакція вже в мережі</string>
+    <string name="transaction_delivery_not_pending">Транзакція більше не очікує надсилання</string>
+    <string name="transaction_delivery_raw_unavailable">Транзакція більше недоступна</string>
+    <string name="send_queued_button">У черзі</string>
 </resources>
