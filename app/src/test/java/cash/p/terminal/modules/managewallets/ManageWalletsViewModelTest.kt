@@ -70,6 +70,7 @@ import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import cash.p.terminal.wallet.MnemonicScheme
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ManageWalletsViewModelTest : KoinTest {
@@ -385,7 +386,7 @@ class ManageWalletsViewModelTest : KoinTest {
         val softwareAccount = Account(
             id = "software-id",
             name = "Software",
-            type = AccountType.Mnemonic(List(12) { "word$it" }, ""),
+            type = AccountType.Mnemonic(List(12) { "word$it" }, "", MnemonicScheme.Standard),
             origin = AccountOrigin.Created,
             level = 0,
         )

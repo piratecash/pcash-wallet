@@ -8,6 +8,7 @@ import io.horizontalsystems.thorchainkit.network.Network
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import cash.p.terminal.wallet.MnemonicScheme
 
 class WatchAddressParserChainTest {
 
@@ -15,6 +16,7 @@ class WatchAddressParserChainTest {
     private val seed = AccountType.Mnemonic(
         "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about".split(" "),
         "",
+        MnemonicScheme.Standard,
     ).seed
 
     private val thorAddress = ThorchainKit.getAddress(seed, Network.Mainnet).toString()

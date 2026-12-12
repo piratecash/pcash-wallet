@@ -6,6 +6,7 @@ import cash.p.terminal.modules.restoreaccount.restoremenu.RestoreMenuViewModel
 import cash.p.terminal.modules.restoreaccount.restoremnemonic.RestorePhrase
 import cash.p.terminal.modules.restoreaccount.restoreprivatekey.RestorePrivateKey
 import cash.p.terminal.navigation.HSNavigation
+import cash.p.terminal.wallet.MnemonicScheme
 import io.horizontalsystems.hdwalletkit.Language
 
 @Composable
@@ -20,10 +21,11 @@ fun AdvancedRestoreScreen(
     prefillWords: List<String>? = null,
     prefillPassphrase: String? = null,
     prefillMoneroHeight: Long? = null,
-    prefillMnemonicLanguage: Language? = null
+    prefillMnemonicLanguage: Language? = null,
+    prefillScheme: MnemonicScheme? = null
 ) {
     when (restoreMenuViewModel.restoreOption) {
-        RestoreOption.RecoveryPhrase -> {
+        RestoreOption.RecoveryPhrase, RestoreOption.LedgerRecoveryPhrase -> {
             RestorePhrase(
                 navigation = navigation,
                 advanced = true,
@@ -36,7 +38,8 @@ fun AdvancedRestoreScreen(
                 prefillWords = prefillWords,
                 prefillPassphrase = prefillPassphrase,
                 prefillMoneroHeight = prefillMoneroHeight,
-                prefillMnemonicLanguage = prefillMnemonicLanguage
+                prefillMnemonicLanguage = prefillMnemonicLanguage,
+                prefillScheme = prefillScheme
             )
         }
         RestoreOption.PrivateKey -> {

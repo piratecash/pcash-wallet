@@ -8,6 +8,7 @@ import cash.p.terminal.wallet.entities.TokenType
 import cash.p.terminal.wallet.protocolType
 import io.horizontalsystems.bitcoincash.MainNetBitcoinCash
 import io.horizontalsystems.hdwalletkit.HDWallet
+import cash.p.terminal.wallet.MnemonicScheme
 
 val Token.isCustom: Boolean
     get() = coin.uid == tokenQuery.customCoinUid
@@ -41,7 +42,7 @@ fun FullCoin.eligibleTokens(accountType: AccountType): List<Token> {
 }
 
 // Empty probe: Mnemonic support checks never derive keys from the words.
-private val seedPhraseProbe = AccountType.Mnemonic(emptyList(), "")
+private val seedPhraseProbe = AccountType.Mnemonic(emptyList(), "", MnemonicScheme.Standard)
 
 fun FullCoin.seedPhraseTokens(): List<Token> = eligibleTokens(seedPhraseProbe)
 

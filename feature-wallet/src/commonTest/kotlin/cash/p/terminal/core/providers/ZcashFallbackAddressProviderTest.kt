@@ -21,13 +21,14 @@ import junit.framework.TestCase.assertNull
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
+import cash.p.terminal.wallet.MnemonicScheme
 
 class ZcashFallbackAddressProviderTest {
 
     private val deriver = mockk<ZcashAddressDeriver>()
     private val provider = ZcashFallbackAddressProvider(deriver)
 
-    private val mnemonicAccountType = AccountType.Mnemonic(WORDS, PASSPHRASE)
+    private val mnemonicAccountType = AccountType.Mnemonic(WORDS, PASSPHRASE, MnemonicScheme.Standard)
 
     @Before
     fun setup() {

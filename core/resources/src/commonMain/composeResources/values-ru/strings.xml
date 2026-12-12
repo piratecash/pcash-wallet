@@ -173,6 +173,16 @@
     <string name="Restore_By">Через</string>
     <string name="Restore_RestoreBy">Через</string>
     <string name="Restore_RecoveryPhrase">Фраза восстановления</string>
+    <string name="restore_ledger_recovery_phrase">Фраза восстановления Ledger</string>
+    <string name="restore_ledger_warning">Адреса Solana, TON и Monero будут как на устройстве Ledger. Восстанавливайте эту фразу всегда так же, иначе эти сети покажут нулевой баланс.</string>
+    <string name="restore_ledger_phrase_hint">Введите 12, 18 или 24 слова от Ledger</string>
+    <string name="ledger_phrase_info_text">Выберите, если это фраза от устройства Ledger и вы хотите открыть его кошелёк без самого устройства.\n\nАдреса Solana, TON и Monero будут такими же, как на Ledger. При обычной фразе восстановления у этих сетей другие адреса. Остальные сети одинаковые.\n\nЗапомните, как вы восстановили кошелёк. Если в следующий раз выбрать обычную фразу восстановления, Solana, TON и Monero покажут нулевой баланс.</string>
+    <string name="manage_account_n_words_ledger">%1$d слов (Ledger)</string>
+    <string name="manage_account_n_words_ledger_with_passphrase">%1$d слов (Ledger) с кодовой фразой</string>
+    <string name="manage_account_ledger_note">Кошелёк восстановлен по фразе восстановления Ledger. Адреса Solana, TON и Monero как на Ledger.</string>
+    <string name="recovery_phrase_ledger_warning">При импорте выберите: Доп. настройки → Через → Фраза восстановления Ledger. Иначе Solana, TON и Monero покажут нулевой баланс.</string>
+    <string name="restore_error_ledger_phrase">Это фраза кошелька Ledger. Выберите Доп. настройки → Через → Фраза восстановления Ledger.</string>
+    <string name="restore_error_standard_phrase">Это фраза обычного кошелька. Выберите Через → Фраза восстановления.</string>
     <string name="Restore_PrivateKey">Приватный ключ</string>
     <string name="Restore_PrivateKeyHint">Введите приватный ключ EVM, BIP32 Root Key, Account Extended Private Key или ZCash Sapling Spending Key</string>
     <string name="Restore_PhraseHint">Введите фразу восстановления</string>

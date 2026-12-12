@@ -13,6 +13,7 @@ import io.mockk.mockk
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import cash.p.terminal.wallet.MnemonicScheme
 
 /**
  * Which imported key can spend and which can only watch — the classification every Zcash
@@ -26,7 +27,7 @@ class ZcashWalletKeysTest {
 
         assertEquals(
             ZcashKey.Phrase(words, "pass"),
-            walletOf(AccountType.Mnemonic(words, "pass")).zcashKey(),
+            walletOf(AccountType.Mnemonic(words, "pass", MnemonicScheme.Standard)).zcashKey(),
         )
     }
 

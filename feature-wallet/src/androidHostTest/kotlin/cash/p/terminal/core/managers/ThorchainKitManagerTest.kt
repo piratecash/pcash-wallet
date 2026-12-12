@@ -62,6 +62,7 @@ import kotlin.reflect.full.callSuspend
 import kotlin.reflect.full.declaredMemberFunctions
 import kotlin.reflect.jvm.isAccessible
 import kotlin.test.assertFailsWith
+import cash.p.terminal.wallet.MnemonicScheme
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ThorchainKitManagerTest {
@@ -87,6 +88,7 @@ class ThorchainKitManagerTest {
     private val bip39TestVector = AccountType.Mnemonic(
         "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about".split(" "),
         "",
+        MnemonicScheme.Standard,
     )
     private val thorAddress = ThorchainKit.getAddress(bip39TestVector.seed, Network.Mainnet).toString()
     private val mayaAddress = ThorchainKit.getAddress(bip39TestVector.seed, Network.MayaMainnet).toString()

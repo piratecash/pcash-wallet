@@ -34,6 +34,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.math.BigDecimal
+import cash.p.terminal.wallet.MnemonicScheme
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class OfflineSignedTransactionRepositoryTest {
@@ -452,7 +453,7 @@ class OfflineSignedTransactionRepositoryTest {
     private val account = Account(
         id = "account-id",
         name = "Account",
-        type = AccountType.Mnemonic(List(12) { "word$it" }, ""),
+        type = AccountType.Mnemonic(List(12) { "word$it" }, "", MnemonicScheme.Standard),
         origin = AccountOrigin.Created,
         level = 0,
         isBackedUp = true,

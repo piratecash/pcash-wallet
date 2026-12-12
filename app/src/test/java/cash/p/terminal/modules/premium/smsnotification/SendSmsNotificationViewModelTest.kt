@@ -43,6 +43,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import cash.p.terminal.wallet.MnemonicScheme
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SendSmsNotificationViewModelTest {
@@ -57,7 +58,7 @@ class SendSmsNotificationViewModelTest {
     private val account = Account(
         id = ACCOUNT_ID,
         name = "Wallet 1",
-        type = AccountType.Mnemonic(words = List(12) { "word$it" }, passphrase = ""),
+        type = AccountType.Mnemonic(words = List(12) { "word$it" }, passphrase = "", scheme = MnemonicScheme.Standard),
         origin = AccountOrigin.Created,
         level = LEVEL,
         isBackedUp = true,

@@ -31,6 +31,7 @@ import junit.framework.TestCase.assertNull
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import cash.p.terminal.wallet.MnemonicScheme
 
 /**
  * Verifies the support matrix is fully derived from existing layers, with no hand-maintained list:
@@ -244,7 +245,7 @@ class OfflineBroadcastTokenResolverTest {
         assertNull(resolver.resolveTokenToEnable(BlockchainType.Dash, trezorAccount(model = "T3B1")))
     }
 
-    private fun mnemonicAccount() = account(AccountType.Mnemonic(listOf("word"), ""))
+    private fun mnemonicAccount() = account(AccountType.Mnemonic(listOf("word"), "", MnemonicScheme.Standard))
 
     private fun hardwareCardAccount() = account(
         AccountType.HardwareCard(

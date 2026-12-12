@@ -56,6 +56,7 @@ import org.koin.dsl.binds
 import org.koin.dsl.module
 import java.io.File
 import java.util.UUID
+import cash.p.terminal.wallet.MnemonicScheme
 
 /**
  * One desktop process over the real Koin graph and a private data directory: [restart] keeps the directory,
@@ -170,7 +171,7 @@ internal val TEST_WORDS = List(11) { "abandon" } + "about"
 internal fun mnemonicAccount(isBackedUp: Boolean, words: List<String> = TEST_WORDS) = Account(
     id = UUID.randomUUID().toString(),
     name = "Wallet",
-    type = AccountType.Mnemonic(words, passphrase = ""),
+    type = AccountType.Mnemonic(words, passphrase = "", scheme = MnemonicScheme.Standard),
     origin = AccountOrigin.Created,
     level = 0,
     isBackedUp = isBackedUp,

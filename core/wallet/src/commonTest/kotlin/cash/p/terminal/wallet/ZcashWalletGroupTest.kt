@@ -86,7 +86,7 @@ class ZcashWalletGroupTest {
     }
 
     private companion object {
-        val mnemonic = AccountType.Mnemonic(List(12) { "abandon" }, "")
+        val mnemonic = AccountType.Mnemonic(List(12) { "abandon" }, "", MnemonicScheme.Standard)
         val saplingKey = AccountType.ZCashSaplingKey("secret-extended-key-main1q")
         val ufvKey = AccountType.ZCashUfvKey("uview1q")
 

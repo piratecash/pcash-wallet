@@ -8,6 +8,7 @@ import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountOrigin
 import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.MarketKitWrapper
+import cash.p.terminal.wallet.MnemonicScheme
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.entities.Coin
 import cash.p.terminal.wallet.entities.TokenQuery
@@ -38,7 +39,7 @@ class DesktopHardwareWalletPolicyTest {
         }
         val resolver = OfflineBroadcastTokenResolver(marketKit, btcBlockchainManager, mockk(), policy)
 
-        val mnemonic = account(AccountType.Mnemonic(listOf("word"), ""))
+        val mnemonic = account(AccountType.Mnemonic(listOf("word"), "", MnemonicScheme.Standard))
         val token = resolver.resolveTokenToEnable(BlockchainType.Dogecoin, mnemonic)
 
         assertEquals(BlockchainType.Dogecoin, token?.blockchainType)

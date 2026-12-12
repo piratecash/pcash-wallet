@@ -12,6 +12,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Before
 import org.junit.Test
+import cash.p.terminal.wallet.MnemonicScheme
 
 class EvmMessageSigningTest {
 
@@ -23,7 +24,7 @@ class EvmMessageSigningTest {
     private fun mnemonicSigner(): Signer {
         val words =
             "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about".split(" ")
-        val seed = AccountType.Mnemonic(words, "").seed
+        val seed = AccountType.Mnemonic(words, "", MnemonicScheme.Standard).seed
         return Signer.getInstance(seed, Chain.Ethereum)
     }
 

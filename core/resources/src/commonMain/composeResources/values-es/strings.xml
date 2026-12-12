@@ -187,6 +187,16 @@
     <string name="Restore_By">Por</string>
     <string name="Restore_RestoreBy">Restaurar por</string>
     <string name="Restore_RecoveryPhrase">Frase de Recuperación</string>
+    <string name="restore_ledger_recovery_phrase">Frase de recuperación de Ledger</string>
+    <string name="restore_ledger_warning">Las direcciones de Solana, TON y Monero coincidirán con las de su dispositivo Ledger. Restaure siempre esta frase de la misma manera; de lo contrario, estas redes mostrarán un saldo cero.</string>
+    <string name="restore_ledger_phrase_hint">Introduzca las 12, 18 o 24 palabras de su Ledger</string>
+    <string name="ledger_phrase_info_text">Elija esta opción si la frase proviene de un dispositivo Ledger y quiere abrir su monedero sin el dispositivo.\n\nLas direcciones de Solana, TON y Monero serán las mismas que en Ledger. Con una frase de recuperación normal, estas redes tienen direcciones distintas. Todas las demás redes son iguales.\n\nRecuerde cómo restauró el monedero. Si la próxima vez elige la frase de recuperación normal, Solana, TON y Monero mostrarán un saldo cero.</string>
+    <string name="manage_account_n_words_ledger">%1$d palabras (Ledger)</string>
+    <string name="manage_account_n_words_ledger_with_passphrase">%1$d palabras (Ledger) con frase de contraseña</string>
+    <string name="manage_account_ledger_note">Restaurado a partir de una frase de recuperación de Ledger. Las direcciones de Solana, TON y Monero coinciden con las de Ledger.</string>
+    <string name="recovery_phrase_ledger_warning">Al importar, elija: Avanzado → Por → Frase de recuperación de Ledger. De lo contrario, Solana, TON y Monero mostrarán un saldo cero.</string>
+    <string name="restore_error_ledger_phrase">Esta es la frase de un monedero Ledger. Elija Avanzado → Por → Frase de recuperación de Ledger.</string>
+    <string name="restore_error_standard_phrase">Esta es la frase de un monedero normal. Elija Por → Frase de Recuperación.</string>
     <string name="Restore_PrivateKey">Clave privada</string>
     <string name="Restore_PrivateKeyHint">Introduzca la clave privada EVM, BIP32 Root Key, Account Extended Private Key o ZCash Sapling Spending Key</string>
     <string name="Restore_PhraseHint">Introduzca 12, 15, 18, 21 o 24 palabras</string>

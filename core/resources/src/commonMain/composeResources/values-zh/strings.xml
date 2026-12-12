@@ -188,6 +188,16 @@
     <string name="Restore_By">由</string>
     <string name="Restore_RestoreBy">还原方式</string>
     <string name="Restore_RecoveryPhrase">恢复码</string>
+    <string name="restore_ledger_recovery_phrase">Ledger 恢复码</string>
+    <string name="restore_ledger_warning">Solana、TON 和 Monero 的地址将与您的 Ledger 设备一致。请始终以相同方式恢复此恢复码，否则这些网络的余额将显示为零。</string>
+    <string name="restore_ledger_phrase_hint">输入 Ledger 的12、18或24个单词</string>
+    <string name="ledger_phrase_info_text">如果恢复码来自 Ledger 设备，并且您想在没有该设备的情况下打开其钱包，请选择此项。\n\nSolana、TON 和 Monero 的地址将与 Ledger 上的相同。使用普通恢复码时，这些网络的地址不同。其他所有网络都相同。\n\n请记住您恢复钱包的方式。如果下次选择普通恢复码，Solana、TON 和 Monero 的余额将显示为零。</string>
+    <string name="manage_account_n_words_ledger">%1$d 个单词（Ledger）</string>
+    <string name="manage_account_n_words_ledger_with_passphrase">%1$d 个单词（Ledger），带密码</string>
+    <string name="manage_account_ledger_note">通过 Ledger 恢复码恢复。Solana、TON 和 Monero 的地址与 Ledger 一致。</string>
+    <string name="recovery_phrase_ledger_warning">导入时请选择：高级 → 由 → Ledger 恢复码。否则 Solana、TON 和 Monero 的余额将显示为零。</string>
+    <string name="restore_error_ledger_phrase">这是 Ledger 钱包的恢复码。请选择 高级 → 由 → Ledger 恢复码。</string>
+    <string name="restore_error_standard_phrase">这是普通钱包的恢复码。请选择 由 → 恢复码。</string>
     <string name="Restore_PrivateKey">私钥</string>
     <string name="Restore_PrivateKeyHint">輸入 EVM 私鑰、BIP32 Root Key、Account Extended Private Key 或 ZCash Sapling Spending Key</string>
     <string name="Restore_PhraseHint">输入12、15、18、21或24个单词</string>

@@ -49,6 +49,7 @@ import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 import java.math.BigDecimal
 import kotlin.test.assertEquals
+import cash.p.terminal.wallet.MnemonicScheme
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SendZecOnDuressUseCaseTest {
@@ -460,7 +461,8 @@ class SendZecOnDuressUseCaseTest {
             name = "Test Account",
             type = AccountType.Mnemonic(
                 words = List(12) { "word$it" },
-                passphrase = ""
+                passphrase = "",
+                scheme = MnemonicScheme.Standard
             ),
             origin = AccountOrigin.Created,
             level = 0,

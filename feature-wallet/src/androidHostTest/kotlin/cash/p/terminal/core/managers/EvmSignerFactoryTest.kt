@@ -43,6 +43,7 @@ import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 import java.math.BigInteger
+import cash.p.terminal.wallet.MnemonicScheme
 
 class EvmSignerFactoryTest {
 
@@ -264,7 +265,8 @@ class EvmSignerFactoryTest {
         name = "Mnemonic",
         type = AccountType.Mnemonic(
             "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about".split(" "),
-            ""
+            "",
+            MnemonicScheme.Standard
         ),
         origin = AccountOrigin.Created,
         level = 0

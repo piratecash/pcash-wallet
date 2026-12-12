@@ -312,6 +312,7 @@ import cash.p.terminal.modules.moneroconfigure.MoneroConfigureViewModel
 import cash.p.terminal.modules.mwebconfigure.MwebConfigureViewModel
 import cash.p.terminal.modules.premium.PremiumViewModel
 import cash.p.terminal.modules.restoreaccount.duplicatewallet.DuplicateWalletViewModel
+import cash.p.terminal.modules.restoreaccount.restoremnemonic.QrSchemeTag
 import cash.p.terminal.modules.restoreaccount.restoremnemonic.RestoreMnemonicViewModel
 import cash.p.terminal.modules.restoreaccount.restoremnemonicnonstandard.RestoreMnemonicNonStandardViewModel
 import cash.p.terminal.modules.restoreaccount.restoreprivatekey.RestorePrivateKeyViewModel
@@ -638,6 +639,7 @@ class DesktopKoinGraphTest {
         definition<AddressCheckTokenSelectorViewModel>(Blockchain::class),
         definition<UnifiedAddressCheckerViewModel>(String::class),
         definition<ZcashMigrationViewModel>(Wallet::class),
+        definition<RestoreMnemonicViewModel>(QrSchemeTag::class),
         definition<ResendBitcoinViewModel>(
             SpeedUpCancelType::class, BitcoinTransactionRecord::class, ReplacementTransactionInfo::class,
             BitcoinBaseAdapter::class, IFeeRateProvider::class,
@@ -658,7 +660,7 @@ class DesktopKoinGraphTest {
             TermsViewModel::class to null,
             ImportWalletViewModel::class to null,
             CreateAdvancedAccountViewModel::class to null,
-            RestoreMnemonicViewModel::class to null,
+            RestoreMnemonicViewModel::class to { parametersOf(QrSchemeTag()) },
             RestoreMnemonicNonStandardViewModel::class to null,
             RestorePrivateKeyViewModel::class to null,
             MoneroConfigureViewModel::class to null,

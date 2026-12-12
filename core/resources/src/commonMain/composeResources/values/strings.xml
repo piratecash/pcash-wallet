@@ -209,6 +209,16 @@
     <string name="Restore_By">Import By</string>
     <string name="Restore_RestoreBy">Import By</string>
     <string name="Restore_RecoveryPhrase">Recovery Phrase</string>
+    <string name="restore_ledger_recovery_phrase">Ledger Recovery Phrase</string>
+    <string name="restore_ledger_warning">Solana, TON and Monero addresses will match your Ledger device. Always restore this phrase the same way, otherwise these networks will show a zero balance.</string>
+    <string name="restore_ledger_phrase_hint">Enter the 12, 18 or 24 words from your Ledger</string>
+    <string name="ledger_phrase_info_text">Choose this if the phrase comes from a Ledger device and you want to open its wallet without the device.\n\nSolana, TON and Monero addresses will be the same as on Ledger. With a regular recovery phrase these networks have different addresses. All other networks are the same.\n\nRemember how you restored the wallet. If you choose the regular recovery phrase next time, Solana, TON and Monero will show a zero balance.</string>
+    <string name="manage_account_n_words_ledger">%1$d words (Ledger)</string>
+    <string name="manage_account_n_words_ledger_with_passphrase">%1$d words (Ledger) with passphrase</string>
+    <string name="manage_account_ledger_note">Restored from a Ledger recovery phrase. Solana, TON and Monero addresses match Ledger.</string>
+    <string name="recovery_phrase_ledger_warning">When importing, choose: Advanced → Import By → Ledger Recovery Phrase. Otherwise Solana, TON and Monero will show a zero balance.</string>
+    <string name="restore_error_ledger_phrase">This is a Ledger wallet phrase. Choose Advanced → Import By → Ledger Recovery Phrase.</string>
+    <string name="restore_error_standard_phrase">This is a regular wallet phrase. Choose Import By → Recovery Phrase.</string>
     <string name="Restore_PrivateKey">Private Key</string>
     <string name="Restore_PrivateKeyHint">Enter EVM Private Key, BIP32 Root Key, Stellar Secret Key, Account Extended Private Key or ZCash Sapling Spending Key</string>
     <string name="Restore_PhraseHint">Enter Recovery Phrase</string>

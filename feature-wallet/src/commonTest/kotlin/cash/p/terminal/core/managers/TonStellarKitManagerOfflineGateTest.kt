@@ -45,6 +45,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.reflect.full.callSuspend
 import kotlin.reflect.full.declaredMemberFunctions
 import kotlin.reflect.jvm.isAccessible
+import cash.p.terminal.wallet.MnemonicScheme
 
 /**
  * Coverage for the offline-mode network gate in TonKitManager.startForPolling(): an offline
@@ -63,6 +64,7 @@ class TonKitManagerOfflineGateTest {
         type = AccountType.Mnemonic(
             "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about".split(" "),
             "",
+            MnemonicScheme.Standard,
         ),
         origin = AccountOrigin.Created,
         level = 0,

@@ -4,6 +4,7 @@ import cash.p.terminal.core.UnsupportedAccountException
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountOrigin
 import cash.p.terminal.wallet.AccountType
+import cash.p.terminal.wallet.MnemonicScheme
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
@@ -63,7 +64,7 @@ class MoneroDeviceOperationGatewayTest {
 
     @Test
     fun execute_softwareAccount_throwsUnsupportedAccount() = runTest {
-        val softwareAccount = account(AccountType.Mnemonic(List(12) { "abandon" }, ""))
+        val softwareAccount = account(AccountType.Mnemonic(List(12) { "abandon" }, "", MnemonicScheme.Standard))
 
         assertFailsWith<UnsupportedAccountException> { gateway.execute(softwareAccount) { it } }
         coVerify(exactly = 0) { trezor.execute<String>(any(), any()) }

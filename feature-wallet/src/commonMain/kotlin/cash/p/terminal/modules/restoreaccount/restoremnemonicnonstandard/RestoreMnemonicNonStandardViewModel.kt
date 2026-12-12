@@ -15,6 +15,7 @@ import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.Restore_Error_EmptyPassphrase
 import cash.p.terminal.resources.Restore_Error_MnemonicWordCount
 import cash.p.terminal.resources.Restore_InvalidChecksum
+import cash.p.terminal.wallet.MnemonicScheme
 
 class RestoreMnemonicNonStandardViewModel(
     accountFactory: IAccountFactory,
@@ -133,7 +134,7 @@ class RestoreMnemonicNonStandardViewModel(
                     val words = wordItems.map { it.word }
                     wordsManager.validateChecksum(words)
 
-                    accountType = AccountType.Mnemonic(words, passphrase)
+                    accountType = AccountType.Mnemonic(words, passphrase, MnemonicScheme.Standard)
                     error = null
                 } catch (checksumException: Exception) {
                     error = Translator.getString(Res.string.Restore_InvalidChecksum)

@@ -15,6 +15,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import cash.p.terminal.wallet.MnemonicScheme
 
 class UnlinkAccountViewModelTest {
     private val account = Account(
@@ -26,7 +27,7 @@ class UnlinkAccountViewModelTest {
     @Test
     fun mnemonicAccount_requiresBothConfirmationsBeforeUnlinkIsEnabled() {
         val viewModel = UnlinkAccountViewModel(
-            account.copy(type = AccountType.Mnemonic(emptyList(), "")),
+            account.copy(type = AccountType.Mnemonic(emptyList(), "", MnemonicScheme.Standard)),
             manager,
         )
 

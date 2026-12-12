@@ -35,6 +35,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import kotlin.test.assertFailsWith
+import cash.p.terminal.wallet.MnemonicScheme
 
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [27])
@@ -210,6 +211,7 @@ class BeamSessionFactoryTest {
         val locator = BeamStorageLocator(AndroidKitPlatformContexts(context), IdentityKitStorageNaming)
         val mnemonic = AccountType.Mnemonic(
             List(11) { "abandon" } + "about", "synthetic-passphrase",
+            MnemonicScheme.Standard,
         )
         val source = account(AccountOrigin.Created).copy(type = mnemonic)
         val duplicate = source.copy(id = "$ACCOUNT-copy")

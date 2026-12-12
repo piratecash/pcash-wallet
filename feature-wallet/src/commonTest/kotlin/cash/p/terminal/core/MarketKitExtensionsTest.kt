@@ -12,6 +12,7 @@ import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import cash.p.terminal.wallet.MnemonicScheme
 
 class MarketKitExtensionsTest {
 
@@ -168,7 +169,7 @@ class MarketKitExtensionsTest {
             coin = Coin(uid = "rune", name = "THORChain", code = "RUNE"),
             tokens = listOf(nativeToken(BlockchainType.Thorchain)),
         )
-        val mnemonic = AccountType.Mnemonic(listOf("word"), "")
+        val mnemonic = AccountType.Mnemonic(listOf("word"), "", MnemonicScheme.Standard)
 
         assertTrue(fullCoin.eligibleTokens(mnemonic).isNotEmpty())
     }

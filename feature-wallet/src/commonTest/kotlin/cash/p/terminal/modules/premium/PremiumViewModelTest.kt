@@ -29,6 +29,7 @@ import cash.p.terminal.resources.premium_demo_activation_failed
 import cash.p.terminal.resources.premium_demo_expired
 import cash.p.terminal.wallet.AccountOrigin
 import cash.p.terminal.wallet.AccountType
+import cash.p.terminal.wallet.MnemonicScheme
 import io.mockk.coEvery
 import io.mockk.coVerify
 import kotlinx.coroutines.flow.toList
@@ -59,7 +60,8 @@ class PremiumViewModelTest {
 
     private val dispatcher = UnconfinedTestDispatcher()
     private val account = Account(
-        "id", "Main wallet", AccountType.Mnemonic(List(12) { "word$it" }, ""), AccountOrigin.Created, 0,
+        "id", "Main wallet", AccountType.Mnemonic(List(12) { "word$it" }, "", MnemonicScheme.Standard),
+        AccountOrigin.Created, 0,
         isBackedUp = true,
     )
     private val accountManager = mockk<IAccountManager> { every { activeAccount } returns account }
@@ -251,7 +253,7 @@ class PremiumViewModelTest {
     private fun accountOf(type: AccountType, backedUp: Boolean = true) =
         Account("id", "Main wallet", type, AccountOrigin.Created, 0, isBackedUp = backedUp)
 
-    private val seedType = AccountType.Mnemonic(List(12) { "word$it" }, "")
+    private val seedType = AccountType.Mnemonic(List(12) { "word$it" }, "", MnemonicScheme.Standard)
 
     @Test
     fun refresh_eligibleAccount_offersFreeTrial() = runTest(dispatcher) {
