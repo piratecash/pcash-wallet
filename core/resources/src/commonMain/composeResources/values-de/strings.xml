@@ -64,6 +64,10 @@
     <string name="ledger_not_added_description">%1$s: Die App fehlt, ist veraltet oder das Öffnen wurde abgelehnt. Installieren oder aktualisieren Sie sie über Ledger Live und fügen Sie das Netzwerk dann in der Coin-Verwaltung hinzu.</string>
     <string name="ledger_identity_mismatch">Ein anderer Ledger oder eine andere Passphrase ist verbunden</string>
     <string name="ledger_update_app">Aktualisieren Sie die App %1$s über Ledger Live</string>
+    <string name="ledger_taproot_title">Sicherheitslücke in der Bitcoin-App des Ledger</string>
+    <string name="ledger_taproot_description">Die Bitcoin-App für Ledger vor Version 2.6.0 hat eine Sicherheitslücke: Laut Forschern lässt sich nach etwa 50 Signaturen von einer Taproot-Adresse (bc1p…) deren Schlüssel berechnen und das Geld stehlen. Prüfen Sie die Version in Ledger Live: Ist sie älter als 2.6.0, aktualisieren Sie die Ledger-Firmware, dann die Bitcoin-App.</string>
+    <string name="ledger_nano_s_taproot_title">Sicherheitslücke im Ledger Nano S</string>
+    <string name="ledger_nano_s_taproot_description">Die Bitcoin-App für den Ledger Nano S hat eine Sicherheitslücke: Laut Forschern lässt sich nach etwa 50 Signaturen von einer Taproot-Adresse (bc1p…) deren Schlüssel berechnen und das Geld stehlen. Für den Nano S gibt es keine Korrektur. Sicherer ist es, alle BTC von Taproot auf eine SegWit-Adresse (bc1q…) zu übertragen.</string>
     <string name="ledger_install_app">Installieren Sie die App %1$s über Ledger Live</string>
     <string name="ledger_install_identity_app">Um zu bestätigen, dass es derselbe Ledger ist, installieren Sie eine dieser Apps über Ledger Live: %1$s</string>
     <string name="ledger_not_found">Ledger nicht gefunden. Verbinden Sie ihn per USB-Kabel und entsperren Sie ihn.</string>

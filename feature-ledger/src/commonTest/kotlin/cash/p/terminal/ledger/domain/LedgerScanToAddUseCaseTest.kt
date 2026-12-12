@@ -3,6 +3,7 @@ package cash.p.terminal.ledger.domain
 import cash.p.terminal.core.TestDispatcherProvider
 import cash.p.terminal.ledger.FakeKeyFetcher
 import cash.p.terminal.ledger.FakeLedgerDevice
+import cash.p.terminal.ledger.taprootSafety
 import cash.p.terminal.ledgerkit.LedgerSession
 import cash.p.terminal.ledgerkit.apdu.LedgerException
 import cash.p.terminal.ledgerkit.transport.LedgerTransport
@@ -66,8 +67,8 @@ class LedgerScanToAddUseCaseTest {
         val session = LedgerSession(device.provider)
         val useCase = LedgerScanToAddUseCase(
             accountManager,
-            LedgerAppAccess(session, fetchers, storage, userOperations),
-            LedgerKeyReader(session, fetchers, userOperations),
+            LedgerAppAccess(session, fetchers, storage, userOperations, taprootSafety()),
+            LedgerKeyReader(session, fetchers, userOperations, taprootSafety()),
             storage,
             TestDispatcherProvider(UnconfinedTestDispatcher(testScheduler), backgroundScope),
             userOperations,
@@ -151,7 +152,7 @@ class LedgerScanToAddUseCaseTest {
         val ethKey = FakeKeyFetcher("Ethereum", device, mapOf(ethereum to "eth-key"))
         val ethApp = ConnectionDroppingFetcher(ethKey, session, drops = 1)
         val fetchers = LedgerAppKeyFetchers(listOf(ethApp, solanaFetcher(device)))
-        val appAccess = LedgerAppAccess(session, fetchers, storage, userOperations)
+        val appAccess = LedgerAppAccess(session, fetchers, storage, userOperations, taprootSafety())
         appAccess.withLedgerApp(account, ethereum) {}
         val warmConnection = session.connectionId
 
@@ -172,7 +173,7 @@ class LedgerScanToAddUseCaseTest {
         val ethKey = FakeKeyFetcher("Ethereum", device, mapOf(ethereum to "eth-key"))
         val ethApp = ConnectionDroppingFetcher(ethKey, session, drops = 2)
         val fetchers = LedgerAppKeyFetchers(listOf(ethApp, solanaFetcher(device)))
-        val appAccess = LedgerAppAccess(session, fetchers, storage, userOperations)
+        val appAccess = LedgerAppAccess(session, fetchers, storage, userOperations, taprootSafety())
         appAccess.withLedgerApp(account, ethereum) {}
 
         assertFailsWith<LedgerException.TransportClosed> {
@@ -194,7 +195,7 @@ class LedgerScanToAddUseCaseTest {
         val fetchers = LedgerAppKeyFetchers(
             listOf(FakeKeyFetcher("Ethereum", deviceA, mapOf(ethereum to "eth-key")), solanaFetcher(deviceB)),
         )
-        val appAccess = LedgerAppAccess(session, fetchers, storage, userOperations)
+        val appAccess = LedgerAppAccess(session, fetchers, storage, userOperations, taprootSafety())
         appAccess.withLedgerApp(account, ethereum) {}
 
         assertFailsWith<LedgerIdentityMismatchException> {
@@ -209,7 +210,8 @@ class LedgerScanToAddUseCaseTest {
     private fun TestScope.useCase(device: FakeLedgerDevice, vararg fetchers: LedgerAppKeyFetcher): LedgerScanToAddUseCase {
         val appFetchers = LedgerAppKeyFetchers(fetchers.toList())
         val session = LedgerSession(device.provider)
-        return useCase(session, LedgerAppAccess(session, appFetchers, storage, userOperations), appFetchers)
+        val appAccess = LedgerAppAccess(session, appFetchers, storage, userOperations, taprootSafety())
+        return useCase(session, appAccess, appFetchers)
     }
 
     private fun TestScope.useCase(
@@ -219,7 +221,7 @@ class LedgerScanToAddUseCaseTest {
     ) = LedgerScanToAddUseCase(
         accountManager,
         appAccess,
-        LedgerKeyReader(session, fetchers, userOperations),
+        LedgerKeyReader(session, fetchers, userOperations, taprootSafety()),
         storage,
         TestDispatcherProvider(UnconfinedTestDispatcher(testScheduler), backgroundScope),
         userOperations,

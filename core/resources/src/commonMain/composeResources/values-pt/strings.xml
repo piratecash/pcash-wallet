@@ -64,6 +64,10 @@
     <string name="ledger_not_added_description">%1$s: a aplicação não está instalada, está desatualizada ou a abertura foi recusada. Instale-a ou atualize-a através do Ledger Live e depois adicione a rede no Gestor de moedas.</string>
     <string name="ledger_identity_mismatch">Está ligada outra Ledger ou outra frase-passe</string>
     <string name="ledger_update_app">Atualize a aplicação %1$s através do Ledger Live</string>
+    <string name="ledger_taproot_title">Vulnerabilidade na aplicação Bitcoin da Ledger</string>
+    <string name="ledger_taproot_description">A aplicação Bitcoin para a Ledger anterior à versão 2.6.0 tem uma vulnerabilidade: segundo investigadores, após cerca de 50 assinaturas a partir do mesmo endereço Taproot (bc1p…), a sua chave pode ser recuperada e o dinheiro roubado. Verifique a versão no Ledger Live: se for anterior à 2.6.0, atualize o firmware da Ledger e depois a aplicação Bitcoin.</string>
+    <string name="ledger_nano_s_taproot_title">Vulnerabilidade na Ledger Nano S</string>
+    <string name="ledger_nano_s_taproot_description">A aplicação Bitcoin para a Ledger Nano S tem uma vulnerabilidade: segundo investigadores, após cerca de 50 assinaturas a partir do mesmo endereço Taproot (bc1p…), a sua chave pode ser recuperada e o dinheiro roubado. Não há correção para a Nano S. É mais seguro mover todos os BTC de Taproot para um endereço SegWit (bc1q…).</string>
     <string name="ledger_install_app">Instale a aplicação %1$s através do Ledger Live</string>
     <string name="ledger_install_identity_app">Para confirmar que é a mesma Ledger, instale qualquer uma destas aplicações através do Ledger Live: %1$s</string>
     <string name="ledger_not_found">Ledger não encontrada. Ligue-a com um cabo USB e desbloqueie-a.</string>

@@ -20,10 +20,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.navigateUpSafely
+import cash.p.terminal.core.HSCaution
 import cash.p.terminal.core.TransactionSettingsStorage
 import cash.p.terminal.core.ISendBitcoinAdapter
 import cash.p.terminal.core.adapters.BitcoinFeeInfo
 import cash.p.terminal.core.ethereum.CautionViewItem
+import cash.p.terminal.core.ethereum.toCautionViewItem
 import cash.p.terminal.core.factories.FeeRateProviderFactory
 import cash.p.terminal.core.managers.BtcBlockchainManager
 import cash.p.terminal.core.providers.SharedAppConfig
@@ -47,6 +49,7 @@ import cash.p.terminal.modules.send.bitcoin.SendBitcoinFeeService
 import cash.p.terminal.modules.send.bitcoin.SendBitcoinModule.rbfSupported
 import cash.p.terminal.modules.send.bitcoin.SendBitcoinPluginService
 import cash.p.terminal.modules.send.bitcoin.advanced.FeeRateCaution
+import cash.p.terminal.modules.send.bitcoin.ledgerTaprootCaution
 import cash.p.terminal.modules.send.bitcoin.settings.SendBtcSettingsViewModel
 import cash.p.terminal.modules.xrate.XRateService
 import cash.p.terminal.resources.Button_Reset
@@ -112,13 +115,14 @@ class SendTransactionServiceBitcoin(
 
     //    private var feeAmountData: SendModule.AmountData? = null
     private var cautions: List<CautionViewItem> = listOf()
+    private var ledgerTaprootCaution: HSCaution? = null
     private var sendable = false
     private var loading = true
     private var fields = listOf<DataField>()
 
     override fun createState() = SendTransactionServiceState(
         networkFee = networkFee,
-        cautions = cautions,
+        cautions = listOfNotNull(ledgerTaprootCaution?.toCautionViewItem()) + cautions,
         sendable = sendable,
         loading = loading,
         fields = fields,
@@ -167,6 +171,10 @@ class SendTransactionServiceBitcoin(
 
         coroutineScope.launch {
             feeRateService.start()
+        }
+        wallet.ledgerTaprootCaution().collectWith(coroutineScope) {
+            ledgerTaprootCaution = it
+            emitState()
         }
     }
 

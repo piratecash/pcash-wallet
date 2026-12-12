@@ -64,6 +64,10 @@
     <string name="ledger_not_added_description">%1$s：应用未安装、版本过旧或打开被拒绝。请通过 Ledger Live 安装或更新，然后在币种管理中添加该网络。</string>
     <string name="ledger_identity_mismatch">连接的是另一台 Ledger 或另一个密码短语</string>
     <string name="ledger_update_app">请通过 Ledger Live 更新 %1$s 应用</string>
+    <string name="ledger_taproot_title">Ledger 的 Bitcoin 应用漏洞</string>
+    <string name="ledger_taproot_description">低于 2.6.0 版本的 Ledger Bitcoin 应用存在漏洞：据研究人员称，同一个 Taproot 地址（bc1p…）签名约 50 次后，其密钥可能被还原，资金可能被盗。请在 Ledger Live 中查看版本：如果低于 2.6.0，请先更新 Ledger 固件，再更新 Bitcoin 应用。</string>
+    <string name="ledger_nano_s_taproot_title">Ledger Nano S 漏洞</string>
+    <string name="ledger_nano_s_taproot_description">Ledger Nano S 的 Bitcoin 应用存在漏洞：据研究人员称，同一个 Taproot 地址（bc1p…）签名约 50 次后，其密钥可能被还原，资金可能被盗。Nano S 没有修复版本。更安全的做法是将所有 BTC 从 Taproot 转移到 SegWit 地址（bc1q…）。</string>
     <string name="ledger_install_app">请通过 Ledger Live 安装 %1$s 应用</string>
     <string name="ledger_install_identity_app">为确认是同一台 Ledger，请通过 Ledger Live 安装以下任一应用：%1$s</string>
     <string name="ledger_not_found">未找到 Ledger。请用 USB 数据线连接并解锁。</string>

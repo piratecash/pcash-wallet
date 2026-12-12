@@ -48,6 +48,10 @@
     <string name="ledger_not_added_description">%1$s: застосунок не встановлено, він застарів або його відкриття відхилено. Встановіть або оновіть його через Ledger Live, потім додайте мережу в «Керуванні монетами».</string>
     <string name="ledger_identity_mismatch">Підключено інший Ledger або іншу парольну фразу</string>
     <string name="ledger_update_app">Оновіть застосунок %1$s через Ledger Live</string>
+    <string name="ledger_taproot_title">Вразливість застосунку Bitcoin на Ledger</string>
+    <string name="ledger_taproot_description">У застосунку Bitcoin для Ledger до версії 2.6.0 є вразливість: за даними дослідників, приблизно після 50 підписів з однієї адреси Taproot (bc1p…) її ключ можуть відновити та вкрасти гроші. Перевірте версію в Ledger Live: якщо вона нижча за 2.6.0, оновіть прошивку Ledger, потім застосунок Bitcoin.</string>
+    <string name="ledger_nano_s_taproot_title">Вразливість Ledger Nano S</string>
+    <string name="ledger_nano_s_taproot_description">У застосунку Bitcoin для Ledger Nano S є вразливість: за даними дослідників, приблизно після 50 підписів з однієї адреси Taproot (bc1p…) її ключ можуть відновити та вкрасти гроші. Виправлення для Nano S немає. Безпечніше переказати всі BTC з Taproot на адресу SegWit (bc1q…).</string>
     <string name="ledger_install_app">Встановіть застосунок %1$s через Ledger Live</string>
     <string name="ledger_install_identity_app">Щоб підтвердити, що це той самий Ledger, встановіть через Ledger Live будь-який із застосунків: %1$s</string>
     <string name="ledger_not_found">Ledger не знайдено. Підключіть його кабелем USB і розблокуйте.</string>

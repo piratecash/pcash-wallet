@@ -6,6 +6,7 @@ import cash.p.terminal.ledger.domain.LedgerAppAccess
 import cash.p.terminal.ledger.domain.LedgerAppKeyFetchers
 import cash.p.terminal.ledger.domain.LedgerSigningKey
 import cash.p.terminal.ledger.domain.LedgerUserOperations
+import cash.p.terminal.ledger.taprootSafety
 import cash.p.terminal.ledgerkit.LedgerSession
 import cash.p.terminal.wallet.IHardwarePublicKeyStorage
 import cash.p.terminal.wallet.Wallet
@@ -34,7 +35,7 @@ object AccountSpeculos {
         }
         val fetchers = LedgerAppKeyFetchers(LedgerAccountApp.entries.map(::LedgerAccountKeyFetcher))
         return LedgerSigningKey(
-            LedgerAppAccess(session, fetchers, storage, LedgerUserOperations()),
+            LedgerAppAccess(session, fetchers, storage, LedgerUserOperations(), taprootSafety()),
             AccountFixtures.account,
             stored,
         )

@@ -9,6 +9,7 @@ import cash.p.terminal.ledger.domain.LedgerAppRequirements
 import cash.p.terminal.ledger.domain.LedgerKey
 import cash.p.terminal.ledger.domain.LedgerSigningKey
 import cash.p.terminal.ledger.domain.LedgerUserOperations
+import cash.p.terminal.ledger.taprootSafety
 import cash.p.terminal.ledger.zcash.ZcashFixtures.DEVICE_ORCHARD_ADDRESS
 import cash.p.terminal.ledger.zcash.ZcashFixtures.DEVICE_UFVK
 import cash.p.terminal.ledger.zcash.ZcashFixtures.transparent
@@ -136,7 +137,13 @@ class LedgerZcashSpeculosTest {
         val storage = mockk<IHardwarePublicKeyStorage> {
             coEvery { getKey(AccountFixtures.ACCOUNT_ID, BlockchainType.Zcash, unified.tokenType) } returns stored
         }
-        val access = LedgerAppAccess(session, LedgerAppKeyFetchers(listOf(fetcher)), storage, LedgerUserOperations())
+        val access = LedgerAppAccess(
+            session,
+            LedgerAppKeyFetchers(listOf(fetcher)),
+            storage,
+            LedgerUserOperations(),
+            taprootSafety(),
+        )
         return LedgerSigningKey(access, AccountFixtures.account, stored)
     }
 
