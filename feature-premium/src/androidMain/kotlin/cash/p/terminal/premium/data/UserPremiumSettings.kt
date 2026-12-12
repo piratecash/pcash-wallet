@@ -2,13 +2,14 @@ package cash.p.terminal.premium.data
 
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import cash.p.terminal.premium.domain.PremiumReserveSettings
 import cash.p.terminal.premium.domain.PremiumSettings
 import cash.p.terminal.wallet.managers.UserManager
 
 class UserPremiumSettings(
     private val preferences: SharedPreferences,
     private val userManager: UserManager
-) : PremiumSettings {
+) : PremiumSettings, PremiumReserveSettings {
 
     private fun keyForLevel(key: String, level: Int) = "${key}_$level"
 
@@ -25,4 +26,18 @@ class UserPremiumSettings(
     override fun setAmlCheckShowAlert(show: Boolean) {
         preferences.edit { putBoolean(keyForLevel("aml_check_received_show_alert", userManager.getUserLevel()), show) }
     }
+
+    override var reserveEnabled: Boolean
+        get() = preferences.getBoolean(keyForLevel("premium_reserve_enabled", userManager.getUserLevel()), true)
+        set(value) {
+            preferences.edit { putBoolean(keyForLevel("premium_reserve_enabled", userManager.getUserLevel()), value) }
+        }
+
+    override var warnEnabled: Boolean
+        get() = preferences.getBoolean(keyForLevel("premium_loss_warning_enabled", userManager.getUserLevel()), true)
+        set(value) {
+            preferences.edit {
+                putBoolean(keyForLevel("premium_loss_warning_enabled", userManager.getUserLevel()), value)
+            }
+        }
 }

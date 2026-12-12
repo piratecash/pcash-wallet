@@ -79,6 +79,7 @@ import cash.p.terminal.core.notifications.NotificationDeduplicator
 import cash.p.terminal.core.notifications.TransactionMonitor
 import cash.p.terminal.core.notifications.TransactionNotificationCoordinator
 import cash.p.terminal.core.notifications.TransactionNotificationManager
+import cash.p.terminal.core.notifications.polling.BackgroundWalletPreparer
 import cash.p.terminal.core.notifications.polling.BeamTransactionsPoller
 import cash.p.terminal.core.notifications.polling.BtcLikeTransactionsPoller
 import cash.p.terminal.core.notifications.polling.EvmTransactionsPoller
@@ -146,6 +147,7 @@ import cash.p.terminal.core.managers.TronKitDatabaseKeyProvider
 import cash.p.terminal.core.managers.AndroidTronKitDatabaseKeyProvider
 import cash.p.terminal.core.INetworkManager
 import cash.p.terminal.core.managers.NetworkManager
+import cash.p.terminal.core.managers.UserLevelChangeLock
 import cash.p.terminal.modules.markdown.MarkdownSource
 import cash.p.terminal.modules.markdown.NetworkManagerMarkdownSource
 import cash.p.terminal.core.providers.AppConfigProvider
@@ -364,6 +366,8 @@ val managerModule = module {
         )
     }
     singleOf(::TransactionMonitor)
+    singleOf(::UserLevelChangeLock)
+    singleOf(::BackgroundWalletPreparer)
     singleOf(::TransactionNotificationCoordinator)
     single {
         get<Context>().getSystemService(Context.CONNECTIVITY_SERVICE) as AndroidConnectivityManager
@@ -392,7 +396,8 @@ val managerModule = module {
             backgroundManager = get(),
             resetUseCase = get(),
             deleteAllContactsUseCase = get(),
-            dispatcherProvider = get()
+            dispatcherProvider = get(),
+            levelChangeLock = get(),
         )
     } binds arrayOf(IPinComponent::class, PinStateInfo::class)
     singleOf(::PinSecretActionAuthorizer) bind SecretActionAuthorizer::class

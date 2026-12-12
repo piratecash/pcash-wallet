@@ -31,6 +31,7 @@ import cash.p.terminal.wallet.policy.HardwareWalletTokenPolicy
 import cash.p.terminal.wallet.tokenQueryId
 import cash.p.terminal.wallet.useCases.GetHardwarePublicKeyForWalletUseCase
 import cash.p.terminal.wallet.zcashDisableTokenQueryIds
+import io.horizontalsystems.core.DispatcherProvider
 import io.horizontalsystems.core.entities.BlockchainType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -56,6 +57,7 @@ class ManageWalletsService(
     private val userDeletedWalletManager: UserDeletedWalletManager,
     private val rescanMoneroUseCase: RescanMoneroUseCase,
     private val accountManager: IAccountManager,
+    private val dispatcherProvider: DispatcherProvider,
 ) : Clearable {
 
     private val getHardwarePublicKeyForWalletUseCase: GetHardwarePublicKeyForWalletUseCase by inject(
@@ -126,7 +128,7 @@ class ManageWalletsService(
         fullCoinsProvider?.setActiveWallets(walletList)
     }
 
-    private suspend fun fetchFullCoins(): List<FullCoin> = withContext(Dispatchers.IO) {
+    private suspend fun fetchFullCoins(): List<FullCoin> = withContext(dispatcherProvider.io) {
         fullCoinsProvider?.getItems() ?: listOf()
     }
 
@@ -231,7 +233,7 @@ class ManageWalletsService(
 
         val tokensToEnable = getTokensToEnable(token)
 
-        val wallets = withContext(Dispatchers.IO) {
+        val wallets = withContext(dispatcherProvider.io) {
             tokensToEnable.mapNotNull {
                 walletFactory.create(
                     token = it,

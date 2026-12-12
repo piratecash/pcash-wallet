@@ -7,7 +7,9 @@ import cash.p.terminal.core.managers.EvmBlockchainManager
 import cash.p.terminal.core.managers.SolanaRpcSourceManager
 import cash.p.terminal.modules.blockchainsettings.SupportedBlockchainsFactory
 import cash.p.terminal.wallet.MarketKitWrapper
+import cash.p.terminal.wallet.managers.UserManager
 import io.horizontalsystems.core.DispatcherProvider
+import io.horizontalsystems.core.IPinComponent
 import io.horizontalsystems.core.ViewModelUiState
 import io.horizontalsystems.core.entities.Blockchain
 import io.horizontalsystems.core.imageUrl
@@ -21,6 +23,8 @@ internal class PushNotificationsViewModel(
     private val marketKit: MarketKitWrapper,
     private val dispatcherProvider: DispatcherProvider,
     private val localStorage: ILocalStorage,
+    pinComponent: IPinComponent,
+    userManager: UserManager,
 ) : ViewModelUiState<PushNotificationsUiState>() {
 
     private var showNotifications = localStorage.pushNotificationsEnabled
@@ -30,6 +34,10 @@ internal class PushNotificationsViewModel(
     private var showFiatAmount = localStorage.pushShowFiatAmount
     private var loading = true
     private var blockchainViewItems = emptyList<PushNotificationBlockchainViewItem>()
+
+    // Inside a duress or a hidden wallet the warning would tell that another wallet exists.
+    private val isDuressWarningNeeded =
+        userManager.getUserLevel() == UserManager.MAIN_USER_LEVEL && pinComponent.isDuressPinSet()
 
     private var enabledUids = localStorage.pushEnabledBlockchainUids
 
@@ -46,6 +54,7 @@ internal class PushNotificationsViewModel(
         blockchains = blockchainViewItems,
         loading = loading,
         isCalculatorModeEnabled = localStorage.isCalculatorModeEnabled,
+        isDuressWarningNeeded = isDuressWarningNeeded,
     )
 
     fun setShowNotifications(enabled: Boolean) {
@@ -140,6 +149,7 @@ internal data class PushNotificationsUiState(
     val blockchains: List<PushNotificationBlockchainViewItem>,
     val loading: Boolean,
     val isCalculatorModeEnabled: Boolean,
+    val isDuressWarningNeeded: Boolean,
 )
 
 internal data class PushNotificationBlockchainViewItem(

@@ -39,8 +39,10 @@ class TransactionNotificationCoordinator(
         //  - EnterForeground unconditionally cancels (UI is back, we own state).
         //  - Worker checks backgroundManager.inForeground in shouldRun().
         backgroundManager.onBeforeEnterBackground = {
-            if (shouldStartMonitoring()) {
-                startMonitoring()
+            when {
+                !canNotify() -> Unit
+                walletManager.activeWalletsAccountIdFlow.value == null -> startPollingForUnloadedWallet()
+                shouldStartMonitoring() -> startMonitoring()
             }
         }
 
@@ -53,21 +55,28 @@ class TransactionNotificationCoordinator(
         }
     }
 
-    private fun shouldStartMonitoring(): Boolean {
+    private fun canNotify(): Boolean {
         // onBeforeEnterBackground runs on a pool thread and can land after the app came back.
         if (backgroundManager.inForeground) return false
-        if (!checkPremiumUseCase.getPremiumType().isPremium()) return false
-        if (!localStorage.pushNotificationsEnabled) return false
-        if (effectiveMonitoredChains.chains().isEmpty()) return false
-        if (!notificationManager.hasNotificationPermission()) return false
-        if (!notificationManager.isTransactionChannelEnabled()) return false
-        // Service channel only matters for the realtime FGS path.
-        if (localStorage.pushPollingInterval == PollingInterval.REALTIME &&
-            !notificationManager.isServiceChannelEnabled()
-        ) {
-            return false
+        return localStorage.pushNotificationsEnabled &&
+            notificationManager.hasNotificationPermission() &&
+            notificationManager.isTransactionChannelEnabled() &&
+            // Service channel only matters for the realtime FGS path.
+            (localStorage.pushPollingInterval != PollingInterval.REALTIME ||
+                notificationManager.isServiceChannelEnabled())
+    }
+
+    private fun shouldStartMonitoring(): Boolean =
+        checkPremiumUseCase.getPremiumType().isPremium() && effectiveMonitoredChains.chains().isNotEmpty()
+
+    /** The app was left without unlocking: the worker loads the wallet and checks premium and chains itself. */
+    private fun startPollingForUnloadedWallet() {
+        val interval = localStorage.pushPollingInterval
+        if (interval == PollingInterval.REALTIME) {
+            startFallbackPolling()
+        } else {
+            startPolling(interval)
         }
-        return true
     }
 
     private fun startMonitoring() {
@@ -92,39 +101,28 @@ class TransactionNotificationCoordinator(
             activeTransport = Transport.Service
         } else {
             Timber.w("Realtime transaction notification service did not start, switching to polling fallback")
-            keepAliveManager.setKeepAlive(emptySet())
-            val fallbackStarted = startWorkerWithBaseline {
-                TransactionPollingWorker.startFallback(application, localStorage)
-            }
-            activeTransport = if (fallbackStarted) {
-                Transport.Worker
-            } else {
-                Transport.None
-            }
+            startFallbackPolling()
         }
+    }
+
+    private fun startFallbackPolling() {
+        startWorker { TransactionPollingWorker.startFallback(application, localStorage) }
     }
 
     private fun startPolling(interval: PollingInterval) {
+        Timber.d("Scheduling polling worker, interval=%dm", interval.minutes)
+        startWorker { TransactionPollingWorker.start(application, interval.minutes) }
+    }
+
+    private fun startWorker(start: () -> Boolean) {
         // Each poll cycle brings up adapters via startForPolling/stopForPolling.
         keepAliveManager.setKeepAlive(emptySet())
 
-        Timber.d("Scheduling polling worker, interval=%dm", interval.minutes)
-        val workerStarted = startWorkerWithBaseline {
-            TransactionPollingWorker.start(application, interval.minutes)
-        }
-        activeTransport = if (workerStarted) {
-            Transport.Worker
-        } else {
-            Transport.None
-        }
-    }
-
-    private fun startWorkerWithBaseline(startWorker: () -> Boolean): Boolean {
-        val started = startWorker()
+        val started = start()
         if (started) {
             transactionMonitor.resetPollingBaseline()
         }
-        return started
+        activeTransport = if (started) Transport.Worker else Transport.None
     }
 
     private fun stopMonitoring() {

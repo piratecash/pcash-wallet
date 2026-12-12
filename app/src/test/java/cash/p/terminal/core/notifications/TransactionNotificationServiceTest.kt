@@ -1,16 +1,20 @@
 package cash.p.terminal.core.notifications
 
 import android.app.Application
+import android.app.Service
 import android.content.Intent
 import android.os.Looper
 import androidx.core.app.NotificationCompat
 import androidx.test.core.app.ApplicationProvider
+import androidx.work.WorkManager
 import cash.p.terminal.core.ILocalStorage
 import io.horizontalsystems.core.IBackgroundManager
 import io.mockk.Runs
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
 import io.mockk.verify
 import org.junit.After
 import org.junit.Before
@@ -35,6 +39,8 @@ class TransactionNotificationServiceTest {
     private val transactionMonitor = mockk<TransactionMonitor>(relaxed = true)
     private val notificationManager = mockk<TransactionNotificationManager>()
     private val backgroundManager = mockk<IBackgroundManager>()
+    private val localStorage = mockk<ILocalStorage>(relaxed = true)
+    private val workManager = mockk<WorkManager>(relaxed = true)
     private var appInForeground = false
 
     private lateinit var service: TransactionNotificationService
@@ -45,12 +51,14 @@ class TransactionNotificationServiceTest {
         every { notificationManager.buildServiceNotification() } answers {
             NotificationCompat.Builder(ApplicationProvider.getApplicationContext(), "test").build()
         }
+        mockkObject(WorkManager.Companion)
+        every { WorkManager.getInstance(any()) } returns workManager
         startKoin {
             modules(
                 module {
                     single { transactionMonitor }
                     single { notificationManager }
-                    single<ILocalStorage> { mockk(relaxed = true) }
+                    single { localStorage }
                     single { backgroundManager }
                 }
             )
@@ -61,6 +69,7 @@ class TransactionNotificationServiceTest {
     @After
     fun tearDown() {
         stopKoin()
+        unmockkObject(WorkManager.Companion)
     }
 
     @Test
@@ -113,6 +122,31 @@ class TransactionNotificationServiceTest {
         shadowOf(Looper.getMainLooper()).idle()
 
         verify(exactly = 1) { transactionMonitor.stop() }
+    }
+
+    @Test
+    fun onStartCommand_systemRestartInBackground_handsOverToPolling() {
+        val mode = service.onStartCommand(null, 0, 1)
+
+        assertEquals(Service.START_NOT_STICKY, mode)
+        verify { localStorage.pushRealtimeFallbackPollingActive = true }
+        assertStoppedWithoutNotification()
+    }
+
+    @Test
+    fun onStartCommand_systemRestartInForeground_onlyStops() {
+        appInForeground = true
+
+        service.onStartCommand(null, 0, 1)
+
+        verify(exactly = 0) { localStorage.pushRealtimeFallbackPollingActive = true }
+        assertStoppedWithoutNotification()
+    }
+
+    private fun assertStoppedWithoutNotification() {
+        assertTrue(shadowOf(service).isStoppedBySelf)
+        verify(exactly = 0) { notificationManager.buildServiceNotification() }
+        verify(exactly = 0) { transactionMonitor.start(any()) }
     }
 
     private fun assertLeftForegroundWithoutMonitoring() {

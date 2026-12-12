@@ -60,6 +60,7 @@ import cash.p.terminal.resources.Transactions_Completed
 import cash.p.terminal.resources.swap_duration
 import cash.p.terminal.resources.swap_progress_step_of
 import cash.p.terminal.resources.swap_progress_title
+import cash.p.terminal.resources.transaction_delivery_removed_warning
 import cash.p.terminal.resources.transaction_info_delegation_contract
 import cash.p.terminal.resources.transaction_info_delegation_warning
 import cash.p.terminal.resources.transactions_account_delegation_revoke
@@ -100,6 +101,16 @@ class TransactionInfoViewItemFactory(
                         Translator.getString(
                             Res.string.TransactionInfo_SpamWarning
                         )
+                    )
+                )
+            )
+        }
+
+        if (transactionItem.removedFromWallet) {
+            itemSections.add(
+                listOf(
+                    TransactionInfoViewItem.WarningMessage(
+                        Translator.getString(Res.string.transaction_delivery_removed_warning)
                     )
                 )
             )
@@ -635,7 +646,8 @@ class TransactionInfoViewItemFactory(
                         miscItemsSection.addAll(
                             TransactionViewItemFactoryHelper.getBitcoinSectionItems(
                                 transaction,
-                                transactionItem.lastBlockInfo
+                                transactionItem.lastBlockInfo,
+                                deliveryActionItems(transactionItem),
                             )
                         )
                         addMemoItem(transaction.memo, miscItemsSection)
@@ -664,7 +676,8 @@ class TransactionInfoViewItemFactory(
                         miscItemsSection.addAll(
                             TransactionViewItemFactoryHelper.getBitcoinSectionItems(
                                 transaction,
-                                transactionItem.lastBlockInfo
+                                transactionItem.lastBlockInfo,
+                                deliveryActionItems(transactionItem),
                             )
                         )
                         addMemoItem(transaction.memo, miscItemsSection)
@@ -887,7 +900,11 @@ class TransactionInfoViewItemFactory(
             blockchainType = blockchainType,
             hideSensitiveInfo = transactionItem.hideAmount,
         )
-        itemSections.add(statusItems.withOfflineStatus(transactionItem.offlineStatus))
+        itemSections.add(
+            statusItems
+                .withOfflineStatus(transactionItem.offlineStatus)
+                .withDelivery(transactionItem)
+        )
 
         val canResend = (
             transaction is EvmTransactionRecord && evmKitWrapper != null && !transaction.foreignTransaction &&
@@ -952,6 +969,15 @@ class TransactionInfoViewItemFactory(
 
         return itemSections
     }
+
+    private fun deliveryActionItems(transactionItem: TransactionInfoItem): List<TransactionInfoViewItem> =
+        buildList {
+            if (transactionItem.canSendOffline) add(TransactionInfoViewItem.OfflineSend)
+            if (transactionItem.canRebroadcast) {
+                val availability = offlineOperationGate.availabilityFor(wallet, true)
+                if (availability.clickable) add(TransactionInfoViewItem.Rebroadcast(availability, wallet))
+            }
+        }
 
     private fun awaitingSwapResultItems() = listOf(
         Res.string.transaction_info_executed_amount,
@@ -1112,6 +1138,18 @@ private fun List<TransactionInfoViewItem>.withOfflineStatus(
             }
         }
     }
+
+// Kept past Pending so an open status sheet can show the final stage; the cell opens it only while Pending.
+private fun List<TransactionInfoViewItem>.withDelivery(
+    transactionItem: TransactionInfoItem,
+): List<TransactionInfoViewItem> {
+    val delivery = transactionItem.delivery
+    val hasDeliveryStatus = (transactionItem.record as? BitcoinTransactionRecord)?.hasDeliveryStatus == true
+    if (delivery == null || !hasDeliveryStatus) return this
+    return map { item ->
+        if (item is TransactionInfoViewItem.Status) TransactionInfoViewItem.Status(item.status, delivery) else item
+    }
+}
 
 private const val UNKNOWN_VALUE = "---"
 

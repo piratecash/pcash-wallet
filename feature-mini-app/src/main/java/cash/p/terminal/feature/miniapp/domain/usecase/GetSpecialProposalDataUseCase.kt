@@ -7,11 +7,17 @@ import cash.p.terminal.feature.miniapp.domain.model.SpecialProposalData
 import cash.p.terminal.network.binance.api.BinanceApi
 import cash.p.terminal.network.pirate.domain.enity.PeriodType
 import cash.p.terminal.network.pirate.domain.enity.annualRoiPercent
+import cash.p.terminal.core.tryOrNull
 import cash.p.terminal.network.pirate.domain.repository.PiratePlaceRepository
 import cash.p.terminal.premium.data.config.PremiumConfig
-import cash.p.terminal.premium.domain.usecase.GetBnbAddressUseCase
+import cash.p.terminal.premium.domain.rule.Holdings
+import cash.p.terminal.premium.domain.rule.PremiumCoin
+import cash.p.terminal.premium.domain.rule.PremiumRuleStatus
+import cash.p.terminal.premium.domain.status.PremiumOverview
+import cash.p.terminal.premium.domain.usecase.GetPremiumOverviewUseCase
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.MarketKitWrapper
+import cash.p.terminal.wallet.eligibleForPremium
 import io.horizontalsystems.core.CurrencyManager
 import io.horizontalsystems.core.DispatcherProvider
 import io.horizontalsystems.core.IAppNumberFormatter
@@ -19,6 +25,7 @@ import io.horizontalsystems.core.entities.BlockchainType
 import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 import java.math.BigDecimal
+import java.math.BigInteger
 import java.math.RoundingMode
 
 class GetSpecialProposalDataUseCase(
@@ -28,7 +35,7 @@ class GetSpecialProposalDataUseCase(
     private val piratePlaceRepository: PiratePlaceRepository,
     private val marketKitWrapper: MarketKitWrapper,
     private val binanceApi: BinanceApi,
-    private val getBnbAddressUseCase: GetBnbAddressUseCase,
+    private val getPremiumOverviewUseCase: GetPremiumOverviewUseCase,
     private val accountManager: IAccountManager,
     private val dispatcherProvider: DispatcherProvider
 ) {
@@ -38,39 +45,22 @@ class GetSpecialProposalDataUseCase(
         endpoint: String,
         currencyCode: String
     ): SpecialProposalData = withContext(dispatcherProvider.io) {
-        // Fetch API profile for guaranteed bonus
+        val account = checkNotNull(accountManager.account(selectedAccountId)) { "Premium overview is unavailable" }
+        val overview = getPremiumOverviewUseCase(account)
+        val eligible = account.eligibleForPremium()
+        // Unknown holdings must not turn into "nothing held": the proposal would offer coins the user owns.
+        // An account that cannot hold Premium has no holdings by design and is offered nothing to buy.
+        val known = overview.holdings?.takeIf { overview.unreadCoin == null }
+        val holdings = if (eligible) checkNotNull(known) { "Premium holdings are unknown" } else Holdings.ZERO
         val profileDeferred = async { miniAppApi.getUserProfile(jwt, endpoint) }
 
-        // Get EVM address for balance fetching
-        val evmAddress = accountManager.account(selectedAccountId)?.let { account ->
-            getBnbAddressUseCase.getAddress(account)
-        }
+        val piratePrice = coinPrice(BlockchainType.PirateCash, currencyCode)
+        val cosaPrice = coinPrice(BlockchainType.Cosanta, currencyCode)
+        val pirate = offerFor(PremiumCoin.PIRATE, holdings, overview, piratePrice)
+        val cosa = offerFor(PremiumCoin.COSA, holdings, overview, cosaPrice)
 
-        // Get remote balances
-        val (pirateBalance, cosaBalance) = getPirateCosaBalances(evmAddress)
-
-        // Get prices
-        val piratePrice =
-            marketKitWrapper.coinPrice(BlockchainType.PirateCash.uid, currencyCode)?.value
-                ?: BigDecimal.ZERO
-        val cosaPrice = marketKitWrapper.coinPrice(BlockchainType.Cosanta.uid, currencyCode)?.value
-            ?: BigDecimal.ZERO
-
-        // Calculate income projections
-        val pirateStake = stakeFor(pirateBalance, PremiumConfig.MIN_PREMIUM_AMOUNT_PIRATE)
-        val cosaStake = stakeFor(cosaBalance, PremiumConfig.MIN_PREMIUM_AMOUNT_COSANTA)
-
-        val pirateCalcDeferred = async {
-            runCatching {
-                piratePlaceRepository.getCalculatorData("pirate", pirateStake)
-            }.getOrNull()
-        }
-
-        val cosaCalcDeferred = async {
-            runCatching {
-                piratePlaceRepository.getCalculatorData("cosa", cosaStake)
-            }.getOrNull()
-        }
+        val pirateCalcDeferred = async { calculatorData("pirate", pirate.stake) }
+        val cosaCalcDeferred = async { calculatorData("cosa", cosa.stake) }
 
         val profile = profileDeferred.await().toDomain()
         val pirateCalcData = pirateCalcDeferred.await()
@@ -84,65 +74,70 @@ class GetSpecialProposalDataUseCase(
             .toInt()
         val guaranteedBonusFiat = formatFiat(BigDecimal(guaranteedBonus) * piratePrice)
 
-        // Calculate "not enough" amounts
-        val pirateNotEnoughAmount = maxOf(
-            BigDecimal.ZERO,
-            BigDecimal(PremiumConfig.MIN_PREMIUM_AMOUNT_PIRATE) - pirateBalance
-        )
-        val cosaNotEnoughAmount = maxOf(
-            BigDecimal.ZERO,
-            BigDecimal(PremiumConfig.MIN_PREMIUM_AMOUNT_COSANTA) - cosaBalance
-        )
-        val pirateNotEnough = numberFormatter.formatCoinFull(pirateNotEnoughAmount, "PIRATE", 8)
-        val cosaNotEnough = numberFormatter.formatCoinFull(cosaNotEnoughAmount, "COSA", 8)
-        val pirateNotEnoughFiat = formatFiat(pirateNotEnoughAmount * piratePrice)
-        val cosaNotEnoughFiat = formatFiat(cosaNotEnoughAmount * cosaPrice)
-
-        // Get monthly income
         val pirateMonthlyData = pirateCalcData?.items?.find { it.periodType == PeriodType.MONTH }
         val cosaMonthlyData = cosaCalcData?.items?.find { it.periodType == PeriodType.MONTH }
 
-        val pirateMonthlyIncome = formatCoinAmount(pirateMonthlyData?.amount ?: 0.0, "PIRATE")
-        val pirateMonthlyIncomeFiat = formatFiat(
-            BigDecimal(pirateMonthlyData?.amount ?: 0.0) * piratePrice
-        )
-        val cosaMonthlyIncome = formatCoinAmount(cosaMonthlyData?.amount ?: 0.0, "COSA")
-        val cosaMonthlyIncomFiat = formatFiat(
-            BigDecimal(cosaMonthlyData?.amount ?: 0.0) * cosaPrice
-        )
-
-        // Get ROI (from yearly data)
-        val pirateRoi = formatRoi(pirateCalcData?.annualRoiPercent(pirateStake))
-        val cosaRoi = formatRoi(cosaCalcData?.annualRoiPercent(cosaStake))
-
-        // Determine cheaper option
-        val pirateNeededUsd = pirateNotEnoughAmount * piratePrice
-        val cosaNeededUsd = cosaNotEnoughAmount * cosaPrice
-        val cheaperOption = if (pirateNeededUsd <= cosaNeededUsd) CoinType.PIRATE else CoinType.COSA
-
-        // Premium status
-        val hasPiratePremium = pirateBalance >= BigDecimal(PremiumConfig.MIN_PREMIUM_AMOUNT_PIRATE)
-        val hasCosaPremium = cosaBalance >= BigDecimal(PremiumConfig.MIN_PREMIUM_AMOUNT_COSANTA)
+        // Cheaper shortfall first; a coin already at its requirement is not offered.
+        val missingCoins = listOf(CoinType.PIRATE to pirate, CoinType.COSA to cosa)
+            .filter { (_, offer) -> eligible && offer.missing.isPositive() }
+            .sortedBy { (_, offer) -> offer.missingFiat ?: BigDecimal.ZERO }
+            .map { (coinType, _) -> coinType }
 
         SpecialProposalData(
             guaranteedBonus = guaranteedBonus,
             guaranteedBonusFiat = guaranteedBonusFiat,
-            pirateNotEnough = pirateNotEnough,
-            pirateNotEnoughFiat = pirateNotEnoughFiat,
-            pirateRoi = pirateRoi,
-            pirateMonthlyIncome = pirateMonthlyIncome,
-            pirateMonthlyIncomeFiat = pirateMonthlyIncomeFiat,
-            cosaNotEnough = cosaNotEnough,
-            cosaNotEnoughFiat = cosaNotEnoughFiat,
-            cosaRoi = cosaRoi,
-            cosaMonthlyIncome = cosaMonthlyIncome,
-            cosaMonthlyIncomeFiat = cosaMonthlyIncomFiat,
-            cheaperOption = cheaperOption,
-            hasPiratePremium = hasPiratePremium,
-            hasCosaPremium = hasCosaPremium,
-            hasPremium = hasPiratePremium || hasCosaPremium
+            pirateNotEnough = pirate.formattedMissing("PIRATE"),
+            pirateNotEnoughFiat = pirate.formattedMissingFiat(),
+            pirateRoi = formatRoi(pirateCalcData?.annualRoiPercent(pirate.stake)),
+            pirateMonthlyIncome = formatCoinAmount(pirateMonthlyData?.amount ?: 0.0, "PIRATE"),
+            pirateMonthlyIncomeFiat = formatFiat(BigDecimal(pirateMonthlyData?.amount ?: 0.0) * piratePrice),
+            cosaNotEnough = cosa.formattedMissing("COSA"),
+            cosaNotEnoughFiat = cosa.formattedMissingFiat(),
+            cosaRoi = formatRoi(cosaCalcData?.annualRoiPercent(cosa.stake)),
+            cosaMonthlyIncome = formatCoinAmount(cosaMonthlyData?.amount ?: 0.0, "COSA"),
+            cosaMonthlyIncomeFiat = formatFiat(BigDecimal(cosaMonthlyData?.amount ?: 0.0) * cosaPrice),
+            missingCoins = missingCoins,
+            hasPremium = overview.status.isPremium() ?: (eligible && missingCoins.isEmpty())
         )
     }
+
+    /** [missing] is null while today's price is unknown. */
+    private class CoinOffer(val missing: BigDecimal?, val missingFiat: BigDecimal?, val stake: Double)
+
+    private fun offerFor(
+        coin: PremiumCoin,
+        holdings: Holdings,
+        overview: PremiumOverview,
+        fiatPrice: BigDecimal
+    ): CoinOffer {
+        val held = holdings[coin]
+        // Before the snapshot either old threshold alone grants Premium, as the Premium page offers.
+        val (missing, required) = if (overview.beforeSnapshot == true) {
+            coin.legacyShortfallUnits(held).toCoins() to coin.legacyMinimumUnits.toCoins()
+        } else {
+            overview.today.missingCoins(coin, held)?.toBigDecimal() to
+                (overview.today.requiredCoins(coin)?.toBigDecimal() ?: BigDecimal.ONE)
+        }
+        val heldCoins = held.toCoins()
+        return CoinOffer(missing, missing?.let { it * fiatPrice }, heldCoins.max(required).toDouble())
+    }
+
+    private fun BigDecimal?.isPositive(): Boolean = this != null && signum() > 0
+
+    private fun BigInteger.toCoins(): BigDecimal = BigDecimal(this).movePointLeft(COIN_DECIMALS)
+
+    private fun CoinOffer.formattedMissing(symbol: String): String =
+        missing?.let { numberFormatter.formatCoinFull(it, symbol, COIN_DECIMALS) } ?: "-"
+
+    private fun CoinOffer.formattedMissingFiat(): String = missingFiat?.let(::formatFiat) ?: "-"
+
+    private fun PremiumRuleStatus?.isPremium(): Boolean? = this?.let { it != PremiumRuleStatus.NONE }
+
+    private fun coinPrice(blockchainType: BlockchainType, currencyCode: String): BigDecimal =
+        marketKitWrapper.coinPrice(blockchainType.uid, currencyCode)?.value ?: BigDecimal.ZERO
+
+    private suspend fun calculatorData(coin: String, stake: Double) =
+        tryOrNull { piratePlaceRepository.getCalculatorData(coin, stake) }
 
     suspend fun getPirateCosaBalances(evmAddress: String?): Pair<BigDecimal, BigDecimal> =
         withContext(dispatcherProvider.io) {
@@ -189,8 +184,9 @@ class GetSpecialProposalDataUseCase(
         return "+$formatted $symbol"
     }
 
-    private fun stakeFor(balance: BigDecimal, minPremiumAmount: Int): Double =
-        balance.max(BigDecimal(minPremiumAmount)).toDouble()
+    private companion object {
+        const val COIN_DECIMALS = 8
+    }
 
     private fun formatRoi(roiPercent: Double?): String = roiPercent
         ?.let { "${BigDecimal(it).setScale(1, RoundingMode.FLOOR)}%" }

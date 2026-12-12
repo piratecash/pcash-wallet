@@ -222,8 +222,8 @@ class BalanceViewModel(
     }
 
     override fun createState() = BalanceUiState(
-        balanceViewItems = balanceViewItems,
-        viewState = viewState,
+        balanceViewItems = activeAccountRows().orEmpty(),
+        viewState = viewState.takeIf { activeAccountRows() != null },
         isRefreshing = isRefreshing,
         headerNote = headerNote(),
         errorMessage = errorMessage,
@@ -244,6 +244,12 @@ class BalanceViewModel(
         zcashMigrationAlertWallet = zcashMigrationAlertWallet
             ?.takeIf { it.account.id == accountManager.activeAccount?.id },
     )
+
+    /** Null while the rows still belong to the previous account: they stay until the new account's list is built. */
+    private fun activeAccountRows(): List<BalanceViewItem2>? = balanceViewItems.takeIf { rows ->
+        val rowsAccountId = rows.firstOrNull()?.wallet?.account?.id
+        rowsAccountId == null || rowsAccountId == accountManager.activeAccount?.id
+    }
 
     private fun handleUpdatedBalanceViewType(balanceViewType: BalanceViewType) {
         this.balanceViewType = balanceViewType

@@ -1,6 +1,7 @@
 package cash.p.terminal.core.providers
 
 import cash.p.terminal.network.data.EncodedSecrets
+import cash.p.terminal.network.data.toKeyList
 import io.horizontalsystems.core.entities.BlockchainType
 import java.math.BigDecimal
 

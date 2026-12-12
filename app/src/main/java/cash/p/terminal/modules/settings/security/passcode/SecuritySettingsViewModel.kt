@@ -8,6 +8,7 @@ import cash.p.terminal.core.managers.TransactionHiddenManager
 import cash.p.terminal.modules.calculator.domain.CalculatorModeService
 import cash.p.terminal.tangem.domain.sdk.CardSdkConfigRepository
 import cash.p.terminal.wallet.managers.TransactionDisplayLevel
+import cash.p.terminal.wallet.managers.UserManager
 import io.horizontalsystems.core.IPinComponent
 import io.horizontalsystems.core.ISystemInfoManager
 import io.horizontalsystems.core.ViewModelUiState
@@ -24,6 +25,7 @@ class SecuritySettingsViewModel(
     private val localStorage: ILocalStorage,
     private val transactionHiddenManager: TransactionHiddenManager,
     private val calculatorModeService: CalculatorModeService,
+    private val userManager: UserManager,
 ) : ViewModelUiState<SecuritySettingsUiState>() {
 
     val biometricSettingsVisible = systemInfoManager.biometricAuthSupported
@@ -55,6 +57,9 @@ class SecuritySettingsViewModel(
         biometricsEnabled = pinComponent.isBiometricAuthEnabled,
         duressPinEnabled = duressPinEnabled,
         duressAvailable = pinComponent.isDuressAvailable(),
+        // Inside a duress or a hidden wallet the warning would tell that another wallet exists.
+        warnAboutPushOnDuress = localStorage.pushNotificationsEnabled &&
+            userManager.getUserLevel() == UserManager.MAIN_USER_LEVEL,
         balanceAutoHideEnabled = balanceAutoHideEnabled,
         balanceHideOnFlipEnabled = balanceHideOnFlipEnabled,
         balanceHideOnFlipSupported = balanceHideOnFlipManager.isSupported,
@@ -120,6 +125,11 @@ class SecuritySettingsViewModel(
         emitState()
     }
 
+    fun disablePushNotifications() {
+        localStorage.pushNotificationsEnabled = false
+        emitState()
+    }
+
     fun onSetBalanceAutoHidden(enabled: Boolean) {
         balanceAutoHideEnabled = enabled
         emitState()
@@ -153,6 +163,7 @@ data class SecuritySettingsUiState(
     val biometricsEnabled: Boolean,
     val duressPinEnabled: Boolean,
     val duressAvailable: Boolean,
+    val warnAboutPushOnDuress: Boolean,
     val balanceAutoHideEnabled: Boolean,
     val balanceHideOnFlipEnabled: Boolean,
     val balanceHideOnFlipSupported: Boolean,

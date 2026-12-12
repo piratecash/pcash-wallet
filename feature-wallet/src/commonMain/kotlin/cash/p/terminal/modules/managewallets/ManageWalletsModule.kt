@@ -52,6 +52,7 @@ object ManageWalletsModule {
                 userDeletedWalletManager = userDeletedWalletManager,
                 rescanMoneroUseCase = rescanMoneroUseCase,
                 accountManager = accountManager,
+                dispatcherProvider = getKoinInstance<DispatcherProvider>(),
             )
         }
 

@@ -41,6 +41,7 @@ import cash.p.terminal.modules.fee.HSFeeRaw
 import cash.p.terminal.modules.hodler.HSHodler
 import cash.p.terminal.modules.send.ConfirmAmountCell
 import cash.p.terminal.modules.send.SendResult
+import cash.p.terminal.modules.send.sentButtonTitle
 import cash.p.terminal.modules.send.bitcoin.advanced.FeeRateCaution
 import cash.p.terminal.modules.transactionInfo.TransactionInfoPage
 import cash.p.terminal.modules.transactionInfo.TransactionInfoViewModel
@@ -159,6 +160,7 @@ class ResendBitcoinPage(val input: Input) : HSPage() {
 
             Column(
                 modifier = Modifier
+                    .weight(1f)
                     .verticalScroll(rememberScrollState())
                     .padding(bottom = 106.dp)
             ) {
@@ -258,7 +260,7 @@ class ResendBitcoinPage(val input: Input) : HSPage() {
                     }
                 )
 
-                uiState.feeCaution?.let {
+                listOfNotNull(uiState.feeCaution, uiState.ledgerTaprootCaution).forEach {
                     FeeRateCaution(
                         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp),
                         feeRateCaution = it
@@ -266,7 +268,6 @@ class ResendBitcoinPage(val input: Input) : HSPage() {
                 }
             }
 
-            Spacer(modifier = Modifier.weight(1f))
             ResendButton(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -303,7 +304,7 @@ class ResendBitcoinPage(val input: Input) : HSPage() {
             is SendResult.SentButQueued -> {
                 ButtonPrimaryYellow(
                     modifier = modifier,
-                    title = stringResource(Res.string.Send_Success),
+                    title = stringResource(sendResult.sentButtonTitle()),
                     onClick = { },
                     enabled = false
                 )

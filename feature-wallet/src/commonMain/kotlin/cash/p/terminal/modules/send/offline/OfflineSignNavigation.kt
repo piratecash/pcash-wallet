@@ -157,7 +157,7 @@ internal fun OfflineTransactionTransferPageContent(
     onDoneClick: () -> Unit,
 ) {
     OfflineTransactionTransferScreen(
-        transaction = transaction,
+        content = transaction?.toTransferContent(format),
         selectedFormat = format,
         onBackClick = navigation::navigateUpSafely,
         onDoneClick = onDoneClick,

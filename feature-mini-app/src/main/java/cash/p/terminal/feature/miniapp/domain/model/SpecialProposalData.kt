@@ -24,13 +24,10 @@ data class SpecialProposalData(
     val cosaMonthlyIncome: String,      // e.g., "+2.1255 COSA"
     val cosaMonthlyIncomeFiat: String,   // e.g., "+$2.9237"
 
-    // Tab selection
-    val cheaperOption: CoinType,        // Which tab requires less USD to reach premium
+    // Coins still short of the new terms, cheaper shortfall first; empty when none is missing
+    val missingCoins: List<CoinType>,
 
-    // Premium status
-    val hasPiratePremium: Boolean,      // pirateBalance >= 10000
-    val hasCosaPremium: Boolean,        // cosaBalance >= 100
-    val hasPremium: Boolean             // either premium active
+    val hasPremium: Boolean
 )
 
 /**

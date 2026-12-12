@@ -30,6 +30,7 @@ fun Scope.tokenBalanceViewModel(wallet: Wallet) = TokenBalanceViewModel(
         transactionSyncStateRepository = get(),
         transactionAdapterManager = get(),
         spamManager = get(),
+        dispatcherProvider = get(),
     ),
     transactionViewItem2Factory = get(),
     balanceHiddenManager = get(),

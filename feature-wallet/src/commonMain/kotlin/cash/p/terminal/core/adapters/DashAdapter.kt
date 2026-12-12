@@ -1,12 +1,9 @@
 package cash.p.terminal.core.adapters
 
-import co.touchlab.kermit.Logger
 import cash.p.terminal.core.IFeeRateProvider
 import cash.p.terminal.core.ISendBitcoinAdapter
 import cash.p.terminal.core.UnsupportedAccountException
 import cash.p.terminal.core.managers.BitcoinKitEnvironment
-import cash.p.terminal.core.splitToAddresses
-import cash.p.terminal.core.utils.Utils.getIpByUrl
 import cash.p.terminal.entities.transactionrecords.TransactionRecord
 import cash.p.terminal.network.pirate.domain.repository.MasterNodesRepository
 import cash.p.terminal.wallet.AccountType
@@ -21,11 +18,6 @@ import io.horizontalsystems.core.IBackgroundManager
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.dashkit.DashKit
 import io.horizontalsystems.dashkit.DashKit.NetworkType
-import io.horizontalsystems.dashkit.MainNetDash
-import kotlinx.coroutines.CoroutineExceptionHandler
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 class DashAdapter(
@@ -120,7 +112,6 @@ class DashAdapter(
         private const val KIT_CONFIRMATIONS_THRESHOLD = 1
         private const val DISPLAY_CONFIRMATIONS_THRESHOLD = 3
         private const val MIN_CONNECTED_PEER_TO_SEND_SIZE = 1
-        private val coroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
         @Suppress("LongMethod")
         private fun createKit(
@@ -232,32 +223,8 @@ class DashAdapter(
 
                 else -> throw UnsupportedAccountException()
             }.apply {
-                setupPeers(masterNodesRepository, userPeers)
+                peerAddressSource = DashPeerAddressSource(userPeers, masterNodesRepository)
             }
         }
-
-        private fun DashKit.setupPeers(
-            masterNodesRepository: MasterNodesRepository,
-            userPeers: String
-        ) {
-            coroutineScope.launch(CoroutineExceptionHandler { _, throwable ->
-                throwable.printStackTrace()
-                Logger.withTag("DashAdapter").d(throwable) { "Failed to set peers" }
-            }) {
-                trySetPeers(userPeers.splitToAddresses()) ||
-                        trySetPeers(MainNetDash.defaultSeeds) ||
-                        trySetPeers(masterNodesRepository.getMasterNodes().ips)
-            }
-        }
-
-        private fun DashKit.trySetPeers(peers: List<String>) =
-            peers.mapNotNull(::getIpByUrl).flatten().run {
-                if (isNotEmpty()) {
-                    addPeers(this)
-                    true
-                } else {
-                    false
-                }
-            }
     }
 }

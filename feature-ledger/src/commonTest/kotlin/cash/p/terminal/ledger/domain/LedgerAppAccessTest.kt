@@ -2,6 +2,7 @@ package cash.p.terminal.ledger.domain
 
 import cash.p.terminal.ledger.FakeKeyFetcher
 import cash.p.terminal.ledger.FakeLedgerDevice
+import cash.p.terminal.ledger.taprootSafety
 import cash.p.terminal.ledgerkit.LedgerSession
 import cash.p.terminal.ledgerkit.apdu.LedgerException
 import cash.p.terminal.wallet.Account
@@ -482,7 +483,13 @@ class LedgerAppAccessTest {
         device: FakeLedgerDevice,
         vararg fetchers: LedgerAppKeyFetcher,
         session: LedgerSession = LedgerSession(device.provider),
-    ) = LedgerAppAccess(session, LedgerAppKeyFetchers(fetchers.toList()), storage, userOperations)
+    ) = LedgerAppAccess(
+        session,
+        LedgerAppKeyFetchers(fetchers.toList()),
+        storage,
+        userOperations,
+        taprootSafety(),
+    )
 
     private companion object {
         const val ACCOUNT_ID = "ledger-account"

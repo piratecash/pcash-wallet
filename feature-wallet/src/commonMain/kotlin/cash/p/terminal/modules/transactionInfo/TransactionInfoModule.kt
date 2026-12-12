@@ -1,5 +1,7 @@
 package cash.p.terminal.modules.transactionInfo
 
+import cash.p.terminal.core.TransactionDeliveryInfo
+import cash.p.terminal.core.TransactionDeliveryInfo.Stage
 import cash.p.terminal.core.managers.TransactionAdapterManager
 import org.jetbrains.compose.resources.StringResource
 import org.koin.core.scope.Scope
@@ -8,6 +10,7 @@ import io.horizontalsystems.core.entities.CurrencyValue
 import cash.p.terminal.entities.LastBlockInfo
 import cash.p.terminal.entities.SwapDuration
 import cash.p.terminal.entities.transactionrecords.TransactionRecord
+import cash.p.terminal.entities.transactionrecords.bitcoin.BitcoinTransactionRecord
 import cash.p.terminal.modules.offline.walletFor
 import cash.p.terminal.modules.transactions.AmlStatus
 import cash.p.terminal.modules.transactions.poison_status.PoisonStatus
@@ -78,7 +81,21 @@ data class TransactionInfoItem(
     val recordRevision: Long = 0,
     /** Null hides the rescan row: this network cannot re-read a transaction. */
     val rescanState: TransactionRescanState? = null,
-)
+    /** Live kit state; refreshed apart from [record], which it never replaces. */
+    val delivery: TransactionDeliveryInfo? = null,
+) {
+    private val bitcoinRecord: BitcoinTransactionRecord? get() = record as? BitcoinTransactionRecord
+
+    val canRebroadcast: Boolean
+        get() = bitcoinRecord?.canRebroadcast == true && delivery?.stage == Stage.Pending && !delivery.replaced
+
+    val canSendOffline: Boolean
+        get() = bitcoinRecord?.showRawTransaction == true && delivery?.replaced == false &&
+            (delivery.stage == Stage.Pending || delivery.stage == Stage.Invalid)
+
+    val removedFromWallet: Boolean
+        get() = delivery?.stage == Stage.NotFound
+}
 
 enum class TransactionRescanState { Available, Running, AwaitingConfirmation, Offline }
 
@@ -112,9 +129,10 @@ fun Scope.transactionInfoViewModel(transactionItem: TransactionItem): Transactio
         transactionStatusUrl = transactionItem.transactionStatusUrl,
         offlineStatus = transactionItem.offlineStatus,
     )
+    val wallet = get<IWalletManager>().walletFor(transactionSource.blockchain.type)
     val factory = TransactionInfoViewItemFactory(
         offlineOperationGate = get(),
-        wallet = get<IWalletManager>().walletFor(transactionSource.blockchain.type),
+        wallet = wallet,
         blockchainType = transactionSource.blockchain.type,
         evmKitWrapper = (adapter as? EvmTransactionsAdapter)?.evmKitWrapper,
         platformOperationSupport = get(),
@@ -130,5 +148,7 @@ fun Scope.transactionInfoViewModel(transactionItem: TransactionItem): Transactio
         pendingTransactionRepository = get(),
         poisonAddressManager = get(),
         addressLabelManager = get(),
+        offlineOperationGate = get(),
+        wallet = wallet,
     )
 }

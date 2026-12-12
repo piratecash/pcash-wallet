@@ -1,6 +1,7 @@
 package cash.p.terminal.modules.transactionInfo
 
 
+import cash.p.terminal.core.TransactionDeliveryInfo
 import cash.p.terminal.core.managers.EvmKitWrapper
 import cash.p.terminal.entities.TransactionMemo
 import cash.p.terminal.modules.contacts.model.Contact
@@ -78,7 +79,11 @@ sealed class TransactionInfoViewItem {
         val iconResId: DrawableResource = Res.drawable.ic_language,
     ) : TransactionInfoViewItem()
 
-    class Status(val status: TransactionStatus) : TransactionInfoViewItem()
+    class Status(
+        val status: TransactionStatus,
+        /** Bitcoin-kit delivery state; the status opens the delivery sheet while pending. */
+        val delivery: TransactionDeliveryInfo? = null,
+    ) : TransactionInfoViewItem()
 
     class SwapProgress(
         val title: String,
@@ -93,7 +98,12 @@ sealed class TransactionInfoViewItem {
 
     class OfflineStatus(val status: ColoredValue) : TransactionInfoViewItem()
 
-    object RawTransaction : TransactionInfoViewItem()
+    object OfflineSend : TransactionInfoViewItem()
+
+    class Rebroadcast(
+        val availability: OperationAvailability,
+        val wallet: Wallet?,
+    ) : TransactionInfoViewItem()
 
     class LockState(
         val title: String,

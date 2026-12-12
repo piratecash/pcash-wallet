@@ -80,6 +80,7 @@ class UnstoppableEvmSwapProvider(
                 sellAsset = assetIn.identifier, buyAsset = assetOut.identifier, sellAmount = amountIn.toPlainString(),
                 slippage = SLIPPAGE, providers = setOf(descriptor.apiId), chainId = assetIn.chainId,
             ).maxByOrNull { it.expectedBuyAmount ?: BigDecimal.ZERO } ?: throw SwapRouteNotFound()
+            val amountOut = route.expectedBuyAmount ?: throw SwapRouteNotFound()
 
             val actionRequired = getCreateTokenActionRequired(listOf(tokenIn, tokenOut))
                 ?: route.resolvedApprovalSpender?.let { spender ->
@@ -89,7 +90,7 @@ class UnstoppableEvmSwapProvider(
                 }
 
             SwapQuoteOffChain(
-                amountOut = route.expectedBuyAmount ?: BigDecimal.ZERO, priceImpact = null, fields = emptyList(),
+                amountOut = amountOut, priceImpact = null, fields = emptyList(),
                 settings = emptyList(),
                 tokenIn = tokenIn, tokenOut = tokenOut, amountIn = amountIn,
                 actionRequired = actionRequired,
@@ -123,12 +124,15 @@ class UnstoppableEvmSwapProvider(
                     sellAsset = request.sellAsset, buyAsset = request.buyAsset, sellAmount = request.sellAmount,
                     slippage = SLIPPAGE, provider = descriptor.apiId, destinationAddress = request.destinationAddress,
                     refundAddress = sourceAddress, sourceAddress = sourceAddress, chainId = assetIn.chainId,
-                ).also { cachedRoute = CachedRoute(request, it, System.currentTimeMillis()) }
+                ).also {
+                    // An order without a payout is refused, so a refresh has to ask for a new one.
+                    if (it.expectedBuyAmount != null) cachedRoute = CachedRoute(request, it, System.currentTimeMillis())
+                }
             }
 
             val signable = validateExecution(route, tokenIn, amountIn, sourceAddress)
             val transactionId = route.uuid ?: error("$id: swap response has no uuid, not trackable")
-            val amountOut = route.expectedBuyAmount ?: amountIn
+            val amountOut = route.expectedBuyAmount ?: error("$id: no buy amount in swap response")
 
             val transactionData = TransactionData(
                 to = Address(requireNotNull(signable.to)),
