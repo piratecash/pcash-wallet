@@ -539,6 +539,7 @@
     <string name="choose_from_photos">Choisir depuis les photos</string>
     <string name="image_decode_failed">Impossible de lire un code QR à partir de l\u0027image sélectionnée</string>
     <string name="Send_Error_UnsupportedAddress">Time lock ne fonctionne qu\u0027avec les adresses P2PKH (commençant par 1)</string>
+    <string name="send_error_p2mr_not_supported_yet">Ce réseau ne prend pas encore en charge les adresses P2MR</string>
     <string name="Send_Error_MinimumAmount">Montant minimum %s</string>
     <string name="Send_Error_MaximumAmount">Montant maximum %s</string>
     <string name="Send_Error_SendToSelf">L\u0027envoi à soi-même n\u0027est pas pris en charge</string>

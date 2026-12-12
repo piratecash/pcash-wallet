@@ -539,6 +539,7 @@
     <string name="choose_from_photos">사진에서 선택</string>
     <string name="image_decode_failed">선택한 이미지에서 QR 코드를 읽을 수 없습니다</string>
     <string name="Send_Error_UnsupportedAddress">P2PKH (1으로 시작하는) 주소만 시간 잠금이 가능합니다.</string>
+    <string name="send_error_p2mr_not_supported_yet">이 네트워크는 아직 P2MR 주소를 지원하지 않습니다</string>
     <string name="Send_Error_MinimumAmount">최소 %s 금액</string>
     <string name="Send_Error_MaximumAmount">최대 %s 금액</string>
     <string name="Send_Error_SendToSelf">자체로 전송이 지원되지 않음</string>

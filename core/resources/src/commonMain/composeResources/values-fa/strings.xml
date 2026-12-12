@@ -539,6 +539,7 @@
     <string name="choose_from_photos">انتخاب از عکس‌ها</string>
     <string name="image_decode_failed">خواندن کد QR از تصویر انتخاب‌شده امکان‌پذیر نبود</string>
     <string name="Send_Error_UnsupportedAddress">Time locking works only when sending to payment addresses starting with 1... (aka BIP44 addresses)</string>
+    <string name="send_error_p2mr_not_supported_yet">این شبکه هنوز از آدرس‌های P2MR پشتیبانی نمی‌کند</string>
     <string name="Send_Error_MinimumAmount">حداقل مقدار %s</string>
     <string name="Send_Error_MaximumAmount">حداقل مقدار %s</string>
     <string name="Send_Error_SendToSelf">ارسال به خود پشتیبانی نشده است</string>

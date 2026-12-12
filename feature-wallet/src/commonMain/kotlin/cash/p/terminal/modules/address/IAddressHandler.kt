@@ -5,6 +5,7 @@ import cash.p.terminal.core.ISendTonAdapter
 import cash.p.terminal.core.adapters.zcash.isValidZcashAddress
 import cash.p.terminal.entities.Address
 import cash.p.terminal.entities.BitcoinAddress
+import io.horizontalsystems.bitcoincore.models.requireSendable
 import io.horizontalsystems.bitcoincore.network.Network
 import io.horizontalsystems.bitcoincore.utils.Base58AddressConverter
 import io.horizontalsystems.bitcoincore.utils.CashAddressConverter
@@ -200,21 +201,23 @@ class AddressHandlerBase58(network: Network, override val blockchainType: Blockc
 }
 
 class AddressHandlerBech32(network: Network, override val blockchainType: BlockchainType) : IAddressHandler {
-    private val converter = SegwitAddressConverter(network.addressSegwitHrp)
+    private val converter = SegwitAddressConverter(network)
 
     override fun isSupported(value: String) = try {
-        converter.convert(value)
+        sendableAddress(value)
         true
     } catch (e: Throwable) {
         false
     }
 
     override fun parseAddress(value: String): Address {
-        val address = converter.convert(value)
+        val address = sendableAddress(value)
         return BitcoinAddress(
             hex = address.stringValue, domain = null, blockchainType = blockchainType, scriptType = address.scriptType
         )
     }
+
+    private fun sendableAddress(value: String) = converter.convert(value).requireSendable()
 }
 
 class AddressHandlerBitcoinCash(network: Network, override val blockchainType: BlockchainType) : IAddressHandler {

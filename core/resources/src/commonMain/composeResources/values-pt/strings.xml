@@ -539,6 +539,7 @@
     <string name="choose_from_photos">Escolher das fotos</string>
     <string name="image_decode_failed">Não foi possível ler um código QR da imagem selecionada</string>
     <string name="Send_Error_UnsupportedAddress">O bloqueio de tempo funciona apenas ao enviar para endereços de pagamento começando com 1... (também conhecidos como endereços BIP44)</string>
+    <string name="send_error_p2mr_not_supported_yet">Esta rede ainda não suporta endereços P2MR</string>
     <string name="Send_Error_MinimumAmount">Valor mínimo: %s</string>
     <string name="Send_Error_MaximumAmount">Valor máximo: %s</string>
     <string name="Send_Error_SendToSelf">Não é possível enviar para você mesmo</string>
