@@ -83,7 +83,7 @@ class BackgroundWalletPreparerTest {
         }
         every { accountManager.accounts } answers { accounts }
         every { accountManager.activeAccount } answers { accounts.firstOrNull() }
-        every { accountManager.mainAccountCount() } returns 1
+        every { accountManager.accountCountAtLevel(UserManager.MAIN_USER_LEVEL) } returns 1
         every { accountManager.unload() } answers {
             recordOutsideLock("unload")
             accounts = emptyList()
@@ -176,7 +176,7 @@ class BackgroundWalletPreparerTest {
 
     @Test
     fun prepare_accountsLoadedPartially_rollsBackAndNextCallSucceeds() = runTest(dispatcher) {
-        every { accountManager.mainAccountCount() } returnsMany listOf(2, 1)
+        every { accountManager.accountCountAtLevel(UserManager.MAIN_USER_LEVEL) } returnsMany listOf(2, 1)
 
         assertEquals(BackgroundWalletState.NOT_READY, preparer.prepare())
 
@@ -189,7 +189,7 @@ class BackgroundWalletPreparerTest {
 
     @Test
     fun prepare_noAccounts_nothingToMonitor() = runTest(dispatcher) {
-        every { accountManager.mainAccountCount() } returns 0
+        every { accountManager.accountCountAtLevel(UserManager.MAIN_USER_LEVEL) } returns 0
         every { userManager.initUserLevel(any()) } answers { levelFlow.value = firstArg() }
 
         assertEquals(BackgroundWalletState.NOTHING_TO_MONITOR, preparer.prepare())

@@ -64,7 +64,7 @@ class BackgroundWalletPreparer(
     private fun loadMainLevel(): Boolean {
         val loaded = try {
             userManager.initUserLevel(UserManager.MAIN_USER_LEVEL)
-            accountManager.accounts.size >= accountManager.mainAccountCount()
+            accountManager.accounts.size >= accountManager.accountCountAtLevel(UserManager.MAIN_USER_LEVEL)
         } catch (e: Exception) {
             logger.w(e) { "Failed to load the wallet in background" }
             false
