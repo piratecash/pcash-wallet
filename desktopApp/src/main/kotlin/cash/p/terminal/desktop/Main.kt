@@ -76,6 +76,10 @@ import javax.swing.UIManager
 import kotlin.system.exitProcess
 
 private const val APPLICATION_NAME = "P.CASH"
+
+// Frame size with decorations: windows inside it are capped by its height, below this their content would be cut off.
+private const val MIN_WINDOW_WIDTH = 480
+private const val MIN_WINDOW_HEIGHT = 560
 private const val INSTANCE_LOCK_FILE = ".instance.lock"
 private const val BEAM_NATIVE_PATH_PROPERTY = "beam.sdk.native.path"
 private val NATIVE_DIR_PROPERTIES = listOf(
@@ -147,8 +151,7 @@ fun main(args: Array<String>) {
         }
         val windowState = rememberWindowState()
         Window(onCloseRequest = quit, state = windowState, title = APPLICATION_NAME, icon = appIcon) {
-            // Windows inside it are capped by its height: below this their content would be cut off.
-            LaunchedEffect(window) { window.minimumSize = Dimension(480, 560) }
+            LaunchedEffect(window) { window.minimumSize = Dimension(MIN_WINDOW_WIDTH, MIN_WINDOW_HEIGHT) }
             LaunchedEffect(appExit) {
                 appExit.requested.first { it }
                 quit()
