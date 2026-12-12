@@ -64,6 +64,10 @@
     <string name="ledger_not_added_description">%1$s: uygulama yüklü değil, güncel değil veya açılması reddedildi. Ledger Live üzerinden yükleyin ya da güncelleyin, ardından ağı Coin Yöneticisi\u0027nden ekleyin.</string>
     <string name="ledger_identity_mismatch">Başka bir Ledger veya başka bir parola ifadesi bağlı</string>
     <string name="ledger_update_app">%1$s uygulamasını Ledger Live üzerinden güncelleyin</string>
+    <string name="ledger_taproot_title">Ledger Bitcoin uygulamasında güvenlik açığı</string>
+    <string name="ledger_taproot_description">Ledger için Bitcoin uygulamasının 2.6.0 öncesi sürümlerinde bir güvenlik açığı var: araştırmacılara göre tek bir Taproot adresinden (bc1p…) yaklaşık 50 imzadan sonra anahtarı ele geçirilebilir ve para çalınabilir. Sürümü Ledger Live\u0027da kontrol edin: 2.6.0\u0027dan eskiyse önce Ledger cihazının donanım yazılımını, ardından Bitcoin uygulamasını güncelleyin.</string>
+    <string name="ledger_nano_s_taproot_title">Ledger Nano S güvenlik açığı</string>
+    <string name="ledger_nano_s_taproot_description">Ledger Nano S için Bitcoin uygulamasında bir güvenlik açığı var: araştırmacılara göre tek bir Taproot adresinden (bc1p…) yaklaşık 50 imzadan sonra anahtarı ele geçirilebilir ve para çalınabilir. Nano S için düzeltme yok. Tüm BTC\u0027yi Taproot\u0027tan bir SegWit adresine (bc1q…) taşımak daha güvenlidir.</string>
     <string name="ledger_install_app">%1$s uygulamasını Ledger Live üzerinden yükleyin</string>
     <string name="ledger_install_identity_app">Bunun aynı Ledger olduğunu doğrulamak için şu uygulamalardan herhangi birini Ledger Live üzerinden yükleyin: %1$s</string>
     <string name="ledger_not_found">Ledger bulunamadı. USB kablosuyla bağlayın ve kilidini açın.</string>

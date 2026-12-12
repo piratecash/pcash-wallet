@@ -3,7 +3,6 @@ package cash.p.terminal.modules.transactionInfo.resendbitcoin
 import androidx.lifecycle.viewModelScope
 import cash.p.terminal.core.HSCaution
 import cash.p.terminal.core.IFeeRateProvider
-import cash.p.terminal.core.LocalizedException
 import cash.p.terminal.core.adapters.BitcoinBaseAdapter
 import cash.p.terminal.core.providers.SharedAppConfig
 import cash.p.terminal.core.usecase.RecordBitcoinReplacementUseCase
@@ -14,10 +13,11 @@ import cash.p.terminal.modules.contacts.model.Contact
 import cash.p.terminal.modules.offline.OfflineOperationGate
 import cash.p.terminal.modules.send.SendResult
 import cash.p.terminal.modules.send.SendWarningRiskOfGettingStuck
+import cash.p.terminal.modules.send.bitcoin.ledgerTaprootCaution
 import cash.p.terminal.modules.send.isInFlightOrSent
+import cash.p.terminal.modules.send.toSendCaution
 import cash.p.terminal.modules.transactionInfo.options.SpeedUpCancelType
 import cash.p.terminal.modules.xrate.XRateService
-import cash.p.terminal.resources.Hud_Text_NoInternet
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.Send_Confirmation_To
 import cash.p.terminal.resources.TransactionInfoOptions_SpeedUp_Button
@@ -32,6 +32,7 @@ import io.horizontalsystems.bitcoincore.managers.AccountPublicKeyManager
 import io.horizontalsystems.bitcoincore.rbf.ReplacementTransaction
 import io.horizontalsystems.bitcoincore.rbf.ReplacementTransactionBuilder.BuildError
 import io.horizontalsystems.bitcoincore.rbf.ReplacementTransactionInfo
+import io.horizontalsystems.core.collectWith
 import io.horizontalsystems.core.DispatcherProvider
 import io.horizontalsystems.core.ViewModelUiState
 import io.horizontalsystems.core.entities.BlockchainType
@@ -40,7 +41,6 @@ import io.horizontalsystems.core.logger.AppLogger
 import io.horizontalsystems.hodler.LockTimeInterval
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
-import java.net.UnknownHostException
 import org.jetbrains.compose.resources.StringResource
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
@@ -77,6 +77,7 @@ class ResendBitcoinViewModel(
 
     private var sendResult: SendResult? = null
     private var feeCaution: HSCaution? = null
+    private var ledgerTaprootCaution: HSCaution? = null
 
     private var minFee: Long = 0
     private var recommendedFee: Long = 0
@@ -125,6 +126,11 @@ class ResendBitcoinViewModel(
                 emitState()
             }
         }
+
+        adapter.wallet.ledgerTaprootCaution().collectWith(viewModelScope) {
+            ledgerTaprootCaution = it
+            emitState()
+        }
     }
 
     private fun updateReplacementTransaction(minFee: Long) {
@@ -163,9 +169,7 @@ class ResendBitcoinViewModel(
             TranslatableString.ResString(Res.string.transaction_error_invalid_derivation_path)
         )
 
-        is UnknownHostException -> HSCaution(TranslatableString.ResString(Res.string.Hud_Text_NoInternet))
-        is LocalizedException -> HSCaution(TranslatableString.ResString(error.errorTextRes))
-        else -> HSCaution(TranslatableString.PlainString(error.message ?: ""))
+        else -> error.toSendCaution()
     }
 
     override fun createState(): ResendBitcoinUiState {
@@ -195,6 +199,7 @@ class ResendBitcoinViewModel(
             coinRate = coinRate,
             sendResult = sendResult,
             feeCaution = feeCaution,
+            ledgerTaprootCaution = ledgerTaprootCaution,
 
             minFee = minFee,
             replacedTransactionHashes = replacementTransaction?.replacedTransactionHashes ?: listOf(
@@ -274,6 +279,7 @@ data class ResendBitcoinUiState(
     val address: Address,
     val addressTitleResId: StringResource,
     val contact: Contact?,
+    val ledgerTaprootCaution: HSCaution?,
     val lockTimeInterval: LockTimeInterval? = null,
 
     val coinMaxAllowedDecimals: Int,

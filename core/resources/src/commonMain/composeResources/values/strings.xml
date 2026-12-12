@@ -55,6 +55,10 @@
     <string name="ledger_not_added_description">%1$s: the app is missing, outdated, or opening it was declined. Install or update it via Ledger Live, then add the network in Coin Manager.</string>
     <string name="ledger_identity_mismatch">Another Ledger or passphrase is connected</string>
     <string name="ledger_update_app">Update the %1$s app via Ledger Live</string>
+    <string name="ledger_taproot_title">Ledger Bitcoin app vulnerability</string>
+    <string name="ledger_taproot_description">The Bitcoin app for Ledger older than 2.6.0 has a vulnerability: according to researchers, after about 50 signatures from one Taproot address (bc1p…) its key can be recovered and the money stolen. Check the version in Ledger Live: if it is older than 2.6.0, update the Ledger firmware, then the Bitcoin app.</string>
+    <string name="ledger_nano_s_taproot_title">Ledger Nano S vulnerability</string>
+    <string name="ledger_nano_s_taproot_description">The Bitcoin app for Ledger Nano S has a vulnerability: according to researchers, after about 50 signatures from one Taproot address (bc1p…) its key can be recovered and the money stolen. There is no fix for Nano S. It is safer to move all BTC from Taproot to a SegWit address (bc1q…).</string>
     <string name="ledger_install_app">Install the %1$s app via Ledger Live</string>
     <string name="ledger_install_identity_app">To confirm this is the same Ledger, install any of these apps via Ledger Live: %1$s</string>
     <string name="ledger_not_found">Ledger not found. Connect it with a USB cable and unlock it.</string>

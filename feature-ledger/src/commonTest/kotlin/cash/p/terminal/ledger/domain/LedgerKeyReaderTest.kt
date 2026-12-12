@@ -2,6 +2,7 @@ package cash.p.terminal.ledger.domain
 
 import cash.p.terminal.ledger.FakeKeyFetcher
 import cash.p.terminal.ledger.FakeLedgerDevice
+import cash.p.terminal.ledger.taprootSafety
 import cash.p.terminal.ledgerkit.LedgerSession
 import cash.p.terminal.ledgerkit.apdu.LedgerException
 import cash.p.terminal.ledgerkit.transport.LedgerTransportProvider
@@ -207,5 +208,5 @@ class LedgerKeyReaderTest {
         reader(LedgerSession(provider), *fetchers)
 
     private fun reader(session: LedgerSession, vararg fetchers: LedgerAppKeyFetcher) =
-        LedgerKeyReader(session, LedgerAppKeyFetchers(fetchers.toList()), userOperations)
+        LedgerKeyReader(session, LedgerAppKeyFetchers(fetchers.toList()), userOperations, taprootSafety())
 }

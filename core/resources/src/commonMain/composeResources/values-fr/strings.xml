@@ -49,6 +49,10 @@
     <string name="ledger_not_added_description">%1$s : l\u0027application est absente, obsolète ou son ouverture a été refusée. Installez-la ou mettez-la à jour via Ledger Live, puis ajoutez le réseau dans le Gestionnaire de monnaies.</string>
     <string name="ledger_identity_mismatch">Un autre Ledger ou une autre phrase secrète est connecté</string>
     <string name="ledger_update_app">Mettez à jour l\u0027application %1$s via Ledger Live</string>
+    <string name="ledger_taproot_title">Vulnérabilité de l\u0027application Bitcoin du Ledger</string>
+    <string name="ledger_taproot_description">L\u0027application Bitcoin pour Ledger antérieure à la version 2.6.0 présente une vulnérabilité : selon des chercheurs, après environ 50 signatures depuis une même adresse Taproot (bc1p…), sa clé peut être retrouvée et l\u0027argent volé. Vérifiez la version dans Ledger Live : si elle est antérieure à la 2.6.0, mettez à jour le micrologiciel du Ledger, puis l\u0027application Bitcoin.</string>
+    <string name="ledger_nano_s_taproot_title">Vulnérabilité du Ledger Nano S</string>
+    <string name="ledger_nano_s_taproot_description">L\u0027application Bitcoin du Ledger Nano S présente une vulnérabilité : selon des chercheurs, après environ 50 signatures depuis une même adresse Taproot (bc1p…), sa clé peut être retrouvée et l\u0027argent volé. Il n\u0027existe pas de correctif pour le Nano S. Il est plus sûr de transférer tous les BTC de Taproot vers une adresse SegWit (bc1q…).</string>
     <string name="ledger_install_app">Installez l\u0027application %1$s via Ledger Live</string>
     <string name="ledger_install_identity_app">Pour confirmer qu’il s’agit du même Ledger, installez l’une de ces applications via Ledger Live : %1$s</string>
     <string name="ledger_not_found">Ledger introuvable. Connectez-le avec un câble USB et déverrouillez-le.</string>

@@ -64,6 +64,10 @@
     <string name="ledger_not_added_description">%1$s: برنامه نصب نیست، قدیمی است یا باز شدن آن رد شد. آن را از طریق Ledger Live نصب یا به‌روزرسانی کنید و سپس شبکه را در مدیریت کوین‌ها اضافه کنید.</string>
     <string name="ledger_identity_mismatch">Ledger دیگری یا عبارت عبور دیگری متصل است</string>
     <string name="ledger_update_app">برنامه %1$s را از طریق Ledger Live به‌روزرسانی کنید</string>
+    <string name="ledger_taproot_title">آسیب‌پذیری برنامه Bitcoin در Ledger</string>
+    <string name="ledger_taproot_description">برنامه Bitcoin برای Ledger در نسخه‌های پیش از 2.6.0 یک آسیب‌پذیری دارد: به گفته پژوهشگران، پس از حدود ۵۰ امضا از یک آدرس Taproot (bc1p…) می‌توان کلید آن را بازیابی کرد و پول را دزدید. نسخه را در Ledger Live بررسی کنید: اگر قدیمی‌تر از 2.6.0 است، ابتدا میان‌افزار Ledger و سپس برنامه Bitcoin را به‌روزرسانی کنید.</string>
+    <string name="ledger_nano_s_taproot_title">آسیب‌پذیری Ledger Nano S</string>
+    <string name="ledger_nano_s_taproot_description">برنامه Bitcoin برای Ledger Nano S یک آسیب‌پذیری دارد: به گفته پژوهشگران، پس از حدود ۵۰ امضا از یک آدرس Taproot (bc1p…) می‌توان کلید آن را بازیابی کرد و پول را دزدید. برای Nano S اصلاحیه‌ای وجود ندارد. امن‌تر است همه BTC را از Taproot به یک آدرس SegWit (bc1q…) منتقل کنید.</string>
     <string name="ledger_install_app">برنامه %1$s را از طریق Ledger Live نصب کنید</string>
     <string name="ledger_install_identity_app">برای تأیید اینکه این همان Ledger است، یکی از این برنامه‌ها را از طریق Ledger Live نصب کنید: %1$s</string>
     <string name="ledger_not_found">Ledger پیدا نشد. آن را با کابل USB وصل کنید و قفلش را باز کنید.</string>

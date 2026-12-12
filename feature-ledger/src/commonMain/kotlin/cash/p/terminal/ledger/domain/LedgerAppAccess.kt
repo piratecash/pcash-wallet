@@ -1,5 +1,6 @@
 package cash.p.terminal.ledger.domain
 
+import cash.p.terminal.ledger.bitcoin.LedgerTaprootSafety
 import cash.p.terminal.ledgerkit.LedgerSession
 import cash.p.terminal.ledgerkit.apdu.LedgerException
 import cash.p.terminal.ledgerkit.transport.LedgerTransport
@@ -23,6 +24,7 @@ class LedgerAppAccess(
     private val fetchers: LedgerAppKeyFetchers,
     private val hardwarePublicKeyStorage: IHardwarePublicKeyStorage,
     private val userOperations: LedgerUserOperations,
+    private val taprootSafety: LedgerTaprootSafety,
 ) {
     private val storedKeyFor = GetHardwarePublicKeyForWalletUseCase(hardwarePublicKeyStorage)
 
@@ -90,6 +92,7 @@ class LedgerAppAccess(
                 throw LedgerIdentityMismatchException()
             }
             proofs.update { it + (account.id to session.connectionId) }
+            taprootSafety.refresh(transport, keyQuery, storedKey.key.value)
             block(transport)
         }
         return try {

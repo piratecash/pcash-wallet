@@ -8,20 +8,29 @@ import cash.p.terminal.core.providers.FeeRates
 import cash.p.terminal.core.usecase.RecordBitcoinReplacementUseCase
 import cash.p.terminal.entities.TransactionValue
 import cash.p.terminal.entities.transactionrecords.bitcoin.BitcoinTransactionRecord
+import cash.p.terminal.ledger.domain.LedgerIdentityMismatchException
 import cash.p.terminal.modules.contacts.ContactsRepository
 import cash.p.terminal.modules.offline.OfflineOperationGate
 import cash.p.terminal.modules.send.SendResult
+import cash.p.terminal.modules.send.bitcoin.bitcoinWallet
+import cash.p.terminal.modules.send.bitcoin.ledger
 import cash.p.terminal.modules.send.register
 import cash.p.terminal.modules.transactionInfo.options.SpeedUpCancelType
 import cash.p.terminal.modules.xrate.XRateService
+import cash.p.terminal.resources.Res
+import cash.p.terminal.resources.ledger_identity_mismatch
+import cash.p.terminal.strings.helpers.TranslatableString
 import cash.p.terminal.wallet.WalletFactory
+import cash.p.terminal.wallet.entities.TokenType
 import io.horizontalsystems.bitcoincore.rbf.ReplacementTransaction
 import io.horizontalsystems.bitcoincore.rbf.ReplacementTransactionInfo
 import io.horizontalsystems.core.DispatcherProvider
+import io.horizontalsystems.core.Translator
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
 import io.mockk.unmockkAll
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -35,6 +44,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
@@ -131,6 +141,34 @@ class ResendBitcoinViewModelTest {
 
         assertNull(viewModel.uiState.sendResult)
         coVerify(exactly = 0) { adapter.send(any()) }
+    }
+
+    @Test
+    fun onClickSend_ledgerTaprootWarningShown_sends() = runTest(mainDispatcher) {
+        every { adapter.wallet } returns bitcoinWallet(ledger("NanoS"), TokenType.Derivation.Bip86)
+        val viewModel = createViewModel(ReplacementTransactionInfo(replacementTxMinSize = 100, feeRange = 1L..10_000L))
+        advanceUntilIdle()
+
+        assertNotNull(viewModel.uiState.ledgerTaprootCaution)
+        viewModel.onClickSend()
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { adapter.send(replacementTransaction) }
+    }
+
+    @Test
+    fun onClickSend_anotherLedgerConnected_showsLocalizedReason() = runTest(mainDispatcher) {
+        mockkObject(Translator)
+        every { Translator.getString(Res.string.ledger_identity_mismatch) } returns "localized"
+        coEvery { adapter.send(replacementTransaction) } throws LedgerIdentityMismatchException()
+        val viewModel = createViewModel(ReplacementTransactionInfo(replacementTxMinSize = 100, feeRange = 1L..10_000L))
+        advanceUntilIdle()
+
+        viewModel.onClickSend()
+        advanceUntilIdle()
+
+        val failed = viewModel.uiState.sendResult as SendResult.Failed
+        assertEquals("localized", (failed.caution.s as TranslatableString.PlainString).text)
     }
 
     private fun createViewModel(replacementInfo: ReplacementTransactionInfo?): ResendBitcoinViewModel =
