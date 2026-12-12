@@ -1820,29 +1820,59 @@ Proceed only if you\u0027re sure.</string>
     <string name="initial_message_create_wallet_body">To create the wallet tap the card as shown above and do not remove until the end of the operation</string>
     <string name="ManageCoins_AddToken">Add Token</string>
     <string name="ManageCoins_NoResults">No results found. Try to add token manually if you know its smart contract address.</string>
-    <string name="ManageCoins_BipsDescription">There are 4 common address formats %1$s wallets can use to receive incoming payments:
-\n
-\n- BIP-44 (older)
-\n- BIP-49
-\n- BIP-84 (recommended)
-\n- BIP-86 (newest)
-\n
-\nWhile P.CASH wallet supports all 4 of them it recommends to use a %2$s wallet operating in BIP-84 format. The wallets operating in this format get to pay lowest fees when sending %3$s transactions.</string>
-    <string name="manage_coins_bips_description_litecoin">There are 5 common address formats %1$s wallets can use to receive incoming payments:
-\n
-\n- BIP-44 (older)
-\n- BIP-49
-\n- BIP-84 (recommended)
-\n- BIP-86 (newest)
-\n- MWEB (private)
-\n
-\nWhile P.CASH wallet supports all 5 of them it recommends to use a %2$s wallet operating in BIP-84 format. The wallets operating in this format get to pay lowest fees when sending %3$s transactions.</string>
-    <string name="ManageCoins_BchTypeDescription">There are 2 address formats Bitcoin Cash wallets can use to receive incoming payments:
-\n
-\n- TYPE0 (older)
-\n- TYPE145 (newer)
-\n
-\nWhile P.CASH wallet supports both of them it recommends to use a Bitcoin Cash wallet operating in TYPE145 format.</string>
+    <string name="token_guide_title_formats">Address formats</string>
+    <string name="token_guide_title_zcash">Address types</string>
+    <string name="token_guide_title_ton">Wallet versions</string>
+    <string name="token_guide_title_networks">%1$s networks</string>
+    <string name="token_guide_intro_formats">P.CASH supports all the main %1$s address formats. They differ in how the address looks, compatibility and fees.</string>
+    <string name="token_guide_intro_bch">P.CASH supports two Bitcoin Cash wallet types. The recovery phrase is the same, but each type has its own addresses and its own balance.</string>
+    <string name="token_guide_intro_zcash">P.CASH supports three types of Zcash addresses. They differ in what is visible on the blockchain and which services accept them.</string>
+    <string name="token_guide_intro_ton">P.CASH supports two TON wallet versions. The recovery phrase is the same, but each version has its own address and its own balance.</string>
+    <string name="token_guide_intro_piratecash">PIRATE exists on three networks. It is the same coin, but the address and balance are separate on each network. The only way to move coins from one network to another is a swap.</string>
+    <string name="token_guide_intro_cosanta">COSA exists on two networks. It is the same coin, but the address and balance are separate on each network. The only way to move coins from one network to another is a swap.</string>
+    <string name="token_guide_recommended_for_most">Recommended · suits most people</string>
+    <string name="token_guide_recommended_for_staking">Recommended · staking works here</string>
+    <string name="token_guide_badge_private">Private</string>
+    <string name="token_guide_badge_standard">Standard</string>
+    <string name="token_guide_badge_old">Old</string>
+    <string name="token_guide_badge_universal">Universal</string>
+    <string name="token_guide_badge_open">Public</string>
+    <string name="token_guide_badge_new">New</string>
+    <string name="token_guide_badge_own_network">Own network</string>
+    <string name="token_guide_address_starts_with">Address starts with</string>
+    <string name="token_guide_address_usually_starts_with">Address usually starts with</string>
+    <string name="token_guide_own_address_version">separate for each version</string>
+    <string name="token_guide_own_address_variant">separate for each type</string>
+    <string name="token_guide_staking">Staking</string>
+    <string name="token_guide_staking_available">Available</string>
+    <string name="token_guide_staking_unavailable">Not available</string>
+    <string name="token_guide_contract">Contract</string>
+    <string name="token_guide_jetton_address">Jetton address</string>
+    <string name="token_guide_btc_bip44">The old Bitcoin format. Works almost everywhere, but has the highest fees.</string>
+    <string name="token_guide_btc_bip49">A transitional SegWit format. For old services that do not accept bc1 addresses.</string>
+    <string name="token_guide_btc_bip86">The newest Bitcoin address format. Not all exchanges and wallets support it yet.</string>
+    <string name="token_guide_ltc_bip44">The old Litecoin format. Works almost everywhere, but fees are usually higher.</string>
+    <string name="token_guide_ltc_bip49">A transitional SegWit format. Works well with old services.</string>
+    <string name="token_guide_ltc_bip86">The newest Litecoin address format with Taproot support.</string>
+    <string name="token_guide_ltc_mweb">MimbleWimble Extension Blocks: for private Litecoin transfers.</string>
+    <string name="token_guide_bip84">The modern %1$s format. Usually has the lowest fees and is accepted by almost all wallets and exchanges.</string>
+    <string name="token_guide_bch_type145">The modern type. Suits new wallets.</string>
+    <string name="token_guide_bch_type0">Needed if your BCH are in an old wallet.</string>
+    <string name="token_guide_zcash_unified">One address for both private and regular transfers. Suits most people.</string>
+    <string name="token_guide_zcash_shielded">A Sapling address. Hides amounts and addresses in transfers between private addresses. Needed if a service does not accept u1 addresses.</string>
+    <string name="token_guide_zcash_transparent">Everything is visible on the blockchain, as with Bitcoin. For exchanges that do not work with private addresses.</string>
+    <string name="token_guide_ton_v4r2">The classic TON wallet version. Used by default, its address is accepted by all exchanges and wallets.</string>
+    <string name="token_guide_ton_w5">The new TON wallet version. A separate address and balance from the same phrase. Not all services support it yet.</string>
+    <string name="token_guide_network_bnb">Staking and payouts work only on this network. The network fee is paid in BNB.</string>
+    <string name="token_guide_network_own">The coin on its own %1$s network. You can send it only to addresses on this network.</string>
+    <string name="token_guide_network_ton">PIRATE on the TON network. The network fee is paid in GRAM.</string>
+    <string name="token_guide_hint_title">Not sure which to choose?</string>
+    <string name="token_guide_hint_formats">Choose %1$s: it is the recommended format for regular %2$s transfers.</string>
+    <string name="token_guide_hint_bch">Choose %1$s. If you restored an old wallet and do not see your balance, enable Type 0.</string>
+    <string name="token_guide_hint_zcash">Give the sender your %1$s address: it works for both private and regular transfers. If the service does not accept it, give a Transparent (t1…) one.</string>
+    <string name="token_guide_hint_ton">Choose %1$s: this version is used by default, and its address is accepted by all exchanges and wallets.</string>
+    <string name="token_guide_hint_networks">To earn staking income, keep your coins on the %1$s network. Send only on the network where the recipient expects them.</string>
+    <string name="token_guide_birthday_description">The block height at which your %1$s wallet was created.</string>
     <string name="ManageCoins_ContractAddress">CONTRACT ADDRESS</string>
 
     <!--Manage Accounts-->

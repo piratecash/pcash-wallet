@@ -7,6 +7,7 @@ import cash.p.terminal.core.restoreSettingTypes
 import cash.p.terminal.core.seedPhraseTokens
 import cash.p.terminal.core.usecase.OfflineModeUseCase
 import cash.p.terminal.core.usecase.RescanMoneroUseCase
+import cash.p.terminal.modules.configuredtoken.guide
 import cash.p.terminal.modules.enablecoin.restoresettings.RestoreSettingsService
 import cash.p.terminal.modules.enablecoin.restoresettings.TokenConfig
 import cash.p.terminal.modules.receive.FullCoinsProvider
@@ -181,7 +182,8 @@ class ManageWalletsService(
         TokenType.TonW5Native,
         is TokenType.TonW5Jetton -> true
 
-        TokenType.Native,
+        TokenType.Native -> token.guide != null
+
         is TokenType.Trc10,
         is TokenType.Asset,
         is TokenType.ThorchainAsset,

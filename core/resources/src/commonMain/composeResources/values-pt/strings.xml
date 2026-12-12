@@ -774,7 +774,7 @@
     <string name="SwapWarning_SlippageNotAvailable_Description">Operações entre cadeias dependem da liquidez de terceiros e atrasos, o que pode afetar o valor final.</string>
     <string name="unsupported_refund_address">Endereço de reembolso não suportado</string>
     <string name="unsupported_address">Endereço não suportado</string>
-    <string name="unexpected_error">Unexpected error</string>
+    <string name="unexpected_error">Erro inesperado</string>
     <string name="unsupported_token">Token não suportado</string>
     <string name="zec_refund_plate">Para o reembolso é usado o endereço t temporário %1$s.</string>
     <string name="zec_refund_address_title">Endereço temporário de reembolso</string>
@@ -1433,29 +1433,59 @@
     <string name="ManageCoins_Search">Nome, código ou endereço do contrato</string>
     <string name="ManageCoins_AddToken">Adicionar token</string>
     <string name="ManageCoins_NoResults">Nenhum resultado encontrado. Tente adicionar o token manualmente se você souber seu endereço do contrato inteligente.</string>
-    <string name="ManageCoins_BipsDescription">Existem 4 formatos de endereço comuns que as carteiras %1$s podem usar para receber pagamentos:
-\n
-\n- BIP-44 (mais antigo)
-\n- BIP-49
-\n- BIP-84 (recomendado)
-\n- BIP-86 (mais recente)
-\n
-\nEmbora a carteira P.CASH suporte todos os 4, recomenda-se usar uma carteira %2$s que opere no formato BIP-84. As carteiras que operam neste formato pagam as taxas mais baixas ao enviar transações %3$s.</string>
-    <string name="manage_coins_bips_description_litecoin">Existem 5 formatos de endereço comuns que as carteiras %1$s podem usar para receber pagamentos:
-\n
-\n- BIP-44 (mais antigo)
-\n- BIP-49
-\n- BIP-84 (recomendado)
-\n- BIP-86 (mais recente)
-\n- MWEB (privado)
-\n
-\nEmbora a carteira P.CASH suporte todos os 5, recomenda-se usar uma carteira %2$s que opere no formato BIP-84. As carteiras que operam neste formato pagam as taxas mais baixas ao enviar transações %3$s.</string>
-    <string name="ManageCoins_BchTypeDescription">Existem 2 formatos de endereço que as carteiras Bitcoin Cash podem usar para receber pagamentos:
-\n
-\n- TYPE0 (antigo)
-\n- TYPE145 (mais recente)
-\n
-\nEmbora a carteira P.CASH suporte ambos, recomenda-se usar uma carteira Bitcoin Cash operando no formato TYPE145.</string>
+    <string name="token_guide_title_formats">Formatos de endereço</string>
+    <string name="token_guide_title_zcash">Tipos de endereço</string>
+    <string name="token_guide_title_ton">Versões da carteira</string>
+    <string name="token_guide_title_networks">Redes %1$s</string>
+    <string name="token_guide_intro_formats">O P.CASH suporta todos os principais formatos de endereço %1$s. Diferem no aspeto do endereço, na compatibilidade e nas taxas.</string>
+    <string name="token_guide_intro_bch">O P.CASH suporta dois tipos de carteira Bitcoin Cash. A frase de recuperação é a mesma, mas cada tipo tem os seus próprios endereços e o seu próprio saldo.</string>
+    <string name="token_guide_intro_zcash">O P.CASH suporta três tipos de endereços Zcash. Diferem no que é visível na blockchain e nos serviços que os aceitam.</string>
+    <string name="token_guide_intro_ton">O P.CASH suporta duas versões da carteira TON. A frase de recuperação é a mesma, mas cada versão tem o seu próprio endereço e o seu próprio saldo.</string>
+    <string name="token_guide_intro_piratecash">O PIRATE existe em três redes. É a mesma moeda, mas o endereço e o saldo são separados em cada rede. A única forma de passar moedas de uma rede para outra é um swap.</string>
+    <string name="token_guide_intro_cosanta">O COSA existe em duas redes. É a mesma moeda, mas o endereço e o saldo são separados em cada rede. A única forma de passar moedas de uma rede para outra é um swap.</string>
+    <string name="token_guide_recommended_for_most">Recomendado · serve à maioria</string>
+    <string name="token_guide_recommended_for_staking">Recomendado · o staking funciona aqui</string>
+    <string name="token_guide_badge_private">Privado</string>
+    <string name="token_guide_badge_standard">Padrão</string>
+    <string name="token_guide_badge_old">Antigo</string>
+    <string name="token_guide_badge_universal">Universal</string>
+    <string name="token_guide_badge_open">Público</string>
+    <string name="token_guide_badge_new">Nova</string>
+    <string name="token_guide_badge_own_network">Rede própria</string>
+    <string name="token_guide_address_starts_with">O endereço começa por</string>
+    <string name="token_guide_address_usually_starts_with">O endereço costuma começar por</string>
+    <string name="token_guide_own_address_version">próprio de cada versão</string>
+    <string name="token_guide_own_address_variant">próprio de cada tipo</string>
+    <string name="token_guide_staking">Staking</string>
+    <string name="token_guide_staking_available">Disponível</string>
+    <string name="token_guide_staking_unavailable">Indisponível</string>
+    <string name="token_guide_contract">Contrato</string>
+    <string name="token_guide_jetton_address">Endereço do jetton</string>
+    <string name="token_guide_btc_bip44">O formato antigo do Bitcoin. Funciona quase em todo o lado, mas tem as taxas mais altas.</string>
+    <string name="token_guide_btc_bip49">Um formato SegWit de transição. Para serviços antigos que não aceitam endereços bc1.</string>
+    <string name="token_guide_btc_bip86">O formato de endereço mais recente do Bitcoin. Ainda nem todas as exchanges e carteiras o suportam.</string>
+    <string name="token_guide_ltc_bip44">O formato antigo do Litecoin. Funciona quase em todo o lado, mas as taxas costumam ser mais altas.</string>
+    <string name="token_guide_ltc_bip49">Um formato SegWit de transição. Funciona bem com serviços antigos.</string>
+    <string name="token_guide_ltc_bip86">O formato de endereço mais recente do Litecoin, com suporte a Taproot.</string>
+    <string name="token_guide_ltc_mweb">MimbleWimble Extension Blocks: para transferências privadas de Litecoin.</string>
+    <string name="token_guide_bip84">O formato moderno de %1$s. Normalmente tem as taxas mais baixas e é aceite por quase todas as carteiras e exchanges.</string>
+    <string name="token_guide_bch_type145">O tipo moderno. Serve para carteiras novas.</string>
+    <string name="token_guide_bch_type0">É necessário se os seus BCH estiverem numa carteira antiga.</string>
+    <string name="token_guide_zcash_unified">Um só endereço para transferências privadas e normais. Serve à maioria.</string>
+    <string name="token_guide_zcash_shielded">Um endereço Sapling. Oculta valores e endereços nas transferências entre endereços privados. É necessário se um serviço não aceitar endereços u1.</string>
+    <string name="token_guide_zcash_transparent">Tudo é visível na blockchain, como no Bitcoin. Para exchanges que não trabalham com endereços privados.</string>
+    <string name="token_guide_ton_v4r2">A versão clássica da carteira TON. Usada por predefinição, o seu endereço é aceite por todas as exchanges e carteiras.</string>
+    <string name="token_guide_ton_w5">A nova versão da carteira TON. Endereço e saldo separados, a partir da mesma frase. Ainda nem todos os serviços a suportam.</string>
+    <string name="token_guide_network_bnb">O staking e os pagamentos funcionam apenas nesta rede. A taxa de rede é paga em BNB.</string>
+    <string name="token_guide_network_own">A moeda na sua própria rede %1$s. Só pode enviá-la para endereços desta rede.</string>
+    <string name="token_guide_network_ton">PIRATE na rede TON. A taxa de rede é paga em GRAM.</string>
+    <string name="token_guide_hint_title">Não sabe qual escolher?</string>
+    <string name="token_guide_hint_formats">Escolha %1$s: é o formato recomendado para transferências %2$s normais.</string>
+    <string name="token_guide_hint_bch">Escolha %1$s. Se restaurou uma carteira antiga e não vê o saldo, ative o Type 0.</string>
+    <string name="token_guide_hint_zcash">Dê ao remetente o seu endereço %1$s: funciona para transferências privadas e normais. Se o serviço não o aceitar, dê um endereço Transparent (t1…).</string>
+    <string name="token_guide_hint_ton">Escolha %1$s: esta versão é usada por predefinição e o seu endereço é aceite por todas as exchanges e carteiras.</string>
+    <string name="token_guide_hint_networks">Para obter rendimentos de staking, mantenha as moedas na rede %1$s. Envie apenas na rede em que o destinatário as espera.</string>
+    <string name="token_guide_birthday_description">A altura do bloco em que a sua carteira %1$s foi criada.</string>
     <string name="ManageCoins_ContractAddress">ENDEREÇO DE CONTRACT</string>
 
     <!--Manage Accounts-->

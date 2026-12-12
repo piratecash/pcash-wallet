@@ -22,6 +22,8 @@ import cash.p.terminal.core.adapters.BaseEvmAdapter
 import cash.p.terminal.core.ethereum.CautionViewItem
 import cash.p.terminal.core.ethereum.CautionViewItemFactory
 import cash.p.terminal.core.ethereum.EvmCoinServiceFactory
+import cash.p.terminal.core.EvmError
+import cash.p.terminal.core.convertedError
 import cash.p.terminal.core.isNative
 import cash.p.terminal.core.managers.EvmKitWrapper
 import cash.p.terminal.core.managers.PendingTransactionRegistrar
@@ -377,6 +379,10 @@ class SendTransactionServiceEvm(
     }
 
     override fun hasSettings() = true
+
+    // Only the funds case has its own text; other HTTP replies keep the node's short message.
+    override fun sendFailureCaution(error: Throwable) =
+        createCaution(error.convertedError.takeIf { it == EvmError.InsufficientBalanceWithFee } ?: error)
 
     @Composable
     override fun GetSettingsContent(navigation: HSNavigation) {

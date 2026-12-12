@@ -1,89 +1,29 @@
 package cash.p.terminal.modules.configuredtoken
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import cash.p.terminal.core.assetUrl
-import cash.p.terminal.core.description
 import cash.p.terminal.core.eip20TokenUrl
 import cash.p.terminal.core.iconPlaceholder
 import cash.p.terminal.core.jettonUrl
-import cash.p.terminal.core.managers.RestoreSettingsManager
-import cash.p.terminal.modules.configuredtoken.ConfiguredTokenInfoType.Bips
-import cash.p.terminal.modules.configuredtoken.ConfiguredTokenInfoType.BirthdayHeight
 import cash.p.terminal.modules.configuredtoken.ConfiguredTokenInfoType.Contract
+import cash.p.terminal.modules.configuredtoken.ConfiguredTokenInfoType.Guide
 import cash.p.terminal.ui_compose.components.ImageSource
-import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.alternativeImageUrl
 import cash.p.terminal.wallet.entities.TokenType
 import cash.p.terminal.wallet.imageUrl
-import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.core.imageUrl
 
 class ConfiguredTokenInfoViewModel(
-    token: Token,
-    private val accountManager: IAccountManager,
-    private val restoreSettingsManager: RestoreSettingsManager
+    private val token: Token,
+    private val getTokenGuideDetails: GetTokenGuideDetailsUseCase,
 ) : ViewModel() {
 
-    val uiState: ConfiguredTokenInfoUiState
-
-    init {
-        val type = when (val type = token.type) {
-            is TokenType.Eip20 -> {
-                Contract(
-                    type.address,
-                    token.blockchain.type.imageUrl,
-                    token.blockchain.eip20TokenUrl(type.address)
-                )
-            }
-
-            is TokenType.Spl -> {
-                Contract(
-                    type.address,
-                    token.blockchain.type.imageUrl,
-                    token.blockchain.eip20TokenUrl(type.address)
-                )
-            }
-
-            is TokenType.Jetton -> jettonContract(token, type.address)
-            is TokenType.TonW5Jetton -> jettonContract(token, type.address)
-
-            is TokenType.Asset -> {
-                Contract(
-                    "${type.code}:${type.issuer}",
-                    token.blockchain.type.imageUrl,
-                    token.blockchain.assetUrl(type.code, type.issuer)
-                )
-            }
-
-            is TokenType.Derived -> {
-                Bips(token.blockchain.name, token.blockchainType)
-            }
-
-            is TokenType.AddressTyped -> {
-                ConfiguredTokenInfoType.Bch
-            }
-
-            TokenType.Mweb -> {
-                BirthdayHeight(getBirthdayHeight(token))
-            }
-
-            TokenType.Native -> null
-            TokenType.TonW5Native -> ConfiguredTokenInfoType.Description(token.description)
-            is TokenType.AddressSpecTyped -> when (token.blockchainType) {
-                BlockchainType.Zcash -> {
-                    BirthdayHeight(getBirthdayHeight(token))
-                }
-
-                else -> null
-            }
-
-            is TokenType.Trc10 -> null
-            is TokenType.ThorchainAsset -> null
-            is TokenType.Unsupported -> null
-        }
-
-        uiState = ConfiguredTokenInfoUiState(
+    var uiState by mutableStateOf(
+        ConfiguredTokenInfoUiState(
             iconSource = ImageSource.Remote(
                 token.coin.imageUrl,
                 token.iconPlaceholder,
@@ -91,22 +31,41 @@ class ConfiguredTokenInfoViewModel(
             ),
             title = token.coin.code,
             subtitle = token.coin.name,
-            tokenInfoType = type
+            tokenInfoType = token.guide?.let { Guide(it) } ?: contract()
         )
-    }
-
-    private fun jettonContract(token: Token, address: String) = Contract(
-        address,
-        token.blockchain.type.imageUrl,
-        token.blockchain.jettonUrl(address)
     )
+        private set
 
-    private fun getBirthdayHeight(token: Token): Long? {
-        val account = accountManager.activeAccount ?: return null
-        val restoreSettings = restoreSettingsManager.settings(account, token.blockchainType)
-
-        return restoreSettings.birthdayHeight
+    /** Called on every opening: the birthday height may have been saved since the last one. */
+    suspend fun load() {
+        val info = uiState.tokenInfoType as? Guide ?: return
+        val details = getTokenGuideDetails(token, info.guide)
+        uiState = uiState.copy(tokenInfoType = info.copy(details = details))
     }
+
+    private fun contract(): Contract? = when (val type = token.type) {
+        is TokenType.Eip20 -> contract(type.address, token.blockchain.eip20TokenUrl(type.address))
+        is TokenType.Spl -> contract(type.address, token.blockchain.eip20TokenUrl(type.address))
+        is TokenType.Jetton -> contract(type.address, token.blockchain.jettonUrl(type.address))
+        is TokenType.TonW5Jetton -> contract(type.address, token.blockchain.jettonUrl(type.address))
+        is TokenType.Asset -> contract(
+            "${type.code}:${type.issuer}",
+            token.blockchain.assetUrl(type.code, type.issuer)
+        )
+
+        TokenType.Native,
+        TokenType.TonW5Native,
+        TokenType.Mweb,
+        is TokenType.Derived,
+        is TokenType.AddressTyped,
+        is TokenType.AddressSpecTyped,
+        is TokenType.Trc10,
+        is TokenType.ThorchainAsset,
+        is TokenType.Unsupported -> null
+    }
+
+    private fun contract(reference: String, explorerUrl: String?) =
+        Contract(reference, token.blockchain.type.imageUrl, explorerUrl)
 }
 
 data class ConfiguredTokenInfoUiState(
@@ -123,11 +82,8 @@ sealed class ConfiguredTokenInfoType {
         val explorerUrl: String?
     ) : ConfiguredTokenInfoType()
 
-    data class Bips(
-        val blockchainName: String,
-        val blockchainType: BlockchainType
+    data class Guide(
+        val guide: TokenGuide,
+        val details: TokenGuideDetails = TokenGuideDetails()
     ) : ConfiguredTokenInfoType()
-    object Bch : ConfiguredTokenInfoType()
-    data class BirthdayHeight(val height: Long?) : ConfiguredTokenInfoType()
-    data class Description(val text: String) : ConfiguredTokenInfoType()
 }

@@ -1,6 +1,7 @@
 package cash.p.terminal.modules.coin.majorholders
 
 import androidx.lifecycle.viewModelScope
+import cash.p.terminal.core.userMessage
 import cash.p.terminal.resources.Hud_Text_NoInternet
 import cash.p.terminal.resources.Res
 import io.horizontalsystems.core.DispatcherProvider
@@ -101,7 +102,7 @@ class CoinMajorHoldersViewModel(
     private fun errorText(error: Throwable): TranslatableString {
         return when (error) {
             is UnknownHostException -> TranslatableString.ResString(Res.string.Hud_Text_NoInternet)
-            else -> TranslatableString.PlainString(error.message ?: error.javaClass.simpleName)
+            else -> TranslatableString.PlainString(error.userMessage)
         }
     }
 }

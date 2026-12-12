@@ -770,7 +770,7 @@
     <string name="SwapWarning_SlippageNotAvailable_Description">Les opérations inter-chaînes dépendent de la liquidité de tiers et des délais, ce qui peut affecter le montant final.</string>
     <string name="unsupported_refund_address">Adresse de remboursement non prise en charge</string>
     <string name="unsupported_address">Adresse non prise en charge</string>
-    <string name="unexpected_error">Unexpected error</string>
+    <string name="unexpected_error">Erreur inattendue</string>
     <string name="unsupported_token">Jeton non pris en charge</string>
     <string name="zec_refund_plate">L\u0027adresse t temporaire %1$s est utilisée pour le remboursement.</string>
     <string name="zec_refund_address_title">Adresse de remboursement temporaire</string>
@@ -1429,29 +1429,59 @@
     <string name="ManageCoins_Search">Nom, code ou adresse du contrat</string>
     <string name="ManageCoins_AddToken">Ajouter le token</string>
     <string name="ManageCoins_NoResults">Aucun résultat trouvé. Essayez d\u0027ajouter le token manuellement si vous connaissez son adresse de contrat intelligent.</string>
-    <string name="ManageCoins_BipsDescription">Il existe 4 formats d\u0027adresse courants que les portefeuilles %1$s peuvent utiliser pour recevoir des paiements entrants :
-\n
-\n- BIP-44 (plus ancien)
-\n- BIP-49
-\n- BIP-84 (recommandé)
-\n- BIP-86 (le plus récent)
-\n
-\nBien que le portefeuille P.CASH les prenne tous les 4 en charge, il est recommandé d\u0027utiliser un portefeuille %2$s fonctionnant au format BIP-84. Les portefeuilles utilisant ce format paient les frais les plus bas lors de l\u0027envoi de transactions %3$s.</string>
-    <string name="manage_coins_bips_description_litecoin">Il existe 5 formats d\u0027adresse courants que les portefeuilles %1$s peuvent utiliser pour recevoir des paiements entrants :
-\n
-\n- BIP-44 (plus ancien)
-\n- BIP-49
-\n- BIP-84 (recommandé)
-\n- BIP-86 (le plus récent)
-\n- MWEB (privé)
-\n
-\nBien que le portefeuille P.CASH les prenne tous les 5 en charge, il est recommandé d\u0027utiliser un portefeuille %2$s fonctionnant au format BIP-84. Les portefeuilles utilisant ce format paient les frais les plus bas lors de l\u0027envoi de transactions %3$s.</string>
-    <string name="ManageCoins_BchTypeDescription">There are 2 address formats Bitcoin Cash wallets can use to receive incoming payments:
-\n
-\n- TYPE0 (older)
-\n- TYPE145 (newer)
-\n
-\nWhile P.CASH wallet supports both of them it recommends to use a Bitcoin Cash wallet operating in TYPE145 format.</string>
+    <string name="token_guide_title_formats">Formats d’adresse</string>
+    <string name="token_guide_title_zcash">Types d’adresse</string>
+    <string name="token_guide_title_ton">Versions du portefeuille</string>
+    <string name="token_guide_title_networks">Réseaux %1$s</string>
+    <string name="token_guide_intro_formats">P.CASH prend en charge tous les principaux formats d’adresse %1$s. Ils diffèrent par l’aspect de l’adresse, la compatibilité et les frais.</string>
+    <string name="token_guide_intro_bch">P.CASH prend en charge deux types de portefeuille Bitcoin Cash. La phrase de récupération est la même, mais chaque type a ses propres adresses et son propre solde.</string>
+    <string name="token_guide_intro_zcash">P.CASH prend en charge trois types d’adresses Zcash. Ils diffèrent par ce qui est visible dans la blockchain et par les services qui les acceptent.</string>
+    <string name="token_guide_intro_ton">P.CASH prend en charge deux versions du portefeuille TON. La phrase de récupération est la même, mais chaque version a sa propre adresse et son propre solde.</string>
+    <string name="token_guide_intro_piratecash">PIRATE existe sur trois réseaux. C’est la même pièce, mais l’adresse et le solde sont distincts sur chaque réseau. Le seul moyen de faire passer des pièces d’un réseau à l’autre est un swap.</string>
+    <string name="token_guide_intro_cosanta">COSA existe sur deux réseaux. C’est la même pièce, mais l’adresse et le solde sont distincts sur chaque réseau. Le seul moyen de faire passer des pièces d’un réseau à l’autre est un swap.</string>
+    <string name="token_guide_recommended_for_most">Recommandé · convient à la plupart</string>
+    <string name="token_guide_recommended_for_staking">Recommandé · le staking fonctionne ici</string>
+    <string name="token_guide_badge_private">Privée</string>
+    <string name="token_guide_badge_standard">Standard</string>
+    <string name="token_guide_badge_old">Ancien</string>
+    <string name="token_guide_badge_universal">Universelle</string>
+    <string name="token_guide_badge_open">Publique</string>
+    <string name="token_guide_badge_new">Nouvelle</string>
+    <string name="token_guide_badge_own_network">Réseau propre</string>
+    <string name="token_guide_address_starts_with">L’adresse commence par</string>
+    <string name="token_guide_address_usually_starts_with">L’adresse commence généralement par</string>
+    <string name="token_guide_own_address_version">propre à chaque version</string>
+    <string name="token_guide_own_address_variant">propre à chaque type</string>
+    <string name="token_guide_staking">Staking</string>
+    <string name="token_guide_staking_available">Disponible</string>
+    <string name="token_guide_staking_unavailable">Non disponible</string>
+    <string name="token_guide_contract">Contrat</string>
+    <string name="token_guide_jetton_address">Adresse du jetton</string>
+    <string name="token_guide_btc_bip44">L’ancien format Bitcoin. Fonctionne presque partout, mais avec les frais les plus élevés.</string>
+    <string name="token_guide_btc_bip49">Un format SegWit de transition. Pour les anciens services qui n’acceptent pas les adresses bc1.</string>
+    <string name="token_guide_btc_bip86">Le format d’adresse Bitcoin le plus récent. Pas encore pris en charge par tous les portefeuilles et plateformes d’échange.</string>
+    <string name="token_guide_ltc_bip44">L’ancien format Litecoin. Fonctionne presque partout, mais les frais sont généralement plus élevés.</string>
+    <string name="token_guide_ltc_bip49">Un format SegWit de transition. Bien compatible avec les anciens services.</string>
+    <string name="token_guide_ltc_bip86">Le format d’adresse Litecoin le plus récent, avec prise en charge de Taproot.</string>
+    <string name="token_guide_ltc_mweb">MimbleWimble Extension Blocks : pour les transferts Litecoin privés.</string>
+    <string name="token_guide_bip84">Le format %1$s moderne. Généralement les frais les plus bas, accepté par presque tous les portefeuilles et plateformes d’échange.</string>
+    <string name="token_guide_bch_type145">Le type moderne. Convient aux nouveaux portefeuilles.</string>
+    <string name="token_guide_bch_type0">Nécessaire si vos BCH sont dans un ancien portefeuille.</string>
+    <string name="token_guide_zcash_unified">Une seule adresse pour les transferts privés et ordinaires. Convient à la plupart.</string>
+    <string name="token_guide_zcash_shielded">Une adresse Sapling. Masque les montants et les adresses dans les transferts entre adresses privées. Nécessaire si un service n’accepte pas les adresses u1.</string>
+    <string name="token_guide_zcash_transparent">Tout est visible dans la blockchain, comme avec Bitcoin. Pour les plateformes d’échange qui ne gèrent pas les adresses privées.</string>
+    <string name="token_guide_ton_v4r2">La version classique du portefeuille TON. Utilisée par défaut, son adresse est acceptée par tous les portefeuilles et plateformes d’échange.</string>
+    <string name="token_guide_ton_w5">La nouvelle version du portefeuille TON. Adresse et solde distincts à partir de la même phrase. Pas encore prise en charge par tous les services.</string>
+    <string name="token_guide_network_bnb">Le staking et les versements ne fonctionnent que sur ce réseau. Les frais de réseau sont payés en BNB.</string>
+    <string name="token_guide_network_own">La pièce sur son propre réseau %1$s. Vous ne pouvez l’envoyer qu’à des adresses de ce réseau.</string>
+    <string name="token_guide_network_ton">PIRATE sur le réseau TON. Les frais de réseau sont payés en GRAM.</string>
+    <string name="token_guide_hint_title">Vous hésitez ?</string>
+    <string name="token_guide_hint_formats">Choisissez %1$s : c’est le format recommandé pour les transferts %2$s ordinaires.</string>
+    <string name="token_guide_hint_bch">Choisissez %1$s. Si vous avez restauré un ancien portefeuille et ne voyez pas votre solde, activez Type 0.</string>
+    <string name="token_guide_hint_zcash">Donnez à l’expéditeur votre adresse %1$s : elle fonctionne pour les transferts privés et ordinaires. Si le service ne l’accepte pas, donnez une adresse Transparent (t1…).</string>
+    <string name="token_guide_hint_ton">Choisissez %1$s : cette version est utilisée par défaut, et son adresse est acceptée par tous les portefeuilles et plateformes d’échange.</string>
+    <string name="token_guide_hint_networks">Pour percevoir des revenus de staking, gardez vos pièces sur le réseau %1$s. N’envoyez que sur le réseau où le destinataire les attend.</string>
+    <string name="token_guide_birthday_description">La hauteur de bloc à laquelle votre portefeuille %1$s a été créé.</string>
     <string name="ManageCoins_ContractAddress">ADRESSE DE CONTRACT</string>
 
     <!--Manage Accounts-->

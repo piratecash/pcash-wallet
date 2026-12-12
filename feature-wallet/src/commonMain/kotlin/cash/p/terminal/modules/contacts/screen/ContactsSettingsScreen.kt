@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.unit.dp
 import cash.p.terminal.core.Caution
+import cash.p.terminal.core.userMessage
 import cash.p.terminal.feature.wallet.BackupFileLauncher
 import cash.p.terminal.modules.contacts.DeleteContactsPinSettings
 import cash.p.terminal.navigation.HSNavigation
@@ -74,7 +75,7 @@ fun ContactsSettingsScreen(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
-                hudMessenger.showError(e.message ?: e::class.simpleName.orEmpty())
+                hudMessenger.showError(e.userMessage)
             }
         }
     }
@@ -82,7 +83,7 @@ fun ContactsSettingsScreen(
         bytes = backupJson.encodeToByteArray(),
         onSave = { hudMessenger.showSuccess(done) },
         onCancel = {},
-        onError = { e -> hudMessenger.showError(e.message ?: e::class.simpleName.orEmpty()) },
+        onError = { e -> hudMessenger.showError(e.userMessage) },
     )
 
     ContactsSettingsContent(

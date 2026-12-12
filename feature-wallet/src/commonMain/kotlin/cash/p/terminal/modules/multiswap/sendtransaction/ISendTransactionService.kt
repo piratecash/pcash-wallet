@@ -7,6 +7,8 @@ import cash.p.terminal.core.LocalizedException
 import cash.p.terminal.core.MoneroSpendReadiness
 import cash.p.terminal.core.ServiceState
 import cash.p.terminal.core.toResString
+import cash.p.terminal.core.unwrapIoCause
+import cash.p.terminal.core.userMessage
 import cash.p.terminal.core.ethereum.CautionViewItem
 import cash.p.terminal.core.managers.LocallyCreatedTransactionRepository
 import cash.p.terminal.entities.CoinValue
@@ -131,10 +133,14 @@ abstract class ISendTransactionService<T>(protected val token: Token) :
     protected fun failureCautions(error: Throwable): List<CautionViewItem> =
         if (error.isHardwareWalletCancelled()) emptyList() else listOf(createCaution(error))
 
+    /** What a failed [send] shows to the user. */
+    open fun sendFailureCaution(error: Throwable): CautionViewItem = createCaution(error)
+
     protected fun createCaution(
         error: Throwable,
         type: CautionViewItem.Type = CautionViewItem.Type.Error
-    ) = error.hardwareWalletErrorMessage()?.let { CautionViewItem(it, "", type) } ?: when (error) {
+    ) = error.hardwareWalletErrorMessage()?.let { CautionViewItem(it, "", type) }
+        ?: when (val failure = error.unwrapIoCause()) {
         is UnknownHostException -> CautionViewItem(
             TranslatableString.ResString(Res.string.Hud_Text_NoInternet).toString(),
             "",
@@ -142,7 +148,7 @@ abstract class ISendTransactionService<T>(protected val token: Token) :
         )
 
         is LocalizedException -> CautionViewItem(
-            error.toResString().toString(),
+            failure.toResString().toString(),
             "",
             type
         )
@@ -154,7 +160,7 @@ abstract class ISendTransactionService<T>(protected val token: Token) :
         )
 
         else -> CautionViewItem(
-            TranslatableString.PlainString(error.message ?: "").toString(),
+            failure.userMessage,
             "",
             type
         )
