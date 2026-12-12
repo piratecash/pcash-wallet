@@ -11,9 +11,9 @@ import cash.p.terminal.core.deeplink.DeeplinkParser
 import cash.p.terminal.core.managers.TonConnectManager
 import cash.p.terminal.modules.main.AndroidRecomposerNavHost
 import cash.p.terminal.modules.main.PlainTestPage
-import cash.p.terminal.modules.premium.about.AboutPremiumPage
-import cash.p.terminal.modules.premium.about.AboutPremiumUiState
-import cash.p.terminal.modules.premium.about.AboutPremiumViewModel
+import cash.p.terminal.modules.premium.PremiumPage
+import cash.p.terminal.modules.premium.PremiumUiState
+import cash.p.terminal.modules.premium.PremiumViewModel
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.QrScannerInput
@@ -23,7 +23,6 @@ import cash.p.terminal.tangem.domain.sdk.CardSdkConfigRepository
 import io.horizontalsystems.core.IPinComponent
 import io.mockk.every
 import io.mockk.mockk
-import kotlinx.coroutines.flow.emptyFlow
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -45,9 +44,8 @@ class QRScannerGalleryPremiumTest {
     private val navigation = HSNavigation(
         NavBackStack<HSPage>(PlainTestPage(), QRScannerPage(QrScannerInput(title = "")))
     )
-    private val aboutPremiumViewModel = mockk<AboutPremiumViewModel>(relaxed = true) {
-        every { uiState } returns AboutPremiumUiState()
-        every { uiEvents } returns emptyFlow()
+    private val premiumViewModel = mockk<PremiumViewModel>(relaxed = true) {
+        every { uiState } returns PremiumUiState()
     }
     private lateinit var host: AndroidRecomposerNavHost
 
@@ -57,7 +55,7 @@ class QRScannerGalleryPremiumTest {
             modules(
                 module {
                     viewModel { QRScannerViewModel(mockk()) }
-                    viewModel { aboutPremiumViewModel }
+                    viewModel { premiumViewModel }
                     single { mockk<DeeplinkParser>() }
                     single { mockk<TonConnectManager>(relaxed = true) }
                     single { mockk<CardSdkConfigRepository>(relaxed = true) }
@@ -81,12 +79,12 @@ class QRScannerGalleryPremiumTest {
     }
 
     @Test
-    fun chooseFromPhotos_premiumGrantedOnAboutPremium_launchesGalleryOfLiveComposition() {
+    fun chooseFromPhotos_premiumGrantedOnPremiumPage_launchesGalleryOfLiveComposition() {
         host.clickOnText(R.string.choose_from_photos)
-        val aboutPremiumPage = navigation.backStack.last()
-        assertTrue(aboutPremiumPage is AboutPremiumPage)
+        val premiumPage = navigation.backStack.last()
+        assertTrue(premiumPage is PremiumPage)
 
-        navigation.setResult(aboutPremiumPage, AboutPremiumPage.Result())
+        navigation.setResult(premiumPage, PremiumPage.Result())
         navigation.navigateUp()
         host.advanceFrames()
 

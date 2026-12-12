@@ -25,10 +25,10 @@ class LocalizedAssetReaderDesktopTest {
 
     @Test
     fun read_languageWithoutFile_fallsBackToEnglish() = runTest {
-        val english = reader.read("about_premium_", "en")
+        val english = reader.read(FaqTopic.PrivateKeys.assetPrefix, "en")
 
         assertTrue(english.isNotBlank())
-        assertEquals(english, reader.read("about_premium_", "de"))
+        assertEquals(english, reader.read(FaqTopic.PrivateKeys.assetPrefix, "de"))
     }
 
     @Test

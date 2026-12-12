@@ -343,7 +343,7 @@ class MoneroLedgerOperationGatewayTest {
     }
 
     private fun gateway(userOperations: LedgerUserOperations) = MoneroLedgerOperationGateway(
-        appAccess = LedgerAppAccess(session, ledgerAppKeyFetchers, storage, userOperations),
+        appAccess = LedgerAppAccess(session, ledgerAppKeyFetchers, storage, userOperations, mockk(relaxed = true)),
         backgroundManager = mockk { every { inForeground } answers { appInForeground } },
         dispatcherProvider = TestDispatcherProvider(dispatcher, CoroutineScope(dispatcher)),
         userOperations = userOperations,

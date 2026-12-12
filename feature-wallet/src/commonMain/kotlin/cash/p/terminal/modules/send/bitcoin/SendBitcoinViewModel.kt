@@ -24,7 +24,6 @@ import cash.p.terminal.entities.OfflineSignedTransactionDraft
 import cash.p.terminal.entities.PendingTransactionDraft
 import cash.p.terminal.core.providers.SharedAppConfig
 import cash.p.terminal.entities.Address
-import cash.p.terminal.ledger.ui.ledgerErrorMessageOrNull
 import cash.p.terminal.modules.contacts.ContactsRepository
 import cash.p.terminal.modules.memo.fitsMemoBytes
 import cash.p.terminal.modules.send.SendConfirmationData
@@ -33,15 +32,14 @@ import cash.p.terminal.modules.send.bitcoin.SendBitcoinModule.rbfSupported
 import cash.p.terminal.modules.send.offline.OfflineSignCapableViewModel
 import cash.p.terminal.modules.send.offline.OfflineSigningController
 import cash.p.terminal.modules.send.offline.OfflineTransactionFormat
+import cash.p.terminal.modules.send.toSendCaution
 import cash.p.terminal.modules.xrate.XRateService
 import cash.p.terminal.resources.Error
-import cash.p.terminal.resources.Hud_Text_NoInternet
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.send_error_address_unavailable
 import cash.p.terminal.resources.send_error_amount_unavailable
 import cash.p.terminal.resources.send_error_balance_unavailable
 import cash.p.terminal.resources.send_error_fee_rate_unavailable
-import cash.p.terminal.strings.helpers.TranslatableString
 import cash.p.terminal.wallet.IAdapterManager
 import cash.p.terminal.wallet.IBalanceAdapter
 import cash.p.terminal.wallet.Wallet
@@ -62,7 +60,6 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.StringResource
 import org.koin.java.KoinJavaComponent.inject
 import java.math.BigDecimal
-import java.net.UnknownHostException
 import kotlin.getValue
 
 class SendBitcoinViewModel(
@@ -119,7 +116,7 @@ class SendBitcoinViewModel(
         dispatcherProvider = dispatcherProvider,
         payloadEncoder = offlineTransactionPayloadEncoder,
         repository = offlineSignedTransactionRepository,
-        cautionFactory = ::createCaution,
+        cautionFactory = Throwable::toSendCaution,
         isSilentCancellation = {
             HardwareWalletSupport.isReportedBySdk(it) || it is HardwareCancelledException
         },
@@ -151,6 +148,7 @@ class SendBitcoinViewModel(
     private val isMweb = wallet.token.isLitecoinMweb
     private var isMemoAvailable: Boolean = false
     private var isAdvancedSettingsAvailable: Boolean = false
+    private var ledgerTaprootCaution: HSCaution? = null
 
     private val logger = AppLogger("Send-${wallet.coin.code}")
 
@@ -197,6 +195,10 @@ class SendBitcoinViewModel(
         viewModelScope.launch {
             feeRateService.start()
         }
+        wallet.ledgerTaprootCaution().collectWith(viewModelScope) {
+            ledgerTaprootCaution = it
+            emitState()
+        }
 
         addressService.setAddress(address)
     }
@@ -220,6 +222,7 @@ class SendBitcoinViewModel(
             addressError = addressState.addressError,
             amountCaution = amountState.amountCaution,
             feeRateCaution = feeRateState.feeRateCaution,
+            ledgerTaprootCaution = ledgerTaprootCaution,
             canBeSend = amountState.canBeSend && addressState.canBeSend && feeRateState.canBeSend &&
                     memo.fitsMemoBytes(memoMaxBytes) && (!poison || riskAccepted),
             showAddressInput = showAddressInput,
@@ -472,7 +475,7 @@ class SendBitcoinViewModel(
                 return@withContext
             }
             logger.warning("failed", e)
-            sendResult = SendResult.Failed(createCaution(e))
+            sendResult = SendResult.Failed(e.toSendCaution())
         }
     }
 
@@ -536,13 +539,6 @@ class SendBitcoinViewModel(
             recentAddressManager.setRecentAddress(it, blockchainType)
         }
     }
-
-    private fun createCaution(error: Throwable) = when (error) {
-        is UnknownHostException -> HSCaution(TranslatableString.ResString(Res.string.Hud_Text_NoInternet))
-        is LocalizedException -> HSCaution(TranslatableString.ResString(error.errorTextRes))
-        else -> HSCaution(TranslatableString.PlainString(ledgerErrorMessageOrNull(error) ?: error.message.orEmpty()))
-    }
-
 }
 
 data class SendBitcoinUiState(
@@ -557,6 +553,7 @@ data class SendBitcoinUiState(
     val addressError: Throwable?,
     val amountCaution: HSCaution?,
     val feeRateCaution: HSCaution?,
+    val ledgerTaprootCaution: HSCaution?,
     val canBeSend: Boolean,
     val showAddressInput: Boolean,
     val utxoData: SendBitcoinModule.UtxoData?,

@@ -18,7 +18,13 @@ internal class CheckTrialPremiumUseCase(
     private val logger = Logger.withTag("CheckTrialPremiumUseCase")
     private val demoPremiumUserDao get() = premiumDatabaseRouter.sessionDatabase.demoPremiumUserDao()
 
-    suspend fun checkTrialPremiumStatus(account: Account): TrialPremiumResult {
+    suspend fun checkTrialPremiumStatus(account: Account): TrialPremiumResult = status(account, trustStaleRow = true)
+
+    /** For spend protection: without a server answer only a running local countdown counts, never a stale row. */
+    suspend fun isTrialProvenActive(account: Account): Boolean =
+        status(account, trustStaleRow = false) is TrialPremiumResult.DemoActive
+
+    private suspend fun status(account: Account, trustStaleRow: Boolean): TrialPremiumResult {
         if (!account.eligibleForPremium()) {
             return TrialPremiumResult.DemoNotFound
         }
@@ -42,8 +48,8 @@ internal class CheckTrialPremiumUseCase(
             when (premiumStatus) {
                 is TrialPremiumResult.DemoNotFound,
                 is TrialPremiumResult.DemoExpired -> {
-                    // Update cache with expired status
-                    demoPremiumUserDao.deleteByAddress(walletAddress)
+                    // A zero-day row, not a deletion: "trial used" must survive.
+                    demoPremiumUserDao.insert(DemoPremiumUser.expired(walletAddress))
                 }
 
                 is TrialPremiumResult.DemoActive -> {
@@ -58,7 +64,10 @@ internal class CheckTrialPremiumUseCase(
 
                 else -> Unit
             }
-            premiumStatus ?: TrialPremiumResult.DemoActive(daysLeft = cachedUser.daysLeft)
+            premiumStatus ?: when {
+                trustStaleRow -> cachedUser.withoutServerAnswer()
+                else -> resolveFromCache(cachedUser) ?: TrialPremiumResult.DemoError()
+            }
         } catch (e: Exception) {
             logger.d(e) { "Error checking premium status for wallet ${cachedUser?.address}" }
             TrialPremiumResult.DemoError()
@@ -74,12 +83,13 @@ internal class CheckTrialPremiumUseCase(
      * Returns null when the cache can no longer be trusted and the server must be queried.
      */
     private fun resolveFromCache(cachedUser: DemoPremiumUser): TrialPremiumResult? {
+        // Checked first: a clock set back would otherwise count an expired marker as days left.
+        if (cachedUser.isExpiredMarker) return TrialPremiumResult.DemoExpired
         val daysPassed = (System.currentTimeMillis() - cachedUser.lastCheckDate) / (24 * 60 * 60 * 1000)
         val remainingDays = cachedUser.daysLeft - daysPassed.toInt()
-        return when {
-            remainingDays > 0 -> TrialPremiumResult.DemoActive(daysLeft = remainingDays)
-            cachedUser.daysLeft == 0 -> TrialPremiumResult.DemoExpired
-            else -> null
-        }
+        return if (remainingDays > 0) TrialPremiumResult.DemoActive(daysLeft = remainingDays) else null
     }
+
+    private fun DemoPremiumUser.withoutServerAnswer(): TrialPremiumResult =
+        if (isExpiredMarker) TrialPremiumResult.DemoExpired else TrialPremiumResult.DemoActive(daysLeft = daysLeft)
 }

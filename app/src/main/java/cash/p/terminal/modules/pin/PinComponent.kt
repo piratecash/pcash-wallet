@@ -3,6 +3,7 @@ package cash.p.terminal.modules.pin
 import cash.p.terminal.core.App
 import io.horizontalsystems.core.DispatcherProvider
 import cash.p.terminal.core.managers.DefaultUserManager
+import cash.p.terminal.core.managers.UserLevelChangeLock
 import cash.p.terminal.core.tryOrNull
 import cash.p.terminal.domain.usecase.ResetUseCase
 import cash.p.terminal.domain.usecase.DeleteAllContactsUseCase
@@ -32,6 +33,7 @@ class PinComponent(
     private val resetUseCase: ResetUseCase,
     private val deleteAllContactsUseCase: DeleteAllContactsUseCase,
     private val dispatcherProvider: DispatcherProvider,
+    private val levelChangeLock: UserLevelChangeLock,
     scope: CoroutineScope = CoroutineScope(Executors.newFixedThreadPool(5).asCoroutineDispatcher())
 ) : IPinComponent, PinStateInfo {
 
@@ -147,26 +149,31 @@ class PinComponent(
 
         var pinLevel = PinLevels.resolvedUserLevelAfterUnlock(pinLevelDetected) ?: return@withContext false
 
-        if (pinLevelDetected == PinLevels.SECURE_RESET) {
-            resetUseCase()
-            disableSecureResetPin()
-            pinManager.store(pin, 0)
-            pinLevel = 0
+        levelChangeLock.withLock {
+            if (pinLevelDetected == PinLevels.SECURE_RESET) {
+                resetUseCase()
+                disableSecureResetPin()
+                pinManager.store(pin, 0)
+                pinLevel = 0
+            }
+
+            enterLevel(pinLevel)
+            true
         }
-
-        appLockManager.onUnlock()
-        userManager.setUserLevel(pinLevel)
-
-        true
     }
 
     override fun initDefaultPinLevel() {
         userManager.initUserLevel(pinManager.getPinLevelLast())
     }
 
-    override fun onBiometricUnlock() {
+    override suspend fun onBiometricUnlock() = withContext(dispatcherProvider.io) {
+        levelChangeLock.withLock { enterLevel(pinManager.getPinLevelLast()) }
+    }
+
+    /** The level is loaded before the lock screen goes away, so the previous wallet never shows. */
+    private fun enterLevel(level: Int) {
+        userManager.setUserLevel(level)
         appLockManager.onUnlock()
-        userManager.setUserLevel(pinManager.getPinLevelLast())
     }
 
     override fun lock() {

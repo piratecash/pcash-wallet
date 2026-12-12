@@ -19,6 +19,7 @@ import cash.p.terminal.ledger.domain.LedgerIdentityMismatchException
 import cash.p.terminal.ledger.domain.LedgerRejectedException
 import cash.p.terminal.ledger.domain.LedgerSigningFailedException
 import cash.p.terminal.ledger.domain.LedgerUserOperations
+import cash.p.terminal.ledger.taprootSafety
 import cash.p.terminal.ledgerkit.LedgerSession
 import cash.p.terminal.ledgerkit.apdu.LedgerException
 import cash.p.terminal.wallet.Account
@@ -72,6 +73,7 @@ class LedgerBtcSignerTest {
             LedgerAppKeyFetchers(listOf(FakeKeyFetcher("Bitcoin", device, mapOf(bitcoinBip84 to "another-key")))),
             storage,
             LedgerUserOperations(),
+            taprootSafety(),
         )
         val transaction = spendTransaction()
 
@@ -184,6 +186,7 @@ class LedgerBtcSignerTest {
             LedgerAppKeyFetchers(listOf(FakeKeyFetcher("Bitcoin", device, mapOf(bitcoinBip84 to STORED_KEY)))),
             storage,
             LedgerUserOperations(),
+            taprootSafety(),
         )
         return LedgerBtcSigner(access, account, storedKey(bitcoinBip84, ACCOUNT_ID, STORED_KEY), keptPrevious)
     }

@@ -4,6 +4,7 @@ import cash.p.terminal.core.App
 import cash.p.terminal.core.ILocalStorage
 import cash.p.terminal.core.TestDispatcherProvider
 import cash.p.terminal.core.managers.DefaultUserManager
+import cash.p.terminal.core.managers.HeldTrackingLock
 import cash.p.terminal.domain.usecase.DeleteAllContactsUseCase
 import cash.p.terminal.modules.pin.core.Pin
 import cash.p.terminal.modules.pin.core.PinDao
@@ -20,9 +21,13 @@ import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -43,7 +48,10 @@ class PinComponentSecureResetLevelTest {
     private val backgroundManager = mockk<BackgroundManager>(relaxed = true)
     private val resetUseCase = mockk<ResetUseCase>(relaxed = true)
     private val deleteAllContactsUseCase = mockk<DeleteAllContactsUseCase>(relaxed = true)
+    private val levelChangeLock = HeldTrackingLock()
     private var secureResetCalled = false
+    private var secureResetUnderLock = false
+    private var levelSetUnderLockWhileLocked = false
     private var deleteContactsCalled = false
     private lateinit var pinComponent: PinComponent
     private var currentUserLevel = 0
@@ -61,6 +69,7 @@ class PinComponentSecureResetLevelTest {
         every { userManager.getUserLevel() } answers { currentUserLevel }
         every { userManager.setUserLevel(any()) } answers {
             currentUserLevel = firstArg()
+            levelSetUnderLockWhileLocked = levelChangeLock.held && pinComponent.isLockedFlow.value
             Unit
         }
         every { userManager.initUserLevel(any()) } answers {
@@ -71,9 +80,12 @@ class PinComponentSecureResetLevelTest {
 
         clearMocks(resetUseCase)
         secureResetCalled = false
+        secureResetUnderLock = false
+        levelSetUnderLockWhileLocked = false
         deleteContactsCalled = false
         coEvery { resetUseCase.invoke() } answers {
             secureResetCalled = true
+            secureResetUnderLock = levelChangeLock.held
         }
         every { deleteAllContactsUseCase.invoke() } answers {
             deleteContactsCalled = true
@@ -92,6 +104,7 @@ class PinComponentSecureResetLevelTest {
         resetUseCase = resetUseCase,
         deleteAllContactsUseCase = deleteAllContactsUseCase,
         dispatcherProvider = TestDispatcherProvider(dispatcher, testScope),
+        levelChangeLock = levelChangeLock.lock,
         scope = testScope
     )
 
@@ -284,6 +297,49 @@ class PinComponentSecureResetLevelTest {
         assertFalse(pinComponent.isSecureResetPinSet())
         assertEquals(0, currentUserLevel)
         assertTrue(secureResetCalled)
+        assertTrue(secureResetUnderLock)
+    }
+
+    @Test
+    fun unlock_regularPin_entersLevelUnderLockBeforeLockScreenGoes() = runTest(dispatcher) {
+        pinComponent.setPin("3333")
+        val unlockedUnderLock = lockAndWatchUnlock()
+
+        assertTrue(pinComponent.unlock("3333", pinComponent.getPinLevel("3333")))
+
+        assertTrue(levelSetUnderLockWhileLocked)
+        assertTrue(unlockedUnderLock.await())
+    }
+
+    @Test
+    fun onBiometricUnlock_entersLastLevelUnderLockBeforeLockScreenGoes() = runTest(dispatcher) {
+        pinComponent.setPin("3333")
+        pinComponent.setDuressPin("4444")
+        val unlockedUnderLock = lockAndWatchUnlock()
+
+        pinComponent.onBiometricUnlock()
+
+        assertEquals(1, currentUserLevel)
+        assertTrue(levelSetUnderLockWhileLocked)
+        assertTrue(unlockedUnderLock.await())
+    }
+
+    @Test
+    fun unlock_wrongPin_failsWithoutWaitingForLevelLock() = runTest(dispatcher) {
+        pinComponent.setPin("3333")
+
+        assertFalse(pinComponent.unlock("9999", null))
+
+        io.mockk.coVerify(exactly = 0) { levelChangeLock.lock.withLock<Any?>(any()) }
+    }
+
+    /** Completes with whether the lock screen went away while the level lock was held. */
+    private fun TestScope.lockAndWatchUnlock(): Deferred<Boolean> {
+        pinComponent.lock()
+        return backgroundScope.async(UnconfinedTestDispatcher(testScheduler)) {
+            pinComponent.isLockedFlow.first { !it }
+            levelChangeLock.held
+        }
     }
 
     @Test

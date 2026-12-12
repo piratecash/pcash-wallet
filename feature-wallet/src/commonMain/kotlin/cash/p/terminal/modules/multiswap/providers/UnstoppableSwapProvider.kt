@@ -255,7 +255,7 @@ class UnstoppableSwapProvider(
         ).maxByOrNull { it.expectedBuyAmount ?: BigDecimal.ZERO } ?: throw SwapRouteNotFound()
 
         SwapQuoteOffChain(
-            amountOut = route.expectedBuyAmount ?: BigDecimal.ZERO,
+            amountOut = route.expectedBuyAmount ?: throw SwapRouteNotFound(),
             priceImpact = null,
             fields = emptyList(),
             settings = emptyList(),
@@ -303,7 +303,7 @@ class UnstoppableSwapProvider(
                 ?: error("$id: no deposit address in swap response")
             val transactionId = route.uuid
                 ?: error("$id: swap response has no uuid, not trackable")
-            val amountOut = route.expectedBuyAmount ?: amountIn
+            val amountOut = route.expectedBuyAmount ?: error("$id: no buy amount in swap response")
 
             val swapProviderTransaction = providerSupport.buildSwapProviderTransaction(
                 provider = SwapProvider.UNSTOPPABLE,
@@ -360,7 +360,10 @@ class UnstoppableSwapProvider(
             destinationAddress = request.destinationAddress,
             refundAddress = request.refundAddress,
             chainId = chainId,
-        ).also { cachedRoute = CachedRoute(request, it, System.currentTimeMillis()) }
+        ).also {
+            // An order without a payout is refused, so a refresh has to ask for a new one.
+            if (it.expectedBuyAmount != null) cachedRoute = CachedRoute(request, it, System.currentTimeMillis())
+        }
     }
 
     private suspend fun requireAsset(token: Token) =

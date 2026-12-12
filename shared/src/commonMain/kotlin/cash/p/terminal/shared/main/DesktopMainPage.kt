@@ -39,7 +39,7 @@ import cash.p.terminal.modules.contacts.Mode
 import cash.p.terminal.modules.manageaccounts.ManageAccountsModule
 import cash.p.terminal.modules.manageaccounts.ManageAccountsPage
 import cash.p.terminal.modules.market.MarketScreen
-import cash.p.terminal.modules.premium.about.AboutPremiumPage
+import cash.p.terminal.modules.premium.PremiumPage
 import cash.p.terminal.modules.releasenotes.ReleaseNotesPage
 import cash.p.terminal.modules.premium.settings.PremiumSettingsPage
 import cash.p.terminal.modules.send.offline.OfflineBroadcastInputPage
@@ -252,7 +252,7 @@ private fun SettingsPane(navigation: HSNavigation) {
                     SettingsAction.BaseCurrency -> navigation.slideFromRight(BaseCurrencySettingsPage())
                     SettingsAction.SecurityCenter -> navigation.slideFromRight(settingsPages.security())
                     SettingsAction.Language -> navigation.slideFromRight(settingsPages.language())
-                    SettingsAction.AboutPremium -> navigation.slideFromBottom(AboutPremiumPage(null))
+                    SettingsAction.AboutPremium -> navigation.slideFromBottom(PremiumPage(null))
                     SettingsAction.Appearance -> navigation.slideFromRight(AppearancePage())
                     SettingsAction.BlockchainSettings -> navigation.slideFromRight(BlockchainSettingsPage())
                     SettingsAction.Contacts -> navigation.slideFromRight(ContactsPage(ContactsPage.Input(Mode.Full)))

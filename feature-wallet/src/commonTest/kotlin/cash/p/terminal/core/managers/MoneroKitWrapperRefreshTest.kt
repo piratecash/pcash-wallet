@@ -2133,7 +2133,7 @@ class MoneroKitWrapperRefreshTest {
         var inForeground = true
         val userOperations = LedgerUserOperations()
         val gateway = realLedgerGateway(
-            LedgerAppAccess(session, moneroFetcher(), storedMoneroKey(), userOperations),
+            LedgerAppAccess(session, moneroFetcher(), storedMoneroKey(), userOperations, mockk(relaxed = true)),
             userOperations,
             mockk { every { this@mockk.inForeground } answers { inForeground } },
         )

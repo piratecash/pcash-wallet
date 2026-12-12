@@ -10,11 +10,9 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import cash.p.terminal.core.ILocalStorage
 import cash.p.terminal.core.getKoinInstance
-import cash.p.terminal.core.managers.EffectiveMonitoredChains
 import cash.p.terminal.core.notifications.TransactionMonitor
 import cash.p.terminal.core.notifications.TransactionNotificationManager
 import cash.p.terminal.modules.premium.settings.PollingInterval
-import cash.p.terminal.premium.domain.usecase.CheckPremiumUseCase
 import io.horizontalsystems.core.BackgroundManager
 import kotlinx.coroutines.CancellationException
 import timber.log.Timber
@@ -25,9 +23,7 @@ internal data class ShouldRunGateInputs(
     val inForeground: Boolean,
     val interval: PollingInterval,
     val fallbackActive: Boolean,
-    val isPremium: Boolean,
     val pushNotificationsEnabled: Boolean,
-    val hasChainsToPoll: Boolean,
     val hasNotificationPermission: Boolean,
     val isTransactionChannelEnabled: Boolean,
 )
@@ -44,24 +40,15 @@ class TransactionPollingWorker(
 ) : CoroutineWorker(appContext, params) {
 
     private val transactionMonitor: TransactionMonitor by lazy { getKoinInstance() }
-    private val checkPremiumUseCase: CheckPremiumUseCase by lazy { getKoinInstance() }
     private val notificationManager: TransactionNotificationManager by lazy { getKoinInstance() }
     private val localStorage: ILocalStorage by lazy { getKoinInstance() }
     private val backgroundManager: BackgroundManager by lazy { getKoinInstance() }
-    private val effectiveMonitoredChains: EffectiveMonitoredChains by lazy { getKoinInstance() }
+    private val walletPreparer: BackgroundWalletPreparer by lazy { getKoinInstance() }
 
     override suspend fun doWork(): Result {
-        if (!shouldRun()) {
+        if (!shouldRun() || !pollUnlessNothingToMonitor()) {
             Timber.tag(TAG).d("Conditions no longer met, stopping chain")
             return Result.success()
-        }
-
-        try {
-            transactionMonitor.pollOnce()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Throwable) {
-            Timber.tag(TAG).e(e, "Polling cycle failed")
         }
 
         if (shouldRun()) {
@@ -73,14 +60,28 @@ class TransactionPollingWorker(
         return Result.success()
     }
 
+    /** False when the chain has to end. A wallet that is not ready yet or a failed cycle must not end it. */
+    private suspend fun pollUnlessNothingToMonitor(): Boolean {
+        try {
+            when (walletPreparer.prepare()) {
+                BackgroundWalletState.READY -> transactionMonitor.pollOnce()
+                BackgroundWalletState.NOT_READY -> Unit
+                BackgroundWalletState.NOTHING_TO_MONITOR -> return false
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            Timber.tag(TAG).e(e, "Polling cycle failed")
+        }
+        return true
+    }
+
     private fun shouldRun(): Boolean = evaluateShouldRun(
         ShouldRunGateInputs(
             inForeground = backgroundManager.inForeground,
             interval = localStorage.pushPollingInterval,
             fallbackActive = localStorage.pushRealtimeFallbackPollingActive,
-            isPremium = checkPremiumUseCase.getPremiumType().isPremium(),
             pushNotificationsEnabled = localStorage.pushNotificationsEnabled,
-            hasChainsToPoll = effectiveMonitoredChains.chains().isNotEmpty(),
             hasNotificationPermission = notificationManager.hasNotificationPermission(),
             isTransactionChannelEnabled = notificationManager.isTransactionChannelEnabled(),
         )
@@ -112,9 +113,7 @@ class TransactionPollingWorker(
             if (inForeground) return false
             val intervalAllows = interval != PollingInterval.REALTIME || fallbackActive
             return intervalAllows &&
-                isPremium &&
                 pushNotificationsEnabled &&
-                hasChainsToPoll &&
                 hasNotificationPermission &&
                 isTransactionChannelEnabled
         }

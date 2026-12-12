@@ -29,7 +29,7 @@ interface IPinComponent {
     fun isDuressPinSet(): Boolean
     suspend fun unlock(pin: String, pinLevelDetected: Int?): Boolean
     fun validateCurrentLevel(pin: String): Boolean
-    fun onBiometricUnlock()
+    suspend fun onBiometricUnlock()
     fun initDefaultPinLevel()
     fun lock()
     fun updateLastExitDateBeforeRestart()
