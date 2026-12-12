@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import cash.p.terminal.core.rememberPremiumAction
+import cash.p.terminal.core.userMessage
 import cash.p.terminal.feature.wallet.BackupFileLauncher
 import cash.p.terminal.ui_compose.components.ButtonsGroupWithShade
 import cash.p.terminal.navigation.HSNavigation
@@ -87,7 +88,7 @@ fun LocalBackupPasswordScreen(
         },
         onCancel = viewModel::backupCanceled,
         onError = { e ->
-            hudMessenger.showError(e.message ?: e::class.simpleName.orEmpty())
+            hudMessenger.showError(e.userMessage)
             viewModel.backupCanceled()
         },
     )

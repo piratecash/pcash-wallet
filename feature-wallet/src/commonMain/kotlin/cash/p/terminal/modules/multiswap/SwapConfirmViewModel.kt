@@ -17,6 +17,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.core.HSCaution
+import cash.p.terminal.core.orUnexpectedError
 import cash.p.terminal.core.TransactionMaybeSentException
 import cash.p.terminal.core.TransactionSettingsStorage
 import cash.p.terminal.core.MoneroSpendReadiness
@@ -638,7 +639,7 @@ class SwapConfirmViewModel(
                     SendResult.Sent()
                 }
             } catch (e: ResponseError.RpcError) {
-                val caution = HSCaution(TranslatableString.PlainString(e.error.message))
+                val caution = HSCaution(TranslatableString.PlainString(e.error.message.orUnexpectedError()))
                 sendResult = SendResult.Failed(caution)
             } catch (e: TransactionMaybeSentException) {
                 sendResult = SendResult.MaybeSent(e.transactionHash)
@@ -658,7 +659,8 @@ class SwapConfirmViewModel(
         if (error.cause is SendValueErrors.InsufficientUnspentOutputs) {
             HSCaution(TranslatableString.ResString(Res.string.EthereumTransaction_Error_InsufficientBalance_Title))
         } else {
-            HSCaution(TranslatableString.PlainString(error.javaClass.simpleName))
+            val caution = sendTransactionService.sendFailureCaution(error)
+            HSCaution(TranslatableString.PlainString(caution.text.ifBlank { caution.title }))
         }
 
     private sealed interface HardwareWalletError {

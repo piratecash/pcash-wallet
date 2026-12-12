@@ -1,5 +1,6 @@
 package cash.p.terminal.modules.tonconnect
 
+import cash.p.terminal.core.userMessage
 import cash.p.terminal.ui_compose.components.TitleValueCell
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
@@ -208,7 +209,7 @@ fun TonConnectNewScreen(
                     text = when (uiState.error) {
                         is InvalidRequestError -> stringResource(Res.string.TonConnect_Error_InvalidUrl)
                         is NoTonAccountError -> stringResource(Res.string.WalletConnect_Error_NoSuitableAccount)
-                        else -> uiState.error.message?.nullIfBlank() ?: uiState.error.javaClass.simpleName
+                        else -> uiState.error.userMessage
                     }
                 )
             } else {
@@ -246,9 +247,4 @@ fun TonConnectNewScreen(
             }
         }
     }
-}
-
-fun String.nullIfBlank(): String? {
-    if (this.isBlank()) return null
-    return this
 }

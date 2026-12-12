@@ -748,7 +748,7 @@
     <string name="SwapWarning_SlippageNotAvailable_Description">Cross-Chain-Operationen hängen von Drittanbieter-Liquidität und Verzögerungen ab, was den Endbetrag beeinflussen kann.</string>
     <string name="unsupported_refund_address">Nicht unterstützte Rückerstattungsadresse</string>
     <string name="unsupported_address">Nicht unterstützte Adresse</string>
-    <string name="unexpected_error">Unexpected error</string>
+    <string name="unexpected_error">Unerwarteter Fehler</string>
     <string name="unsupported_token">Nicht unterstützter Token</string>
     <string name="zec_refund_plate">Für die Rückerstattung wird die temporäre t-Adresse %1$s verwendet.</string>
     <string name="zec_refund_address_title">Temporäre Rückerstattungsadresse</string>

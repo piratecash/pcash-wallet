@@ -754,7 +754,7 @@
     <string name="SwapWarning_SlippageNotAvailable_Description">Operações entre cadeias dependem da liquidez de terceiros e atrasos, o que pode afetar o valor final.</string>
     <string name="unsupported_refund_address">Endereço de reembolso não suportado</string>
     <string name="unsupported_address">Endereço não suportado</string>
-    <string name="unexpected_error">Unexpected error</string>
+    <string name="unexpected_error">Erro inesperado</string>
     <string name="unsupported_token">Token não suportado</string>
     <string name="zec_refund_plate">Para o reembolso é usado o endereço t temporário %1$s.</string>
     <string name="zec_refund_address_title">Endereço temporário de reembolso</string>

@@ -750,7 +750,7 @@
     <string name="SwapWarning_SlippageNotAvailable_Description">Les opérations inter-chaînes dépendent de la liquidité de tiers et des délais, ce qui peut affecter le montant final.</string>
     <string name="unsupported_refund_address">Adresse de remboursement non prise en charge</string>
     <string name="unsupported_address">Adresse non prise en charge</string>
-    <string name="unexpected_error">Unexpected error</string>
+    <string name="unexpected_error">Erreur inattendue</string>
     <string name="unsupported_token">Jeton non pris en charge</string>
     <string name="zec_refund_plate">L\u0027adresse t temporaire %1$s est utilisée pour le remboursement.</string>
     <string name="zec_refund_address_title">Adresse de remboursement temporaire</string>

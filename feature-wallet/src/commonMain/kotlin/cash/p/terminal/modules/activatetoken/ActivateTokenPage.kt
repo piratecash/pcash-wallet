@@ -20,9 +20,9 @@ import androidx.compose.ui.unit.dp
 import cash.p.terminal.core.iconPlaceholder
 import cash.p.terminal.modules.confirm.ConfirmTransactionScreen
 import cash.p.terminal.modules.fee.DataFieldFee
-import cash.p.terminal.modules.offline.OfflineOperationBlockedException
 import cash.p.terminal.modules.receive.ActivateTokenError
 import cash.p.terminal.modules.receive.ActivateTokenViewModel
+import cash.p.terminal.modules.send.sendFailureText
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.navigateUpSafely
@@ -110,11 +110,8 @@ fun ActivateTokenScreen(
 
                             hud.showSuccess(Translator.getString(Res.string.Hud_Text_Done))
                             ActivateTokenResult(true)
-                        } catch (e: OfflineOperationBlockedException) {
-                            hud.showError(e.message.orEmpty())
-                            ActivateTokenResult(false)
                         } catch (t: Throwable) {
-                            hud.showError(t.javaClass.simpleName)
+                            t.sendFailureText()?.let(hud::showError) ?: hud.dismiss()
                             ActivateTokenResult(false)
                         }
 

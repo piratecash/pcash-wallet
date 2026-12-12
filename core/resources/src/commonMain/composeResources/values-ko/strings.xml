@@ -754,7 +754,7 @@
     <string name="SwapWarning_SlippageNotAvailable_Description">크로스체인 작업은 제3자 유동성과 지연에 의존하므로 최종 금액에 영향을 줄 수 있습니다.</string>
     <string name="unsupported_refund_address">지원되지 않는 환불 주소</string>
     <string name="unsupported_address">지원되지 않는 주소</string>
-    <string name="unexpected_error">Unexpected error</string>
+    <string name="unexpected_error">예기치 않은 오류</string>
     <string name="unsupported_token">지원되지 않는 토큰</string>
     <string name="zec_refund_plate">환불에는 임시 t-주소 %1$s을(를) 사용합니다.</string>
     <string name="zec_refund_address_title">임시 환불 주소</string>

@@ -2,6 +2,7 @@ package cash.p.terminal.modules.send.zcash
 
 import cash.p.terminal.core.ISendZcashAdapter
 import cash.p.terminal.core.adapters.zcash.ZcashAdapter
+import cash.p.terminal.core.userMessage
 import cash.p.terminal.entities.Address
 import io.horizontalsystems.core.Translator
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -60,7 +61,7 @@ class SendZCashAddressService(
                 Res.string.SwapSettings_Error_InvalidAddress
             )
 
-            else -> error.message ?: error.javaClass.simpleName
+            else -> error.userMessage
         }
 
         return Throwable(message)

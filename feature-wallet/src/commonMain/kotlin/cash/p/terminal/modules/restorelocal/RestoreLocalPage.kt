@@ -10,6 +10,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.ExperimentalMaterialApi
+import cash.p.terminal.core.userMessage
 import cash.p.terminal.resources.Button_Close
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.ic_close_24
@@ -174,7 +175,7 @@ private fun RestoreLocalScreen(
 
     LaunchedEffect(uiState.parseError) {
         uiState.parseError?.let { error ->
-            hudMessenger.showError(error.message ?: error::class.simpleName.orEmpty())
+            hudMessenger.showError(error.userMessage)
             onBackClick.invoke()
         }
     }
@@ -290,7 +291,7 @@ private fun BackupFileItems(
 
     LaunchedEffect(uiState.parseError) {
         uiState.parseError?.let { error ->
-            hudMessenger.showError(error.message ?: error::class.simpleName.orEmpty())
+            hudMessenger.showError(error.userMessage)
             onBackClick.invoke()
         }
     }
