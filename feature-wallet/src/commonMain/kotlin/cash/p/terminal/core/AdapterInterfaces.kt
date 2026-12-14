@@ -55,6 +55,8 @@ interface ISendZcashAdapter : IBalanceAdapter, OfflineTransactionAdapter<SignedO
     // Stop the adapter (releases the session without erasing data)
     fun stop()
 
+    val saplingPoolClosedFlow: StateFlow<Boolean>
+
     suspend fun validate(address: String): ZcashAdapter.ZCashAddressType
     /** The form of [address] the signing device will show, so the user can compare the two. */
     fun addressShownOnDevice(address: String): String

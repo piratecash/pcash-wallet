@@ -2278,6 +2278,7 @@
     <string name="choose_wallet_none">없음</string>
     <string name="required_coins_for_transaction">트랜잭션에 필요한 코인</string>
     <string name="send_sms_address_hint">수신자 지갑의 보호된(shielded) Zcash 주소(z 또는 u로 시작)를 입력하세요. 메시지는 수신자의 Zcash 지갑에 표시됩니다.</string>
+    <string name="send_sms_sapling_pool_warning">NU8 업그레이드 이후 Sapling 주소로 보낼 때는 이 지갑의 보호된(Shielded / Sapling) 잔액만 사용됩니다. ZEC가 충분한지 확인하거나 대신 유니파이드(Unified) 주소를 사용하세요.</string>
     <string name="test_sms">테스트 알림 보내기</string>
     <string name="no_zec_wallets_available">ZEC 토큰이 있는 지갑을 찾을 수 없습니다</string>
     <!-- Connect Mini App -->
@@ -2382,6 +2383,8 @@
     <string name="send_zcash_tex_not_supported">Sapling 키로 가져온 지갑은 TEX 주소로 보낼 수 없습니다.</string>
     <string name="send_zcash_tex_offline_not_supported">차폐 자금으로 TEX 주소에 보내는 결제는 오프라인으로 서명할 수 없습니다. 온라인으로 보내세요.</string>
     <string name="send_zcash_tex_too_many_pending">TEX 주소로 보내는 결제가 너무 많이 확인을 기다리고 있습니다. 그중 하나가 확인된 후 다시 시도하세요.</string>
+    <string name="send_zcash_pq_not_supported">양자 내성(Post-quantum) Zcash 주소는 아직 지원되지 않습니다.</string>
+    <string name="send_zcash_sapling_pool_closed">NU8 업그레이드 이후 Sapling 풀은 더 이상 새로운 입금을 받지 않습니다. 유니파이드(Unified) 주소나 투명 주소를 사용하거나 Sapling 지갑에서 보내세요.</string>
     <string name="send_failed_offline_prompt_title">거래가 전송되지 않음</string>
     <string name="send_failed_offline_prompt_message">거래를 오프라인으로 서명하고 나중에 전송하시겠습니까?</string>
 

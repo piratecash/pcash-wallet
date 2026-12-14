@@ -151,11 +151,17 @@ private fun SendZCashScreen(
                 Spacer(modifier = Modifier.height(12.dp))
             }
 
+            val displayedAmountCaution = if (uiState.showAddressInput) {
+                amountCaution
+            } else {
+                amountCaution ?: uiState.addressError?.let(::zcashSendCaution)
+            }
+
             HSAmountInput(
                 modifier = Modifier.padding(horizontal = 16.dp),
                 focusRequester = focusRequester,
                 availableBalance = availableBalance,
-                caution = amountCaution,
+                caution = displayedAmountCaution,
                 coinCode = wallet.coin.code,
                 coinDecimal = viewModel.coinMaxAllowedDecimals,
                 fiatDecimal = viewModel.fiatMaxAllowedDecimals,

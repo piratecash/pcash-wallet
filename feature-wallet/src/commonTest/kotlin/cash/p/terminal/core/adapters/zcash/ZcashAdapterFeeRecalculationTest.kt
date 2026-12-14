@@ -1,6 +1,8 @@
 package cash.p.terminal.core.adapters.zcash
 
+import cash.p.terminal.core.providers.SharedAppConfig
 import cash.p.terminal.wallet.entities.TokenType.AddressSpecType
+import cash.p.zcash.Addresses
 import cash.p.zcash.Balance
 import cash.p.zcash.Pool
 import cash.p.zcash.PoolBalance
@@ -8,6 +10,7 @@ import cash.p.zcash.PreparedTransaction
 import cash.p.zcash.Recipient
 import cash.p.zcash.SyncState
 import cash.p.zcash.TransactionPlan
+import io.horizontalsystems.core.entities.BlockchainType
 import io.mockk.coEvery
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -32,6 +35,7 @@ class ZcashAdapterFeeRecalculationTest : ZcashAdapterTestFixture() {
 
     /** Amounts the adapter planned a spend for — they expose every fee calculation. */
     private val plannedAmounts = mutableListOf<Long>()
+    private val plannedAddresses = mutableListOf<String>()
     private val plannedFees = mutableListOf<Long>()
 
     /** Fee the plan reports, or `null` — then planning fails the way the SDK fails it. */
@@ -42,10 +46,11 @@ class ZcashAdapterFeeRecalculationTest : ZcashAdapterTestFixture() {
 
     override fun stubWallet() {
         coEvery { zcashWallet.prepare(any(), any(), any()) } coAnswers {
-            val requested = secondArg<List<Recipient>>().single().amount
-            plannedAmounts += requested
-            val fee = feeFor(requested)
-            beforePrepare(requested)
+            val recipient = secondArg<List<Recipient>>().single()
+            plannedAmounts += recipient.amount
+            plannedAddresses += recipient.address
+            val fee = feeFor(recipient.amount)
+            beforePrepare(recipient.amount)
             PreparedTransaction(ByteBuffer.allocate(Long.SIZE_BYTES).putLong(fee ?: -1).array())
         }
         coEvery { zcashWallet.plan(any()) } coAnswers {
@@ -293,6 +298,52 @@ class ZcashAdapterFeeRecalculationTest : ZcashAdapterTestFixture() {
         // At a zero balance nothing is planned — the fee falls back to the base one.
         assertEquals(1, plannedAmounts.size)
         assertBigDecimalEquals(ZcashAdapter.MINERS_FEE.toPlainString(), adapter.fee.value)
+    }
+
+    @Test
+    fun fee_nu8BoundaryCrossedAtTip3684999_isRecalculatedWithoutBalanceChange() = runTest(dispatcher) {
+        coEvery { zcashWallet.feePerAction(any()) } returns REDUCED_FEE_PER_ACTION
+        feeFor = { 12_000L }
+        startSyncedAdapter()
+        syncTo(3_684_998)
+        emitBalance(orchard = 100_000_000)
+        assertFeeEquals(12_000L)
+        plannedAmounts.clear()
+
+        feeFor = { 24_000L }
+        syncTo(3_684_999)
+
+        assertEquals(listOf(100_000_000L), plannedAmounts)
+        assertFeeEquals(24_000L)
+    }
+
+    @Test
+    fun fee_calculateFee_usesOwnReceiveAddressInsteadOfDonateAddress() = runTest(dispatcher) {
+        startSyncedAdapter()
+
+        emitBalance(orchard = 100_000_000)
+
+        assertEquals(listOf("u1test"), plannedAddresses)
+    }
+
+    @Test
+    fun fee_calculateFee_blankReceiveAddressFallsBackToWalletAddressesThenDonateAddress() = runTest(dispatcher) {
+        coEvery { addressDeriver.addresses(any()) } throws IllegalStateException("offline derivation failed")
+        coEvery { zcashWallet.addresses(DB_ACCOUNT_ID) } returns Addresses(
+            unified = "u1walletown",
+            sapling = "zs1wallet",
+            orchard = "u1walletorchard",
+            transparent = "t1wallet",
+            diversifierIndex = 0,
+        )
+        startSyncedAdapter()
+        emitBalance(orchard = 100_000_000)
+        assertEquals(listOf("u1walletown"), plannedAddresses)
+
+        plannedAddresses.clear()
+        coEvery { zcashWallet.addresses(DB_ACCOUNT_ID) } throws IllegalStateException("db unavailable")
+        emitBalance(orchard = 200_000_000)
+        assertEquals(listOf(SharedAppConfig.donateAddresses[BlockchainType.Zcash]), plannedAddresses)
     }
 
     // endregion

@@ -1,10 +1,10 @@
 package cash.p.terminal.modules.send.zcash
 
+import cash.p.terminal.core.adapters.zcash.revision2ZcashMemoAllowedOrNull
 import cash.p.terminal.core.utils.ZcashMemo
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import java.util.Locale
 
 class SendZCashMemoService(private val memoSupportedByAccount: Boolean) {
     val memoMaxBytes = ZcashMemo.MAX_SIZE_BYTES
@@ -39,22 +39,15 @@ class SendZCashMemoService(private val memoSupportedByAccount: Boolean) {
     private fun isMemoAllowedForAddress(address: String): Boolean {
         if (!memoSupportedByAccount) return false
 
-        val lower = address.trim().lowercase(Locale.ROOT)
-
-        // Sapling shielded addresses - always support memo
-        if (lower.startsWith("zs") || lower.startsWith("ztestsapling")) return true
-
-        // Transparent addresses - never support memo
-        if (lower.startsWith("t1") || lower.startsWith("t3")) return false
-
-        // Sprout addresses (deprecated but technically support memo)
-        if (lower.startsWith("zc")) return true
-
-        // Unified address parsing according to ZIP-316
-        if (lower.startsWith("u")) return true
-
-        // Unknown format - conservatively disallow memo
-        return false
+        val trimmed = address.trim()
+        val lower = trimmed.lowercase()
+        return revision2ZcashMemoAllowedOrNull(trimmed) ?: when {
+            lower.startsWith("zs") || lower.startsWith("ztestsapling") -> true
+            lower.startsWith("t1") || lower.startsWith("t3") -> false
+            lower.startsWith("zc") -> true
+            lower.startsWith("u") -> true
+            else -> false
+        }
     }
 
     data class State(

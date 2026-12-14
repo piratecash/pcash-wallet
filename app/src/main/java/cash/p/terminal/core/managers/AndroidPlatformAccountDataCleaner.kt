@@ -11,10 +11,7 @@ class AndroidPlatformAccountDataCleaner(
     override fun clear(accountId: String) {
         pinDbStorage.getAllLevels().forEach { level ->
             if (smsNotificationSettings.getSmsNotificationAccountId(level) == accountId) {
-                smsNotificationSettings.setSmsNotificationAccountId(level, null)
-                smsNotificationSettings.setSmsNotificationAddress(level, null)
-                smsNotificationSettings.setSmsNotificationMemo(level, null)
-                smsNotificationSettings.setSmsNotificationEnabled(level, false)
+                smsNotificationSettings.clearSmsNotificationConfig(level)
             }
         }
     }

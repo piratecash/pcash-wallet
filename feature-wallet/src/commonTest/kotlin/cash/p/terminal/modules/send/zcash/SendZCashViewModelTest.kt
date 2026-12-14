@@ -45,6 +45,9 @@ import cash.p.terminal.wallet.entities.Coin
 import cash.p.terminal.wallet.entities.TokenType
 import cash.p.terminal.wallet.managers.IBalanceHiddenManager
 import cash.p.terminal.wallet.policy.HardwareWalletTokenPolicy
+import cash.p.zcash.ZcashAddressKind
+import cash.p.zcash.ZcashSdk
+import cash.p.zcash.addressKind
 import io.horizontalsystems.core.Translator
 import io.horizontalsystems.core.entities.Blockchain
 import io.horizontalsystems.core.entities.BlockchainType
@@ -54,8 +57,10 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
+import io.mockk.mockkStatic
 import io.mockk.slot
 import io.mockk.unmockkAll
+import io.mockk.verify
 import java.math.BigDecimal
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -105,6 +110,7 @@ class SendZCashViewModelTest : KoinTest {
 
     private val feeFlow = MutableStateFlow(FEE)
     private val balanceUpdatedFlow = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    private val saplingPoolClosedFlow = MutableStateFlow(false)
     private val walletFactory = WalletFactory(object : HardwareWalletTokenPolicy {
         override fun isSupported(blockchainType: BlockchainType, tokenType: TokenType) = true
     })
@@ -142,6 +148,7 @@ class SendZCashViewModelTest : KoinTest {
         every { adapter.fee } returns feeFlow
         every { adapter.balanceData } returns BalanceData(BigDecimal.TEN)
         every { adapter.balanceUpdatedFlow } returns balanceUpdatedFlow
+        every { adapter.saplingPoolClosedFlow } returns saplingPoolClosedFlow
         every { adapter.balanceState } returns AdapterState.Synced
         // runTest drains the scheduler at the end: a plan unavailable forever would keep it from ever finishing.
         coEvery { adapter.estimateFee(any(), any(), any()) } coAnswers { ZcashFeeEstimate.Planned(feeFlow.value) }
@@ -539,6 +546,89 @@ class SendZCashViewModelTest : KoinTest {
     @Test
     fun canBeSend_overLimitMemoOnTransparentAddress_isTrue() = runTest(dispatcher) {
         assertTrue(canBeSendWithMemo(Address(TRANSPARENT_ADDRESS), "ж".repeat(257)))
+    }
+
+    @Test
+    fun saplingPoolClosedFlow_flipsToTrue_revalidatesAndClosesSendConfirmationAndOfflineSign() = runTest(dispatcher) {
+        mockkObject(Translator)
+        every { Translator.getString(any(), *anyVararg()) } answers { firstArg<StringResource>().key }
+        every { adapter.maxSpendableBalance } returns BigDecimal.TEN
+        val viewModel = enteredViewModel()
+        assertTrue(viewModel.uiState.canBeSend)
+        assertTrue(viewModel.confirmationSendEnabled)
+        assertTrue(viewModel.canSignOffline)
+        assertNull(viewModel.confirmationCaution)
+        assertNull(viewModel.offlineSignCaution)
+
+        coEvery { adapter.validate(ZCASH_ADDRESS) } throws ZcashAdapter.ZcashError.SaplingPoolClosed
+        saplingPoolClosedFlow.value = true
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.canBeSend)
+        assertFalse(viewModel.confirmationSendEnabled)
+        assertFalse(viewModel.canSignOffline)
+        assertFalse(viewModel.offlineSignSupported)
+        assertFalse(viewModel.uiState.memoIsAllowed)
+        assertEquals(
+            "send_zcash_sapling_pool_closed",
+            (viewModel.confirmationCaution?.s as? TranslatableString.PlainString)?.text,
+        )
+        assertEquals(viewModel.confirmationCaution?.type, viewModel.offlineSignCaution?.type)
+        assertEquals(
+            (viewModel.confirmationCaution?.s as? TranslatableString.PlainString)?.text,
+            (viewModel.offlineSignCaution?.s as? TranslatableString.PlainString)?.text,
+        )
+    }
+
+    @Test
+    fun addressError_postQuantum_setsConfirmationCautionAndHidesMemo() = runTest(dispatcher) {
+        mockkObject(Translator)
+        every { Translator.getString(any(), *anyVararg()) } answers { firstArg<StringResource>().key }
+        mockkStatic("cash.p.zcash.ZcashSdkKt")
+        every { ZcashSdk.addressKind("tu1pqaddress", any()) } returns ZcashAddressKind.POST_QUANTUM
+        every { adapter.maxSpendableBalance } returns BigDecimal.TEN
+        coEvery { adapter.validate(any()) } throws ZcashAdapter.ZcashError.PostQuantumNotSupported
+        val viewModel = createViewModel()
+        viewModel.onEnterAddress(Address("tu1pqaddress"))
+        viewModel.onEnterAmount(amount)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.canBeSend)
+        assertFalse(viewModel.uiState.memoIsAllowed)
+        assertFalse(viewModel.canSignOffline)
+        assertFalse(viewModel.offlineSignSupported)
+        assertEquals(
+            "send_zcash_pq_not_supported",
+            (viewModel.confirmationCaution?.s as? TranslatableString.PlainString)?.text,
+        )
+    }
+
+    @Test
+    fun enterAndSend_whitespacePaddedAddress_trimsConsistentlyEverywhere() = runTest(dispatcher) {
+        every { adapter.maxSpendableBalance } returns BigDecimal.TEN
+        val drafts = mutableListOf<PendingTransactionDraft>()
+        coEvery { pendingRegistrar.register(capture(drafts)) } returns "draft-id"
+        coEvery { adapter.send(any(), any(), any()) } returns ZCASH_TX_HASH
+        val viewModel = createViewModel()
+
+        viewModel.onEnterAddress(Address("  $ZCASH_ADDRESS\n"))
+        viewModel.onEnterAmount(amount)
+        settle()
+
+        assertEquals(ZCASH_ADDRESS, viewModel.uiState.address?.hex)
+        verify { poisonAddressManager.isAddressSuspicious(ZCASH_ADDRESS, any(), any()) }
+        coVerify { adapter.validate(ZCASH_ADDRESS) }
+        coVerify { adapter.maxSendable(ZCASH_ADDRESS, "") }
+        coVerify { adapter.estimateFee(amount, ZCASH_ADDRESS, "") }
+
+        viewModel.getConfirmationData()
+        verify { contactsRepository.getContactsFiltered(BlockchainType.Zcash, addressQuery = ZCASH_ADDRESS) }
+
+        viewModel.onClickSend()
+        advanceUntilIdle()
+
+        assertEquals(ZCASH_ADDRESS, drafts.single().toAddress)
+        coVerify { adapter.send(amount, ZCASH_ADDRESS, "") }
     }
 
     private fun TestScope.settle() {

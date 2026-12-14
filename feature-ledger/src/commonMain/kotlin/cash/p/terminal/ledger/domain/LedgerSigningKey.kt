@@ -18,5 +18,14 @@ class LedgerSigningKey(
         get() = (account.type as? AccountType.LedgerDevice)?.model.orEmpty()
 
     suspend fun <T> sign(block: suspend (LedgerTransport, DerivationPath) -> T): T =
-        appAccess.signWithLedgerApp(account, hardwarePublicKey.tokenQuery) { transport -> block(transport, path) }
+        sign(minVersion = null, block = block)
+
+    suspend fun <T> sign(minVersion: String?, block: suspend (LedgerTransport, DerivationPath) -> T): T =
+        if (minVersion == null) {
+            appAccess.signWithLedgerApp(account, hardwarePublicKey.tokenQuery) { transport -> block(transport, path) }
+        } else {
+            appAccess.signWithLedgerApp(account, hardwarePublicKey.tokenQuery, minVersion) { transport ->
+                block(transport, path)
+            }
+        }
 }

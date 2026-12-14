@@ -2279,6 +2279,7 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <string name="choose_wallet_none">Aucun</string>
     <string name="required_coins_for_transaction">Jetons requis pour la transaction</string>
     <string name="send_sms_address_hint">Saisissez l\u0027adresse Zcash protégée (shielded, commence par z ou u) du portefeuille du destinataire. Le message apparaîtra dans son portefeuille Zcash.</string>
+    <string name="send_sms_sapling_pool_warning">Après la mise à niveau NU8, l’envoi vers une adresse Sapling utilise uniquement le solde protégé (Shielded / Sapling) de ce portefeuille. Assurez-vous qu’il contient assez de ZEC ou utilisez plutôt une adresse unifiée.</string>
     <string name="test_sms">Envoyer une notification de test</string>
     <string name="no_zec_wallets_available">Aucun portefeuille avec des tokens ZEC trouvé</string>
     <!-- Connect Mini App -->
@@ -2383,6 +2384,8 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <string name="send_zcash_tex_not_supported">Un portefeuille importé depuis une clé Sapling ne peut pas envoyer vers des adresses TEX.</string>
     <string name="send_zcash_tex_offline_not_supported">Un paiement vers une adresse TEX avec des fonds protégés ne peut pas être signé hors ligne. Envoyez-le en ligne.</string>
     <string name="send_zcash_tex_too_many_pending">Trop de paiements vers des adresses TEX attendent une confirmation. Réessayez quand l’un d’eux sera confirmé.</string>
+    <string name="send_zcash_pq_not_supported">Les adresses Zcash post-quantiques ne sont pas encore prises en charge.</string>
+    <string name="send_zcash_sapling_pool_closed">Le pool Sapling n’accepte plus de nouveaux dépôts après la mise à niveau NU8. Utilisez une adresse unifiée ou transparente, ou envoyez depuis un portefeuille Sapling.</string>
     <string name="send_failed_offline_prompt_title">Transaction non envoyée</string>
     <string name="send_failed_offline_prompt_message">Signer la transaction hors ligne et envoyer plus tard ?</string>
 

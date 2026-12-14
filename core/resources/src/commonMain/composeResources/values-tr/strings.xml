@@ -2281,6 +2281,7 @@ Uygulama, kolaylık sağlaması için basit bir şifreyle yedek oluşturmanıza 
     <string name="choose_wallet_none">Yok</string>
     <string name="required_coins_for_transaction">İşlem için gerekli coinler</string>
     <string name="send_sms_address_hint">Alıcının cüzdanının korumalı (shielded) Zcash adresini (z veya u ile başlar) girin. Mesaj alıcının Zcash cüzdanında görünecektir.</string>
+    <string name="send_sms_sapling_pool_warning">NU8 yükseltmesinden sonra, bir Sapling adresine gönderim yalnızca bu cüzdanın korumalı (Shielded / Sapling) bakiyesini kullanır. Yeterli ZEC olduğundan emin olun veya bunun yerine bir unified adres kullanın.</string>
     <string name="test_sms">Test Bildirimi Gönder</string>
     <string name="no_zec_wallets_available">ZEC tokeni olan cüzdan bulunamadı</string>
     <!-- Connect Mini App -->
@@ -2386,6 +2387,8 @@ Uygulama, kolaylık sağlaması için basit bir şifreyle yedek oluşturmanıza 
     <string name="send_zcash_tex_not_supported">Sapling anahtarından içe aktarılan bir cüzdan TEX adreslerine gönderim yapamaz.</string>
     <string name="send_zcash_tex_offline_not_supported">Korumalı bakiyeden bir TEX adresine yapılan ödeme çevrimdışı imzalanamaz. Çevrimiçi gönderin.</string>
     <string name="send_zcash_tex_too_many_pending">TEX adreslerine yapılan çok fazla ödeme onay bekliyor. Biri onaylandığında tekrar deneyin.</string>
+    <string name="send_zcash_pq_not_supported">Kuantum sonrası Zcash adresleri henüz desteklenmiyor.</string>
+    <string name="send_zcash_sapling_pool_closed">Sapling havuzu NU8 yükseltmesinden sonra artık yeni yatırmaları kabul etmiyor. Bir unified adres veya şeffaf adres kullanın ya da bir Sapling cüzdanından gönderin.</string>
     <string name="send_failed_offline_prompt_title">İşlem gönderilmedi</string>
     <string name="send_failed_offline_prompt_message">İşlemi çevrimdışı imzalayıp daha sonra göndermek ister misiniz?</string>
 

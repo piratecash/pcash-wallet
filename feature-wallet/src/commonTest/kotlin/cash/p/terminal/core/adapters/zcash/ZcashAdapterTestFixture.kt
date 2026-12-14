@@ -31,7 +31,10 @@ import cash.p.zcash.PoolBalance
 import cash.p.zcash.PoolSet
 import cash.p.zcash.SyncState
 import cash.p.zcash.Transaction
+import cash.p.zcash.ZcashNetwork
+import cash.p.zcash.ZcashSdk
 import cash.p.zcash.ZcashWallet
+import cash.p.zcash.isSaplingClosed
 import io.horizontalsystems.core.IBackgroundManager
 import io.horizontalsystems.core.BackgroundManagerState
 import io.horizontalsystems.core.logger.AppLog
@@ -40,6 +43,7 @@ import io.horizontalsystems.core.storage.LogsDao
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -111,6 +115,10 @@ abstract class ZcashAdapterTestFixture {
     @Before
     fun setUpFixture() {
         Dispatchers.setMain(dispatcher)
+        mockkStatic("cash.p.zcash.ZcashSdkKt")
+        every { ZcashSdk.isSaplingClosed(any(), any()) } answers {
+            thirdArg<ZcashNetwork>() == ZcashNetwork.MAIN && secondArg<Int>() >= 3_685_000
+        }
 
         startKoin {
             modules(module {

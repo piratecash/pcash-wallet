@@ -2269,6 +2269,7 @@
     <string name="choose_wallet_none">无</string>
     <string name="required_coins_for_transaction">交易所需代币</string>
     <string name="send_sms_address_hint">输入收款人钱包的屏蔽（shielded）Zcash 地址（以 z 或 u 开头）。消息将显示在对方的 Zcash 钱包中。</string>
+    <string name="send_sms_sapling_pool_warning">NU8 升级后，向 Sapling 地址发送将仅使用此钱包的屏蔽（Shielded / Sapling）余额。请确保其中有足够的 ZEC，或改用统一地址。</string>
     <string name="test_sms">发送测试通知</string>
     <string name="no_zec_wallets_available">未找到包含 ZEC 代币的钱包</string>
     <!-- Connect Mini App -->
@@ -2373,6 +2374,8 @@
     <string name="send_zcash_tex_not_supported">从 Sapling 密钥导入的钱包无法向 TEX 地址发送。</string>
     <string name="send_zcash_tex_offline_not_supported">用屏蔽资金向 TEX 地址付款无法离线签名。请在线发送。</string>
     <string name="send_zcash_tex_too_many_pending">等待确认的 TEX 地址付款过多。请在其中一笔确认后重试。</string>
+    <string name="send_zcash_pq_not_supported">暂不支持后量子 Zcash 地址。</string>
+    <string name="send_zcash_sapling_pool_closed">NU8 升级后，Sapling 资金池不再接收新的存入。请使用统一地址或透明地址，或从 Sapling 钱包发送。</string>
     <string name="send_failed_offline_prompt_title">交易未发送</string>
     <string name="send_failed_offline_prompt_message">离线签署交易并稍后发送？</string>
 

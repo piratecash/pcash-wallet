@@ -58,7 +58,10 @@ object SharedAppConfig {
             BlockchainType.Cosanta to "Cbbp3meofT1ESU5p4d9ucXpXw9pxKCMEyi",
             BlockchainType.Dash to "Xv7U37XKp5d4fjvbeuganwhqXN7Sm4JJkt",
             BlockchainType.Dogecoin to "DUQx8grwwEgjmdC3WNrczxz33ub3S45x4q",
-            BlockchainType.Zcash to "zs1hwyqs4mfrynq0ysjmhv8wuau5zam0gwpx8ujfv8epgyufkmmsp6t7cfk9y0th7qyx7fsc5azm08",
+            BlockchainType.Zcash to
+                "u1j9x0cayrnft4lxgwjzkdew4accsq9u6r3lt2ae258ayfhqr6pef2ch25hgtujlpf45hkyd766080rdduvyzjxpaqt8x4hyemar" +
+                "tldwcfkkny42f86tqnvgvkvw9en2nu0qu8uw6llfs0ljyz4u9un42cnlzhzkk4fn4n4g2t3fylq5j4k4s54yjksmmz8kvu2lxy4" +
+                "l59kqgc783qjr5",
             BlockchainType.Ethereum to "0x52be29951B0D10d5eFa48D58363a25fE5Cc097e9",
             BlockchainType.BinanceSmartChain to "0x52be29951B0D10d5eFa48D58363a25fE5Cc097e9",
             BlockchainType.Polygon to "0x52be29951B0D10d5eFa48D58363a25fE5Cc097e9",
