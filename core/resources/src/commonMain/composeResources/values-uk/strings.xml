@@ -741,13 +741,6 @@
     <string name="zec_refund_notice_restore">Кожен обмін отримує нову адресу. Після відновлення лише за сид-фразою адреси можуть повторитися, а повернення може не знайтися саме. Щоб цього не сталося, зробіть резервну копію. Втрачене повернення знайде пошук адрес у налаштуваннях ZEC.</string>
     <string name="zec_refund_address_copy">Скопіювати адресу</string>
     <string name="zec_refund_address_explorer">Переглянути в експлорері</string>
-    <string name="zec_address_hint_button">Вибрати інший тип адреси ZEC</string>
-    <string name="zec_address_hint_single">Для ZEC %1$s зараз немає доступного обміну. Обмін %2$s на ZEC доступний на %3$s-адресу цього гаманця.</string>
-    <string name="zec_address_hint_several">Для ZEC %1$s зараз немає доступного обміну. Обмін %2$s на ZEC доступний на інші типи адреси цього гаманця.</string>
-    <string name="zec_address_hint_title">Обмін на ZEC</string>
-    <string name="zec_address_hint_description">Zcash використовує три адреси в межах одного гаманця — transparent, unified і shielded. Провайдери обміну підтримують не всі. Обмін %1$s на ZEC за типами адреси:</string>
-    <string name="zec_address_hint_unavailable">Недоступно</string>
-    <string name="zec_address_hint_receive">Отримати на ZEC %1$s</string>
     <string name="zec_refund_address_error">Не вдалося отримати адресу для повернення</string>
     <string name="zec_address_search_title">Пошук адрес</string>
     <plurals name="zec_address_search_addresses">
@@ -3295,4 +3288,11 @@
     <string name="transaction_delivery_not_pending">Транзакція більше не очікує надсилання</string>
     <string name="transaction_delivery_raw_unavailable">Транзакція більше недоступна</string>
     <string name="send_queued_button">У черзі</string>
+    <string name="swap_address_hint_button">Вибрати інший тип адреси %1$s</string>
+    <string name="swap_address_hint_single">Для %1$s %2$s зараз немає доступного обміну. Обмін %3$s на %1$s доступний для %4$s.</string>
+    <string name="swap_address_hint_several">Для %1$s %2$s зараз немає доступного обміну. Обмін %3$s на %1$s доступний для інших типів адреси.</string>
+    <string name="swap_address_hint_title">Обмін на %1$s</string>
+    <string name="swap_address_hint_description">Провайдери обміну підтримують не всі типи адреси для %1$s. Обмін %2$s на %1$s за типами адреси:</string>
+    <string name="swap_address_hint_unavailable">Недоступно</string>
+    <string name="swap_address_hint_receive">Отримати на %1$s %2$s</string>
 </resources>

@@ -263,7 +263,7 @@ class SwapViewModel(
             tokenOutAction = quoteState.tokenOutAction,
             tronAccountControlledByOthers = tronAccountControlledByOthers,
             tronResources = balanceState.tronResources,
-            zcashAddressHint = quoteState.zcashAddressHint.takeIf { networkState.error == null },
+            addressHint = quoteState.addressHint.takeIf { networkState.error == null },
             searchingOtherOptions = searchingOtherOptions,
             premiumHint = premiumReserve?.hint(quoteState.amountIn),
         )
@@ -721,7 +721,7 @@ data class SwapUiState(
     val tokenOutAction: ISwapProviderAction? = null,
     val tronAccountControlledByOthers: Boolean = false,
     val tronResources: AccountResources? = null,
-    val zcashAddressHint: ZcashAddressHint? = null,
+    val addressHint: SwapAddressHint? = null,
     val searchingOtherOptions: Boolean = false,
     val premiumHint: PremiumAmountHintState? = null,
 ) {
