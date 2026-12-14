@@ -148,7 +148,7 @@
     <string name="CreateWallet_N_Words">%s 단어</string>
     <string name="create_wallet_n_words_monero">%s 단어(Monero 전용)</string>
     <string name="CreateWallet_Error_EmptyPassphrase">암호 문구는 필수 입력 사항입니다</string>
-    <string name="CreateWallet_Error_PassphraseForbiddenSymbols">지원되는 기호만 사용하세요:  <![CDATA[A-Z a-z 0-9 \u0027 " ` & / ? ! : ; . , ~ * $ = + - [ ](){} <> \ _ # @ | % ]]></string>
+    <string name="CreateWallet_Error_PassphraseForbiddenSymbols">지원되는 기호만 사용하세요:  <![CDATA[A-Z a-z 0-9 \u0027 " ` & / ? ! : ; . , ~ * $ = + - [ ](){} <> \\ _ # @ | % ]]></string>
     <string name="CreateWallet_Error_InvalidConfirmation">암호 확인이 일치하지 않습니다</string>
     <string name="create_wallet_error_failed">지갑 생성에 실패했습니다. 다시 시도하거나 앱을 재시작해 주세요.</string>
     <string name="CreateWallet_PassphraseDescription">암호는 지갑에 대한 추가 보안 계층을 추가합니다. 이러한 지갑을 복원하려면 사용자는 니모닉과 암호가 모두 필요했습니다.\n\n암호는 또한 사용자가 하나의 니모닉을 사용하지만 다른 암호를 사용하여 여러 코인 지갑을 쉽게 가질 수 있도록 합니다.</string>
@@ -1892,7 +1892,7 @@
     <string name="TechnicalAdvice_StrongIndicators">자산이 %s이었지만 이제 볼린저 밴드 채널로 돌아왔습니다. 이는 추세 반전의 가능성을 나타냅니다.</string>
     <string name="TechnicalAdvice_StrongRsi">한편, RSI는 %1$s이며, 여전히 %2$s임을 나타냅니다.</string>
     <string name="TechnicalAdvice_StrongAdvice">이는 시장에 진입하기 위한 매우 강력한 신호일 수 있습니다. 채널로 돌아온 후 여러 번의 %s 방향 움직임이 있을 수 있으므로, 리스크 관리에 유의하시기 바랍니다.</string>
-    <string name="TechnicalAdvice_StableRsi">한편, RSI는 %s이며, 이는 추세 반전을 나타냅니다 (RSI가 경계선을 넘었습니다. 70\%%에서).</string>
+    <string name="TechnicalAdvice_StableRsi">한편, RSI는 %s이며, 이는 추세 반전을 나타냅니다 (RSI가 경계선을 넘었습니다. 70%%에서).</string>
     <string name="TechnicalAdvice_NeutralIndicators">해당 자산은 과매수/과매도 구간에 있었지만, 현재 가격은 중립 구간의 볼린저 밴드 채널로 복귀했습니다. RSI가 %s이며 강한 추세의 부재를 확인합니다. 따라서 전반적으로 자산 가격은 평균화되며 더 이상의 이동은 어느 방향으로든 가능합니다.</string>
     <string name="TechnicalAdvice_NeutralAdvice">일반적으로, 자산 가격은 평균화로 향하고 더 이상의 움직임은 어느 방향으로든 가능합니다.</string>
     <string name="TechnicalAdvice_OtherTitle">주의하세요:</string>
@@ -3090,4 +3090,10 @@
     <string name="transaction_delivery_not_pending">거래가 더 이상 전송 대기 중이 아닙니다</string>
     <string name="transaction_delivery_raw_unavailable">거래를 더 이상 사용할 수 없습니다</string>
     <string name="send_queued_button">대기 중</string>
+    <string name="asset_settings_include_in_total">총 잔액에 포함</string>
+    <string name="asset_settings_include_in_total_description">%1$s의 실제 판매 가격이 시장 가격보다 현저히 낮을 경우 끄세요. 자산은 목록에 유지되지만 총 잔액에는 계산되지 않습니다.</string>
+    <string name="balance_excluded_badge">제외됨</string>
+    <string name="balance_not_in_total">총 잔액에 포함되지 않음</string>
+    <string name="balance_include_back">복원</string>
+    <string name="balance_excluded_info_body">이 자산은 총 포트폴리오 잔액에서 제외되었습니다. 설정에서 다시 포함할 수 있습니다.</string>
 </resources>

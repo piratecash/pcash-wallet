@@ -64,6 +64,10 @@ detekt {
     parallel = true
 }
 
+tasks.named('detekt').configure {
+    dependsOn(':core:resources:verifyComposeStrings')
+}
+
 dependencies {
     detektPlugins "io.nlopez.compose.rules:detekt:0.4.22"
     detektPlugins project(':config:detekt:rules')

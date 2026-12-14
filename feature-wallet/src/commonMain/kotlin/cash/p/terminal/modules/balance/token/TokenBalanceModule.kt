@@ -49,6 +49,8 @@ fun Scope.tokenBalanceViewModel(wallet: Wallet) = TokenBalanceViewModel(
     contactsRepository = get(),
     offlineModeManager = get(),
     historyRescanManager = get(),
+    excludedFromTotalWalletStorage = get(),
+    walletManager = get(),
 )
 
 class TokenBalanceModule {
@@ -142,6 +144,8 @@ class TokenBalanceModule {
         val backupRequired: Boolean = false,
         /** Null hides the rescan row and card: this network cannot rescan its history. */
         val historyRescan: HistoryRescanUiState? = null,
+        val excludedFromTotal: Boolean = false,
+        val isWalletActive: Boolean = true,
     ) {
         val moneroKeyImageSyncRequired: Boolean
             get() =
