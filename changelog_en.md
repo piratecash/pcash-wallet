@@ -1,5 +1,5 @@
 ## 🚀 Version 2.2.267 Update
-_Release date: December 9, 2026_
+_Release date: December 14, 2026_
 
 ### ✨ New Features
 
@@ -8,6 +8,9 @@ _Release date: December 9, 2026_
 
 - **Added swap provider search**
   Search transaction history by exchange or DEX name, regardless of capitalization. Searching by provider name works when that name is saved in the swap history.
+
+- **Added transaction and history rescans**
+  On Ethereum, BNB Smart Chain, other EVM networks, TON, and Stellar, you can reload one transaction from its details or rescan the entire network history, including tokens, from the asset settings. Locally created transactions, memos, and partner swap history are preserved.
 
 ### 🔒 Security and Privacy
 
@@ -23,7 +26,22 @@ _Release date: December 9, 2026_
 - **Updated database libraries**
   Updated the SQLite and SQLCipher libraries used by Bitcoin and related networks, Zcash, and BEAM. BEAM wallets open faster after the first launch with the updated database.
 
+- **Added a Bitcoin Taproot warning for Ledger**
+  When sending, swapping, or speeding up BTC from a Taproot address, the app warns if the Bitcoin app on Ledger is older than 2.6.0 or its version is not yet known. Ledger Nano S shows a separate warning.
+
 ### ⚙️ Improvements
+
+- **Updated Premium eligibility and added reserve protection**
+  After the transition, activating Premium under the new terms requires $100 worth of PIRATE and $100 worth of COSA. Wallets that met the previous requirements at the cutoff keep those terms as long as they continue to meet at least one of them. The app shows how much you can spend without losing Premium, and the maximum amount can leave your reserve intact when sending or swapping.
+
+- **Added clearer explanations of address formats and networks**
+  The asset info dialog now explains Litecoin address formats, including MWEB, and the options available for Bitcoin, Bitcoin Cash, Zcash, TON, PIRATE, and COSA.
+
+- **Added address suggestions for swaps into Zcash**
+  If there are no offers for the selected ZEC address format, the app checks other formats and offers the ones with available quotes.
+
+- **Improved delivery options for pending DASH and other Bitcoin-family transactions**
+  Transaction details show the delivery status. If the network hasn't accepted the payment, you can retry the same signed transaction without creating a new payment or copy it to broadcast from another device.
 
 - **Added support for sending shielded ZEC to TEX addresses**
   When sending online from a supported software wallet, the app handles the payment in two steps. The payment appears as one entry in transaction history with the combined fee.
@@ -36,6 +54,12 @@ _Release date: December 9, 2026_
 
 ### 🐛 Fixes
 
+- **Fixed background transaction notifications on Android**
+  Periodic notifications no longer require reopening the app and entering the regular PIN after Android closes the app process, as long as the system allows background activity. Existing restrictions for hidden wallets and Duress Mode still apply.
+
+- **Replaced error codes with readable messages**
+  This applies to errors such as failed swaps, transaction speed-ups or cancellations, and token activation.
+
 - **Fixed Monero restore after an interrupted first sync**
   If the app is closed before the first block loads, syncing starts from the selected restore date or height when reopened. If this issue already left your balance and history empty, set the correct restore height again.
 
@@ -45,11 +69,20 @@ _Release date: December 9, 2026_
   Connect your wallet, verify addresses, send and swap assets, and sign messages on supported networks. Monero is supported on Trezor Safe 5.
 
 - **Short actions now open in dialogs**
-  Password confirmations, pickers, and help open over the current screen. Enter confirms input and Esc closes the dialog.
+  Password confirmations, pickers, and help open over the current screen. Enter confirms input and Esc closes the dialog. Dialogs also close correctly after returning from another screen, and a minimum window size keeps the layout usable.
 
 - **Fixed a Zcash rescan error with Trezor on Windows**
+  If an earlier error left the database unreadable, the app now rebuilds it and syncs from the saved restore height.
 
 - **Fixed a crash when creating or importing a Monero wallet on Windows**
+
+- **Fixed a startup crash on Debian 13**
+
+- **Fixed swap percentage buttons and recovery phrase suggestions**
+  Percentage buttons fill in the swap amount, and clicking a suggested word inserts it into the recovery field.
+
+- **Standardized installers for desktop test builds**
+  Installers are available as standalone files. Windows builds upgrade the existing installation and create shortcuts, and bundled Tor runs correctly in the Linux package.
 
 - **Updated the desktop terms of use**
   They now describe the app password and security risks relevant to computers.
