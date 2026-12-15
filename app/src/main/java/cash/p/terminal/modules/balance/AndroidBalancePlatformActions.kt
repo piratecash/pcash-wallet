@@ -1,6 +1,5 @@
 package cash.p.terminal.modules.balance
 
-import cash.p.terminal.core.IRateAppManager
 import cash.p.terminal.core.managers.TonConnectManager
 import cash.p.terminal.modules.walletconnect.list.WalletConnectListModule
 import com.reown.walletkit.client.Wallet
@@ -11,7 +10,6 @@ import kotlinx.coroutines.flow.StateFlow
 
 class AndroidBalancePlatformActions(
     private val tonConnectManager: TonConnectManager,
-    private val rateAppManager: IRateAppManager,
     pinComponent: IPinComponent,
 ) : BalancePlatformActions {
 
@@ -37,8 +35,4 @@ class AndroidBalancePlatformActions(
 
         else -> false
     }
-
-    override fun onBalancePageActive() = rateAppManager.onBalancePageActive()
-
-    override fun onBalancePageInactive() = rateAppManager.onBalancePageInactive()
 }
