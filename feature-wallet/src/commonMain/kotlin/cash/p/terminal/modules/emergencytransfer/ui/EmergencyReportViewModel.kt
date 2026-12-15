@@ -17,9 +17,11 @@ import cash.p.terminal.modules.emergencytransfer.FeeLevel
 import cash.p.terminal.modules.emergencytransfer.SkipReason
 import cash.p.terminal.modules.emergencytransfer.manualAction
 import cash.p.terminal.modules.emergencytransfer.canTransferRest
+import cash.p.terminal.modules.emergencytransfer.destinationQueryId
 import cash.p.terminal.modules.emergencytransfer.isWaiting
 import cash.p.terminal.modules.emergencytransfer.latestAttempt
 import cash.p.terminal.modules.transactions.TransactionItem
+import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.IWalletManager
 import cash.p.terminal.wallet.MarketKitWrapper
@@ -87,7 +89,10 @@ class EmergencyReportViewModel(
     /** Looked up on tap: the history is the active account's at that moment. */
     suspend fun transaction(item: TransferAssetItem): TransactionItem? {
         val record = record ?: return null
-        val asset = record.assets.find { it.tokenQueryId == item.token.tokenQuery.id } ?: return null
+        val id = item.token.tokenQuery.id
+        // A row may carry the destination's token when the source one is gone.
+        val asset = record.assets.find { it.tokenQueryId == id } ?: record.assets.find { it.destinationQueryId == id }
+            ?: return null
         val found = tracker.record(record.transfer.sourceAccountId, asset, item.txHashes) ?: return null
         return TransactionItem(found, currencyValue = null, lastBlockInfo = null)
     }
@@ -96,11 +101,14 @@ class EmergencyReportViewModel(
         this.record = record
         val source = accountManager.account(record.transfer.sourceAccountId)
         val destination = accountManager.account(record.transfer.accountId)
-        val wallets = source?.let { walletManager.getWallets(it) }.orEmpty().associateBy { it.tokenQueryId }
+        val wallets = walletsOf(source)
         val tokenOf = { id: String -> wallets[id]?.token ?: TokenQuery.fromId(id)?.let(marketKit::token) }
+        // A custom token disabled on the source keeps its metadata only in the destination's wallet.
+        val received = walletsOf(destination)
         val canTransferRest = record.canTransferRest(accountManager.visibleAccounts?.accountIds.orEmpty())
         val rows = record.assets.mapNotNull { asset ->
-            tokenOf(asset.tokenQueryId)?.let { row(record, asset, it, wallets[asset.tokenQueryId]) }
+            val token = tokenOf(asset.tokenQueryId) ?: received[asset.destinationQueryId]?.token
+            token?.let { row(record, asset, it, wallets[asset.tokenQueryId]) }
         }
         val notSent = rows.mapNotNull { it.second }
         uiState = uiState.copy(
@@ -120,6 +128,9 @@ class EmergencyReportViewModel(
             retry = source?.takeIf { canTransferRest }?.let { retryInput(record) },
         )
     }
+
+    private suspend fun walletsOf(account: Account?): Map<String, Wallet> =
+        account?.let { walletManager.getWallets(it) }.orEmpty().associateBy { it.tokenQueryId }
 
     /** The asset under "transferred" by its attempts and under "not transferred" by its reason. */
     private fun row(

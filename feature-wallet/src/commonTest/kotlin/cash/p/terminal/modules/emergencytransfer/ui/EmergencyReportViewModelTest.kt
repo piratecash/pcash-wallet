@@ -16,8 +16,10 @@ import cash.p.terminal.modules.emergencytransfer.testAccount
 import cash.p.terminal.modules.emergencytransfer.testToken
 import cash.p.terminal.modules.emergencytransfer.testWallet
 import cash.p.terminal.entities.transactionrecords.TransactionRecord
+import cash.p.terminal.wallet.entities.TokenType
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.IWalletManager
+import cash.p.terminal.wallet.MarketKitWrapper
 import cash.p.terminal.wallet.VisibleAccounts
 import cash.p.terminal.wallet.tokenQueryId
 import io.horizontalsystems.core.entities.BlockchainType
@@ -58,7 +60,9 @@ class EmergencyReportViewModelTest {
     }
     private val walletManager = mockk<IWalletManager> {
         coEvery { getWallets(source) } returns listOf(btc, trx)
+        coEvery { getWallets(destination) } returns emptyList()
     }
+    private val marketKit = mockk<MarketKitWrapper> { every { token(any()) } returns null }
     private val storage = mockk<EmergencyTransferStorage>(relaxed = true) {
         every { observeForAccount(destination.id) } returns records
     }
@@ -245,9 +249,51 @@ class EmergencyReportViewModelTest {
         )
     }
 
+    @Test
+    fun init_customTokenDisabledOnSource_resolvedFromDestinationWallet() {
+        val custom = testToken(BlockchainType.Ethereum, TokenType.Eip20("0xc0ffee"), "CUSTOM")
+        coEvery { walletManager.getWallets(destination) } returns listOf(testWallet(custom, destination))
+        records.value = listOf(
+            record().copy(
+                assets = listOf(EmergencyTransferAsset(TRANSFER_ID, custom.tokenQuery.id, "address", "source", null)),
+                attempts = listOf(attempt(1, EmergencyTransferMapper.SENT, tokenQueryId = custom.tokenQuery.id)),
+            ),
+        )
+
+        val row = createViewModel().uiState.sent.single()
+
+        assertEquals(custom, row.token)
+        assertEquals(BigDecimal("1"), row.amount)
+        assertEquals(listOf("hash1"), row.txHashes)
+    }
+
+    @Test
+    fun transaction_destinationVariantOfDisabledToken_looksUpTransferredAsset() = runTest {
+        val sourceVariant = testToken(BlockchainType.Ton, TokenType.Jetton("source-master"), "JET")
+        val destinationVariant = testToken(BlockchainType.Ton, TokenType.Jetton("destination-master"), "JET")
+        coEvery { walletManager.getWallets(destination) } returns listOf(testWallet(destinationVariant, destination))
+        val asset = EmergencyTransferAsset(
+            TRANSFER_ID, sourceVariant.tokenQuery.id, "address", "source", null,
+            destinationTokenQueryId = destinationVariant.tokenQuery.id,
+        )
+        records.value = listOf(
+            record().copy(
+                assets = listOf(asset),
+                attempts = listOf(attempt(1, EmergencyTransferMapper.SENT, tokenQueryId = sourceVariant.tokenQuery.id)),
+            ),
+        )
+        val found = mockk<TransactionRecord>()
+        coEvery { tracker.record(source.id, asset, listOf("hash1")) } returns found
+        val viewModel = createViewModel()
+
+        val transaction = viewModel.transaction(viewModel.uiState.sent.single())
+
+        assertSame(found, transaction?.record)
+    }
+
     private fun createViewModel() = EmergencyReportViewModel(
         EmergencyReportInput(destination.id, TRANSFER_ID, 5),
-        accountManager, walletManager, mockk(), storage, engine, itemFactory, tracker,
+        accountManager, walletManager, marketKit, storage, engine, itemFactory, tracker,
     )
 
     private fun record(
@@ -264,8 +310,13 @@ class EmergencyReportViewModelTest {
         attempts = attempts,
     )
 
-    private fun attempt(number: Int, state: String, amount: String = "1") = EmergencyTransferAttempt(
-        id = "attempt$number", transferId = TRANSFER_ID, tokenQueryId = btc.tokenQueryId, attempt = number,
+    private fun attempt(
+        number: Int,
+        state: String,
+        amount: String = "1",
+        tokenQueryId: String = btc.tokenQueryId,
+    ) = EmergencyTransferAttempt(
+        id = "attempt$number", transferId = TRANSFER_ID, tokenQueryId = tokenQueryId, attempt = number,
         txHashes = listOf("hash$number"), amount = BigDecimal(amount), fee = BigDecimal("0.0001"),
         feeTokenQueryId = btc.tokenQueryId, feeFiat = null, state = state, reason = null, startedAt = 0,
     )

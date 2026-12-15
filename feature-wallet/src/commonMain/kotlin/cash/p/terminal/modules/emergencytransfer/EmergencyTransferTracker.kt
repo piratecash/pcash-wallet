@@ -257,7 +257,7 @@ class EmergencyTransferTracker(
     }
 }
 
-private val EmergencyTransferAsset.destinationQueryId: String get() = destinationTokenQueryId ?: tokenQueryId
+internal val EmergencyTransferAsset.destinationQueryId: String get() = destinationTokenQueryId ?: tokenQueryId
 
 private fun TransactionRecord.hasHash(hash: String): Boolean {
     val wanted = hash.canonicalTransactionHash()
