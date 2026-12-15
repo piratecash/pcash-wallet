@@ -4,7 +4,6 @@ import com.google.gson.JsonObject
 import cash.p.terminal.modules.market.MarketModule
 import io.reactivex.Flowable
 import io.reactivex.Single
-import kotlinx.coroutines.flow.Flow
 
 interface IMarketStorage {
     var currentMarketTab: MarketModule.Tab?
@@ -21,12 +20,4 @@ interface INetworkManager {
 
     fun ping(host: String, url: String, isSafeCall: Boolean): Flowable<Any>
     fun getEvmInfo(host: String, path: String): Single<JsonObject>
-}
-
-interface IRateAppManager {
-    val showRateAppFlow: Flow<Boolean>
-
-    fun onBalancePageActive()
-    fun onBalancePageInactive()
-    fun onAppLaunch()
 }
