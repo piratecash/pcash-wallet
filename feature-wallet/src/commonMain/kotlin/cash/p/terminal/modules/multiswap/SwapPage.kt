@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalDensity
+import cash.p.terminal.core.userMessage
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -84,6 +85,7 @@ import cash.p.terminal.ui.compose.components.CardsSwapInfo
 import cash.p.terminal.ui.compose.components.CoinImage
 import cash.p.terminal.ui.compose.components.HSRow
 import cash.p.terminal.ui.compose.components.SuggestionsBar
+import cash.p.terminal.ui.compose.components.keepTextFieldFocus
 import cash.p.terminal.ui.compose.observeKeyboardState
 import cash.p.terminal.ui_compose.components.AppBar
 import cash.p.terminal.ui_compose.components.ButtonPrimaryDefault
@@ -164,6 +166,7 @@ import cash.p.terminal.resources.ic_arrow_big_down_20
 import cash.p.terminal.resources.ic_arrow_right
 import cash.p.terminal.resources.ic_arrow_swap3_20
 import cash.p.terminal.resources.ic_info_20
+import cash.p.terminal.resources.swap_checking_other_options
 import cash.p.terminal.resources.swap_estimated_amount_warning
 import cash.p.terminal.resources.swap_no_enabled_providers
 import cash.p.terminal.resources.swap_no_providers_for_this_amount
@@ -508,6 +511,7 @@ private fun SwapMainScreen(
             operations = SwapOperationsController(
                 timeRemainingProgress = { viewModel.timeRemainingProgress },
                 switchPairs = viewModel::onSwitchPairs,
+                selectTokenOut = viewModel::onSelectTokenOut,
                 refreshQuote = viewModel::reQuote,
                 retryRefundAddress = viewModel::onRetryRefundAddress,
                 proceed = {
@@ -564,6 +568,8 @@ private class SwapScreenController(
     fun enterAmountPercentage(percentage: Int) = input.enterAmountPercentage(percentage)
     fun openProvider() = navigation.openProvider()
     fun openSettings() = navigation.openSettings()
+    val selectTokenOut: (Token) -> Unit
+        get() = operations.selectTokenOut
     val refreshQuote: () -> Unit
         get() = operations.refreshQuote
     val retryRefundAddress: () -> Unit
@@ -595,6 +601,7 @@ private data class SwapNavigationController(
 private data class SwapOperationsController(
     val timeRemainingProgress: () -> Float?,
     val switchPairs: () -> Unit,
+    val selectTokenOut: (Token) -> Unit,
     val refreshQuote: () -> Unit,
     val retryRefundAddress: () -> Unit,
     val proceed: () -> Unit,
@@ -697,8 +704,8 @@ private fun SwapStepButton(
 ) {
     when (val currentStep = uiState.currentStep) {
         is SwapStep.InputRequired -> DisabledSwapButton(inputRequiredTitle(currentStep.inputType))
-        SwapStep.Quoting -> DisabledSwapButton(stringResource(Res.string.Swap_Quoting), loading = true)
-        is SwapStep.Error -> DisabledSwapButton(swapErrorText(currentStep.error))
+        is SwapStep.Quoting -> QuotingButton(currentStep.searchingOtherOptions)
+        is SwapStep.Error -> SwapErrorStep(uiState, currentStep.error, controller)
         is SwapStep.ActionRequired -> {
             val action = currentStep.action
             ButtonPrimaryDefault(
@@ -715,6 +722,38 @@ private fun SwapStepButton(
             loadingIndicator = controller.premiumChecking,
             onClick = controller::proceed,
         )
+    }
+}
+
+@Composable
+private fun SwapErrorStep(uiState: SwapUiState, error: Throwable, controller: SwapScreenController) {
+    val hint = uiState.zcashAddressHint
+    val tokenIn = uiState.tokenIn
+    val tokenOut = uiState.tokenOut
+    if (hint != null && tokenIn != null && tokenOut != null) {
+        ZcashAddressHintSection(hint, tokenIn, tokenOut, uiState.direction, onSelect = controller.selectTokenOut)
+    } else {
+        DisabledSwapButton(swapErrorText(error))
+    }
+}
+
+@Composable
+private fun QuotingButton(searchingOtherOptions: Boolean) = DisabledSwapButton(
+    title = stringResource(
+        if (searchingOtherOptions) Res.string.swap_checking_other_options else Res.string.Swap_Quoting
+    ),
+    loading = true,
+)
+
+@Preview
+@Composable
+private fun QuotingButtonPreview() {
+    ComposeAppTheme {
+        Column {
+            QuotingButton(searchingOtherOptions = false)
+            VSpacer(height = 12.dp)
+            QuotingButton(searchingOtherOptions = true)
+        }
     }
 }
 
@@ -754,7 +793,7 @@ private fun swapErrorText(error: Throwable): String = when (error) {
     is UnknownHostException -> stringResource(Res.string.Hud_Text_NoInternet)
     is WalletSyncing -> stringResource(Res.string.Swap_ErrorWalletSyncing)
     is WalletNotSynced -> stringResource(Res.string.Swap_ErrorWalletNotSynced)
-    else -> error.message ?: error.javaClass.simpleName
+    else -> error.userMessage
 }
 
 @Composable
@@ -895,19 +934,59 @@ private fun SwapSuggestions(
 ) {
     if (inputFocus == SwapInputFocus.None || !keyboardOpen) return
     val focusManager = LocalFocusManager.current
-    val hasBalance = uiState.availableBalance?.signum() == 1
-    val percentagesEnabled = inputFocus == SwapInputFocus.AmountIn
-    SuggestionsBar(
-        modifier = modifier.imePadding(),
-        onDelete = { inputFocus.clear(controller) },
+    SwapSuggestionsBar(
+        percentagesEnabled = inputFocus == SwapInputFocus.AmountIn,
+        hasBalance = uiState.availableBalance?.signum() == 1,
+        deleteEnabled = inputFocus.hasValue(uiState),
         onSelect = {
             focusManager.clearFocus()
             controller.enterAmountPercentage(it)
         },
+        onDelete = { inputFocus.clear(controller) },
+        modifier = modifier,
+    )
+}
+
+@Composable
+internal fun SwapSuggestionsBar(
+    percentagesEnabled: Boolean,
+    hasBalance: Boolean,
+    deleteEnabled: Boolean,
+    onSelect: (Int) -> Unit,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    SuggestionsBar(
+        modifier = modifier.imePadding().keepTextFieldFocus(),
+        onDelete = onDelete,
+        onSelect = onSelect,
         percents = if (percentagesEnabled) listOf(25, 50, 75, 100) else emptyList(),
         selectEnabled = hasBalance && percentagesEnabled,
-        deleteEnabled = inputFocus.hasValue(uiState),
+        deleteEnabled = deleteEnabled,
     )
+}
+
+@Preview
+@Composable
+private fun SwapSuggestionsBarPreview() {
+    ComposeAppTheme {
+        Column {
+            SwapSuggestionsBar(
+                percentagesEnabled = true,
+                hasBalance = true,
+                deleteEnabled = true,
+                onSelect = {},
+                onDelete = {},
+            )
+            SwapSuggestionsBar(
+                percentagesEnabled = false,
+                hasBalance = true,
+                deleteEnabled = true,
+                onSelect = {},
+                onDelete = {},
+            )
+        }
+    }
 }
 
 private fun SwapInputFocus.clear(controller: SwapScreenController) {

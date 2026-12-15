@@ -5,23 +5,26 @@ import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.entities.TokenType.AddressSpecType
 import cash.p.zcash.AddressReceivers
+import cash.p.zcash.Addresses
+import cash.p.zcash.SyncState
 import cash.p.zcash.ZcashAddressKind
+import cash.p.zcash.ZcashNetwork
 import cash.p.zcash.ZcashSdk
 import cash.p.zcash.addressKind
 import cash.p.zcash.addressReceivers
 import cash.p.zcash.orchardOnlyAddress
 import cash.p.zcash.transparentAddressOfTex
+import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkStatic
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Test
 import java.math.BigDecimal
 import kotlin.test.assertFailsWith
@@ -35,11 +38,6 @@ import kotlin.test.assertFailsWith
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ZcashAdapterValidateTest : ZcashAdapterTestFixture() {
-
-    @Before
-    fun stubAddressParsing() {
-        mockkStatic("cash.p.zcash.ZcashSdkKt")
-    }
 
     // region Non-Trezor account is unrestricted (regression)
 
@@ -352,6 +350,199 @@ class ZcashAdapterValidateTest : ZcashAdapterTestFixture() {
         assertTrue(isTransparentZcashAddress(TEX_ADDRESS))
     }
 
+    // region Self-send, whitespace, PQ, expiring UA, and ZIP 219 Sapling closure
+
+    @Test
+    fun validate_whitespacePaddedAddress_trimsBeforeValidating() = runTest(dispatcher) {
+        every { ZcashSdk.addressKind(UNIFIED_ADDRESS, any()) } returns ZcashAddressKind.UNIFIED
+        adapter = createAdapter(AddressSpecType.Unified)
+
+        assertEquals(
+            ZcashAdapter.ZCashAddressType.Unified,
+            adapter.validate("  $UNIFIED_ADDRESS\n"),
+        )
+    }
+
+    @Test
+    fun validate_sameReceiveAddress_throwsSendToSelfNotAllowed() = runTest(dispatcher) {
+        every { ZcashSdk.addressKind("u1test", any()) } returns ZcashAddressKind.UNIFIED
+        adapter = createAdapter(AddressSpecType.Unified)
+
+        assertFailsWith<ZcashAdapter.ZcashError.SendToSelfNotAllowed> {
+            adapter.validate("u1test")
+        }
+    }
+
+    @Test
+    fun validate_uppercaseBech32ReceiveAddress_throwsSendToSelfNotAllowed() = runTest(dispatcher) {
+        every { ZcashSdk.addressKind("U1TEST", any()) } returns ZcashAddressKind.UNIFIED
+        adapter = createAdapter(AddressSpecType.Unified)
+
+        assertFailsWith<ZcashAdapter.ZcashError.SendToSelfNotAllowed> {
+            adapter.validate(" U1TEST\n")
+        }
+    }
+
+    @Test
+    fun validate_transparentReceiveAddressWrongCase_doesNotThrowSelfSend() = runTest(dispatcher) {
+        every { ZcashSdk.addressKind("T1TEST", any()) } returns ZcashAddressKind.TRANSPARENT
+        adapter = createAdapter(AddressSpecType.Transparent)
+
+        assertEquals(ZcashAdapter.ZCashAddressType.Transparent, adapter.validate("T1TEST"))
+    }
+
+    @Test
+    fun validate_shieldedWalletSendingToOwnUnifiedAddress_isAllowed() = runTest(dispatcher) {
+        every { ZcashSdk.addressKind("u1test", any()) } returns ZcashAddressKind.UNIFIED
+        adapter = createAdapter(AddressSpecType.Shielded)
+
+        assertEquals(ZcashAdapter.ZCashAddressType.Unified, adapter.validate("u1test"))
+    }
+
+    @Test
+    fun validate_postQuantumOnlyAddress_throwsPostQuantumNotSupported() = runTest(dispatcher) {
+        every { ZcashSdk.addressKind(PQ_ADDRESS, any()) } returns ZcashAddressKind.POST_QUANTUM
+        adapter = createAdapter(AddressSpecType.Unified)
+
+        assertFailsWith<ZcashAdapter.ZcashError.PostQuantumNotSupported> {
+            adapter.validate(PQ_ADDRESS)
+        }
+    }
+
+    @Test
+    fun validate_expiringOrTransparentOnlyRevision2UnifiedAddress_throwsInvalidAddressOnSoftwareAndTrezor() =
+        runTest(dispatcher) {
+            every { ZcashSdk.addressKind(INVALID_REVISION2_UA, any()) } returns null
+            val unifiedAdapter = createAdapter(AddressSpecType.Unified)
+            assertFailsWith<ZcashAdapter.ZcashError.InvalidAddress> {
+                unifiedAdapter.validate(INVALID_REVISION2_UA)
+            }
+
+            stubTrezorAccount()
+            val trezorAdapter = createAdapter(AddressSpecType.Transparent)
+            assertFailsWith<ZcashAdapter.ZcashError.InvalidAddress> {
+                trezorAdapter.validate(INVALID_REVISION2_UA)
+            }
+        }
+
+    @Test
+    fun saplingPoolClosedFlow_boundaryHeights_flipsAtTip3684999() = runTest(dispatcher) {
+        adapter = createAdapter(AddressSpecType.Unified)
+        adapter.start()
+        advanceUntilIdle()
+        assertFalse(adapter.saplingPoolClosedFlow.value)
+
+        emitSessionSyncState(SyncState.Syncing(current = 3_684_997, target = 3_684_998))
+        advanceUntilIdle()
+        assertFalse(adapter.saplingPoolClosedFlow.value)
+
+        emitSessionSyncState(SyncState.Syncing(current = 3_684_998, target = 3_684_999))
+        advanceUntilIdle()
+        assertTrue(adapter.saplingPoolClosedFlow.value)
+    }
+
+    @Test
+    fun validate_unifiedWalletAfterNu8_saplingAddress_throwsSaplingPoolClosed() = runTest(dispatcher) {
+        every { ZcashSdk.addressKind(SAPLING_ADDRESS, any()) } returns ZcashAddressKind.SAPLING
+        adapter = createAdapter(AddressSpecType.Unified)
+        activateNu8()
+
+        assertFailsWith<ZcashAdapter.ZcashError.SaplingPoolClosed> {
+            adapter.validate(SAPLING_ADDRESS)
+        }
+    }
+
+    @Test
+    fun validate_transparentWalletAfterNu8_saplingAddress_throwsSaplingPoolClosed() = runTest(dispatcher) {
+        every { ZcashSdk.addressKind(SAPLING_ADDRESS, any()) } returns ZcashAddressKind.SAPLING
+        adapter = createAdapter(AddressSpecType.Transparent)
+        activateNu8()
+
+        assertFailsWith<ZcashAdapter.ZcashError.SaplingPoolClosed> {
+            adapter.validate(SAPLING_ADDRESS)
+        }
+    }
+
+    @Test
+    fun validate_unifiedWalletAfterNu8_saplingOnlyUnifiedAddress_throwsSaplingPoolClosed() = runTest(dispatcher) {
+        every { ZcashSdk.addressKind(UNIFIED_ADDRESS, any()) } returns ZcashAddressKind.UNIFIED
+        every { ZcashSdk.addressReceivers(UNIFIED_ADDRESS, ZcashNetwork.MAIN) } returns
+            AddressReceivers(hasTransparent = true, hasSapling = true, hasOrchard = false)
+        adapter = createAdapter(AddressSpecType.Unified)
+        activateNu8()
+
+        assertFailsWith<ZcashAdapter.ZcashError.SaplingPoolClosed> {
+            adapter.validate(UNIFIED_ADDRESS)
+        }
+    }
+
+    @Test
+    fun validate_unifiedWalletAfterNu8_combinedOrchardAndSaplingUnifiedAddress_returnsUnified() = runTest(dispatcher) {
+        every { ZcashSdk.addressKind(UNIFIED_ADDRESS, any()) } returns ZcashAddressKind.UNIFIED
+        every { ZcashSdk.addressReceivers(UNIFIED_ADDRESS, ZcashNetwork.MAIN) } returns
+            AddressReceivers(hasTransparent = false, hasSapling = true, hasOrchard = true)
+        adapter = createAdapter(AddressSpecType.Unified)
+        activateNu8()
+
+        assertEquals(ZcashAdapter.ZCashAddressType.Unified, adapter.validate(UNIFIED_ADDRESS))
+    }
+
+    @Test
+    fun validate_unifiedWalletAfterNu8_combinedOrchardAndPqUnifiedAddress_returnsUnified() = runTest(dispatcher) {
+        every { ZcashSdk.addressKind(UNIFIED_ADDRESS, any()) } returns ZcashAddressKind.UNIFIED
+        every { ZcashSdk.addressReceivers(UNIFIED_ADDRESS, ZcashNetwork.MAIN) } returns
+            AddressReceivers(hasTransparent = false, hasSapling = false, hasOrchard = true)
+        adapter = createAdapter(AddressSpecType.Unified)
+        activateNu8()
+
+        assertEquals(ZcashAdapter.ZCashAddressType.Unified, adapter.validate(UNIFIED_ADDRESS))
+    }
+
+    @Test
+    fun validate_shieldedWalletAfterNu8_saplingAddress_returnsShielded() = runTest(dispatcher) {
+        every { ZcashSdk.addressKind(SAPLING_ADDRESS, any()) } returns ZcashAddressKind.SAPLING
+        adapter = createAdapter(AddressSpecType.Shielded)
+        activateNu8()
+
+        assertEquals(ZcashAdapter.ZCashAddressType.Shielded, adapter.validate(SAPLING_ADDRESS))
+    }
+
+    @Test
+    fun validate_trezorWalletAfterNu8_saplingAndTransparentUnified_returnsUnified() = runTest(dispatcher) {
+        stubTrezorAccount(storedModel = "T2B1", storedFirmwareVersion = "2.6.0")
+        every { ZcashSdk.addressKind(UNIFIED_ADDRESS, any()) } returns ZcashAddressKind.UNIFIED
+        every { ZcashSdk.addressReceivers(UNIFIED_ADDRESS, any()) } returns
+            AddressReceivers(hasTransparent = true, hasSapling = true, hasOrchard = false)
+        adapter = createAdapter(AddressSpecType.Transparent)
+        activateNu8()
+
+        assertEquals(ZcashAdapter.ZCashAddressType.Unified, adapter.validate(UNIFIED_ADDRESS))
+    }
+
+    @Test
+    fun getOwnAddresses_includesSaplingUnifiedAndOrchard() = runTest(dispatcher) {
+        coEvery { addressDeriver.addresses(any()) } returns Addresses(
+            unified = "u1test",
+            sapling = "zs1test",
+            orchard = "u1orchard",
+            transparent = "t1test",
+            diversifierIndex = 0,
+        )
+        adapter = createAdapter(AddressSpecType.Unified)
+
+        assertEquals(listOf("zs1test", "u1test", "u1orchard"), adapter.getOwnAddresses())
+    }
+
+    private fun TestScope.activateNu8() {
+        adapter.start()
+        advanceUntilIdle()
+        emitSessionSyncState(SyncState.Syncing(current = 3_684_998, target = 3_684_999))
+        advanceUntilIdle()
+        assertTrue(adapter.saplingPoolClosedFlow.value)
+    }
+
+    // endregion
+
     private fun stubSaplingKeyAccount() {
         val account = mockk<Account>(relaxed = true) {
             every { id } returns ACCOUNT_ID
@@ -372,6 +563,8 @@ class ZcashAdapterValidateTest : ZcashAdapterTestFixture() {
         const val ZIP320_TEX_ADDRESS = "tex1s2rt77ggv6q989lr49rkgzmh5slsksa9khdgte"
         const val ZIP320_TRANSPARENT_ADDRESS = "t1VmmGiyjVNeCjxDZzg7vZmd99WyzVby9yC"
         const val TEX_ADDRESS = "tex1RecipientAddress"
+        const val PQ_ADDRESS = "tu1PostQuantumOnlyAddress"
+        const val INVALID_REVISION2_UA = "tu1ExpiringOrTransparentOnly"
         const val SAPLING_SPENDING_KEY = "secret-extended-key-main1qsaplingspendingkey"
     }
 }

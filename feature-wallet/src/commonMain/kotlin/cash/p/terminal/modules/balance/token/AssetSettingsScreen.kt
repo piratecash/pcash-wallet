@@ -14,7 +14,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import cash.p.terminal.modules.balance.token.TokenBalanceModule.HistoryRescanRowState
 import cash.p.terminal.modules.displayoptions.DisplayDiffOptionType
 import cash.p.terminal.modules.displayoptions.DisplayPricePeriod
 import cash.p.terminal.modules.displayoptions.PriceParametersSection
@@ -31,12 +33,20 @@ import cash.p.terminal.resources.Settings_Title
 import cash.p.terminal.resources.address_poisoning_view
 import cash.p.terminal.resources.display_options_price_period
 import cash.p.terminal.resources.ic_flask_20
+import cash.p.terminal.resources.ic_rescan_24
 import cash.p.terminal.resources.offline_mode_title
+import cash.p.terminal.resources.rescan_data_section
+import cash.p.terminal.resources.rescan_history
+import cash.p.terminal.resources.rescan_history_awaiting_sync
+import cash.p.terminal.resources.rescan_history_description
+import cash.p.terminal.resources.rescan_in_progress
+import cash.p.terminal.resources.rescan_offline
 import cash.p.terminal.resources.sign_message_title
 import cash.p.terminal.resources.transaction_filter
 import cash.p.terminal.ui_compose.Select
 import cash.p.terminal.ui_compose.components.AlertGroup
 import cash.p.terminal.ui_compose.components.AppBar
+import cash.p.terminal.ui_compose.components.CellSpinner
 import cash.p.terminal.ui_compose.components.CellUniversalLawrenceSection
 import cash.p.terminal.ui_compose.components.HsBackButton
 import cash.p.terminal.ui_compose.components.HsSettingCell
@@ -72,6 +82,7 @@ fun AssetSettingsScreen(
     onCreationBlockClick: () -> Unit,
     addressSearchRow: (@Composable () -> Unit)? = null,
     onSignMessageClick: (() -> Unit)? = null,
+    historyRescanSection: (@Composable () -> Unit)? = null,
 ) {
     var showAmlInfoSheet by remember { mutableStateOf(false) }
     var showPeriodSelector by remember { mutableStateOf(false) }
@@ -177,6 +188,10 @@ fun AssetSettingsScreen(
                     )
                 }
             )
+            historyRescanSection?.let { section ->
+                VSpacer(12.dp)
+                section()
+            }
             onSignMessageClick?.let { onClick ->
                 VSpacer(24.dp)
                 CellUniversalLawrenceSection(
@@ -245,5 +260,51 @@ fun AssetSettingsScreen(
             onConfirm = onConfirmOffline,
             onDismiss = { showOfflineConfirmSheet = false }
         )
+    }
+}
+
+@Composable
+internal fun HistoryRescanSection(
+    row: HistoryRescanRowState,
+    blockchainName: String,
+    onClick: () -> Unit,
+) {
+    InfoText(text = stringResource(Res.string.rescan_data_section).uppercase(), paddingBottom = 8.dp)
+    CellUniversalLawrenceSection {
+        if (row == HistoryRescanRowState.Running) {
+            HsSettingCell(
+                title = Res.string.rescan_in_progress,
+                icon = Res.drawable.ic_rescan_24,
+                trailing = { CellSpinner() },
+            )
+        } else {
+            val available = row == HistoryRescanRowState.Available
+            HsSettingCell(
+                title = Res.string.rescan_history,
+                icon = Res.drawable.ic_rescan_24,
+                onClick = onClick.takeIf { available },
+                enabled = available,
+            )
+        }
+    }
+    InfoText(
+        text = when (row) {
+            HistoryRescanRowState.Available, HistoryRescanRowState.Running ->
+                stringResource(Res.string.rescan_history_description, blockchainName)
+            HistoryRescanRowState.AwaitingSync -> stringResource(Res.string.rescan_history_awaiting_sync)
+            HistoryRescanRowState.Offline -> stringResource(Res.string.rescan_offline)
+        }
+    )
+}
+
+@Preview
+@Composable
+private fun HistoryRescanSectionPreview() {
+    ComposeAppTheme {
+        Column {
+            HistoryRescanRowState.entries.forEach {
+                HistoryRescanSection(row = it, blockchainName = "Ethereum", onClick = {})
+            }
+        }
     }
 }

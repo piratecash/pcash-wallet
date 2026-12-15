@@ -2,6 +2,7 @@ package cash.p.terminal.core.managers
 
 import cash.p.terminal.core.TransactionSettingsStorage
 import cash.p.terminal.core.ITransactionsAdapter
+import cash.p.terminal.core.TransactionRescanAdapter
 import cash.p.terminal.core.factories.TransferEventFactory
 import cash.p.terminal.core.isSupported
 import cash.p.terminal.core.storage.SpamAddressStorage
@@ -15,6 +16,9 @@ import cash.p.terminal.wallet.transaction.TransactionSource
 import io.horizontalsystems.core.DispatcherProvider
 import io.horizontalsystems.ethereumkit.core.hexStringToByteArrayOrNull
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.reactive.asFlow
 import kotlinx.coroutines.sync.Mutex
@@ -71,8 +75,12 @@ class SpamManager(
 
     private fun subscribeToAdapter(source: TransactionSource, adapter: ITransactionsAdapter): Job =
         dispatcherProvider.applicationScope.launch {
-            adapter.transactionsStateUpdatedFlowable.asFlow().collect {
-                sync(source)
+            // A rescan adds transactions older than the last one checked here.
+            merge(
+                adapter.transactionsStateUpdatedFlowable.asFlow().map { false },
+                (adapter as? TransactionRescanAdapter)?.rescannedFlow?.map { true } ?: emptyFlow(),
+            ).collect { rescanned ->
+                sync(source, fromStart = rescanned)
             }
         }
 
@@ -138,13 +146,14 @@ class SpamManager(
         }
     }
 
-    private suspend fun sync(source: TransactionSource) {
+    private suspend fun sync(source: TransactionSource, fromStart: Boolean) {
         withContext(dispatcherProvider.io) {
             try {
                 val adapter = transactionAdapterManager.getAdapter(source) ?: return@withContext
                 val spamScanState =
                     spamAddressStorage.getSpamScanState(source.blockchain.type, source.account.id)
-                val transactions = adapter.getTransactionsAfter(spamScanState?.lastSyncedTransactionId)
+                val lastCheckedId = spamScanState?.lastSyncedTransactionId.takeUnless { fromStart }
+                val transactions = adapter.getTransactionsAfter(lastCheckedId)
                 val lastSyncedTransactionId = handle(transactions, source)
                 lastSyncedTransactionId?.let {
                     spamAddressStorage.save(

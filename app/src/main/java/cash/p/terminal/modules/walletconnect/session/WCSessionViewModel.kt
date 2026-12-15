@@ -3,6 +3,7 @@ package cash.p.terminal.modules.walletconnect.session
 import androidx.lifecycle.viewModelScope
 import cash.p.terminal.R
 import cash.p.terminal.core.managers.ConnectivityManager
+import cash.p.terminal.core.userMessage
 import cash.p.terminal.modules.walletconnect.WCDelegate
 import cash.p.terminal.modules.walletconnect.WCManager
 import cash.p.terminal.modules.walletconnect.WCSessionManager
@@ -418,8 +419,7 @@ class WCSessionViewModel(
     ) {
         val error: String? = when {
             state is Invalid && (state.error !is ValidationError) -> getErrorMessage(state.error)
-                ?: state.error.message
-                ?: state.error::class.java.simpleName
+                ?: state.error.userMessage
 
             else -> null
         }

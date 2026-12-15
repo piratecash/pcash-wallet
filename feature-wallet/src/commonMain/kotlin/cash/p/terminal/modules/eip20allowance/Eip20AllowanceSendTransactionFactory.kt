@@ -4,6 +4,7 @@ import cash.p.terminal.core.UnsupportedException
 import cash.p.terminal.core.adapters.Eip20Adapter
 import cash.p.terminal.core.adapters.Trc20Adapter
 import cash.p.terminal.core.isEvm
+import cash.p.terminal.core.userMessage
 import cash.p.terminal.modules.eip20approve.AllowanceMode
 import cash.p.terminal.modules.eip20approve.AllowanceMode.OnlyRequired
 import cash.p.terminal.modules.eip20approve.AllowanceMode.Unlimited
@@ -88,7 +89,7 @@ internal object Eip20AllowanceSendTransactionFactory {
 
     fun userMessage(error: Throwable): String = when (error) {
         is UnsupportedException -> Translator.getString(Res.string.unsupported_token)
-        else -> error.message?.takeIf { it.isNotBlank() } ?: error.javaClass.simpleName
+        else -> error.userMessage
     }
 
     private val Token.isEvmEip20: Boolean

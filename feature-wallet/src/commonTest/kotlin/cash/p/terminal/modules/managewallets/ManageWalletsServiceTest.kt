@@ -1,9 +1,11 @@
 package cash.p.terminal.modules.managewallets
 
+import cash.p.terminal.core.TestDispatcherProvider
 import cash.p.terminal.core.managers.RestoreSettings
 import cash.p.terminal.core.managers.UserDeletedWalletManager
 import cash.p.terminal.core.usecase.OfflineModeUseCase
 import cash.p.terminal.core.usecase.RescanMoneroUseCase
+import cash.p.terminal.modules.configuredtoken.token
 import cash.p.terminal.modules.enablecoin.restoresettings.RestoreSettingsService
 import cash.p.terminal.modules.receive.FullCoinsProvider
 import cash.p.terminal.wallet.Account
@@ -29,6 +31,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import io.reactivex.subjects.PublishSubject
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -47,8 +50,6 @@ import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 import org.koin.test.KoinTest
 import org.koin.test.KoinTestRule
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ManageWalletsServiceTest : KoinTest {
@@ -111,12 +112,14 @@ class ManageWalletsServiceTest : KoinTest {
             userDeletedWalletManager = userDeletedWalletManager,
             rescanMoneroUseCase = rescanMoneroUseCase,
             accountManager = accountManager,
+            dispatcherProvider = TestDispatcherProvider(dispatcher, CoroutineScope(dispatcher)),
         )
     }
 
     @After
     fun tearDown() {
         service.clear()
+        dispatcher.scheduler.advanceUntilIdle()
         Dispatchers.resetMain()
         stopKoin()
     }
@@ -144,10 +147,9 @@ class ManageWalletsServiceTest : KoinTest {
     fun disable_lastWalletOfChain_resetsOfflineModeAfterDeletion() = runTest(dispatcher) {
         val token = bitcoinToken()
         activeWallets = listOf(wallet(token))
-        val offlineModeReset = signalOn(token)
 
         service.disable(token)
-        advanceUntilSignalled(offlineModeReset)
+        advanceUntilIdle()
 
         coVerifyOrder {
             walletManager.deleteByTokenQueryIds(account.id, setOf(token.tokenQuery.id))
@@ -178,7 +180,7 @@ class ManageWalletsServiceTest : KoinTest {
         coEvery { fullCoinsProvider.getItems() } returns
             listOf(bitcoinCoin, FullCoin(ethereumToken.coin, listOf(ethereumToken)))
         activeWalletsFlow.value = listOf(wallet(bitcoin))
-        val items = awaitItems { it.size > 1 }
+        val items = awaitItems()
 
         assertEquals(listOf(bitcoin, ethereumToken), items.map { it.token })
     }
@@ -211,6 +213,22 @@ class ManageWalletsServiceTest : KoinTest {
         verify(exactly = 0) { hardwareWalletTokenPolicy.isSupported(any<Account>(), any<Token>()) }
     }
 
+    @Test
+    fun itemsFlow_nativeTokens_haveInfoOnlyWithSeveralVariants() = runTest(dispatcher) {
+        every { hardwareWalletTokenPolicy.isSupported(account, any<Token>()) } returns true
+        val chains = listOf(
+            BlockchainType.Ton, BlockchainType.PirateCash, BlockchainType.Cosanta, BlockchainType.Dash
+        )
+
+        val withInfo = chains.filter { blockchainType ->
+            val token = token(blockchainType.uid, blockchainType, TokenType.Native)
+            service = serviceFor(account, FullCoin(token.coin, listOf(token)))
+            awaitItems().single().hasInfo
+        }
+
+        assertEquals(listOf(BlockchainType.Ton, BlockchainType.PirateCash, BlockchainType.Cosanta), withInfo)
+    }
+
     private fun serviceFor(account: Account, fullCoin: FullCoin): ManageWalletsService {
         service.clear()
         every { accountManager.account(account.id) } returns account
@@ -223,34 +241,13 @@ class ManageWalletsServiceTest : KoinTest {
             userDeletedWalletManager = userDeletedWalletManager,
             rescanMoneroUseCase = rescanMoneroUseCase,
             accountManager = accountManager,
+            dispatcherProvider = TestDispatcherProvider(dispatcher, CoroutineScope(dispatcher)),
         )
     }
 
-    /** Items arrive after a Dispatchers.IO hop, which one drain can outrun. */
-    private fun TestScope.awaitItems(
-        until: (List<ManageWalletsService.Item>) -> Boolean = { it.isNotEmpty() },
-    ): List<ManageWalletsService.Item> {
-        repeat(SETTLE_ATTEMPTS) {
-            advanceUntilIdle()
-            service.itemsFlow.value.takeIf(until)?.let { return it }
-            Thread.sleep(SETTLE_STEP_MS)
-        }
-        return service.itemsFlow.value
-    }
-
-    private fun signalOn(token: Token) = CountDownLatch(1).also { signal ->
-        every {
-            offlineModeUseCase.resetIfBlockchainRemoved(account, token.blockchainType)
-        } answers { signal.countDown() }
-    }
-
-    /** The service holds its mutex across a Dispatchers.IO hop, which one drain can outrun. */
-    private fun TestScope.advanceUntilSignalled(signal: CountDownLatch) {
-        repeat(SETTLE_ATTEMPTS) {
-            advanceUntilIdle()
-            if (signal.await(SETTLE_STEP_MS, TimeUnit.MILLISECONDS)) return
-        }
+    private fun TestScope.awaitItems(): List<ManageWalletsService.Item> {
         advanceUntilIdle()
+        return service.itemsFlow.value
     }
 
     private fun bitcoinToken() = Token(
@@ -311,7 +308,7 @@ class ManageWalletsServiceTest : KoinTest {
         service.enable(token, MONERO_RESTORE_HEIGHT)
         advanceUntilIdle()
 
-        verify(timeout = 2_000) { walletFactory.create(token, account, null) }
+        verify { walletFactory.create(token, account, null) }
         verify {
             restoreSettingsService.save(
                 match { it.birthdayHeight == MONERO_RESTORE_HEIGHT },
@@ -336,12 +333,11 @@ class ManageWalletsServiceTest : KoinTest {
         )
         advanceUntilIdle()
 
-        verify(timeout = 2_000) {
-            walletFactory.create(token, account, null)
-        }
+        verify { walletFactory.create(token, account, null) }
         coVerifyOrder {
             rescanMoneroUseCase(account, MONERO_RESTORE_HEIGHT)
             walletFactory.create(token, account, null)
+            walletManager.saveSuspended(any())
         }
     }
 
@@ -402,8 +398,6 @@ class ManageWalletsServiceTest : KoinTest {
 
     private companion object {
         const val MONERO_RESTORE_HEIGHT = 3_529_956L
-        const val SETTLE_ATTEMPTS = 1000
-        const val SETTLE_STEP_MS = 10L
     }
 
 }

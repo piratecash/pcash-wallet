@@ -19,6 +19,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performScrollToNode
 import androidx.navigation3.runtime.NavBackStack
+import androidx.test.core.app.ApplicationProvider
 import cash.p.terminal.modules.balance.BalanceViewItem
 import cash.p.terminal.modules.balance.SyncingProgress
 import cash.p.terminal.modules.displayoptions.DisplayDiffOptionType
@@ -31,6 +32,7 @@ import cash.p.terminal.ui.compose.BalanceHideOnFlipHandler
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import cash.p.terminal.wallet.WalletFactory
 import cash.p.terminal.wallet.balance.DeemedValue
+import io.horizontalsystems.core.ApplicationHolder
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -119,18 +121,60 @@ class TokenBalanceSearchScrollTest {
         composeTestRule.onNodeWithText(DEEP_TRANSACTION).assertIsDisplayed()
     }
 
-    private fun setContent() {
-        composeTestRule.setContent { ScreenContent() }
+    // The card pushes the search button below the default Robolectric screen.
+    @Test
+    @Config(qualifiers = "h900dp")
+    fun searchClick_rescanCardShown_scrollsSearchHeaderToTop() {
+        setContent { it.copy(historyRescan = runningRescan) }
+        composeTestRule.onNodeWithText(RESCAN_CARD).assertIsDisplayed()
+
+        composeTestRule.onNodeWithContentDescription("Search").performClick()
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNode(hasSetTextAction()).assertIsFocused().assertIsDisplayed()
+        composeTestRule.onNodeWithText(RESCAN_CARD).assertDoesNotExist()
+        composeTestRule.onNodeWithText(FIRST_TRANSACTION).assertIsDisplayed()
+    }
+
+    @Test
+    fun rescanCard_notSyncedCardShown_isHidden() {
+        setContent { it.copy(historyRescan = runningRescan, transactionsLoadFailed = true) }
+
+        composeTestRule.onNodeWithText("Data is not synchronized.").assertExists()
+        composeTestRule.onNodeWithText(RESCAN_CARD).assertDoesNotExist()
+    }
+
+    @Test
+    fun rescanCard_offlineCardShown_isHidden() {
+        ApplicationHolder.application = ApplicationProvider.getApplicationContext()
+        setContent { it.copy(historyRescan = runningRescan, offlineSince = 0L) }
+
+        composeTestRule.onNodeWithText("Go online").assertExists()
+        composeTestRule.onNodeWithText(RESCAN_CARD).assertDoesNotExist()
+    }
+
+    private val runningRescan = TokenBalanceModule.HistoryRescanUiState(
+        row = TokenBalanceModule.HistoryRescanRowState.Running,
+        card = TokenBalanceModule.HistoryRescanCardState.Running,
+        completed = false,
+    )
+
+    private fun setContent(
+        adjust: (TokenBalanceModule.TokenBalanceUiState) -> TokenBalanceModule.TokenBalanceUiState = { it },
+    ) {
+        composeTestRule.setContent { ScreenContent(adjust) }
     }
 
     // Saveable like the ViewModel state, which outlives the screen's composition
     @Composable
-    private fun ScreenContent() {
+    private fun ScreenContent(
+        adjust: (TokenBalanceModule.TokenBalanceUiState) -> TokenBalanceModule.TokenBalanceUiState = { it },
+    ) {
         var searchActive by rememberSaveable { mutableStateOf(false) }
         var query by rememberSaveable { mutableStateOf("") }
         ComposeAppTheme {
             TokenBalanceScreenContent(
-                uiState = uiState(searchActive, query),
+                uiState = adjust(uiState(searchActive, query)),
                 secondaryValue = DeemedValue("$1,234.56"),
                 sendResult = null,
                 navigation = HSNavigation(NavBackStack()),
@@ -221,5 +265,6 @@ class TokenBalanceSearchScrollTest {
         const val QUERY = "Tx 5"
         const val BROAD_QUERY = "Tx"
         const val FIRST_RESULT = "Tx 5"
+        const val RESCAN_CARD = "Rescanning history…"
     }
 }

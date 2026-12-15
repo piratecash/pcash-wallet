@@ -1,5 +1,6 @@
 package cash.p.terminal.ledger.zcash
 
+import cash.p.terminal.ledger.domain.LedgerAppRequirements
 import cash.p.terminal.ledger.domain.LedgerSigningKey
 import cash.p.terminal.ledgerkit.DerivationPath
 import cash.p.terminal.ledgerkit.zcash.ZcashAction
@@ -23,11 +24,21 @@ class LedgerZcashSigner(private val key: LedgerSigningKey) {
     suspend fun sign(wallet: ZcashWallet, transaction: PreparedTransaction): PreparedTransaction {
         val proved = wallet.proveForExternalSigner(transaction)
         val request = wallet.externalSigningView(proved, LEDGER_ZCASH_ACCOUNT).toLedger()
-        val signatures = key.sign { transport, _ -> ZcashAppClient(transport).signTransaction(request) }
+        val signatures = if (request.consensusBranchId == NU8_CONSENSUS_BRANCH_ID) {
+            key.sign(minVersion = LedgerAppRequirements.ZCASH_NU8_SIGNING_MIN_VERSION) { transport, _ ->
+                ZcashAppClient(transport).signTransaction(request)
+            }
+        } else {
+            key.sign { transport, _ -> ZcashAppClient(transport).signTransaction(request) }
+        }
         return wallet.applyExternalSignatures(
             proved,
             ExternalSignatures(signatures.orchard, signatures.ironwood, signatures.transparent),
         )
+    }
+
+    private companion object {
+        const val NU8_CONSENSUS_BRANCH_ID = 0x42E13092L
     }
 }
 

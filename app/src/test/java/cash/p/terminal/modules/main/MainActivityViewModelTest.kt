@@ -3,6 +3,7 @@ package cash.p.terminal.modules.main
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import cash.p.terminal.core.ILocalStorage
@@ -27,6 +28,7 @@ import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -58,6 +60,8 @@ class MainActivityViewModelTest {
     private val loginRecordRepository = mockk<ILoginRecordRepository>(relaxed = true)
     private val appIconService = mockk<AppIconService>(relaxed = true)
 
+    private val viewModels = mutableListOf<MainActivityViewModel>()
+
     private lateinit var userManager: DefaultUserManager
     private lateinit var isLockedFlow: MutableStateFlow<Boolean>
 
@@ -77,6 +81,9 @@ class MainActivityViewModelTest {
 
     @After
     fun tearDown() {
+        // The collectors of the global WCDelegate would outlive the test and resume without a Main dispatcher.
+        viewModels.forEach { it.viewModelScope.cancel() }
+        dispatcher.scheduler.advanceUntilIdle()
         Dispatchers.resetMain()
     }
 
@@ -200,5 +207,5 @@ class MainActivityViewModelTest {
         pinComponent = pinComponent,
         keyStoreManager = keyStoreManager,
         loginRecordRepository = loginRecordRepository,
-    )
+    ).also(viewModels::add)
 }

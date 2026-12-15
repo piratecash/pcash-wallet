@@ -60,9 +60,11 @@ class PinUnlockViewModel(
     }
 
     fun onBiometricsUnlock() {
-        pinComponent.onBiometricUnlock()
-        lockoutManager.dropFailedAttempts()
-        uiState = uiState.copy(unlocked = true)
+        viewModelScope.launch {
+            pinComponent.onBiometricUnlock()
+            lockoutManager.dropFailedAttempts()
+            uiState = uiState.copy(unlocked = true)
+        }
     }
 
     fun onKeyClick(number: Int) {

@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.ViewModel
+import cash.p.terminal.core.HSCaution
 import cash.p.terminal.core.tryOrNull
 import cash.p.terminal.entities.OfflineSignedTransaction
 import cash.p.terminal.modules.send.SendConfirmationData
@@ -28,6 +29,8 @@ internal data class OfflineSignRouteState(
     val feeCoinMaxAllowedDecimals: Int,
     val rate: CurrencyValue?,
     val signState: OfflineSignState,
+    val canSign: Boolean = true,
+    val caution: HSCaution? = null,
 )
 
 internal interface OfflineSignCapableViewModel {
@@ -41,6 +44,10 @@ internal interface OfflineSignCapableViewModel {
     // retryAdapterSync are provided by BaseSendViewModel; offlineSignSupported and
     // sendResult are concrete properties on each send view model.
     val offlineSignSupported: Boolean
+    val canSignOffline: Boolean
+        get() = true
+    val offlineSignCaution: HSCaution?
+        get() = null
 
     /**
      * Send progress, which [shouldShowOfflineSyncBlocker] reads to keep the confirmation screen
@@ -71,7 +78,7 @@ internal interface OfflineSignCapableViewModel {
     fun onOfflineTransferClosed() = offlineSigningController.closeTransfer()
 }
 
-private fun OfflineSignCapableViewModel.offlineSignRouteState(): OfflineSignRouteState? =
+internal fun OfflineSignCapableViewModel.offlineSignRouteState(): OfflineSignRouteState? =
     tryOrNull { getConfirmationData() }?.let { confirmationData ->
         OfflineSignRouteState(
             confirmationData = confirmationData,
@@ -80,6 +87,8 @@ private fun OfflineSignCapableViewModel.offlineSignRouteState(): OfflineSignRout
             feeCoinMaxAllowedDecimals = feeCoinMaxAllowedDecimals,
             rate = coinRate,
             signState = offlineSignState,
+            canSign = canSignOffline,
+            caution = offlineSignCaution,
         )
     }
 
@@ -146,6 +155,8 @@ internal fun OfflineSignPageContent(
         rate = state.rate,
         signState = state.signState,
         callbacks = callbacks,
+        canSign = state.canSign,
+        caution = state.caution,
     )
 }
 
@@ -157,7 +168,7 @@ internal fun OfflineTransactionTransferPageContent(
     onDoneClick: () -> Unit,
 ) {
     OfflineTransactionTransferScreen(
-        transaction = transaction,
+        content = transaction?.toTransferContent(format),
         selectedFormat = format,
         onBackClick = navigation::navigateUpSafely,
         onDoneClick = onDoneClick,

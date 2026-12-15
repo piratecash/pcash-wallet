@@ -16,6 +16,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -77,6 +78,7 @@ import cash.p.terminal.feature.wallet.WalletSendPages
 import cash.p.terminal.modules.balance.BackupRequiredError
 import cash.p.terminal.modules.balance.BalanceViewItem
 import cash.p.terminal.modules.balance.BalanceViewModel
+import cash.p.terminal.modules.balance.token.TokenBalanceModule.HistoryRescanCardState
 import cash.p.terminal.modules.balance.ui.FlipHiddenBalanceInfoHost
 import cash.p.terminal.modules.balance.ui.HideBalanceToggle
 import cash.p.terminal.modules.blockchainstatus.BlockchainStatusButton
@@ -138,6 +140,7 @@ import cash.p.terminal.resources.Transactions_EmptyList
 import cash.p.terminal.resources.Transactions_WaitForSync
 import cash.p.terminal.resources.aml_promo_dismiss_hud
 import cash.p.terminal.resources.balance_swap_backup_required_description
+import cash.p.terminal.resources.balance_sync_error_fixed_source
 import cash.p.terminal.resources.balance_zcash_migration_required
 import cash.p.terminal.resources.ic_arrow_down_left_24
 import cash.p.terminal.resources.ic_arrow_up_right_24
@@ -164,6 +167,9 @@ import cash.p.terminal.resources.monero_updating_with_trezor
 import cash.p.terminal.resources.offline_mode_active_description
 import cash.p.terminal.resources.offline_mode_active_title
 import cash.p.terminal.resources.offline_mode_go_online
+import cash.p.terminal.resources.rescan_history_failed
+import cash.p.terminal.resources.rescan_history_in_progress
+import cash.p.terminal.resources.rescan_history_in_progress_description
 import cash.p.terminal.resources.send_success_queued
 import cash.p.terminal.resources.shield_funds
 import cash.p.terminal.resources.stacking
@@ -194,6 +200,7 @@ import cash.p.terminal.ui_compose.components.BalanceActionsRow
 import cash.p.terminal.ui_compose.components.ButtonPrimaryTransparent
 import cash.p.terminal.ui_compose.components.ButtonPrimaryYellow
 import cash.p.terminal.ui_compose.components.ButtonSecondary
+import cash.p.terminal.ui_compose.components.CellSpinner
 import cash.p.terminal.ui_compose.components.HSCircularProgressIndicator
 import cash.p.terminal.ui_compose.components.HSSwipeRefresh
 import cash.p.terminal.ui_compose.components.HSpacer
@@ -346,6 +353,7 @@ fun TokenBalanceScreen(
         onCalendarDismiss = viewModel::onCalendarDismiss,
         onPeriodSelect = viewModel::onPeriodSelect,
         onBackToLatest = viewModel::onBackToLatest,
+        onRetryHistoryRescan = viewModel::startHistoryRescan,
     )
 
     if (showMoneroSendPreparation) {
@@ -403,6 +411,7 @@ internal fun TokenBalanceScreenContent(
     onCalendarDismiss: () -> Unit = {},
     onPeriodSelect: (TransactionPeriod) -> Unit = {},
     onBackToLatest: () -> Unit = {},
+    onRetryHistoryRescan: () -> Unit = {},
 ) {
     val hud = rememberHudMessenger()
 
@@ -566,10 +575,14 @@ internal fun TokenBalanceScreenContent(
             syncing = uiState.syncing,
             transactions = transactionItems,
         )
+        // One card at a time: these two already tell that the list is not up to date.
+        val historyRescanCard = uiState.historyRescan?.card
+            ?.takeIf { !notSyncedSectionVisible && uiState.offlineSince == null }
         // Opening search auto-focuses the field and shows the keyboard
         val searchHeaderIndex = 1 +
                 (if (notSyncedSectionVisible) 1 else 0) +
                 (if (uiState.offlineSince != null) 1 else 0) +
+                (if (historyRescanCard != null) 1 else 0) +
                 (if (uiState.showAmlPromo) 1 else 0) +
                 (if (nftSection != null) 1 else 0)
         LaunchedEffect(uiState.searchActive, searchHeaderIndex) {
@@ -635,6 +648,10 @@ internal fun TokenBalanceScreenContent(
                                 onGoOnline = onGoOnline,
                             )
                         }
+                    }
+
+                    historyRescanCard?.let { card ->
+                        item { HistoryRescanCard(card, onRetry = onRetryHistoryRescan) }
                     }
 
                     if (uiState.showAmlPromo) {
@@ -1387,30 +1404,59 @@ internal fun TokenNotSyncedSection(
     Column {
         BlockchainStatusButton(onClick = onBlockchainStatusClick)
         VSpacer(12.dp)
-        TextImportant(
-            modifier = Modifier.padding(horizontal = 16.dp),
-            title = stringResource(Res.string.token_not_synced_title),
-            icon = Res.drawable.ic_attention_24,
-            borderColor = ComposeAppTheme.colors.borderDefault,
-            backgroundColor = plateBackground(),
-            textColor = ComposeAppTheme.colors.textPrimary,
-            iconColor = ComposeAppTheme.colors.iconSecondary,
-        ) {
+        TokenStateCard(title = stringResource(Res.string.token_not_synced_title)) {
             if (hasTransactions) {
                 subhead2_grey(text = stringResource(Res.string.token_not_synced_description))
             }
             if (showRetry) {
-                TokenNotSyncedRetryButton(onRetry = onRetry)
+                TokenRetryButton(onRetry = onRetry)
             }
         }
     }
 }
 
 @Composable
-private fun TokenNotSyncedRetryButton(onRetry: () -> Unit) {
+internal fun HistoryRescanCard(state: HistoryRescanCardState, onRetry: () -> Unit) = when (state) {
+    HistoryRescanCardState.Running -> TokenStateCard(
+        title = stringResource(Res.string.rescan_history_in_progress),
+        loading = true,
+    ) {
+        subhead2_grey(text = stringResource(Res.string.rescan_history_in_progress_description))
+    }
+
+    is HistoryRescanCardState.Failed -> TokenStateCard(
+        title = stringResource(Res.string.rescan_history_failed),
+    ) {
+        subhead2_grey(text = stringResource(Res.string.balance_sync_error_fixed_source))
+        TokenRetryButton(onRetry = onRetry, enabled = state.retryEnabled)
+    }
+}
+
+@Composable
+private fun TokenStateCard(
+    title: String,
+    loading: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    TextImportant(
+        modifier = Modifier.padding(horizontal = 16.dp),
+        title = title,
+        icon = Res.drawable.ic_attention_24.takeUnless { loading },
+        borderColor = ComposeAppTheme.colors.borderDefault,
+        backgroundColor = plateBackground(),
+        textColor = ComposeAppTheme.colors.textPrimary,
+        iconColor = ComposeAppTheme.colors.iconSecondary,
+        leading = if (loading) ({ CellSpinner() }) else null,
+        content = content,
+    )
+}
+
+@Composable
+private fun TokenRetryButton(onRetry: () -> Unit, enabled: Boolean = true) {
     ButtonSecondary(
         modifier = Modifier.fillMaxWidth(),
         onClick = onRetry,
+        enabled = enabled,
         border = BorderStroke(1.dp, ComposeAppTheme.colors.borderDefault),
         buttonColors = SecondaryButtonDefaults.buttonColors(
             backgroundColor = ComposeAppTheme.colors.transparent,
@@ -1425,10 +1471,14 @@ private fun TokenNotSyncedRetryButton(onRetry: () -> Unit) {
                     modifier = Modifier.size(20.dp),
                     painter = painterResource(Res.drawable.ic_refresh_20),
                     contentDescription = null,
-                    tint = ComposeAppTheme.colors.iconSecondary
+                    tint = if (enabled) ComposeAppTheme.colors.iconSecondary else ComposeAppTheme.colors.iconDisabled
                 )
                 HSpacer(8.dp)
-                subhead1_leah(text = stringResource(Res.string.token_not_synced_retry))
+                Text(
+                    text = stringResource(Res.string.token_not_synced_retry),
+                    style = ComposeAppTheme.typography.subhead1,
+                    color = if (enabled) ComposeAppTheme.colors.textPrimary else ComposeAppTheme.colors.textDisabled,
+                )
             }
         }
     )
@@ -1439,15 +1489,7 @@ internal fun TokenOfflineSection(
     offlineSince: Long,
     onGoOnline: () -> Unit,
 ) {
-    TextImportant(
-        modifier = Modifier.padding(horizontal = 16.dp),
-        title = stringResource(Res.string.offline_mode_active_title),
-        icon = Res.drawable.ic_attention_24,
-        borderColor = ComposeAppTheme.colors.borderDefault,
-        backgroundColor = plateBackground(),
-        textColor = ComposeAppTheme.colors.textPrimary,
-        iconColor = ComposeAppTheme.colors.iconSecondary,
-    ) {
+    TokenStateCard(title = stringResource(Res.string.offline_mode_active_title)) {
         subhead2_grey(
             text = stringResource(
                 Res.string.offline_mode_active_description,
@@ -1874,4 +1916,19 @@ private fun HistoryControlsPeriodPreview() {
 @Composable
 private fun HistoryControlsSearchWithDatePreview() {
     HistoryControlsPreview(PreviewToDatePeriod, searchActive = true)
+}
+
+@Preview
+@Composable
+private fun HistoryRescanCardPreview() {
+    ComposeAppTheme {
+        Column(
+            modifier = Modifier.background(ComposeAppTheme.colors.backgroundBase),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            HistoryRescanCard(HistoryRescanCardState.Running, onRetry = {})
+            HistoryRescanCard(HistoryRescanCardState.Failed(retryEnabled = true), onRetry = {})
+            HistoryRescanCard(HistoryRescanCardState.Failed(retryEnabled = false), onRetry = {})
+        }
+    }
 }

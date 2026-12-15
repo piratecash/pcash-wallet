@@ -64,6 +64,10 @@
     <string name="ledger_not_added_description">%1$s: Die App fehlt, ist veraltet oder das Öffnen wurde abgelehnt. Installieren oder aktualisieren Sie sie über Ledger Live und fügen Sie das Netzwerk dann in der Coin-Verwaltung hinzu.</string>
     <string name="ledger_identity_mismatch">Ein anderer Ledger oder eine andere Passphrase ist verbunden</string>
     <string name="ledger_update_app">Aktualisieren Sie die App %1$s über Ledger Live</string>
+    <string name="ledger_taproot_title">Sicherheitslücke in der Bitcoin-App des Ledger</string>
+    <string name="ledger_taproot_description">Die Bitcoin-App für Ledger vor Version 2.6.0 hat eine Sicherheitslücke: Laut Forschern lässt sich nach etwa 50 Signaturen von einer Taproot-Adresse (bc1p…) deren Schlüssel berechnen und das Geld stehlen. Prüfen Sie die Version in Ledger Live: Ist sie älter als 2.6.0, aktualisieren Sie die Ledger-Firmware, dann die Bitcoin-App.</string>
+    <string name="ledger_nano_s_taproot_title">Sicherheitslücke im Ledger Nano S</string>
+    <string name="ledger_nano_s_taproot_description">Die Bitcoin-App für den Ledger Nano S hat eine Sicherheitslücke: Laut Forschern lässt sich nach etwa 50 Signaturen von einer Taproot-Adresse (bc1p…) deren Schlüssel berechnen und das Geld stehlen. Für den Nano S gibt es keine Korrektur. Sicherer ist es, alle BTC von Taproot auf eine SegWit-Adresse (bc1q…) zu übertragen.</string>
     <string name="ledger_install_app">Installieren Sie die App %1$s über Ledger Live</string>
     <string name="ledger_install_identity_app">Um zu bestätigen, dass es derselbe Ledger ist, installieren Sie eine dieser Apps über Ledger Live: %1$s</string>
     <string name="ledger_not_found">Ledger nicht gefunden. Verbinden Sie ihn per USB-Kabel und entsperren Sie ihn.</string>
@@ -177,6 +181,26 @@
     <string name="birthday_height_rescan">Erneut scannen</string>
     <string name="birthday_height_rescan_confirm_title">Wallet erneut scannen?</string>
     <string name="birthday_height_rescan_confirm_text">Die lokalen Wallet-Daten werden gelöscht und die Synchronisierung beginnt ab der neuen Höhe. Dies kann Zeit und Datenverkehr in Anspruch nehmen.</string>
+    <string name="rescan_action">Erneut scannen</string>
+    <string name="rescan_transaction">Transaktion erneut scannen</string>
+    <string name="rescan_confirm_title">Erneut scannen?</string>
+    <string name="rescan_transaction_confirm_text">Die Daten dieser Transaktion werden erneut aus der Blockchain geladen. Memo, Kontakt und der Verlauf des Tauschs über den Anbieter bleiben erhalten.</string>
+    <string name="rescan_in_progress">Wird erneut gescannt…</string>
+    <string name="rescan_transaction_in_progress_description">Daten werden aus der Blockchain geladen</string>
+    <string name="rescan_transaction_updated">Transaktion aktualisiert</string>
+    <string name="rescan_transaction_unchanged">Keine Änderungen: Die Daten stimmen mit der Blockchain überein</string>
+    <string name="rescan_transaction_failed">Erneutes Scannen fehlgeschlagen. Versuchen Sie es noch einmal</string>
+    <string name="rescan_transaction_awaiting_confirmation">Verfügbar nach der Bestätigung in der Blockchain</string>
+    <string name="rescan_offline">Im Offline-Modus nicht verfügbar</string>
+    <string name="rescan_data_section">Daten</string>
+    <string name="rescan_history">Verlauf erneut scannen</string>
+    <string name="rescan_history_description">Lädt den Verlauf von %1$s und allen zugehörigen Token erneut aus der Blockchain, falls Transaktionen falsch angezeigt werden.</string>
+    <string name="rescan_history_confirm_text">Der Verlauf von %1$s und allen zugehörigen Token wird erneut aus der Blockchain geladen. Das kann einige Minuten dauern und Datenvolumen verbrauchen. Von der Wallet erstellte Transaktionen, der Verlauf der Tauschvorgänge über Partner und Memos bleiben erhalten.</string>
+    <string name="rescan_history_in_progress">Verlauf wird erneut gescannt…</string>
+    <string name="rescan_history_in_progress_description">Es werden die zuletzt bekannten Transaktionen angezeigt. Die Liste wird automatisch aktualisiert.</string>
+    <string name="rescan_history_updated">Verlauf aktualisiert</string>
+    <string name="rescan_history_failed">Erneutes Scannen fehlgeschlagen</string>
+    <string name="rescan_history_awaiting_sync">Verfügbar nach Abschluss der Synchronisierung.</string>
     <string name="invalid_height_format">Ungültige Höhe, bitte stellen Sie sicher, dass Sie JJJJ-MM-TT oder Geburtshöhe eingegeben haben</string>
     <string name="invalid_qr_code">Ungültiger QR-Code</string>
     <string name="blockchair_height_by_date_connection_error">Keine Verbindung zu Blockchair möglich, um die Höhe nach Datum zu finden</string>
@@ -735,6 +759,7 @@
     <string name="Swap_Approving">Wird bestätigt</string>
     <string name="Swap_Swapping">Wird getauscht</string>
     <string name="Swap_Quoting">Preisabfrage</string>
+    <string name="swap_checking_other_options">Suche nach Alternativen</string>
     <string name="Swap_Providers">Anbieter</string>
     <string name="Swap_SwapProvider_Title">Swap-Anbieter</string>
     <string name="Swap_AmountMin">(Min.)</string>
@@ -753,7 +778,7 @@
     <string name="SwapWarning_SlippageNotAvailable_Description">Cross-Chain-Operationen hängen von Drittanbieter-Liquidität und Verzögerungen ab, was den Endbetrag beeinflussen kann.</string>
     <string name="unsupported_refund_address">Nicht unterstützte Rückerstattungsadresse</string>
     <string name="unsupported_address">Nicht unterstützte Adresse</string>
-    <string name="unexpected_error">Unexpected error</string>
+    <string name="unexpected_error">Unerwarteter Fehler</string>
     <string name="unsupported_token">Nicht unterstützter Token</string>
     <string name="zec_refund_plate">Für die Rückerstattung wird die temporäre t-Adresse %1$s verwendet.</string>
     <string name="zec_refund_address_title">Temporäre Rückerstattungsadresse</string>
@@ -762,6 +787,13 @@
     <string name="zec_refund_notice_restore">Jeder Swap erhält eine neue Adresse. Nach einer Wiederherstellung nur mit der Seed-Phrase können sich Adressen wiederholen und eine Rückerstattung wird nicht von selbst gefunden. Um das zu vermeiden, erstellen Sie ein Backup. Eine fehlende Rückerstattung findet die Adresssuche in den ZEC-Einstellungen.</string>
     <string name="zec_refund_address_copy">Adresse kopieren</string>
     <string name="zec_refund_address_explorer">Im Explorer ansehen</string>
+    <string name="zec_address_hint_button">Anderen ZEC-Adresstyp wählen</string>
+    <string name="zec_address_hint_single">Für ZEC %1$s ist derzeit kein Tausch verfügbar. Der Tausch von %2$s in ZEC ist auf die %3$s-Adresse dieser Wallet möglich.</string>
+    <string name="zec_address_hint_several">Für ZEC %1$s ist derzeit kein Tausch verfügbar. Der Tausch von %2$s in ZEC ist auf andere Adresstypen dieser Wallet möglich.</string>
+    <string name="zec_address_hint_title">Tausch in ZEC</string>
+    <string name="zec_address_hint_description">Zcash verwendet drei Adressen innerhalb einer Wallet — transparent, unified und shielded. Tauschanbieter unterstützen nicht alle davon. Tausch von %1$s in ZEC nach Adresstyp:</string>
+    <string name="zec_address_hint_unavailable">Nicht verfügbar</string>
+    <string name="zec_address_hint_receive">Auf ZEC %1$s empfangen</string>
     <string name="zec_refund_address_error">Rückerstattungsadresse konnte nicht abgerufen werden</string>
     <string name="zec_address_search_title">Adresssuche</string>
     <plurals name="zec_address_search_addresses">
@@ -1406,24 +1438,59 @@
     <string name="ManageCoins_Search">Name, Code oder Vertragsadresse</string>
     <string name="ManageCoins_AddToken">Token hinzufügen</string>
     <string name="ManageCoins_NoResults">Keine Ergebnisse gefunden. Versuchen Sie, den Token manuell hinzuzufügen, wenn Sie die Adresse des Smart Contracts kennen.</string>
-    <string name="ManageCoins_BipsDescription">Es gibt 4 gängige Adressformate %1$s Brieftaschen zum Empfang eingehender Zahlungen:
-\n
-\n- BIP-44 (älter)
-\n- BIP-49
-\n- BIP-84 (empfohlen)
-\n- BIP-86 (neueste)
-\n
-\nWährend unaufhaltsame Brieftasche alle 4 von ihnen unterstützt, empfiehlt es sich, eine %2$s Brieftasche im BIP-84 Format zu verwenden. Die Brieftaschen in diesem Format zahlen die niedrigsten Gebühren beim Senden von %3$s -Transaktionen.</string>
-    <string name="manage_coins_bips_description_litecoin">Es gibt 5 gängige Adressformate, die %1$s-Wallets zum Empfang eingehender Zahlungen verwenden können:
-\n
-\n- BIP-44 (älter)
-\n- BIP-49
-\n- BIP-84 (empfohlen)
-\n- BIP-86 (neueste)
-\n- MWEB (privat)
-\n
-\nObwohl die P.CASH-Wallet alle 5 davon unterstützt, wird empfohlen, eine %2$s-Wallet im BIP-84-Format zu verwenden. Wallets in diesem Format zahlen die niedrigsten Gebühren beim Senden von %3$s-Transaktionen.</string>
-    <string name="ManageCoins_BchTypeDescription">Es gibt 2 Adressformate Bitcoin Cash Wallets zum Empfang eingehender Zahlungen:\n\n- TYPE 0 (älter)\n- TYPE 145 (neuer)\n\nWährend unaufhaltsame Brieftaschen beide unterstützt, empfiehlt es sich, ein Bitcoin Cash Wallet im TYPE 145 Format zu verwenden.</string>
+    <string name="token_guide_title_formats">Adressformate</string>
+    <string name="token_guide_title_zcash">Adresstypen</string>
+    <string name="token_guide_title_ton">Wallet-Versionen</string>
+    <string name="token_guide_title_networks">%1$s-Netzwerke</string>
+    <string name="token_guide_intro_formats">P.CASH unterstützt alle gängigen %1$s-Adressformate. Sie unterscheiden sich im Aussehen der Adresse, in der Kompatibilität und in den Gebühren.</string>
+    <string name="token_guide_intro_bch">P.CASH unterstützt zwei Bitcoin-Cash-Wallet-Typen. Die Wiederherstellungsphrase ist dieselbe, aber jeder Typ hat eigene Adressen und ein eigenes Guthaben.</string>
+    <string name="token_guide_intro_zcash">P.CASH unterstützt drei Zcash-Adresstypen. Sie unterscheiden sich darin, was in der Blockchain sichtbar ist und welche Dienste sie akzeptieren.</string>
+    <string name="token_guide_intro_ton">P.CASH unterstützt zwei TON-Wallet-Versionen. Die Wiederherstellungsphrase ist dieselbe, aber jede Version hat eine eigene Adresse und ein eigenes Guthaben.</string>
+    <string name="token_guide_intro_piratecash">PIRATE gibt es in drei Netzwerken. Es ist dieselbe Münze, aber Adresse und Guthaben sind in jedem Netzwerk getrennt. Münzen lassen sich nur per Swap von einem Netzwerk in ein anderes übertragen.</string>
+    <string name="token_guide_intro_cosanta">COSA gibt es in zwei Netzwerken. Es ist dieselbe Münze, aber Adresse und Guthaben sind in jedem Netzwerk getrennt. Münzen lassen sich nur per Swap von einem Netzwerk in ein anderes übertragen.</string>
+    <string name="token_guide_recommended_for_most">Empfohlen · für die meisten geeignet</string>
+    <string name="token_guide_recommended_for_staking">Empfohlen · Staking funktioniert hier</string>
+    <string name="token_guide_badge_private">Privat</string>
+    <string name="token_guide_badge_standard">Standard</string>
+    <string name="token_guide_badge_old">Alt</string>
+    <string name="token_guide_badge_universal">Universell</string>
+    <string name="token_guide_badge_open">Öffentlich</string>
+    <string name="token_guide_badge_new">Neu</string>
+    <string name="token_guide_badge_own_network">Eigenes Netzwerk</string>
+    <string name="token_guide_address_starts_with">Adresse beginnt mit</string>
+    <string name="token_guide_address_usually_starts_with">Adresse beginnt meist mit</string>
+    <string name="token_guide_own_address_version">eigene für jede Version</string>
+    <string name="token_guide_own_address_variant">eigene für jeden Typ</string>
+    <string name="token_guide_staking">Staking</string>
+    <string name="token_guide_staking_available">Verfügbar</string>
+    <string name="token_guide_staking_unavailable">Nicht verfügbar</string>
+    <string name="token_guide_contract">Contract</string>
+    <string name="token_guide_jetton_address">Jetton-Adresse</string>
+    <string name="token_guide_btc_bip44">Das alte Bitcoin-Format. Funktioniert fast überall, hat aber die höchsten Gebühren.</string>
+    <string name="token_guide_btc_bip49">Ein SegWit-Übergangsformat. Für ältere Dienste, die keine bc1-Adressen akzeptieren.</string>
+    <string name="token_guide_btc_bip86">Das neueste Bitcoin-Adressformat. Noch nicht alle Börsen und Wallets unterstützen es.</string>
+    <string name="token_guide_ltc_bip44">Das alte Litecoin-Format. Funktioniert fast überall, die Gebühren sind aber meist höher.</string>
+    <string name="token_guide_ltc_bip49">Ein SegWit-Übergangsformat. Gut kompatibel mit älteren Diensten.</string>
+    <string name="token_guide_ltc_bip86">Das neueste Litecoin-Adressformat mit Taproot-Unterstützung.</string>
+    <string name="token_guide_ltc_mweb">MimbleWimble Extension Blocks: für private Litecoin-Überweisungen.</string>
+    <string name="token_guide_bip84">Das moderne %1$s-Format. Meist die niedrigsten Gebühren, wird von fast allen Wallets und Börsen akzeptiert.</string>
+    <string name="token_guide_bch_type145">Der moderne Typ. Passt zu neuen Wallets.</string>
+    <string name="token_guide_bch_type0">Nötig, wenn Ihre BCH in einer alten Wallet liegen.</string>
+    <string name="token_guide_zcash_unified">Eine Adresse für private und normale Überweisungen. Passt für die meisten.</string>
+    <string name="token_guide_zcash_shielded">Eine Sapling-Adresse. Verbirgt Beträge und Adressen bei Überweisungen zwischen privaten Adressen. Nötig, wenn ein Dienst keine u1-Adressen akzeptiert.</string>
+    <string name="token_guide_zcash_transparent">Alles ist in der Blockchain sichtbar, wie bei Bitcoin. Für Börsen, die nicht mit privaten Adressen arbeiten.</string>
+    <string name="token_guide_ton_v4r2">Die klassische TON-Wallet-Version. Wird standardmäßig verwendet, ihre Adresse akzeptieren alle Börsen und Wallets.</string>
+    <string name="token_guide_ton_w5">Die neue TON-Wallet-Version. Eigene Adresse und eigenes Guthaben aus derselben Phrase. Noch nicht alle Dienste unterstützen sie.</string>
+    <string name="token_guide_network_bnb">Staking und Auszahlungen funktionieren nur in diesem Netzwerk. Die Netzwerkgebühr wird in BNB bezahlt.</string>
+    <string name="token_guide_network_own">Die Münze im eigenen %1$s-Netzwerk. Senden ist nur an Adressen dieses Netzwerks möglich.</string>
+    <string name="token_guide_network_ton">PIRATE im TON-Netzwerk. Die Netzwerkgebühr wird in GRAM bezahlt.</string>
+    <string name="token_guide_hint_title">Unsicher, was Sie wählen sollen?</string>
+    <string name="token_guide_hint_formats">Wählen Sie %1$s: Das ist das empfohlene Format für normale %2$s-Überweisungen.</string>
+    <string name="token_guide_hint_bch">Wählen Sie %1$s. Wenn Sie eine alte Wallet wiederhergestellt haben und Ihr Guthaben nicht sehen, aktivieren Sie Type 0.</string>
+    <string name="token_guide_hint_zcash">Geben Sie dem Absender Ihre %1$s-Adresse: Sie funktioniert für private und normale Überweisungen. Wenn der Dienst sie nicht akzeptiert, geben Sie eine Transparent-Adresse (t1…) an.</string>
+    <string name="token_guide_hint_ton">Wählen Sie %1$s: Diese Version wird standardmäßig verwendet, und ihre Adresse wird von allen Börsen und Wallets akzeptiert.</string>
+    <string name="token_guide_hint_networks">Für Staking-Erträge halten Sie Ihre Münzen im %1$s-Netzwerk. Senden Sie nur in dem Netzwerk, in dem der Empfänger sie erwartet.</string>
+    <string name="token_guide_birthday_description">Die Blockhöhe, bei der Ihre %1$s-Wallet erstellt wurde.</string>
     <string name="ManageCoins_ContractAddress">CONTRACT ADRESSE</string>
 
     <!--Manage Accounts-->
@@ -1949,6 +2016,8 @@ Die App ermöglicht es Ihnen, aus Bequemlichkeit ein Backup mit einem einfachen 
     <string name="premium_push_notifications_warning">Um Transaktionsbenachrichtigungen zu erhalten, kann die App für ausgewählte Blockchains im Hintergrund aktiv bleiben. Dadurch kann sich der Akkuverbrauch erhöhen, auch wenn Sie die App nicht verwenden.</string>
     <string name="push_notifications_calculator_mode_warning">Der Rechnermodus ist aktiviert. Push-Benachrichtigungen können verraten, dass auf diesem Gerät eine Krypto-App installiert ist. Möchten Sie Benachrichtigungen wirklich aktivieren?</string>
     <string name="calculator_mode_push_notifications_warning">Push-Benachrichtigungen sind aktiviert. Die App kann auch im Rechnermodus Wallet-Benachrichtigungen anzeigen. Möchten Sie Push-Benachrichtigungen deaktivieren, um die Privatsphäre zu verbessern?</string>
+    <string name="enable_push_when_duress_set_warning">Der Duress-Modus ist eingerichtet. Push-Benachrichtigungen können Transaktionen Ihrer Haupt-Wallet sogar auf dem Sperrbildschirm anzeigen und sie verraten. Nach einem Neustart der App kommen sie erst an, wenn Sie die App entsperrt haben. Möchten Sie Benachrichtigungen wirklich aktivieren?</string>
+    <string name="set_duress_when_push_enabled_warning">Push-Benachrichtigungen sind aktiviert. Sie können Transaktionen Ihrer Haupt-Wallet sogar auf dem Sperrbildschirm anzeigen und sie verraten. Möchten Sie Push-Benachrichtigungen deaktivieren, um die Privatsphäre zu verbessern?</string>
     <string name="push_notification_polling_interval">Prüfintervall</string>
     <string name="push_notification_interval_realtime">Echtzeit</string>
     <string name="push_notification_interval_5min">Alle 5 Minuten</string>
@@ -2219,6 +2288,7 @@ Die App ermöglicht es Ihnen, aus Bequemlichkeit ein Backup mit einem einfachen 
     <string name="choose_wallet_none">Keine</string>
     <string name="required_coins_for_transaction">Erforderliche Coins für Transaktion</string>
     <string name="send_sms_address_hint">Geben Sie die geschützte (shielded) Zcash-Adresse (beginnt mit z oder u) der Wallet des Empfängers ein. Die Nachricht wird in dessen Zcash-Wallet angezeigt.</string>
+    <string name="send_sms_sapling_pool_warning">Nach dem NU8-Upgrade verwendet das Senden an eine Sapling-Adresse nur das geschützte Guthaben (Shielded / Sapling) dieser Wallet. Stellen Sie sicher, dass genug ZEC vorhanden sind, oder verwenden Sie stattdessen eine Unified-Adresse.</string>
     <string name="test_sms">Testbenachrichtigung senden</string>
     <string name="no_zec_wallets_available">Keine Wallets mit ZEC-Token gefunden</string>
     <!-- Connect Mini App -->
@@ -2323,6 +2393,8 @@ Die App ermöglicht es Ihnen, aus Bequemlichkeit ein Backup mit einem einfachen 
     <string name="send_zcash_tex_not_supported">Eine aus einem Sapling-Schlüssel importierte Wallet kann nicht an TEX-Adressen senden.</string>
     <string name="send_zcash_tex_offline_not_supported">Eine Zahlung an eine TEX-Adresse aus abgeschirmtem Guthaben kann nicht offline signiert werden. Senden Sie sie online.</string>
     <string name="send_zcash_tex_too_many_pending">Zu viele Zahlungen an TEX-Adressen warten auf Bestätigung. Versuchen Sie es erneut, sobald eine bestätigt ist.</string>
+    <string name="send_zcash_pq_not_supported">Post-Quanten-Zcash-Adressen werden noch nicht unterstützt.</string>
+    <string name="send_zcash_sapling_pool_closed">Der Sapling-Pool akzeptiert nach dem NU8-Upgrade keine neuen Einzahlungen mehr. Verwenden Sie eine Unified- oder eine transparente Adresse, oder senden Sie aus einer Sapling-Wallet.</string>
     <string name="send_failed_offline_prompt_title">Transaktion nicht gesendet</string>
     <string name="send_failed_offline_prompt_message">Transaktion offline signieren und später senden?</string>
 
@@ -3024,4 +3096,28 @@ Die App ermöglicht es Ihnen, aus Bequemlichkeit ein Backup mit einem einfachen 
         <item quantity="one">Jetzt kaufen: Premium wird nach dem %1$s nicht unterbrochen, und die Schwelle bleibt etwa %2$d-mal niedriger. Kurs vom %3$s.</item>
         <item quantity="other">Jetzt kaufen: Premium wird nach dem %1$s nicht unterbrochen, und die Schwelle bleibt etwa %2$d-mal niedriger. Kurs vom %3$s.</item>
     </plurals>
+    <string name="transaction_delivery_send_offline">Offline senden</string>
+    <string name="transaction_delivery_resend">Erneut senden</string>
+    <string name="transaction_delivery_removed_warning">Transaktion aus dem Wallet-Verlauf entfernt: Das Netzwerk hat sie nicht bestätigt</string>
+    <string name="transaction_delivery_sheet_title">Sendestatus</string>
+    <string name="transaction_delivery_network">Netzwerk</string>
+    <string name="transaction_delivery_peers">Knoten</string>
+    <string name="transaction_delivery_peers_value">Verbunden %1$d, bereit %2$d</string>
+    <string name="transaction_delivery_last_resend">Erneutes Senden</string>
+    <string name="transaction_delivery_last_resend_value">%1$s · %2$s</string>
+    <string name="transaction_delivery_stage_pending">Das Netzwerk hat die Transaktion noch nicht bestätigt</string>
+    <string name="transaction_delivery_stage_in_network">Im Netzwerk, wartet auf einen Block</string>
+    <string name="transaction_delivery_stage_confirmed">In einem Block bestätigt</string>
+    <string name="transaction_delivery_stage_invalid">Transaktion ist ungültig: Das Netzwerk hat sie nicht bestätigt</string>
+    <string name="transaction_delivery_stage_not_found">Aus dem Wallet-Verlauf entfernt: Das Netzwerk hat sie nicht bestätigt</string>
+    <plurals name="transaction_delivery_submitted_peers">
+        <item quantity="one">An %1$d Knoten angeboten</item>
+        <item quantity="other">An %1$d Knoten angeboten</item>
+    </plurals>
+    <string name="transaction_delivery_submitted_api">An das Netzwerk übergeben</string>
+    <string name="transaction_delivery_no_recipients">Gerade nicht genug Knoten zum Senden. Wir versuchen es automatisch erneut</string>
+    <string name="transaction_delivery_already_in_network">Die Transaktion ist bereits im Netzwerk</string>
+    <string name="transaction_delivery_not_pending">Die Transaktion wartet nicht mehr auf das Senden</string>
+    <string name="transaction_delivery_raw_unavailable">Die Transaktion ist nicht mehr verfügbar</string>
+    <string name="send_queued_button">In Warteschlange</string>
 </resources>

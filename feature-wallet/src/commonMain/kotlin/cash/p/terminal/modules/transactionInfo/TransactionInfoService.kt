@@ -1,9 +1,17 @@
 package cash.p.terminal.modules.transactionInfo
 
 import cash.p.terminal.core.ITransactionsAdapter
+import cash.p.terminal.core.RebroadcastOutcome
+import cash.p.terminal.core.RescannedRecord
+import cash.p.terminal.core.TransactionDeliveryInfo
 import cash.p.terminal.core.TransactionExplorerData
+import cash.p.terminal.core.TransactionRescanAdapter
 import cash.p.terminal.core.adapters.BeamAdapter
+import cash.p.terminal.core.adapters.BitcoinBaseAdapter
+import cash.p.terminal.core.getKoinInstance
 import cash.p.terminal.core.managers.AmlStatusManager
+import cash.p.terminal.core.managers.OfflineKey
+import cash.p.terminal.core.managers.OfflineModeManager
 import cash.p.terminal.core.managers.PendingTransactionMatcher
 import cash.p.terminal.core.managers.PoisonAddressManager
 import cash.p.terminal.modules.transactions.poison_status.PoisonStatus
@@ -44,6 +52,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -75,8 +85,10 @@ class TransactionInfoService(
     )
     private val amlStatusManager: AmlStatusManager by inject(AmlStatusManager::class.java)
     private val poisonAddressManager: PoisonAddressManager by inject(PoisonAddressManager::class.java)
+    private val offlineModeManager: OfflineModeManager = getKoinInstance()
 
     private val mutex = Mutex()
+    private val deliveryMutex = Mutex()
 
     private val logger = Logger.withTag("TransactionInfoService")
     private var detailsScope: CoroutineScope? = null
@@ -92,6 +104,10 @@ class TransactionInfoService(
 
     val transactionHash: String get() = transactionRecord.transactionHash
     val source: TransactionSource get() = transactionRecord.source
+
+    private val rescanAdapter = adapter as? TransactionRescanAdapter
+    private val isNetworkPaused: Boolean
+        get() = offlineModeManager.isNetworkPaused(OfflineKey(source.account.id, source.blockchain.type))
 
     // Not a StateFlow: record equality is uid-only, so a re-emitted record with new fields would be dropped.
     private val _transactionInfoItemFlow = MutableSharedFlow<TransactionInfoItem>(
@@ -121,6 +137,7 @@ class TransactionInfoService(
         swapCoinCodeIn = null,
         poisonStatus = PoisonStatus.BLOCKCHAIN,
         offlineStatus = offlineStatus,
+        rescanState = rescanStateOf(transactionRecord),
     )
         private set(value) {
             field = value
@@ -331,10 +348,75 @@ class TransactionInfoService(
         checkNotNull(adapter as? BeamAdapter) { "BEAM adapter unavailable" }.cancelTransaction(transactionId)
     }
 
+    private fun rescanStateOf(record: TransactionRecord): TransactionRescanState? = when {
+        rescanAdapter == null -> null
+        // A failed record without a block (replaced by a speed-up, never broadcast) will not be confirmed.
+        !rescanAdapter.canRescan(record) -> TransactionRescanState.AwaitingConfirmation.takeUnless { record.failed }
+        isNetworkPaused -> TransactionRescanState.Offline
+        else -> TransactionRescanState.Available
+    }
+
+    suspend fun rescan(): TransactionRescanResult = withContext(dispatcherProvider.io) {
+        val rescanned = rescannedRecordOrNull() ?: return@withContext TransactionRescanResult.Failed
+        handleRecordUpdate(rescanned.record)
+        if (rescanned.changed) TransactionRescanResult.Updated else TransactionRescanResult.Unchanged
+    }
+
+    private suspend fun rescannedRecordOrNull(): RescannedRecord? {
+        if (rescanAdapter == null || isNetworkPaused) return null
+        return try {
+            rescanAdapter.rescanTransaction(transactionRecord)
+        } catch (e: Throwable) {
+            currentCoroutineContext().ensureActive()
+            logger.w { "Transaction rescan failed: ${e::class.simpleName}" }
+            null
+        }
+    }
+
+    suspend fun refreshDelivery() {
+        deliveryMutex.withLock {
+            val delivery = readDelivery() ?: return
+            updateItem { it.copy(delivery = delivery) }
+        }
+    }
+
+    suspend fun rebroadcast(): RebroadcastOutcome {
+        val adapter = checkNotNull(deliveryAdapter()) { "Bitcoin adapter unavailable" }
+        try {
+            return withContext(dispatcherProvider.io) { adapter.rebroadcast(transactionHash) }
+        } finally {
+            refreshDelivery()
+        }
+    }
+
+    // Only bitcoin-kit records report a delivery state, so the cast meets bitcoin adapters only.
+    private fun deliveryAdapter(): BitcoinBaseAdapter? =
+        (adapter as? BitcoinBaseAdapter)?.takeIf {
+            (transactionRecord as? BitcoinTransactionRecord)?.hasDeliveryStatus == true
+        }
+
+    private suspend fun readDelivery(): TransactionDeliveryInfo? {
+        val adapter = deliveryAdapter() ?: return null
+        val hash = transactionHash
+        return try {
+            withContext(dispatcherProvider.io) { adapter.deliveryInfo(hash) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logger.w(e) { "Failed to read transaction delivery state" }
+            null
+        }
+    }
+
     suspend fun start() = withContext(dispatcherProvider.io) {
         detailsScope = this
         requestMissingDetails(transactionRecord)
-        handlePoisonStatusUpdate(computePoisonStatus(transactionRecord))
+        val poisonStatus = computePoisonStatus(transactionRecord)
+        val delivery = readDelivery()
+        updateItem { it.copy(poisonStatus = poisonStatus, delivery = delivery) }
+
+        // Before the swap-provider request below, so a relay or deletion meanwhile still reaches the page.
+        adapter?.let { launchRecordUpdates(it) }
 
         // Resolve once and capture the stable PK so the observer and periodic
         // refresh keep reading the same swap row.
@@ -364,28 +446,6 @@ class TransactionInfoService(
 
         adapter?.let { adapter ->
             launch {
-                adapter.getTransactionRecordsFlow(null, FilterTransactionType.All, null)
-                    .collect { transactionRecords ->
-                        val record = transactionRecords.find { it == transactionRecord }
-
-                        if (record != null) {
-                            handleRecordUpdate(record)
-                        }
-
-                        if (_transactionRecord is PendingTransactionRecord) {
-                            val matchedReal = findMatchingRealTransaction(
-                                pending = _transactionRecord as PendingTransactionRecord,
-                                allRecords = transactionRecords
-                            )
-
-                            if (matchedReal != null) {
-                                updateRecord(matchedReal)
-                            }
-                        }
-                    }
-            }
-
-            launch {
                 adapter.lastBlockUpdatedFlowable.asFlow()
                     .collect {
                         val currentStatus = transactionInfoItem.externalStatus
@@ -406,6 +466,12 @@ class TransactionInfoService(
         }
 
         launch {
+            offlineModeManager.effectiveFlow.collect {
+                updateItem { it.copy(rescanState = rescanStateOf(it.record)) }
+            }
+        }
+
+        launch {
             amlStatusManager.statusUpdates.collect { update ->
                 if (update.uid == transactionRecord.uid) {
                     handleAmlStatusUpdate(update.status)
@@ -415,6 +481,35 @@ class TransactionInfoService(
 
         fetchRates()
         fetchAmlStatus()
+    }
+
+    private fun CoroutineScope.launchRecordUpdates(adapter: ITransactionsAdapter) {
+        launch {
+            adapter.getTransactionRecordsFlow(null, FilterTransactionType.All, null)
+                .collect { transactionRecords ->
+                    val record = transactionRecords.find { it == transactionRecord }
+
+                    if (record != null) {
+                        handleRecordUpdate(record)
+                    }
+
+                    if (_transactionRecord is PendingTransactionRecord) {
+                        val matchedReal = findMatchingRealTransaction(
+                            pending = _transactionRecord as PendingTransactionRecord,
+                            allRecords = transactionRecords
+                        )
+
+                        if (matchedReal != null) {
+                            updateRecord(matchedReal)
+                        }
+                    }
+                    refreshDelivery()
+                }
+        }
+
+        launch {
+            adapter.getTransactionsReloadSignalFlow().collect { refreshDelivery() }
+        }
     }
 
     private fun CoroutineScope.launchUnstoppableSwapProgress() {
@@ -450,7 +545,7 @@ class TransactionInfoService(
                 .toUniversalStatus()
         }
 
-    private suspend fun fetchRates() = withContext(dispatcherProvider.io) {
+    suspend fun fetchRates() = withContext(dispatcherProvider.io) {
         val originalUids = coinUidsForRates
         val timestamp = transactionRecord.timestamp
 
@@ -511,6 +606,7 @@ class TransactionInfoService(
                 record = transactionRecord,
                 recordRevision = transactionInfoItem.recordRevision + 1,
                 poisonStatus = poisonStatus,
+                rescanState = rescanStateOf(transactionRecord),
             )
         }
         requestMissingDetails(transactionRecord)
@@ -532,7 +628,8 @@ class TransactionInfoService(
 
     private suspend fun handleRates(rates: Map<String, CurrencyValue>) {
         mutex.withLock {
-            transactionInfoItem = transactionInfoItem.copy(rates = rates)
+            // A rescan and the opening of the screen ask for rates on their own and may finish in any order.
+            transactionInfoItem = transactionInfoItem.copy(rates = transactionInfoItem.rates + rates)
         }
     }
 
@@ -551,12 +648,6 @@ class TransactionInfoService(
     private suspend fun handleAmlStatusUpdate(status: cash.p.terminal.modules.transactions.AmlStatus?) {
         mutex.withLock {
             transactionInfoItem = transactionInfoItem.copy(amlStatus = status)
-        }
-    }
-
-    private suspend fun handlePoisonStatusUpdate(poisonStatus: PoisonStatus) {
-        mutex.withLock {
-            transactionInfoItem = transactionInfoItem.copy(poisonStatus = poisonStatus)
         }
     }
 

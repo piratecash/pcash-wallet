@@ -2,6 +2,7 @@ package cash.p.terminal.modules.transactions
 
 import cash.p.terminal.core.managers.SpamManager
 import cash.p.terminal.entities.transactionrecords.TransactionRecord
+import cash.p.terminal.modules.balance.token.RecordValueScenario
 import cash.p.terminal.modules.balance.token.mockRecord
 import cash.p.terminal.modules.balance.token.waitUntil
 import cash.p.terminal.wallet.transaction.TransactionSource
@@ -238,6 +239,40 @@ class TransactionsServiceSearchPagingTest : KoinTest {
 
         assertEquals(2, loadNextCount.get())
         assertEquals(SearchScanState.Paused(WINDOW), service.searchScanStateFlow.value)
+        service.clear()
+    }
+
+    @Test
+    fun handleUpdatedRecords_pageAddsOnlyHiddenRows_keepsRowsMissingFromIt() = runBlocking {
+        val shownRecord = mockRecord("shown", mockk(relaxed = true))
+        val hiddenRecord = mockRecord("hidden", mockk(relaxed = true))
+        every { spamManager.shouldHide(hiddenRecord) } returns true
+        val service = TransactionsService(rateRepository, syncStateRepository, spamManager)
+        service.start()
+        waitUntil { repositoryItemsFlow.subscriptionCount.value >= 1 }
+
+        repositoryItemsFlow.emit(RecordsBatch(listOf(shownRecord)))
+        repositoryItemsFlow.emit(RecordsBatch(listOf(hiddenRecord)))
+        verify(timeout = 5_000) { repository.loadNext() }
+
+        assertEquals(listOf("shown"), service.transactionItemsFlow.value.map { it.record.uid })
+        service.clear()
+    }
+
+    @Test
+    fun publishRecords_coinOrAmountChanged_recalculatesCurrencyValue() = runBlocking {
+        val scenario = RecordValueScenario(rateRepository)
+        // A hidden row in the page must not keep the corrected one from being shown.
+        val hiddenRecord = mockRecord("hidden", mockk(relaxed = true))
+        every { spamManager.shouldHide(hiddenRecord) } returns true
+        val service = TransactionsService(rateRepository, syncStateRepository, spamManager)
+        service.start()
+        waitUntil { repositoryItemsFlow.subscriptionCount.value >= 1 }
+
+        scenario.verify(service.transactionItemsFlow) {
+            repositoryItemsFlow.emit(RecordsBatch(listOf(it, hiddenRecord)))
+        }
+
         service.clear()
     }
 

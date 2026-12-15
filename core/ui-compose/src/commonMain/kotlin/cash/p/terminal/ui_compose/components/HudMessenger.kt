@@ -9,7 +9,7 @@ data class HudAction(val label: String, val onClick: () -> Unit)
 interface HudMessenger {
     fun showSuccess(text: String, duration: SnackbarDuration = SnackbarDuration.SHORT)
     fun showSuccess(text: String, icon: DrawableResource)
-    fun showMessage(text: String, icon: DrawableResource, duration: SnackbarDuration)
+    fun showMessage(text: String, icon: DrawableResource?, duration: SnackbarDuration)
     /** Stays on screen for [SnackbarDuration.LONG] so the user has time to tap [action]. */
     fun showMessage(text: String, action: HudAction)
     fun showInProgress(text: String, duration: SnackbarDuration)

@@ -1,6 +1,7 @@
 package cash.p.terminal.modules.market.filters
 
 import androidx.lifecycle.viewModelScope
+import cash.p.terminal.core.userMessage
 import cash.p.terminal.resources.Hud_Text_NoInternet
 import cash.p.terminal.resources.Market_Filter_ShowResults
 import cash.p.terminal.resources.Market_Filter_ShowResults_Counter
@@ -298,7 +299,7 @@ class MarketFiltersViewModel(
 
     private fun convertErrorMessage(error: Throwable) = when (error) {
         is UnknownHostException -> TranslatableString.ResString(Res.string.Hud_Text_NoInternet)
-        else -> TranslatableString.PlainString(error.message ?: error.javaClass.simpleName)
+        else -> TranslatableString.PlainString(error.userMessage)
     }
 }
 

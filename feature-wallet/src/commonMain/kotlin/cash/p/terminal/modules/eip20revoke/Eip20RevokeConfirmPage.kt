@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import cash.p.terminal.core.orUnexpectedError
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -121,7 +122,7 @@ fun Eip20RevokeScreen(
                                     return@launch
                                 }
                                 val msg = t.hardwareWalletErrorMessage()
-                                    ?: (t as? IllegalStateException)?.message ?: t.javaClass.simpleName
+                                    ?: (t as? IllegalStateException)?.message.orUnexpectedError()
                                 hud.showError(msg)
                                 Eip20RevokeConfirmPage.Result(false)
                             }

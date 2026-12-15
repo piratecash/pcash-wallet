@@ -3,6 +3,7 @@ package cash.p.terminal.modules.send.bitcoin
 import cash.p.terminal.core.ISendBitcoinAdapter
 import cash.p.terminal.core.LocalizedException
 import cash.p.terminal.core.toLocalizedString
+import cash.p.terminal.core.userMessage
 import io.horizontalsystems.core.Translator
 import cash.p.terminal.entities.Address
 import io.horizontalsystems.bitcoincore.core.IPluginData
@@ -70,7 +71,7 @@ class SendBitcoinAddressService(private val adapter: ISendBitcoinAdapter) {
             is HodlerPlugin.UnsupportedAddressType -> Translator.getString(Res.string.Send_Error_UnsupportedAddress)
             is AddressFormatException -> Translator.getString(Res.string.SwapSettings_Error_InvalidAddress)
             is LocalizedException -> error.toLocalizedString()
-            else -> error.message ?: error.javaClass.simpleName
+            else -> error.userMessage
         }
 
         return Throwable(message)

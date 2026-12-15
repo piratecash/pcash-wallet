@@ -13,6 +13,7 @@ import cash.p.terminal.ledger.bitcoin.BtcTxFixtures.spend
 import cash.p.terminal.ledger.domain.LedgerAppAccess
 import cash.p.terminal.ledger.domain.LedgerAppKeyFetchers
 import cash.p.terminal.ledger.domain.LedgerUserOperations
+import cash.p.terminal.ledger.taprootSafety
 import cash.p.terminal.ledgerkit.LedgerSession
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountType
@@ -202,7 +203,13 @@ class LedgerBtcSpeculosTest {
             override fun getRawTransaction(hash: String): String? =
                 rawHex(previous).takeIf { hash == previous.header.hash.toReversedHex() }
         }
-        val access = LedgerAppAccess(session, LedgerAppKeyFetchers(listOf(fetcher)), storage, LedgerUserOperations())
+        val access = LedgerAppAccess(
+            session,
+            LedgerAppKeyFetchers(listOf(fetcher)),
+            storage,
+            LedgerUserOperations(),
+            taprootSafety(),
+        )
         return LedgerBtcSigner(access, account, storedKey, previousTransactions)
             .apply { setTransactionSerializer(BtcTxFixtures.serializer) }
     }

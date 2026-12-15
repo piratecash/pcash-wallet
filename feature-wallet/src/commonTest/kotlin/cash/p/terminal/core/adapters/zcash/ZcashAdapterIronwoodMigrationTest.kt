@@ -22,7 +22,6 @@ import cash.p.zcash.ZcashSdk
 import cash.p.zcash.ZcashWallet
 import cash.p.zcash.deriveSpendingKey
 import io.mockk.coEvery
-import io.mockk.mockkStatic
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -284,7 +283,6 @@ class ZcashAdapterIronwoodMigrationTest : ZcashAdapterTestFixture() {
     }
 
     private fun stubSpendingKeyDerivation() {
-        mockkStatic("cash.p.zcash.ZcashSdkKt")
         coEvery { ZcashSdk.deriveSpendingKey(any(), any(), any(), any()) } returns ByteArray(32)
     }
 

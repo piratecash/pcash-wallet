@@ -64,6 +64,10 @@
     <string name="ledger_not_added_description">%1$s: o aplicativo não está instalado, está desatualizado ou a abertura foi recusada. Instale ou atualize pelo Ledger Live e depois adicione a rede no Gerenciador de moedas.</string>
     <string name="ledger_identity_mismatch">Outra Ledger ou outra frase secreta está conectada</string>
     <string name="ledger_update_app">Atualize o aplicativo %1$s pelo Ledger Live</string>
+    <string name="ledger_taproot_title">Vulnerabilidade no app Bitcoin da Ledger</string>
+    <string name="ledger_taproot_description">O app Bitcoin da Ledger anterior à versão 2.6.0 tem uma vulnerabilidade: segundo pesquisadores, após cerca de 50 assinaturas do mesmo endereço Taproot (bc1p…), a chave dele pode ser recuperada e o dinheiro roubado. Verifique a versão no Ledger Live: se for anterior à 2.6.0, atualize o firmware da Ledger e depois o app Bitcoin.</string>
+    <string name="ledger_nano_s_taproot_title">Vulnerabilidade na Ledger Nano S</string>
+    <string name="ledger_nano_s_taproot_description">O app Bitcoin da Ledger Nano S tem uma vulnerabilidade: segundo pesquisadores, após cerca de 50 assinaturas do mesmo endereço Taproot (bc1p…), a chave dele pode ser recuperada e o dinheiro roubado. Não há correção para a Nano S. É mais seguro mover todos os BTC do Taproot para um endereço SegWit (bc1q…).</string>
     <string name="ledger_install_app">Instale o aplicativo %1$s pelo Ledger Live</string>
     <string name="ledger_install_identity_app">Para confirmar que é a mesma Ledger, instale qualquer um destes aplicativos pelo Ledger Live: %1$s</string>
     <string name="ledger_not_found">Ledger não encontrada. Conecte-a com um cabo USB e desbloqueie-a.</string>
@@ -178,6 +182,26 @@
     <string name="birthday_height_rescan">Reescanear</string>
     <string name="birthday_height_rescan_confirm_title">Reescanear carteira?</string>
     <string name="birthday_height_rescan_confirm_text">Os dados locais da carteira serão apagados e a sincronização começará a partir da nova altura. Isso pode levar tempo e consumir dados.</string>
+    <string name="rescan_action">Reescanear</string>
+    <string name="rescan_transaction">Reescanear transação</string>
+    <string name="rescan_confirm_title">Reescanear?</string>
+    <string name="rescan_transaction_confirm_text">Os dados desta transação serão baixados novamente da blockchain. O memo, o contato e o histórico da troca pelo provedor serão mantidos.</string>
+    <string name="rescan_in_progress">Reescaneando…</string>
+    <string name="rescan_transaction_in_progress_description">Carregando dados da blockchain</string>
+    <string name="rescan_transaction_updated">Transação atualizada</string>
+    <string name="rescan_transaction_unchanged">Sem alterações: os dados coincidem com a blockchain</string>
+    <string name="rescan_transaction_failed">Não foi possível reescanear. Tente novamente</string>
+    <string name="rescan_transaction_awaiting_confirmation">Disponível após a confirmação na blockchain</string>
+    <string name="rescan_offline">Indisponível no modo offline</string>
+    <string name="rescan_data_section">Dados</string>
+    <string name="rescan_history">Reescanear histórico</string>
+    <string name="rescan_history_description">Baixa novamente da blockchain o histórico de %1$s e de todos os seus tokens, se as transações forem exibidas incorretamente.</string>
+    <string name="rescan_history_confirm_text">O histórico de %1$s e de todos os seus tokens será baixado novamente da blockchain. Isso pode levar alguns minutos e consumir dados. As transações criadas pela carteira, o histórico de trocas por parceiros e os memos serão mantidos.</string>
+    <string name="rescan_history_in_progress">Reescaneando histórico…</string>
+    <string name="rescan_history_in_progress_description">Mostrando as últimas transações conhecidas. A lista será atualizada automaticamente.</string>
+    <string name="rescan_history_updated">Histórico atualizado</string>
+    <string name="rescan_history_failed">Não foi possível reescanear</string>
+    <string name="rescan_history_awaiting_sync">Disponível após a conclusão da sincronização.</string>
     <string name="invalid_height_format">Altura inválida, certifique-se de que inseriu AAAA-MM-DD ou altura de nascimento</string>
     <string name="invalid_qr_code">Código QR inválido</string>
     <string name="blockchair_height_by_date_connection_error">Não foi possível conectar ao Blockchair para encontrar a altura pela data</string>
@@ -741,6 +765,7 @@
     <string name="Swap_Approving">Aprovando</string>
     <string name="Swap_Swapping">Trocando</string>
     <string name="Swap_Quoting">Cotação</string>
+    <string name="swap_checking_other_options">Buscando outras opções</string>
     <string name="Swap_Providers">Provedores</string>
     <string name="Swap_SwapProvider_Title">Provedor de swap</string>
     <string name="Swap_AmountMin">(min)</string>
@@ -759,7 +784,7 @@
     <string name="SwapWarning_SlippageNotAvailable_Description">Operações entre cadeias dependem da liquidez de terceiros e atrasos, o que pode afetar o valor final.</string>
     <string name="unsupported_refund_address">Endereço de reembolso não suportado</string>
     <string name="unsupported_address">Endereço não suportado</string>
-    <string name="unexpected_error">Unexpected error</string>
+    <string name="unexpected_error">Erro inesperado</string>
     <string name="unsupported_token">Token não suportado</string>
     <string name="zec_refund_plate">Para o reembolso é usado o endereço t temporário %1$s.</string>
     <string name="zec_refund_address_title">Endereço temporário de reembolso</string>
@@ -768,6 +793,13 @@
     <string name="zec_refund_notice_restore">Cada troca recebe um novo endereço. Depois de restaurar apenas com a frase-semente, os endereços podem se repetir e o reembolso pode não ser encontrado automaticamente. Para evitar isso, faça um backup. Um reembolso que sumiu é encontrado pela busca de endereços nas configurações de ZEC.</string>
     <string name="zec_refund_address_copy">Copiar endereço</string>
     <string name="zec_refund_address_explorer">Ver no explorador</string>
+    <string name="zec_address_hint_button">Escolher outro tipo de endereço ZEC</string>
+    <string name="zec_address_hint_single">No momento não há nenhuma troca disponível para ZEC %1$s. A troca de %2$s por ZEC está disponível para o endereço %3$s desta carteira.</string>
+    <string name="zec_address_hint_several">No momento não há nenhuma troca disponível para ZEC %1$s. A troca de %2$s por ZEC está disponível para outros tipos de endereço desta carteira.</string>
+    <string name="zec_address_hint_title">Troca por ZEC</string>
+    <string name="zec_address_hint_description">A Zcash usa três endereços dentro da mesma carteira — transparent, unified e shielded. Os provedores de troca não são compatíveis com todos. Troca de %1$s por ZEC por tipo de endereço:</string>
+    <string name="zec_address_hint_unavailable">Indisponível</string>
+    <string name="zec_address_hint_receive">Receber em ZEC %1$s</string>
     <string name="zec_refund_address_error">Não foi possível obter o endereço de reembolso</string>
     <string name="zec_address_search_title">Busca de endereços</string>
     <plurals name="zec_address_search_addresses">
@@ -1409,29 +1441,59 @@
     <string name="ManageCoins_Search">Nome, código ou endereço do contrato</string>
     <string name="ManageCoins_AddToken">Adicionar token</string>
     <string name="ManageCoins_NoResults">Nenhum resultado encontrado. Tente adicionar o token manualmente se você souber seu endereço do contrato inteligente.</string>
-    <string name="ManageCoins_BipsDescription">Existem 4 formatos de endereço comuns Carteiras %1$s podem usar para receber pagamentos recebidos:
-\n
-\n- BIP-44 (mais antigo)
-\n- BIP-49
-\n- BIP-84 (recomendado)
-\n- BIP-86 (mais recente)
-\n
-\nEnquanto que a carteira 4 deles oferece suporte a todos os 4 deles é recomendado usar uma carteira %2$s operando no formato BIP-84. As carteiras que operam neste formato pagam taxas mais baixas ao enviar transações de %3$s.</string>
-    <string name="manage_coins_bips_description_litecoin">Existem 5 formatos de endereço comuns que as carteiras %1$s podem usar para receber pagamentos:
-\n
-\n- BIP-44 (mais antigo)
-\n- BIP-49
-\n- BIP-84 (recomendado)
-\n- BIP-86 (mais recente)
-\n- MWEB (privado)
-\n
-\nEmbora a carteira P.CASH suporte todos os 5, recomenda-se usar uma carteira %2$s que opere no formato BIP-84. As carteiras que operam neste formato pagam as taxas mais baixas ao enviar transações de %3$s.</string>
-    <string name="ManageCoins_BchTypeDescription">Existem 2 formatos de endereço que as carteiras Bitcoin Cash podem usar para receber pagamentos:
-\n
-\n- TYPE0 (antigo)
-\n- TYPE145 (mais recente)
-\n
-\nEmbora a carteira P.CASH suporte ambos, recomenda-se usar uma carteira Bitcoin Cash operando no formato TYPE145.</string>
+    <string name="token_guide_title_formats">Formatos de endereço</string>
+    <string name="token_guide_title_zcash">Tipos de endereço</string>
+    <string name="token_guide_title_ton">Versões da carteira</string>
+    <string name="token_guide_title_networks">Redes %1$s</string>
+    <string name="token_guide_intro_formats">O P.CASH oferece suporte a todos os principais formatos de endereço %1$s. Eles diferem na aparência do endereço, na compatibilidade e nas taxas.</string>
+    <string name="token_guide_intro_bch">O P.CASH oferece suporte a dois tipos de carteira Bitcoin Cash. A frase de recuperação é a mesma, mas cada tipo tem seus próprios endereços e seu próprio saldo.</string>
+    <string name="token_guide_intro_zcash">O P.CASH oferece suporte a três tipos de endereços Zcash. Eles diferem no que fica visível na blockchain e nos serviços que os aceitam.</string>
+    <string name="token_guide_intro_ton">O P.CASH oferece suporte a duas versões da carteira TON. A frase de recuperação é a mesma, mas cada versão tem seu próprio endereço e seu próprio saldo.</string>
+    <string name="token_guide_intro_piratecash">O PIRATE existe em três redes. É a mesma moeda, mas o endereço e o saldo são separados em cada rede. A única forma de passar moedas de uma rede para outra é um swap.</string>
+    <string name="token_guide_intro_cosanta">O COSA existe em duas redes. É a mesma moeda, mas o endereço e o saldo são separados em cada rede. A única forma de passar moedas de uma rede para outra é um swap.</string>
+    <string name="token_guide_recommended_for_most">Recomendado · serve para a maioria</string>
+    <string name="token_guide_recommended_for_staking">Recomendado · o staking funciona aqui</string>
+    <string name="token_guide_badge_private">Privado</string>
+    <string name="token_guide_badge_standard">Padrão</string>
+    <string name="token_guide_badge_old">Antigo</string>
+    <string name="token_guide_badge_universal">Universal</string>
+    <string name="token_guide_badge_open">Público</string>
+    <string name="token_guide_badge_new">Nova</string>
+    <string name="token_guide_badge_own_network">Rede própria</string>
+    <string name="token_guide_address_starts_with">O endereço começa com</string>
+    <string name="token_guide_address_usually_starts_with">O endereço geralmente começa com</string>
+    <string name="token_guide_own_address_version">próprio de cada versão</string>
+    <string name="token_guide_own_address_variant">próprio de cada tipo</string>
+    <string name="token_guide_staking">Staking</string>
+    <string name="token_guide_staking_available">Disponível</string>
+    <string name="token_guide_staking_unavailable">Indisponível</string>
+    <string name="token_guide_contract">Contrato</string>
+    <string name="token_guide_jetton_address">Endereço do jetton</string>
+    <string name="token_guide_btc_bip44">O formato antigo do Bitcoin. Funciona quase em todo lugar, mas tem as taxas mais altas.</string>
+    <string name="token_guide_btc_bip49">Um formato SegWit de transição. Para serviços antigos que não aceitam endereços bc1.</string>
+    <string name="token_guide_btc_bip86">O formato de endereço mais novo do Bitcoin. Ainda nem todas as corretoras e carteiras oferecem suporte.</string>
+    <string name="token_guide_ltc_bip44">O formato antigo do Litecoin. Funciona quase em todo lugar, mas as taxas costumam ser mais altas.</string>
+    <string name="token_guide_ltc_bip49">Um formato SegWit de transição. Funciona bem com serviços antigos.</string>
+    <string name="token_guide_ltc_bip86">O formato de endereço mais novo do Litecoin, com suporte a Taproot.</string>
+    <string name="token_guide_ltc_mweb">MimbleWimble Extension Blocks: para transferências privadas de Litecoin.</string>
+    <string name="token_guide_bip84">O formato moderno de %1$s. Em geral tem as taxas mais baixas e é aceito por quase todas as carteiras e corretoras.</string>
+    <string name="token_guide_bch_type145">O tipo moderno. Serve para carteiras novas.</string>
+    <string name="token_guide_bch_type0">É necessário se seus BCH estiverem em uma carteira antiga.</string>
+    <string name="token_guide_zcash_unified">Um só endereço para transferências privadas e comuns. Serve para a maioria.</string>
+    <string name="token_guide_zcash_shielded">Um endereço Sapling. Oculta valores e endereços nas transferências entre endereços privados. É necessário se um serviço não aceitar endereços u1.</string>
+    <string name="token_guide_zcash_transparent">Tudo fica visível na blockchain, como no Bitcoin. Para corretoras que não trabalham com endereços privados.</string>
+    <string name="token_guide_ton_v4r2">A versão clássica da carteira TON. Usada por padrão, seu endereço é aceito por todas as corretoras e carteiras.</string>
+    <string name="token_guide_ton_w5">A nova versão da carteira TON. Endereço e saldo separados, a partir da mesma frase. Ainda nem todos os serviços oferecem suporte.</string>
+    <string name="token_guide_network_bnb">O staking e os pagamentos funcionam apenas nesta rede. A taxa de rede é paga em BNB.</string>
+    <string name="token_guide_network_own">A moeda na sua própria rede %1$s. Você só pode enviá-la para endereços desta rede.</string>
+    <string name="token_guide_network_ton">PIRATE na rede TON. A taxa de rede é paga em GRAM.</string>
+    <string name="token_guide_hint_title">Não sabe qual escolher?</string>
+    <string name="token_guide_hint_formats">Escolha %1$s: é o formato recomendado para transferências %2$s comuns.</string>
+    <string name="token_guide_hint_bch">Escolha %1$s. Se você restaurou uma carteira antiga e não vê seu saldo, ative o Type 0.</string>
+    <string name="token_guide_hint_zcash">Dê ao remetente seu endereço %1$s: ele funciona para transferências privadas e comuns. Se o serviço não o aceitar, dê um endereço Transparent (t1…).</string>
+    <string name="token_guide_hint_ton">Escolha %1$s: esta versão é usada por padrão e seu endereço é aceito por todas as corretoras e carteiras.</string>
+    <string name="token_guide_hint_networks">Para ganhar com staking, mantenha suas moedas na rede %1$s. Envie apenas na rede em que o destinatário as espera.</string>
+    <string name="token_guide_birthday_description">A altura do bloco em que sua carteira %1$s foi criada.</string>
     <string name="ManageCoins_ContractAddress">ENDEREÇO DE CONTRACT</string>
 
     <!--Manage Accounts-->
@@ -1959,6 +2021,8 @@ O aplicativo permite que você crie um backup com uma senha simples para sua con
     <string name="premium_push_notifications_warning">Para receber notificações de transações, o app pode permanecer ativo em segundo plano para as blockchains selecionadas. Isso pode aumentar o consumo de bateria, mesmo quando você não estiver usando o app.</string>
     <string name="push_notifications_calculator_mode_warning">O modo calculadora está ativado. As notificações push podem revelar que há um app de cripto instalado neste dispositivo. Tem certeza de que deseja ativar as notificações?</string>
     <string name="calculator_mode_push_notifications_warning">As notificações push estão ativadas. O app pode mostrar notificações da carteira mesmo no modo calculadora. Deseja desativar as notificações push para aumentar a privacidade?</string>
+    <string name="enable_push_when_duress_set_warning">O Modo de Coação está configurado. As notificações push podem mostrar transações da sua carteira principal, mesmo na tela de bloqueio, e revelar que ela existe. Depois que o app reinicia, elas só chegam após você desbloqueá-lo. Tem certeza de que deseja ativar as notificações?</string>
+    <string name="set_duress_when_push_enabled_warning">As notificações push estão ativadas. Elas podem mostrar transações da sua carteira principal, mesmo na tela de bloqueio, e revelar que ela existe. Deseja desativar as notificações push para aumentar a privacidade?</string>
     <string name="push_notification_polling_interval">Intervalo de verificação</string>
     <string name="push_notification_interval_realtime">Tempo real</string>
     <string name="push_notification_interval_5min">A cada 5 minutos</string>
@@ -2227,6 +2291,7 @@ O aplicativo permite que você crie um backup com uma senha simples para sua con
     <string name="choose_wallet_none">Nenhuma</string>
     <string name="required_coins_for_transaction">Moedas necessárias para a transação</string>
     <string name="send_sms_address_hint">Digite o endereço protegido (shielded) de Zcash (começa com z ou u) da carteira do destinatário. A mensagem aparecerá na carteira Zcash dele.</string>
+    <string name="send_sms_sapling_pool_warning">Após a atualização NU8, o envio para um endereço Sapling usa apenas o saldo protegido (Shielded / Sapling) desta carteira. Certifique-se de que ela tenha ZEC suficiente ou use um endereço unificado.</string>
     <string name="test_sms">Enviar notificação de teste</string>
     <string name="no_zec_wallets_available">Nenhuma carteira com tokens ZEC encontrada</string>
     <!-- Connect Mini App -->
@@ -2331,6 +2396,8 @@ O aplicativo permite que você crie um backup com uma senha simples para sua con
     <string name="send_zcash_tex_not_supported">Uma carteira importada de uma chave Sapling não pode enviar para endereços TEX.</string>
     <string name="send_zcash_tex_offline_not_supported">Um pagamento para um endereço TEX com fundos protegidos não pode ser assinado offline. Envie-o online.</string>
     <string name="send_zcash_tex_too_many_pending">Há muitos pagamentos para endereços TEX aguardando confirmação. Tente novamente quando um deles for confirmado.</string>
+    <string name="send_zcash_pq_not_supported">Endereços Zcash pós-quânticos ainda não são suportados.</string>
+    <string name="send_zcash_sapling_pool_closed">O pool Sapling não aceita mais novos depósitos após a atualização NU8. Use um endereço unificado ou transparente, ou envie a partir de uma carteira Sapling.</string>
     <string name="send_failed_offline_prompt_title">Transação não enviada</string>
     <string name="send_failed_offline_prompt_message">Assinar a transação off-line e enviá-la mais tarde?</string>
 
@@ -3046,4 +3113,28 @@ O aplicativo permite que você crie um backup com uma senha simples para sua con
         <item quantity="one">Compre agora: o Premium não será interrompido após %1$s e o limite ficará cerca de %2$d vez menor. Cotação de %3$s.</item>
         <item quantity="other">Compre agora: o Premium não será interrompido após %1$s e o limite ficará cerca de %2$d vezes menor. Cotação de %3$s.</item>
     </plurals>
+    <string name="transaction_delivery_send_offline">Enviar offline</string>
+    <string name="transaction_delivery_resend">Enviar novamente</string>
+    <string name="transaction_delivery_removed_warning">Transação removida do histórico da carteira: a rede não a confirmou</string>
+    <string name="transaction_delivery_sheet_title">Status do envio</string>
+    <string name="transaction_delivery_network">Rede</string>
+    <string name="transaction_delivery_peers">Nós</string>
+    <string name="transaction_delivery_peers_value">Conectados %1$d, prontos %2$d</string>
+    <string name="transaction_delivery_last_resend">Reenvio</string>
+    <string name="transaction_delivery_last_resend_value">%1$s · %2$s</string>
+    <string name="transaction_delivery_stage_pending">A rede ainda não confirmou a transação</string>
+    <string name="transaction_delivery_stage_in_network">Na rede, aguardando um bloco</string>
+    <string name="transaction_delivery_stage_confirmed">Confirmada em um bloco</string>
+    <string name="transaction_delivery_stage_invalid">A transação é inválida: a rede não a confirmou</string>
+    <string name="transaction_delivery_stage_not_found">Removida do histórico da carteira: a rede não a confirmou</string>
+    <plurals name="transaction_delivery_submitted_peers">
+        <item quantity="one">Oferecida a %1$d nó</item>
+        <item quantity="other">Oferecida a %1$d nós</item>
+    </plurals>
+    <string name="transaction_delivery_submitted_api">Entregue à rede</string>
+    <string name="transaction_delivery_no_recipients">No momento não há nós suficientes para enviar. Vamos tentar novamente automaticamente</string>
+    <string name="transaction_delivery_already_in_network">A transação já está na rede</string>
+    <string name="transaction_delivery_not_pending">A transação não aguarda mais o envio</string>
+    <string name="transaction_delivery_raw_unavailable">A transação não está mais disponível</string>
+    <string name="send_queued_button">Na fila</string>
 </resources>

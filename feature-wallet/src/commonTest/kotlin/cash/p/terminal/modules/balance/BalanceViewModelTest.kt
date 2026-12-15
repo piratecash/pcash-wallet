@@ -13,6 +13,7 @@ import cash.p.terminal.modules.address.IAddressHandler
 import cash.p.terminal.modules.displayoptions.DisplayDiffOptionType
 import cash.p.terminal.modules.displayoptions.DisplayPricePeriod
 import cash.p.terminal.modules.settings.appearance.PriceChangeInterval
+import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.ActiveAccountState
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.IAdapterManager
@@ -197,6 +198,23 @@ class BalanceViewModelTest : KoinTest {
         balanceItems.value = listOf(balanceItem(accountId = "previous"))
 
         assertNull(viewModel.uiState.viewState)
+    }
+
+    @Test
+    fun uiState_activeAccountSwitchedAwayFromShownRows_hidesThem() {
+        val accountManager: IAccountManager = get()
+        val shown = mockk<Account>(relaxed = true) { every { id } returns "shown" }
+        val next = mockk<Account>(relaxed = true) { every { id } returns "next" }
+        every { accountManager.activeAccount } returns shown
+        val viewModel = createViewModel()
+        balanceItems.value = listOf(balanceItem(accountId = "shown"))
+        assertEquals(ViewState.Success, viewModel.uiState.viewState)
+
+        every { accountManager.activeAccount } returns next
+        (accountManager.activeAccountStateFlow as MutableStateFlow).value = ActiveAccountState.ActiveAccount(next)
+
+        assertNull(viewModel.uiState.viewState)
+        assertTrue(viewModel.uiState.balanceViewItems.isEmpty())
     }
 
     private fun balanceItem(accountId: String = ""): BalanceItem = mockk(relaxed = true) {

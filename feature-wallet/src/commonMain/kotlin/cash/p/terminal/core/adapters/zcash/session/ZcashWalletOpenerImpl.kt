@@ -4,12 +4,14 @@ import cash.p.terminal.core.NetworkSettingsStorage
 import cash.p.terminal.core.UnsupportedAccountException
 import cash.p.terminal.core.adapters.zcash.ZcashKey
 import cash.p.terminal.core.adapters.zcash.isZcashDatabaseFailure
+import cash.p.terminal.core.adapters.zcash.isZcashDatabaseUnreadable
 import cash.p.terminal.core.adapters.zcash.zcashAppLogger
 import cash.p.terminal.core.adapters.zcash.zcashKey
 import cash.p.terminal.core.managers.RestoreSettingsManager
 import cash.p.terminal.core.managers.ZcashBirthdayProvider
 import cash.p.terminal.core.managers.ZcashServerManager
 import cash.p.terminal.core.managers.sanitizeNetworkUrl
+import cash.p.terminal.core.tryOrNull
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountOrigin
 import cash.p.terminal.wallet.Wallet
@@ -22,12 +24,18 @@ import cash.p.zcash.ZcashWallet
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.core.logger.AppLogger
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
 /** A drained session has no native call in flight; this only bounds a stuck one. */
 private val RELEASE_TIMEOUT = 10.seconds
+
+/** Windows may let go of a file a moment after the failed open that held it. */
+private const val ERASE_ATTEMPTS = 10
+private val ERASE_RETRY_DELAY = 100.milliseconds
 
 class ZcashWalletOpenerImpl(
     private val databaseFiles: ZcashDatabaseFiles,
@@ -37,6 +45,7 @@ class ZcashWalletOpenerImpl(
     private val dbKeyProvider: ZcashDbKeyProvider,
     private val serverManager: ZcashServerManager,
     private val failureReporter: ZcashDatabaseFailureReporter,
+    private val addressSearch: ZcashAddressSearch,
 ) : ZcashWalletOpener {
 
     private class Birth(val source: BirthSource, val height: Int)
@@ -60,13 +69,12 @@ class ZcashWalletOpenerImpl(
             // mark goes with the rows that made the account pristine.
             databaseFiles.delete(accountId)
         }
-        val deepSweepRequired = !databaseFiles.isPristine(accountId)
 
         val server = serverManager.serverConfig(localStorage.torEnabled)
         logger.info(
             "open: db=${if (dbExists) "exists" else "absent"} " +
                 "key=${if (dbKey.newlyGenerated) "new" else "stored"} " +
-                "deepSweep=$deepSweepRequired " +
+                "deepSweep=${!databaseFiles.isPristine(accountId)} " +
                 "legacyDir=${if (databaseFiles.legacyDir.exists()) "present" else "absent"} " +
                 "server=${sanitizeNetworkUrl(server.url)} transport=${server.transport} " +
                 "accountType=${wallet.account.type::class.simpleName} dir=$dirState"
@@ -76,6 +84,8 @@ class ZcashWalletOpenerImpl(
             "open: done dbAccountId=$dbAccountId accounts=${existing.size} " +
                 "elapsed=${started.elapsedNow().inWholeMilliseconds}ms"
         )
+        // After the open, which may erase the mark. A vault locked meanwhile must not strand the opened wallet.
+        val deepSweepRequired = tryOrNull { databaseFiles.isPristine(accountId) } != true
         return OpenedZcashWallet(zcashWallet, dbAccountId, deepSweepRequired, server.url)
     }
 
@@ -92,9 +102,8 @@ class ZcashWalletOpenerImpl(
         logger: AppLogger,
     ): Triple<ZcashWallet, List<AccountInfo>, Int> {
         val accountId = wallet.account.id
-        val dbPath = databaseFiles.databaseFile(accountId).path
         try {
-            val zcashWallet = ZcashWallet.open(dbPath, ZcashNetwork.MAIN, server, dbKey.bytes)
+            val zcashWallet = openDatabase(accountId, server, dbKey, logger)
             try {
                 val existing = zcashWallet.accounts()
                 val dbAccountId = existing.firstOrNull()?.id ?: restore(zcashWallet, wallet, logger)
@@ -110,6 +119,37 @@ class ZcashWalletOpenerImpl(
         } finally {
             failureReporter.checkCantOpen(logger)
         }
+    }
+
+    /** An unreadable database is erased and opened afresh once, so the account is restored instead of failing forever. */
+    private suspend fun openDatabase(
+        accountId: String,
+        server: ServerConfig,
+        dbKey: ZcashDbKey,
+        logger: AppLogger,
+    ): ZcashWallet {
+        val dbPath = databaseFiles.databaseFile(accountId).path
+        try {
+            return ZcashWallet.open(dbPath, ZcashNetwork.MAIN, server, dbKey.bytes)
+        } catch (e: ZcashException) {
+            if (!e.isZcashDatabaseUnreadable()) throw e
+            val erased = withContext(NonCancellable) { eraseUnreadableDatabase(accountId) }
+            logger.warning("open: database unreadable erased=$erased")
+            if (!erased) throw e
+        }
+        return ZcashWallet.open(dbPath, ZcashNetwork.MAIN, server, dbKey.bytes)
+    }
+
+    /** False leaves the key in place, so the next open tries again. */
+    private suspend fun eraseUnreadableDatabase(accountId: String): Boolean {
+        // Before the files: stale progress would claim the rebuilt database was searched.
+        tryOrNull { addressSearch.clear(accountId) } ?: return false
+        if (tryOrNull { releaseDatabase(accountId) } != true) return false
+        repeat(ERASE_ATTEMPTS) { attempt ->
+            if (attempt > 0) delay(ERASE_RETRY_DELAY)
+            if (databaseFiles.delete(accountId)) return true
+        }
+        return false
     }
 
     private suspend fun closeAfterFailedOpen(zcashWallet: ZcashWallet, openFailure: Exception) {

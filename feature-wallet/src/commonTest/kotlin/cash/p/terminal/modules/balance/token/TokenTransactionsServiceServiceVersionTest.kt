@@ -15,6 +15,7 @@ import cash.p.terminal.wallet.IAdapterManager
 import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.wallet.entities.Coin
 import cash.p.terminal.wallet.transaction.TransactionSource
+import io.horizontalsystems.core.DefaultDispatcherProvider
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -138,6 +139,7 @@ class TokenTransactionsServiceServiceVersionTest : KoinTest {
             transactionSyncStateRepository = syncStateRepository,
             transactionAdapterManager = adapterManager,
             spamManager = spamManager,
+            dispatcherProvider = DefaultDispatcherProvider(),
         )
         service.start()
 
@@ -186,6 +188,7 @@ class TokenTransactionsServiceServiceVersionTest : KoinTest {
             transactionSyncStateRepository = syncStateRepository,
             transactionAdapterManager = adapterManager,
             spamManager = spamManager,
+            dispatcherProvider = DefaultDispatcherProvider(),
         )
 
         // getLastBlockInfo runs while building items inside _transactionItems.update {}. Capture
@@ -226,6 +229,7 @@ class TokenTransactionsServiceServiceVersionTest : KoinTest {
             transactionSyncStateRepository = syncStateRepository,
             transactionAdapterManager = adapterManager,
             spamManager = spamManager,
+            dispatcherProvider = DefaultDispatcherProvider(),
         )
 
         // Captured while the real first page is being built (inside _transactionItems.update, before
@@ -256,6 +260,54 @@ class TokenTransactionsServiceServiceVersionTest : KoinTest {
     }
 
     @Test
+    fun handleUpdatedRecords_pageAddsOnlyHiddenRows_keepsRowsMissingFromIt() = runBlocking {
+        val shownRecord = mockRecord("shown", mockk(relaxed = true))
+        val hiddenRecord = mockRecord("hidden", mockk(relaxed = true))
+        every { spamManager.shouldHide(hiddenRecord) } returns true
+        val service = TokenTransactionsService(
+            wallet = wallet,
+            rateRepository = rateRepository,
+            transactionSyncStateRepository = syncStateRepository,
+            transactionAdapterManager = adapterManager,
+            spamManager = spamManager,
+            dispatcherProvider = DefaultDispatcherProvider(),
+        )
+        service.start()
+        waitUntil { repositoryItemsFlow.subscriptionCount.value >= 1 }
+
+        repositoryItemsFlow.emit(RecordsBatch(listOf(shownRecord)))
+        repositoryItemsFlow.emit(RecordsBatch(listOf(hiddenRecord)))
+        verify(timeout = 5_000) { repository.loadNext() }
+
+        assertEquals(listOf("shown"), service.transactionItemsFlow.value.map { it.record.uid })
+        service.clear()
+    }
+
+    @Test
+    fun publishRecords_coinOrAmountChanged_recalculatesCurrencyValue() = runBlocking {
+        val scenario = RecordValueScenario(rateRepository)
+        // A hidden row in the page must not keep the corrected one from being shown.
+        val hiddenRecord = mockRecord("hidden", mockk(relaxed = true))
+        every { spamManager.shouldHide(hiddenRecord) } returns true
+        val service = TokenTransactionsService(
+            wallet = wallet,
+            rateRepository = rateRepository,
+            transactionSyncStateRepository = syncStateRepository,
+            transactionAdapterManager = adapterManager,
+            spamManager = spamManager,
+            dispatcherProvider = DefaultDispatcherProvider(),
+        )
+        service.start()
+        waitUntil { repositoryItemsFlow.subscriptionCount.value >= 1 }
+
+        scenario.verify(service.transactionItemsFlow) {
+            repositoryItemsFlow.emit(RecordsBatch(listOf(it, hiddenRecord)))
+        }
+
+        service.clear()
+    }
+
+    @Test
     fun handleInitialization_typeSelectedBeforeInit_initKeepsSelectedTypeNotAll() = runBlocking {
         val source = mockk<TransactionSource>(relaxed = true)
         val adapter = mockk<ITransactionsAdapter>(relaxed = true)
@@ -277,6 +329,7 @@ class TokenTransactionsServiceServiceVersionTest : KoinTest {
             transactionSyncStateRepository = syncStateRepository,
             transactionAdapterManager = adapterManager,
             spamManager = spamManager,
+            dispatcherProvider = DefaultDispatcherProvider(),
         )
         service.start()
 
@@ -325,6 +378,7 @@ class TokenTransactionsServiceServiceVersionTest : KoinTest {
             transactionSyncStateRepository = syncStateRepository,
             transactionAdapterManager = adapterManager,
             spamManager = spamManager,
+            dispatcherProvider = DefaultDispatcherProvider(),
         )
 
         // Captured while the real first page is being built (inside _transactionItems.update, before
@@ -403,6 +457,7 @@ class TokenTransactionsServiceServiceVersionTest : KoinTest {
             transactionSyncStateRepository = syncStateRepository,
             transactionAdapterManager = adapterManager,
             spamManager = spamManager,
+            dispatcherProvider = DefaultDispatcherProvider(),
         )
         service.start()
 
@@ -602,6 +657,7 @@ class TokenTransactionsServiceServiceVersionTest : KoinTest {
             transactionSyncStateRepository = syncStateRepository,
             transactionAdapterManager = adapterManager,
             spamManager = spamManager,
+            dispatcherProvider = DefaultDispatcherProvider(),
         )
 
         service.start()
@@ -642,6 +698,7 @@ class TokenTransactionsServiceServiceVersionTest : KoinTest {
             transactionSyncStateRepository = syncStateRepository,
             transactionAdapterManager = adapterManager,
             spamManager = spamManager,
+            dispatcherProvider = DefaultDispatcherProvider(),
         )
         service.start()
 
@@ -868,6 +925,7 @@ class TokenTransactionsServiceServiceVersionTest : KoinTest {
         transactionSyncStateRepository = syncStateRepository,
         transactionAdapterManager = adapterManager,
         spamManager = spamManager,
+        dispatcherProvider = DefaultDispatcherProvider(),
     )
 
     private fun adapterInitializationScenario() = AdapterInitializationScenario(

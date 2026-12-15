@@ -64,6 +64,10 @@
     <string name="ledger_not_added_description">%1$s: برنامه نصب نیست، قدیمی است یا باز شدن آن رد شد. آن را از طریق Ledger Live نصب یا به‌روزرسانی کنید و سپس شبکه را در مدیریت کوین‌ها اضافه کنید.</string>
     <string name="ledger_identity_mismatch">Ledger دیگری یا عبارت عبور دیگری متصل است</string>
     <string name="ledger_update_app">برنامه %1$s را از طریق Ledger Live به‌روزرسانی کنید</string>
+    <string name="ledger_taproot_title">آسیب‌پذیری برنامه Bitcoin در Ledger</string>
+    <string name="ledger_taproot_description">برنامه Bitcoin برای Ledger در نسخه‌های پیش از 2.6.0 یک آسیب‌پذیری دارد: به گفته پژوهشگران، پس از حدود ۵۰ امضا از یک آدرس Taproot (bc1p…) می‌توان کلید آن را بازیابی کرد و پول را دزدید. نسخه را در Ledger Live بررسی کنید: اگر قدیمی‌تر از 2.6.0 است، ابتدا میان‌افزار Ledger و سپس برنامه Bitcoin را به‌روزرسانی کنید.</string>
+    <string name="ledger_nano_s_taproot_title">آسیب‌پذیری Ledger Nano S</string>
+    <string name="ledger_nano_s_taproot_description">برنامه Bitcoin برای Ledger Nano S یک آسیب‌پذیری دارد: به گفته پژوهشگران، پس از حدود ۵۰ امضا از یک آدرس Taproot (bc1p…) می‌توان کلید آن را بازیابی کرد و پول را دزدید. برای Nano S اصلاحیه‌ای وجود ندارد. امن‌تر است همه BTC را از Taproot به یک آدرس SegWit (bc1q…) منتقل کنید.</string>
     <string name="ledger_install_app">برنامه %1$s را از طریق Ledger Live نصب کنید</string>
     <string name="ledger_install_identity_app">برای تأیید اینکه این همان Ledger است، یکی از این برنامه‌ها را از طریق Ledger Live نصب کنید: %1$s</string>
     <string name="ledger_not_found">Ledger پیدا نشد. آن را با کابل USB وصل کنید و قفلش را باز کنید.</string>
@@ -178,6 +182,26 @@
     <string name="birthday_height_rescan">اسکن مجدد</string>
     <string name="birthday_height_rescan_confirm_title">کیف پول دوباره اسکن شود؟</string>
     <string name="birthday_height_rescan_confirm_text">داده‌های محلی کیف پول پاک خواهد شد و همگام‌سازی از ارتفاع جدید آغاز می‌شود. این ممکن است زمان و ترافیک مصرف کند.</string>
+    <string name="rescan_action">اسکن مجدد</string>
+    <string name="rescan_transaction">اسکن مجدد تراکنش</string>
+    <string name="rescan_confirm_title">دوباره اسکن شود؟</string>
+    <string name="rescan_transaction_confirm_text">داده‌های این تراکنش دوباره از بلاکچین بارگیری می‌شود. یادداشت (memo)، مخاطب و تاریخچه سواپ از طریق ارائه‌دهنده حفظ می‌شود.</string>
+    <string name="rescan_in_progress">در حال اسکن مجدد…</string>
+    <string name="rescan_transaction_in_progress_description">در حال بارگیری داده‌ها از بلاکچین</string>
+    <string name="rescan_transaction_updated">تراکنش به‌روزرسانی شد</string>
+    <string name="rescan_transaction_unchanged">بدون تغییر: داده‌ها با بلاکچین مطابقت دارند</string>
+    <string name="rescan_transaction_failed">اسکن مجدد ناموفق بود. دوباره تلاش کنید</string>
+    <string name="rescan_transaction_awaiting_confirmation">پس از تأیید در بلاکچین در دسترس است</string>
+    <string name="rescan_offline">در حالت آفلاین در دسترس نیست</string>
+    <string name="rescan_data_section">داده‌ها</string>
+    <string name="rescan_history">اسکن مجدد تاریخچه</string>
+    <string name="rescan_history_description">اگر تراکنش‌ها نادرست نمایش داده می‌شوند، تاریخچه شبکه %1$s و همه توکن‌های آن را دوباره از بلاکچین بارگیری می‌کند.</string>
+    <string name="rescan_history_confirm_text">تاریخچه شبکه %1$s و همه توکن‌های آن دوباره از بلاکچین بارگیری می‌شود. این کار ممکن است چند دقیقه طول بکشد و ترافیک مصرف کند. تراکنش‌های ایجادشده با کیف پول، تاریخچه سواپ‌ها از طریق شرکا و یادداشت‌ها (memo) حفظ می‌شوند.</string>
+    <string name="rescan_history_in_progress">در حال اسکن مجدد تاریخچه…</string>
+    <string name="rescan_history_in_progress_description">آخرین تراکنش‌های شناخته‌شده نمایش داده می‌شوند. فهرست به‌طور خودکار به‌روزرسانی می‌شود.</string>
+    <string name="rescan_history_updated">تاریخچه به‌روزرسانی شد</string>
+    <string name="rescan_history_failed">اسکن مجدد ناموفق بود</string>
+    <string name="rescan_history_awaiting_sync">پس از پایان همگام‌سازی در دسترس است.</string>
     <string name="invalid_height_format">ارتفاع نامعتبر، مطمئن شوید که تاریخ را به صورت YYYY-MM-DD یا ارتفاع تولد وارد کرده‌اید</string>
     <string name="invalid_qr_code">کد QR نامعتبر</string>
     <string name="blockchair_height_by_date_connection_error">امکان اتصال به Blockchair برای یافتن ارتفاع بر اساس تاریخ وجود ندارد</string>
@@ -741,6 +765,7 @@
     <string name="Swap_Approving">Approving</string>
     <string name="Swap_Swapping">در حال جابجایی</string>
     <string name="Swap_Quoting">دریافت قیمت</string>
+    <string name="swap_checking_other_options">در حال جستجوی گزینه‌های دیگر</string>
     <string name="Swap_Providers">ارائه‌دهندگان</string>
     <string name="Swap_SwapProvider_Title">ارائه‌دهنده مبادله</string>
     <string name="Swap_AmountMin">(دقیقه)</string>
@@ -759,7 +784,7 @@
     <string name="SwapWarning_SlippageNotAvailable_Description">عملیات زنجیره‌ای متقابل به نقدینگی اشخاص ثالث و تاخیرات بستگی دارد که ممکن است بر مبلغ نهایی تأثیر بگذارد.</string>
     <string name="unsupported_refund_address">آدرس بازگشت پشتیبانی نمی‌شود</string>
     <string name="unsupported_address">آدرس پشتیبانی نمی‌شود</string>
-    <string name="unexpected_error">Unexpected error</string>
+    <string name="unexpected_error">خطای غیرمنتظره</string>
     <string name="unsupported_token">توکن پشتیبانی نمی‌شود</string>
     <string name="zec_refund_plate">برای بازگشت وجه از آدرس موقت t یعنی %1$s استفاده می‌شود.</string>
     <string name="zec_refund_address_title">آدرس موقت بازگشت وجه</string>
@@ -768,6 +793,13 @@
     <string name="zec_refund_notice_restore">هر سواپ آدرس جدیدی می‌گیرد. پس از بازیابی فقط با عبارت بازیابی، آدرس‌ها ممکن است تکرار شوند و بازگشت وجه خودکار پیدا نشود. برای جلوگیری از این مشکل، پشتیبان بگیرید. بازگشت وجهِ گم‌شده را جستجوی آدرس در تنظیمات ZEC پیدا می‌کند.</string>
     <string name="zec_refund_address_copy">کپی آدرس</string>
     <string name="zec_refund_address_explorer">مشاهده در اکسپلورر</string>
+    <string name="zec_address_hint_button">انتخاب نوع دیگر آدرس ZEC</string>
+    <string name="zec_address_hint_single">در حال حاضر برای ZEC %1$s مبادله‌ای در دسترس نیست. مبادله %2$s به ZEC برای آدرس %3$s این کیف پول در دسترس است.</string>
+    <string name="zec_address_hint_several">در حال حاضر برای ZEC %1$s مبادله‌ای در دسترس نیست. مبادله %2$s به ZEC برای انواع دیگر آدرس این کیف پول در دسترس است.</string>
+    <string name="zec_address_hint_title">مبادله به ZEC</string>
+    <string name="zec_address_hint_description">Zcash در یک کیف پول از سه آدرس استفاده می‌کند — transparent، unified و shielded. ارائه‌دهندگان مبادله از همه آن‌ها پشتیبانی نمی‌کنند. مبادله %1$s به ZEC بر اساس نوع آدرس:</string>
+    <string name="zec_address_hint_unavailable">در دسترس نیست</string>
+    <string name="zec_address_hint_receive">دریافت در ZEC %1$s</string>
     <string name="zec_refund_address_error">دریافت آدرس بازگشت وجه ممکن نشد</string>
     <string name="zec_address_search_title">جستجوی آدرس‌ها</string>
     <plurals name="zec_address_search_addresses">
@@ -1413,29 +1445,59 @@
     <string name="ManageCoins_Search">Name, code or contract address</string>
     <string name="ManageCoins_AddToken">اضافه کردن نشان</string>
     <string name="ManageCoins_NoResults">نتیجه ای پیدا نشد. اگر آدرس قرارداد هوشمند آن را می‌دانید، سعی کنید توکن را به صورت دستی اضافه کنید.</string>
-    <string name="ManageCoins_BipsDescription">4 قالب آدرس رایج وجود دارد که کیف‌پول‌های %1$s می‌توانند برای دریافت پرداخت‌های ورودی از آن‌ها استفاده کنند:
-\n
-\n- BIP-44 (قدیمی‌تر)
-\n- BIP-49
-\n- BIP-84 (توصیه‌شده)
-\n- BIP-86 (جدیدترین)
-\n
-\nبا اینکه کیف‌پول P.CASH از هر 4 مورد پشتیبانی می‌کند، توصیه می‌شود از کیف‌پول %2$s با قالب BIP-84 استفاده کنید. کیف‌پول‌هایی که با این قالب کار می‌کنند هنگام ارسال تراکنش‌های %3$s کمترین کارمزد را پرداخت می‌کنند.</string>
-    <string name="manage_coins_bips_description_litecoin">5 قالب آدرس رایج وجود دارد که کیف‌پول‌های %1$s می‌توانند برای دریافت پرداخت‌های ورودی از آن‌ها استفاده کنند:
-\n
-\n- BIP-44 (قدیمی‌تر)
-\n- BIP-49
-\n- BIP-84 (توصیه‌شده)
-\n- BIP-86 (جدیدترین)
-\n- MWEB (خصوصی)
-\n
-\nبا اینکه کیف‌پول P.CASH از هر 5 مورد پشتیبانی می‌کند، توصیه می‌شود از کیف‌پول %2$s با قالب BIP-84 استفاده کنید. کیف‌پول‌هایی که با این قالب کار می‌کنند هنگام ارسال تراکنش‌های %3$s کمترین کارمزد را پرداخت می‌کنند.</string>
-    <string name="ManageCoins_BchTypeDescription">There are 2 address formats Bitcoin Cash wallets can use to receive incoming payments:
-\n
-\n- TYPE0 (older)
-\n- TYPE145 (newer)
-\n
-\nWhile P.CASH wallet supports both of them it recommends to use a Bitcoin Cash wallet operating in TYPE145 format.</string>
+    <string name="token_guide_title_formats">قالب‌های آدرس</string>
+    <string name="token_guide_title_zcash">انواع آدرس</string>
+    <string name="token_guide_title_ton">نسخه‌های کیف پول</string>
+    <string name="token_guide_title_networks">شبکه‌های %1$s</string>
+    <string name="token_guide_intro_formats">P.CASH از همه قالب‌های اصلی آدرس %1$s پشتیبانی می‌کند. آن‌ها در شکل آدرس، سازگاری و کارمزد با هم فرق دارند.</string>
+    <string name="token_guide_intro_bch">P.CASH از دو نوع کیف پول Bitcoin Cash پشتیبانی می‌کند. عبارت بازیابی یکی است، اما هر نوع آدرس‌ها و بالانس جداگانه‌ای دارد.</string>
+    <string name="token_guide_intro_zcash">P.CASH از سه نوع آدرس Zcash پشتیبانی می‌کند. آن‌ها در آنچه روی بلاکچین دیده می‌شود و در سرویس‌هایی که می‌پذیرندشان فرق دارند.</string>
+    <string name="token_guide_intro_ton">P.CASH از دو نسخه کیف پول TON پشتیبانی می‌کند. عبارت بازیابی یکی است، اما هر نسخه آدرس و بالانس جداگانه‌ای دارد.</string>
+    <string name="token_guide_intro_piratecash">PIRATE در سه شبکه وجود دارد. سکه یکی است، اما آدرس و بالانس در هر شبکه جداست. تنها راه انتقال سکه از یک شبکه به شبکه دیگر، سواپ است.</string>
+    <string name="token_guide_intro_cosanta">COSA در دو شبکه وجود دارد. سکه یکی است، اما آدرس و بالانس در هر شبکه جداست. تنها راه انتقال سکه از یک شبکه به شبکه دیگر، سواپ است.</string>
+    <string name="token_guide_recommended_for_most">پیشنهادی · مناسب بیشتر کاربران</string>
+    <string name="token_guide_recommended_for_staking">پیشنهادی · استیکینگ اینجا کار می‌کند</string>
+    <string name="token_guide_badge_private">خصوصی</string>
+    <string name="token_guide_badge_standard">استاندارد</string>
+    <string name="token_guide_badge_old">قدیمی</string>
+    <string name="token_guide_badge_universal">همه‌منظوره</string>
+    <string name="token_guide_badge_open">عمومی</string>
+    <string name="token_guide_badge_new">جدید</string>
+    <string name="token_guide_badge_own_network">شبکه مستقل</string>
+    <string name="token_guide_address_starts_with">آدرس با این شروع می‌شود</string>
+    <string name="token_guide_address_usually_starts_with">آدرس معمولاً با این شروع می‌شود</string>
+    <string name="token_guide_own_address_version">برای هر نسخه جدا</string>
+    <string name="token_guide_own_address_variant">برای هر نوع جدا</string>
+    <string name="token_guide_staking">استیکینگ</string>
+    <string name="token_guide_staking_available">موجود</string>
+    <string name="token_guide_staking_unavailable">موجود نیست</string>
+    <string name="token_guide_contract">قرارداد</string>
+    <string name="token_guide_jetton_address">آدرس Jetton</string>
+    <string name="token_guide_btc_bip44">قالب قدیمی Bitcoin. تقریباً همه‌جا کار می‌کند، اما کارمزدش از همه بیشتر است.</string>
+    <string name="token_guide_btc_bip49">قالب گذار SegWit. برای سرویس‌های قدیمی که آدرس‌های bc1 را نمی‌پذیرند.</string>
+    <string name="token_guide_btc_bip86">جدیدترین قالب آدرس Bitcoin. هنوز همه صرافی‌ها و کیف پول‌ها از آن پشتیبانی نمی‌کنند.</string>
+    <string name="token_guide_ltc_bip44">قالب قدیمی Litecoin. تقریباً همه‌جا کار می‌کند، اما کارمزد معمولاً بیشتر است.</string>
+    <string name="token_guide_ltc_bip49">قالب گذار SegWit. با سرویس‌های قدیمی سازگاری خوبی دارد.</string>
+    <string name="token_guide_ltc_bip86">جدیدترین قالب آدرس Litecoin با پشتیبانی از Taproot.</string>
+    <string name="token_guide_ltc_mweb">MimbleWimble Extension Blocks: برای انتقال‌های خصوصی Litecoin.</string>
+    <string name="token_guide_bip84">قالب مدرن %1$s. معمولاً کمترین کارمزد را دارد و تقریباً همه کیف پول‌ها و صرافی‌ها آن را می‌پذیرند.</string>
+    <string name="token_guide_bch_type145">نوع مدرن. مناسب کیف پول‌های جدید.</string>
+    <string name="token_guide_bch_type0">اگر BCH شما در یک کیف پول قدیمی است، لازم است.</string>
+    <string name="token_guide_zcash_unified">یک آدرس برای انتقال‌های خصوصی و معمولی. مناسب بیشتر کاربران.</string>
+    <string name="token_guide_zcash_shielded">آدرس Sapling. در انتقال بین آدرس‌های خصوصی، مبلغ‌ها و آدرس‌ها را پنهان می‌کند. اگر سرویسی آدرس‌های u1 را نمی‌پذیرد، لازم است.</string>
+    <string name="token_guide_zcash_transparent">همه‌چیز روی بلاکچین دیده می‌شود، مانند Bitcoin. برای صرافی‌هایی که با آدرس‌های خصوصی کار نمی‌کنند.</string>
+    <string name="token_guide_ton_v4r2">نسخه کلاسیک کیف پول TON. به‌طور پیش‌فرض استفاده می‌شود و آدرسش را همه صرافی‌ها و کیف پول‌ها می‌پذیرند.</string>
+    <string name="token_guide_ton_w5">نسخه جدید کیف پول TON. آدرس و بالانس جداگانه از همان عبارت. هنوز همه سرویس‌ها از آن پشتیبانی نمی‌کنند.</string>
+    <string name="token_guide_network_bnb">استیکینگ و پرداخت‌ها فقط در این شبکه کار می‌کنند. کارمزد شبکه با BNB پرداخت می‌شود.</string>
+    <string name="token_guide_network_own">سکه در شبکه مستقل %1$s. فقط می‌توانید به آدرس‌های همین شبکه ارسال کنید.</string>
+    <string name="token_guide_network_ton">PIRATE در شبکه TON. کارمزد شبکه با GRAM پرداخت می‌شود.</string>
+    <string name="token_guide_hint_title">نمی‌دانید کدام را انتخاب کنید؟</string>
+    <string name="token_guide_hint_formats">%1$s را انتخاب کنید: این قالب پیشنهادی برای انتقال‌های معمولی %2$s است.</string>
+    <string name="token_guide_hint_bch">%1$s را انتخاب کنید. اگر کیف پول قدیمی را بازیابی کرده‌اید و بالانس‌تان دیده نمی‌شود، Type 0 را روشن کنید.</string>
+    <string name="token_guide_hint_zcash">آدرس %1$s خود را به فرستنده بدهید: هم برای انتقال خصوصی و هم معمولی کار می‌کند. اگر سرویس نپذیرفت، آدرس Transparent (t1…) بدهید.</string>
+    <string name="token_guide_hint_ton">%1$s را انتخاب کنید: این نسخه به‌طور پیش‌فرض استفاده می‌شود و آدرسش را همه صرافی‌ها و کیف پول‌ها می‌پذیرند.</string>
+    <string name="token_guide_hint_networks">برای کسب درآمد از استیکینگ، سکه‌های خود را در شبکه %1$s نگه دارید. فقط در شبکه‌ای ارسال کنید که گیرنده انتظارش را دارد.</string>
+    <string name="token_guide_birthday_description">ارتفاع بلوکی که کیف پول %1$s شما در آن ساخته شد.</string>
     <string name="ManageCoins_ContractAddress">CONTRACT ADDRESS</string>
 
     <!--Manage Accounts-->
@@ -1962,6 +2024,8 @@
     <string name="premium_push_notifications_warning">برای دریافت اعلان‌های تراکنش، برنامه ممکن است برای بلاک‌چین‌های انتخاب‌شده در پس‌زمینه فعال بماند. این کار می‌تواند مصرف باتری را افزایش دهد، حتی وقتی از برنامه استفاده نمی‌کنید.</string>
     <string name="push_notifications_calculator_mode_warning">حالت ماشین‌حساب فعال است. اعلان‌های پوش می‌توانند نشان دهند که یک برنامه رمزارز روی این دستگاه نصب است. آیا مطمئن هستید که می‌خواهید اعلان‌ها را فعال کنید؟</string>
     <string name="calculator_mode_push_notifications_warning">اعلان‌های پوش فعال هستند. برنامه حتی در حالت ماشین‌حساب هم ممکن است اعلان‌های کیف پول را نمایش دهد. آیا می‌خواهید برای افزایش حریم خصوصی اعلان‌های پوش را غیرفعال کنید؟</string>
+    <string name="enable_push_when_duress_set_warning">Duress Mode تنظیم شده است. اعلان‌های پوش می‌توانند تراکنش‌های کیف پول اصلی شما را حتی در صفحه قفل نمایش دهند و آن را آشکار کنند. پس از راه‌اندازی مجدد برنامه، اعلان‌ها فقط بعد از باز کردن قفل آن می‌رسند. آیا مطمئن هستید که می‌خواهید اعلان‌ها را فعال کنید؟</string>
+    <string name="set_duress_when_push_enabled_warning">اعلان‌های پوش فعال هستند. آن‌ها می‌توانند تراکنش‌های کیف پول اصلی شما را حتی در صفحه قفل نمایش دهند و آن را آشکار کنند. آیا می‌خواهید برای افزایش حریم خصوصی اعلان‌های پوش را غیرفعال کنید؟</string>
     <string name="push_notification_polling_interval">فاصله بررسی</string>
     <string name="push_notification_interval_realtime">بلادرنگ</string>
     <string name="push_notification_interval_5min">هر ۵ دقیقه</string>
@@ -2230,6 +2294,7 @@
     <string name="choose_wallet_none">هیچکدام</string>
     <string name="required_coins_for_transaction">سکه‌های مورد نیاز برای تراکنش</string>
     <string name="send_sms_address_hint">آدرس محافظت‌شده (shielded) Zcash (که با z یا u شروع می‌شود) کیف پول گیرنده را وارد کنید. پیام در کیف پول Zcash او نمایش داده می‌شود.</string>
+    <string name="send_sms_sapling_pool_warning">پس از ارتقای NU8، ارسال به آدرس Sapling فقط از موجودی محافظت‌شده (Shielded / Sapling) این کیف پول استفاده می‌کند. مطمئن شوید ZEC کافی دارید یا به‌جای آن از یک آدرس یکپارچه استفاده کنید.</string>
     <string name="test_sms">ارسال اعلان آزمایشی</string>
     <string name="no_zec_wallets_available">کیف پولی با توکن ZEC یافت نشد</string>
     <!-- Connect Mini App -->
@@ -2335,6 +2400,8 @@
     <string name="send_zcash_tex_not_supported">کیف پولی که از کلید Sapling وارد شده است نمی‌تواند به آدرس‌های TEX ارسال کند.</string>
     <string name="send_zcash_tex_offline_not_supported">پرداخت به آدرس TEX از وجوه محافظت‌شده را نمی‌توان آفلاین امضا کرد. آن را آنلاین ارسال کنید.</string>
     <string name="send_zcash_tex_too_many_pending">پرداخت‌های زیادی به آدرس‌های TEX در انتظار تأیید هستند. پس از تأیید یکی از آن‌ها دوباره تلاش کنید.</string>
+    <string name="send_zcash_pq_not_supported">آدرس‌های پساکوانتومی Zcash هنوز پشتیبانی نمی‌شوند.</string>
+    <string name="send_zcash_sapling_pool_closed">استخر Sapling پس از ارتقای NU8 دیگر واریز جدید نمی‌پذیرد. از یک آدرس یکپارچه یا شفاف استفاده کنید یا از یک کیف پول Sapling ارسال کنید.</string>
     <string name="send_failed_offline_prompt_title">تراکنش ارسال نشد</string>
     <string name="send_failed_offline_prompt_message">تراکنش را آفلاین امضا کرده و بعداً ارسال کنید؟</string>
 
@@ -3036,4 +3103,28 @@
         <item quantity="one">همین حالا بخرید: پریمیوم بعد از %1$s قطع نمی‌شود و آستانه حدود %2$d برابر پایین‌تر می‌ماند. نرخ %3$s.</item>
         <item quantity="other">همین حالا بخرید: پریمیوم بعد از %1$s قطع نمی‌شود و آستانه حدود %2$d برابر پایین‌تر می‌ماند. نرخ %3$s.</item>
     </plurals>
+    <string name="transaction_delivery_send_offline">ارسال آفلاین</string>
+    <string name="transaction_delivery_resend">ارسال دوباره</string>
+    <string name="transaction_delivery_removed_warning">تراکنش از تاریخچه کیف پول حذف شد: شبکه آن را تأیید نکرد</string>
+    <string name="transaction_delivery_sheet_title">وضعیت ارسال</string>
+    <string name="transaction_delivery_network">شبکه</string>
+    <string name="transaction_delivery_peers">گره‌ها</string>
+    <string name="transaction_delivery_peers_value">متصل %1$d، آماده %2$d</string>
+    <string name="transaction_delivery_last_resend">ارسال مجدد</string>
+    <string name="transaction_delivery_last_resend_value">%1$s · %2$s</string>
+    <string name="transaction_delivery_stage_pending">شبکه هنوز تراکنش را تأیید نکرده است</string>
+    <string name="transaction_delivery_stage_in_network">در شبکه است و منتظر بلوک است</string>
+    <string name="transaction_delivery_stage_confirmed">در یک بلوک تأیید شد</string>
+    <string name="transaction_delivery_stage_invalid">تراکنش نامعتبر است: شبکه آن را تأیید نکرد</string>
+    <string name="transaction_delivery_stage_not_found">از تاریخچه کیف پول حذف شد: شبکه آن را تأیید نکرد</string>
+    <plurals name="transaction_delivery_submitted_peers">
+        <item quantity="one">به %1$d گره پیشنهاد شد</item>
+        <item quantity="other">به %1$d گره پیشنهاد شد</item>
+    </plurals>
+    <string name="transaction_delivery_submitted_api">به شبکه تحویل داده شد</string>
+    <string name="transaction_delivery_no_recipients">اکنون گره کافی برای ارسال وجود ندارد. به‌طور خودکار دوباره تلاش می‌کنیم</string>
+    <string name="transaction_delivery_already_in_network">تراکنش از قبل در شبکه است</string>
+    <string name="transaction_delivery_not_pending">تراکنش دیگر منتظر ارسال نیست</string>
+    <string name="transaction_delivery_raw_unavailable">تراکنش دیگر در دسترس نیست</string>
+    <string name="send_queued_button">در صف</string>
 </resources>

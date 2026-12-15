@@ -621,6 +621,7 @@ object TransactionViewItemFactoryHelper {
     fun getBitcoinSectionItems(
         transaction: BitcoinTransactionRecord,
         lastBlockInfo: LastBlockInfo?,
+        deliveryActions: List<TransactionInfoViewItem> = emptyList(),
     ): List<TransactionInfoViewItem> {
         val items: MutableList<TransactionInfoViewItem> = mutableListOf()
 
@@ -639,9 +640,7 @@ object TransactionViewItemFactoryHelper {
             )
         }
 
-        if (transaction.showRawTransaction) {
-            items.add(TransactionInfoViewItem.RawTransaction)
-        }
+        items.addAll(deliveryActions)
 
         val lockState = transaction.lockState(lastBlockInfo?.timestamp)
         getLockStateItem(lockState)?.let {

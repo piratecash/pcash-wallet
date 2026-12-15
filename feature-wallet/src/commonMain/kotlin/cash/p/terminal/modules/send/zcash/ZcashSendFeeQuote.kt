@@ -46,6 +46,11 @@ class ZcashSendFeeQuote(private val adapter: ISendZcashAdapter) {
     private val balanceChanges: Flow<Unit>
         get() = adapter.balanceUpdatedFlow.onStart { emit(Unit) }
 
+    private val saplingClosedChanges: Flow<Boolean>
+        get() = adapter.saplingPoolClosedFlow
+            .onStart { emit(adapter.saplingPoolClosedFlow.value) }
+            .distinctUntilChanged()
+
     fun start(scope: CoroutineScope) {
         scope.launch { quoteFee() }
         scope.launch { quoteAvailableBalance() }
@@ -63,7 +68,9 @@ class ZcashSendFeeQuote(private val adapter: ISendZcashAdapter) {
     }
 
     private suspend fun quoteFee() {
-        combine(request, adapter.fee, balanceChanges) { request, adapterFee, _ -> request to adapterFee }
+        combine(request, adapter.fee, balanceChanges, saplingClosedChanges) { request, adapterFee, _, _ ->
+            request to adapterFee
+        }
             .collectLatest { (current, adapterFee) ->
                 val amount = current.amount
                 val address = current.address
@@ -93,7 +100,7 @@ class ZcashSendFeeQuote(private val adapter: ISendZcashAdapter) {
 
     private suspend fun quoteAvailableBalance() {
         val recipient = request.map { it.address to it.memo }.distinctUntilChanged()
-        combine(recipient, adapter.fee, balanceChanges) { current, _, _ -> current }
+        combine(recipient, adapter.fee, balanceChanges, saplingClosedChanges) { current, _, _, _ -> current }
             .collectLatest { (address, memo) ->
                 if (address == null) {
                     _availableBalance.value = adapter.maxSpendableBalance
@@ -101,13 +108,24 @@ class ZcashSendFeeQuote(private val adapter: ISendZcashAdapter) {
                 }
                 delay(DEBOUNCE_MS)
                 publishUntilAvailable(
-                    fallback = { adapter.maxSpendableBalance },
-                    publish = { _availableBalance.value = it },
+                    fallback = { AvailableQuote.Value(adapter.maxSpendableBalance) },
+                    publish = { if (it is AvailableQuote.Value) _availableBalance.value = it.amount },
                     isFinal = { true },
                 ) {
-                    adapter.maxSendable(address, memo)
+                    try {
+                        adapter.maxSendable(address, memo)?.let(AvailableQuote::Value)
+                    } catch (_: ZcashAdapter.ZcashError.SaplingPoolClosed) {
+                        AvailableQuote.TerminalRefusal
+                    } catch (_: ZcashAdapter.ZcashError.PostQuantumNotSupported) {
+                        AvailableQuote.TerminalRefusal
+                    }
                 }
             }
+    }
+
+    private sealed interface AvailableQuote {
+        data class Value(val amount: BigDecimal) : AvailableQuote
+        data object TerminalRefusal : AvailableQuote
     }
 
     /** Recovery with an unchanged input emits nothing, so only asking again ends a transient failure. */

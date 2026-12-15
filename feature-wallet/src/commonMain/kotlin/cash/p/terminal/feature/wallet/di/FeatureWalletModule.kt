@@ -149,6 +149,7 @@ import cash.p.terminal.core.managers.BeamSendCoordinator
 import cash.p.terminal.core.managers.BeamSessionFactory
 import cash.p.terminal.core.managers.BeamSessionOwner
 import cash.p.terminal.wallet.AccountDeletionPreflight
+import cash.p.terminal.core.managers.HistoryRescanManager
 import cash.p.terminal.core.managers.SpamManager
 import cash.p.terminal.core.managers.TransactionAdapterManager
 import cash.p.terminal.core.managers.WalletServicesStarter
@@ -258,6 +259,7 @@ import cash.p.terminal.core.usecase.UpdateSwapProviderTransactionsStatusUseCase
 import cash.p.terminal.modules.addtoken.AddTokenService
 import cash.p.terminal.modules.addtoken.AddTokenViewModel
 import cash.p.terminal.modules.configuredtoken.ConfiguredTokenInfoViewModel
+import cash.p.terminal.modules.configuredtoken.GetTokenGuideDetailsUseCase
 import cash.p.terminal.modules.premium.settings.PremiumSettingsViewModel
 import cash.p.terminal.modules.receive.FullCoinsProvider
 import cash.p.terminal.modules.receive.ReceiveStellarAssetViewModel
@@ -396,6 +398,7 @@ val featureWalletModule = module {
     singleOf(::AdapterFactory)
     singleOf(::AdapterManager)
     singleOf(::TransactionAdapterManager)
+    singleOf(::HistoryRescanManager)
     single<IAdapterManager> { get<AdapterManager>() }
     singleOf(::OfflineNetworkController)
     singleOf(::MoneroWalletServiceProvider)
@@ -724,7 +727,8 @@ val featureWalletModule = module {
     viewModel { PremiumSettingsViewModel(get(), get(), getOrNull(), get()) }
     factoryOf(::AddTokenService)
     viewModelOf(::AddTokenViewModel)
-    viewModel { (token: Token) -> ConfiguredTokenInfoViewModel(token, get(), get()) }
+    singleOf(::GetTokenGuideDetailsUseCase)
+    viewModel { (token: Token) -> ConfiguredTokenInfoViewModel(token, get()) }
     viewModelOf(::ReceiveSharedViewModel)
     viewModel { (wallet: Wallet) -> receiveAddressViewModel(wallet) }
     viewModel { (wallet: Wallet) -> ReceiveMoneroViewModel(wallet, get(), get(), get()) }

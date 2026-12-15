@@ -1008,7 +1008,7 @@ class LitecoinAdapterTest {
             rbfEnabled = false,
             changeToFirstInput = false,
             utxoFilters = filters
-        )
+        ).uid
 
         assertEquals("mweb-outgoing:1778417318", transactionHash)
     }
@@ -1071,7 +1071,7 @@ class LitecoinAdapterTest {
             rbfEnabled = false,
             changeToFirstInput = false,
             utxoFilters = filters
-        )
+        ).uid
 
         assertEquals("mweb-outgoing:current", transactionHash)
     }
@@ -1102,7 +1102,7 @@ class LitecoinAdapterTest {
             rbfEnabled = false,
             changeToFirstInput = false,
             utxoFilters = filters
-        )
+        ).uid
 
         assertEquals(
             "mweb-local:039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81",
@@ -1136,7 +1136,7 @@ class LitecoinAdapterTest {
             rbfEnabled = false,
             changeToFirstInput = false,
             utxoFilters = filters
-        )
+        ).uid
 
         assertEquals("created-output-id", transactionHash)
     }
@@ -1277,7 +1277,7 @@ class LitecoinAdapterTest {
             rbfEnabled = true,
             changeToFirstInput = true,
             utxoFilters = filters
-        )
+        ).uid
 
         assertEquals("mweb-to-public-hash", transactionHash)
     }
@@ -1510,6 +1510,20 @@ class LitecoinAdapterTest {
 
     @Test
     fun getTransactions_publicMwebPegIn_usesMwebAmount() = runTest {
+        val record = publicMwebPegInRecord()
+
+        assertEquals(BigDecimal("-0.00882613"), (record.mainValue as TransactionValue.CoinValue).value)
+    }
+
+    @Test
+    fun getTransactions_publicMwebPegInPending_keepsDeliveryFlags() = runTest {
+        val record = publicMwebPegInRecord()
+
+        assertTrue(record.canRebroadcast)
+        assertTrue(record.hasDeliveryStatus)
+    }
+
+    private suspend fun publicMwebPegInRecord(): BitcoinTransactionRecord {
         val adapter = createPublicAdapter()
         val publicTransaction = transactionInfo(
             uid = "public-pegin",
@@ -1546,8 +1560,7 @@ class LitecoinAdapterTest {
             address = null
         )
 
-        val record = records.single() as BitcoinTransactionRecord
-        assertEquals(BigDecimal("-0.00882613"), (record.mainValue as TransactionValue.CoinValue).value)
+        return records.single() as BitcoinTransactionRecord
     }
 
     @Test
@@ -2213,7 +2226,7 @@ class LitecoinAdapterTest {
             rbfEnabled = true,
             changeToFirstInput = false,
             utxoFilters = filters
-        )
+        ).uid
 
         assertEquals("public-to-mweb-hash", transactionHash)
     }

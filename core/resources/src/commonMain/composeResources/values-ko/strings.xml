@@ -64,6 +64,10 @@
     <string name="ledger_not_added_description">%1$s: 앱이 없거나 오래되었거나 앱 열기가 거부되었습니다. Ledger Live에서 설치하거나 업데이트한 뒤 코인 관리에서 네트워크를 추가하세요.</string>
     <string name="ledger_identity_mismatch">다른 Ledger 또는 다른 패스프레이즈가 연결되어 있습니다</string>
     <string name="ledger_update_app">Ledger Live에서 %1$s 앱을 업데이트하세요</string>
+    <string name="ledger_taproot_title">Ledger Bitcoin 앱 취약점</string>
+    <string name="ledger_taproot_description">2.6.0 이전 버전의 Ledger용 Bitcoin 앱에 취약점이 있습니다. 연구자들에 따르면 하나의 Taproot 주소(bc1p…)에서 약 50회 서명하면 키가 복구되어 자금을 도난당할 수 있습니다. Ledger Live에서 버전을 확인하고, 2.6.0보다 낮으면 Ledger 펌웨어를 업데이트한 다음 Bitcoin 앱을 업데이트하세요.</string>
+    <string name="ledger_nano_s_taproot_title">Ledger Nano S 취약점</string>
+    <string name="ledger_nano_s_taproot_description">Ledger Nano S용 Bitcoin 앱에 취약점이 있습니다. 연구자들에 따르면 하나의 Taproot 주소(bc1p…)에서 약 50회 서명하면 키가 복구되어 자금을 도난당할 수 있습니다. Nano S용 수정 버전은 없습니다. 모든 BTC를 Taproot에서 SegWit 주소(bc1q…)로 옮기는 것이 더 안전합니다.</string>
     <string name="ledger_install_app">Ledger Live에서 %1$s 앱을 설치하세요</string>
     <string name="ledger_install_identity_app">같은 Ledger인지 확인하려면 Ledger Live에서 다음 앱 중 하나를 설치하세요: %1$s</string>
     <string name="ledger_not_found">Ledger를 찾을 수 없습니다. USB 케이블로 연결하고 잠금을 해제하세요.</string>
@@ -178,6 +182,26 @@
     <string name="birthday_height_rescan">다시 스캔</string>
     <string name="birthday_height_rescan_confirm_title">지갑을 다시 스캔하시겠습니까?</string>
     <string name="birthday_height_rescan_confirm_text">로컬 지갑 데이터가 삭제되고 새 높이부터 동기화가 시작됩니다. 시간과 트래픽이 소요될 수 있습니다.</string>
+    <string name="rescan_action">다시 스캔</string>
+    <string name="rescan_transaction">거래 다시 스캔</string>
+    <string name="rescan_confirm_title">다시 스캔하시겠습니까?</string>
+    <string name="rescan_transaction_confirm_text">이 거래의 데이터를 블록체인에서 다시 불러옵니다. 메모(memo), 연락처, 제공자를 통한 스왑 기록은 유지됩니다.</string>
+    <string name="rescan_in_progress">다시 스캔하는 중…</string>
+    <string name="rescan_transaction_in_progress_description">블록체인에서 데이터를 불러오는 중</string>
+    <string name="rescan_transaction_updated">거래가 업데이트되었습니다</string>
+    <string name="rescan_transaction_unchanged">변경 사항 없음: 데이터가 블록체인과 일치합니다</string>
+    <string name="rescan_transaction_failed">다시 스캔하지 못했습니다. 다시 시도하세요</string>
+    <string name="rescan_transaction_awaiting_confirmation">블록체인에서 확인된 후 사용할 수 있습니다</string>
+    <string name="rescan_offline">오프라인 모드에서는 사용할 수 없습니다</string>
+    <string name="rescan_data_section">데이터</string>
+    <string name="rescan_history">기록 다시 스캔</string>
+    <string name="rescan_history_description">거래가 잘못 표시되는 경우 %1$s 네트워크와 모든 토큰의 기록을 블록체인에서 다시 불러옵니다.</string>
+    <string name="rescan_history_confirm_text">%1$s 네트워크와 모든 토큰의 기록을 블록체인에서 다시 불러옵니다. 몇 분 정도 걸리고 데이터가 사용될 수 있습니다. 지갑에서 생성한 거래, 파트너를 통한 스왑 기록, 메모(memo)는 유지됩니다.</string>
+    <string name="rescan_history_in_progress">기록을 다시 스캔하는 중…</string>
+    <string name="rescan_history_in_progress_description">마지막으로 알려진 거래 내역을 표시하고 있습니다. 목록은 자동으로 업데이트됩니다.</string>
+    <string name="rescan_history_updated">기록이 업데이트되었습니다</string>
+    <string name="rescan_history_failed">다시 스캔하지 못했습니다</string>
+    <string name="rescan_history_awaiting_sync">동기화가 완료된 후 사용할 수 있습니다.</string>
     <string name="invalid_height_format">잘못된 높이, YYYY-MM-DD 형식이나 출생 높이를 입력했는지 확인하세요</string>
     <string name="invalid_qr_code">잘못된 QR 코드</string>
     <string name="blockchair_height_by_date_connection_error">날짜로 높이를 찾기 위해 Blockchair에 연결할 수 없습니다</string>
@@ -741,6 +765,7 @@
     <string name="Swap_Approving">승인 중</string>
     <string name="Swap_Swapping">스와핑</string>
     <string name="Swap_Quoting">견적</string>
+    <string name="swap_checking_other_options">다른 옵션 찾는 중</string>
     <string name="Swap_Providers">제공자</string>
     <string name="Swap_SwapProvider_Title">교환 제공자</string>
     <string name="Swap_AmountMin">(분)</string>
@@ -759,7 +784,7 @@
     <string name="SwapWarning_SlippageNotAvailable_Description">크로스체인 작업은 제3자 유동성과 지연에 의존하므로 최종 금액에 영향을 줄 수 있습니다.</string>
     <string name="unsupported_refund_address">지원되지 않는 환불 주소</string>
     <string name="unsupported_address">지원되지 않는 주소</string>
-    <string name="unexpected_error">Unexpected error</string>
+    <string name="unexpected_error">예기치 않은 오류</string>
     <string name="unsupported_token">지원되지 않는 토큰</string>
     <string name="zec_refund_plate">환불에는 임시 t-주소 %1$s을(를) 사용합니다.</string>
     <string name="zec_refund_address_title">임시 환불 주소</string>
@@ -768,6 +793,13 @@
     <string name="zec_refund_notice_restore">스왑마다 새 주소가 발급됩니다. 시드 문구만으로 복원하면 주소가 반복될 수 있고 환불이 자동으로 발견되지 않을 수 있습니다. 이를 방지하려면 백업을 만드세요. 누락된 환불은 ZEC 설정의 주소 검색으로 찾을 수 있습니다.</string>
     <string name="zec_refund_address_copy">주소 복사</string>
     <string name="zec_refund_address_explorer">탐색기에서 보기</string>
+    <string name="zec_address_hint_button">다른 ZEC 주소 유형 선택</string>
+    <string name="zec_address_hint_single">현재 ZEC %1$s(으)로 가능한 스왑이 없습니다. %2$s에서 ZEC로의 스왑은 이 지갑의 %3$s 주소로 가능합니다.</string>
+    <string name="zec_address_hint_several">현재 ZEC %1$s(으)로 가능한 스왑이 없습니다. %2$s에서 ZEC로의 스왑은 이 지갑의 다른 주소 유형으로 가능합니다.</string>
+    <string name="zec_address_hint_title">ZEC로 스왑</string>
+    <string name="zec_address_hint_description">Zcash는 하나의 지갑에서 transparent, unified, shielded 세 가지 주소를 사용합니다. 스왑 제공자가 모든 주소를 지원하지는 않습니다. 주소 유형별 %1$s → ZEC 스왑:</string>
+    <string name="zec_address_hint_unavailable">이용 불가</string>
+    <string name="zec_address_hint_receive">ZEC %1$s(으)로 받기</string>
     <string name="zec_refund_address_error">환불 주소를 가져오지 못했습니다</string>
     <string name="zec_address_search_title">주소 검색</string>
     <plurals name="zec_address_search_addresses">
@@ -1411,24 +1443,59 @@
     <string name="ManageCoins_Search">이름, 코드 또는 계약 주소</string>
     <string name="ManageCoins_AddToken">토큰 추가</string>
     <string name="ManageCoins_NoResults">검색 결과가 없습니다. 스마트 계약 주소를 알고 있는 경우 토큰을 수동으로 추가해 보십시오.</string>
-    <string name="ManageCoins_BipsDescription">%1$s 지갑이 입금을 받는 데 사용할 수 있는 4가지 일반적인 주소 형식이 있습니다.
-\n
-\n- BIP44(이전)
-\n- BIP49
-\n- BIP84 (추천)
-\n- BIP 86 (최신)
-\n
-\nP.CASH 지갑은 4가지 모두를 지원하지만 BIP-84 형식으로 작동하는 %2$s 지갑을 사용하는 것이 좋습니다. 이 형식으로 작동하는 지갑은 %3$s 거래를 보낼 때 가장 낮은 수수료를 지불합니다.</string>
-    <string name="manage_coins_bips_description_litecoin">%1$s 지갑이 입금을 받는 데 사용할 수 있는 5가지 일반적인 주소 형식이 있습니다.
-\n
-\n- BIP-44 (이전)
-\n- BIP-49
-\n- BIP-84 (추천)
-\n- BIP-86 (최신)
-\n- MWEB (비공개)
-\n
-\nP.CASH 지갑은 5가지 모두를 지원하지만 BIP-84 형식으로 작동하는 %2$s 지갑을 사용하는 것이 좋습니다. 이 형식으로 작동하는 지갑은 %3$s 거래를 보낼 때 가장 낮은 수수료를 지불합니다.</string>
-    <string name="ManageCoins_BchTypeDescription">비트코인 캐시 지갑이 수신 지불을 받는 데 사용할 수 있는 2가지 주소 형식이 있습니다.\n\n- 유형 0(이전)\n- 유형 145(최신)\n\nP.CASH 지갑은 두 가지를 모두 지원하지만 비트코인 캐시를 사용하는 것이 좋습니다. TYPE 145 형식으로 작동하는 지갑.</string>
+    <string name="token_guide_title_formats">주소 형식</string>
+    <string name="token_guide_title_zcash">주소 유형</string>
+    <string name="token_guide_title_ton">지갑 버전</string>
+    <string name="token_guide_title_networks">%1$s 네트워크</string>
+    <string name="token_guide_intro_formats">P.CASH는 %1$s의 모든 주요 주소 형식을 지원합니다. 주소 모양, 호환성, 수수료가 서로 다릅니다.</string>
+    <string name="token_guide_intro_bch">P.CASH는 Bitcoin Cash 지갑 두 가지 유형을 지원합니다. 복구 문구는 같지만 유형마다 주소와 잔액이 따로 있습니다.</string>
+    <string name="token_guide_intro_zcash">P.CASH는 Zcash 주소 세 가지 유형을 지원합니다. 블록체인에 보이는 정보와 허용하는 서비스가 서로 다릅니다.</string>
+    <string name="token_guide_intro_ton">P.CASH는 TON 지갑 두 가지 버전을 지원합니다. 복구 문구는 같지만 버전마다 주소와 잔액이 따로 있습니다.</string>
+    <string name="token_guide_intro_piratecash">PIRATE는 세 가지 네트워크에 있습니다. 같은 코인이지만 네트워크마다 주소와 잔액이 따로입니다. 코인을 다른 네트워크로 옮기는 방법은 스왑뿐입니다.</string>
+    <string name="token_guide_intro_cosanta">COSA는 두 가지 네트워크에 있습니다. 같은 코인이지만 네트워크마다 주소와 잔액이 따로입니다. 코인을 다른 네트워크로 옮기는 방법은 스왑뿐입니다.</string>
+    <string name="token_guide_recommended_for_most">추천 · 대부분에게 적합</string>
+    <string name="token_guide_recommended_for_staking">추천 · 여기서 스테이킹 가능</string>
+    <string name="token_guide_badge_private">비공개</string>
+    <string name="token_guide_badge_standard">표준</string>
+    <string name="token_guide_badge_old">구형</string>
+    <string name="token_guide_badge_universal">범용</string>
+    <string name="token_guide_badge_open">공개</string>
+    <string name="token_guide_badge_new">신규</string>
+    <string name="token_guide_badge_own_network">자체 네트워크</string>
+    <string name="token_guide_address_starts_with">주소 시작 문자</string>
+    <string name="token_guide_address_usually_starts_with">주소는 보통 다음으로 시작</string>
+    <string name="token_guide_own_address_version">버전마다 별도</string>
+    <string name="token_guide_own_address_variant">유형마다 별도</string>
+    <string name="token_guide_staking">스테이킹</string>
+    <string name="token_guide_staking_available">가능</string>
+    <string name="token_guide_staking_unavailable">불가</string>
+    <string name="token_guide_contract">컨트랙트</string>
+    <string name="token_guide_jetton_address">Jetton 주소</string>
+    <string name="token_guide_btc_bip44">기존 Bitcoin 형식입니다. 거의 어디서나 쓸 수 있지만 수수료가 가장 높습니다.</string>
+    <string name="token_guide_btc_bip49">과도기 SegWit 형식입니다. bc1 주소를 지원하지 않는 오래된 서비스용입니다.</string>
+    <string name="token_guide_btc_bip86">가장 최신 Bitcoin 주소 형식입니다. 아직 모든 거래소와 지갑이 지원하지는 않습니다.</string>
+    <string name="token_guide_ltc_bip44">기존 Litecoin 형식입니다. 거의 어디서나 쓸 수 있지만 수수료가 보통 더 높습니다.</string>
+    <string name="token_guide_ltc_bip49">과도기 SegWit 형식입니다. 오래된 서비스와 잘 호환됩니다.</string>
+    <string name="token_guide_ltc_bip86">Taproot을 지원하는 가장 최신 Litecoin 주소 형식입니다.</string>
+    <string name="token_guide_ltc_mweb">MimbleWimble Extension Blocks: Litecoin 비공개 전송용입니다.</string>
+    <string name="token_guide_bip84">현대적인 %1$s 형식입니다. 보통 수수료가 가장 낮고 거의 모든 지갑과 거래소에서 지원합니다.</string>
+    <string name="token_guide_bch_type145">최신 유형입니다. 새 지갑에 적합합니다.</string>
+    <string name="token_guide_bch_type0">예전 지갑에 BCH가 있다면 필요합니다.</string>
+    <string name="token_guide_zcash_unified">비공개 전송과 일반 전송에 모두 쓰는 주소 하나입니다. 대부분에게 적합합니다.</string>
+    <string name="token_guide_zcash_shielded">Sapling 주소입니다. 비공개 주소 간 전송에서 금액과 주소를 숨깁니다. 서비스가 u1 주소를 지원하지 않을 때 필요합니다.</string>
+    <string name="token_guide_zcash_transparent">Bitcoin처럼 모든 내용이 블록체인에 보입니다. 비공개 주소를 쓰지 않는 거래소용입니다.</string>
+    <string name="token_guide_ton_v4r2">클래식 TON 지갑 버전입니다. 기본으로 사용되며, 주소를 모든 거래소와 지갑에서 지원합니다.</string>
+    <string name="token_guide_ton_w5">새로운 TON 지갑 버전입니다. 같은 문구로 별도의 주소와 잔액이 생깁니다. 아직 모든 서비스가 지원하지는 않습니다.</string>
+    <string name="token_guide_network_bnb">스테이킹과 지급은 이 네트워크에서만 가능합니다. 네트워크 수수료는 BNB로 냅니다.</string>
+    <string name="token_guide_network_own">자체 %1$s 네트워크의 코인입니다. 이 네트워크의 주소로만 보낼 수 있습니다.</string>
+    <string name="token_guide_network_ton">TON 네트워크의 PIRATE입니다. 네트워크 수수료는 GRAM으로 냅니다.</string>
+    <string name="token_guide_hint_title">무엇을 골라야 할지 모르겠나요?</string>
+    <string name="token_guide_hint_formats">%1$s을(를) 선택하세요. 일반 %2$s 전송에 권장되는 형식입니다.</string>
+    <string name="token_guide_hint_bch">%1$s을(를) 선택하세요. 예전 지갑을 복원했는데 잔액이 보이지 않으면 Type 0을 켜세요.</string>
+    <string name="token_guide_hint_zcash">보내는 사람에게 %1$s 주소를 알려 주세요. 비공개 전송과 일반 전송 모두 가능합니다. 서비스가 지원하지 않으면 Transparent(t1…) 주소를 알려 주세요.</string>
+    <string name="token_guide_hint_ton">%1$s을(를) 선택하세요. 이 버전이 기본이며, 주소를 모든 거래소와 지갑에서 지원합니다.</string>
+    <string name="token_guide_hint_networks">스테이킹 수익을 받으려면 코인을 %1$s 네트워크에 두세요. 받는 사람이 기다리는 네트워크로만 보내세요.</string>
+    <string name="token_guide_birthday_description">%1$s 지갑이 생성된 블록 높이입니다.</string>
     <string name="ManageCoins_ContractAddress">계약 주소</string>
     <!-- Experimental Feature -->
     <!-- Bitcoin Hodling -->
@@ -1955,6 +2022,8 @@
     <string name="premium_push_notifications_warning">거래 알림을 받으려면 선택한 블록체인에 대해 앱이 백그라운드에서 계속 활성 상태로 유지될 수 있습니다. 이로 인해 앱을 사용하지 않을 때도 배터리 사용량이 늘어날 수 있습니다.</string>
     <string name="push_notifications_calculator_mode_warning">계산기 모드가 켜져 있습니다. 푸시 알림으로 이 기기에 암호화폐 앱이 설치되어 있음이 드러날 수 있습니다. 알림을 켜시겠습니까?</string>
     <string name="calculator_mode_push_notifications_warning">푸시 알림이 켜져 있습니다. 앱이 계산기 모드에서도 지갑 알림을 표시할 수 있습니다. 개인정보 보호를 위해 푸시 알림을 끄시겠습니까?</string>
+    <string name="enable_push_when_duress_set_warning">긴급 상황 모드가 설정되어 있습니다. 푸시 알림이 잠금 화면에서도 기본 지갑의 거래를 표시하여 그 존재가 드러날 수 있습니다. 앱이 다시 시작된 후에는 앱을 잠금 해제해야 알림이 옵니다. 알림을 켜시겠습니까?</string>
+    <string name="set_duress_when_push_enabled_warning">푸시 알림이 켜져 있습니다. 잠금 화면에서도 기본 지갑의 거래를 표시하여 그 존재가 드러날 수 있습니다. 개인정보 보호를 위해 푸시 알림을 끄시겠습니까?</string>
     <string name="push_notification_polling_interval">확인 간격</string>
     <string name="push_notification_interval_realtime">실시간</string>
     <string name="push_notification_interval_5min">5분마다</string>
@@ -2219,6 +2288,7 @@
     <string name="choose_wallet_none">없음</string>
     <string name="required_coins_for_transaction">트랜잭션에 필요한 코인</string>
     <string name="send_sms_address_hint">수신자 지갑의 보호된(shielded) Zcash 주소(z 또는 u로 시작)를 입력하세요. 메시지는 수신자의 Zcash 지갑에 표시됩니다.</string>
+    <string name="send_sms_sapling_pool_warning">NU8 업그레이드 이후 Sapling 주소로 보낼 때는 이 지갑의 보호된(Shielded / Sapling) 잔액만 사용됩니다. ZEC가 충분한지 확인하거나 대신 유니파이드(Unified) 주소를 사용하세요.</string>
     <string name="test_sms">테스트 알림 보내기</string>
     <string name="no_zec_wallets_available">ZEC 토큰이 있는 지갑을 찾을 수 없습니다</string>
     <!-- Connect Mini App -->
@@ -2323,6 +2393,8 @@
     <string name="send_zcash_tex_not_supported">Sapling 키로 가져온 지갑은 TEX 주소로 보낼 수 없습니다.</string>
     <string name="send_zcash_tex_offline_not_supported">차폐 자금으로 TEX 주소에 보내는 결제는 오프라인으로 서명할 수 없습니다. 온라인으로 보내세요.</string>
     <string name="send_zcash_tex_too_many_pending">TEX 주소로 보내는 결제가 너무 많이 확인을 기다리고 있습니다. 그중 하나가 확인된 후 다시 시도하세요.</string>
+    <string name="send_zcash_pq_not_supported">양자 내성(Post-quantum) Zcash 주소는 아직 지원되지 않습니다.</string>
+    <string name="send_zcash_sapling_pool_closed">NU8 업그레이드 이후 Sapling 풀은 더 이상 새로운 입금을 받지 않습니다. 유니파이드(Unified) 주소나 투명 주소를 사용하거나 Sapling 지갑에서 보내세요.</string>
     <string name="send_failed_offline_prompt_title">거래가 전송되지 않음</string>
     <string name="send_failed_offline_prompt_message">거래를 오프라인으로 서명하고 나중에 전송하시겠습니까?</string>
 
@@ -3008,4 +3080,27 @@
     <plurals name="premium_trial_buy_now">
         <item quantity="other">지금 구매하세요: %1$s 이후에도 프리미엄이 중단되지 않으며 기준이 약 %2$d배 낮게 유지됩니다. %3$s 기준 시세.</item>
     </plurals>
+    <string name="transaction_delivery_send_offline">오프라인으로 보내기</string>
+    <string name="transaction_delivery_resend">다시 보내기</string>
+    <string name="transaction_delivery_removed_warning">거래가 지갑 내역에서 삭제되었습니다: 네트워크에서 확인되지 않았습니다</string>
+    <string name="transaction_delivery_sheet_title">전송 상태</string>
+    <string name="transaction_delivery_network">네트워크</string>
+    <string name="transaction_delivery_peers">노드</string>
+    <string name="transaction_delivery_peers_value">연결됨 %1$d, 준비됨 %2$d</string>
+    <string name="transaction_delivery_last_resend">재전송</string>
+    <string name="transaction_delivery_last_resend_value">%1$s · %2$s</string>
+    <string name="transaction_delivery_stage_pending">네트워크가 아직 거래를 확인하지 않았습니다</string>
+    <string name="transaction_delivery_stage_in_network">네트워크에 있으며 블록을 기다리는 중</string>
+    <string name="transaction_delivery_stage_confirmed">블록에서 확인됨</string>
+    <string name="transaction_delivery_stage_invalid">유효하지 않은 거래입니다: 네트워크에서 확인되지 않았습니다</string>
+    <string name="transaction_delivery_stage_not_found">지갑 내역에서 삭제됨: 네트워크에서 확인되지 않았습니다</string>
+    <plurals name="transaction_delivery_submitted_peers">
+        <item quantity="other">%1$d개 노드에 전달함</item>
+    </plurals>
+    <string name="transaction_delivery_submitted_api">네트워크로 전달됨</string>
+    <string name="transaction_delivery_no_recipients">지금은 전송할 노드가 충분하지 않습니다. 자동으로 다시 시도합니다</string>
+    <string name="transaction_delivery_already_in_network">거래가 이미 네트워크에 있습니다</string>
+    <string name="transaction_delivery_not_pending">거래가 더 이상 전송 대기 중이 아닙니다</string>
+    <string name="transaction_delivery_raw_unavailable">거래를 더 이상 사용할 수 없습니다</string>
+    <string name="send_queued_button">대기 중</string>
 </resources>

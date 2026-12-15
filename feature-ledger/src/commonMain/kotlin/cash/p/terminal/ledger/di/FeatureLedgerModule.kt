@@ -7,6 +7,7 @@ import cash.p.terminal.ledger.account.LedgerSolanaClearSigning
 import cash.p.terminal.ledger.bitcoin.LedgerBtcAddressVerifier
 import cash.p.terminal.ledger.bitcoin.LedgerBtcApp
 import cash.p.terminal.ledger.bitcoin.LedgerBtcKeyFetcher
+import cash.p.terminal.ledger.bitcoin.LedgerTaprootSafety
 import cash.p.terminal.ledger.domain.LedgerAddressVerification
 import cash.p.terminal.ledger.domain.LedgerAddressVerifier
 import cash.p.terminal.ledger.domain.LedgerAppAccess
@@ -63,6 +64,7 @@ val featureLedgerModule = module {
     singleOf(::LedgerSolanaClearSigning)
 
     single { LedgerSession(get<LedgerConnector>()) }
+    single { LedgerTaprootSafety(get(LEDGER_TOKEN_DESCRIPTORS)) }
     singleOf(::LedgerUserOperations)
     singleOf(::LedgerKeyReader)
     singleOf(::LedgerAppAccess)

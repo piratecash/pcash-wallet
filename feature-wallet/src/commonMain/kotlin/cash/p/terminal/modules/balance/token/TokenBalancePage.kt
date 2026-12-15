@@ -4,16 +4,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import cash.p.terminal.core.getKoinInstance
 import cash.p.terminal.core.nft.NftCollectionsRepository
 import cash.p.terminal.core.usecase.GetRestoreHeightForWalletUseCase
 import cash.p.terminal.feature.wallet.SecretActionAuthorizer
 import cash.p.terminal.feature.wallet.WalletPlatformPages
+import cash.p.terminal.feature.wallet.rescanConfirmation
 import cash.p.terminal.featureStacking.ui.staking.StackingPage
 import cash.p.terminal.featureStacking.ui.staking.StackingType
+import cash.p.terminal.modules.balance.token.TokenBalanceModule.HistoryRescanRowState
+import cash.p.terminal.modules.balance.token.TokenBalanceModule.HistoryRescanUiState
 import cash.p.terminal.modules.balance.token.addresspoisoning.AddressPoisoningViewModel
 import cash.p.terminal.modules.balance.token.addresspoisoning.AddressPoisoningViewScreen
 import cash.p.terminal.modules.balance.token.creationblock.CreationBlockScreen
@@ -32,6 +37,7 @@ import cash.p.terminal.navigation.DesktopPresentation
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.PageResumeEffect
+import cash.p.terminal.navigation.navigateUpFrom
 import cash.p.terminal.navigation.navigateUpSafely
 import cash.p.terminal.core.rememberPremiumToggle
 import cash.p.terminal.navigation.viewModelStoreOwnerForPage
@@ -42,11 +48,15 @@ import cash.p.terminal.resources.birthday_height_rescan
 import cash.p.terminal.resources.birthday_height_rescan_confirm_text
 import cash.p.terminal.resources.birthday_height_rescan_confirm_title
 import cash.p.terminal.resources.nft_collection
+import cash.p.terminal.resources.rescan_confirm_title
+import cash.p.terminal.resources.rescan_history_confirm_text
+import cash.p.terminal.resources.rescan_history_updated
 import cash.p.terminal.ui_compose.components.rememberHudMessenger
 import cash.p.terminal.ui_compose.components.showNotSupportedOnPlatform
 import cash.p.terminal.wallet.AccountOrigin
 import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.wallet.isPirateCash
+import io.horizontalsystems.core.Translator
 import io.horizontalsystems.core.entities.BlockchainType
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -87,6 +97,7 @@ class TokenBalancePage(val input: Wallet) : HSPage() {
         }
 
         OfflineModeErrorEffect(offlineModeToggleViewModel)
+        HistoryRescanCompletedEffect(viewModel.uiState.historyRescan, viewModel::onRescanResultShown)
 
         ResumeEffects(viewModel, nftViewModel, navigation)
 
@@ -228,6 +239,31 @@ class AssetSettingsPage(val wallet: Wallet) : HSPage() {
                 }
             },
             onSignMessageClick = { navigation.slideFromRight(SignMessagePage(wallet)) }.takeIf { signMessageVisible },
+            historyRescanSection = viewModel.uiState.historyRescan?.let { state ->
+                { HistoryRescanRow(state.row, navigation, viewModel::startHistoryRescan) }
+            },
+        )
+    }
+
+    @Composable
+    private fun HistoryRescanRow(row: HistoryRescanRowState, navigation: HSNavigation, onStart: () -> Unit) {
+        val blockchainName = wallet.token.blockchain.name
+        var started by remember { mutableStateOf(false) }
+        LaunchedEffect(started) {
+            if (started) navigation.navigateUpFrom(this@AssetSettingsPage)
+        }
+        HistoryRescanSection(
+            row = row,
+            blockchainName = blockchainName,
+            onClick = rescanConfirmation(
+                title = stringResource(Res.string.rescan_confirm_title),
+                warningText = stringResource(Res.string.rescan_history_confirm_text, blockchainName),
+                navigation = navigation,
+                onConfirm = {
+                    onStart()
+                    started = true
+                },
+            ),
         )
     }
 }
@@ -241,6 +277,19 @@ internal fun OfflineModeErrorEffect(viewModel: OfflineModeToggleViewModel) {
         viewModel.uiState.error?.let {
             hud.showError(it)
             viewModel.errorShown()
+        }
+    }
+}
+
+@Composable
+internal fun HistoryRescanCompletedEffect(state: HistoryRescanUiState?, onShow: () -> Unit) {
+    val hud = rememberHudMessenger()
+    val currentOnShow by rememberUpdatedState(onShow)
+    val completed = state?.completed == true
+    LaunchedEffect(completed) {
+        if (completed) {
+            hud.showSuccess(Translator.getString(Res.string.rescan_history_updated))
+            currentOnShow()
         }
     }
 }

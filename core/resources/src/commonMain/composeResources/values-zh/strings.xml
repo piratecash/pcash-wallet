@@ -64,6 +64,10 @@
     <string name="ledger_not_added_description">%1$s：应用未安装、版本过旧或打开被拒绝。请通过 Ledger Live 安装或更新，然后在币种管理中添加该网络。</string>
     <string name="ledger_identity_mismatch">连接的是另一台 Ledger 或另一个密码短语</string>
     <string name="ledger_update_app">请通过 Ledger Live 更新 %1$s 应用</string>
+    <string name="ledger_taproot_title">Ledger 的 Bitcoin 应用漏洞</string>
+    <string name="ledger_taproot_description">低于 2.6.0 版本的 Ledger Bitcoin 应用存在漏洞：据研究人员称，同一个 Taproot 地址（bc1p…）签名约 50 次后，其密钥可能被还原，资金可能被盗。请在 Ledger Live 中查看版本：如果低于 2.6.0，请先更新 Ledger 固件，再更新 Bitcoin 应用。</string>
+    <string name="ledger_nano_s_taproot_title">Ledger Nano S 漏洞</string>
+    <string name="ledger_nano_s_taproot_description">Ledger Nano S 的 Bitcoin 应用存在漏洞：据研究人员称，同一个 Taproot 地址（bc1p…）签名约 50 次后，其密钥可能被还原，资金可能被盗。Nano S 没有修复版本。更安全的做法是将所有 BTC 从 Taproot 转移到 SegWit 地址（bc1q…）。</string>
     <string name="ledger_install_app">请通过 Ledger Live 安装 %1$s 应用</string>
     <string name="ledger_install_identity_app">为确认是同一台 Ledger，请通过 Ledger Live 安装以下任一应用：%1$s</string>
     <string name="ledger_not_found">未找到 Ledger。请用 USB 数据线连接并解锁。</string>
@@ -178,6 +182,26 @@
     <string name="birthday_height_rescan">重新扫描</string>
     <string name="birthday_height_rescan_confirm_title">重新扫描钱包?</string>
     <string name="birthday_height_rescan_confirm_text">本地钱包数据将被清除,同步将从新的高度开始。这可能需要时间和流量。</string>
+    <string name="rescan_action">重新扫描</string>
+    <string name="rescan_transaction">重新扫描交易</string>
+    <string name="rescan_confirm_title">重新扫描？</string>
+    <string name="rescan_transaction_confirm_text">将从区块链重新加载此交易的数据。备注（memo）、联系人以及通过提供商进行的互兑记录将会保留。</string>
+    <string name="rescan_in_progress">正在重新扫描…</string>
+    <string name="rescan_transaction_in_progress_description">正在从区块链加载数据</string>
+    <string name="rescan_transaction_updated">交易已更新</string>
+    <string name="rescan_transaction_unchanged">没有变化：数据与区块链一致</string>
+    <string name="rescan_transaction_failed">重新扫描失败，请重试</string>
+    <string name="rescan_transaction_awaiting_confirmation">在区块链上确认后可用</string>
+    <string name="rescan_offline">离线模式下不可用</string>
+    <string name="rescan_data_section">数据</string>
+    <string name="rescan_history">重新扫描历史记录</string>
+    <string name="rescan_history_description">如果交易显示有误，可从区块链重新加载 %1$s 网络及其所有代币的历史记录。</string>
+    <string name="rescan_history_confirm_text">将从区块链重新加载 %1$s 网络及其所有代币的历史记录。这可能需要几分钟并消耗流量。由钱包创建的交易、通过合作伙伴进行的互兑记录以及备注（memo）将会保留。</string>
+    <string name="rescan_history_in_progress">正在重新扫描历史记录…</string>
+    <string name="rescan_history_in_progress_description">显示的是最后已知的交易记录，列表将自动更新。</string>
+    <string name="rescan_history_updated">历史记录已更新</string>
+    <string name="rescan_history_failed">重新扫描失败</string>
+    <string name="rescan_history_awaiting_sync">同步完成后可用。</string>
     <string name="invalid_height_format">无效高度，请确保您输入的是 YYYY-MM-DD 格式或出生高度</string>
     <string name="invalid_qr_code">无效的二维码</string>
     <string name="blockchair_height_by_date_connection_error">无法连接到 Blockchair 以按日期查找高度</string>
@@ -737,6 +761,7 @@
     <string name="Swap_Approving">审批中</string>
     <string name="Swap_Swapping">交易中...</string>
     <string name="Swap_Quoting">引述</string>
+    <string name="swap_checking_other_options">正在查找其他方案</string>
     <string name="Swap_Providers">服务提供商</string>
     <string name="Swap_SwapProvider_Title">掉期供应商</string>
     <string name="Swap_AmountMin">(最小金额)</string>
@@ -755,7 +780,7 @@
     <string name="SwapWarning_SlippageNotAvailable_Description">跨链操作依赖于第三方流动性和延迟，这可能会影响最终金额。</string>
     <string name="unsupported_refund_address">不支持的退款地址</string>
     <string name="unsupported_address">不支持的地址</string>
-    <string name="unexpected_error">Unexpected error</string>
+    <string name="unexpected_error">意外错误</string>
     <string name="unsupported_token">不支持的代币</string>
     <string name="zec_refund_plate">退款使用临时 t 地址 %1$s。</string>
     <string name="zec_refund_address_title">临时退款地址</string>
@@ -764,6 +789,13 @@
     <string name="zec_refund_notice_restore">每次兑换都会获得新地址。仅通过助记词恢复后，地址可能重复，退款可能无法自动找到。为避免这种情况，请做好备份。丢失的退款可通过 ZEC 设置中的地址搜索找回。</string>
     <string name="zec_refund_address_copy">复制地址</string>
     <string name="zec_refund_address_explorer">在浏览器中查看</string>
+    <string name="zec_address_hint_button">选择其他 ZEC 地址类型</string>
+    <string name="zec_address_hint_single">ZEC %1$s 目前没有可用的兑换。%2$s 兑换 ZEC 可使用此钱包的 %3$s 地址接收。</string>
+    <string name="zec_address_hint_several">ZEC %1$s 目前没有可用的兑换。%2$s 兑换 ZEC 可使用此钱包的其他地址类型接收。</string>
+    <string name="zec_address_hint_title">兑换为 ZEC</string>
+    <string name="zec_address_hint_description">Zcash 在同一个钱包中使用三种地址 — transparent、unified 和 shielded。兑换服务商并不支持全部类型。按地址类型查看 %1$s 兑换 ZEC：</string>
+    <string name="zec_address_hint_unavailable">不可用</string>
+    <string name="zec_address_hint_receive">接收到 ZEC %1$s</string>
     <string name="zec_refund_address_error">无法获取退款地址</string>
     <string name="zec_address_search_title">地址搜索</string>
     <plurals name="zec_address_search_addresses">
@@ -1405,24 +1437,59 @@
     <string name="ManageCoins_Search">姓名、代码或合同地址</string>
     <string name="ManageCoins_AddToken">添加代币</string>
     <string name="ManageCoins_NoResults">找不到结果。如果您知道智能合约地址，请尝试手动添加代币。</string>
-    <string name="ManageCoins_BipsDescription">有四种常见的地址格式 %1$s 钱包可以用来接收收到的付款：
-\n
-\n- BIP-44 (老)
-\n- BIP-49
-\n- BIP-84 (推荐)
-\n- BIP-86 (新建)
-\n
-\n虽然无法阻挡的钱包支持他们中的所有4个，但它建议使用 BIP-84 格式操作的 %2$s 钱包。 以此格式操作的钱包在发送 %3$s 交易时可以支付最低费用。</string>
-    <string name="manage_coins_bips_description_litecoin">有 5 种常见的地址格式可供 %1$s 钱包用来接收付款：
-\n
-\n- BIP-44 (较旧)
-\n- BIP-49
-\n- BIP-84 (推荐)
-\n- BIP-86 (最新)
-\n- MWEB (隐私)
-\n
-\n虽然 P.CASH 钱包支持全部 5 种格式，但建议使用以 BIP-84 格式运行的 %2$s 钱包。以此格式运行的钱包在发送 %3$s 交易时支付的手续费最低。</string>
-    <string name="ManageCoins_BchTypeDescription">有2种比特币现金钱包可用于接收应收款的常见地址格式：\n\n- TYPE 0（较旧）\n- TYPE 145（较新）\n\n虽然P.CASH钱包支持全部两种格式，但是我们建议使用以TYPE 145格式运作的比特币现金钱包。</string>
+    <string name="token_guide_title_formats">地址格式</string>
+    <string name="token_guide_title_zcash">地址类型</string>
+    <string name="token_guide_title_ton">钱包版本</string>
+    <string name="token_guide_title_networks">%1$s 网络</string>
+    <string name="token_guide_intro_formats">P.CASH 支持 %1$s 的所有主要地址格式。它们在地址外观、兼容性和手续费上各有不同。</string>
+    <string name="token_guide_intro_bch">P.CASH 支持两种 Bitcoin Cash 钱包类型。恢复码相同，但每种类型有各自的地址和余额。</string>
+    <string name="token_guide_intro_zcash">P.CASH 支持三种 Zcash 地址类型。它们在区块链上的可见信息和支持它们的服务上各有不同。</string>
+    <string name="token_guide_intro_ton">P.CASH 支持两个 TON 钱包版本。恢复码相同，但每个版本有各自的地址和余额。</string>
+    <string name="token_guide_intro_piratecash">PIRATE 存在于三个网络。它是同一种币，但每个网络的地址和余额各自独立。把币从一个网络转到另一个网络，只能通过兑换。</string>
+    <string name="token_guide_intro_cosanta">COSA 存在于两个网络。它是同一种币，但每个网络的地址和余额各自独立。把币从一个网络转到另一个网络，只能通过兑换。</string>
+    <string name="token_guide_recommended_for_most">推荐 · 适合大多数人</string>
+    <string name="token_guide_recommended_for_staking">推荐 · 此处可质押</string>
+    <string name="token_guide_badge_private">隐私</string>
+    <string name="token_guide_badge_standard">标准</string>
+    <string name="token_guide_badge_old">旧版</string>
+    <string name="token_guide_badge_universal">通用</string>
+    <string name="token_guide_badge_open">公开</string>
+    <string name="token_guide_badge_new">新版</string>
+    <string name="token_guide_badge_own_network">独立网络</string>
+    <string name="token_guide_address_starts_with">地址以此开头</string>
+    <string name="token_guide_address_usually_starts_with">地址通常以此开头</string>
+    <string name="token_guide_own_address_version">每个版本独立</string>
+    <string name="token_guide_own_address_variant">每种类型独立</string>
+    <string name="token_guide_staking">质押</string>
+    <string name="token_guide_staking_available">可用</string>
+    <string name="token_guide_staking_unavailable">不可用</string>
+    <string name="token_guide_contract">合约</string>
+    <string name="token_guide_jetton_address">Jetton 地址</string>
+    <string name="token_guide_btc_bip44">Bitcoin 的旧格式。几乎处处可用，但手续费最高。</string>
+    <string name="token_guide_btc_bip49">过渡性的 SegWit 格式。适用于不支持 bc1 地址的旧服务。</string>
+    <string name="token_guide_btc_bip86">最新的 Bitcoin 地址格式。目前并非所有交易所和钱包都支持。</string>
+    <string name="token_guide_ltc_bip44">Litecoin 的旧格式。几乎处处可用，但手续费通常更高。</string>
+    <string name="token_guide_ltc_bip49">过渡性的 SegWit 格式。与旧服务兼容良好。</string>
+    <string name="token_guide_ltc_bip86">支持 Taproot 的最新 Litecoin 地址格式。</string>
+    <string name="token_guide_ltc_mweb">MimbleWimble Extension Blocks：用于 Litecoin 隐私转账。</string>
+    <string name="token_guide_bip84">现代的 %1$s 格式。手续费通常最低，几乎所有钱包和交易所都支持。</string>
+    <string name="token_guide_bch_type145">现代类型。适合新钱包。</string>
+    <string name="token_guide_bch_type0">如果您的 BCH 存放在旧钱包中，则需要它。</string>
+    <string name="token_guide_zcash_unified">一个地址同时用于隐私转账和普通转账。适合大多数人。</string>
+    <string name="token_guide_zcash_shielded">Sapling 地址。在隐私地址之间转账时隐藏金额和地址。如果服务不支持 u1 地址，则需要它。</string>
+    <string name="token_guide_zcash_transparent">和 Bitcoin 一样，所有信息都在区块链上可见。适用于不支持隐私地址的交易所。</string>
+    <string name="token_guide_ton_v4r2">经典的 TON 钱包版本。默认使用，其地址所有交易所和钱包都支持。</string>
+    <string name="token_guide_ton_w5">新的 TON 钱包版本。同一恢复码生成独立的地址和余额。目前并非所有服务都支持。</string>
+    <string name="token_guide_network_bnb">质押和收益发放仅在此网络上可用。网络费用以 BNB 支付。</string>
+    <string name="token_guide_network_own">币在其独立的 %1$s 网络上。只能发送到此网络的地址。</string>
+    <string name="token_guide_network_ton">TON 网络上的 PIRATE。网络费用以 GRAM 支付。</string>
+    <string name="token_guide_hint_title">不知道选哪个？</string>
+    <string name="token_guide_hint_formats">请选择 %1$s：这是普通 %2$s 转账的推荐格式。</string>
+    <string name="token_guide_hint_bch">请选择 %1$s。如果您恢复了旧钱包却看不到余额，请开启 Type 0。</string>
+    <string name="token_guide_hint_zcash">请把您的 %1$s 地址给付款方：它同时适用于隐私转账和普通转账。如果服务不支持，请提供 Transparent (t1…) 地址。</string>
+    <string name="token_guide_hint_ton">请选择 %1$s：此版本为默认版本，其地址所有交易所和钱包都支持。</string>
+    <string name="token_guide_hint_networks">想获得质押收益，请把币放在 %1$s 网络上。只在收款方期望的网络上发送。</string>
+    <string name="token_guide_birthday_description">创建您的 %1$s 钱包时的区块高度。</string>
     <string name="ManageCoins_ContractAddress">联系地址</string>
 
     <!--Manage Accounts-->
@@ -1946,6 +2013,8 @@
     <string name="premium_push_notifications_warning">为了接收交易通知，应用可能会针对所选区块链在后台保持活跃。即使您不使用应用，这也可能增加电池消耗。</string>
     <string name="push_notifications_calculator_mode_warning">计算器模式已启用。推送通知可能会暴露此设备上安装了加密货币应用。确定要启用通知吗？</string>
     <string name="calculator_mode_push_notifications_warning">推送通知已启用。即使处于计算器模式，应用也可能显示钱包通知。是否要停用推送通知以提高隐私性？</string>
+    <string name="enable_push_when_duress_set_warning">胁迫模式已设置。推送通知可能会显示您主钱包的交易（即使在锁屏界面上），从而暴露该钱包。应用重启后，只有在您解锁应用后才会收到通知。确定要启用通知吗？</string>
+    <string name="set_duress_when_push_enabled_warning">推送通知已启用。通知可能会显示您主钱包的交易（即使在锁屏界面上），从而暴露该钱包。是否要停用推送通知以提高隐私性？</string>
     <string name="push_notification_polling_interval">检查间隔</string>
     <string name="push_notification_interval_realtime">实时</string>
     <string name="push_notification_interval_5min">每5分钟</string>
@@ -2210,6 +2279,7 @@
     <string name="choose_wallet_none">无</string>
     <string name="required_coins_for_transaction">交易所需代币</string>
     <string name="send_sms_address_hint">输入收款人钱包的屏蔽（shielded）Zcash 地址（以 z 或 u 开头）。消息将显示在对方的 Zcash 钱包中。</string>
+    <string name="send_sms_sapling_pool_warning">NU8 升级后，向 Sapling 地址发送将仅使用此钱包的屏蔽（Shielded / Sapling）余额。请确保其中有足够的 ZEC，或改用统一地址。</string>
     <string name="test_sms">发送测试通知</string>
     <string name="no_zec_wallets_available">未找到包含 ZEC 代币的钱包</string>
     <!-- Connect Mini App -->
@@ -2314,6 +2384,8 @@
     <string name="send_zcash_tex_not_supported">从 Sapling 密钥导入的钱包无法向 TEX 地址发送。</string>
     <string name="send_zcash_tex_offline_not_supported">用屏蔽资金向 TEX 地址付款无法离线签名。请在线发送。</string>
     <string name="send_zcash_tex_too_many_pending">等待确认的 TEX 地址付款过多。请在其中一笔确认后重试。</string>
+    <string name="send_zcash_pq_not_supported">暂不支持后量子 Zcash 地址。</string>
+    <string name="send_zcash_sapling_pool_closed">NU8 升级后，Sapling 资金池不再接收新的存入。请使用统一地址或透明地址，或从 Sapling 钱包发送。</string>
     <string name="send_failed_offline_prompt_title">交易未发送</string>
     <string name="send_failed_offline_prompt_message">离线签署交易并稍后发送？</string>
 
@@ -2999,4 +3071,27 @@
     <plurals name="premium_trial_buy_now">
         <item quantity="other">现在购买：%1$s 之后高级版不会中断，门槛将保持低约 %2$d 倍。%3$s 的价格。</item>
     </plurals>
+    <string name="transaction_delivery_send_offline">离线发送</string>
+    <string name="transaction_delivery_resend">重新发送</string>
+    <string name="transaction_delivery_removed_warning">交易已从钱包历史中移除：网络未确认该交易</string>
+    <string name="transaction_delivery_sheet_title">发送状态</string>
+    <string name="transaction_delivery_network">网络</string>
+    <string name="transaction_delivery_peers">节点</string>
+    <string name="transaction_delivery_peers_value">已连接 %1$d，就绪 %2$d</string>
+    <string name="transaction_delivery_last_resend">重新发送</string>
+    <string name="transaction_delivery_last_resend_value">%1$s · %2$s</string>
+    <string name="transaction_delivery_stage_pending">网络尚未确认该交易</string>
+    <string name="transaction_delivery_stage_in_network">已在网络中，等待区块确认</string>
+    <string name="transaction_delivery_stage_confirmed">已在区块中确认</string>
+    <string name="transaction_delivery_stage_invalid">交易无效：网络未确认该交易</string>
+    <string name="transaction_delivery_stage_not_found">已从钱包历史中移除：网络未确认该交易</string>
+    <plurals name="transaction_delivery_submitted_peers">
+        <item quantity="other">已发送给 %1$d 个节点</item>
+    </plurals>
+    <string name="transaction_delivery_submitted_api">已提交到网络</string>
+    <string name="transaction_delivery_no_recipients">当前可用于发送的节点不足，将自动重试</string>
+    <string name="transaction_delivery_already_in_network">交易已在网络中</string>
+    <string name="transaction_delivery_not_pending">交易已不再等待发送</string>
+    <string name="transaction_delivery_raw_unavailable">该交易已不可用</string>
+    <string name="send_queued_button">排队中</string>
 </resources>

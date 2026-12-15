@@ -3,6 +3,7 @@ package cash.p.terminal.modules.multiswap.providers
 import cash.p.terminal.core.TestDispatcherProvider
 import cash.p.terminal.core.storage.SwapProviderTransactionsStorage
 import cash.p.terminal.modules.multiswap.SwapFinalQuoteEvm
+import cash.p.terminal.modules.multiswap.SwapRouteNotFound
 import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionData
 import cash.p.terminal.network.swaprepository.SwapProvider
 import cash.p.terminal.network.unstoppable.domain.entity.UnstoppableAttachment
@@ -32,6 +33,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.math.BigDecimal
+import kotlin.test.assertFailsWith
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class UnstoppableSwapProviderTest {
@@ -224,6 +226,29 @@ class UnstoppableSwapProviderTest {
 
         coVerify { repository.swap("SOL", "ETH", any(), any(), any(), any(), "sol-own", any(), any()) }
         coVerify(exactly = 0) { walletUseCase.getOneTimeReceiveAddress(any()) }
+    }
+
+    @Test
+    fun fetchQuote_noBuyAmountInResponse_throwsRouteNotFound() = runTest(dispatcher) {
+        coEvery { repository.rate(any(), any(), any(), any(), any(), any()) } returns
+            listOf(route().copy(expectedBuyAmount = null))
+
+        assertFailsWith<SwapRouteNotFound> {
+            createProvider().fetchQuote(tokenIn, tokenOut, BigDecimal.ONE, emptyMap())
+        }
+    }
+
+    @Test
+    fun fetchFinalQuote_noBuyAmountInResponse_failsAndRefreshAsksAgain() = runTest(dispatcher) {
+        coEvery { repository.swap(any(), any(), any(), any(), any(), any(), any(), any(), any()) } returnsMany
+            listOf(route().copy(expectedBuyAmount = null), route().copy(expectedBuyAmount = BigDecimal("42")))
+        val provider = createProvider()
+
+        assertFailsWith<IllegalStateException> { provider.fetchFinalQuote() }
+
+        val quote = provider.fetchFinalQuote()
+        assertEquals(BigDecimal("42"), quote.amountOut)
+        assertEquals(BigDecimal("42"), quote.swapProviderTransaction?.amountOut)
     }
 
     private fun natives() = listOf(

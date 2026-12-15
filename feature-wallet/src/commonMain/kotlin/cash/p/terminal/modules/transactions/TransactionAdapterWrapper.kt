@@ -1,6 +1,7 @@
 package cash.p.terminal.modules.transactions
 
 import cash.p.terminal.core.ITransactionsAdapter
+import cash.p.terminal.core.TransactionRescanAdapter
 import cash.p.terminal.core.converters.PendingTransactionConverter
 import cash.p.terminal.core.managers.CoinManager
 import cash.p.terminal.core.managers.LocallyCreatedTransactionRepository
@@ -24,21 +25,26 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.koin.java.KoinJavaComponent.inject
+import kotlin.concurrent.Volatile
 import kotlin.math.abs
 import kotlin.coroutines.cancellation.CancellationException
 
 class TransactionAdapterWrapper(
-    private val transactionsAdapter: ITransactionsAdapter,
+    @Volatile
+    private var transactionsAdapter: ITransactionsAdapter,
     val transactionWallet: TransactionWallet,
     @Volatile
     private var transactionType: FilterTransactionType,
@@ -150,6 +156,14 @@ class TransactionAdapterWrapper(
         resetCacheAndResubscribe()
     }
 
+    /** The same history read through a recreated adapter: subscribers re-read it at the depth they have. */
+    fun setTransactionsAdapter(transactionsAdapter: ITransactionsAdapter) {
+        if (this.transactionsAdapter === transactionsAdapter) return
+        this.transactionsAdapter = transactionsAdapter
+        resetCacheAndResubscribe()
+        coroutineScope.launch { _updatedFlow.emit(Unit) }
+    }
+
     private fun resetCacheAndResubscribe() {
         invalidateCache()
         subscribeForUpdates()
@@ -160,6 +174,7 @@ class TransactionAdapterWrapper(
         val expectedType = transactionType
         val expectedContact = contact
         val expectedAddress = address
+        val adapter = transactionsAdapter
 
         updatesJob?.cancel()
 
@@ -169,7 +184,7 @@ class TransactionAdapterWrapper(
             val walletId = transactionWallet.source.account.id
 
             merge(
-                transactionsAdapter
+                adapter
                     .getTransactionRecordsFlow(
                         transactionWallet.token,
                         expectedType,     // Use snapshot!
@@ -178,7 +193,8 @@ class TransactionAdapterWrapper(
                 pendingRepository.getActivePendingFlow(walletId),
                 // Not content-filtered, unlike getTransactionRecordsFlow (which drops empty
                 // emissions for Incoming/Outgoing) - ensures a deletion reloads those tabs too.
-                transactionsAdapter.getTransactionsReloadSignalFlow(),
+                adapter.getTransactionsReloadSignalFlow(),
+                adapter.rescannedSignalFlow(),
             ).collectLatest {
                 if (!isActive ||
                     transactionType != expectedType ||
@@ -193,6 +209,12 @@ class TransactionAdapterWrapper(
             }
         }
     }
+
+    // A rescan rewrites records at any depth, while a kept cursor re-reads only the newest ones.
+    private fun ITransactionsAdapter.rescannedSignalFlow(): Flow<Unit> =
+        (this as? TransactionRescanAdapter)?.rescannedFlow
+            ?.onEach { getMutex.withLock { searchCursor = null } }
+            ?: emptyFlow()
 
     suspend fun get(
         limit: Int,

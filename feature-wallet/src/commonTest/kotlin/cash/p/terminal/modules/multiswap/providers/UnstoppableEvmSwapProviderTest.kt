@@ -2,6 +2,7 @@ package cash.p.terminal.modules.multiswap.providers
 
 import cash.p.terminal.core.TestDispatcherProvider
 import cash.p.terminal.core.storage.SwapProviderTransactionsStorage
+import cash.p.terminal.modules.multiswap.SwapRouteNotFound
 import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionData
 import cash.p.terminal.network.unstoppable.domain.entity.UnstoppableApproval
 import cash.p.terminal.network.unstoppable.domain.entity.UnstoppableExecution
@@ -34,6 +35,7 @@ import org.junit.Before
 import org.junit.Test
 import java.math.BigDecimal
 import java.math.BigInteger
+import kotlin.test.assertFailsWith
 
 private const val SENDER_ADDRESS = "0x1111111111111111111111111111111111111111"
 private const val ROUTER_ADDRESS = "0x2222222222222222222222222222222222222222"
@@ -229,5 +231,28 @@ class UnstoppableEvmSwapProviderTest {
         assertFetchFinalQuoteThrows(
             routeWith(validExecution(), approvalSpender = OTHER_SPENDER_ADDRESS), "approval spender mismatch"
         )
+    }
+
+    @Test
+    fun fetchQuote_noBuyAmountInResponse_throwsRouteNotFound() = runTest(dispatcher) {
+        coEvery { repository.rate(any(), any(), any(), any(), any(), any()) } returns
+            listOf(routeWith(validExecution()).copy(expectedBuyAmount = null))
+
+        assertFailsWith<SwapRouteNotFound> {
+            createProvider().fetchQuote(tokenIn, tokenOut, AMOUNT_IN, emptyMap())
+        }
+    }
+
+    @Test
+    fun fetchFinalQuote_noBuyAmountInResponse_failsAndRefreshAsksAgain() = runTest(dispatcher) {
+        coEvery { repository.swap(any(), any(), any(), any(), any(), any(), any(), any(), any()) } returnsMany
+            listOf(null, BigDecimal("42")).map { routeWith(validExecution()).copy(expectedBuyAmount = it) }
+        val provider = createProvider()
+
+        assertFailsWith<IllegalStateException> { fetchFinalQuote(provider) }
+
+        val quote = fetchFinalQuote(provider)
+        assertEquals(BigDecimal("42"), quote.amountOut)
+        assertEquals(BigDecimal("42"), quote.swapProviderTransaction?.amountOut)
     }
 }

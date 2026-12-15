@@ -814,6 +814,30 @@ class LocalStorageManager(
     override fun setSmsNotificationEnabled(level: Int, enabled: Boolean) =
         preferences.edit { putBoolean(keyForLevel("sms_notification_enabled", level), enabled) }
 
+    override fun saveSmsNotificationConfig(
+        level: Int,
+        accountId: String,
+        address: String,
+        memo: String,
+        enabled: Boolean,
+    ) {
+        preferences.edit {
+            putString(keyForLevel("sms_notification_wallet_id", level), accountId)
+            putString(keyForLevel("sms_notification_address", level), address)
+            putString(keyForLevel("sms_notification_memo", level), memo)
+            putBoolean(keyForLevel("sms_notification_enabled", level), enabled)
+        }
+    }
+
+    override fun clearSmsNotificationConfig(level: Int) {
+        preferences.edit {
+            remove(keyForLevel("sms_notification_wallet_id", level))
+            remove(keyForLevel("sms_notification_address", level))
+            remove(keyForLevel("sms_notification_memo", level))
+            putBoolean(keyForLevel("sms_notification_enabled", level), false)
+        }
+    }
+
     override var recipientAddressBaseCheckEnabled by preferences.delegate(
         key = "recipientAddressBaseCheckEnabled",
         default = false

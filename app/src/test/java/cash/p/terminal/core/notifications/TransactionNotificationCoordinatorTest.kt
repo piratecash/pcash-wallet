@@ -32,7 +32,9 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TransactionNotificationCoordinatorTest {
@@ -52,6 +54,8 @@ class TransactionNotificationCoordinatorTest {
     private val offlineModeManager = mockk<OfflineModeManager>(relaxed = true)
     private val effectiveMonitoredChains = EffectiveMonitoredChains(localStorage, accountManager, offlineModeManager)
 
+    private val walletsAccountIdFlow = MutableStateFlow<String?>("account")
+
     private var capturedCallback: (() -> Unit)? = null
     private var fallbackActive = false
 
@@ -68,6 +72,7 @@ class TransactionNotificationCoordinatorTest {
             fallbackActive = firstArg<Boolean>()
         }
         every { accountManager.activeAccount } returns zcashMnemonicAccount()
+        every { walletManager.activeWalletsAccountIdFlow } returns walletsAccountIdFlow
         mockkObject(WorkManager.Companion)
         every { WorkManager.getInstance(any()) } returns workManager
     }
@@ -100,6 +105,19 @@ class TransactionNotificationCoordinatorTest {
         capturedCallback?.invoke()
     }
 
+    private fun setupWalletNotLoaded() {
+        setupAllConditionsMet()
+        walletsAccountIdFlow.value = null
+        every { accountManager.activeAccount } returns null
+        every { checkPremiumUseCase.getPremiumType() } returns PremiumType.NONE
+    }
+
+    private fun verifyWorkerStarted() {
+        verify {
+            workManager.enqueueUniqueWork(any<String>(), ExistingWorkPolicy.REPLACE, any<OneTimeWorkRequest>())
+        }
+    }
+
     private fun setupAllConditionsMet() {
         every { checkPremiumUseCase.getPremiumType() } returns PremiumType.PIRATE
         every { localStorage.pushNotificationsEnabled } returns true
@@ -129,6 +147,45 @@ class TransactionNotificationCoordinatorTest {
         simulateEnterBackground()
 
         verify(exactly = 0) { application.startForegroundService(any()) }
+    }
+
+    @Test
+    fun onEnterBackground_walletNotLoadedRealtime_startsFallbackPolling() {
+        setupWalletNotLoaded()
+
+        createCoordinator()
+        simulateEnterBackground()
+
+        verify(exactly = 0) { application.startForegroundService(any()) }
+        assertTrue(fallbackActive)
+        verifyWorkerStarted()
+    }
+
+    @Test
+    fun onEnterBackground_walletNotLoadedRealtimeServiceChannelDisabled_startsNothing() {
+        setupWalletNotLoaded()
+        every { notificationManager.isServiceChannelEnabled() } returns false
+
+        createCoordinator()
+        simulateEnterBackground()
+
+        assertFalse(fallbackActive)
+        verify(exactly = 0) {
+            workManager.enqueueUniqueWork(any<String>(), any<ExistingWorkPolicy>(), any<OneTimeWorkRequest>())
+        }
+    }
+
+    @Test
+    fun onEnterBackground_walletNotLoadedPolling_startsWorker() {
+        setupWalletNotLoaded()
+        every { localStorage.pushPollingInterval } returns PollingInterval.MIN_10
+        every { notificationManager.isServiceChannelEnabled() } returns false
+
+        createCoordinator()
+        simulateEnterBackground()
+
+        assertFalse(fallbackActive)
+        verifyWorkerStarted()
     }
 
     @Test

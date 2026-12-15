@@ -10,6 +10,7 @@ import cash.p.terminal.strings.helpers.TranslatableString
 import io.horizontalsystems.core.Translator
 import io.horizontalsystems.ethereumkit.api.jsonrpc.JsonRpc
 import io.horizontalsystems.ethereumkit.core.AddressValidator
+import kotlinx.io.IOException
 import org.jetbrains.compose.resources.StringResource
 
 class UnsupportedException(override val message: String?) : Exception()
@@ -42,6 +43,12 @@ fun LocalizedException.toResString(): TranslatableString =
     TranslatableString.ResString(errorTextRes, *formatArgs)
 
 fun LocalizedException.toLocalizedString(): String = toResString().toString()
+
+/** RxJava `blockingGet` wraps a checked [IOException] as `RuntimeException(cause)`; unwrap only that. */
+fun Throwable.unwrapIoCause(): Throwable {
+    val ioCause = cause as? IOException ?: return this
+    return if (this is RuntimeException && message == ioCause.toString()) ioCause else this
+}
 
 sealed class EvmError(message: String? = null) : Throwable(message) {
     object InsufficientBalanceWithFee : EvmError()

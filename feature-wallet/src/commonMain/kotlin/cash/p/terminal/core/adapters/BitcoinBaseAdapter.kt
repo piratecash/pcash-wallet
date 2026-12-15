@@ -1,6 +1,6 @@
 package cash.p.terminal.core.adapters
 
-import cash.p.terminal.core.BitcoinSwapSendResult
+import cash.p.terminal.core.BitcoinSendResult
 import cash.p.terminal.core.IFeeRateProvider
 import cash.p.terminal.core.LocalizedException
 import cash.p.terminal.core.ISendBitcoinAdapter
@@ -11,11 +11,12 @@ import cash.p.terminal.core.OfflineBitcoinSignRequest
 import cash.p.terminal.core.OfflineBroadcastMetadata
 import cash.p.terminal.core.OfflineSignRequest
 import cash.p.terminal.core.OfflineTransactionAdapter
+import cash.p.terminal.core.RebroadcastOutcome
 import cash.p.terminal.core.SignedOfflineBitcoinTransaction
+import cash.p.terminal.core.TransactionDeliveryInfo
 import cash.p.terminal.core.onPollingStarted
 import cash.p.terminal.core.onPollingStopped
 import cash.p.terminal.core.UnsupportedFilterException
-import cash.p.terminal.core.hexToByteArray
 import cash.p.terminal.core.managers.BackgroundKeepAliveManager
 import cash.p.terminal.core.managers.OfflineModeManager
 import cash.p.terminal.core.managers.isNetworkPaused
@@ -66,6 +67,8 @@ import io.horizontalsystems.bitcoincore.rbf.ReplacementTransactionInfo
 import io.horizontalsystems.bitcoincore.storage.FullTransaction
 import io.horizontalsystems.bitcoincore.storage.UnspentOutputInfo
 import io.horizontalsystems.bitcoincore.storage.UtxoFilters
+import io.horizontalsystems.bitcoincore.transactions.RebroadcastResult
+import io.horizontalsystems.bitcoincore.transactions.TransactionBroadcastInfo
 import io.horizontalsystems.core.IBackgroundManager
 import io.horizontalsystems.core.BackgroundManagerState
 import io.horizontalsystems.core.entities.BlockchainType
@@ -540,31 +543,7 @@ abstract class BitcoinBaseAdapter(
         rbfEnabled: Boolean,
         changeToFirstInput: Boolean,
         utxoFilters: UtxoFilters
-    ): String = executeSend(
-        amount = amount,
-        address = address,
-        memo = memo,
-        feeRate = feeRate,
-        unspentOutputs = unspentOutputs,
-        pluginData = pluginData,
-        transactionSorting = transactionSorting,
-        rbfEnabled = rbfEnabled,
-        changeToFirstInput = changeToFirstInput,
-        utxoFilters = utxoFilters
-    ).header.uid
-
-    override suspend fun sendForSwap(
-        amount: BigDecimal,
-        address: String,
-        memo: String?,
-        feeRate: Int,
-        unspentOutputs: List<UnspentOutputInfo>?,
-        pluginData: Map<Byte, IPluginData>?,
-        transactionSorting: TransactionDataSortMode?,
-        rbfEnabled: Boolean,
-        changeToFirstInput: Boolean,
-        utxoFilters: UtxoFilters
-    ): BitcoinSwapSendResult = executeSend(
+    ): BitcoinSendResult = executeSend(
         amount = amount,
         address = address,
         memo = memo,
@@ -576,7 +555,7 @@ abstract class BitcoinBaseAdapter(
         changeToFirstInput = changeToFirstInput,
         utxoFilters = utxoFilters
     ).let {
-        BitcoinSwapSendResult(
+        BitcoinSendResult(
             uid = it.header.uid,
             canonicalHashReversedHex = it.header.hash.toReversedHex()
         )
@@ -809,6 +788,10 @@ abstract class BitcoinBaseAdapter(
             replacesHash = replacement.replacesHash,
             replacementChainUids = replacement.otherChainUids,
             ownReplacementConflict = replacement.ownConflict,
+            // Never offered for an original superseded by a live replacement or a lost conflict.
+            canRebroadcast = !incoming && transaction.status == TransactionStatus.NEW &&
+                replacement.replacedByHash == null && transaction.conflictingTxHash == null,
+            hasDeliveryStatus = true,
         )
     }
 
@@ -864,9 +847,47 @@ abstract class BitcoinBaseAdapter(
         return BigDecimal(value).movePointLeft(decimal)
     }
 
-    override fun isTransactionInSendQueue(txHash: String): Boolean {
-        val hashBytes = tryOrNull { txHash.hexToByteArray() } ?: return false
-        return kit.getTransactionsInSendQueue().any { it.contentEquals(hashBytes) }
+    // No broadcast record right after send() means no peer has been offered the transaction yet.
+    // Runs after the transaction is already created: a failed read must not turn the send into a failure.
+    override fun isTransactionInSendQueue(transactionHash: String): Boolean =
+        tryOrNull { kit.transactionBroadcastInfo(transactionHash) }?.let {
+            it.stage == TransactionBroadcastInfo.Stage.Pending && it.hasBroadcastRecord == false
+        } ?: false
+
+    fun deliveryInfo(transactionHash: String): TransactionDeliveryInfo =
+        kit.transactionBroadcastInfo(transactionHash).let {
+            TransactionDeliveryInfo(
+                stage = it.stage.toDeliveryStage(),
+                connectedPeers = it.connectedPeers,
+                readyPeers = it.readyPeers,
+                replaced = isReplaced(transactionHash),
+            )
+        }
+
+    suspend fun rebroadcast(transactionHash: String): RebroadcastOutcome {
+        if (isReplaced(transactionHash)) return RebroadcastOutcome.NotPending
+        return when (val result = kit.rebroadcastTransaction(transactionHash)) {
+            is RebroadcastResult.Submitted -> RebroadcastOutcome.Submitted(result.recipients)
+            RebroadcastResult.NoRecipients -> RebroadcastOutcome.NoRecipients
+            RebroadcastResult.InNetwork -> RebroadcastOutcome.InNetwork
+            RebroadcastResult.NotPending -> RebroadcastOutcome.NotPending
+        }
+    }
+
+    // The kit learns of a local speed-up only once the replacement reaches it; the registry knows at once.
+    private fun isReplaced(transactionHash: String): Boolean {
+        val chain = replacementRegistry.chainOf(wallet.account.id, wallet.token.blockchainType.uid, transactionHash)
+            ?: return false
+        val winner = resolveReplacementWinner(chain.hashes) { kit.getTransaction(it).replacementState() }
+        return winner != null && winner != transactionHash
+    }
+
+    private fun TransactionBroadcastInfo.Stage.toDeliveryStage() = when (this) {
+        TransactionBroadcastInfo.Stage.NotFound -> TransactionDeliveryInfo.Stage.NotFound
+        TransactionBroadcastInfo.Stage.Pending -> TransactionDeliveryInfo.Stage.Pending
+        TransactionBroadcastInfo.Stage.InNetwork -> TransactionDeliveryInfo.Stage.InNetwork
+        TransactionBroadcastInfo.Stage.Confirmed -> TransactionDeliveryInfo.Stage.Confirmed
+        TransactionBroadcastInfo.Stage.Invalid -> TransactionDeliveryInfo.Stage.Invalid
     }
 
     companion object {

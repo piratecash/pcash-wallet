@@ -43,6 +43,10 @@ class BitcoinTransactionRecord(
     val replacementChainUids: List<String> = emptyList(),
     /** [conflictingHash] is a member of this transaction's own replacement chain. */
     val ownReplacementConflict: Boolean = false,
+    /** Own unconfirmed transaction the kit can hand to peers again. */
+    val canRebroadcast: Boolean = false,
+    /** The kit reports this transaction's delivery state (bitcoin-kit records, not MWEB or Zcash). */
+    val hasDeliveryStatus: Boolean = false,
 ) : TransactionRecord(
     uid = uid,
     transactionHash = transactionHash,
@@ -90,6 +94,8 @@ class BitcoinTransactionRecord(
             replacesHash = replacesHash,
             replacementChainUids = replacementChainUids,
             ownReplacementConflict = ownReplacementConflict,
+            canRebroadcast = canRebroadcast,
+            hasDeliveryStatus = hasDeliveryStatus,
         )
     }
 

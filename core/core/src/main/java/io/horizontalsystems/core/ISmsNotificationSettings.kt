@@ -20,6 +20,16 @@ interface ISmsNotificationSettings {
     fun getSmsNotificationEnabled(level: Int): Boolean
     fun setSmsNotificationEnabled(level: Int, enabled: Boolean)
 
+    fun saveSmsNotificationConfig(
+        level: Int,
+        accountId: String,
+        address: String,
+        memo: String,
+        enabled: Boolean = true,
+    )
+
+    fun clearSmsNotificationConfig(level: Int)
+
     companion object {
         val AMOUNT_TO_SEND_ZEC: BigDecimal = BigDecimal("0.0001")
     }

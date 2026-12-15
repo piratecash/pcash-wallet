@@ -1,5 +1,6 @@
 package cash.p.terminal.core.adapters
 
+import cash.p.terminal.core.RebroadcastOutcome
 import cash.p.terminal.core.TransactionSettingsStorage
 import cash.p.terminal.core.managers.BackgroundKeepAliveManager
 import cash.p.terminal.core.managers.NetworkErrorTracker
@@ -11,11 +12,15 @@ import cash.p.terminal.modules.transactions.TimestampRange
 import cash.p.terminal.wallet.WalletFactory
 import io.horizontalsystems.bitcoincore.BitcoinCore
 import io.horizontalsystems.bitcoincore.models.TransactionFilterType
+import io.horizontalsystems.bitcoincore.transactions.RebroadcastResult
+import io.horizontalsystems.bitcoincore.transactions.TransactionBroadcastInfo
 import io.horizontalsystems.bitcoincore.models.TransactionInfo
 import io.horizontalsystems.bitcoincore.models.TransactionInputInfo
 import io.horizontalsystems.bitcoincore.models.TransactionStatus
 import io.horizontalsystems.bitcoincore.models.TransactionType
 import io.horizontalsystems.bitcoinkit.BitcoinKit
+import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -118,6 +123,57 @@ class BitcoinBaseAdapterReplacementTest {
 
         assertFalse(record.replaceable)
         assertEquals("B", record.replacedByHash)
+    }
+
+    @Test
+    fun rebroadcast_originalSpedUpAfterRecordMapped_notPendingWithoutKitCall() = runTest {
+        every { kit.getTransaction("A") } returns info(uid = "uid-A", hash = "A", status = TransactionStatus.NEW)
+        val adapter = createAdapter()
+        rememberSpeedUp()
+
+        assertEquals(RebroadcastOutcome.NotPending, adapter.rebroadcast("A"))
+        coVerify(exactly = 0) { kit.rebroadcastTransaction(any()) }
+    }
+
+    @Test
+    fun deliveryInfo_originalSpedUp_reportsReplaced() = runTest {
+        every { kit.transactionBroadcastInfo("A") } returns
+            TransactionBroadcastInfo(TransactionBroadcastInfo.Stage.Pending, false, 1, 1, 1)
+        val adapter = createAdapter()
+        assertFalse(adapter.deliveryInfo("A").replaced)
+
+        rememberSpeedUp()
+
+        assertTrue(adapter.deliveryInfo("A").replaced)
+    }
+
+    @Test
+    fun deliveryInfo_spedUpOriginalInvalidated_staysReplaced() = runTest {
+        every { kit.transactionBroadcastInfo("A") } returns
+            TransactionBroadcastInfo(TransactionBroadcastInfo.Stage.Invalid, null, 1, 1, 1)
+        every { kit.getTransaction("A") } returns null
+        rememberSpeedUp()
+
+        assertTrue(createAdapter().deliveryInfo("A").replaced)
+    }
+
+    @Test
+    fun deliveryInfo_wholeChainInvalidated_latestNotReplaced() = runTest {
+        every { kit.transactionBroadcastInfo("B") } returns
+            TransactionBroadcastInfo(TransactionBroadcastInfo.Stage.Invalid, null, 1, 1, 1)
+        every { kit.getTransaction("A") } returns null
+        every { kit.getTransaction("B") } returns null
+        rememberSpeedUp()
+
+        assertFalse(createAdapter().deliveryInfo("B").replaced)
+    }
+
+    @Test
+    fun rebroadcast_noReplacement_handsTransactionToKit() = runTest {
+        every { kit.getTransaction("A") } returns info(uid = "uid-A", hash = "A", status = TransactionStatus.NEW)
+        coEvery { kit.rebroadcastTransaction("A") } returns RebroadcastResult.Submitted(2)
+
+        assertEquals(RebroadcastOutcome.Submitted(2), createAdapter().rebroadcast("A"))
     }
 
     @Test
