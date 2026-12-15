@@ -2,14 +2,19 @@ package cash.p.terminal.modules.balance
 
 import cash.p.terminal.core.BalanceSettingsStorage
 import cash.p.terminal.core.getKoinInstance
+import cash.p.terminal.core.isCustom
 import cash.p.terminal.core.isNative
 import cash.p.terminal.core.storage.StorageRouter
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.BalanceSortType
 import cash.p.terminal.wallet.IAccountManager
+import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.Wallet
+import cash.p.terminal.wallet.canonicalTonJettonKey
 import cash.p.terminal.wallet.balance.BalanceItem
 import cash.p.terminal.wallet.entities.TokenType
+import cash.p.terminal.wallet.entities.TonAsset
+import cash.p.terminal.wallet.entities.tonAsset
 import cash.p.terminal.wallet.balance.BalanceService
 import cash.p.terminal.wallet.balance.BalanceXRateRepository
 import cash.p.terminal.wallet.models.CoinPrice
@@ -122,18 +127,34 @@ class DefaultBalanceService private constructor(
 
     /**
      * Deduplicate tokens with same contract address on same blockchain.
-     * Keeps the first added token (virtual USDT or real BSC-USD).
+     * Prefers catalog (priced) tokens, then canonical positive-decimal TON jettons, then positive decimals, then first added.
      */
     private fun deduplicateByContract(items: List<BalanceItem>): List<BalanceItem> {
         return items
             .groupBy { extractContractKey(it.wallet) }
-            .map { (_, group) -> group.first() }
+            .map { (_, group) ->
+                if (group.size == 1) {
+                    group.first()
+                } else {
+                    group.firstOrNull { !it.wallet.token.isCustom }
+                        ?: group.firstOrNull { it.wallet.decimal > 0 && it.wallet.token.isCanonicalTonJetton() }
+                        ?: group.firstOrNull { it.wallet.decimal > 0 }
+                        ?: group.first()
+                }
+            }
+    }
+
+    private fun Token.isCanonicalTonJetton(): Boolean {
+        val jetton = tonAsset as? TonAsset.Jetton ?: return false
+        return jetton.masterAddress == canonicalTonJettonKey()?.second
     }
 
     private fun extractContractKey(wallet: Wallet): String {
-        val address = (wallet.token.type as? TokenType.Eip20)?.address
-            ?: return wallet.token.tokenQuery.id
-        return "${wallet.token.blockchainType.uid}|$address"
+        val eip20Address = (wallet.token.type as? TokenType.Eip20)?.address
+        if (eip20Address != null) return "${wallet.token.blockchainType.uid}|$eip20Address"
+        val tonKey = wallet.token.canonicalTonJettonKey()
+        if (tonKey != null) return "${wallet.token.blockchainType.uid}|${tonKey.first}|${tonKey.second}"
+        return wallet.token.tokenQuery.id
     }
 
     /**

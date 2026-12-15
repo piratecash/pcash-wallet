@@ -3,6 +3,7 @@ package cash.p.terminal.modules.addtoken
 import cash.p.terminal.core.providers.SharedAppConfig
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.customCoinUid
+import cash.p.terminal.wallet.tonFriendlyAddressOrNull
 import io.horizontalsystems.core.entities.Blockchain
 import io.horizontalsystems.core.entities.BlockchainType
 import cash.p.terminal.wallet.entities.Coin
@@ -20,9 +21,8 @@ class AddTonTokenBlockchainService(private val blockchain: Blockchain) : IAddTok
         false
     }
 
-    override fun tokenQuery(reference: String): TokenQuery {
-        return TokenQuery(BlockchainType.Ton, TokenType.Jetton(reference))
-    }
+    override fun tokenQuery(reference: String): TokenQuery =
+        TokenQuery(BlockchainType.Ton, TokenType.Jetton(tonFriendlyAddressOrNull(reference) ?: reference))
 
     override suspend fun token(reference: String): Token {
         val jetton = TonKit.getJetton(Network.MainNet, Address.parse(reference), SharedAppConfig.tonApiKeys)
