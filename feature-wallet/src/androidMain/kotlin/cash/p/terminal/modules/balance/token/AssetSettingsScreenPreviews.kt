@@ -12,28 +12,46 @@ import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 @Preview
 @Composable
 private fun AssetSettingsScreenPreview() {
+    PreviewAssetSettingsScreen(includedInTotalBalance = true)
+}
+
+@Preview
+@Composable
+private fun AssetSettingsScreenExcludedPreview() {
+    PreviewAssetSettingsScreen(includedInTotalBalance = false)
+}
+
+@Composable
+private fun PreviewAssetSettingsScreen(includedInTotalBalance: Boolean) {
     ComposeAppTheme {
         AssetSettingsScreen(
-            amlCheckEnabled = true,
-            onAmlCheckChange = {},
-            pricePeriod = DisplayPricePeriod.ONE_DAY,
-            displayDiffOptionType = DisplayDiffOptionType.BOTH,
-            isRoundingAmount = false,
-            onPricePeriodChange = {},
-            onDisplayDiffOptionTypeChange = {},
-            onRoundingAmountChange = {},
-            onAddressPoisoningViewClick = {},
-            transactionFiltersEnabled = false,
-            onTransactionFiltersChange = {},
-            offlineUiState = OfflineModeToggleUiState(description = "Ethereum, USDT"),
-            onConfirmOffline = {},
-            onGoOnline = {},
-            onOfflineSheetDismiss = {},
+            uiState = AssetSettingsUiState(
+                coinCode = "ETH",
+                includedInTotalBalance = includedInTotalBalance,
+                amlCheckEnabled = true,
+                pricePeriod = DisplayPricePeriod.ONE_DAY,
+                displayDiffOptionType = DisplayDiffOptionType.BOTH,
+                isRoundingAmount = false,
+                transactionFiltersEnabled = false,
+                offlineUiState = OfflineModeToggleUiState(description = "Ethereum, USDT"),
+                creationBlockVisible = true,
+                currentHeightText = "2477000",
+            ),
+            callbacks = AssetSettingsCallbacks(
+                onIncludedInTotalBalanceChange = {},
+                onAmlCheckChange = {},
+                onPricePeriodChange = {},
+                onDisplayDiffOptionTypeChange = {},
+                onRoundingAmountChange = {},
+                onAddressPoisoningViewClick = {},
+                onTransactionFiltersChange = {},
+                onConfirmOffline = {},
+                onGoOnline = {},
+                onOfflineSheetDismiss = {},
+                onBack = {},
+                onCreationBlockClick = {},
+            ),
             navigation = HSNavigation(NavBackStack()),
-            onBack = {},
-            creationBlockVisible = true,
-            currentHeightText = "2477000",
-            onCreationBlockClick = {},
         )
     }
 }

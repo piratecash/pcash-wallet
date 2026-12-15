@@ -3,7 +3,14 @@ package cash.p.terminal.core.utils
 import cash.p.terminal.core.utils.ZcashMemo.MAX_SIZE_BYTES
 import cash.p.terminal.entities.AddressUri
 import cash.p.terminal.wallet.entities.TokenType
+import cash.p.zcash.ZcashAddressKind
+import cash.p.zcash.ZcashSdk
+import cash.p.zcash.addressKind
 import io.horizontalsystems.core.entities.BlockchainType
+import io.mockk.every
+import io.mockk.mockkStatic
+import io.mockk.unmockkAll
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -16,6 +23,11 @@ import java.util.Base64
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE)
 class AddressUriParserTest {
+
+    @After
+    fun tearDown() {
+        unmockkAll()
+    }
     @Test
     fun parse_rawAndPrefixedBitcoinAddresses_returnsAddressWithoutScheme() {
         val parser = parser(BlockchainType.Bitcoin)
@@ -149,6 +161,39 @@ class AddressUriParserTest {
         parser.assertWrongUri("zcash:zsaddress?memo=${encodeMemo(byteArrayOf(0xf6.toByte(), 1))}")
         parser.assertWrongUri("zcash:zsaddress?memo=${encodeMemo(ByteArray(MAX_SIZE_BYTES + 1))}")
         parser.assertWrongUri("zcash:t1address?memo=${encodeMemo("memo".encodeToByteArray())}")
+    }
+
+    @Test
+    fun parse_revision2Tu1Zip321Memo_allowsCombinedUnifiedAndRejectsPqOrTransparent() {
+        mockkStatic("cash.p.zcash.ZcashSdkKt")
+        every { ZcashSdk.addressKind("tu1combined", any()) } returns ZcashAddressKind.UNIFIED
+        every { ZcashSdk.addressKind("tu1pqonly", any()) } returns ZcashAddressKind.POST_QUANTUM
+        every { ZcashSdk.addressKind("tu1transparentonly", any()) } returns null
+
+        val parser = parser(BlockchainType.Zcash)
+        val memo = encodeMemo("hello".encodeToByteArray())
+
+        val combined = parser.uri("zcash:tu1combined?memo=$memo")
+        assertEquals("hello", combined.value<String>(AddressUri.Field.Memo))
+
+        parser.assertWrongUri("zcash:tu1pqonly?memo=$memo")
+        parser.assertWrongUri("zcash:tu1transparentonly?memo=$memo")
+        parser.assertWrongUri("zcash:t1address?memo=$memo")
+    }
+
+    @Test
+    fun parse_revision2Zu1Zip321Memo_allowsUnifiedAndRejectsExpiring() {
+        mockkStatic("cash.p.zcash.ZcashSdkKt")
+        every { ZcashSdk.addressKind("zu1shielded", any()) } returns ZcashAddressKind.UNIFIED
+        every { ZcashSdk.addressKind("zu1expiring", any()) } returns null
+
+        val parser = parser(BlockchainType.Zcash)
+        val memo = encodeMemo("hello".encodeToByteArray())
+
+        val unified = parser.uri("zcash:zu1shielded?memo=$memo")
+        assertEquals("hello", unified.value<String>(AddressUri.Field.Memo))
+
+        parser.assertWrongUri("zcash:zu1expiring?memo=$memo")
     }
     @Test
     fun parse_indexedZip321Payment_returnsWrongUri() {

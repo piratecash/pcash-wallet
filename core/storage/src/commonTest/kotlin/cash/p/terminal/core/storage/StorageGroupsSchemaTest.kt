@@ -45,6 +45,7 @@ class StorageGroupsSchemaTest {
             "OfflineBlockchain",
             "NftItemRecord",
             "NftCollectionPrefRecord",
+            "ExcludedFromTotalWallet",
         )
         val LEVEL_ENTITIES = listOf("ActiveAccount", "StackingCache", "LogEntry")
         val SHARED_ENTITIES = listOf(

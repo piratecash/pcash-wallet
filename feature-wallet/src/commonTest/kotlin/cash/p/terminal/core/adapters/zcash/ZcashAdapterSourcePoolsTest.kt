@@ -24,7 +24,6 @@ import cash.p.zcash.deriveSpendingKey
 import cash.p.zcash.transactionId
 import io.mockk.coEvery
 import io.mockk.coVerify
-import io.mockk.mockkStatic
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -70,7 +69,6 @@ class ZcashAdapterSourcePoolsTest : ZcashAdapterTestFixture() {
 
     @Before
     fun stubSdkKeyDerivation() {
-        mockkStatic("cash.p.zcash.ZcashSdkKt")
         coEvery { ZcashSdk.deriveSpendingKey(any(), any(), any(), any()) } returns ByteArray(32)
         coEvery { ZcashSdk.transactionId(any()) } returns TX_ID
     }

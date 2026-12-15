@@ -1,15 +1,25 @@
 package cash.p.terminal.ledger.zcash
 
+import cash.p.terminal.ledger.FakeKeyFetcher
+import cash.p.terminal.ledger.FakeLedgerDevice
+import cash.p.terminal.ledger.account.AccountFixtures.ACCOUNT_ID
 import cash.p.terminal.ledger.account.AccountFixtures.account
 import cash.p.terminal.ledger.account.AccountFixtures.signingKey
 import cash.p.terminal.ledger.account.AccountFixtures.storedKey
 import cash.p.terminal.ledger.domain.LedgerAppAccess
+import cash.p.terminal.ledger.domain.LedgerAppKeyFetchers
+import cash.p.terminal.ledger.domain.LedgerAppRequirements
 import cash.p.terminal.ledger.domain.LedgerIdentityMismatchException
 import cash.p.terminal.ledger.domain.LedgerRejectedException
 import cash.p.terminal.ledger.domain.LedgerSigningKey
+import cash.p.terminal.ledger.domain.LedgerUserOperations
+import cash.p.terminal.ledger.taprootSafety
 import cash.p.terminal.ledger.zcash.ZcashFixtures.DEVICE_UFVK
 import cash.p.terminal.ledger.zcash.ZcashFixtures.unified
+import cash.p.terminal.ledgerkit.LedgerSession
 import cash.p.terminal.ledgerkit.apdu.LedgerException
+import cash.p.terminal.ledgerkit.transport.LedgerTransport
+import cash.p.terminal.wallet.IHardwarePublicKeyStorage
 import cash.p.terminal.wallet.hardware.HardwareCancelledException
 import cash.p.zcash.ExternalAction
 import cash.p.zcash.ExternalActionBundle
@@ -20,6 +30,7 @@ import cash.p.zcash.ExternalTransparentInput
 import cash.p.zcash.ExternalTransparentOutput
 import cash.p.zcash.PreparedTransaction
 import cash.p.zcash.ZcashWallet
+import io.horizontalsystems.core.entities.BlockchainType
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -110,16 +121,82 @@ class LedgerZcashSignerTest {
         coVerify(exactly = 0) { wallet.applyExternalSignatures(any(), any()) }
     }
 
+    @Test
+    fun sign_preNu8Branch_usesDefaultAppMinVersion() = runTest {
+        val device = FakeZcashApp(answers = mapOf(SIGN_ORCHARD to ORCHARD_SIGNATURE, SIGN_TRANSPARENT to DER_SIGNATURE))
+        val access = mockk<LedgerAppAccess> {
+            coEvery { signWithLedgerApp<Any>(account, unified, any()) } coAnswers {
+                thirdArg<suspend (LedgerTransport) -> Any>().invoke(device)
+            }
+        }
+
+        val signed = LedgerZcashSigner(LedgerSigningKey(access, account, stored)).sign(wallet, PLANNED)
+
+        assertContentEquals(SIGNED.bytes, signed.bytes)
+        coVerify(exactly = 1) { access.signWithLedgerApp<Any>(account, unified, any()) }
+        coVerify(exactly = 0) { access.signWithLedgerApp<Any>(any(), any(), any<String>(), any()) }
+    }
+
+    @Test
+    fun sign_nu8Branch_passesNu8MinVersion3120() = runTest {
+        val device = FakeZcashApp(
+            answers = mapOf(SIGN_IRONWOOD to ORCHARD_SIGNATURE, SIGN_TRANSPARENT to DER_SIGNATURE),
+        )
+        val access = mockk<LedgerAppAccess> {
+            coEvery { signWithLedgerApp<Any>(account, unified, "3.12.0", any()) } coAnswers {
+                arg<suspend (LedgerTransport) -> Any>(3).invoke(device)
+            }
+        }
+        coEvery { wallet.externalSigningView(PROVED, LEDGER_ZCASH_ACCOUNT) } returns
+            view(V6, orchard = null, ironwood = bundle(), consensusBranchId = NU8_BRANCH_ID)
+
+        val signed = LedgerZcashSigner(LedgerSigningKey(access, account, stored)).sign(wallet, PLANNED)
+
+        assertContentEquals(SIGNED.bytes, signed.bytes)
+        coVerify(exactly = 1) { access.signWithLedgerApp<Any>(account, unified, "3.12.0", any()) }
+        coVerify(exactly = 0) { access.signWithLedgerApp<Any>(any(), any(), any()) }
+    }
+
+    @Test
+    fun sign_nu8BranchOnAppBelow3120_throwsAppVersionTooOld() = runTest {
+        val device = FakeLedgerDevice(installedApps = mapOf(LedgerAppRequirements.ZCASH_APP to "3.11.0"))
+        val storage = mockk<IHardwarePublicKeyStorage> {
+            coEvery { getKey(ACCOUNT_ID, BlockchainType.Zcash, unified.tokenType) } returns stored
+        }
+        val fetcher = FakeKeyFetcher(LedgerAppRequirements.ZCASH_APP, device, mapOf(unified to DEVICE_UFVK))
+        val access = LedgerAppAccess(
+            LedgerSession(device.provider),
+            LedgerAppKeyFetchers(listOf(fetcher)),
+            storage,
+            LedgerUserOperations(),
+            taprootSafety(),
+        )
+        coEvery { wallet.externalSigningView(PROVED, LEDGER_ZCASH_ACCOUNT) } returns
+            view(V6, orchard = null, ironwood = bundle(), consensusBranchId = NU8_BRANCH_ID)
+
+        val error = assertFailsWith<LedgerException.AppVersionTooOld> {
+            LedgerZcashSigner(LedgerSigningKey(access, account, stored)).sign(wallet, PLANNED)
+        }
+
+        assertEquals(LedgerAppRequirements.ZCASH_APP, error.appName)
+        coVerify(exactly = 0) { wallet.applyExternalSignatures(any(), any()) }
+    }
+
     private fun signer(failure: Exception): LedgerZcashSigner {
         val access = mockk<LedgerAppAccess> { coEvery { signWithLedgerApp<Any>(any(), any(), any()) } throws failure }
         return LedgerZcashSigner(LedgerSigningKey(access, account, stored))
     }
 
-    private fun view(version: Int, orchard: ExternalActionBundle?, ironwood: ExternalActionBundle? = null) =
+    private fun view(
+        version: Int,
+        orchard: ExternalActionBundle?,
+        ironwood: ExternalActionBundle? = null,
+        consensusBranchId: Long = NU7_BRANCH_ID,
+    ) =
         ExternalSigningView(
             txVersion = version,
             versionGroupId = 0x26A7270AL,
-            consensusBranchId = 0xC8E71055L,
+            consensusBranchId = consensusBranchId,
             fallbackLockTime = null,
             expiryHeight = EXPIRY,
             coinType = COIN_TYPE,
@@ -159,12 +236,15 @@ class LedgerZcashSignerTest {
     private companion object {
         const val V5 = 5
         const val V6 = 6
+        const val NU7_BRANCH_ID = 0xC8E71055L
+        const val NU8_BRANCH_ID = 0x42E13092L
         const val EXPIRY = 3_500_040
         const val COIN_TYPE = 133
         const val PREVOUT_INDEX = 1
         const val SIGHASH_ALL = 1
         const val SIGN_TRANSPARENT = 0x55
         const val SIGN_ORCHARD = 0x57
+        const val SIGN_IRONWOOD = 0x59
         const val NOT_ENOUGH_MEMORY = 0x6A84
         const val HARDENED = 0x8000_0000u
         const val HARDENED_LONG = 0x8000_0000L

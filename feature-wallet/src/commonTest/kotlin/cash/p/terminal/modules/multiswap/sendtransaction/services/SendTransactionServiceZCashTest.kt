@@ -107,6 +107,7 @@ class SendTransactionServiceZCashTest : KoinTest {
         every { adapter.maxSpendableBalance } returns BigDecimal("100")
         every { adapter.fee } returns MutableStateFlow(BigDecimal.ZERO)
         every { adapter.balanceUpdatedFlow } returns emptyFlow()
+        every { adapter.saplingPoolClosedFlow } returns MutableStateFlow(false)
         coEvery { adapter.estimateFee(any(), any(), any()) } returns ZcashFeeEstimate.Unavailable
         coEvery { adapter.maxSendable(any(), any()) } returns null
 

@@ -21,7 +21,6 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkStatic
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -69,7 +68,6 @@ class ZcashAdapterDeviceSendTest : ZcashAdapterTestFixture() {
 
     @Before
     fun stubSigner() {
-        mockkStatic("cash.p.zcash.ZcashSdkKt")
         coEvery { ZcashSdk.transactionId(any()) } returns TX_ID
         coEvery { signer.sign(any(), any(), any()) } returns PREPARED
         every { ZcashSdk.addressKind(any(), any()) } returns ZcashAddressKind.UNIFIED

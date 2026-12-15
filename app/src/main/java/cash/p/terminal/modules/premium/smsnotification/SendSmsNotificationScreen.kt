@@ -58,6 +58,7 @@ import cash.p.terminal.resources.required_coins_for_transaction
 import cash.p.terminal.resources.send_sms_address_hint
 import cash.p.terminal.resources.send_sms_enabled
 import cash.p.terminal.resources.send_sms_insufficient_balance
+import cash.p.terminal.resources.send_sms_sapling_pool_warning
 import cash.p.terminal.resources.send_sms_syncing
 import cash.p.terminal.resources.send_sms_test_error
 import cash.p.terminal.resources.send_sms_test_success
@@ -151,6 +152,14 @@ fun SendSmsNotificationScreen(
                 HudHelper.showErrorMessage(
                     contentView = view,
                     text = stringResource(Res.string.send_sms_insufficient_balance),
+                    duration = SnackbarDuration.SHORT
+                )
+            }
+
+            is TestResult.ValidationFailed -> {
+                HudHelper.showErrorMessage(
+                    contentView = view,
+                    text = result.localizedMessage,
                     duration = SnackbarDuration.SHORT
                 )
             }
@@ -259,6 +268,14 @@ fun SendSmsNotificationScreen(
                         onQrScanClick = { qrScanner.open(scannerTitle) },
                         onValueChange = onAddressChanged
                     )
+
+                    if (uiState.showSaplingPoolWarning) {
+                        VSpacer(height = 12.dp)
+                        TextImportantWarning(
+                            text = stringResource(Res.string.send_sms_sapling_pool_warning),
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
+                    }
 
                     VSpacer(height = 24.dp)
 

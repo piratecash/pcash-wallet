@@ -27,4 +27,38 @@ interface EnabledWalletsDao {
 
     @Query("DELETE FROM EnabledWallet WHERE accountId = :accountId AND tokenQueryId = :tokenQueryId")
     fun deleteByTokenQueryId(accountId: String, tokenQueryId: String)
+
+    @Query("DELETE FROM ExcludedFromTotalWallet WHERE accountId = :accountId AND tokenQueryId = :tokenQueryId")
+    fun deleteExcludedByTokenQueryId(accountId: String, tokenQueryId: String)
+
+    @Query(
+        "DELETE FROM ExcludedFromTotalWallet " +
+            "WHERE accountId = :accountId " +
+            "AND tokenQueryId IN (SELECT tokenQueryId FROM EnabledWallet WHERE id IN (:ids))"
+    )
+    fun deleteExcludedByWalletIds(accountId: String, ids: List<Long>)
+
+    @Query("DELETE FROM ExcludedFromTotalWallet")
+    fun deleteAllExcluded()
+
+    @Transaction
+    fun deleteByTokenQueryIdWithExclusion(accountId: String, tokenQueryId: String) {
+        deleteByTokenQueryId(accountId, tokenQueryId)
+        deleteExcludedByTokenQueryId(accountId, tokenQueryId)
+    }
+
+    @Transaction
+    fun deleteWalletsWithExclusion(accountId: String, ids: List<Long>) {
+        if (ids.isEmpty()) return
+        for (chunk in ids.chunked(500)) {
+            deleteExcludedByWalletIds(accountId, chunk)
+            deleteWallets(chunk)
+        }
+    }
+
+    @Transaction
+    fun deleteAllWithExclusion() {
+        deleteAll()
+        deleteAllExcluded()
+    }
 }

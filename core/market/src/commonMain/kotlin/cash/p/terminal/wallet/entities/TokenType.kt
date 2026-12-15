@@ -204,7 +204,7 @@ sealed class TokenType : CommonParcelable {
         }
 
         fun fromId(id: String): TokenType {
-            val chunks = id.split(":")
+            val chunks = id.split(":", limit = 2)
             val type = chunks[0]
             val reference = chunks.getOrNull(1) ?: ""
 

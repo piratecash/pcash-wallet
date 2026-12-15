@@ -143,7 +143,7 @@
     <string name="CreateWallet_N_Words">%s слів</string>
     <string name="create_wallet_n_words_monero">%s слів (тільки Monero)</string>
     <string name="CreateWallet_Error_EmptyPassphrase">Поле для кодової фрази не може бути порожнім</string>
-    <string name="CreateWallet_Error_PassphraseForbiddenSymbols">Будь ласка, використовуйте лише підтримувані символи: A-Z a-z 0-9 \u0027 " ` &amp; / ? ! : ; . , ~ * $ = + - [ ](){} &lt;&gt; \ _ # @ | % </string>
+    <string name="CreateWallet_Error_PassphraseForbiddenSymbols">Будь ласка, використовуйте лише підтримувані символи: A-Z a-z 0-9 \u0027 " ` &amp; / ? ! : ; . , ~ * $ = + - [ ](){} &lt;&gt; \\ _ # @ | % </string>
     <string name="CreateWallet_Error_InvalidConfirmation">Підтверджена кодова фраза не збігається</string>
     <string name="create_wallet_error_failed">Не вдалося створити гаманець. Спробуйте ще раз або перезапустіть додаток.</string>
     <string name="CreateWallet_PassphraseDescription">Кодова фраза додає додатковий шар безпеки для гаманців. Щоб відновити такий гаманець, потрібні як мнемонік, так і кодова фраза.\n\nКодова фраза також полегшує користувачам можливість мати безліч мульти-монетних гаманців, використовуючи одну фразу відновлення, але інший пароль.</string>
@@ -1876,7 +1876,7 @@
     <string name="TechnicalAdvice_StrongIndicators">актив був %s, але зараз повернувся в канал Bollinger Band. Це свідчить про можливу зміну тренду.</string>
     <string name="TechnicalAdvice_StrongRsi">При цьому RSI = %1$s, що все ще свідчить про те, що він %2$s.</string>
     <string name="TechnicalAdvice_StrongAdvice">Це може бути дуже сильним сигналом для входу на ринок. Враховуйте, що можливі кілька спроб руху %s після повернення в канал, тому не забувайте про ризик-менеджмент.</string>
-    <string name="TechnicalAdvice_StableRsi">При цьому RSI = %s, що теж свідчить про розворот тренду (RSI перетнув межу в 70\%%).</string>
+    <string name="TechnicalAdvice_StableRsi">При цьому RSI = %s, що теж свідчить про розворот тренду (RSI перетнув межу в 70%%).</string>
     <string name="TechnicalAdvice_NeutralIndicators">актив перебував у зоні перекупленості/перепроданості, однак на даний момент ціна повернулася в канал Bollinger Band у нейтральну зону. RSI = %s також підтверджує відсутність сильного тренду, тому загалом ціна активу прагне до усереднення, і подальший рух можливий у будь-який бік.</string>
     <string name="TechnicalAdvice_NeutralAdvice">Загалом ціна активу прагне до усереднення, і подальший рух можливий у будь-який бік.</string>
     <string name="TechnicalAdvice_OtherTitle">Будь ласка, зверніть увагу:</string>
@@ -2439,6 +2439,7 @@
     <string name="choose_wallet_none">Не обрано</string>
     <string name="required_coins_for_transaction">Необхідно монет для транзакції</string>
     <string name="send_sms_address_hint">Введіть захищену (shielded) адресу Zcash (починається на z або u) кошелька отримувача. Повідомлення з\u0027явиться в його Zcash-кошельку.</string>
+    <string name="send_sms_sapling_pool_warning">Після оновлення NU8 надсилання на адресу Sapling використовує лише захищений баланс (Shielded / Sapling) цього гаманця. Переконайтеся, що на ньому достатньо ZEC, або використайте unified-адресу.</string>
     <string name="test_sms">Надіслати тестове сповіщення</string>
     <string name="no_zec_wallets_available">Гаманці з токеном ZEC не знайдено</string>
     <!-- Connect Mini App -->
@@ -2530,6 +2531,8 @@
     <string name="send_zcash_tex_not_supported">Гаманець, імпортований із ключа Sapling, не може надсилати на TEX-адреси.</string>
     <string name="send_zcash_tex_offline_not_supported">Платіж на TEX-адресу із захищених коштів не можна підписати офлайн. Надішліть його онлайн.</string>
     <string name="send_zcash_tex_too_many_pending">Забагато платежів на TEX-адреси очікують підтвердження. Спробуйте знову, коли один із них підтвердиться.</string>
+    <string name="send_zcash_pq_not_supported">Постквантові адреси Zcash поки що не підтримуються.</string>
+    <string name="send_zcash_sapling_pool_closed">Пул Sapling більше не приймає нові поповнення після оновлення NU8. Використайте unified-адресу або прозору адресу, чи надішліть із гаманця Sapling.</string>
     <string name="send_failed_offline_prompt_title">Транзакцію не надіслано</string>
     <string name="send_failed_offline_prompt_message">Підписати транзакцію офлайн і надіслати пізніше?</string>
 
@@ -3295,4 +3298,10 @@
     <string name="swap_address_hint_description">Провайдери обміну підтримують не всі типи адреси для %1$s. Обмін %2$s на %1$s за типами адреси:</string>
     <string name="swap_address_hint_unavailable">Недоступно</string>
     <string name="swap_address_hint_receive">Отримати на %1$s %2$s</string>
+    <string name="asset_settings_include_in_total">Включати в загальний баланс</string>
+    <string name="asset_settings_include_in_total_description">Вимкніть, якщо реальна ціна продажу %1$s набагато нижча за ринкову. Актив залишиться в списку, але не ввійде в загальний баланс.</string>
+    <string name="balance_excluded_badge">Виключено</string>
+    <string name="balance_not_in_total">Не в загальному балансі</string>
+    <string name="balance_include_back">Повернути</string>
+    <string name="balance_excluded_info_body">Цей актив виключено із загального балансу портфеля. Ви можете знову увімкнути його в налаштуваннях.</string>
 </resources>

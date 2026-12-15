@@ -45,6 +45,7 @@ class SwapConfirmViewModelZcashSendableTest : SwapConfirmViewModelTestBase() {
         every { maxSpendableBalance } returns BigDecimal("100")
         every { fee } returns MutableStateFlow(BigDecimal.ZERO)
         every { balanceUpdatedFlow } returns balanceUpdates
+        every { saplingPoolClosedFlow } returns MutableStateFlow(false)
         coEvery { validate(any()) } returns ZcashAdapter.ZCashAddressType.Transparent
         coEvery { maxSendable(any(), any()) } returns BigDecimal("100")
     }

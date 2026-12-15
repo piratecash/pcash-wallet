@@ -339,6 +339,29 @@ class WalletStorageTest {
     }
 
     @Test
+    fun wallets_persistedRawTonJettons_preservesFullRawAddressesWithoutCollision() = runTest {
+        val rawMasterA = "0:b113a994b5024a16719f69139328eb759596c38a25f59028b146fecdc3621dfe"
+        val rawMasterB = "0:1111111111111111111111111111111111111111111111111111111111111111"
+        val expectedQueries = listOf(
+            TokenQuery(BlockchainType.Ton, TokenType.Jetton(rawMasterA)),
+            TokenQuery(BlockchainType.Ton, TokenType.Jetton(rawMasterB)),
+            TokenQuery(BlockchainType.Ton, TokenType.TonW5Jetton(rawMasterA)),
+        )
+        val enabledWalletStorage = InMemoryEnabledWalletStorage()
+        enabledWalletStorage.save(expectedQueries.mapIndexed { index, query ->
+            enabledWallet(query, name = "Token $index", code = "TK$index", decimals = 6)
+        })
+        val marketKit = mockk<MarketKitWrapper> {
+            every { tokens(any<List<TokenQuery>>()) } returns emptyList()
+            every { blockchains(any<List<String>>()) } returns listOf(Blockchain(BlockchainType.Ton, "TON", null))
+        }
+
+        val wallets = walletStorage(enabledWalletStorage, marketKit).wallets(account)
+
+        assertEquals(expectedQueries.toSet(), wallets.map { it.token.tokenQuery }.toSet())
+    }
+
+    @Test
     fun wallets_persistedNativeBeam_allowsOnlyMnemonicWithAndWithoutCatalog() = runTest {
         val accountTypes = listOf(
             account.type,
@@ -409,13 +432,18 @@ class WalletStorageTest {
         }
     }
 
-    private fun enabledWallet(tokenQuery: TokenQuery): EnabledWallet {
+    private fun enabledWallet(
+        tokenQuery: TokenQuery,
+        name: String = "Zcash",
+        code: String = "ZEC",
+        decimals: Int = 8,
+    ): EnabledWallet {
         return EnabledWallet(
             tokenQueryId = tokenQuery.id,
             accountId = account.id,
-            coinName = "Zcash",
-            coinCode = "ZEC",
-            coinDecimals = 8,
+            coinName = name,
+            coinCode = code,
+            coinDecimals = decimals,
             coinImage = null
         )
     }

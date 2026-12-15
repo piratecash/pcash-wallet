@@ -147,6 +147,7 @@ data class BalanceViewItem2(
     val syncErrorBlockedByProvider: Boolean = false,
     val syncErrorFromDevice: Boolean = false,
     val notSupportedOnPlatform: Boolean = false,
+    val excludedFromTotal: Boolean = false,
 )
 
 enum class SyncingProgressType {

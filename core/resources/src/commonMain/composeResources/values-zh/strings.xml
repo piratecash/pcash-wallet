@@ -148,7 +148,7 @@
     <string name="CreateWallet_N_Words">%s 个单词</string>
     <string name="create_wallet_n_words_monero">%s 个单词（仅限 Monero）</string>
     <string name="CreateWallet_Error_EmptyPassphrase">助记词不能为空</string>
-    <string name="CreateWallet_Error_PassphraseForbiddenSymbols">请只使用支持的符号： <![CDATA[A-Z a-z 0-9 \u0027 " & / ? ！: ; 。 ，~ * $ = + - [ ](){} <> \ _ # @ | % ]]></string>
+    <string name="CreateWallet_Error_PassphraseForbiddenSymbols">请只使用支持的符号： <![CDATA[A-Z a-z 0-9 \u0027 " & / ? ！: ; 。 ，~ * $ = + - [ ](){} <> \\ _ # @ | % ]]></string>
     <string name="CreateWallet_Error_InvalidConfirmation">确认密码不匹配</string>
     <string name="create_wallet_error_failed">创建钱包失败。请重试或重启应用。</string>
     <string name="CreateWallet_PassphraseDescription">密码为钱包添加一个额外的安全层。要恢复这个钱包，用户既需要密码，也需要密码。\n\n密码也使得用户可以轻松地使用单一的密钥但不同的密码来拥有许多多币钱包。</string>
@@ -1876,7 +1876,7 @@
     <string name="TechnicalAdvice_StrongIndicators">资产是 %s，但现在它已经返回Bollinger Band 通道。这表明可能出现趋势逆转。</string>
     <string name="TechnicalAdvice_StrongRsi">与此同时，RSI 是 %1$s, 它仍然表示它是 %2$s。</string>
     <string name="TechnicalAdvice_StrongAdvice">这可能是一个非常强有力的进入市场的信号。请记住，在回到通道后，可能会有多次尝试%s向运动，所以不要忽视风险管理。</string>
-    <string name="TechnicalAdvice_StableRsi">与此同时，RSI为 %s，这也表明了一种扭转趋势(RSI跨越边界，占70\%%)。</string>
+    <string name="TechnicalAdvice_StableRsi">与此同时，RSI为 %s，这也表明了一种扭转趋势(RSI跨越边界，占70%%)。</string>
     <string name="TechnicalAdvice_NeutralIndicators">该资产处于被推销/出售区内，但此时价格已回到中立区内的Bollinger频道。 RSI 是 %s 也证实了没有强大的趋势。 因此，整体资产价格正在走向平均值，任何方向都有可能进一步发展。</string>
     <string name="TechnicalAdvice_NeutralAdvice">一般而言，资产价格正在走向平均值，任何方向都有进一步变动的可能。</string>
     <string name="TechnicalAdvice_OtherTitle">请注意：</string>
@@ -2262,6 +2262,7 @@
     <string name="choose_wallet_none">无</string>
     <string name="required_coins_for_transaction">交易所需代币</string>
     <string name="send_sms_address_hint">输入收款人钱包的屏蔽（shielded）Zcash 地址（以 z 或 u 开头）。消息将显示在对方的 Zcash 钱包中。</string>
+    <string name="send_sms_sapling_pool_warning">NU8 升级后，向 Sapling 地址发送将仅使用此钱包的屏蔽（Shielded / Sapling）余额。请确保其中有足够的 ZEC，或改用统一地址。</string>
     <string name="test_sms">发送测试通知</string>
     <string name="no_zec_wallets_available">未找到包含 ZEC 代币的钱包</string>
     <!-- Connect Mini App -->
@@ -2366,6 +2367,8 @@
     <string name="send_zcash_tex_not_supported">从 Sapling 密钥导入的钱包无法向 TEX 地址发送。</string>
     <string name="send_zcash_tex_offline_not_supported">用屏蔽资金向 TEX 地址付款无法离线签名。请在线发送。</string>
     <string name="send_zcash_tex_too_many_pending">等待确认的 TEX 地址付款过多。请在其中一笔确认后重试。</string>
+    <string name="send_zcash_pq_not_supported">暂不支持后量子 Zcash 地址。</string>
+    <string name="send_zcash_sapling_pool_closed">NU8 升级后，Sapling 资金池不再接收新的存入。请使用统一地址或透明地址，或从 Sapling 钱包发送。</string>
     <string name="send_failed_offline_prompt_title">交易未发送</string>
     <string name="send_failed_offline_prompt_message">离线签署交易并稍后发送？</string>
 
@@ -3081,4 +3084,10 @@
     <string name="swap_address_hint_description">兑换服务商并不支持 %1$s 的全部地址类型。按地址类型查看 %2$s 兑换 %1$s：</string>
     <string name="swap_address_hint_unavailable">不可用</string>
     <string name="swap_address_hint_receive">接收到 %1$s %2$s</string>
+    <string name="asset_settings_include_in_total">计入总余额</string>
+    <string name="asset_settings_include_in_total_description">若 %1$s 的实际售价远低于市场价，请关闭此项。该资产将保留在列表中，但不计入总余额。</string>
+    <string name="balance_excluded_badge">已排除</string>
+    <string name="balance_not_in_total">未计入总余额</string>
+    <string name="balance_include_back">恢复</string>
+    <string name="balance_excluded_info_body">此资产已从投资组合总余额中排除。您可以在设置中重新将其计入。</string>
 </resources>

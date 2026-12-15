@@ -22,7 +22,6 @@ import io.horizontalsystems.hdwalletkit.HDKeychain
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
-import io.mockk.mockkStatic
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -55,7 +54,6 @@ class ZcashAdapterSpendingKeyTest : ZcashAdapterTestFixture() {
 
     @Before
     fun stubSdkKeys() {
-        mockkStatic(ZCASH_SDK_EXTENSIONS)
         coEvery { ZcashSdk.deriveSpendingKey(any(), any(), any(), any()) } returns derivedKey()
         every { ZcashSdk.importSpendingKey(any(), any()) } returns derivedKey()
         coEvery { ZcashSdk.transactionId(any()) } returns TX_ID
@@ -154,7 +152,6 @@ class ZcashAdapterSpendingKeyTest : ZcashAdapterTestFixture() {
     }
 
     private companion object {
-        const val ZCASH_SDK_EXTENSIONS = "cash.p.zcash.ZcashSdkKt"
         const val KEY_SIZE = 32
         const val RECIPIENT = "t1RecipientAddress"
         const val UFVK = "uview1qunifiedviewingkey"

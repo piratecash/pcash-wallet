@@ -148,7 +148,7 @@
     <string name="CreateWallet_N_Words">%s palavras</string>
     <string name="create_wallet_n_words_monero">%s palavras (somente Monero)</string>
     <string name="CreateWallet_Error_EmptyPassphrase">A senha não pode estar vazia</string>
-    <string name="CreateWallet_Error_PassphraseForbiddenSymbols">Por favor, use apenas símbolos suportados: <![CDATA[A-Z a-z 0-9 \u0027 " ` & / ? : ; . , ~ * $ = + - [ ](){} <> \ _ # @ £% ]]></string>
+    <string name="CreateWallet_Error_PassphraseForbiddenSymbols">Por favor, use apenas símbolos suportados: <![CDATA[A-Z a-z 0-9 \u0027 " ` & / ? : ; . , ~ * $ = + - [ ](){} <> \\ _ # @ £% ]]></string>
     <string name="CreateWallet_Error_InvalidConfirmation">Confirmação da senha não coincide</string>
     <string name="create_wallet_error_failed">Falha ao criar a carteira. Tente novamente ou reinicie o aplicativo.</string>
     <string name="CreateWallet_PassphraseDescription">Frases secretas adicionam camada de segurança adicional para carteiras. Para restaurar essa carteira, o usuário exigia uma frase de recuperação e uma frase secreta.\n\nAs frases secretas também facilitam para os usuários ter muitas carteiras com várias moedas usando um único mnemônico, mas com senhas diferentes.</string>
@@ -1882,7 +1882,7 @@ O aplicativo permite que você crie um backup com uma senha simples para sua con
     <string name="TechnicalAdvice_StrongIndicators">o ativo estava %s, mas agora retornou ao canal das Bandas de Bollinger. Isso indica uma possível reversão de tendência.</string>
     <string name="TechnicalAdvice_StrongRsi">Enquanto isso, o RSI está %1$s, o que ainda indica que está %2$s.</string>
     <string name="TechnicalAdvice_StrongAdvice">Este pode ser um sinal muito forte para entrar no mercado. Tenha em mente que pode haver várias tentativas de movimento em direção a %s após o retorno ao canal, então não se esqueça do gerenciamento de risco.</string>
-    <string name="TechnicalAdvice_StableRsi">Enquanto isso, o RSI está %s, o que também indica uma reversão de tendência (o RSI cruzou o limite em 70\%%).</string>
+    <string name="TechnicalAdvice_StableRsi">Enquanto isso, o RSI está %s, o que também indica uma reversão de tendência (o RSI cruzou o limite em 70%%).</string>
     <string name="TechnicalAdvice_NeutralIndicators">O ativo estava na zona de sobrecompra/sobrevenda, mas no momento o preço retornou ao canal das Bandas de Bollinger na zona neutra. O RSI está em %s, o que também confirma a ausência de uma tendência forte, então, no geral, o preço do ativo está se movendo em direção à média e movimentos adicionais são possíveis em qualquer direção.</string>
     <string name="TechnicalAdvice_NeutralAdvice">Em geral, o preço do ativo está se movendo em direção à média e movimentos adicionais são possíveis em qualquer direção.</string>
     <string name="TechnicalAdvice_OtherTitle">Por favor, observe:</string>
@@ -2274,6 +2274,7 @@ O aplicativo permite que você crie um backup com uma senha simples para sua con
     <string name="choose_wallet_none">Nenhuma</string>
     <string name="required_coins_for_transaction">Moedas necessárias para a transação</string>
     <string name="send_sms_address_hint">Digite o endereço protegido (shielded) de Zcash (começa com z ou u) da carteira do destinatário. A mensagem aparecerá na carteira Zcash dele.</string>
+    <string name="send_sms_sapling_pool_warning">Após a atualização NU8, o envio para um endereço Sapling usa apenas o saldo protegido (Shielded / Sapling) desta carteira. Certifique-se de que ela tenha ZEC suficiente ou use um endereço unificado.</string>
     <string name="test_sms">Enviar notificação de teste</string>
     <string name="no_zec_wallets_available">Nenhuma carteira com tokens ZEC encontrada</string>
     <!-- Connect Mini App -->
@@ -2378,6 +2379,8 @@ O aplicativo permite que você crie um backup com uma senha simples para sua con
     <string name="send_zcash_tex_not_supported">Uma carteira importada de uma chave Sapling não pode enviar para endereços TEX.</string>
     <string name="send_zcash_tex_offline_not_supported">Um pagamento para um endereço TEX com fundos protegidos não pode ser assinado offline. Envie-o online.</string>
     <string name="send_zcash_tex_too_many_pending">Há muitos pagamentos para endereços TEX aguardando confirmação. Tente novamente quando um deles for confirmado.</string>
+    <string name="send_zcash_pq_not_supported">Endereços Zcash pós-quânticos ainda não são suportados.</string>
+    <string name="send_zcash_sapling_pool_closed">O pool Sapling não aceita mais novos depósitos após a atualização NU8. Use um endereço unificado ou transparente, ou envie a partir de uma carteira Sapling.</string>
     <string name="send_failed_offline_prompt_title">Transação não enviada</string>
     <string name="send_failed_offline_prompt_message">Assinar a transação off-line e enviá-la mais tarde?</string>
 
@@ -3124,4 +3127,10 @@ O aplicativo permite que você crie um backup com uma senha simples para sua con
     <string name="swap_address_hint_description">As provedoras de troca não oferecem suporte a todos os tipos de endereço para %1$s. Troca de %2$s para %1$s por tipo de endereço:</string>
     <string name="swap_address_hint_unavailable">Indisponível</string>
     <string name="swap_address_hint_receive">Receber para %1$s %2$s</string>
+    <string name="asset_settings_include_in_total">Incluir no saldo total</string>
+    <string name="asset_settings_include_in_total_description">Desative se o preço de venda real de %1$s for muito menor que o preço de mercado. O ativo continuará na lista, mas não será contabilizado no saldo total.</string>
+    <string name="balance_excluded_badge">Excluído</string>
+    <string name="balance_not_in_total">Fora do saldo total</string>
+    <string name="balance_include_back">Restaurar</string>
+    <string name="balance_excluded_info_body">Este ativo foi excluído do saldo total da carteira. Você pode incluí-lo novamente nas configurações.</string>
 </resources>

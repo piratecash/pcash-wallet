@@ -1,0 +1,165 @@
+package cash.p.terminal.shared.desktop.vault
+
+import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.execSQL
+import cash.p.terminal.entities.ExcludedFromTotalWallet
+import cash.p.terminal.shared.desktop.vault.VaultLevelsFixture.Companion.MAIN_ACCOUNT
+import cash.p.terminal.vault.EnvelopePayload
+import cash.p.terminal.vault.Hkdf
+import cash.p.terminal.vault.UnlockResult
+import cash.p.terminal.wallet.entities.EnabledWallet
+import io.horizontalsystems.sqlcipher.SqlCipherDriver
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import java.io.File
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class AccountDatabaseMigrationTest {
+
+    private val fixture = VaultLevelsFixture()
+
+    @AfterTest
+    fun tearDown() = runBlocking { fixture.tearDown() }
+
+    @Test
+    fun unlock_version1AccountDatabaseWithoutExcludedTable_migratesTo2AndKeepsRows() = runBlocking {
+        verifyMigrationFromVersion1(dropExcludedTable = true)
+    }
+
+    @Test
+    fun unlock_version1AccountDatabaseWithExistingTable_migratesTo2AndKeepsRows() = runBlocking {
+        verifyMigrationFromVersion1(dropExcludedTable = false)
+    }
+
+    private suspend fun verifyMigrationFromVersion1(dropExcludedTable: Boolean) {
+        fixture.create()
+        fixture.addAccount(MAIN_ACCOUNT)
+        fixture.store(MAIN_ACCOUNT).walletsDao().insert(
+            EnabledWallet(
+                tokenQueryId = TOKEN_QUERY_ID,
+                accountId = MAIN_ACCOUNT,
+                walletOrder = 0,
+                coinImage = null,
+            )
+        )
+        val sharedFile = fixture.files.sharedDatabaseFile
+        val rootSafe = fixture.session.chain.root
+        val safeFile = fixture.files.safeFile(rootSafe.link.slot)
+        val pointer = fixture.session.chain.safes
+            .flatMap { it.dao.pointers() }
+            .first { it.accountId == MAIN_ACCOUNT }
+        val storeFile = fixture.files.accountStoreFile(pointer.storageId)
+        val sharedKey = deriveSharedKey()
+        val safeKey = rootSafe.link.key.copyOf()
+        val storeKey = pointer.storeKey.copyOf()
+
+        try {
+            fixture.vault.close()
+            assertEquals(1L, readUserVersion(sharedFile, sharedKey))
+            assertEquals(1L, readUserVersion(safeFile, safeKey))
+            downgradeStoreToVersion1(storeFile, storeKey, dropExcludedTable)
+
+            fixture.reloginOk()
+            assertMigratedStore()
+
+            fixture.vault.close()
+            assertEquals(1L, readUserVersion(sharedFile, sharedKey))
+            assertEquals(1L, readUserVersion(safeFile, safeKey))
+            assertEquals(2L, readUserVersion(storeFile, storeKey))
+            assertCascadingForeignKey(storeFile, storeKey)
+        } finally {
+            sharedKey.fill(0)
+            safeKey.fill(0)
+            storeKey.fill(0)
+        }
+    }
+
+    private fun deriveSharedKey(): ByteArray {
+        val password = MAIN_PASSWORD.toCharArray()
+        try {
+            val result = fixture.passwordVault.unlock(password)
+            check(result is UnlockResult.Success) { "Unexpected unlock result: $result" }
+            return result.session.use { unlocked ->
+                checkNotNull(unlocked.payload()).use { payload ->
+                    Hkdf.expand(
+                        payload.sharedKey,
+                        "shared-db".toByteArray(Charsets.UTF_8),
+                        EnvelopePayload.KEY_SIZE,
+                    )
+                }
+            }
+        } finally {
+            password.fill('\u0000')
+        }
+    }
+
+    private suspend fun assertMigratedStore() {
+        assertEquals(mapOf(MAIN_ACCOUNT to 0), fixture.visibleAccounts())
+        val migratedStore = fixture.store(MAIN_ACCOUNT)
+        assertEquals(MAIN_ACCOUNT, migratedStore.accountsDao().loadAccount(MAIN_ACCOUNT)?.id)
+        assertEquals(
+            listOf(TOKEN_QUERY_ID),
+            migratedStore.walletsDao().enabledCoins(MAIN_ACCOUNT).map { it.tokenQueryId },
+        )
+
+        val excludedDao = migratedStore.excludedFromTotalWalletDao()
+        excludedDao.insert(ExcludedFromTotalWallet(MAIN_ACCOUNT, TOKEN_QUERY_ID))
+        assertEquals(listOf(TOKEN_QUERY_ID), excludedDao.observeTokenQueryIds(MAIN_ACCOUNT).first())
+        migratedStore.walletsDao().deleteByTokenQueryIdWithExclusion(MAIN_ACCOUNT, TOKEN_QUERY_ID)
+        assertEquals(emptyList(), excludedDao.observeTokenQueryIds(MAIN_ACCOUNT).first())
+    }
+
+    private fun assertCascadingForeignKey(storeFile: File, storeKey: ByteArray) {
+        withStoreDatabase(storeFile, storeKey) { connection ->
+            connection.prepare("PRAGMA foreign_key_list(ExcludedFromTotalWallet)").use { statement ->
+                assertTrue(statement.step())
+                assertEquals("AccountRecord", statement.getText(2))
+                assertEquals("accountId", statement.getText(3))
+                assertEquals("id", statement.getText(4))
+                assertEquals("CASCADE", statement.getText(5))
+                assertEquals("CASCADE", statement.getText(6))
+            }
+        }
+    }
+
+    private fun downgradeStoreToVersion1(
+        storeFile: File,
+        storeKey: ByteArray,
+        dropExcludedTable: Boolean,
+    ) {
+        withStoreDatabase(storeFile, storeKey) { connection ->
+            if (dropExcludedTable) {
+                connection.execSQL("DROP TABLE ExcludedFromTotalWallet")
+            }
+            connection.execSQL("PRAGMA user_version = 1")
+        }
+    }
+
+    private fun readUserVersion(storeFile: File, storeKey: ByteArray): Long {
+        var version = 0L
+        withStoreDatabase(storeFile, storeKey) { connection ->
+            connection.prepare("PRAGMA user_version").use { statement ->
+                statement.step()
+                version = statement.getLong(0)
+            }
+        }
+        return version
+    }
+
+    private fun withStoreDatabase(
+        storeFile: File,
+        storeKey: ByteArray,
+        block: (SQLiteConnection) -> Unit,
+    ) {
+        SqlCipherDriver(storeKey).use { driver ->
+            driver.open(storeFile.absolutePath).use(block)
+        }
+    }
+
+    private companion object {
+        const val TOKEN_QUERY_ID = "bitcoin|native"
+    }
+}
