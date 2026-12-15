@@ -1,36 +1,24 @@
 package cash.p.terminal.modules.multiswap.providers
 
 import cash.p.terminal.core.HSCaution
-import cash.p.terminal.core.adapters.BitcoinAdapter
-import cash.p.terminal.core.adapters.BitcoinCashAdapter
-import cash.p.terminal.core.adapters.LitecoinAdapter
 import cash.p.terminal.core.adapters.Trc20Adapter
-import cash.p.terminal.core.isEvm
-import cash.p.terminal.core.managers.SolanaKitManager
-import cash.p.terminal.core.managers.StellarKitManager
-import cash.p.terminal.core.managers.ThorchainKitManagers
 import cash.p.terminal.entities.transactionrecords.TransactionRecordType
+import cash.p.terminal.modules.emergencytransfer.DestinationAddressResolver
 import cash.p.terminal.modules.multiswap.action.ActionApprove
 import cash.p.terminal.modules.multiswap.action.ActionRevoke
 import cash.p.terminal.modules.multiswap.action.ISwapProviderAction
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.swap_reapprove_required
 import cash.p.terminal.strings.helpers.TranslatableString
-import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.IReceiveAdapter
 import cash.p.terminal.wallet.NoActiveAccount
-import cash.p.terminal.wallet.SeedAccountType
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.entities.TokenType
-import cash.p.terminal.wallet.isLitecoinMweb
-import cash.p.terminal.wallet.useCases.WalletUseCase
+import cash.p.terminal.wallet.evmChain
 import io.horizontalsystems.core.entities.BlockchainType
-import org.koin.java.KoinJavaComponent.inject
 import java.math.BigDecimal
 import cash.p.terminal.core.getKoinInstance
-import cash.p.terminal.core.managers.EvmBlockchainManager
 import cash.p.terminal.wallet.IAdapterManager
-import cash.p.terminal.core.managers.TronKitManager
 import cash.p.terminal.wallet.IAccountManager
 
 object SwapHelper {
@@ -43,73 +31,16 @@ object SwapHelper {
     }
 
     suspend fun getReceiveAddressForToken(token: Token): String {
-        val blockchainType = token.blockchainType
-
         getKoinInstance<IAdapterManager>().getAdapterForToken<IReceiveAdapter>(token)?.let {
             return it.receiveAddress
         }
-
-        val accountManager = getKoinInstance<IAccountManager>()
-        val evmBlockchainManager = getKoinInstance<EvmBlockchainManager>()
-
-        val account = accountManager.activeAccount ?: throw NoActiveAccount()
-
-        return when {
-            blockchainType.isEvm -> {
-                val chain = evmBlockchainManager.getChain(blockchainType)
-                val evmAddress =
-                    account.type.evmAddress(chain) ?: throw SwapError.NoDestinationAddress()
-                evmAddress.eip55
-            }
-
-            else -> when (blockchainType) {
-                BlockchainType.Bitcoin -> {
-                    BitcoinAdapter.firstAddress(account.type, token.type)
-                }
-
-                BlockchainType.BitcoinCash -> {
-                    BitcoinCashAdapter.firstAddress(account.type, token.type)
-                }
-
-                BlockchainType.Litecoin -> {
-                    if (token.isLitecoinMweb) {
-                        throw SwapError.NoDestinationAddress()
-                    }
-                    LitecoinAdapter.firstAddress(account.type, token.type)
-                }
-
-                BlockchainType.Dash -> {
-                    val walletUseCase: WalletUseCase by inject(WalletUseCase::class.java)
-                    walletUseCase.getReceiveAddress(token)
-                }
-
-                BlockchainType.Tron -> {
-                    getKoinInstance<TronKitManager>().getTronKitWrapper(account).tronKit.address.base58
-                }
-
-                BlockchainType.Stellar -> {
-                    val stellarKitManager: StellarKitManager by inject(StellarKitManager::class.java)
-                    stellarKitManager.getAddress(account)
-                }
-
-                BlockchainType.Thorchain,
-                BlockchainType.Mayachain -> {
-                    val type = account.type
-                    if (type !is SeedAccountType && type !is AccountType.LedgerDevice) {
-                        throw SwapError.NoDestinationAddress()
-                    }
-                    val thorchainKitManagers: ThorchainKitManagers by inject(ThorchainKitManagers::class.java)
-                    thorchainKitManagers.forType(blockchainType).getAddress(account)
-                }
-
-                BlockchainType.Solana -> {
-                    val solanaKitManager: SolanaKitManager by inject(SolanaKitManager::class.java)
-                    solanaKitManager.getSolanaKitWrapper(account).solanaKit.receiveAddress
-                }
-
-                else -> throw SwapError.NoDestinationAddress()
-            }
+        val account = getKoinInstance<IAccountManager>().activeAccount ?: throw NoActiveAccount()
+        // EVM without an adapter: only accounts holding the keys, not hardware or watch accounts.
+        val address = when (val chain = token.blockchainType.evmChain) {
+            null -> getKoinInstance<DestinationAddressResolver>().resolve(account, token)
+            else -> account.type.evmAddress(chain)?.eip55
         }
+        return address ?: throw SwapError.NoDestinationAddress()
     }
 
     suspend fun actionApproveTrc20(

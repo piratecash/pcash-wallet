@@ -3,6 +3,7 @@ package cash.p.terminal.core.managers
 import cash.p.terminal.core.nft.NftCollectionPrefsRepository
 import cash.p.terminal.core.storage.NftItemStorage
 import cash.p.terminal.core.usecase.OfflineModeUseCase
+import cash.p.terminal.modules.emergencytransfer.EmergencyTransferStorage
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -19,12 +20,14 @@ class AccountStorageCleanerTest {
 
     private val nftItemStorage = mockk<NftItemStorage>(relaxed = true)
     private val nftCollectionPrefsRepository = mockk<NftCollectionPrefsRepository>(relaxed = true)
+    private val emergencyTransferStorage = mockk<EmergencyTransferStorage>(relaxed = true)
 
     private val cleaner = AccountStorageCleaner(
         locallyCreatedTransactionRepository,
         offlineModeUseCase,
         nftItemStorage,
         nftCollectionPrefsRepository,
+        emergencyTransferStorage,
     )
 
     @Test
@@ -35,6 +38,7 @@ class AccountStorageCleanerTest {
         coVerify(exactly = 1) { offlineModeUseCase.forgetAccounts(ACCOUNT_IDS) }
         coVerify(exactly = 1) { nftItemStorage.deleteByAccountIds(ACCOUNT_IDS) }
         coVerify(exactly = 1) { nftCollectionPrefsRepository.deleteByAccountIds(ACCOUNT_IDS) }
+        coVerify(exactly = 1) { emergencyTransferStorage.deleteByAccountIds(ACCOUNT_IDS) }
     }
 
     @Test
@@ -50,6 +54,23 @@ class AccountStorageCleanerTest {
 
         coVerify(exactly = 1) { offlineModeUseCase.forgetAccounts(ACCOUNT_IDS) }
         coVerify(exactly = 1) { nftItemStorage.deleteByAccountIds(ACCOUNT_IDS) }
+        coVerify(exactly = 1) { nftCollectionPrefsRepository.deleteByAccountIds(ACCOUNT_IDS) }
+        coVerify(exactly = 1) { emergencyTransferStorage.deleteByAccountIds(ACCOUNT_IDS) }
+        assertNotNull(thrown)
+    }
+
+    @Test
+    fun clearAccounts_emergencyTransfersFail_clearsOtherTablesAndPropagatesFailure() = runTest {
+        coEvery { emergencyTransferStorage.deleteByAccountIds(any()) } throws IOException("disk full")
+
+        var thrown: Throwable? = null
+        try {
+            cleaner.clearAccounts(ACCOUNT_IDS)
+        } catch (e: IOException) {
+            thrown = e
+        }
+
+        coVerify(exactly = 1) { locallyCreatedTransactionRepository.deleteByAccountIds(ACCOUNT_IDS) }
         coVerify(exactly = 1) { nftCollectionPrefsRepository.deleteByAccountIds(ACCOUNT_IDS) }
         assertNotNull(thrown)
     }

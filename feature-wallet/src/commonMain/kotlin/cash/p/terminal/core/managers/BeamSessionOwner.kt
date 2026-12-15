@@ -112,6 +112,36 @@ class BeamSessionOwner(private val factory: BeamSessionFactory) {
             result
         }
 
+    /**
+     * Reads [account]'s address from a second, never-started native session while the current one keeps running.
+     * The current session must belong to another account: it pins the network and proves the SDK is healthy.
+     */
+    suspend fun peekReceiveAddress(account: Account): PeekResult = mutex.withLock {
+        val source = current ?: return@withLock PeekResult.Unavailable(PeekResult.Reason.NoSession)
+        when {
+            cleanupFailure != null -> return@withLock PeekResult.Unavailable(PeekResult.Reason.CleanupFailed)
+            account.id == source.accountId -> return@withLock PeekResult.Unavailable(PeekResult.Reason.SameAccount)
+        }
+        val address = try {
+            // A cancelled open would leave a native wallet nobody closes.
+            withContext(NonCancellable) { readOfflineAddress(account, source.network) }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            return@withLock PeekResult.Unavailable(PeekResult.Reason.Failed)
+        }
+        if (current === source) PeekResult.Address(address) else PeekResult.Unavailable(PeekResult.Reason.Superseded)
+    }
+
+    private suspend fun readOfflineAddress(account: Account, network: BeamNetwork): BeamAddress {
+        val wallet = factory.open(account, network)
+        try {
+            return wallet.receiveAddress(BeamAddressType.PublicOffline)
+        } finally {
+            closeWallet(wallet)
+        }
+    }
+
     private suspend fun open(
         account: Account,
         network: BeamNetwork,
@@ -172,6 +202,13 @@ class BeamSessionOwner(private val factory: BeamSessionFactory) {
             cleanupFailure = error
             throw error
         }
+    }
+
+    sealed interface PeekResult {
+        data class Address(val address: BeamAddress) : PeekResult
+        data class Unavailable(val reason: Reason) : PeekResult
+
+        enum class Reason { NoSession, SameAccount, CleanupFailed, Superseded, Failed }
     }
 
     inner class Session internal constructor(

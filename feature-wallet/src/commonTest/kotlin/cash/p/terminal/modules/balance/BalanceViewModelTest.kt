@@ -12,6 +12,8 @@ import cash.p.terminal.modules.address.AddressParserChain
 import cash.p.terminal.modules.address.IAddressHandler
 import cash.p.terminal.modules.displayoptions.DisplayDiffOptionType
 import cash.p.terminal.modules.displayoptions.DisplayPricePeriod
+import cash.p.terminal.modules.emergencytransfer.EmergencyTransferBanner
+import cash.p.terminal.modules.emergencytransfer.EmergencyTransferBannerProvider
 import cash.p.terminal.modules.settings.appearance.PriceChangeInterval
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.ActiveAccountState
@@ -60,6 +62,7 @@ import java.util.concurrent.TimeUnit
 class BalanceViewModelTest : KoinTest {
 
     private val scheduler = TestCoroutineScheduler()
+    private val transferBanner = MutableStateFlow<EmergencyTransferBanner?>(null)
     private val ioExecutor = Executors.newSingleThreadExecutor { Thread(it, IO_THREAD) }
     private var ioDispatcher: CoroutineDispatcher = ioExecutor.asCoroutineDispatcher()
 
@@ -82,6 +85,9 @@ class BalanceViewModelTest : KoinTest {
                 single<SeedPhraseQrCrypto> { mockk(relaxed = true) }
                 single<PendingMultiSwapStorage> {
                     mockk(relaxed = true) { every { observeForActiveAccount(any()) } returns flowOf(emptyList()) }
+                }
+                single<EmergencyTransferBannerProvider> {
+                    mockk { every { observe() } returns transferBanner }
                 }
                 single<OfflineModeManager> {
                     mockk(relaxed = true) { every { effectiveFlow } returns MutableStateFlow(emptySet()) }
@@ -158,6 +164,18 @@ class BalanceViewModelTest : KoinTest {
 
         assertNull(viewModel.uiState.openSend)
         assertNotNull(viewModel.uiState.errorMessage)
+    }
+
+    @Test
+    fun uiState_transferBannerChanges_showsTheLatest() {
+        val viewModel = createViewModel()
+        val banner = EmergencyTransferBanner("dest", "transfer", EmergencyTransferBanner.Status.Confirming, 2)
+
+        transferBanner.value = banner
+        assertEquals(banner, viewModel.uiState.emergencyTransferBanner)
+
+        transferBanner.value = null
+        assertNull(viewModel.uiState.emergencyTransferBanner)
     }
 
     @Test

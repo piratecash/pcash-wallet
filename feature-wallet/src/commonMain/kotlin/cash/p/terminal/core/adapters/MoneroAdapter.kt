@@ -14,6 +14,7 @@ import cash.p.terminal.core.canonicalTransactionHash
 import cash.p.terminal.core.hexToByteArray
 import cash.p.terminal.core.managers.MoneroKitWrapper
 import cash.p.terminal.core.managers.MoneroSubaddressInfo
+import cash.p.terminal.core.managers.MoneroSweep
 import cash.p.terminal.core.managers.RawTransactionHex
 import cash.p.terminal.core.providers.SharedAppConfig
 import cash.p.terminal.core.toRawHexString
@@ -22,6 +23,8 @@ import cash.p.terminal.wallet.AdapterState
 import cash.p.terminal.wallet.IAdapter
 import cash.p.terminal.wallet.IBalanceAdapter
 import cash.p.terminal.wallet.entities.BalanceData
+import com.m2049r.xmrwallet.model.PendingTransaction
+import com.m2049r.xmrwallet.model.Wallet
 import com.m2049r.xmrwallet.offline.RawMoneroBroadcastResult
 import io.horizontalsystems.core.entities.BlockchainType
 import kotlinx.coroutines.CoroutineScope
@@ -54,7 +57,7 @@ class MoneroAdapter(
         moneroKitWrapper.transactionsStateUpdatedFlow,
     )
 
-    private val unlockedBalance: BigDecimal
+    val unlockedBalance: BigDecimal
         get() = balanceInBigDecimal(moneroKitWrapper.getUnlockedBalance(), decimal)
 
     override val debugInfo: String
@@ -166,6 +169,15 @@ class MoneroAdapter(
         return moneroKitWrapper.estimateFee(amount, address, memo).toBigDecimal()
             .movePointLeft(decimal)
     }
+
+    suspend fun estimateSweepFee(address: String, priority: PendingTransaction.Priority): BigDecimal =
+        moneroKitWrapper.estimateFee(unlockedBalance, address, null, priority).toBigDecimal().movePointLeft(decimal)
+
+    /** The whole sweep, every transaction id and its totals; see [MoneroKitWrapper.sweepAll]. */
+    suspend fun sweepAll(address: String, priority: PendingTransaction.Priority): MoneroSweep =
+        moneroKitWrapper.sweepAll(address, priority)
+
+    fun isAddressValid(address: String): Boolean = Wallet.isAddressValid(address)
 
     override suspend fun signOffline(request: OfflineSignRequest): SignedOfflineMoneroTransaction {
         require(request is OfflineMoneroSignRequest) { "OfflineMoneroSignRequest is required" }

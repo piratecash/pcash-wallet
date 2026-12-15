@@ -33,6 +33,7 @@ interface AccountActivityDaos {
     fun offlineSignedTransactionDao(): OfflineSignedTransactionDao
     fun nftItemDao(): NftItemDao
     fun nftCollectionPrefDao(): NftCollectionPrefDao
+    fun emergencyTransferDao(): EmergencyTransferDao
 }
 
 /** Tables that belong to one access level. */

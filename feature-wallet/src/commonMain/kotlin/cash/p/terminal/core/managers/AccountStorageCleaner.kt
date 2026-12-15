@@ -3,6 +3,7 @@ package cash.p.terminal.core.managers
 import cash.p.terminal.core.nft.NftCollectionPrefsRepository
 import cash.p.terminal.core.storage.NftItemStorage
 import cash.p.terminal.core.usecase.OfflineModeUseCase
+import cash.p.terminal.modules.emergencytransfer.EmergencyTransferStorage
 import kotlinx.coroutines.CancellationException
 import co.touchlab.kermit.Logger
 
@@ -14,6 +15,7 @@ class AccountStorageCleaner(
     private val offlineModeUseCase: OfflineModeUseCase,
     private val nftItemStorage: NftItemStorage,
     private val nftCollectionPrefsRepository: NftCollectionPrefsRepository,
+    private val emergencyTransferStorage: EmergencyTransferStorage,
 ) {
     /**
      * Every table is attempted, but the first failure is rethrown: the caller drops its
@@ -32,6 +34,9 @@ class AccountStorageCleaner(
             },
             failureOf("nft collection prefs") {
                 nftCollectionPrefsRepository.deleteByAccountIds(accountIds)
+            },
+            failureOf("emergency transfers") {
+                emergencyTransferStorage.deleteByAccountIds(accountIds)
             },
         )
         failures.firstOrNull()?.let { throw it }
