@@ -20,6 +20,7 @@ interface AccountSetupDaos {
     fun zcashSingleUseAddressDao(): ZcashSingleUseAddressDao
     fun userDeletedWalletDao(): UserDeletedWalletDao
     fun offlineBlockchainDao(): OfflineBlockchainDao
+    fun excludedFromTotalWalletDao(): ExcludedFromTotalWalletDao
 }
 
 interface AccountActivityDaos {

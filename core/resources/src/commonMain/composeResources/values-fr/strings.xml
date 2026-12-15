@@ -148,7 +148,7 @@
     <string name="CreateWallet_N_Words">%s mots</string>
     <string name="create_wallet_n_words_monero">%s mots (Monero uniquement)</string>
     <string name="CreateWallet_Error_EmptyPassphrase">La phrase d\u0027authentification ne peut pas être laissée en blanc</string>
-    <string name="CreateWallet_Error_PassphraseForbiddenSymbols">Veuillez utiliser uniquement les symboles pris en charge : <![CDATA[A-Z a-z 0-9 \u0027 " ` & / ? ! : . , ~ * $ = + - [ ](){} <> \ _ # @ | % ]]></string>
+    <string name="CreateWallet_Error_PassphraseForbiddenSymbols">Veuillez utiliser uniquement les symboles pris en charge : <![CDATA[A-Z a-z 0-9 \u0027 " ` & / ? ! : . , ~ * $ = + - [ ](){} <> \\ _ # @ | % ]]></string>
     <string name="CreateWallet_Error_InvalidConfirmation">La confirmation de la phrase d\u0027authentification ne correspond pas</string>
     <string name="create_wallet_error_failed">Impossible de créer le portefeuille. Veuillez réessayer ou redémarrer l\u0027application.</string>
     <string name="CreateWallet_PassphraseDescription">Les phrases de passe ajoutent une couche de sécurité supplémentaire pour les portefeuilles. Pour restaurer un tel portefeuille, un utilisateur a besoin à la fois de mnémonique et d\u0027une phrase de passe.\n\nLes phrases de passe permettent également aux utilisateurs d\u0027avoir facilement de nombreux portefeuilles multi-pièces en utilisant un seul mot de passe mnémonique mais différent.</string>
@@ -313,17 +313,17 @@
     <string name="transactions_search_no_more_in_last">Aucune autre correspondance parmi les %1$s dernières transactions</string>
     <string name="transactions_search_continue">Chercher plus loin</string>
     <string name="transactions_calendar_title">Calendrier</string>
-    <string name="transactions_calendar_mode_to_date">Jusqu\'à une date</string>
+    <string name="transactions_calendar_mode_to_date">Jusqu\u0027à une date</string>
     <string name="transactions_calendar_mode_period">Période</string>
-    <string name="transactions_calendar_show_up_to">Afficher jusqu\'au</string>
-    <string name="transactions_calendar_to_date_hint">La liste commence par la dernière transaction de ce jour. S\'il n\'y en a pas eu ce jour-là, par la plus proche antérieure.</string>
+    <string name="transactions_calendar_show_up_to">Afficher jusqu\u0027au</string>
+    <string name="transactions_calendar_to_date_hint">La liste commence par la dernière transaction de ce jour. S\u0027il n\u0027y en a pas eu ce jour-là, par la plus proche antérieure.</string>
     <string name="transactions_calendar_from">Du</string>
     <string name="transactions_calendar_to">Au</string>
     <string name="transactions_calendar_show">Afficher les transactions</string>
     <string name="transactions_calendar_back_to_latest">Retour aux dernières</string>
     <string name="transactions_calendar_period_range">Du %1$s\nau %2$s</string>
     <string name="transactions_calendar_period_day">Le %1$s</string>
-    <string name="transactions_calendar_period_up_to">Jusqu\'au %1$s</string>
+    <string name="transactions_calendar_period_up_to">Jusqu\u0027au %1$s</string>
     <string name="transactions_calendar_period_end">Ce sont toutes les transactions de la période sélectionnée</string>
     <string name="transactions_calendar_period_empty_all">Aucune transaction sur la période sélectionnée</string>
     <string name="transactions_calendar_period_empty_incoming">Aucune transaction reçue sur la période sélectionnée</string>
@@ -644,7 +644,7 @@
     <string name="TonConnect_NewConnect">Nouvelle connexion</string>
     <string name="TonConnect_Error_InvalidUrl">Adresse URL invalide</string>
     <string name="ton_connect_request_expired">Le temps de confirmation est écoulé. Refaites cette opération sur le site.</string>
-    <string name="ton_connect_unknown_action_warning">L\'application n\'a pas pu reconnaître cette action. Vérifiez les montants et les adresses ci-dessous avant de confirmer.</string>
+    <string name="ton_connect_unknown_action_warning">L\u0027application n\u0027a pas pu reconnaître cette action. Vérifiez les montants et les adresses ci-dessous avant de confirmer.</string>
     <string name="ton_connect_action_unknown">Inconnue</string>
     <string name="TonConnect_Unnamed">Sans nom</string>
     <string name="TonConnect_Wallet">Portefeuille</string>
@@ -682,10 +682,10 @@
     <string name="wallet_connect_verify_scam_title">Arnaque connue</string>
     <string name="wallet_connect_verify_scam">Ce site figure dans la liste des domaines malveillants connus. Vous connecter à ce site vous fera très probablement perdre des fonds.</string>
     <string name="wallet_connect_verify_mismatch_title">Usurpation de site</string>
-    <string name="wallet_connect_verify_mismatch">Cette demande provient de %1$s, qui ne correspond pas au site qu\'elle prétend être. C\'est une technique d\'hameçonnage courante.</string>
-    <string name="wallet_connect_verify_mismatch_no_origin">Cette demande provient d\'un autre site que celui qu\'elle prétend être. C\'est une technique d\'hameçonnage courante.</string>
+    <string name="wallet_connect_verify_mismatch">Cette demande provient de %1$s, qui ne correspond pas au site qu\u0027elle prétend être. C\u0027est une technique d\u0027hameçonnage courante.</string>
+    <string name="wallet_connect_verify_mismatch_no_origin">Cette demande provient d\u0027un autre site que celui qu\u0027elle prétend être. C\u0027est une technique d\u0027hameçonnage courante.</string>
     <string name="wallet_connect_verify_unknown_title">Site non vérifié</string>
-    <string name="wallet_connect_verify_unknown">WalletConnect n\'a pas pu confirmer ce site. Vérifiez attentivement l\'adresse avant de vous connecter.</string>
+    <string name="wallet_connect_verify_unknown">WalletConnect n\u0027a pas pu confirmer ce site. Vérifiez attentivement l\u0027adresse avant de vous connecter.</string>
     <string name="WalletConnect_ActiveWallet">Portefeuille actif</string>
     <string name="WalletConnect_Unnamed">Sans nom</string>
     <string name="delete_all">Tout supprimer</string>
@@ -869,7 +869,7 @@
     <string name="transactions_swap_failed">Échange échoué</string>
     <string name="transactions_liquidity_added">Ajouté à la liquidité</string>
     <string name="transactions_liquidity_removed">Retiré de la liquidité</string>
-    <string name="transactions_liquidity_add_failed">Échec de l\'ajout à la liquidité</string>
+    <string name="transactions_liquidity_add_failed">Échec de l\u0027ajout à la liquidité</string>
     <string name="transactions_liquidity_remove_failed">Échec du retrait de la liquidité</string>
     <string name="transactions_liquidity_search_key">liquidité</string>
     <string name="transaction_swap_status_new">New</string>
@@ -898,12 +898,12 @@
     <string name="evm_method_borrow">Emprunt</string>
     <string name="evm_method_purchase">Achat</string>
     <string name="evm_method_repay">Remboursement de dette</string>
-    <string name="evm_method_cancel_order">Annulation d\'ordre</string>
+    <string name="evm_method_cancel_order">Annulation d\u0027ordre</string>
     <string name="evm_method_bid">Enchère</string>
     <string name="evm_method_claim_reward">Réclamation de récompense</string>
     <string name="evm_method_send">Envoi</string>
     <string name="evm_method_transfer">Transfert</string>
-    <string name="evm_method_accept_offer">Acceptation d\'offre</string>
+    <string name="evm_method_accept_offer">Acceptation d\u0027offre</string>
     <string name="evm_method_approve">Approbation</string>
     <string name="evm_method_buy">Achat</string>
     <string name="evm_method_lock">Verrouillage</string>
@@ -911,10 +911,10 @@
     <string name="evm_method_sale">Vente</string>
     <string name="evm_method_burn">Combustion</string>
     <string name="evm_method_flash_loan">Prêt flash</string>
-    <string name="evm_method_batch">Lot d\'appels</string>
+    <string name="evm_method_batch">Lot d\u0027appels</string>
     <string name="evm_method_build">Création</string>
-    <string name="evm_method_cancel_auction">Annulation d\'enchère</string>
-    <string name="evm_method_cancel_nft_listing">Retrait d\'annonce NFT</string>
+    <string name="evm_method_cancel_auction">Annulation d\u0027enchère</string>
+    <string name="evm_method_cancel_nft_listing">Retrait d\u0027annonce NFT</string>
     <string name="evm_method_close_position">Clôture de position</string>
     <string name="evm_method_collect">Collecte</string>
     <string name="evm_method_contribute">Contribution</string>
@@ -926,17 +926,17 @@
     <string name="evm_method_multicall">Appel multiple</string>
     <string name="evm_method_offer">Offre</string>
     <string name="evm_method_open">Ouverture</string>
-    <string name="evm_method_place_bid">Placement d\'enchère</string>
+    <string name="evm_method_place_bid">Placement d\u0027enchère</string>
     <string name="evm_method_process_rollup">Traitement du rollup</string>
-    <string name="evm_method_redeem_underlying">Remboursement de l\'actif sous-jacent</string>
+    <string name="evm_method_redeem_underlying">Remboursement de l\u0027actif sous-jacent</string>
     <string name="evm_method_relay_tokens">Relais de jetons</string>
     <string name="evm_method_renew">Renouvellement</string>
-    <string name="evm_method_repay_borrow">Remboursement d\'emprunt</string>
+    <string name="evm_method_repay_borrow">Remboursement d\u0027emprunt</string>
     <string name="evm_method_set_sale_price">Fixation du prix de vente</string>
     <string name="evm_method_set_user_use_reserve_as_collateral">Utilisation de la réserve en garantie</string>
     <string name="evm_method_unlock">Déverrouillage</string>
     <string name="evm_method_unwrap">Désencapsulation</string>
-    <string name="evm_method_update_state">Mise à jour de l\'état</string>
+    <string name="evm_method_update_state">Mise à jour de l\u0027état</string>
     <string name="evm_method_verify_blocks">Vérification des blocs</string>
     <string name="evm_method_wrap">Encapsulation</string>
     <string name="Transactions_ExternalContractCall">Appel externe</string>
@@ -1887,7 +1887,7 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <string name="TechnicalAdvice_StrongIndicators">l\u0027actif était %s, mais maintenant il est revenu au canal de bandes de Bollinger. Cela indique une possible inversion de tendance.</string>
     <string name="TechnicalAdvice_StrongRsi">Pendant ce temps, le RSI est %1$s, ce qui indique toujours qu\u0027il est %2$s.</string>
     <string name="TechnicalAdvice_StrongAdvice">Cela pourrait être un signal très fort pour entrer sur le marché. Gardez à l\u0027esprit qu\u0027il peut y avoir plusieurs tentatives de mouvement %s après le retour au canal, donc n\u0027oubliez pas la gestion des risques.</string>
-    <string name="TechnicalAdvice_StableRsi">Pendant ce temps, le RSI est %s, ce qui indique également un renversement de tendance (le RSI a franchi la limite à 70\%%).</string>
+    <string name="TechnicalAdvice_StableRsi">Pendant ce temps, le RSI est %s, ce qui indique également un renversement de tendance (le RSI a franchi la limite à 70%%).</string>
     <string name="TechnicalAdvice_NeutralIndicators">the asset was in the overbought/oversold zone, but at the moment the price has returned to the Bollinger Band channel in the neutral zone. The RSI is %s also confirms the absence of a strong trend, so overall the asset price is moving towards averaging and further movement is possible in any direction.</string>
     <string name="TechnicalAdvice_NeutralAdvice">En général, le prix de l\u0027actif se rapproche de la moyenne et un mouvement ultérieur est possible dans n\u0027importe quelle direction.</string>
     <string name="TechnicalAdvice_OtherTitle">Veuillez noter:</string>
@@ -2062,7 +2062,7 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <string name="alert_keys_invalidated_title">Erreur de Keystore Android</string>
     <string name="alert_keys_invalidated_description">Les clés de chiffrement de votre portefeuille ont été invalidées par le système de sécurité Android. Cela peut se produire lorsque les paramètres d\u0027empreinte digitale ou d\u0027écran de verrouillage changent.\n\nPour restaurer l\u0027accès, réimportez votre portefeuille en utilisant votre phrase de sauvegarde.\n\nSi cela se produit fréquemment, essayez de désactiver Google Smart Lock dans les paramètres de l\u0027appareil et redémarrez votre téléphone.</string>
     <string name="Alert_TitleWarning">Attention</string>
-    <string name="Alert_CustomKeyboardIsUsed">Il semble que votre appareil utilise un clavier autre que celui par défaut. P.CASH recommande de sélectionner le clavier par défaut sur votre appareil car les claviers tiers peuvent potentiellement collecter et exposer les données de saisie des utilisateurs.\n\n\Cliquez sur le bouton \u0022Ignorer\u0022 si vous souhaitez continuer à utiliser le clavier souhaité.</string>
+    <string name="Alert_CustomKeyboardIsUsed">Il semble que votre appareil utilise un clavier autre que celui par défaut. P.CASH recommande de sélectionner le clavier par défaut sur votre appareil car les claviers tiers peuvent potentiellement collecter et exposer les données de saisie des utilisateurs.\n\nCliquez sur le bouton \u0022Ignorer\u0022 si vous souhaitez continuer à utiliser le clavier souhaité.</string>
     <string name="Alert_DeviceIsRootedWarning">L\u0027équipe d\u0027P.CASH vous recommande d\u0027utiliser l\u0027application uniquement sur des téléphones non rootés (non débridés).\n\nVeuillez noter que lorsque vous utilisez un appareil rooté, l\u0027application ne peut plus garantir la sécurité de votre cryptomonnaie contre les logiciels malveillants.</string>
     <!--OS Pin-->
     <string name="OSPin_Confirm_Title">PIN de téléphone</string>
@@ -2663,7 +2663,7 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <string name="shamir_check_title">Vérification de la part %1$d</string>
     <string name="shamir_check_description">Choisissez les mots de la part %1$d selon les numéros indiqués</string>
     <string name="shamir_info_description">Shamir Backup (SLIP-39) divise la clé du portefeuille en plusieurs parts de 20 mots. Pour le restaurer, il faut le nombre de parts défini, par exemple 2 parts quelconques sur 3. Un nombre inférieur de parts ne révèle rien de la clé. Les parts fonctionnent dans les portefeuilles compatibles SLIP-39, comme Trezor. Si le portefeuille a une phrase d’authentification, elle sera aussi nécessaire pour le restaurer.</string>
-    <string name="evm_node_request_failed">Le nœud du réseau n\'a pas pu traiter la requête. Réessayez ou choisissez une autre source dans les paramètres de la Blockchain.\n\nRéponse du nœud : %1$s</string>
+    <string name="evm_node_request_failed">Le nœud du réseau n\u0027a pas pu traiter la requête. Réessayez ou choisissez une autre source dans les paramètres de la Blockchain.\n\nRéponse du nœud : %1$s</string>
     <string name="desktop_transfer_password">Mot de passe avant l\u0027envoi</string>
     <string name="desktop_transfer_password_description">Le mot de passe de l\u0027application est demandé avant chaque envoi, ce qui protège vos actifs si quelqu\u0027un accède à votre ordinateur pendant que l\u0027application est déverrouillée.</string>
 
@@ -2851,23 +2851,23 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     </string-array>
     <string name="desktop_levels_limit_reached">La limite de niveaux est atteinte. Aucun mot de passe supplémentaire ne peut être ajouté</string>
     <string name="desktop_password_save_failed">Impossible d\u0027enregistrer le mot de passe. Veuillez réessayer</string>
-    <string name="tron_controlled_by_others_title">D\'autres personnes peuvent contrôler ce compte</string>
-    <string name="tron_controlled_by_others_warning">Les autorisations de ce compte ont été modifiées : d\'autres clés peuvent le contrôler. Les fonds que vous y envoyez peuvent être retirés sans votre intervention. N\'y déposez des fonds que si vous savez à qui appartiennent ces clés.</string>
+    <string name="tron_controlled_by_others_title">D\u0027autres personnes peuvent contrôler ce compte</string>
+    <string name="tron_controlled_by_others_warning">Les autorisations de ce compte ont été modifiées : d\u0027autres clés peuvent le contrôler. Les fonds que vous y envoyez peuvent être retirés sans votre intervention. N\u0027y déposez des fonds que si vous savez à qui appartiennent ces clés.</string>
     <string name="login_logging_selfie_unsuccessful_shared">Ce commutateur est commun à tous les portefeuilles de cet ordinateur</string>
     <string name="desktop_journal_password_title">Mot de passe du journal</string>
     <string name="desktop_journal_password_set_description">Définissez un mot de passe qui protège le journal des connexions. Il doit être différent des mots de passe qui déverrouillent vos portefeuilles</string>
     <string name="desktop_journal_password_access_description">Saisissez le mot de passe du journal pour ouvrir le journal des connexions</string>
     <string name="desktop_journal_password_disable_description">Saisissez le mot de passe du journal pour le désactiver</string>
     <string name="desktop_delete_contacts_password_title">Mot de passe de suppression des contacts</string>
-    <string name="desktop_delete_contacts_password_set_description">Saisir ce mot de passe sur l\'écran de déverrouillage supprime immédiatement votre carnet d\'adresses de cet ordinateur. Il doit être différent de vos autres mots de passe</string>
+    <string name="desktop_delete_contacts_password_set_description">Saisir ce mot de passe sur l\u0027écran de déverrouillage supprime immédiatement votre carnet d\u0027adresses de cet ordinateur. Il doit être différent de vos autres mots de passe</string>
     <string name="desktop_delete_contacts_password_disable_description">Saisissez le mot de passe de suppression des contacts pour le désactiver</string>
-    <string name="desktop_delete_contacts_terms_warning">En définissant ce mot de passe, vous confirmez comprendre son rôle : protéger votre vie privée. Le saisir sur l\'écran de déverrouillage supprime immédiatement et de façon irréversible le carnet d\'adresses crypto stocké sur cet ordinateur. Le carnet d\'adresses n\'est conservé qu\'en local et ne peut pas être restauré sans sauvegarde.</string>
+    <string name="desktop_delete_contacts_terms_warning">En définissant ce mot de passe, vous confirmez comprendre son rôle : protéger votre vie privée. Le saisir sur l\u0027écran de déverrouillage supprime immédiatement et de façon irréversible le carnet d\u0027adresses crypto stocké sur cet ordinateur. Le carnet d\u0027adresses n\u0027est conservé qu\u0027en local et ne peut pas être restauré sans sauvegarde.</string>
     <string-array name="desktop_delete_contacts_terms">
-        <item>Je comprends que ce mot de passe sert à supprimer immédiatement le carnet d\'adresses crypto.</item>
-        <item>Je comprends qu\'après la saisie de ce mot de passe, le carnet d\'adresses sera supprimé et ne pourra pas être restauré sans sauvegarde.</item>
+        <item>Je comprends que ce mot de passe sert à supprimer immédiatement le carnet d\u0027adresses crypto.</item>
+        <item>Je comprends qu\u0027après la saisie de ce mot de passe, le carnet d\u0027adresses sera supprimé et ne pourra pas être restauré sans sauvegarde.</item>
     </string-array>
     <string name="sign_message_title">Signer un message</string>
-    <string name="sign_message_intro">La signature prouve que l\'adresse vous appartient. Les plateformes d\'échange la demandent lorsque vous ajoutez une adresse de retrait. Elle ne donne aucun accès à vos fonds.</string>
+    <string name="sign_message_intro">La signature prouve que l\u0027adresse vous appartient. Les plateformes d\u0027échange la demandent lorsque vous ajoutez une adresse de retrait. Elle ne donne aucun accès à vos fonds.</string>
     <string name="sign_message_message">Message</string>
     <string name="sign_message_hint">Collez ou scannez le texte du site de la plateforme</string>
     <string name="sign_message_format">Format de signature</string>
@@ -2876,8 +2876,8 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <string name="sign_message_format_bip322_description">Nouveau standard, fonctionne aussi pour Taproot</string>
     <string name="sign_message_format_info">Standard est le message signé Bitcoin classique, accepté par presque toutes les plateformes et tous les portefeuilles. BIP-322 est un format plus récent qui prend aussi en charge les adresses Taproot. Choisissez celui que demande la plateforme.</string>
     <string name="sign_message_taproot_only">Seul BIP-322 est disponible pour les adresses Taproot.</string>
-    <string name="sign_message_hardware_taproot">Un portefeuille matériel ne peut pas signer de messages pour les adresses Taproot. Utilisez une adresse Bitcoin d\'un autre type, par exemple Native SegWit.</string>
-    <string name="sign_message_select_address_hint">Choisissez l\'adresse que vous avez indiquée à la plateforme.</string>
+    <string name="sign_message_hardware_taproot">Un portefeuille matériel ne peut pas signer de messages pour les adresses Taproot. Utilisez une adresse Bitcoin d\u0027un autre type, par exemple Native SegWit.</string>
+    <string name="sign_message_select_address_hint">Choisissez l\u0027adresse que vous avez indiquée à la plateforme.</string>
     <string name="sign_message_current_receive_address">Adresse de réception actuelle</string>
     <string name="sign_message_used">Utilisées</string>
     <string name="sign_message_signature">Signature</string>
@@ -2892,14 +2892,14 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <string name="wallet_connect_stellar_op_account_merge">Fusion de compte (envoie tout le solde)</string>
     <string name="wallet_connect_stellar_op_path_payment">Paiement avec conversion</string>
     <string name="wallet_connect_stellar_op_sell_offer">Offre de vente</string>
-    <string name="wallet_connect_stellar_op_buy_offer">Offre d\'achat</string>
+    <string name="wallet_connect_stellar_op_buy_offer">Offre d\u0027achat</string>
     <string name="wallet_connect_stellar_op_set_options">Modifier les paramètres du compte</string>
     <string name="wallet_connect_stellar_amount">Montant</string>
     <string name="wallet_connect_stellar_max_sent">Maximum envoyé</string>
     <string name="wallet_connect_stellar_min_received">Minimum reçu</string>
     <string name="wallet_connect_stellar_received">Reçu</string>
     <string name="wallet_connect_stellar_asset">Actif</string>
-    <string name="wallet_connect_stellar_asset_issuer">Émetteur de l\'actif</string>
+    <string name="wallet_connect_stellar_asset_issuer">Émetteur de l\u0027actif</string>
     <string name="wallet_connect_stellar_trust_limit">Limite de confiance</string>
     <string name="wallet_connect_stellar_selling">Vente</string>
     <string name="wallet_connect_stellar_buying">Achat</string>
@@ -2913,13 +2913,13 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <string name="wallet_connect_stellar_set_flags">Activer des indicateurs</string>
     <string name="wallet_connect_stellar_clear_flags">Effacer des indicateurs</string>
     <string name="wallet_connect_stellar_home_domain">Domaine principal</string>
-    <string name="wallet_connect_stellar_inflation_destination">Destination d\'inflation</string>
+    <string name="wallet_connect_stellar_inflation_destination">Destination d\u0027inflation</string>
     <string name="wallet_connect_stellar_set_options_title">Changement de contrôle du compte</string>
-    <string name="wallet_connect_stellar_set_options">Cette demande modifie les signataires, les seuils ou les indicateurs de votre compte. En l\'approuvant, vous risquez de confier le contrôle de votre compte à quelqu\'un d\'autre. Ne continuez que si vous faites entièrement confiance à cette application.</string>
+    <string name="wallet_connect_stellar_set_options">Cette demande modifie les signataires, les seuils ou les indicateurs de votre compte. En l\u0027approuvant, vous risquez de confier le contrôle de votre compte à quelqu\u0027un d\u0027autre. Ne continuez que si vous faites entièrement confiance à cette application.</string>
     <string name="wallet_connect_stellar_account_merge_title">Fermeture du compte</string>
     <string name="wallet_connect_stellar_account_merge">Cette demande ferme votre compte Stellar et envoie la totalité de son solde à une autre adresse. Ne continuez que si vous faites entièrement confiance à cette application.</string>
     <string name="wallet_connect_stellar_unreadable_operation_title">Opération illisible</string>
-    <string name="wallet_connect_stellar_unreadable_operation">Cette demande contient une opération (%1$s) dont ce portefeuille ne peut pas afficher l\'effet. Ne continuez que si vous faites entièrement confiance à cette application.</string>
+    <string name="wallet_connect_stellar_unreadable_operation">Cette demande contient une opération (%1$s) dont ce portefeuille ne peut pas afficher l\u0027effet. Ne continuez que si vous faites entièrement confiance à cette application.</string>
     <string name="wallet_connect_stellar_foreign_source">Cette transaction concerne un autre compte que votre portefeuille actif.</string>
     <!--Premium rule-->
     <string name="premium_header_title">P.CASH Premium</string>
@@ -3125,4 +3125,10 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <string name="transaction_delivery_not_pending">La transaction n\u0027attend plus d\u0027être envoyée</string>
     <string name="transaction_delivery_raw_unavailable">La transaction n\u0027est plus disponible</string>
     <string name="send_queued_button">En file d\u0027attente</string>
+    <string name="asset_settings_include_in_total">Inclure dans le solde total</string>
+    <string name="asset_settings_include_in_total_description">Désactivez si le prix de vente réel de %1$s est bien inférieur au prix du marché. L\u0027actif restera dans la liste mais ne sera pas compté dans le solde total.</string>
+    <string name="balance_excluded_badge">Exclu</string>
+    <string name="balance_not_in_total">Hors du solde total</string>
+    <string name="balance_include_back">Restaurer</string>
+    <string name="balance_excluded_info_body">Cet actif est exclu du solde total du portefeuille. Vous pouvez l\u0027inclure à nouveau dans les paramètres.</string>
 </resources>

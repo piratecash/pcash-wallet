@@ -148,7 +148,7 @@
     <string name="CreateWallet_N_Words">%s palavras</string>
     <string name="create_wallet_n_words_monero">%s palavras (somente Monero)</string>
     <string name="CreateWallet_Error_EmptyPassphrase">A senha não pode estar vazia</string>
-    <string name="CreateWallet_Error_PassphraseForbiddenSymbols">Por favor, use apenas símbolos suportados: <![CDATA[A-Z a-z 0-9 \u0027 " ` & / ? : ; . , ~ * $ = + - [ ](){} <> \ _ # @ £% ]]></string>
+    <string name="CreateWallet_Error_PassphraseForbiddenSymbols">Por favor, use apenas símbolos suportados: <![CDATA[A-Z a-z 0-9 \u0027 " ` & / ? : ; . , ~ * $ = + - [ ](){} <> \\ _ # @ £% ]]></string>
     <string name="CreateWallet_Error_InvalidConfirmation">Confirmação da senha não coincide</string>
     <string name="create_wallet_error_failed">Falha ao criar a carteira. Tente novamente ou reinicie o aplicativo.</string>
     <string name="CreateWallet_PassphraseDescription">Frases secretas adicionam camada de segurança adicional para carteiras. Para restaurar essa carteira, o usuário exigia uma frase de recuperação e uma frase secreta.\n\nAs frases secretas também facilitam para os usuários ter muitas carteiras com várias moedas usando um único mnemônico, mas com senhas diferentes.</string>
@@ -1889,7 +1889,7 @@ O aplicativo permite que você crie um backup com uma senha simples para sua con
     <string name="TechnicalAdvice_StrongIndicators">o ativo estava %s, mas agora retornou ao canal das Bandas de Bollinger. Isso indica uma possível reversão de tendência.</string>
     <string name="TechnicalAdvice_StrongRsi">Enquanto isso, o RSI está %1$s, o que ainda indica que está %2$s.</string>
     <string name="TechnicalAdvice_StrongAdvice">Este pode ser um sinal muito forte para entrar no mercado. Tenha em mente que pode haver várias tentativas de movimento em direção a %s após o retorno ao canal, então não se esqueça do gerenciamento de risco.</string>
-    <string name="TechnicalAdvice_StableRsi">Enquanto isso, o RSI está %s, o que também indica uma reversão de tendência (o RSI cruzou o limite em 70\%%).</string>
+    <string name="TechnicalAdvice_StableRsi">Enquanto isso, o RSI está %s, o que também indica uma reversão de tendência (o RSI cruzou o limite em 70%%).</string>
     <string name="TechnicalAdvice_NeutralIndicators">O ativo estava na zona de sobrecompra/sobrevenda, mas no momento o preço retornou ao canal das Bandas de Bollinger na zona neutra. O RSI está em %s, o que também confirma a ausência de uma tendência forte, então, no geral, o preço do ativo está se movendo em direção à média e movimentos adicionais são possíveis em qualquer direção.</string>
     <string name="TechnicalAdvice_NeutralAdvice">Em geral, o preço do ativo está se movendo em direção à média e movimentos adicionais são possíveis em qualquer direção.</string>
     <string name="TechnicalAdvice_OtherTitle">Por favor, observe:</string>
@@ -3127,4 +3127,10 @@ O aplicativo permite que você crie um backup com uma senha simples para sua con
     <string name="transaction_delivery_not_pending">A transação não aguarda mais o envio</string>
     <string name="transaction_delivery_raw_unavailable">A transação não está mais disponível</string>
     <string name="send_queued_button">Na fila</string>
+    <string name="asset_settings_include_in_total">Incluir no saldo total</string>
+    <string name="asset_settings_include_in_total_description">Desative se o preço de venda real de %1$s for muito menor que o preço de mercado. O ativo continuará na lista, mas não será contabilizado no saldo total.</string>
+    <string name="balance_excluded_badge">Excluído</string>
+    <string name="balance_not_in_total">Fora do saldo total</string>
+    <string name="balance_include_back">Restaurar</string>
+    <string name="balance_excluded_info_body">Este ativo foi excluído do saldo total da carteira. Você pode incluí-lo novamente nas configurações.</string>
 </resources>

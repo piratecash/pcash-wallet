@@ -6,33 +6,46 @@ import cash.p.terminal.core.ICoinManager
 import cash.p.terminal.core.managers.OfflineModeManager
 import cash.p.terminal.core.managers.PriceManager
 import cash.p.terminal.core.managers.SeedPhraseQrCrypto
+import cash.p.terminal.core.storage.ExcludedFromTotalWalletStorage
 import cash.p.terminal.core.storage.PendingMultiSwapStorage
 import cash.p.terminal.modules.address.AddressHandlerFactory
 import cash.p.terminal.modules.address.AddressParserChain
 import cash.p.terminal.modules.address.IAddressHandler
 import cash.p.terminal.modules.displayoptions.DisplayDiffOptionType
 import cash.p.terminal.modules.displayoptions.DisplayPricePeriod
+import cash.p.terminal.modules.offline.OperationAvailability
 import cash.p.terminal.modules.settings.appearance.PriceChangeInterval
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.ActiveAccountState
+import cash.p.terminal.wallet.AdapterState
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.IAdapterManager
+import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.wallet.balance.BalanceViewType
+import cash.p.terminal.wallet.balance.DeemedValue
+import cash.p.terminal.wallet.entities.BalanceData
 import cash.p.terminal.wallet.managers.IBalanceHiddenManager
+import cash.p.terminal.wallet.models.CoinPrice
+import cash.p.terminal.wallet.tokenQueryId
 import cash.p.terminal.wallet.useCases.WalletUseCase
-import cash.p.terminal.core.TestDispatcherProvider
 import io.horizontalsystems.core.DispatcherProvider
 import io.horizontalsystems.core.entities.BlockchainType
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.unmockkAll
+import io.mockk.verify
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -42,6 +55,7 @@ import org.junit.After
 import cash.p.terminal.ui_compose.entities.ViewState
 import cash.p.terminal.wallet.balance.BalanceItem
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -52,16 +66,26 @@ import org.koin.dsl.module
 import org.koin.test.KoinTest
 import org.koin.test.get
 import org.koin.test.KoinTestRule
+import java.math.BigDecimal
 import java.util.Collections
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import kotlin.coroutines.CoroutineContext
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class BalanceViewModelTest : KoinTest {
 
     private val scheduler = TestCoroutineScheduler()
     private val ioExecutor = Executors.newSingleThreadExecutor { Thread(it, IO_THREAD) }
     private var ioDispatcher: CoroutineDispatcher = ioExecutor.asCoroutineDispatcher()
+    private var defaultDispatcher: CoroutineDispatcher = Dispatchers.Unconfined
+    private var walletVisibilityFlow: MutableSharedFlow<Unit>? = null
+    private var walletBalanceHiddenProvider: ((String) -> Boolean)? = null
+    private val excludedByAccount = mutableMapOf<String, MutableStateFlow<Set<String>>>()
+    private var observeForActiveAccountOverride:
+        ((Flow<ActiveAccountState>) -> Flow<Pair<String?, Set<String>>>)? = null
+    private val totalBalance = mockk<TotalBalance>(relaxed = true)
 
     @get:Rule
     val koinRule = KoinTestRule.create {
@@ -83,15 +107,31 @@ class BalanceViewModelTest : KoinTest {
                 single<PendingMultiSwapStorage> {
                     mockk(relaxed = true) { every { observeForActiveAccount(any()) } returns flowOf(emptyList()) }
                 }
+                single<ExcludedFromTotalWalletStorage> {
+                    mockk(relaxed = true) {
+                        every { observeForActiveAccount(any()) } answers {
+                            val activeFlow = firstArg<Flow<ActiveAccountState>>()
+                            observeForActiveAccountOverride?.invoke(activeFlow) ?: activeFlow.flatMapLatest { state ->
+                                val accountId = (state as? ActiveAccountState.ActiveAccount)?.account?.id
+                                if (accountId != null) {
+                                    excludedFlow(accountId).map { accountId to it }
+                                } else {
+                                    flowOf(null to emptySet())
+                                }
+                            }
+                        }
+                    }
+                }
                 single<OfflineModeManager> {
                     mockk(relaxed = true) { every { effectiveFlow } returns MutableStateFlow(emptySet()) }
                 }
                 single<DispatcherProvider> {
-                    TestDispatcherProvider(
-                        dispatcher = Dispatchers.Unconfined,
-                        applicationScope = CoroutineScope(Dispatchers.Unconfined),
-                        io = ioDispatcher,
-                    )
+                    object : DispatcherProvider {
+                        override val io: CoroutineDispatcher get() = ioDispatcher
+                        override val default: CoroutineDispatcher get() = defaultDispatcher
+                        override val main: CoroutineDispatcher = Dispatchers.Unconfined
+                        override val applicationScope: CoroutineScope = CoroutineScope(Dispatchers.Unconfined)
+                    }
                 }
             }
         )
@@ -100,7 +140,7 @@ class BalanceViewModelTest : KoinTest {
     private val balanceItems = MutableStateFlow<List<BalanceItem>?>(emptyList())
     private val balanceViewItemFactory = mockk<BalanceViewItemFactory> {
         every { viewItem2(any(), any(), any(), any(), any(), any(), any(), any(), any(), any()) } answers {
-            mockk(relaxed = true) { every { wallet } returns firstArg<BalanceItem>().wallet }
+            realBalanceViewItem2(firstArg<BalanceItem>().wallet)
         }
     }
 
@@ -177,6 +217,9 @@ class BalanceViewModelTest : KoinTest {
 
     @Test
     fun uiState_severalUpdatesInARow_showsTheLatest() {
+        val accountManager: IAccountManager = get()
+        (accountManager.activeAccountStateFlow as MutableStateFlow).value =
+            ActiveAccountState.ActiveAccount(mockk(relaxed = true) { every { id } returns "" })
         balanceItems.value = null
         val viewModel = createViewModel()
         val first = balanceItem()
@@ -206,6 +249,7 @@ class BalanceViewModelTest : KoinTest {
         val shown = mockk<Account>(relaxed = true) { every { id } returns "shown" }
         val next = mockk<Account>(relaxed = true) { every { id } returns "next" }
         every { accountManager.activeAccount } returns shown
+        (accountManager.activeAccountStateFlow as MutableStateFlow).value = ActiveAccountState.ActiveAccount(shown)
         val viewModel = createViewModel()
         balanceItems.value = listOf(balanceItem(accountId = "shown"))
         assertEquals(ViewState.Success, viewModel.uiState.viewState)
@@ -217,9 +261,210 @@ class BalanceViewModelTest : KoinTest {
         assertTrue(viewModel.uiState.balanceViewItems.isEmpty())
     }
 
-    private fun balanceItem(accountId: String = ""): BalanceItem = mockk(relaxed = true) {
-        every { wallet } returns mockk(relaxed = true) { every { account.id } returns accountId }
+    @Test
+    fun totalBalance_excludedWallet_omitsFromTotalAndPreservesRowOrder() {
+        val account = setActiveAccount("acc-1")
+        val btc = balanceItem(accountId = account.id, tokenQueryId = "btc", total = BigDecimal("100"), pending = true)
+        val eth = balanceItem(accountId = account.id, tokenQueryId = "eth", total = BigDecimal("50"), pending = false)
+        excludedFlow(account.id).value = setOf("btc")
+        balanceItems.value = listOf(btc, eth)
+
+        val viewModel = createViewModel()
+
+        verify { totalBalance.setTotalServiceItems(listOf(eth.toTotalServiceItem())) }
+        assertEquals(listOf("btc", "eth"), viewModel.uiState.balanceViewItems.map { it.wallet.tokenQueryId })
+        assertEquals(listOf(true, false), viewModel.uiState.balanceViewItems.map { it.excludedFromTotal })
     }
+
+    @Test
+    fun totalBalance_allWalletsExcluded_passesEmptyList() {
+        val account = setActiveAccount("acc-1")
+        val btc = balanceItem(accountId = account.id, tokenQueryId = "btc", total = BigDecimal("100"))
+        val eth = balanceItem(accountId = account.id, tokenQueryId = "eth", total = BigDecimal("50"))
+        excludedFlow(account.id).value = setOf("btc", "eth")
+        balanceItems.value = listOf(btc, eth)
+
+        createViewModel()
+
+        verify { totalBalance.setTotalServiceItems(emptyList()) }
+    }
+
+    @Test
+    fun uiState_excludedFlowEmits_updatesExcludedFlagAndTotalReactively() {
+        val account = setActiveAccount("acc-1")
+        val btc = balanceItem(accountId = account.id, tokenQueryId = "btc", total = BigDecimal("100"))
+        val eth = balanceItem(accountId = account.id, tokenQueryId = "eth", total = BigDecimal("50"))
+        balanceItems.value = listOf(btc, eth)
+        val viewModel = createViewModel()
+        assertEquals(listOf(false, false), viewModel.uiState.balanceViewItems.map { it.excludedFromTotal })
+
+        excludedFlow(account.id).value = setOf("btc")
+
+        assertEquals(listOf(true, false), viewModel.uiState.balanceViewItems.map { it.excludedFromTotal })
+        verify { totalBalance.setTotalServiceItems(listOf(eth.toTotalServiceItem())) }
+
+        excludedFlow(account.id).value = emptySet()
+
+        assertEquals(listOf(false, false), viewModel.uiState.balanceViewItems.map { it.excludedFromTotal })
+        verify { totalBalance.setTotalServiceItems(listOf(btc.toTotalServiceItem(), eth.toTotalServiceItem())) }
+    }
+
+    @Test
+    fun accountSwitch_delayedExclusionEmission_waitsBeforePublishingNewAccountTotal() {
+        val publishedTotals = mutableListOf<List<TotalService.BalanceItem>?>()
+        every { totalBalance.setTotalServiceItems(any()) } answers {
+            publishedTotals += firstArg<List<TotalService.BalanceItem>?>()
+        }
+        val exclusionState = MutableStateFlow<Pair<String?, Set<String>>>("acc-a" to setOf("btc-a"))
+        observeForActiveAccountOverride = { exclusionState }
+        setActiveAccount("acc-a")
+        val btcA = balanceItem(accountId = "acc-a", tokenQueryId = "btc-a", total = BigDecimal("10"))
+        balanceItems.value = listOf(btcA)
+        val viewModel = createViewModel()
+        publishedTotals.clear()
+
+        setActiveAccount("acc-b")
+        val btcB = balanceItem(accountId = "acc-b", tokenQueryId = "btc-b", total = BigDecimal("20"))
+        val ethB = balanceItem(accountId = "acc-b", tokenQueryId = "eth-b", total = BigDecimal("30"))
+        // Account B items arrive before Account B exclusions emit (exclusionState still holds "acc-a").
+        balanceItems.value = listOf(btcB, ethB)
+
+        assertTrue(publishedTotals.isEmpty())
+        assertTrue(viewModel.uiState.balanceViewItems.isEmpty())
+
+        exclusionState.value = "acc-b" to setOf("eth-b")
+
+        assertEquals(listOf(listOf(btcB.toTotalServiceItem())), publishedTotals)
+        assertEquals(listOf(false, true), viewModel.uiState.balanceViewItems.map { it.excludedFromTotal })
+    }
+
+    @Test
+    fun onExcludedBadgeClick_andDismiss_togglesShowExcludedInfoSheet() {
+        val viewModel = createViewModel()
+        assertFalse(viewModel.uiState.showExcludedInfoSheet)
+
+        viewModel.onExcludedBadgeClick()
+        assertTrue(viewModel.uiState.showExcludedInfoSheet)
+
+        viewModel.onExcludedInfoDismissed()
+        assertFalse(viewModel.uiState.showExcludedInfoSheet)
+    }
+
+    @Test
+    fun refreshBalanceVisibility_interruptingRebuild_retainsLatestExclusions() {
+        val pendingDefaultTasks = ArrayDeque<Runnable>()
+        var queueDefaultTasks = false
+        var interceptNextRebuild = false
+        var totalServiceUpdates = 0
+        defaultDispatcher = object : CoroutineDispatcher() {
+            override fun isDispatchNeeded(context: CoroutineContext): Boolean = queueDefaultTasks
+
+            override fun dispatch(context: CoroutineContext, block: Runnable) {
+                pendingDefaultTasks.addLast(block)
+            }
+        }
+        every { totalBalance.setTotalServiceItems(any()) } answers {
+            totalServiceUpdates++
+            if (interceptNextRebuild) {
+                queueDefaultTasks = true
+            }
+        }
+        val visibilityChanges = MutableSharedFlow<Unit>(extraBufferCapacity = 2)
+        walletVisibilityFlow = visibilityChanges
+        var hideBtc = false
+        walletBalanceHiddenProvider = { tokenQueryId -> hideBtc && tokenQueryId == "btc" }
+
+        val account = setActiveAccount("acc-1")
+        val btc = balanceItem(accountId = account.id, tokenQueryId = "btc", total = BigDecimal("100"))
+        val eth = balanceItem(accountId = account.id, tokenQueryId = "eth", total = BigDecimal("50"))
+        balanceItems.value = listOf(btc, eth)
+        val viewModel = createViewModel()
+        assertTrue(visibilityChanges.tryEmit(Unit))
+        assertEquals(listOf(false, false), viewModel.uiState.balanceViewItems.map { it.excludedFromTotal })
+
+        val updatesBeforeExclusion = totalServiceUpdates
+        interceptNextRebuild = true
+        excludedFlow(account.id).value = setOf("btc")
+        while (totalServiceUpdates == updatesBeforeExclusion && pendingDefaultTasks.isNotEmpty()) {
+            pendingDefaultTasks.removeFirst().run()
+        }
+        assertEquals(updatesBeforeExclusion + 1, totalServiceUpdates)
+        assertTrue(pendingDefaultTasks.isNotEmpty())
+        assertEquals(listOf(false, false), viewModel.uiState.balanceViewItems.map { it.excludedFromTotal })
+
+        hideBtc = true
+        assertTrue(visibilityChanges.tryEmit(Unit))
+        while (pendingDefaultTasks.isNotEmpty()) {
+            pendingDefaultTasks.removeFirst().run()
+        }
+
+        assertEquals(listOf(false, true), viewModel.uiState.balanceViewItems.map { it.primaryValue.visible })
+        assertEquals(listOf(true, false), viewModel.uiState.balanceViewItems.map { it.excludedFromTotal })
+    }
+
+    private fun excludedFlow(accountId: String): MutableStateFlow<Set<String>> =
+        excludedByAccount.getOrPut(accountId) { MutableStateFlow(emptySet()) }
+
+    private fun setActiveAccount(accountId: String): Account {
+        val accountManager: IAccountManager = get()
+        val account = mockk<Account>(relaxed = true) { every { id } returns accountId }
+        every { accountManager.activeAccount } returns account
+        (accountManager.activeAccountStateFlow as MutableStateFlow).value = ActiveAccountState.ActiveAccount(account)
+        return account
+    }
+
+    private fun balanceItem(
+        accountId: String = "",
+        tokenQueryId: String = "token-$accountId",
+        total: BigDecimal = BigDecimal.ONE,
+        pending: Boolean = false,
+    ): BalanceItem {
+        val wallet = mockk<Wallet>(relaxed = true) {
+            every { account.id } returns accountId
+            every { this@mockk.tokenQueryId } returns tokenQueryId
+        }
+        val state = if (pending) AdapterState.Syncing() else AdapterState.Synced
+        val coinPrice = CoinPrice(
+            coinUid = "coin",
+            currencyCode = "USD",
+            value = total,
+            diff1h = null,
+            diff24h = null,
+            diff7d = null,
+            diff30d = null,
+            diff1y = null,
+            diffAll = null,
+            timestamp = 0L,
+        )
+        return BalanceItem(
+            wallet = wallet,
+            balanceData = BalanceData(available = total),
+            state = state,
+            sendAllowed = true,
+            coinPrice = coinPrice,
+        )
+    }
+
+    private fun realBalanceViewItem2(wallet: Wallet) = BalanceViewItem2(
+        wallet = wallet,
+        primaryValue = DeemedValue("1", dimmed = false, visible = true),
+        exchangeValue = DeemedValue("$1", dimmed = false, visible = true),
+        diff = null,
+        fullDiff = "",
+        secondaryValue = DeemedValue("$1", dimmed = false, visible = true),
+        sendAvailability = OperationAvailability.Available,
+        syncingProgress = SyncingProgress(null, null),
+        syncingTextValue = null,
+        syncedUntilTextValue = null,
+        failedIconVisible = false,
+        badge = null,
+        swapAvailability = OperationAvailability.Available,
+        errorMessage = null,
+        isWatchAccount = false,
+        isSwipeToDeleteEnabled = true,
+        displayDiffOptionType = DisplayDiffOptionType.BOTH,
+        stackingUnpaid = null,
+    )
 
     @Test
     fun handleScannedData_offlineTransactionPayload_opensOfflineBroadcast() {
@@ -251,7 +496,7 @@ class BalanceViewModelTest : KoinTest {
             balanceViewTypeManager = mockk {
                 every { balanceViewTypeFlow } returns MutableStateFlow(BalanceViewType.entries.first())
             },
-            totalBalance = mockk(relaxed = true),
+            totalBalance = totalBalance,
             localStorage = mockk<BalanceSettingsStorage>(relaxed = true) {
                 every { displayDiffOptionType } returns DisplayDiffOptionType.BOTH
                 every { displayDiffPricePeriod } returns DisplayPricePeriod.ONE_DAY
@@ -264,7 +509,10 @@ class BalanceViewModelTest : KoinTest {
                 every { displayDiffOptionTypeFlow } returns MutableStateFlow(DisplayDiffOptionType.BOTH)
             },
             balanceHiddenManager = mockk<IBalanceHiddenManager>(relaxed = true) {
-                every { anyWalletVisibilityChangedFlow } returns MutableSharedFlow()
+                every { anyWalletVisibilityChangedFlow } returns (walletVisibilityFlow ?: MutableSharedFlow())
+                every { isWalletBalanceHidden(any()) } answers {
+                    walletBalanceHiddenProvider?.invoke(firstArg()) ?: false
+                }
             },
         )
     }

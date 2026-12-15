@@ -17,14 +17,14 @@ class EnabledWalletsStorage(private val router: StorageRouter) : IEnabledWalletS
             .flatMap { (store, wallets) -> store?.walletsDao()?.insertWallets(wallets).orEmpty() }
 
     override fun deleteAll() {
-        router.forEachAccount { walletsDao().deleteAll() }
+        router.forEachAccount { walletsDao().deleteAllWithExclusion() }
     }
 
     override fun delete(accountId: String, enabledWalletIds: List<Long>) {
-        router.account(accountId)?.walletsDao()?.deleteWallets(enabledWalletIds)
+        router.account(accountId)?.walletsDao()?.deleteWalletsWithExclusion(accountId, enabledWalletIds)
     }
 
     override fun deleteByTokenQueryId(accountId: String, tokenQueryId: String) {
-        router.account(accountId)?.walletsDao()?.deleteByTokenQueryId(accountId, tokenQueryId)
+        router.account(accountId)?.walletsDao()?.deleteByTokenQueryIdWithExclusion(accountId, tokenQueryId)
     }
 }
