@@ -20,7 +20,7 @@ import cash.p.terminal.core.isNative
 import cash.p.terminal.core.managers.AddressLabelManager
 import cash.p.terminal.core.managers.AmlStatusManager
 import cash.p.terminal.core.managers.EvmBlockchainManager
-import cash.p.terminal.core.managers.OfflineKey
+import cash.p.terminal.core.managers.HistoryRescanManager
 import cash.p.terminal.core.managers.OfflineModeManager
 import cash.p.terminal.core.managers.PendingTransactionRegistrar
 import cash.p.terminal.core.managers.PoisonAddressManager
@@ -28,11 +28,14 @@ import cash.p.terminal.core.managers.PriceManager
 import cash.p.terminal.core.managers.StackingManager
 import cash.p.terminal.core.managers.TransactionHiddenManager
 import cash.p.terminal.core.managers.broadcasting
+import cash.p.terminal.core.managers.offlineKey
+import cash.p.terminal.core.managers.supportsHistoryRescan
 import cash.p.terminal.core.NetworkSettingsStorage
 import cash.p.terminal.core.TransactionSettingsStorage
 import cash.p.terminal.core.providers.SharedAppConfig
 import cash.p.terminal.manager.IConnectivityManager
 import cash.p.terminal.core.requiresTrezorPreparation
+import cash.p.terminal.core.storage.ExcludedFromTotalWalletStorage
 import cash.p.terminal.core.storage.SwapProviderTransactionsStorage
 import cash.p.terminal.core.storage.toRecordUidMap
 import cash.p.terminal.core.usecase.UpdateSwapProviderTransactionsStatusUseCase
@@ -45,6 +48,7 @@ import cash.p.terminal.modules.balance.BalanceViewItemFactory
 import cash.p.terminal.modules.balance.BalanceViewModel
 import cash.p.terminal.modules.balance.TotalBalance
 import cash.p.terminal.modules.balance.TotalService
+import cash.p.terminal.modules.balance.token.TokenBalanceModule.HistoryRescanUiState
 import cash.p.terminal.modules.balance.token.TokenBalanceModule.StakingStatus
 import cash.p.terminal.modules.balance.token.TokenBalanceModule.TokenBalanceUiState
 import cash.p.terminal.modules.contacts.ContactsRepository
@@ -87,6 +91,7 @@ import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.AdapterState
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.IAdapterManager
+import cash.p.terminal.wallet.IWalletManager
 import cash.p.terminal.wallet.MarketKitWrapper
 import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.wallet.badge
@@ -154,6 +159,9 @@ class TokenBalanceViewModel(
     private val numberFormatter: IAppNumberFormatter,
     private val contactsRepository: ContactsRepository,
     private val offlineModeManager: OfflineModeManager,
+    private val historyRescanManager: HistoryRescanManager,
+    private val excludedFromTotalWalletStorage: ExcludedFromTotalWalletStorage,
+    private val walletManager: IWalletManager,
 ) : ViewModelUiState<TokenBalanceUiState>(), TransactionSearchController.Host, TransactionCalendarController.Host {
 
     private val logger = AppLogger("TokenBalanceViewModel-${wallet.coin.code}")
@@ -240,7 +248,15 @@ class TokenBalanceViewModel(
     private var networkFeeWarning: TokenBalanceModule.NetworkFeeWarningBannerData? = null
     private var networkFeeWarningDismissed =
         networkSettings.isNetworkFeeWarningDismissed(wallet.token.blockchainType.uid)
+    private val networkKey = wallet.offlineKey
     private var offlineSince: Long? = null
+    private var historyRescan: HistoryRescanUiState? = null
+    private var persistedExcludedFromTotal = false
+    private var excludedFromTotal = false
+    private var excludeUpdateRequestId = 0L
+    private var completedExcludeRequestId = 0L
+    private var isWalletActive = isCurrentWalletActive(walletManager.activeWallets)
+    private val excludeWriteRequests = Channel<ExcludeWriteRequest>(Channel.CONFLATED)
 
     private val addressSearchSupported = wallet.token.blockchainType == BlockchainType.Zcash &&
         TokenType.AddressSpecType.Transparent in wallet.account.type.zcashAddressSpecs()
@@ -254,11 +270,39 @@ class TokenBalanceViewModel(
     init {
         observeMoneroAdapter()
         if (addressSearchSupported) observeAddressSearch()
+        if (wallet.token.blockchainType.supportsHistoryRescan) observeHistoryRescan()
 
         viewModelScope.launch {
             marketFavoritesManager.favoriteCoinUids.collect { uids ->
                 isFavorite = wallet.coin.uid in uids
                 emitState()
+            }
+        }
+
+        viewModelScope.launch {
+            excludedFromTotalWalletStorage.observeTokenQueryIds(wallet.account.id).collect { ids ->
+                val excluded = wallet.tokenQueryId in ids
+                persistedExcludedFromTotal = excluded
+                if (completedExcludeRequestId == excludeUpdateRequestId) {
+                    excludedFromTotal = excluded
+                    emitState()
+                }
+            }
+        }
+
+        viewModelScope.launch {
+            walletManager.activeWalletsFlow.collect { wallets ->
+                val active = isCurrentWalletActive(wallets)
+                if (active != isWalletActive) {
+                    isWalletActive = active
+                    emitState()
+                }
+            }
+        }
+
+        viewModelScope.launch {
+            for (request in excludeWriteRequests) {
+                persistExclusion(request)
             }
         }
 
@@ -313,7 +357,7 @@ class TokenBalanceViewModel(
         // A paused chain stops emitting balance items, so nothing else would recompute the view item.
         viewModelScope.launch {
             offlineModeManager.stateFlow.collect { rows ->
-                offlineSince = rows[OfflineKey(wallet.account.id, wallet.token.blockchainType)]
+                offlineSince = rows[networkKey]
                     ?.takeIf { it.offline }
                     ?.let { it.lastSyncedAt ?: it.enabledAt }
                 balanceService.balanceItem
@@ -634,7 +678,29 @@ class TokenBalanceViewModel(
         moneroKeyImageSyncError = moneroKeyImageSyncError,
         moneroFullWalletRecoveryAvailable = moneroFullWalletRecoveryAvailable,
         backupRequired = currentAccount().requiresBackupForActions(),
+        historyRescan = historyRescan,
+        excludedFromTotal = excludedFromTotal,
+        isWalletActive = isWalletActive,
     )
+
+    private fun observeHistoryRescan() {
+        viewModelScope.launch {
+            combine(
+                historyRescanManager.states.map { it[networkKey] },
+                historyRescanManager.readyFlow(networkKey),
+                offlineModeManager.effectiveFlow.map { networkKey in it },
+            ) { state, ready, offline ->
+                HistoryRescanUiState.from(state, ready, offline)
+            }.collect {
+                historyRescan = it
+                emitState()
+            }
+        }
+    }
+
+    fun startHistoryRescan() = historyRescanManager.start(networkKey)
+
+    fun onRescanResultShown() = historyRescanManager.clearCompleted(networkKey)
 
     private fun observeMoneroAdapter() {
         val adapter = if (wallet.token.blockchainType == BlockchainType.Monero) {
@@ -1246,6 +1312,54 @@ class TokenBalanceViewModel(
         amlPromoAlertEnabled = false
         emitState()
     }
+
+    private fun isCurrentWalletActive(wallets: List<Wallet>): Boolean =
+        wallets.any { it.account.id == wallet.account.id && it.tokenQueryId == wallet.tokenQueryId }
+
+    fun setIncludedInTotalBalance(included: Boolean) {
+        val requestId = ++excludeUpdateRequestId
+        if (!isCurrentWalletActive(walletManager.activeWallets)) {
+            completedExcludeRequestId = requestId
+            restorePersistedExclusionIfCurrent(requestId)
+            return
+        }
+
+        val targetExcluded = !included
+        excludedFromTotal = targetExcluded
+        emitState()
+        excludeWriteRequests.trySend(ExcludeWriteRequest(requestId, targetExcluded))
+    }
+
+    private suspend fun persistExclusion(request: ExcludeWriteRequest) {
+        var failed = false
+        try {
+            val persisted = excludedFromTotalWalletStorage.setExcluded(
+                wallet.account.id,
+                wallet.tokenQueryId,
+                excluded = request.targetExcluded,
+            )
+            failed = !persisted
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Logger.withTag("TokenBalanceViewModel").w(e) { "Failed to update excluded-from-total flag" }
+            failed = true
+        } finally {
+            completedExcludeRequestId = maxOf(completedExcludeRequestId, request.requestId)
+        }
+        if (failed) restorePersistedExclusionIfCurrent(request.requestId)
+    }
+
+    private fun restorePersistedExclusionIfCurrent(requestId: Long) {
+        if (requestId != excludeUpdateRequestId) return
+        excludedFromTotal = persistedExcludedFromTotal
+        emitState()
+    }
+
+    private data class ExcludeWriteRequest(
+        val requestId: Long,
+        val targetExcluded: Boolean,
+    )
 }
 
 /** Enough for [ZcashAddressSearch.MAX_MORE]. */

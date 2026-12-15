@@ -1,7 +1,9 @@
 package cash.p.terminal.ledger
 
+import cash.p.terminal.ledger.bitcoin.LedgerTaprootSafety
 import cash.p.terminal.ledger.domain.LedgerAppKeyFetcher
 import cash.p.terminal.ledger.domain.LedgerKey
+import cash.p.terminal.ledger.ethereum.InMemoryPreferences
 import cash.p.terminal.ledgerkit.apdu.LedgerException
 import cash.p.terminal.ledgerkit.apdu.StatusWord
 import cash.p.terminal.ledgerkit.transport.LedgerTransport
@@ -83,3 +85,5 @@ class FakeKeyFetcher(
         return LedgerKey(spec, devicePrefix + keys.getValue(query), byteArrayOf(1))
     }
 }
+
+fun taprootSafety() = LedgerTaprootSafety(InMemoryPreferences())

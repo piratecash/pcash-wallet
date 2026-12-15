@@ -106,7 +106,7 @@ import cash.p.terminal.modules.manageaccounts.ManageAccountsModule
 import cash.p.terminal.modules.manageaccounts.ManageAccountsViewModel
 import cash.p.terminal.modules.moneroconfigure.MoneroConfigureViewModel
 import cash.p.terminal.modules.mwebconfigure.MwebConfigureViewModel
-import cash.p.terminal.modules.premium.about.AboutPremiumViewModel
+import cash.p.terminal.modules.premium.PremiumViewModel
 import cash.p.terminal.modules.qrscanner.QRScannerViewModel
 import cash.p.terminal.modules.restoreaccount.duplicatewallet.DuplicateWalletViewModel
 import cash.p.terminal.modules.restoreaccount.restoremnemonic.RestoreMnemonicViewModel
@@ -151,6 +151,7 @@ import cash.p.terminal.core.managers.BeamSendCoordinator
 import cash.p.terminal.core.managers.BeamSessionFactory
 import cash.p.terminal.core.managers.BeamSessionOwner
 import cash.p.terminal.wallet.AccountDeletionPreflight
+import cash.p.terminal.core.managers.HistoryRescanManager
 import cash.p.terminal.core.managers.SpamManager
 import cash.p.terminal.core.managers.TransactionAdapterManager
 import cash.p.terminal.core.managers.WalletServicesStarter
@@ -188,6 +189,11 @@ import cash.p.terminal.data.repository.EvmTransactionRepository
 import cash.p.terminal.core.managers.LocallyCreatedTransactionRepository
 import cash.p.terminal.core.managers.NetworkErrorTracker
 import cash.p.terminal.core.managers.OfflineModeManager
+import cash.p.terminal.core.managers.OfflinePremiumNetworkGate
+import cash.p.terminal.premium.domain.PremiumNetworkGate
+import cash.p.terminal.core.managers.KitPremiumPendingTransactions
+import cash.p.terminal.premium.domain.reserve.PremiumPendingTransactions
+import cash.p.terminal.modules.premium.PremiumSpendGuard
 import cash.p.terminal.core.managers.OfflineSignedTransactionRepository
 import cash.p.terminal.core.managers.OfflineTransactionPayloadEncoder
 import cash.p.terminal.modules.send.beam.BeamOfflineOperations
@@ -206,6 +212,7 @@ import cash.p.terminal.core.managers.UserDeletedWalletManager
 import cash.p.terminal.core.providers.FeeRateProvider
 import cash.p.terminal.core.providers.PendingAccountProvider
 import cash.p.terminal.core.providers.PendingAccountProviderImpl
+import cash.p.terminal.core.storage.ExcludedFromTotalWalletStorage
 import cash.p.terminal.core.storage.LocallyCreatedTransactionStorage
 import cash.p.terminal.core.storage.NftCollectionPrefStorage
 import cash.p.terminal.core.storage.NftItemStorage
@@ -255,6 +262,7 @@ import cash.p.terminal.core.usecase.UpdateSwapProviderTransactionsStatusUseCase
 import cash.p.terminal.modules.addtoken.AddTokenService
 import cash.p.terminal.modules.addtoken.AddTokenViewModel
 import cash.p.terminal.modules.configuredtoken.ConfiguredTokenInfoViewModel
+import cash.p.terminal.modules.configuredtoken.GetTokenGuideDetailsUseCase
 import cash.p.terminal.modules.premium.settings.PremiumSettingsViewModel
 import cash.p.terminal.modules.receive.FullCoinsProvider
 import cash.p.terminal.modules.receive.ReceiveStellarAssetViewModel
@@ -386,10 +394,14 @@ import io.horizontalsystems.bitcoincore.storage.UnspentOutputInfo
 val featureWalletModule = module {
     includes(contractValidatorModule, swapProvidersModule)
     singleOf(::OfflineModeManager)
+    singleOf(::OfflinePremiumNetworkGate) bind PremiumNetworkGate::class
+    singleOf(::KitPremiumPendingTransactions) bind PremiumPendingTransactions::class
+    factoryOf(::PremiumSpendGuard)
     singleOf(::OfflineModeUseCase)
     singleOf(::AdapterFactory)
     singleOf(::AdapterManager)
     singleOf(::TransactionAdapterManager)
+    singleOf(::HistoryRescanManager)
     single<IAdapterManager> { get<AdapterManager>() }
     singleOf(::OfflineNetworkController)
     singleOf(::MoneroWalletServiceProvider)
@@ -492,6 +504,7 @@ val featureWalletModule = module {
     singleOf(::BitcoinReplacementRegistry)
     singleOf(::CoinManager) bind ICoinManager::class
     singleOf(::OfflineModeStorage)
+    singleOf(::ExcludedFromTotalWalletStorage)
     singleOf(::NftItemStorage)
     singleOf(::NftCollectionPrefStorage)
     singleOf(::NftCollectionPrefsRepository)
@@ -615,7 +628,7 @@ val featureWalletModule = module {
     viewModelOf(::MoneroConfigureViewModel)
     viewModelOf(::MwebConfigureViewModel)
     viewModelOf(::ZcashConfigureViewModel)
-    viewModelOf(::AboutPremiumViewModel)
+    viewModelOf(::PremiumViewModel)
     viewModelOf(::ImportWalletViewModel)
     viewModel { SelectBackupItemsViewModel(get(), BackupViewItemFactory()) }
     viewModel { (backupType: BackupType) ->
@@ -720,7 +733,8 @@ val featureWalletModule = module {
     viewModel { PremiumSettingsViewModel(get(), get(), getOrNull(), get()) }
     factoryOf(::AddTokenService)
     viewModelOf(::AddTokenViewModel)
-    viewModel { (token: Token) -> ConfiguredTokenInfoViewModel(token, get(), get()) }
+    singleOf(::GetTokenGuideDetailsUseCase)
+    viewModel { (token: Token) -> ConfiguredTokenInfoViewModel(token, get()) }
     viewModelOf(::ReceiveSharedViewModel)
     viewModel { (wallet: Wallet) -> receiveAddressViewModel(wallet) }
     viewModel { (wallet: Wallet) -> ReceiveMoneroViewModel(wallet, get(), get(), get()) }

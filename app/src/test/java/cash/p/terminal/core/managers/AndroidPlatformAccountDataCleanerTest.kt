@@ -25,12 +25,9 @@ class AndroidPlatformAccountDataCleanerTest {
         cleaner.clear(accountId)
 
         // Should only clear level 1 where accountId matches
-        verify(exactly = 0) { smsNotificationSettings.setSmsNotificationAccountId(0, null) }
-        verify(exactly = 1) { smsNotificationSettings.setSmsNotificationAccountId(1, null) }
-        verify(exactly = 1) { smsNotificationSettings.setSmsNotificationAddress(1, null) }
-        verify(exactly = 1) { smsNotificationSettings.setSmsNotificationMemo(1, null) }
-        verify(exactly = 1) { smsNotificationSettings.setSmsNotificationEnabled(1, false) }
-        verify(exactly = 0) { smsNotificationSettings.setSmsNotificationAccountId(2, null) }
+        verify(exactly = 0) { smsNotificationSettings.clearSmsNotificationConfig(0) }
+        verify(exactly = 1) { smsNotificationSettings.clearSmsNotificationConfig(1) }
+        verify(exactly = 0) { smsNotificationSettings.clearSmsNotificationConfig(2) }
     }
 
     @Test
@@ -42,6 +39,7 @@ class AndroidPlatformAccountDataCleanerTest {
 
         cleaner.clear(accountId)
 
+        verify(exactly = 0) { smsNotificationSettings.clearSmsNotificationConfig(any()) }
         verify(exactly = 0) { smsNotificationSettings.setSmsNotificationAccountId(any(), any()) }
         verify(exactly = 0) { smsNotificationSettings.setSmsNotificationAddress(any(), any()) }
         verify(exactly = 0) { smsNotificationSettings.setSmsNotificationMemo(any(), any()) }

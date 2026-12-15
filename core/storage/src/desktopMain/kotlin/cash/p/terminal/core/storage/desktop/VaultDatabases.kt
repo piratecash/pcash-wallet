@@ -3,6 +3,7 @@ package cash.p.terminal.core.storage.desktop
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import androidx.room.migration.Migration
 import cash.p.terminal.core.storage.AccountDaos
 import cash.p.terminal.core.storage.FavoriteCoin
 import cash.p.terminal.core.storage.LevelDaos
@@ -14,6 +15,7 @@ import cash.p.terminal.entities.BlockchainSettingRecord
 import cash.p.terminal.entities.EnabledWalletCache
 import cash.p.terminal.entities.EvmMethodLabel
 import cash.p.terminal.entities.EvmSyncSourceRecord
+import cash.p.terminal.entities.ExcludedFromTotalWallet
 import cash.p.terminal.entities.LocallyCreatedTransactionRecord
 import cash.p.terminal.entities.MoneroFileRecord
 import cash.p.terminal.entities.NftCollectionPrefRecord
@@ -43,7 +45,7 @@ import io.horizontalsystems.core.storage.LogEntry
 
 /** One account's data: it never moves, whichever level the account is visible from. */
 @Database(
-    version = 1,
+    version = 2,
     exportSchema = false,
     entities = [
         AccountRecord::class,
@@ -68,6 +70,7 @@ import io.horizontalsystems.core.storage.LogEntry
         OfflineBlockchain::class,
         NftItemRecord::class,
         NftCollectionPrefRecord::class,
+        ExcludedFromTotalWallet::class,
         AccountStoreMeta::class,
         AccountSetting::class,
     ],
@@ -76,6 +79,8 @@ import io.horizontalsystems.core.storage.LogEntry
 abstract class AccountDatabase : RoomDatabase(), AccountDaos {
     abstract fun accountStoreDao(): AccountStoreDao
 }
+
+val ACCOUNT_DATABASE_MIGRATIONS: List<Migration> = listOf(Migration_1_2)
 
 /** The safe of one level: which accounts it sees and how to reach the level below. */
 @Database(

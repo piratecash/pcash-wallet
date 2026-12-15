@@ -1,5 +1,6 @@
 package cash.p.terminal.ledger.domain
 
+import cash.p.terminal.ledger.bitcoin.LedgerTaprootSafety
 import cash.p.terminal.ledgerkit.LedgerSession
 import cash.p.terminal.ledgerkit.apdu.LedgerException
 import cash.p.terminal.ledgerkit.transport.LedgerTransport
@@ -21,6 +22,7 @@ class LedgerKeyReader(
     private val session: LedgerSession,
     private val fetchers: LedgerAppKeyFetchers,
     private val userOperations: LedgerUserOperations,
+    private val taprootSafety: LedgerTaprootSafety,
 ) {
     /** With [expectedConnection], throws [LedgerConnectionChangedException] once the session's connection differs. */
     suspend fun read(
@@ -36,7 +38,10 @@ class LedgerKeyReader(
         groups.forEachIndexed { index, (fetcher, appQueries) ->
             val progress = LedgerAppProgress(index + 1, steps, fetcher.appName)
             try {
-                keys += inApp(fetcher, progress, expectedConnection, onOpeningApp) { fetcher.fetchKeys(it, appQueries) }
+                keys += inApp(fetcher, progress, expectedConnection, onOpeningApp) { transport ->
+                    fetcher.fetchKeys(transport, appQueries)
+                        .onEach { taprootSafety.refresh(transport, it.spec.query, it.key) }
+                }
             } catch (error: LedgerException) {
                 if (!error.isSkippable) throw error
                 skipped += LedgerSkippedApp(fetcher.appName, error.forApp(fetcher.appName))

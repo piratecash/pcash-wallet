@@ -13,15 +13,34 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import cash.p.terminal.R
 import cash.p.terminal.core.notifications.TransactionNotificationManager
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.navigateUpSafely
+import cash.p.terminal.resources.Button_Cancel
+import cash.p.terminal.resources.Button_Ok
+import cash.p.terminal.resources.DuressPin_Title
+import cash.p.terminal.resources.Res
+import cash.p.terminal.resources.button_do_not_enable
+import cash.p.terminal.resources.button_enable
+import cash.p.terminal.resources.button_open_settings
+import cash.p.terminal.resources.calculator_pin_settings_title
+import cash.p.terminal.resources.enable_push_when_duress_set_warning
+import cash.p.terminal.resources.icon_24_warning_2
+import cash.p.terminal.resources.notification_permission_denied_message
+import cash.p.terminal.resources.notification_permission_denied_title
+import cash.p.terminal.resources.notification_permission_rationale_message
+import cash.p.terminal.resources.notification_permission_rationale_title
+import cash.p.terminal.resources.notification_permission_revoked_message
+import cash.p.terminal.resources.notification_permission_revoked_title
+import cash.p.terminal.resources.push_notifications_calculator_mode_warning
+import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import io.horizontalsystems.core.ui.dialogs.ConfirmationDialogBottomSheet
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -37,6 +56,7 @@ class PushNotificationsPage : HSPage() {
         var showSettingsDialog by rememberSaveable { mutableStateOf(false) }
         var showRevokedDialog by rememberSaveable { mutableStateOf(false) }
         var showCalculatorModeDialog by rememberSaveable { mutableStateOf(false) }
+        var showDuressDialog by rememberSaveable { mutableStateOf(false) }
         var wasPermissionRequested by rememberSaveable { mutableStateOf(false) }
 
         var hasPermission by remember { mutableStateOf(txNotificationManager.checkAllPermissions()) }
@@ -84,6 +104,14 @@ class PushNotificationsPage : HSPage() {
             }
         }
 
+        fun warnAboutDuressOrEnable() {
+            if (pushNotificationsViewModel.uiState.isDuressWarningNeeded) {
+                showDuressDialog = true
+            } else {
+                enableShowNotifications()
+            }
+        }
+
         PushNotificationsScreen(
             uiState = pushNotificationsViewModel.uiState,
             noNotificationPermission = !hasPermission,
@@ -95,7 +123,7 @@ class PushNotificationsPage : HSPage() {
                 if (pushNotificationsViewModel.uiState.isCalculatorModeEnabled) {
                     showCalculatorModeDialog = true
                 } else {
-                    enableShowNotifications()
+                    warnAboutDuressOrEnable()
                 }
             },
             onPermissionWarningClick = { showRevokedDialog = true },
@@ -108,30 +136,37 @@ class PushNotificationsPage : HSPage() {
         )
 
         if (showCalculatorModeDialog) {
-            ConfirmationDialogBottomSheet(
-                title = stringResource(R.string.calculator_pin_settings_title),
-                icon = R.drawable.icon_24_warning_2,
-                warningTitle = null,
-                warningText = stringResource(R.string.push_notifications_calculator_mode_warning),
-                actionButtonTitle = stringResource(R.string.button_enable),
-                transparentButtonTitle = stringResource(R.string.button_do_not_enable),
-                onCloseClick = { showCalculatorModeDialog = false },
-                onActionButtonClick = {
+            EnablePushNotificationsWarningDialog(
+                title = stringResource(Res.string.calculator_pin_settings_title),
+                warningText = stringResource(Res.string.push_notifications_calculator_mode_warning),
+                onEnableClick = {
                     showCalculatorModeDialog = false
+                    warnAboutDuressOrEnable()
+                },
+                onDismiss = { showCalculatorModeDialog = false },
+            )
+        }
+
+        if (showDuressDialog) {
+            EnablePushNotificationsWarningDialog(
+                title = stringResource(Res.string.DuressPin_Title),
+                warningText = stringResource(Res.string.enable_push_when_duress_set_warning),
+                onEnableClick = {
+                    showDuressDialog = false
                     enableShowNotifications()
                 },
-                onTransparentButtonClick = { showCalculatorModeDialog = false }
+                onDismiss = { showDuressDialog = false },
             )
         }
 
         if (showRationaleDialog) {
             ConfirmationDialogBottomSheet(
-                title = stringResource(R.string.notification_permission_rationale_title),
-                icon = R.drawable.icon_24_warning_2,
+                title = stringResource(Res.string.notification_permission_rationale_title),
+                iconPainter = painterResource(Res.drawable.icon_24_warning_2),
                 warningTitle = null,
-                warningText = stringResource(R.string.notification_permission_rationale_message),
-                actionButtonTitle = stringResource(R.string.Button_Ok),
-                transparentButtonTitle = stringResource(R.string.Button_Cancel),
+                warningText = stringResource(Res.string.notification_permission_rationale_message),
+                actionButtonTitle = stringResource(Res.string.Button_Ok),
+                transparentButtonTitle = stringResource(Res.string.Button_Cancel),
                 onCloseClick = { showRationaleDialog = false },
                 onActionButtonClick = {
                     showRationaleDialog = false
@@ -143,12 +178,12 @@ class PushNotificationsPage : HSPage() {
 
         if (showSettingsDialog) {
             ConfirmationDialogBottomSheet(
-                title = stringResource(R.string.notification_permission_denied_title),
-                icon = R.drawable.icon_24_warning_2,
+                title = stringResource(Res.string.notification_permission_denied_title),
+                iconPainter = painterResource(Res.drawable.icon_24_warning_2),
                 warningTitle = null,
-                warningText = stringResource(R.string.notification_permission_denied_message),
-                actionButtonTitle = stringResource(R.string.button_open_settings),
-                transparentButtonTitle = stringResource(R.string.Button_Cancel),
+                warningText = stringResource(Res.string.notification_permission_denied_message),
+                actionButtonTitle = stringResource(Res.string.button_open_settings),
+                transparentButtonTitle = stringResource(Res.string.Button_Cancel),
                 onCloseClick = { showSettingsDialog = false },
                 onActionButtonClick = {
                     showSettingsDialog = false
@@ -163,12 +198,12 @@ class PushNotificationsPage : HSPage() {
 
         if (showRevokedDialog) {
             ConfirmationDialogBottomSheet(
-                title = stringResource(R.string.notification_permission_revoked_title),
-                icon = R.drawable.icon_24_warning_2,
+                title = stringResource(Res.string.notification_permission_revoked_title),
+                iconPainter = painterResource(Res.drawable.icon_24_warning_2),
                 warningTitle = null,
-                warningText = stringResource(R.string.notification_permission_revoked_message),
-                actionButtonTitle = stringResource(R.string.button_open_settings),
-                transparentButtonTitle = stringResource(R.string.Button_Cancel),
+                warningText = stringResource(Res.string.notification_permission_revoked_message),
+                actionButtonTitle = stringResource(Res.string.button_open_settings),
+                transparentButtonTitle = stringResource(Res.string.Button_Cancel),
                 onCloseClick = { showRevokedDialog = false },
                 onActionButtonClick = {
                     showRevokedDialog = false
@@ -180,5 +215,40 @@ class PushNotificationsPage : HSPage() {
                 onTransparentButtonClick = { showRevokedDialog = false }
             )
         }
+    }
+}
+
+@Composable
+private fun EnablePushNotificationsWarningDialog(
+    title: String,
+    warningText: String,
+    onEnableClick: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    CloseSheetOnPause(onDismiss)
+
+    ConfirmationDialogBottomSheet(
+        title = title,
+        iconPainter = painterResource(Res.drawable.icon_24_warning_2),
+        warningTitle = null,
+        warningText = warningText,
+        actionButtonTitle = stringResource(Res.string.button_enable),
+        transparentButtonTitle = stringResource(Res.string.button_do_not_enable),
+        onCloseClick = onDismiss,
+        onActionButtonClick = onEnableClick,
+        onTransparentButtonClick = onDismiss,
+    )
+}
+
+@Preview
+@Composable
+private fun EnablePushNotificationsWarningDialogPreview() {
+    ComposeAppTheme {
+        EnablePushNotificationsWarningDialog(
+            title = stringResource(Res.string.DuressPin_Title),
+            warningText = stringResource(Res.string.enable_push_when_duress_set_warning),
+            onEnableClick = {},
+            onDismiss = {},
+        )
     }
 }

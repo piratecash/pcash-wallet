@@ -32,7 +32,7 @@ import cash.p.terminal.modules.blockchainsettings.BlockchainSettingsPage
 import cash.p.terminal.modules.manageaccounts.ManageAccountsModule
 import cash.p.terminal.modules.manageaccounts.ManageAccountsPage
 import cash.p.terminal.modules.multiswap.providersettings.SwapProvidersSettingsPage
-import cash.p.terminal.modules.premium.about.AboutPremiumPage
+import cash.p.terminal.modules.premium.PremiumPage
 import cash.p.terminal.modules.releasenotes.ReleaseNotesPage
 import cash.p.terminal.modules.send.offline.OfflineBroadcastInputPage
 import cash.p.terminal.modules.settings.about.AboutPage
@@ -143,7 +143,7 @@ class DesktopMainPageDesktopTest {
 
         onNodeWithText(ABOUT_PREMIUM).performScrollTo().performClick()
 
-        assertIs<AboutPremiumPage>(navigation.lastOrNull())
+        assertIs<PremiumPage>(navigation.lastOrNull())
     }
 
     @Test

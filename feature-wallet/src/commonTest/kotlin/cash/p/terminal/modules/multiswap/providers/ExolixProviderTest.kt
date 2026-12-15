@@ -5,6 +5,7 @@ import cash.p.terminal.core.storage.SwapProviderTransactionsStorage
 import cash.p.terminal.modules.multiswap.SwapFinalQuoteEvm
 import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionData
 import cash.p.terminal.network.exolix.domain.entity.ExolixNetwork
+import cash.p.terminal.network.exolix.domain.entity.ExolixRate
 import cash.p.terminal.network.exolix.domain.entity.ExolixTransaction
 import cash.p.terminal.network.exolix.domain.repository.ExolixRepository
 import cash.p.terminal.network.swaprepository.SwapProvider
@@ -18,8 +19,12 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -99,6 +104,28 @@ class ExolixProviderTest {
                 match { it.networkTo == "RUNE" && it.withdrawalAddress == THOR_ADDRESS }
             )
         }
+    }
+
+    @Test
+    fun fetchQuote_twoPairsAtOnce_secondDoesNotWaitForFirst() = runTest(dispatcher) {
+        coEvery { exolixRepository.getRate(any(), any(), any(), any(), any(), any()) } coAnswers {
+            delay(1_000)
+            ExolixRate(
+                fromAmount = BigDecimal.ONE,
+                toAmount = BigDecimal.TEN,
+                rate = BigDecimal.TEN,
+                minAmount = BigDecimal.ZERO,
+                withdrawMin = BigDecimal.ZERO,
+                maxAmount = null,
+            )
+        }
+        val provider = createProvider()
+
+        listOf(tokenOut, rune)
+            .map { async { provider.fetchQuote(tokenIn, it, BigDecimal.ONE, emptyMap()) } }
+            .awaitAll()
+
+        assertEquals(1_000, currentTime)
     }
 
     private suspend fun ExolixProvider.fetchFinalQuote(

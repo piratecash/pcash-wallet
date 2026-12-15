@@ -7,7 +7,9 @@ class SwapProvidersRegistry(
     changeNowProvider: ChangeNowProvider,
     quickexProvider: QuickexProvider,
     exolixProvider: ExolixProvider,
-    yiFiProvider: YiFiProvider,
+    // Hidden until YiFi gets a feature flag; restore together with the list entry below
+    // and LetsExchange in UnstoppableProvider.EXCLUDED.
+    // yiFiProvider: YiFiProvider,
     stonFiProvider: StonFiProvider,
     unstoppableProvidersFactory: UnstoppableProvidersFactory,
     private val backendSwapProvidersRepository: BackendSwapProvidersRepository,
@@ -23,7 +25,7 @@ class SwapProvidersRegistry(
         changeNowProvider,
         quickexProvider,
         exolixProvider,
-        yiFiProvider,
+        // yiFiProvider,
         ThorChainProvider,
         MayaProvider,
         AllBridgeProvider,

@@ -13,9 +13,9 @@ import cash.p.terminal.modules.pin.PinType
 import cash.p.terminal.modules.pin.SetPinPage
 import cash.p.terminal.modules.pin.core.UptimeProvider
 import cash.p.terminal.modules.pin.hiddenwallet.HiddenWalletPinPolicy
-import cash.p.terminal.modules.premium.about.AboutPremiumPage
-import cash.p.terminal.modules.premium.about.AboutPremiumUiState
-import cash.p.terminal.modules.premium.about.AboutPremiumViewModel
+import cash.p.terminal.modules.premium.PremiumPage
+import cash.p.terminal.modules.premium.PremiumUiState
+import cash.p.terminal.modules.premium.PremiumViewModel
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.premium.domain.usecase.CheckPremiumUseCase
@@ -25,7 +25,6 @@ import io.horizontalsystems.core.ILockoutStorage
 import io.horizontalsystems.core.IPinComponent
 import io.mockk.every
 import io.mockk.mockk
-import kotlinx.coroutines.flow.emptyFlow
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -99,7 +98,7 @@ class NavControllerTest {
 
         toggle(true)
         host.advanceFrames()
-        finishTopPage<AboutPremiumPage>(AboutPremiumPage.Result())
+        finishTopPage<PremiumPage>(PremiumPage.Result())
         finishTopPage<SetPinPage>(SetPinPage.Result(true))
 
         assertEquals(listOf(true), received)
@@ -149,9 +148,8 @@ class NavControllerTest {
         single { mockk<UserManager>(relaxed = true) }
         factory { mockk<HiddenWalletPinPolicy>(relaxed = true) }
         viewModel {
-            mockk<AboutPremiumViewModel>(relaxed = true) {
-                every { uiState } returns AboutPremiumUiState()
-                every { uiEvents } returns emptyFlow()
+            mockk<PremiumViewModel>(relaxed = true) {
+                every { uiState } returns PremiumUiState()
             }
         }
     }

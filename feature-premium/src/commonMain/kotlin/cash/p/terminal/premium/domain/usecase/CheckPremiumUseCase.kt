@@ -45,8 +45,9 @@ interface CheckPremiumUseCase {
     suspend fun stopWarmUp()
 }
 
+/** Persisted by name. PIRATE/COSA are the early (legacy) terms, NEW_TERMS is $100 in each coin. */
 enum class PremiumType {
-    NONE, TRIAL, COSA, PIRATE;
+    NONE, TRIAL, COSA, PIRATE, NEW_TERMS;
 
     fun isPremium(): Boolean {
         return this != NONE

@@ -1,10 +1,6 @@
 package cash.p.terminal.core.utils
 
-import co.touchlab.kermit.Logger
 import kotlinx.coroutines.delay
-import java.net.Inet6Address
-import java.net.InetAddress
-import java.net.UnknownHostException
 
 object Utils {
 
@@ -14,16 +10,6 @@ object Utils {
             delay(checkPeriod)
             waited += checkPeriod
         }
-    }
-
-    fun getIpByUrl(host: String): List<String>? = try {
-        InetAddress
-            .getAllByName(host)
-            .filter { it !is Inet6Address }
-            .mapNotNull { it.hostAddress }
-    } catch (e: UnknownHostException) {
-        Logger.withTag("Utils").d { "getIpByUrl: $host not found" }
-        null
     }
 }
 

@@ -7,6 +7,7 @@ import cash.p.terminal.core.restoreSettingTypes
 import cash.p.terminal.core.seedPhraseTokens
 import cash.p.terminal.core.usecase.OfflineModeUseCase
 import cash.p.terminal.core.usecase.RescanMoneroUseCase
+import cash.p.terminal.modules.configuredtoken.guide
 import cash.p.terminal.modules.enablecoin.restoresettings.RestoreSettingsService
 import cash.p.terminal.modules.enablecoin.restoresettings.TokenConfig
 import cash.p.terminal.modules.receive.FullCoinsProvider
@@ -31,6 +32,7 @@ import cash.p.terminal.wallet.policy.HardwareWalletTokenPolicy
 import cash.p.terminal.wallet.tokenQueryId
 import cash.p.terminal.wallet.useCases.GetHardwarePublicKeyForWalletUseCase
 import cash.p.terminal.wallet.zcashDisableTokenQueryIds
+import io.horizontalsystems.core.DispatcherProvider
 import io.horizontalsystems.core.entities.BlockchainType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -56,6 +58,7 @@ class ManageWalletsService(
     private val userDeletedWalletManager: UserDeletedWalletManager,
     private val rescanMoneroUseCase: RescanMoneroUseCase,
     private val accountManager: IAccountManager,
+    private val dispatcherProvider: DispatcherProvider,
 ) : Clearable {
 
     private val getHardwarePublicKeyForWalletUseCase: GetHardwarePublicKeyForWalletUseCase by inject(
@@ -126,7 +129,7 @@ class ManageWalletsService(
         fullCoinsProvider?.setActiveWallets(walletList)
     }
 
-    private suspend fun fetchFullCoins(): List<FullCoin> = withContext(Dispatchers.IO) {
+    private suspend fun fetchFullCoins(): List<FullCoin> = withContext(dispatcherProvider.io) {
         fullCoinsProvider?.getItems() ?: listOf()
     }
 
@@ -179,7 +182,8 @@ class ManageWalletsService(
         TokenType.TonW5Native,
         is TokenType.TonW5Jetton -> true
 
-        TokenType.Native,
+        TokenType.Native -> token.guide != null
+
         is TokenType.Trc10,
         is TokenType.Asset,
         is TokenType.ThorchainAsset,
@@ -231,7 +235,7 @@ class ManageWalletsService(
 
         val tokensToEnable = getTokensToEnable(token)
 
-        val wallets = withContext(Dispatchers.IO) {
+        val wallets = withContext(dispatcherProvider.io) {
             tokensToEnable.mapNotNull {
                 walletFactory.create(
                     token = it,

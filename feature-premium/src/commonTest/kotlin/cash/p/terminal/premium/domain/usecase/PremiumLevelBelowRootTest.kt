@@ -6,6 +6,7 @@ import cash.p.terminal.premium.data.database.PremiumDatabase
 import cash.p.terminal.premium.data.database.SinglePremiumDatabaseRouter
 import cash.p.terminal.premium.data.database.StaticPremiumDatabaseProvider
 import cash.p.terminal.premium.data.repository.PremiumUserRepository
+import cash.p.terminal.premium.domain.tokenPremiumSourceOf
 import cash.p.terminal.wallet.managers.UserManager
 import co.touchlab.kermit.LogWriter
 import co.touchlab.kermit.Logger
@@ -76,17 +77,18 @@ class PremiumLevelBelowRootTest {
         val useCase = CheckPremiumUseCaseImpl(
             premiumUserRepository = PremiumUserRepository(router),
             premiumDatabaseRouter = router,
-            binanceApi = mockk(relaxed = true),
-            piratePlaceRepository = mockk(relaxed = true),
             accountManager = mockk(relaxed = true) {
                 every { accounts } returns emptyList()
                 every { activeAccount } returns null
                 every { getDeletedAccountIds() } returns emptyList()
             },
-            checkAdapterPremiumBalanceUseCase = mockk { coEvery { this@mockk.invoke() } returns null },
+            tokenPremium = tokenPremiumSourceOf(
+                getBnbAddressUseCase = mockk(relaxed = true),
+                checkAdapterPremiumBalanceUseCase = mockk { coEvery { this@mockk.invoke() } returns null },
+                binanceApi = mockk(relaxed = true),
+            ),
             checkTrialPremiumUseCase = mockk(relaxed = true),
             activateTrialPremiumUseCase = mockk(relaxed = true),
-            getBnbAddressUseCase = mockk(relaxed = true),
             userManager = mockk<UserManager> { every { currentUserLevelFlow } returns MutableStateFlow(-1) },
             uptimeProvider = mockk(relaxed = true),
             dispatcherProvider = TestDispatcherProvider(dispatcher, TestScope(dispatcher)),

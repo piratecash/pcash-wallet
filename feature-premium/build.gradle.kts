@@ -72,6 +72,12 @@ kotlin {
                 implementation(libs.sqlite.bundled)
             }
         }
+        getByName("androidHostTest") {
+            dependencies {
+                implementation(libs.robolectric)
+                implementation(libs.androidx.test.core)
+            }
+        }
     }
 }
 

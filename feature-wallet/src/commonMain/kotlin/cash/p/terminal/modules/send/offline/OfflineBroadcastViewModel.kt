@@ -13,11 +13,13 @@ import cash.p.terminal.core.OfflineTransactionAdapter
 import cash.p.terminal.core.UnsupportedException
 import cash.p.terminal.core.adapters.BeamAdapter
 import cash.p.terminal.core.convertedError
+import cash.p.terminal.core.hexToByteArray
 import cash.p.terminal.core.isZcashAlreadyCommittedToBestChainError
 import cash.p.terminal.core.managers.OfflineSignedTransactionRepository
 import cash.p.terminal.core.managers.OfflineTransactionPayloadEncoder
 import cash.p.terminal.core.managers.OfflineTransactionPayloadEncoder.DecodeResult
 import cash.p.terminal.core.managers.PendingTransactionRegistrar
+import cash.p.terminal.core.managers.RawTransactionHex
 import cash.p.terminal.core.managers.broadcasting
 import cash.p.terminal.core.nativeTokenQueries
 import cash.p.terminal.core.order
@@ -56,12 +58,15 @@ import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.wallet.useCases.WalletUseCase
+import cash.p.zcash.ZcashSdk
+import cash.p.zcash.transactionId
 import co.touchlab.kermit.Logger
 import io.horizontalsystems.core.DispatcherProvider
 import io.horizontalsystems.core.ViewModelUiState
 import io.horizontalsystems.core.entities.Blockchain
 import io.horizontalsystems.core.entities.BlockchainType
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -116,7 +121,9 @@ class OfflineBroadcastViewModel(
     private var registration: OfflineRegistration? = null
     private var beamPrepared: BeamOfflineTransactionRelay.Prepared? = null
     private var beamPreparationJob: Job? = null
+    private var zcashValidationJob: Job? = null
     private var selectionGeneration = 0L
+    private var zcashValidationGeneration = 0L
 
     override fun createState() = OfflineBroadcastUiState(
         step = step,
@@ -165,10 +172,36 @@ class OfflineBroadcastViewModel(
 
     fun onSelectBlockchain(blockchain: Blockchain) {
         if (!canSelectNetwork() || blockchain !in selectableBlockchains) return
+        zcashValidationGeneration++
+        zcashValidationJob?.cancel()
+        result = null
+        if (blockchain.type == BlockchainType.Zcash) {
+            prepareZcashRawHex(blockchain)
+            return
+        }
+        applySelectedBlockchain(blockchain)
+    }
+
+    private fun prepareZcashRawHex(blockchain: Blockchain) {
+        val generation = selectionGeneration
+        val zcashGeneration = ++zcashValidationGeneration
+        val candidateHex = rawHex
+        zcashValidationJob = viewModelScope.launch {
+            val valid = validateZcashRawHex(candidateHex, dispatcherProvider)
+            currentCoroutineContext().ensureActive()
+            if (generation != selectionGeneration || zcashGeneration != zcashValidationGeneration) return@launch
+            if (!valid) {
+                dismissWithError(Res.string.offline_broadcast_invalid_input)
+                return@launch
+            }
+            applySelectedBlockchain(blockchain)
+        }
+    }
+
+    private fun applySelectedBlockchain(blockchain: Blockchain) {
         selectionGeneration++
         beamPreparationJob?.cancel()
         beamPrepared = null
-        result = null
         if (blockchain.type == BlockchainType.Beam) {
             prepareBeam(blockchain, null)
             return
@@ -203,11 +236,13 @@ class OfflineBroadcastViewModel(
         val blockchain = selectedBlockchain ?: return
         val token = tokenToEnable ?: return
 
+        val generation = selectionGeneration
         confirmAction = OfflineBroadcastConfirmAction.PreparingNetwork(blockchain.name)
         emitState()
 
         viewModelScope.launch {
             val wallet = enableWalletAndAwaitAdapter(token, blockchain.type)
+            if (generation != selectionGeneration || selectedBlockchain != blockchain) return@launch
             if (wallet == null) {
                 confirmAction = OfflineBroadcastConfirmAction.EnableNetwork(blockchain.name)
                 errorMessage = Translator.getString(
@@ -465,6 +500,8 @@ class OfflineBroadcastViewModel(
     // Confirm and Result have nothing before them, so the host pops the screen.
     fun onBack(): Boolean =
         if (step == OfflineBroadcastStep.SelectBlockchain) {
+            zcashValidationJob?.cancel()
+            zcashValidationGeneration++
             step = OfflineBroadcastStep.Confirm
             emitState()
             true
@@ -477,10 +514,10 @@ class OfflineBroadcastViewModel(
         if (decoded.blockchainUid == BlockchainType.Beam.uid) {
             if (blockchain?.type != BlockchainType.Beam) {
                 dismissWithError(Res.string.offline_broadcast_invalid_input)
-                return
+            } else {
+                rawHex = decoded.rawHex
+                prepareBeam(blockchain, PendingImport(decoded, payload))
             }
-            rawHex = decoded.rawHex
-            prepareBeam(blockchain, PendingImport(decoded, payload))
             return
         }
         val account = accountManager.activeAccount
@@ -492,25 +529,58 @@ class OfflineBroadcastViewModel(
             return
         }
         if (rejectWatchOnlyIfUnsupported(blockchain)) return
-        if (!canRelay(blockchain.type, account)) {
-            dismissWithError(Res.string.offline_broadcast_no_wallet)
-            return
+        when {
+            !canRelay(blockchain.type, account) -> dismissWithError(Res.string.offline_broadcast_no_wallet)
+            blockchain.type == BlockchainType.Zcash -> prepareZcashDecoded(blockchain, decoded, payload)
+            else -> finishDecodedPreparation(viewModelScope, blockchain, decoded, payload)
         }
-        rawHex = decoded.rawHex
-        broadcastMetadata = decoded.broadcastMetadata()
-        registration = decoded.registration()
-        networkSelectable = false
-        selectedBlockchain = blockchain
+    }
 
+    private fun prepareZcashDecoded(
+        blockchain: Blockchain,
+        decoded: DecodedOfflineTransaction,
+        payload: String,
+    ) {
+        zcashValidationJob?.cancel()
+        val generation = ++selectionGeneration
+        val zcashGeneration = ++zcashValidationGeneration
+        zcashValidationJob = viewModelScope.launch {
+            val valid = validateZcashRawHex(decoded.rawHex, dispatcherProvider)
+            currentCoroutineContext().ensureActive()
+            if (generation != selectionGeneration || zcashGeneration != zcashValidationGeneration) return@launch
+            if (!valid) {
+                dismissWithError(Res.string.offline_broadcast_invalid_input)
+                return@launch
+            }
+            finishDecodedPreparation(this, blockchain, decoded, payload)
+        }
+    }
+
+    private fun finishDecodedPreparation(
+        scope: CoroutineScope,
+        blockchain: Blockchain,
+        decoded: DecodedOfflineTransaction,
+        payload: String,
+    ) {
+        applyDecodedMetadata(blockchain, decoded)
         val wallet = walletUseCase.getWalletForBlockchain(blockchain.type)
         if (wallet != null) {
-            prepareReadyToSend(wallet, decoded, payload)
+            armReadyToSend(wallet, decoded, payload)
+            importJob = scope.launch { savePendingImport(wallet) }
         } else {
             prepareEnableNetwork(blockchain, decoded, payload)
         }
     }
 
-    private fun prepareReadyToSend(wallet: Wallet, decoded: DecodedOfflineTransaction, payload: String) {
+    private fun applyDecodedMetadata(blockchain: Blockchain, decoded: DecodedOfflineTransaction) {
+        rawHex = decoded.rawHex
+        broadcastMetadata = decoded.broadcastMetadata()
+        registration = decoded.registration()
+        networkSelectable = false
+        selectedBlockchain = blockchain
+    }
+
+    private fun armReadyToSend(wallet: Wallet, decoded: DecodedOfflineTransaction, payload: String) {
         targetWallet = wallet
         confirmAction = OfflineBroadcastConfirmAction.Send
         // Persist the imported record through the same path as the enable flow, and keep the job so
@@ -518,7 +588,6 @@ class OfflineBroadcastViewModel(
         // let the best-effort status UPDATEs miss the not-yet-saved row.
         pendingImport = PendingImport(decoded, payload)
         offlineRecordKey = null
-        importJob = viewModelScope.launch { savePendingImport(wallet) }
         step = OfflineBroadcastStep.Confirm
         emitState()
     }
@@ -656,8 +725,8 @@ class OfflineBroadcastViewModel(
                 beamPrepared = prepared
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
-                if (generation != selectionGeneration) return@launch
+            } catch (_: Exception) {
+                if (generation != selectionGeneration || zcashValidationJob?.isActive == true) return@launch
                 dismissWithError(Res.string.offline_broadcast_invalid_input)
             }
             emitState()
@@ -671,7 +740,7 @@ class OfflineBroadcastViewModel(
         emitState()
         viewModelScope.launch {
             try {
-                val relayed = relayBeam(prepared, networkName)
+                val relayed = relayBeam(beamRelay, prepared, networkName, rawHex)
                 currentCoroutineContext().ensureActive()
                 recordBeamRelay(relayed)
                 result = relayed
@@ -681,35 +750,6 @@ class OfflineBroadcastViewModel(
                 emitState()
             }
         }
-    }
-
-    private suspend fun relayBeam(
-        prepared: BeamOfflineTransactionRelay.Prepared,
-        networkName: String,
-    ): OfflineBroadcastResult = try {
-        val relayed = beamRelay.relay(prepared)
-        when (val outcome = relayed.outcome) {
-            BeamRelayOutcome.Accepted -> OfflineBroadcastResult.Success(
-                networkName, relayed.transaction.mainKernelId, queued = false,
-                explorerUrl = BeamAdapter.kernelExplorerUrl(relayed.transaction.mainKernelId, mainNet = true),
-            )
-            is BeamRelayOutcome.Rejected -> beamError(networkName, Res.string.offline_broadcast_error_rejected)
-            is BeamRelayOutcome.Timeout -> beamError(
-                networkName, Res.string.offline_broadcast_error_timeout, outcome.acceptanceUnknown,
-            )
-            BeamRelayOutcome.UnknownAcceptance ->
-                beamError(networkName, Res.string.offline_broadcast_error_timeout, true)
-            BeamRelayOutcome.NetworkUnavailable -> beamError(networkName, Res.string.Hud_Text_NoInternet)
-        }
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: BeamOfflineTransactionRelay.Offline) {
-        OfflineBroadcastResult.Error(
-            networkName, rawHex, Translator.getString(Res.string.offline_mode_operation_blocked, networkName),
-            acceptanceUnknown = e.acceptanceUnknown,
-        )
-    } catch (e: Exception) {
-        beamError(networkName, Res.string.offline_broadcast_error_send_failed, true)
     }
 
     // Same bookkeeping as other chains: an imported record tracks every attempt, and plain RAW HEX is
@@ -735,14 +775,65 @@ class OfflineBroadcastViewModel(
         }
     }
 
-    private fun beamError(networkName: String, messageRes: StringResource, acceptanceUnknown: Boolean = false) =
-        OfflineBroadcastResult.Error(networkName, rawHex, Translator.getString(messageRes), acceptanceUnknown)
-
     companion object {
         private const val WALLET_WAIT_TIMEOUT_MS = 10_000L
         private const val ADAPTER_WAIT_TIMEOUT_MS = 10_000L
     }
 }
+
+private suspend fun validateZcashRawHex(
+    rawHex: String,
+    dispatcherProvider: DispatcherProvider,
+): Boolean = withContext(dispatcherProvider.io) {
+    val normalized = rawHex.trim()
+    if (!RawTransactionHex.isValid(normalized)) return@withContext false
+    try {
+        ZcashSdk.transactionId(normalized.hexToByteArray()).isNotBlank()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Throwable) {
+        false
+    }
+}
+
+private suspend fun relayBeam(
+    beamRelay: BeamOfflineTransactionRelay,
+    prepared: BeamOfflineTransactionRelay.Prepared,
+    networkName: String,
+    rawHex: String,
+): OfflineBroadcastResult = try {
+    val relayed = beamRelay.relay(prepared)
+    when (val outcome = relayed.outcome) {
+        BeamRelayOutcome.Accepted -> OfflineBroadcastResult.Success(
+            networkName, relayed.transaction.mainKernelId, queued = false,
+            explorerUrl = BeamAdapter.kernelExplorerUrl(relayed.transaction.mainKernelId, mainNet = true),
+        )
+        is BeamRelayOutcome.Rejected ->
+            beamError(networkName, rawHex, Res.string.offline_broadcast_error_rejected)
+        is BeamRelayOutcome.Timeout ->
+            beamError(networkName, rawHex, Res.string.offline_broadcast_error_timeout, outcome.acceptanceUnknown)
+        BeamRelayOutcome.UnknownAcceptance ->
+            beamError(networkName, rawHex, Res.string.offline_broadcast_error_timeout, true)
+        BeamRelayOutcome.NetworkUnavailable ->
+            beamError(networkName, rawHex, Res.string.Hud_Text_NoInternet)
+    }
+} catch (e: CancellationException) {
+    throw e
+} catch (e: BeamOfflineTransactionRelay.Offline) {
+    OfflineBroadcastResult.Error(
+        networkName, rawHex, Translator.getString(Res.string.offline_mode_operation_blocked, networkName),
+        acceptanceUnknown = e.acceptanceUnknown,
+    )
+} catch (_: Exception) {
+    beamError(networkName, rawHex, Res.string.offline_broadcast_error_send_failed, true)
+}
+
+private fun beamError(
+    networkName: String,
+    rawHex: String,
+    messageRes: StringResource,
+    acceptanceUnknown: Boolean = false,
+) = OfflineBroadcastResult.Error(networkName, rawHex, Translator.getString(messageRes), acceptanceUnknown)
 
 private data class OfflineRecordKey(
     val accountId: String,

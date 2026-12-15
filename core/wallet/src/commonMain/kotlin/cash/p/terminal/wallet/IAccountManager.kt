@@ -37,8 +37,8 @@ interface IAccountManager {
     fun clear()
     fun getDeletedAccountIds(): List<String>
     fun clearDeleted(accountIds: List<String>)
-    /** Blocking storage read: stored accounts visible at the main level, decrypted or not. */
-    fun mainAccountCount(): Int
+    /** Blocking storage read: the stored accounts [accountsAtLevel] reads, decrypted or not. */
+    fun accountCountAtLevel(level: Int): Int
     fun onHandledBackupRequiredNewAccount()
     fun setLevel(level: Int)
 

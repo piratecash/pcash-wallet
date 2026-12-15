@@ -1,0 +1,53 @@
+package cash.p.terminal.premium.domain.reserve
+
+import cash.p.terminal.premium.domain.rule.Holdings
+import cash.p.terminal.premium.domain.rule.PremiumCoin
+import cash.p.terminal.wallet.Account
+import java.math.BigDecimal
+import java.math.BigInteger
+
+/** Before the snapshot: [PROMO_OFF] turns Premium off at once, [SNAPSHOT_AT_RISK] only risks the early terms (trial). */
+enum class PremiumLossKind { PREMIUM_OFF, LEGACY_GONE, PROMO_OFF, SNAPSHOT_AT_RISK, UNKNOWN_PRICE, UNVERIFIED }
+
+/** [units] of [coin] leave the sender; [returned] arrives at [receiver], null meaning the sender itself. */
+data class PremiumSpend(
+    val coin: PremiumCoin,
+    val units: BigInteger,
+    val returned: Holdings = Holdings.ZERO,
+    val receiver: String? = null,
+) {
+    companion object {
+        /** No operation: the check then answers only the free amounts. */
+        val NONE = PremiumSpend(PremiumCoin.PIRATE, BigInteger.ZERO)
+    }
+}
+
+/**
+ * [loss] is null when the spend keeps everything. [free] is, per coin, the largest debit that keeps the reserve: the
+ * one number Max, the hint and the Reserve page show, missing when unknown. [live] is null when unverified;
+ * [prices] (today's, a missing one null) are empty then, and before the snapshot unless both old thresholds are met.
+ * [after] is [live] with the spend and its credit to the sender.
+ */
+data class PremiumReserveCheck(
+    val loss: PremiumLossKind?,
+    val free: Map<PremiumCoin, BigInteger>,
+    val live: Holdings?,
+    val prices: Map<PremiumCoin, BigDecimal?> = emptyMap(),
+    val snapshotMillis: Long? = null,
+    val after: Holdings? = null,
+) {
+    companion object {
+        val UNVERIFIED = PremiumReserveCheck(PremiumLossKind.UNVERIFIED, free = emptyMap(), live = null)
+    }
+}
+
+/** What a spend from one wallet does to the Premium of that wallet's own address. */
+interface PremiumReserveService {
+    /** Null when the account takes no part in Premium. */
+    suspend fun check(account: Account, spend: PremiumSpend): PremiumReserveCheck?
+}
+
+/** Transactions the account's BSC kit has sent from [address] and not yet seen mined. */
+interface PremiumPendingTransactions {
+    suspend fun hasUnmined(accountId: String, address: String): Boolean
+}

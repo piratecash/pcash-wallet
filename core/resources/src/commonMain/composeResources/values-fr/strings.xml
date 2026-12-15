@@ -49,6 +49,10 @@
     <string name="ledger_not_added_description">%1$s : l\u0027application est absente, obsolète ou son ouverture a été refusée. Installez-la ou mettez-la à jour via Ledger Live, puis ajoutez le réseau dans le Gestionnaire de monnaies.</string>
     <string name="ledger_identity_mismatch">Un autre Ledger ou une autre phrase secrète est connecté</string>
     <string name="ledger_update_app">Mettez à jour l\u0027application %1$s via Ledger Live</string>
+    <string name="ledger_taproot_title">Vulnérabilité de l\u0027application Bitcoin du Ledger</string>
+    <string name="ledger_taproot_description">L\u0027application Bitcoin pour Ledger antérieure à la version 2.6.0 présente une vulnérabilité : selon des chercheurs, après environ 50 signatures depuis une même adresse Taproot (bc1p…), sa clé peut être retrouvée et l\u0027argent volé. Vérifiez la version dans Ledger Live : si elle est antérieure à la 2.6.0, mettez à jour le micrologiciel du Ledger, puis l\u0027application Bitcoin.</string>
+    <string name="ledger_nano_s_taproot_title">Vulnérabilité du Ledger Nano S</string>
+    <string name="ledger_nano_s_taproot_description">L\u0027application Bitcoin du Ledger Nano S présente une vulnérabilité : selon des chercheurs, après environ 50 signatures depuis une même adresse Taproot (bc1p…), sa clé peut être retrouvée et l\u0027argent volé. Il n\u0027existe pas de correctif pour le Nano S. Il est plus sûr de transférer tous les BTC de Taproot vers une adresse SegWit (bc1q…).</string>
     <string name="ledger_install_app">Installez l\u0027application %1$s via Ledger Live</string>
     <string name="ledger_install_identity_app">Pour confirmer qu’il s’agit du même Ledger, installez l’une de ces applications via Ledger Live : %1$s</string>
     <string name="ledger_not_found">Ledger introuvable. Connectez-le avec un câble USB et déverrouillez-le.</string>
@@ -144,7 +148,7 @@
     <string name="CreateWallet_N_Words">%s mots</string>
     <string name="create_wallet_n_words_monero">%s mots (Monero uniquement)</string>
     <string name="CreateWallet_Error_EmptyPassphrase">La phrase d\u0027authentification ne peut pas être laissée en blanc</string>
-    <string name="CreateWallet_Error_PassphraseForbiddenSymbols">Veuillez utiliser uniquement les symboles pris en charge : <![CDATA[A-Z a-z 0-9 \u0027 " ` & / ? ! : . , ~ * $ = + - [ ](){} <> \ _ # @ | % ]]></string>
+    <string name="CreateWallet_Error_PassphraseForbiddenSymbols">Veuillez utiliser uniquement les symboles pris en charge : <![CDATA[A-Z a-z 0-9 \u0027 " ` & / ? ! : . , ~ * $ = + - [ ](){} <> \\ _ # @ | % ]]></string>
     <string name="CreateWallet_Error_InvalidConfirmation">La confirmation de la phrase d\u0027authentification ne correspond pas</string>
     <string name="create_wallet_error_failed">Impossible de créer le portefeuille. Veuillez réessayer ou redémarrer l\u0027application.</string>
     <string name="CreateWallet_PassphraseDescription">Les phrases de passe ajoutent une couche de sécurité supplémentaire pour les portefeuilles. Pour restaurer un tel portefeuille, un utilisateur a besoin à la fois de mnémonique et d\u0027une phrase de passe.\n\nLes phrases de passe permettent également aux utilisateurs d\u0027avoir facilement de nombreux portefeuilles multi-pièces en utilisant un seul mot de passe mnémonique mais différent.</string>
@@ -178,6 +182,26 @@
     <string name="birthday_height_rescan">Rescanner</string>
     <string name="birthday_height_rescan_confirm_title">Rescanner le portefeuille ?</string>
     <string name="birthday_height_rescan_confirm_text">Les données locales du portefeuille seront effacées et la synchronisation commencera à partir de la nouvelle hauteur. Cela peut prendre du temps et consommer des données.</string>
+    <string name="rescan_action">Rescanner</string>
+    <string name="rescan_transaction">Rescanner la transaction</string>
+    <string name="rescan_confirm_title">Rescanner ?</string>
+    <string name="rescan_transaction_confirm_text">Les données de cette transaction seront de nouveau téléchargées depuis la blockchain. Le mémo, le contact et l\u0027historique de l\u0027échange via le fournisseur seront conservés.</string>
+    <string name="rescan_in_progress">Nouveau scan en cours…</string>
+    <string name="rescan_transaction_in_progress_description">Chargement des données depuis la blockchain</string>
+    <string name="rescan_transaction_updated">Transaction mise à jour</string>
+    <string name="rescan_transaction_unchanged">Aucun changement : les données correspondent à la blockchain</string>
+    <string name="rescan_transaction_failed">Échec du nouveau scan. Réessayez</string>
+    <string name="rescan_transaction_awaiting_confirmation">Disponible après confirmation dans la blockchain</string>
+    <string name="rescan_offline">Indisponible en mode hors ligne</string>
+    <string name="rescan_data_section">Données</string>
+    <string name="rescan_history">Rescanner l\u0027historique</string>
+    <string name="rescan_history_description">Télécharge de nouveau depuis la blockchain l\u0027historique de %1$s et de tous ses tokens si les transactions s\u0027affichent mal.</string>
+    <string name="rescan_history_confirm_text">L\u0027historique de %1$s et de tous ses tokens sera de nouveau téléchargé depuis la blockchain. Cela peut prendre quelques minutes et consommer des données. Les transactions créées par le portefeuille, l\u0027historique des échanges via des partenaires et les mémos seront conservés.</string>
+    <string name="rescan_history_in_progress">Nouveau scan de l\u0027historique…</string>
+    <string name="rescan_history_in_progress_description">Affichage des dernières transactions connues. La liste se mettra à jour automatiquement.</string>
+    <string name="rescan_history_updated">Historique mis à jour</string>
+    <string name="rescan_history_failed">Échec du nouveau scan</string>
+    <string name="rescan_history_awaiting_sync">Disponible une fois la synchronisation terminée.</string>
     <string name="invalid_height_format">Hauteur invalide, assurez-vous d\u0027avoir entré AAAA-MM-JJ ou la hauteur de naissance</string>
     <string name="invalid_qr_code">Code QR invalide</string>
     <string name="blockchair_height_by_date_connection_error">Impossible de se connecter à Blockchair pour trouver la hauteur par date</string>
@@ -289,17 +313,17 @@
     <string name="transactions_search_no_more_in_last">Aucune autre correspondance parmi les %1$s dernières transactions</string>
     <string name="transactions_search_continue">Chercher plus loin</string>
     <string name="transactions_calendar_title">Calendrier</string>
-    <string name="transactions_calendar_mode_to_date">Jusqu\'à une date</string>
+    <string name="transactions_calendar_mode_to_date">Jusqu\u0027à une date</string>
     <string name="transactions_calendar_mode_period">Période</string>
-    <string name="transactions_calendar_show_up_to">Afficher jusqu\'au</string>
-    <string name="transactions_calendar_to_date_hint">La liste commence par la dernière transaction de ce jour. S\'il n\'y en a pas eu ce jour-là, par la plus proche antérieure.</string>
+    <string name="transactions_calendar_show_up_to">Afficher jusqu\u0027au</string>
+    <string name="transactions_calendar_to_date_hint">La liste commence par la dernière transaction de ce jour. S\u0027il n\u0027y en a pas eu ce jour-là, par la plus proche antérieure.</string>
     <string name="transactions_calendar_from">Du</string>
     <string name="transactions_calendar_to">Au</string>
     <string name="transactions_calendar_show">Afficher les transactions</string>
     <string name="transactions_calendar_back_to_latest">Retour aux dernières</string>
     <string name="transactions_calendar_period_range">Du %1$s\nau %2$s</string>
     <string name="transactions_calendar_period_day">Le %1$s</string>
-    <string name="transactions_calendar_period_up_to">Jusqu\'au %1$s</string>
+    <string name="transactions_calendar_period_up_to">Jusqu\u0027au %1$s</string>
     <string name="transactions_calendar_period_end">Ce sont toutes les transactions de la période sélectionnée</string>
     <string name="transactions_calendar_period_empty_all">Aucune transaction sur la période sélectionnée</string>
     <string name="transactions_calendar_period_empty_incoming">Aucune transaction reçue sur la période sélectionnée</string>
@@ -620,7 +644,7 @@
     <string name="TonConnect_NewConnect">Nouvelle connexion</string>
     <string name="TonConnect_Error_InvalidUrl">Adresse URL invalide</string>
     <string name="ton_connect_request_expired">Le temps de confirmation est écoulé. Refaites cette opération sur le site.</string>
-    <string name="ton_connect_unknown_action_warning">L\'application n\'a pas pu reconnaître cette action. Vérifiez les montants et les adresses ci-dessous avant de confirmer.</string>
+    <string name="ton_connect_unknown_action_warning">L\u0027application n\u0027a pas pu reconnaître cette action. Vérifiez les montants et les adresses ci-dessous avant de confirmer.</string>
     <string name="ton_connect_action_unknown">Inconnue</string>
     <string name="TonConnect_Unnamed">Sans nom</string>
     <string name="TonConnect_Wallet">Portefeuille</string>
@@ -658,10 +682,10 @@
     <string name="wallet_connect_verify_scam_title">Arnaque connue</string>
     <string name="wallet_connect_verify_scam">Ce site figure dans la liste des domaines malveillants connus. Vous connecter à ce site vous fera très probablement perdre des fonds.</string>
     <string name="wallet_connect_verify_mismatch_title">Usurpation de site</string>
-    <string name="wallet_connect_verify_mismatch">Cette demande provient de %1$s, qui ne correspond pas au site qu\'elle prétend être. C\'est une technique d\'hameçonnage courante.</string>
-    <string name="wallet_connect_verify_mismatch_no_origin">Cette demande provient d\'un autre site que celui qu\'elle prétend être. C\'est une technique d\'hameçonnage courante.</string>
+    <string name="wallet_connect_verify_mismatch">Cette demande provient de %1$s, qui ne correspond pas au site qu\u0027elle prétend être. C\u0027est une technique d\u0027hameçonnage courante.</string>
+    <string name="wallet_connect_verify_mismatch_no_origin">Cette demande provient d\u0027un autre site que celui qu\u0027elle prétend être. C\u0027est une technique d\u0027hameçonnage courante.</string>
     <string name="wallet_connect_verify_unknown_title">Site non vérifié</string>
-    <string name="wallet_connect_verify_unknown">WalletConnect n\'a pas pu confirmer ce site. Vérifiez attentivement l\'adresse avant de vous connecter.</string>
+    <string name="wallet_connect_verify_unknown">WalletConnect n\u0027a pas pu confirmer ce site. Vérifiez attentivement l\u0027adresse avant de vous connecter.</string>
     <string name="WalletConnect_ActiveWallet">Portefeuille actif</string>
     <string name="WalletConnect_Unnamed">Sans nom</string>
     <string name="delete_all">Tout supprimer</string>
@@ -727,6 +751,7 @@
     <string name="Swap_Approving">Approbation</string>
     <string name="Swap_Swapping">Swap en cours</string>
     <string name="Swap_Quoting">Quotation</string>
+    <string name="swap_checking_other_options">Recherche d’autres options</string>
     <string name="Swap_Providers">Service</string>
     <string name="Swap_SwapProvider_Title">Fournisseur de swap</string>
     <string name="Swap_AmountMin">(montant minimal)</string>
@@ -745,7 +770,7 @@
     <string name="SwapWarning_SlippageNotAvailable_Description">Les opérations inter-chaînes dépendent de la liquidité de tiers et des délais, ce qui peut affecter le montant final.</string>
     <string name="unsupported_refund_address">Adresse de remboursement non prise en charge</string>
     <string name="unsupported_address">Adresse non prise en charge</string>
-    <string name="unexpected_error">Unexpected error</string>
+    <string name="unexpected_error">Erreur inattendue</string>
     <string name="unsupported_token">Jeton non pris en charge</string>
     <string name="zec_refund_plate">L\u0027adresse t temporaire %1$s est utilisée pour le remboursement.</string>
     <string name="zec_refund_address_title">Adresse de remboursement temporaire</string>
@@ -754,6 +779,13 @@
     <string name="zec_refund_notice_restore">Chaque swap reçoit une nouvelle adresse. Après une restauration uniquement avec la phrase secrète, les adresses peuvent se répéter et le remboursement peut ne pas être retrouvé automatiquement. Pour l\u0027éviter, faites une sauvegarde. Un remboursement manquant sera retrouvé par la recherche d\u0027adresses dans les paramètres ZEC.</string>
     <string name="zec_refund_address_copy">Copier l\u0027adresse</string>
     <string name="zec_refund_address_explorer">Voir dans l\u0027explorateur</string>
+    <string name="zec_address_hint_button">Choisir un autre type d\u0027adresse ZEC</string>
+    <string name="zec_address_hint_single">Aucun swap n\u0027est disponible pour ZEC %1$s actuellement. Le swap de %2$s vers ZEC est disponible vers l\u0027adresse %3$s de ce portefeuille.</string>
+    <string name="zec_address_hint_several">Aucun swap n\u0027est disponible pour ZEC %1$s actuellement. Le swap de %2$s vers ZEC est disponible vers d\u0027autres types d\u0027adresse de ce portefeuille.</string>
+    <string name="zec_address_hint_title">Swap vers ZEC</string>
+    <string name="zec_address_hint_description">Zcash utilise trois adresses au sein d\u0027un même portefeuille — transparent, unified et shielded. Les fournisseurs de swap ne les prennent pas toutes en charge. Swap de %1$s vers ZEC par type d\u0027adresse :</string>
+    <string name="zec_address_hint_unavailable">Non disponible</string>
+    <string name="zec_address_hint_receive">Recevoir sur ZEC %1$s</string>
     <string name="zec_refund_address_error">Impossible d\u0027obtenir l\u0027adresse de remboursement</string>
     <string name="zec_address_search_title">Recherche d\u0027adresses</string>
     <plurals name="zec_address_search_addresses">
@@ -837,7 +869,7 @@
     <string name="transactions_swap_failed">Échange échoué</string>
     <string name="transactions_liquidity_added">Ajouté à la liquidité</string>
     <string name="transactions_liquidity_removed">Retiré de la liquidité</string>
-    <string name="transactions_liquidity_add_failed">Échec de l\'ajout à la liquidité</string>
+    <string name="transactions_liquidity_add_failed">Échec de l\u0027ajout à la liquidité</string>
     <string name="transactions_liquidity_remove_failed">Échec du retrait de la liquidité</string>
     <string name="transactions_liquidity_search_key">liquidité</string>
     <string name="transaction_swap_status_new">New</string>
@@ -866,12 +898,12 @@
     <string name="evm_method_borrow">Emprunt</string>
     <string name="evm_method_purchase">Achat</string>
     <string name="evm_method_repay">Remboursement de dette</string>
-    <string name="evm_method_cancel_order">Annulation d\'ordre</string>
+    <string name="evm_method_cancel_order">Annulation d\u0027ordre</string>
     <string name="evm_method_bid">Enchère</string>
     <string name="evm_method_claim_reward">Réclamation de récompense</string>
     <string name="evm_method_send">Envoi</string>
     <string name="evm_method_transfer">Transfert</string>
-    <string name="evm_method_accept_offer">Acceptation d\'offre</string>
+    <string name="evm_method_accept_offer">Acceptation d\u0027offre</string>
     <string name="evm_method_approve">Approbation</string>
     <string name="evm_method_buy">Achat</string>
     <string name="evm_method_lock">Verrouillage</string>
@@ -879,10 +911,10 @@
     <string name="evm_method_sale">Vente</string>
     <string name="evm_method_burn">Combustion</string>
     <string name="evm_method_flash_loan">Prêt flash</string>
-    <string name="evm_method_batch">Lot d\'appels</string>
+    <string name="evm_method_batch">Lot d\u0027appels</string>
     <string name="evm_method_build">Création</string>
-    <string name="evm_method_cancel_auction">Annulation d\'enchère</string>
-    <string name="evm_method_cancel_nft_listing">Retrait d\'annonce NFT</string>
+    <string name="evm_method_cancel_auction">Annulation d\u0027enchère</string>
+    <string name="evm_method_cancel_nft_listing">Retrait d\u0027annonce NFT</string>
     <string name="evm_method_close_position">Clôture de position</string>
     <string name="evm_method_collect">Collecte</string>
     <string name="evm_method_contribute">Contribution</string>
@@ -894,17 +926,17 @@
     <string name="evm_method_multicall">Appel multiple</string>
     <string name="evm_method_offer">Offre</string>
     <string name="evm_method_open">Ouverture</string>
-    <string name="evm_method_place_bid">Placement d\'enchère</string>
+    <string name="evm_method_place_bid">Placement d\u0027enchère</string>
     <string name="evm_method_process_rollup">Traitement du rollup</string>
-    <string name="evm_method_redeem_underlying">Remboursement de l\'actif sous-jacent</string>
+    <string name="evm_method_redeem_underlying">Remboursement de l\u0027actif sous-jacent</string>
     <string name="evm_method_relay_tokens">Relais de jetons</string>
     <string name="evm_method_renew">Renouvellement</string>
-    <string name="evm_method_repay_borrow">Remboursement d\'emprunt</string>
+    <string name="evm_method_repay_borrow">Remboursement d\u0027emprunt</string>
     <string name="evm_method_set_sale_price">Fixation du prix de vente</string>
     <string name="evm_method_set_user_use_reserve_as_collateral">Utilisation de la réserve en garantie</string>
     <string name="evm_method_unlock">Déverrouillage</string>
     <string name="evm_method_unwrap">Désencapsulation</string>
-    <string name="evm_method_update_state">Mise à jour de l\'état</string>
+    <string name="evm_method_update_state">Mise à jour de l\u0027état</string>
     <string name="evm_method_verify_blocks">Vérification des blocs</string>
     <string name="evm_method_wrap">Encapsulation</string>
     <string name="Transactions_ExternalContractCall">Appel externe</string>
@@ -1397,29 +1429,59 @@
     <string name="ManageCoins_Search">Nom, code ou adresse du contrat</string>
     <string name="ManageCoins_AddToken">Ajouter le token</string>
     <string name="ManageCoins_NoResults">Aucun résultat trouvé. Essayez d\u0027ajouter le token manuellement si vous connaissez son adresse de contrat intelligent.</string>
-    <string name="ManageCoins_BipsDescription">Il existe 4 formats d\u0027adresse courants que les portefeuilles %1$s peuvent utiliser pour recevoir des paiements entrants :
-\n
-\n- BIP-44 (plus ancien)
-\n- BIP-49
-\n- BIP-84 (recommandé)
-\n- BIP-86 (le plus récent)
-\n
-\nBien que le portefeuille P.CASH les prenne tous les 4 en charge, il est recommandé d\u0027utiliser un portefeuille %2$s fonctionnant au format BIP-84. Les portefeuilles utilisant ce format paient les frais les plus bas lors de l\u0027envoi de transactions %3$s.</string>
-    <string name="manage_coins_bips_description_litecoin">Il existe 5 formats d\u0027adresse courants que les portefeuilles %1$s peuvent utiliser pour recevoir des paiements entrants :
-\n
-\n- BIP-44 (plus ancien)
-\n- BIP-49
-\n- BIP-84 (recommandé)
-\n- BIP-86 (le plus récent)
-\n- MWEB (privé)
-\n
-\nBien que le portefeuille P.CASH les prenne tous les 5 en charge, il est recommandé d\u0027utiliser un portefeuille %2$s fonctionnant au format BIP-84. Les portefeuilles utilisant ce format paient les frais les plus bas lors de l\u0027envoi de transactions %3$s.</string>
-    <string name="ManageCoins_BchTypeDescription">There are 2 address formats Bitcoin Cash wallets can use to receive incoming payments:
-\n
-\n- TYPE0 (older)
-\n- TYPE145 (newer)
-\n
-\nWhile P.CASH wallet supports both of them it recommends to use a Bitcoin Cash wallet operating in TYPE145 format.</string>
+    <string name="token_guide_title_formats">Formats d’adresse</string>
+    <string name="token_guide_title_zcash">Types d’adresse</string>
+    <string name="token_guide_title_ton">Versions du portefeuille</string>
+    <string name="token_guide_title_networks">Réseaux %1$s</string>
+    <string name="token_guide_intro_formats">P.CASH prend en charge tous les principaux formats d’adresse %1$s. Ils diffèrent par l’aspect de l’adresse, la compatibilité et les frais.</string>
+    <string name="token_guide_intro_bch">P.CASH prend en charge deux types de portefeuille Bitcoin Cash. La phrase de récupération est la même, mais chaque type a ses propres adresses et son propre solde.</string>
+    <string name="token_guide_intro_zcash">P.CASH prend en charge trois types d’adresses Zcash. Ils diffèrent par ce qui est visible dans la blockchain et par les services qui les acceptent.</string>
+    <string name="token_guide_intro_ton">P.CASH prend en charge deux versions du portefeuille TON. La phrase de récupération est la même, mais chaque version a sa propre adresse et son propre solde.</string>
+    <string name="token_guide_intro_piratecash">PIRATE existe sur trois réseaux. C’est la même pièce, mais l’adresse et le solde sont distincts sur chaque réseau. Le seul moyen de faire passer des pièces d’un réseau à l’autre est un swap.</string>
+    <string name="token_guide_intro_cosanta">COSA existe sur deux réseaux. C’est la même pièce, mais l’adresse et le solde sont distincts sur chaque réseau. Le seul moyen de faire passer des pièces d’un réseau à l’autre est un swap.</string>
+    <string name="token_guide_recommended_for_most">Recommandé · convient à la plupart</string>
+    <string name="token_guide_recommended_for_staking">Recommandé · le staking fonctionne ici</string>
+    <string name="token_guide_badge_private">Privée</string>
+    <string name="token_guide_badge_standard">Standard</string>
+    <string name="token_guide_badge_old">Ancien</string>
+    <string name="token_guide_badge_universal">Universelle</string>
+    <string name="token_guide_badge_open">Publique</string>
+    <string name="token_guide_badge_new">Nouvelle</string>
+    <string name="token_guide_badge_own_network">Réseau propre</string>
+    <string name="token_guide_address_starts_with">L’adresse commence par</string>
+    <string name="token_guide_address_usually_starts_with">L’adresse commence généralement par</string>
+    <string name="token_guide_own_address_version">propre à chaque version</string>
+    <string name="token_guide_own_address_variant">propre à chaque type</string>
+    <string name="token_guide_staking">Staking</string>
+    <string name="token_guide_staking_available">Disponible</string>
+    <string name="token_guide_staking_unavailable">Non disponible</string>
+    <string name="token_guide_contract">Contrat</string>
+    <string name="token_guide_jetton_address">Adresse du jetton</string>
+    <string name="token_guide_btc_bip44">L’ancien format Bitcoin. Fonctionne presque partout, mais avec les frais les plus élevés.</string>
+    <string name="token_guide_btc_bip49">Un format SegWit de transition. Pour les anciens services qui n’acceptent pas les adresses bc1.</string>
+    <string name="token_guide_btc_bip86">Le format d’adresse Bitcoin le plus récent. Pas encore pris en charge par tous les portefeuilles et plateformes d’échange.</string>
+    <string name="token_guide_ltc_bip44">L’ancien format Litecoin. Fonctionne presque partout, mais les frais sont généralement plus élevés.</string>
+    <string name="token_guide_ltc_bip49">Un format SegWit de transition. Bien compatible avec les anciens services.</string>
+    <string name="token_guide_ltc_bip86">Le format d’adresse Litecoin le plus récent, avec prise en charge de Taproot.</string>
+    <string name="token_guide_ltc_mweb">MimbleWimble Extension Blocks : pour les transferts Litecoin privés.</string>
+    <string name="token_guide_bip84">Le format %1$s moderne. Généralement les frais les plus bas, accepté par presque tous les portefeuilles et plateformes d’échange.</string>
+    <string name="token_guide_bch_type145">Le type moderne. Convient aux nouveaux portefeuilles.</string>
+    <string name="token_guide_bch_type0">Nécessaire si vos BCH sont dans un ancien portefeuille.</string>
+    <string name="token_guide_zcash_unified">Une seule adresse pour les transferts privés et ordinaires. Convient à la plupart.</string>
+    <string name="token_guide_zcash_shielded">Une adresse Sapling. Masque les montants et les adresses dans les transferts entre adresses privées. Nécessaire si un service n’accepte pas les adresses u1.</string>
+    <string name="token_guide_zcash_transparent">Tout est visible dans la blockchain, comme avec Bitcoin. Pour les plateformes d’échange qui ne gèrent pas les adresses privées.</string>
+    <string name="token_guide_ton_v4r2">La version classique du portefeuille TON. Utilisée par défaut, son adresse est acceptée par tous les portefeuilles et plateformes d’échange.</string>
+    <string name="token_guide_ton_w5">La nouvelle version du portefeuille TON. Adresse et solde distincts à partir de la même phrase. Pas encore prise en charge par tous les services.</string>
+    <string name="token_guide_network_bnb">Le staking et les versements ne fonctionnent que sur ce réseau. Les frais de réseau sont payés en BNB.</string>
+    <string name="token_guide_network_own">La pièce sur son propre réseau %1$s. Vous ne pouvez l’envoyer qu’à des adresses de ce réseau.</string>
+    <string name="token_guide_network_ton">PIRATE sur le réseau TON. Les frais de réseau sont payés en GRAM.</string>
+    <string name="token_guide_hint_title">Vous hésitez ?</string>
+    <string name="token_guide_hint_formats">Choisissez %1$s : c’est le format recommandé pour les transferts %2$s ordinaires.</string>
+    <string name="token_guide_hint_bch">Choisissez %1$s. Si vous avez restauré un ancien portefeuille et ne voyez pas votre solde, activez Type 0.</string>
+    <string name="token_guide_hint_zcash">Donnez à l’expéditeur votre adresse %1$s : elle fonctionne pour les transferts privés et ordinaires. Si le service ne l’accepte pas, donnez une adresse Transparent (t1…).</string>
+    <string name="token_guide_hint_ton">Choisissez %1$s : cette version est utilisée par défaut, et son adresse est acceptée par tous les portefeuilles et plateformes d’échange.</string>
+    <string name="token_guide_hint_networks">Pour percevoir des revenus de staking, gardez vos pièces sur le réseau %1$s. N’envoyez que sur le réseau où le destinataire les attend.</string>
+    <string name="token_guide_birthday_description">La hauteur de bloc à laquelle votre portefeuille %1$s a été créé.</string>
     <string name="ManageCoins_ContractAddress">ADRESSE DE CONTRACT</string>
 
     <!--Manage Accounts-->
@@ -1825,7 +1887,7 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <string name="TechnicalAdvice_StrongIndicators">l\u0027actif était %s, mais maintenant il est revenu au canal de bandes de Bollinger. Cela indique une possible inversion de tendance.</string>
     <string name="TechnicalAdvice_StrongRsi">Pendant ce temps, le RSI est %1$s, ce qui indique toujours qu\u0027il est %2$s.</string>
     <string name="TechnicalAdvice_StrongAdvice">Cela pourrait être un signal très fort pour entrer sur le marché. Gardez à l\u0027esprit qu\u0027il peut y avoir plusieurs tentatives de mouvement %s après le retour au canal, donc n\u0027oubliez pas la gestion des risques.</string>
-    <string name="TechnicalAdvice_StableRsi">Pendant ce temps, le RSI est %s, ce qui indique également un renversement de tendance (le RSI a franchi la limite à 70\%%).</string>
+    <string name="TechnicalAdvice_StableRsi">Pendant ce temps, le RSI est %s, ce qui indique également un renversement de tendance (le RSI a franchi la limite à 70%%).</string>
     <string name="TechnicalAdvice_NeutralIndicators">the asset was in the overbought/oversold zone, but at the moment the price has returned to the Bollinger Band channel in the neutral zone. The RSI is %s also confirms the absence of a strong trend, so overall the asset price is moving towards averaging and further movement is possible in any direction.</string>
     <string name="TechnicalAdvice_NeutralAdvice">En général, le prix de l\u0027actif se rapproche de la moyenne et un mouvement ultérieur est possible dans n\u0027importe quelle direction.</string>
     <string name="TechnicalAdvice_OtherTitle">Veuillez noter:</string>
@@ -1895,11 +1957,6 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     </string-array>
 
     <!--Premium Screens-->
-    <string name="premium_demo_activation_error_backup">Pour activer Premium, vous devez sauvegarder votre portefeuille</string>
-    <string name="premium_demo_activation_error_watch_account">Un compte de surveillance ne peut pas être utilisé pour activer Premium</string>
-    <string name="premium_demo_activation_error_wrong_type">Utilisez le type de portefeuille mnémonique ou matériel pour activer Premium</string>
-    <string name="premium_try_for_free">Essayer GRATUITEMENT</string>
-    <string name="premium_upgrade_text">Améliorez votre expérience avec les fonctionnalités Premium !</string>
     <string name="premium_available">⭐️ Premium</string>
     <plurals name="premium_demo_days_left">
         <item quantity="one">Demo Premium : %d jour restant</item>
@@ -1908,10 +1965,7 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     </plurals>
     <string name="premium_select_wallet_title">Sélectionner un portefeuille pour la démo</string>
     <string name="premium_select_wallet_description">Choisissez un portefeuille pour activer les fonctionnalités de démo premium. Un seul portefeuille peut avoir la démo premium à la fois.</string>
-    <string name="premium_demo_activated">Demo Premium activé avec succès !</string>
-    <string name="premium_demo_expired">La démo Premium pour ce portefeuille a expiré</string>
     <string name="wallet_is_not_eligible">Ce portefeuille n\u0027est pas éligible à Premium</string>
-    <string name="premium_demo_activation_failed">Échec de l\u0027activation de la démo premium</string>
 
     <!-- Login Logging -->
     <string name="login_logging_title">Connexion à l\u0027application</string>
@@ -1955,6 +2009,8 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <string name="premium_push_notifications_warning">Pour recevoir des notifications de transaction, l\u0027application peut rester active en arrière-plan pour les blockchains sélectionnées. Cela peut augmenter la consommation de batterie, même lorsque vous n\u0027utilisez pas l\u0027application.</string>
     <string name="push_notifications_calculator_mode_warning">Le mode calculatrice est activé. Les notifications push peuvent révéler qu’une application crypto est installée sur cet appareil. Voulez-vous vraiment activer les notifications ?</string>
     <string name="calculator_mode_push_notifications_warning">Les notifications push sont activées. L’application peut afficher des notifications du portefeuille même en mode calculatrice. Voulez-vous désactiver les notifications push pour améliorer la confidentialité ?</string>
+    <string name="enable_push_when_duress_set_warning">Le mode Duress est configuré. Les notifications push peuvent afficher des transactions de votre portefeuille principal, même sur l’écran de verrouillage, et révéler son existence. Après un redémarrage de l’application, elles n’arrivent qu’une fois celle-ci déverrouillée. Voulez-vous vraiment activer les notifications ?</string>
+    <string name="set_duress_when_push_enabled_warning">Les notifications push sont activées. Elles peuvent afficher des transactions de votre portefeuille principal, même sur l’écran de verrouillage, et révéler son existence. Voulez-vous désactiver les notifications push pour améliorer la confidentialité ?</string>
     <string name="push_notification_polling_interval">Intervalle de vérification</string>
     <string name="push_notification_interval_realtime">Temps réel</string>
     <string name="push_notification_interval_5min">Toutes les 5 minutes</string>
@@ -2006,7 +2062,7 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <string name="alert_keys_invalidated_title">Erreur de Keystore Android</string>
     <string name="alert_keys_invalidated_description">Les clés de chiffrement de votre portefeuille ont été invalidées par le système de sécurité Android. Cela peut se produire lorsque les paramètres d\u0027empreinte digitale ou d\u0027écran de verrouillage changent.\n\nPour restaurer l\u0027accès, réimportez votre portefeuille en utilisant votre phrase de sauvegarde.\n\nSi cela se produit fréquemment, essayez de désactiver Google Smart Lock dans les paramètres de l\u0027appareil et redémarrez votre téléphone.</string>
     <string name="Alert_TitleWarning">Attention</string>
-    <string name="Alert_CustomKeyboardIsUsed">Il semble que votre appareil utilise un clavier autre que celui par défaut. P.CASH recommande de sélectionner le clavier par défaut sur votre appareil car les claviers tiers peuvent potentiellement collecter et exposer les données de saisie des utilisateurs.\n\n\Cliquez sur le bouton \u0022Ignorer\u0022 si vous souhaitez continuer à utiliser le clavier souhaité.</string>
+    <string name="Alert_CustomKeyboardIsUsed">Il semble que votre appareil utilise un clavier autre que celui par défaut. P.CASH recommande de sélectionner le clavier par défaut sur votre appareil car les claviers tiers peuvent potentiellement collecter et exposer les données de saisie des utilisateurs.\n\nCliquez sur le bouton \u0022Ignorer\u0022 si vous souhaitez continuer à utiliser le clavier souhaité.</string>
     <string name="Alert_DeviceIsRootedWarning">L\u0027équipe d\u0027P.CASH vous recommande d\u0027utiliser l\u0027application uniquement sur des téléphones non rootés (non débridés).\n\nVeuillez noter que lorsque vous utilisez un appareil rooté, l\u0027application ne peut plus garantir la sécurité de votre cryptomonnaie contre les logiciels malveillants.</string>
     <!--OS Pin-->
     <string name="OSPin_Confirm_Title">PIN de téléphone</string>
@@ -2081,7 +2137,7 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <string name="no_active_stacking_cosanta_description">Staking COSANTA : Démarrez avec 1 jeton et gagnez _annual_interest_ de rendement annuel !</string>
     <string name="no_active_stacking_pirate_buy_more_description">Pour activer le staking, il vous faut %1$s jeton(s) de plus et vous recevrez _annual_interest_ par an !</string>
     <string name="no_active_stacking_cosanta_buy_more_description">Déposez %1$s jeton(s) et commencez à gagner sous 36 heures.</string>
-    <string name="buy_to_activate_premium">⭐ Achetez %s jetons pour activer des fonctionnalités supplémentaires !</string>
+    <string name="buy_to_activate_premium">⭐ Détenez du PIRATE et du COSA pour activer des fonctionnalités supplémentaires. Les conditions sont sur la page Premium.</string>
     <string name="tokens">tokens</string>
     <string name="buy_pirate">Acheter PirateCash</string>
     <string name="staking_details">Détails du staking</string>
@@ -2223,6 +2279,7 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <string name="choose_wallet_none">Aucun</string>
     <string name="required_coins_for_transaction">Jetons requis pour la transaction</string>
     <string name="send_sms_address_hint">Saisissez l\u0027adresse Zcash protégée (shielded, commence par z ou u) du portefeuille du destinataire. Le message apparaîtra dans son portefeuille Zcash.</string>
+    <string name="send_sms_sapling_pool_warning">Après la mise à niveau NU8, l’envoi vers une adresse Sapling utilise uniquement le solde protégé (Shielded / Sapling) de ce portefeuille. Assurez-vous qu’il contient assez de ZEC ou utilisez plutôt une adresse unifiée.</string>
     <string name="test_sms">Envoyer une notification de test</string>
     <string name="no_zec_wallets_available">Aucun portefeuille avec des tokens ZEC trouvé</string>
     <!-- Connect Mini App -->
@@ -2327,6 +2384,8 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <string name="send_zcash_tex_not_supported">Un portefeuille importé depuis une clé Sapling ne peut pas envoyer vers des adresses TEX.</string>
     <string name="send_zcash_tex_offline_not_supported">Un paiement vers une adresse TEX avec des fonds protégés ne peut pas être signé hors ligne. Envoyez-le en ligne.</string>
     <string name="send_zcash_tex_too_many_pending">Trop de paiements vers des adresses TEX attendent une confirmation. Réessayez quand l’un d’eux sera confirmé.</string>
+    <string name="send_zcash_pq_not_supported">Les adresses Zcash post-quantiques ne sont pas encore prises en charge.</string>
+    <string name="send_zcash_sapling_pool_closed">Le pool Sapling n’accepte plus de nouveaux dépôts après la mise à niveau NU8. Utilisez une adresse unifiée ou transparente, ou envoyez depuis un portefeuille Sapling.</string>
     <string name="send_failed_offline_prompt_title">Transaction non envoyée</string>
     <string name="send_failed_offline_prompt_message">Signer la transaction hors ligne et envoyer plus tard ?</string>
 
@@ -2337,6 +2396,7 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <string name="manage_accounts_section_hardware">Portefeuilles matériels</string>
     <string name="manage_accounts_premium_badge_pirate">PIRATE 10k+</string>
     <string name="manage_accounts_premium_badge_cosa">COSA 100+</string>
+    <string name="manage_accounts_premium_badge_new_terms">PIRATE + COSA</string>
     <string name="manage_accounts_premium_badge_trial">Essai</string>
 
     <!-- Software update (MOBILE-378) -->
@@ -2603,7 +2663,7 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <string name="shamir_check_title">Vérification de la part %1$d</string>
     <string name="shamir_check_description">Choisissez les mots de la part %1$d selon les numéros indiqués</string>
     <string name="shamir_info_description">Shamir Backup (SLIP-39) divise la clé du portefeuille en plusieurs parts de 20 mots. Pour le restaurer, il faut le nombre de parts défini, par exemple 2 parts quelconques sur 3. Un nombre inférieur de parts ne révèle rien de la clé. Les parts fonctionnent dans les portefeuilles compatibles SLIP-39, comme Trezor. Si le portefeuille a une phrase d’authentification, elle sera aussi nécessaire pour le restaurer.</string>
-    <string name="evm_node_request_failed">Le nœud du réseau n\'a pas pu traiter la requête. Réessayez ou choisissez une autre source dans les paramètres de la Blockchain.\n\nRéponse du nœud : %1$s</string>
+    <string name="evm_node_request_failed">Le nœud du réseau n\u0027a pas pu traiter la requête. Réessayez ou choisissez une autre source dans les paramètres de la Blockchain.\n\nRéponse du nœud : %1$s</string>
     <string name="desktop_transfer_password">Mot de passe avant l\u0027envoi</string>
     <string name="desktop_transfer_password_description">Le mot de passe de l\u0027application est demandé avant chaque envoi, ce qui protège vos actifs si quelqu\u0027un accède à votre ordinateur pendant que l\u0027application est déverrouillée.</string>
 
@@ -2791,15 +2851,15 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     </string-array>
     <string name="desktop_levels_limit_reached">La limite de niveaux est atteinte. Aucun mot de passe supplémentaire ne peut être ajouté</string>
     <string name="desktop_password_save_failed">Impossible d\u0027enregistrer le mot de passe. Veuillez réessayer</string>
-    <string name="tron_controlled_by_others_title">D\'autres personnes peuvent contrôler ce compte</string>
-    <string name="tron_controlled_by_others_warning">Les autorisations de ce compte ont été modifiées : d\'autres clés peuvent le contrôler. Les fonds que vous y envoyez peuvent être retirés sans votre intervention. N\'y déposez des fonds que si vous savez à qui appartiennent ces clés.</string>
+    <string name="tron_controlled_by_others_title">D\u0027autres personnes peuvent contrôler ce compte</string>
+    <string name="tron_controlled_by_others_warning">Les autorisations de ce compte ont été modifiées : d\u0027autres clés peuvent le contrôler. Les fonds que vous y envoyez peuvent être retirés sans votre intervention. N\u0027y déposez des fonds que si vous savez à qui appartiennent ces clés.</string>
     <string name="login_logging_selfie_unsuccessful_shared">Ce commutateur est commun à tous les portefeuilles de cet ordinateur</string>
     <string name="desktop_journal_password_title">Mot de passe du journal</string>
     <string name="desktop_journal_password_set_description">Définissez un mot de passe qui protège le journal des connexions. Il doit être différent des mots de passe qui déverrouillent vos portefeuilles</string>
     <string name="desktop_journal_password_access_description">Saisissez le mot de passe du journal pour ouvrir le journal des connexions</string>
     <string name="desktop_journal_password_disable_description">Saisissez le mot de passe du journal pour le désactiver</string>
     <string name="sign_message_title">Signer un message</string>
-    <string name="sign_message_intro">La signature prouve que l\'adresse vous appartient. Les plateformes d\'échange la demandent lorsque vous ajoutez une adresse de retrait. Elle ne donne aucun accès à vos fonds.</string>
+    <string name="sign_message_intro">La signature prouve que l\u0027adresse vous appartient. Les plateformes d\u0027échange la demandent lorsque vous ajoutez une adresse de retrait. Elle ne donne aucun accès à vos fonds.</string>
     <string name="sign_message_message">Message</string>
     <string name="sign_message_hint">Collez ou scannez le texte du site de la plateforme</string>
     <string name="sign_message_format">Format de signature</string>
@@ -2808,8 +2868,8 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <string name="sign_message_format_bip322_description">Nouveau standard, fonctionne aussi pour Taproot</string>
     <string name="sign_message_format_info">Standard est le message signé Bitcoin classique, accepté par presque toutes les plateformes et tous les portefeuilles. BIP-322 est un format plus récent qui prend aussi en charge les adresses Taproot. Choisissez celui que demande la plateforme.</string>
     <string name="sign_message_taproot_only">Seul BIP-322 est disponible pour les adresses Taproot.</string>
-    <string name="sign_message_hardware_taproot">Un portefeuille matériel ne peut pas signer de messages pour les adresses Taproot. Utilisez une adresse Bitcoin d\'un autre type, par exemple Native SegWit.</string>
-    <string name="sign_message_select_address_hint">Choisissez l\'adresse que vous avez indiquée à la plateforme.</string>
+    <string name="sign_message_hardware_taproot">Un portefeuille matériel ne peut pas signer de messages pour les adresses Taproot. Utilisez une adresse Bitcoin d\u0027un autre type, par exemple Native SegWit.</string>
+    <string name="sign_message_select_address_hint">Choisissez l\u0027adresse que vous avez indiquée à la plateforme.</string>
     <string name="sign_message_current_receive_address">Adresse de réception actuelle</string>
     <string name="sign_message_used">Utilisées</string>
     <string name="sign_message_signature">Signature</string>
@@ -2824,14 +2884,14 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <string name="wallet_connect_stellar_op_account_merge">Fusion de compte (envoie tout le solde)</string>
     <string name="wallet_connect_stellar_op_path_payment">Paiement avec conversion</string>
     <string name="wallet_connect_stellar_op_sell_offer">Offre de vente</string>
-    <string name="wallet_connect_stellar_op_buy_offer">Offre d\'achat</string>
+    <string name="wallet_connect_stellar_op_buy_offer">Offre d\u0027achat</string>
     <string name="wallet_connect_stellar_op_set_options">Modifier les paramètres du compte</string>
     <string name="wallet_connect_stellar_amount">Montant</string>
     <string name="wallet_connect_stellar_max_sent">Maximum envoyé</string>
     <string name="wallet_connect_stellar_min_received">Minimum reçu</string>
     <string name="wallet_connect_stellar_received">Reçu</string>
     <string name="wallet_connect_stellar_asset">Actif</string>
-    <string name="wallet_connect_stellar_asset_issuer">Émetteur de l\'actif</string>
+    <string name="wallet_connect_stellar_asset_issuer">Émetteur de l\u0027actif</string>
     <string name="wallet_connect_stellar_trust_limit">Limite de confiance</string>
     <string name="wallet_connect_stellar_selling">Vente</string>
     <string name="wallet_connect_stellar_buying">Achat</string>
@@ -2845,12 +2905,222 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <string name="wallet_connect_stellar_set_flags">Activer des indicateurs</string>
     <string name="wallet_connect_stellar_clear_flags">Effacer des indicateurs</string>
     <string name="wallet_connect_stellar_home_domain">Domaine principal</string>
-    <string name="wallet_connect_stellar_inflation_destination">Destination d\'inflation</string>
+    <string name="wallet_connect_stellar_inflation_destination">Destination d\u0027inflation</string>
     <string name="wallet_connect_stellar_set_options_title">Changement de contrôle du compte</string>
-    <string name="wallet_connect_stellar_set_options">Cette demande modifie les signataires, les seuils ou les indicateurs de votre compte. En l\'approuvant, vous risquez de confier le contrôle de votre compte à quelqu\'un d\'autre. Ne continuez que si vous faites entièrement confiance à cette application.</string>
+    <string name="wallet_connect_stellar_set_options">Cette demande modifie les signataires, les seuils ou les indicateurs de votre compte. En l\u0027approuvant, vous risquez de confier le contrôle de votre compte à quelqu\u0027un d\u0027autre. Ne continuez que si vous faites entièrement confiance à cette application.</string>
     <string name="wallet_connect_stellar_account_merge_title">Fermeture du compte</string>
     <string name="wallet_connect_stellar_account_merge">Cette demande ferme votre compte Stellar et envoie la totalité de son solde à une autre adresse. Ne continuez que si vous faites entièrement confiance à cette application.</string>
     <string name="wallet_connect_stellar_unreadable_operation_title">Opération illisible</string>
-    <string name="wallet_connect_stellar_unreadable_operation">Cette demande contient une opération (%1$s) dont ce portefeuille ne peut pas afficher l\'effet. Ne continuez que si vous faites entièrement confiance à cette application.</string>
+    <string name="wallet_connect_stellar_unreadable_operation">Cette demande contient une opération (%1$s) dont ce portefeuille ne peut pas afficher l\u0027effet. Ne continuez que si vous faites entièrement confiance à cette application.</string>
     <string name="wallet_connect_stellar_foreign_source">Cette transaction concerne un autre compte que votre portefeuille actif.</string>
+    <!--Premium rule-->
+    <string name="premium_header_title">P.CASH Premium</string>
+    <string name="premium_demo_activated">Demo Premium activé avec succès !</string>
+    <string name="premium_demo_activation_error_backup">Pour activer Premium, vous devez sauvegarder votre portefeuille</string>
+    <string name="premium_demo_activation_error_watch_account">Un compte de surveillance ne peut pas être utilisé pour activer Premium</string>
+    <string name="premium_demo_activation_error_wrong_type">Utilisez le type de portefeuille mnémonique ou matériel pour activer Premium</string>
+    <string name="premium_demo_activation_failed">Échec de l\u0027activation de la démo premium</string>
+    <string name="premium_demo_expired">La démo Premium pour ce portefeuille a expiré</string>
+    <string name="premium_try_for_free">Essayer gratuitement 30 jours</string>
+    <string name="premium_status_promo_none">Sans abonnement : gardez des coins dans le portefeuille</string>
+    <string name="premium_status_early_terms">Actif · conditions anticipées</string>
+    <string name="premium_status_new_active">Actif · nouvelles conditions</string>
+    <string name="premium_status_new_inactive">Inactif · nouvelles conditions</string>
+    <string name="premium_notice_trial_used">La période d\u0027essai a déjà été utilisée.</string>
+    <string name="premium_notice_early_lost">Les conditions anticipées sont perdues définitivement : les deux coins étaient en dessous de leur seuil en même temps. Les nouvelles conditions s\u0027appliquent.</string>
+    <string name="premium_promo_title_none">Activez Premium à temps</string>
+    <string name="premium_promo_title_trial">Conservez Premium à temps</string>
+    <string name="premium_promo_time_left">Jusqu\u0027à la fin de l\u0027offre</string>
+    <string name="premium_promo_date">Date</string>
+    <string name="premium_promo_block">Bloc BSC</string>
+    <string name="premium_promo_blocks_left">Blocs restants</string>
+    <string name="premium_promo_countdown">%1$s %2$s</string>
+    <string name="premium_approx_value">≈ %1$s</string>
+    <string name="duration_short_days">%1$dj</string>
+    <string name="premium_promo_description">Qui détient %1$s %2$s %3$s à la fin de l\u0027offre conserve ces conditions. Ensuite, Premium coûtera %4$s : %6$s en PIRATE %5$s %6$s en COSA.</string>
+    <string name="premium_word_or">ou</string>
+    <string name="premium_word_and">et</string>
+    <string name="premium_promo_how_much">Combien détenir</string>
+    <string name="premium_promo_now_coin">Maintenant : %1$s</string>
+    <string name="premium_promo_cheaper_option">option moins chère</string>
+    <string name="premium_promo_conservative_option">option prudente</string>
+    <string name="premium_promo_after">Après l\u0027offre</string>
+    <string name="premium_price_note">Cours du %1$s, mis à jour une fois par jour. Ne constitue pas un conseil en investissement.</string>
+    <string name="premium_price_unavailable">Le cours n\u0027a pas pu être chargé. Les montants en dollars et le nombre de coins à acheter s\u0027afficheront après la mise à jour.</string>
+    <string name="premium_promo_date_warning">La date de fin est estimée d\u0027après la vitesse de BSC et peut bouger. Pour être sûr, achetez des coins avant le %1$s.</string>
+    <string name="premium_trial_title">Période d\u0027essai</string>
+    <string name="premium_trial_wallet">Portefeuille</string>
+    <string name="premium_trial_start">Début</string>
+    <string name="premium_trial_end">Fin</string>
+    <string name="premium_promo_you_have">Vous avez actuellement</string>
+    <string name="premium_promo_enough">Suffit jusqu\u0027à la fin de l\u0027offre</string>
+    <string name="premium_trial_ends_title">Désactivé le %1$s</string>
+    <string name="premium_trial_ends_text">Le portefeuille calculatrice, le portefeuille caché, le journal des connexions et la vérification des adresses sont désactivés. Portefeuilles et coins ne sont pas touchés.</string>
+    <string name="premium_functions_title">Ce que Premium apporte</string>
+    <string name="premium_functions_section">Fonctions</string>
+    <string name="premium_functions_page_title">Fonctions Premium</string>
+    <string name="premium_functions_all">Les 10 fonctions</string>
+    <string name="premium_functions_available">10 fonctions sans abonnement</string>
+    <string name="premium_functions_active">10 fonctions actives</string>
+    <string name="premium_function_1_title">Portefeuille en calculatrice</string>
+    <string name="premium_function_1_desc">L\u0027appli ressemble à une calculatrice ordinaire. Appuyez sur « = » : si le résultat correspond à votre PIN, le portefeuille s\u0027ouvre.</string>
+    <string name="premium_function_2_title">Portefeuille à PIN séparé</string>
+    <string name="premium_function_2_desc">Le portefeuille caché n\u0027apparaît que si vous vous connectez avec son PIN.</string>
+    <string name="premium_function_3_title">Une sauvegarde, deux mots de passe</string>
+    <string name="premium_function_3_desc">Le mot de passe principal restaure tous les portefeuilles ; celui de contrainte, seulement ceux choisis.</string>
+    <string name="premium_function_4_title">Effacement d\u0027urgence</string>
+    <string name="premium_function_4_desc">Des PIN distincts pour supprimer le carnet d\u0027adresses ou tous les portefeuilles de l\u0027appareil.</string>
+    <string name="premium_function_5_title">Qui a ouvert le portefeuille</string>
+    <string name="premium_function_5_desc">Journal des connexions réussies et échouées, avec photo de la caméra frontale en option.</string>
+    <string name="premium_function_6_title">Signal à une personne de confiance</string>
+    <string name="premium_function_6_desc">Si vous vous connectez sous la contrainte, l\u0027appli envoie un message à une adresse Zcash protégée.</string>
+    <string name="premium_function_7_title">Vérification des transferts</string>
+    <string name="premium_function_7_desc">Avertissement si l\u0027adresse du destinataire est un contrat intelligent ou figure sur une liste noire.</string>
+    <string name="premium_function_8_title">Notifications de transactions</string>
+    <string name="premium_function_8_desc">Choisissez les réseaux et si les montants s\u0027affichent dans les notifications.</string>
+    <string name="premium_function_9_title">Code QR depuis une capture</string>
+    <string name="premium_function_9_desc">Lisez une adresse depuis une image enregistrée sur le téléphone.</string>
+    <string name="premium_function_10_title">Phrase de récupération Monero</string>
+    <string name="premium_function_10_desc">Exportez la phrase classique de 25 mots pour un portefeuille compatible.</string>
+    <string name="premium_all_conditions">Toutes les conditions Premium</string>
+    <string name="premium_footer_coins_stay">Les coins restent à votre adresse, Premium ne les débite pas. La liquidité PIRATE du pool est bloquée 10 ans : %1$s.</string>
+    <string name="premium_footer_view_lock">voir le verrouillage</string>
+    <string name="premium_buy_coin">Acheter %1$s · %2$s</string>
+    <string name="premium_buy_coin_plain">Acheter %1$s</string>
+    <string name="premium_balance_title">Votre solde</string>
+    <string name="premium_early_threshold_met">seuil atteint</string>
+    <string name="premium_early_threshold">Seuil des conditions anticipées</string>
+    <string name="premium_early_can_spend">Peut être dépensé</string>
+    <string name="premium_early_threshold_value">%1$s · seuil %2$s</string>
+    <string name="premium_early_warning_single">Si %1$s passe sous %2$s, les conditions anticipées sont perdues définitivement. Premium ne pourra alors être rétabli qu\u0027aux nouvelles conditions : acheter %3$s (%4$s).</string>
+    <string name="premium_early_warning_single_no_price">Si %1$s passe sous %2$s, les conditions anticipées sont perdues définitivement. Premium ne pourra alors être rétabli qu\u0027aux nouvelles conditions : %3$s en PIRATE et %3$s en COSA.</string>
+    <string name="premium_early_spend_hint">Vous pouvez dépenser %1$s et %2$s sans risque. Ou dépenser un coin en entier : l\u0027autre maintient Premium.</string>
+    <string name="premium_early_when_lost">Quand les conditions anticipées sont perdues</string>
+    <string name="premium_early_coin_below_title">%1$s passe sous %2$s</string>
+    <string name="premium_early_coin_below_subtitle">Premium reste sur %1$s ; %2$s ne compte pas tant qu\u0027il est dessous, mais recompte une fois racheté jusqu\u0027à %3$s</string>
+    <string name="premium_early_example">Exemple : vous aviez 11 000 PIRATE et 100 COSA, puis 9 999 PIRATE. Rachetés jusqu\u0027à 10 000, PIRATE recompte. Les conditions anticipées ne disparaissent que si les deux coins sont sous leur seuil en même temps.</string>
+    <string name="premium_early_lost_box">Si les deux coins passent sous leur seuil en même temps, les conditions anticipées sont perdues définitivement.</string>
+    <string name="premium_early_protection">Protection des conditions anticipées</string>
+    <string name="premium_reserve_toggle_title">Ne pas dépenser la réserve Premium</string>
+    <string name="premium_reserve_max_single">« Max » mettra %1$s, %2$s restent sur le solde</string>
+    <string name="premium_reserve_max_both">« Max » mettra %1$s et la totalité de %2$s</string>
+    <string name="premium_early_coins_stay">Les coins restent sur votre solde et ne sont jamais transférés. La réserve évite seulement de les dépenser ou vendre par erreur.</string>
+    <string name="premium_early_reserve_cheaper">Réserve : %1$s, c\u0027est moins cher à détenir. Les coins restent sur votre solde.</string>
+    <string name="premium_early_cheapest">C\u0027est le moyen le moins cher de garder Premium : rien à acheter.</string>
+    <string name="premium_early_spend_all_title">Pour dépenser tous les %1$s</string>
+    <string name="premium_early_spend_all_text">Gardez %1$s : la réserve passe sur %2$s, moins cher à détenir (~%3$s au lieu de ~%4$s).</string>
+    <string name="premium_reserve_title">Réserve Premium</string>
+    <string name="premium_rate_fell_title">Si le cours baisse</string>
+    <string name="premium_rate_fell_text">Premium reste actif tant que vous ne vendez rien. Inutile d\u0027en acheter plus.</string>
+    <string name="premium_rate_rose_title">Si le cours monte</string>
+    <string name="premium_rate_rose_text">Il faut moins de coins : l\u0027excédent peut être vendu, Premium reste actif.</string>
+    <string name="premium_topup_intro">Détenez %1$s en même temps. Le nombre de coins est calculé à un cours mis à jour une fois par jour.</string>
+    <string name="premium_topup_price">Prix</string>
+    <string name="premium_topup_how_much">Combien acheter</string>
+    <string name="premium_topup_hold_amounts">%1$s en PIRATE et %1$s en COSA</string>
+    <string name="premium_topup_need">Requis</string>
+    <string name="premium_topup_missing">Manquant</string>
+    <string name="premium_topup_enough">Suffisant</string>
+    <string name="premium_topup_total">Total à acheter</string>
+    <string name="premium_reserve_row">Réserve</string>
+    <string name="premium_reserve_free">Libre</string>
+    <string name="premium_reserve_explain">La réserve est le minimum de coins qui maintient Premium. Cours du %1$s.</string>
+    <string name="premium_reserve_toggle_sub">« Max » à l\u0027envoi et à l\u0027échange ne touche pas la réserve</string>
+    <string name="premium_reserve_warn_title">Prévenir avant la perte</string>
+    <string name="premium_reserve_warn_sub">Confirmation si Premium risque de se désactiver</string>
+    <string name="premium_reserve_app_only">La réserve n\u0027agit que dans l\u0027appli : un transfert depuis un autre portefeuille ou une plateforme avec la même adresse ne sera pas bloqué.</string>
+    <string name="premium_conditions_title">Conditions Premium</string>
+    <string name="premium_cond_promo_section">Jusqu\u0027à la fin de l\u0027offre</string>
+    <string name="premium_cond_promo_hold_title">%1$s PIRATE ou %2$s COSA</string>
+    <string name="premium_cond_promo_hold_sub">sur un portefeuille d\u0027un niveau de PIN, réseau BNB Smart Chain</string>
+    <string name="premium_cond_promo_end_title">Fin</string>
+    <string name="premium_cond_promo_end_sub">bloc #%1$s, ≈ %2$s</string>
+    <string name="premium_cond_promo_on_title">Activation</string>
+    <string name="premium_cond_promo_on_sub">dès l\u0027arrivée des coins, jusqu\u0027à 5 minutes</string>
+    <string name="premium_cond_early_section">Conditions anticipées après l\u0027offre</string>
+    <string name="premium_cond_early_keep_title">Conservées</string>
+    <string name="premium_cond_early_keep_sub">tant qu\u0027au moins un seuil est atteint</string>
+    <string name="premium_cond_early_below_title">Coin sous le seuil</string>
+    <string name="premium_cond_early_below_sub">ne compte pas tant qu\u0027il est dessous ; rachetez-le et il recompte</string>
+    <string name="premium_cond_early_lost_title">Perdues définitivement</string>
+    <string name="premium_cond_early_lost_sub">quand les deux coins sont sous leur seuil en même temps</string>
+    <string name="premium_cond_new_section">Nouvelles conditions</string>
+    <string name="premium_cond_new_amount_title">%1$s</string>
+    <string name="premium_cond_new_amount_sub">%1$s en PIRATE et %1$s en COSA en même temps</string>
+    <string name="premium_cond_new_price_title">Prix</string>
+    <string name="premium_cond_new_price_sub">mis à jour une fois par jour, à %1$s</string>
+    <string name="premium_cond_new_fell_title">Le cours a baissé</string>
+    <string name="premium_cond_new_fell_sub">Premium reste si vous ne vendez rien</string>
+    <string name="premium_cond_new_sold_title">Vendu sous %1$s</string>
+    <string name="premium_cond_new_sold_sub">Premium se désactive</string>
+    <string name="premium_cond_reserve_coins_title">Coins sur votre solde</string>
+    <string name="premium_cond_reserve_coins_sub">ne sont jamais transférés</string>
+    <string name="premium_cond_reserve_max_title">« Max »</string>
+    <string name="premium_cond_reserve_max_sub">ne touche pas la réserve</string>
+    <string name="premium_cond_reserve_warn_title">Avertissement</string>
+    <string name="premium_cond_reserve_warn_sub">avant une action qui désactiverait Premium</string>
+    <string name="premium_cond_trial_section">Période d\u0027essai et portefeuilles</string>
+    <string name="premium_cond_trial_title">Période d\u0027essai</string>
+    <string name="premium_cond_trial_sub">30 jours, toutes les fonctions</string>
+    <string name="premium_cond_level_title">Chaque niveau de PIN</string>
+    <string name="premium_cond_level_sub">les conditions sont vérifiées séparément pour chaque PIN</string>
+    <string name="premium_cond_duress_title">Mode Duress</string>
+    <string name="premium_cond_duress_sub">dans ce mode, Premium ne dépend que des portefeuilles de ce PIN ; les coins du PIN principal ne comptent pas</string>
+    <string name="premium_not_advice">Ne constitue pas un conseil en investissement.</string>
+    <string name="premium_loss_title_off">Premium sera désactivé</string>
+    <string name="premium_loss_title_legacy">Les conditions anticipées seront perdues</string>
+    <string name="premium_loss_title_risk">Premium pourrait être désactivé</string>
+    <string name="premium_loss_off_body_other_ok">Il restera %1$s sur le solde pour un minimum de %2$s (%3$s). Vous avez assez de %4$s, mais pour retrouver Premium il faudra racheter %5$s.</string>
+    <string name="premium_loss_off_body">Il restera %1$s sur le solde pour un minimum de %2$s (%3$s). Pour retrouver Premium il faudra racheter %5$s.</string>
+    <string name="premium_loss_legacy_body">%1$s passera sous %2$s et vous n’avez pas de %3$s. Les conditions anticipées ne reviennent pas, même en rachetant : Premium coûtera %4$s, soit %5$s en PIRATE et %5$s en COSA.</string>
+    <string name="premium_loss_snapshot_body">Les conditions anticipées dépendent de votre solde à la fin de l\u0027offre (≈ %1$s). Après cette opération il restera %2$s, sous le seuil de %3$s. Pour les conserver, rachetez %4$s d\u0027ici là.</string>
+    <string name="premium_loss_promo_off_body">Il restera %1$s sur le solde pour un minimum de %2$s. Pour récupérer Premium, il faudra racheter %3$s. Faites-le avant le ≈ %4$s : ensuite Premium coûtera %5$s.</string>
+    <string name="premium_loss_unknown_price_body">Impossible de vérifier le cours : cette opération peut désactiver Premium.</string>
+    <string name="premium_loss_unverified_body">Impossible de vérifier le statut Premium : cette opération peut le désactiver.</string>
+    <string name="premium_loss_send_free">Envoyer les %1$s libres</string>
+    <string name="premium_loss_swap_free">Échanger les %1$s libres</string>
+    <string name="premium_loss_change_amount">Modifier le montant</string>
+    <string name="premium_loss_send_anyway">Envoyer %1$s quand même</string>
+    <string name="premium_loss_swap_anyway">Échanger %1$s quand même</string>
+    <string name="premium_amount_exceeds_free">Le montant dépasse le disponible : Premium sera désactivé</string>
+    <string name="premium_amount_free_hint">Disponible sans perdre Premium : %1$s · réserve %2$s</string>
+    <plurals name="premium_status_trial">
+        <item quantity="one">Période d\u0027essai : %1$d jour restant</item>
+        <item quantity="many">Période d\u0027essai : %1$d jours restants</item>
+        <item quantity="other">Période d\u0027essai : %1$d jours restants</item>
+    </plurals>
+    <plurals name="premium_trial_buy_now">
+        <item quantity="one">Achetez maintenant : Premium ne sera pas interrompu après le %1$s et le seuil restera environ %2$d fois plus bas. Cours du %3$s.</item>
+        <item quantity="other">Achetez maintenant : Premium ne sera pas interrompu après le %1$s et le seuil restera environ %2$d fois plus bas. Cours du %3$s.</item>
+    </plurals>
+    <string name="transaction_delivery_send_offline">Envoyer hors ligne</string>
+    <string name="transaction_delivery_resend">Renvoyer</string>
+    <string name="transaction_delivery_removed_warning">Transaction supprimée de l\u0027historique du portefeuille : le réseau ne l\u0027a pas confirmée</string>
+    <string name="transaction_delivery_sheet_title">État de l\u0027envoi</string>
+    <string name="transaction_delivery_network">Réseau</string>
+    <string name="transaction_delivery_peers">Nœuds</string>
+    <string name="transaction_delivery_peers_value">Connectés %1$d, prêts %2$d</string>
+    <string name="transaction_delivery_last_resend">Nouvel envoi</string>
+    <string name="transaction_delivery_last_resend_value">%1$s · %2$s</string>
+    <string name="transaction_delivery_stage_pending">Le réseau n\u0027a pas encore confirmé la transaction</string>
+    <string name="transaction_delivery_stage_in_network">Dans le réseau, en attente d\u0027un bloc</string>
+    <string name="transaction_delivery_stage_confirmed">Confirmée dans un bloc</string>
+    <string name="transaction_delivery_stage_invalid">Transaction invalide : le réseau ne l\u0027a pas confirmée</string>
+    <string name="transaction_delivery_stage_not_found">Supprimée de l\u0027historique du portefeuille : le réseau ne l\u0027a pas confirmée</string>
+    <plurals name="transaction_delivery_submitted_peers">
+        <item quantity="one">Proposée à %1$d nœud</item>
+        <item quantity="other">Proposée à %1$d nœuds</item>
+    </plurals>
+    <string name="transaction_delivery_submitted_api">Transmise au réseau</string>
+    <string name="transaction_delivery_no_recipients">Pas assez de nœuds pour envoyer pour le moment. Nouvel essai automatique</string>
+    <string name="transaction_delivery_already_in_network">La transaction est déjà dans le réseau</string>
+    <string name="transaction_delivery_not_pending">La transaction n\u0027attend plus d\u0027être envoyée</string>
+    <string name="transaction_delivery_raw_unavailable">La transaction n\u0027est plus disponible</string>
+    <string name="send_queued_button">En file d\u0027attente</string>
+    <string name="asset_settings_include_in_total">Inclure dans le solde total</string>
+    <string name="asset_settings_include_in_total_description">Désactivez si le prix de vente réel de %1$s est bien inférieur au prix du marché. L\u0027actif restera dans la liste mais ne sera pas compté dans le solde total.</string>
+    <string name="balance_excluded_badge">Exclu</string>
+    <string name="balance_not_in_total">Hors du solde total</string>
+    <string name="balance_include_back">Restaurer</string>
+    <string name="balance_excluded_info_body">Cet actif est exclu du solde total du portefeuille. Vous pouvez l\u0027inclure à nouveau dans les paramètres.</string>
 </resources>

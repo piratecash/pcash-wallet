@@ -1,5 +1,6 @@
 package cash.p.terminal.wallet
 
+import cash.p.terminal.core.tryOrNull
 import cash.p.terminal.wallet.entities.BitcoinCashCoinType
 import cash.p.terminal.wallet.entities.TokenQuery
 import cash.p.terminal.wallet.entities.TokenType
@@ -9,6 +10,7 @@ import cash.p.terminal.wallet.entities.ZCashCoinType
 import cash.p.terminal.wallet.entities.tonAsset
 import cash.p.terminal.wallet.transaction.TransactionSource
 import io.horizontalsystems.core.entities.BlockchainType
+import io.horizontalsystems.tonkit.Address
 
 fun Token.isMonero() =
     tokenQuery.isMonero
@@ -198,5 +200,15 @@ fun Wallet.isCosanta() = (token.type == TokenType.Eip20(PirateContracts.COSANTA_
         token.blockchainType == BlockchainType.BinanceSmartChain
 
 fun Wallet.isStakingWallet() = isPirateCash() || isCosanta()
+
+/** Canonical mainnet bounceable user-friendly form used for TON jetton masters and NFT collections. */
+fun tonFriendlyAddressOrNull(address: String): String? =
+    tryOrNull { Address.parse(address).toUserFriendly(bounceable = true) }
+
+/** Canonical `(version, bounceableMasterAddress)` key for comparing TON jetton aliases. */
+fun Token.canonicalTonJettonKey(): Pair<TonWalletVersion, String>? {
+    val jetton = tonAsset as? TonAsset.Jetton ?: return null
+    return tonFriendlyAddressOrNull(jetton.masterAddress)?.let { jetton.version to it }
+}
 
 fun Wallet.getUniqueKey() = listOf(token.tokenQuery.id, account.id).joinToString()

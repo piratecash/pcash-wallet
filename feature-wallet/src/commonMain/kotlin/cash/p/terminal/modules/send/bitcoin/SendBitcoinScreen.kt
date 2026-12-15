@@ -93,7 +93,6 @@ internal fun SendBitcoinScreen(
     val fee = uiState.fee
     val proceedEnabled = uiState.canBeSend
     val amountInputType = amountInputModeViewModel.inputType
-    val feeRateCaution = uiState.feeRateCaution
 
     val rate = viewModel.coinRate
 
@@ -225,10 +224,10 @@ internal fun SendBitcoinScreen(
                         onBalanceClicked = rememberBalanceToggle(viewModel::toggleHideBalance),
                     )
 
-                    feeRateCaution?.let {
+                    listOfNotNull(uiState.feeRateCaution, uiState.ledgerTaprootCaution).forEach {
                         FeeRateCaution(
                             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
-                            feeRateCaution = feeRateCaution
+                            feeRateCaution = it
                         )
                     }
 

@@ -37,6 +37,13 @@ class TransactionNotificationService : Service() {
             return START_NOT_STICKY
         }
 
+        // A START_STICKY restart after the process death: no wallet is loaded, the polling worker loads it.
+        if (intent == null) {
+            if (!backgroundManager.inForeground) activateFallback(resetBaseline = false)
+            stopMonitoring()
+            return START_NOT_STICKY
+        }
+
         // Every other start came from startForegroundService(): reach startForeground() before any early return,
         // even for a start that is no longer wanted, or the system kills the process.
         try {

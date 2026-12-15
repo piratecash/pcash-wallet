@@ -19,7 +19,6 @@ import cash.p.zcash.ZcashWallet
 import cash.p.zcash.deriveSpendingKey
 import cash.p.zcash.transactionId
 import io.mockk.coEvery
-import io.mockk.mockkStatic
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -62,7 +61,6 @@ class ZcashAdapterSendPlanTest : ZcashAdapterTestFixture() {
 
     @Before
     fun stubSdkKeyDerivation() {
-        mockkStatic("cash.p.zcash.ZcashSdkKt")
         coEvery { ZcashSdk.deriveSpendingKey(any(), any(), any(), any()) } returns ByteArray(32)
         coEvery { ZcashSdk.transactionId(any()) } returns TX_ID
     }
@@ -112,6 +110,22 @@ class ZcashAdapterSendPlanTest : ZcashAdapterTestFixture() {
         coEvery { zcashWallet.maxSendable(any(), any(), any(), any(), any()) } throws ZcashException("no server")
 
         assertNull(adapter.maxSendable(RECIPIENT, memo = ""))
+    }
+
+    @Test
+    fun maxSendable_saplingClosedOrPostQuantum_throwsTypedZcashError() = runTest(dispatcher) {
+        startAdapter()
+        coEvery { zcashWallet.maxSendable(any(), any(), any(), any(), any()) } throws
+            ZcashException("[sapling-closed] nu8")
+        assertFailsWith<ZcashAdapter.ZcashError.SaplingPoolClosed> {
+            adapter.maxSendable(RECIPIENT, memo = "")
+        }
+
+        coEvery { zcashWallet.maxSendable(any(), any(), any(), any(), any()) } throws
+            ZcashException("[post-quantum-address] pq")
+        assertFailsWith<ZcashAdapter.ZcashError.PostQuantumNotSupported> {
+            adapter.maxSendable(RECIPIENT, memo = "")
+        }
     }
 
     @Test
@@ -347,6 +361,74 @@ class ZcashAdapterSendPlanTest : ZcashAdapterTestFixture() {
 
         assertPlainSendSigned(BOUNDARY_RECIPIENT, signer, PaymentOptions(sourcePools = UNIFIED_POOLS))
         assertEquals(zec(2_000), signed.fee)
+    }
+
+    @Test
+    fun estimateFee_saplingPoolClosedNativeError_isRefusedWithSaplingPoolClosed() = runTest(dispatcher) {
+        startAdapter()
+        coEvery { zcashWallet.prepare(any(), any(), any()) } throws ZcashException("[sapling-closed] nu8 active")
+
+        assertEquals(
+            ZcashFeeEstimate.Refused(ZcashAdapter.ZcashError.SaplingPoolClosed),
+            adapter.estimateFee(zec(40_000), RECIPIENT, memo = ""),
+        )
+    }
+
+    @Test
+    fun estimateFee_postQuantumNativeError_isRefusedWithPostQuantumNotSupported() = runTest(dispatcher) {
+        startAdapter()
+        coEvery { zcashWallet.prepare(any(), any(), any()) } throws ZcashException("[post-quantum-address] pq")
+
+        assertEquals(
+            ZcashFeeEstimate.Refused(ZcashAdapter.ZcashError.PostQuantumNotSupported),
+            adapter.estimateFee(zec(40_000), RECIPIENT, memo = ""),
+        )
+    }
+
+    @Test
+    fun send_saplingPoolClosedNativeError_failsNotBroadcastWithSaplingPoolClosed() = runTest(dispatcher) {
+        startAdapter()
+        coEvery { zcashWallet.prepare(any(), any(), any()) } throws ZcashException("[sapling-closed] nu8 active")
+
+        val failure = assertFailsWith<NotBroadcastException> {
+            adapter.send(zec(40_000), RECIPIENT, memo = "")
+        }
+
+        assertEquals(ZcashAdapter.ZcashError.SaplingPoolClosed, failure.cause)
+    }
+
+    @Test
+    fun send_postQuantumNativeError_failsNotBroadcastWithPostQuantumNotSupported() = runTest(dispatcher) {
+        startAdapter()
+        coEvery { zcashWallet.prepare(any(), any(), any()) } throws ZcashException("[post-quantum-address] pq")
+
+        val failure = assertFailsWith<NotBroadcastException> {
+            adapter.send(zec(40_000), RECIPIENT, memo = "")
+        }
+
+        assertEquals(ZcashAdapter.ZcashError.PostQuantumNotSupported, failure.cause)
+    }
+
+    @Test
+    fun signOffline_saplingPoolClosedNativeError_throwsSaplingPoolClosed() = runTest(dispatcher) {
+        startAdapter()
+        coEvery { zcashWallet.prepare(any(), any(), any()) } throws ZcashException("[sapling-closed] nu8 active")
+
+        assertFailsWith<ZcashAdapter.ZcashError.SaplingPoolClosed> {
+            adapter.signOffline(OfflineZcashSignRequest(zec(40_000), RECIPIENT, memo = ""))
+        }
+    }
+
+    @Test
+    fun send_estimateFee_andSignOffline_trimWhitespaceOnRecipient() = runTest(dispatcher) {
+        startAdapter()
+        val padded = "  $RECIPIENT\n"
+
+        adapter.estimateFee(zec(40_000), padded, memo = "")
+        adapter.send(zec(40_000), padded, memo = "")
+        adapter.signOffline(OfflineZcashSignRequest(zec(40_000), padded, memo = ""))
+
+        assertEquals(listOf(RECIPIENT, RECIPIENT, RECIPIENT), planned.map { it.first.address })
     }
 
     /** The SDK charges [chargedFee] on either form; each form is told apart by what gets signed. */

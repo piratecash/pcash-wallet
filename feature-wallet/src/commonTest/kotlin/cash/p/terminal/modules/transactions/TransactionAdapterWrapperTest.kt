@@ -2,6 +2,7 @@ package cash.p.terminal.modules.transactions
 
 import cash.p.terminal.core.ITransactionsAdapter
 import cash.p.terminal.core.TestDispatcherProvider
+import cash.p.terminal.core.TransactionRescanAdapter
 import cash.p.terminal.core.converters.PendingTransactionConverter
 import cash.p.terminal.core.managers.CoinManager
 import cash.p.terminal.core.managers.LocallyCreatedTransactionRepository
@@ -916,6 +917,37 @@ class TransactionAdapterWrapperTest {
 
         assertTrue("reads=$reads", reads < 10)
         assertTrue(page.scannedCount > 0)
+    }
+
+    @Test
+    fun search_rescanCorrectedRecordBelowTheHead_returnsCorrectedRecord() = runTest {
+        val token = createToken()
+        val source = createSource(blockchain = token.blockchain)
+        var history = (0 until 200).map { searchRecord(token, source, "old-$it", 2_000L - it) }
+        val rescanned = MutableSharedFlow<Unit>()
+        val adapter = mockk<ITransactionsAdapter>(moreInterfaces = arrayOf(TransactionRescanAdapter::class)) {
+            coEvery { getTransactions(any(), any(), any(), any(), any()) } coAnswers {
+                val from = firstArg<TransactionRecord?>()
+                history.drop(history.indexOfFirst { it.uid == from?.uid } + 1).take(thirdArg())
+            }
+            every { getTransactionRecordsFlow(any(), any(), any()) } returns emptyFlow()
+            every { getTransactionsReloadSignalFlow() } returns emptyFlow()
+        }
+        every { (adapter as TransactionRescanAdapter).rescannedFlow } returns rescanned
+        val wrapper = createWrapper(TransactionWallet(token = token, source = source, badge = null), adapter)
+        runCurrent()
+        val search = sourceSearch("needle")
+        val before = wrapper.search(20, 200, FilterTransactionType.All, null, search)
+        assertEquals(emptyList<String>(), before.records.map { it.uid })
+
+        history = history.map {
+            if (it.uid == "old-150") searchRecord(token, source, it.uid, it.timestamp, true) else it
+        }
+        rescanned.emit(Unit)
+        runCurrent()
+        val after = wrapper.search(20, 200, FilterTransactionType.All, null, search)
+
+        assertEquals(listOf("old-150"), after.records.map { it.uid })
     }
 
     private class UpdateDuringRead(

@@ -272,7 +272,7 @@ class ConnectMiniAppViewModel(
             }.onSuccess { data ->
                 uiState = uiState.copy(
                     specialProposalData = data,
-                    selectedCoinTab = data.cheaperOption,
+                    selectedCoinTab = data.missingCoins.firstOrNull() ?: CoinType.PIRATE,
                     isPremiumUser = data.hasPremium,
                     isSpecialProposalLoading = false
                 )

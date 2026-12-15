@@ -44,6 +44,13 @@ internal fun Throwable.isZcashNetworkFailure(): Boolean = when (this) {
 internal fun Throwable.isZcashDatabaseFailure(): Boolean =
     (this as? ZcashException)?.category == FailureCategory.DATABASE
 
+/**
+ * The key does not fit the database file, so nothing in it can ever be read. The kit has no numeric code, and the
+ * SQLite log it appends may quote a failure of another file.
+ */
+internal fun Throwable.isZcashDatabaseUnreadable(): Boolean = this is ZcashException &&
+    "error returned from database: (code: 26)" in message.orEmpty().substringBefore(" [sqlite: ")
+
 /** Where a session reports its sync lifecycle and failures: the App Log and the network error tracker. */
 internal class ZcashSessionDiagnostics(
     val logger: AppLogger,

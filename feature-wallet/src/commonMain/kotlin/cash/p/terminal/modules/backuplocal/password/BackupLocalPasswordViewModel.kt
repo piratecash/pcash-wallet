@@ -3,6 +3,7 @@ package cash.p.terminal.modules.backuplocal.password
 import androidx.lifecycle.viewModelScope
 import cash.p.terminal.core.managers.DeniableEncryptionManager
 import cash.p.terminal.core.tryOrNull
+import cash.p.terminal.core.userMessage
 import cash.p.terminal.feature.wallet.PinStateInfo
 import cash.p.terminal.modules.backuplocal.fullbackup.WalletBackupProvider
 import io.horizontalsystems.core.Translator
@@ -262,7 +263,7 @@ class BackupLocalPasswordViewModel(
             } catch (collision: DeniableEncryptionManager.PasswordCollisionException) {
                 error = Translator.getString(Res.string.local_backup_password_collision)
             } catch (t: Throwable) {
-                error = t.message ?: t.javaClass.simpleName
+                error = t.userMessage
             }
 
             withContext(Dispatchers.Main) {

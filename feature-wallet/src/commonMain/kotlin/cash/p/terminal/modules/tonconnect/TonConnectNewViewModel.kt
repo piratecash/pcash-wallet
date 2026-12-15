@@ -1,6 +1,7 @@
 package cash.p.terminal.modules.tonconnect
 
 import androidx.lifecycle.viewModelScope
+import cash.p.terminal.core.userMessage
 import io.horizontalsystems.core.DispatcherProvider
 import cash.p.terminal.core.managers.TonConnectManager
 import cash.p.terminal.core.managers.TonConnectWalletId
@@ -176,7 +177,7 @@ class TonConnectNewViewModel(
                 finish = true
             } catch (e: Throwable) {
                 ensureActive()
-                toast = e.message?.nullIfBlank() ?: e.javaClass.simpleName
+                toast = e.userMessage
                 connecting = false
             }
 

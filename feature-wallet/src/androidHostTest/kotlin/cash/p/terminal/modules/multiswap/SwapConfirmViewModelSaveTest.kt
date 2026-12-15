@@ -18,11 +18,16 @@ import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionSettings
 import cash.p.terminal.modules.multiswap.sendtransaction.services.SendTransactionServiceMonero
 import cash.p.terminal.network.backendswap.data.entity.BackendSwapError
 import cash.p.terminal.network.swaprepository.SwapProvider
+import cash.p.terminal.resources.Res
+import cash.p.terminal.resources.unexpected_error
 import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.WalletFactory
 import cash.p.terminal.wallet.entities.Coin
 import cash.p.terminal.wallet.entities.TokenType
+import io.horizontalsystems.core.Translator
+import io.horizontalsystems.ethereumkit.api.core.RpcResponse
+import io.horizontalsystems.ethereumkit.api.jsonrpc.JsonRpc
 import io.horizontalsystems.ethereumkit.models.Address
 import io.horizontalsystems.ethereumkit.models.FullTransaction
 import io.horizontalsystems.ethereumkit.models.Transaction
@@ -33,6 +38,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
 import io.mockk.spyk
 import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
@@ -131,11 +137,22 @@ class SwapConfirmViewModelSaveTest : SwapConfirmViewModelTestBase() {
     private fun executeSwap(
         provider: IMultiSwapProvider,
         sendTransactionService: ISendTransactionService<*> = createSuccessfulSendService(),
-    ) {
+    ): SwapConfirmViewModel {
         val viewModel = createViewModel(provider, serviceOverride = sendTransactionService)
         dispatcher.scheduler.advanceUntilIdle()
         viewModel.onClickSendWithWarningCheck()
         dispatcher.scheduler.advanceUntilIdle()
+        return viewModel
+    }
+
+    private fun failedSendText(error: Throwable, serviceCaution: CautionViewItem? = null): String {
+        val provider = mockk<IMultiSwapProvider>(relaxed = true).stubFetchFinalQuote(testTransaction)
+        val sendService = createSuccessfulSendService().also {
+            coEvery { it.send(any()) } throws error
+            serviceCaution?.let { caution -> every { it.sendFailureCaution(any()) } returns caution }
+        }
+        val result = executeSwap(provider, sendService).sendResult
+        return (result as SendResult.Failed).caution.s.toString()
     }
 
     private fun verifyNoKnownAddressSaved() {
@@ -517,6 +534,30 @@ class SwapConfirmViewModelSaveTest : SwapConfirmViewModelTestBase() {
         executeSwap(provider)
 
         verifyNoKnownAddressSaved()
+    }
+
+    @Test
+    fun executeSwap_sendFails_showsServiceCautionTitle() = runTest(dispatcher) {
+        val caution = CautionViewItem("No Trezor found. Connect it with a cable.", "", CautionViewItem.Type.Error)
+
+        assertEquals(caution.title, failedSendText(IllegalStateException("send failed"), caution))
+    }
+
+    @Test
+    fun executeSwap_sendFailsWithDetailedCaution_showsCautionText() = runTest(dispatcher) {
+        val caution = CautionViewItem("Error", "HTTP 400", CautionViewItem.Type.Error)
+
+        assertEquals(caution.text, failedSendText(IllegalStateException("send failed"), caution))
+    }
+
+    @Test
+    fun executeSwap_rpcErrorWithoutMessage_showsUnexpectedError() = runTest(dispatcher) {
+        mockkObject(Translator)
+        every { Translator.getString(Res.string.unexpected_error) } returns "unexpected"
+
+        val text = failedSendText(JsonRpc.ResponseError.RpcError(RpcResponse.Error(-32000, "")))
+
+        assertEquals("unexpected", text)
     }
 
     @Test

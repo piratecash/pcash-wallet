@@ -12,10 +12,14 @@ import cash.p.terminal.network.binance.api.TonRpcApi
 import cash.p.terminal.network.binance.api.TonRpcApiImpl
 import cash.p.terminal.network.binance.api.TronRpcApi
 import cash.p.terminal.network.binance.api.TronRpcApiImpl
+import cash.p.terminal.network.blocksdecoded.CoinPriceHistoryApi
+import cash.p.terminal.network.bscscan.BscTokenTransfersApi
 import cash.p.terminal.network.changenow.data.repository.ChangeNowRepositoryImpl
 import cash.p.terminal.network.changenow.di.networkChangeNowModule
+import cash.p.terminal.network.data.EncodedSecrets
 import cash.p.terminal.network.data.NetworkEnvironment
 import cash.p.terminal.network.data.buildNetworkClient
+import cash.p.terminal.network.data.toKeyList
 import cash.p.terminal.network.exolix.data.repository.ExolixRepositoryImpl
 import cash.p.terminal.network.exolix.di.networkExolixModule
 import cash.p.terminal.network.feerate.api.FeeRateApi
@@ -49,6 +53,8 @@ private val commonNetworkModule = module {
     factoryOf(::TronRpcApiImpl) bind TronRpcApi::class
     factoryOf(::TonRpcApiImpl) bind TonRpcApi::class
     factoryOf(::FeeRateApiImpl) bind FeeRateApi::class
+    single { BscTokenTransfersApi(get(), EncodedSecrets.BSCSCAN_KEY.toKeyList()) }
+    factoryOf(::CoinPriceHistoryApi)
 
     single<SwapProviderTransactionStatusRepository>(named(SwapProvider.CHANGENOW)) {
         get<ChangeNowRepositoryImpl>()

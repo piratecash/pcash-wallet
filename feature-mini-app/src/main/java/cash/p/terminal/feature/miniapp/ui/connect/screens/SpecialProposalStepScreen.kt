@@ -7,7 +7,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
@@ -33,7 +33,6 @@ import cash.p.terminal.ui_compose.components.TitleAndTwoValuesCell
 import cash.p.terminal.ui_compose.components.TitleAndValueCell
 import cash.p.terminal.ui_compose.components.VSpacer
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
-import kotlinx.coroutines.launch
 
 @Composable
 internal fun SpecialProposalStepScreen(
@@ -85,18 +84,19 @@ internal fun SpecialProposalStepScreen(
         stepIndicatorState = stepIndicatorState,
         modifier = modifier,
         bottomContent = {
-            // Buy button
-            ButtonPrimaryYellow(
-                modifier = Modifier.fillMaxWidth(),
-                title = if (uiState.selectedTab == CoinType.PIRATE) {
-                    stringResource(R.string.connect_mini_app_buy_pirate)
-                } else {
-                    stringResource(R.string.connect_mini_app_buy_cosanta)
-                },
-                onClick = onBuyClick
-            )
+            uiState.buyCoin?.let { coin ->
+                ButtonPrimaryYellow(
+                    modifier = Modifier.fillMaxWidth(),
+                    title = if (coin == CoinType.PIRATE) {
+                        stringResource(R.string.connect_mini_app_buy_pirate)
+                    } else {
+                        stringResource(R.string.connect_mini_app_buy_cosanta)
+                    },
+                    onClick = onBuyClick
+                )
 
-            VSpacer(16.dp)
+                VSpacer(16.dp)
+            }
 
             // Connect button
             ButtonPrimaryDefault(
@@ -110,8 +110,6 @@ internal fun SpecialProposalStepScreen(
             )
         },
         content = {
-            val coroutineScope = rememberCoroutineScope()
-
             // Guaranteed bonus text
             uiState.data?.let { data ->
                 GuaranteedBonusText(
@@ -128,33 +126,28 @@ internal fun SpecialProposalStepScreen(
 
             VSpacer(16.dp)
 
-            // Tabs
-            val tabs = listOf(
+            // Stats exist for both coins, whether or not they can be bought.
+            val tabs = CoinType.entries.map { coin ->
                 TabItem(
-                    title = stringResource(R.string.connect_mini_app_tab_pirate_cash),
-                    selected = uiState.selectedTab == CoinType.PIRATE,
-                    item = CoinType.PIRATE
-                ),
-                TabItem(
-                    title = stringResource(R.string.connect_mini_app_tab_cosanta),
-                    selected = uiState.selectedTab == CoinType.COSA,
-                    item = CoinType.COSA
+                    title = stringResource(
+                        if (coin == CoinType.PIRATE) {
+                            R.string.connect_mini_app_tab_pirate_cash
+                        } else {
+                            R.string.connect_mini_app_tab_cosanta
+                        }
+                    ),
+                    selected = uiState.selectedTab == coin,
+                    item = coin
                 )
-            )
+            }
 
-            val pagerState = rememberPagerState(
-                initialPage = tabs.indexOfFirst { it.selected }
-            ) { tabs.size }
+            val pagerState = rememberPagerState(initialPage = uiState.selectedTab.ordinal) { CoinType.entries.size }
+            LaunchedEffect(uiState.selectedTab) { pagerState.scrollToPage(uiState.selectedTab.ordinal) }
 
             Tabs(
                 tabs = tabs,
                 modifier = Modifier.padding(horizontal = 16.dp),
-                onClick = { coinType ->
-                    onTabSelected(coinType)
-                    coroutineScope.launch {
-                        pagerState.scrollToPage(if (coinType == CoinType.PIRATE) 0 else 1)
-                    }
-                }
+                onClick = onTabSelected
             )
 
             VSpacer(16.dp)
@@ -165,10 +158,9 @@ internal fun SpecialProposalStepScreen(
                     state = pagerState,
                     userScrollEnabled = false
                 ) { page ->
-                    val selectedTab = if (page == 0) CoinType.PIRATE else CoinType.COSA
                     StatsCard(
                         data = data,
-                        selectedTab = selectedTab
+                        selectedTab = CoinType.entries[page]
                     )
                 }
             }
@@ -217,7 +209,7 @@ private fun StatsCard(
     selectedTab: CoinType
 ) {
     val isPirate = selectedTab == CoinType.PIRATE
-    val hasPremium = if (isPirate) data.hasPiratePremium else data.hasCosaPremium
+    val hasPremium = selectedTab !in data.missingCoins
     val notEnough = if (isPirate) data.pirateNotEnough else data.cosaNotEnough
     val notEnoughFiat = if (isPirate) data.pirateNotEnoughFiat else data.cosaNotEnoughFiat
     val roi = if (isPirate) data.pirateRoi else data.cosaRoi
@@ -260,7 +252,11 @@ data class SpecialProposalUiState(
     val isPremium: Boolean = false,
     val error: String? = null,
     val isJwtExpired: Boolean = false
-)
+) {
+    /** The coin Buy offers: the selected one, once the data shows it is still missing. */
+    val buyCoin: CoinType?
+        get() = selectedTab.takeIf { data?.missingCoins?.contains(it) != false }
+}
 
 @Preview(uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
@@ -271,19 +267,17 @@ private fun SpecialProposalStepScreenPreview() {
                 data = SpecialProposalData(
                     guaranteedBonus = 1000,
                     guaranteedBonusFiat = "$20",
-                    pirateNotEnough = "10,000 PIRATE",
-                    pirateNotEnoughFiat = "$234",
+                    pirateNotEnough = "4,274 PIRATE",
+                    pirateNotEnoughFiat = "$100",
                     pirateRoi = "7.5%",
                     pirateMonthlyIncome = "+56.873 PIRATE",
                     pirateMonthlyIncomeFiat = "+$1.1888",
-                    cosaNotEnough = "100 COSA",
-                    cosaNotEnoughFiat = "$143",
+                    cosaNotEnough = "72 COSA",
+                    cosaNotEnoughFiat = "$100",
                     cosaRoi = "23.5%",
                     cosaMonthlyIncome = "+2.1255 COSA",
                     cosaMonthlyIncomeFiat = "+$2.9237",
-                    cheaperOption = CoinType.COSA,
-                    hasPiratePremium = false,
-                    hasCosaPremium = false,
+                    missingCoins = listOf(CoinType.COSA, CoinType.PIRATE),
                     hasPremium = false
                 ),
                 selectedTab = CoinType.PIRATE,
@@ -308,19 +302,17 @@ private fun SpecialProposalStepScreenCosaTabPreview() {
                 data = SpecialProposalData(
                     guaranteedBonus = 1000,
                     guaranteedBonusFiat = "$20",
-                    pirateNotEnough = "10,000 PIRATE",
-                    pirateNotEnoughFiat = "$234",
+                    pirateNotEnough = "0 PIRATE",
+                    pirateNotEnoughFiat = "$0",
                     pirateRoi = "7.5%",
                     pirateMonthlyIncome = "+56.873 PIRATE",
                     pirateMonthlyIncomeFiat = "+$1.1888",
-                    cosaNotEnough = "100 COSA",
-                    cosaNotEnoughFiat = "$143",
+                    cosaNotEnough = "72 COSA",
+                    cosaNotEnoughFiat = "$100",
                     cosaRoi = "23.5%",
                     cosaMonthlyIncome = "+2.1255 COSA",
                     cosaMonthlyIncomeFiat = "+$2.9237",
-                    cheaperOption = CoinType.COSA,
-                    hasPiratePremium = false,
-                    hasCosaPremium = false,
+                    missingCoins = listOf(CoinType.COSA),
                     hasPremium = false
                 ),
                 selectedTab = CoinType.COSA,
@@ -355,9 +347,7 @@ private fun SpecialProposalStepScreenPremiumPreview() {
                     cosaRoi = "23.5%",
                     cosaMonthlyIncome = "+3.5 COSA",
                     cosaMonthlyIncomeFiat = "+$5.00",
-                    cheaperOption = CoinType.PIRATE,
-                    hasPiratePremium = true,
-                    hasCosaPremium = true,
+                    missingCoins = emptyList(),
                     hasPremium = true
                 ),
                 selectedTab = CoinType.PIRATE,

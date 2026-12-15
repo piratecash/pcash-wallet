@@ -10,6 +10,7 @@ import cash.p.terminal.core.BalanceSettingsStorage
 import cash.p.terminal.core.adapters.zcash.ZcashAdapter
 import cash.p.terminal.core.adapters.zcash.isValidZcashAddress
 import cash.p.terminal.core.factories.uriScheme
+import cash.p.terminal.core.getKoinInstance
 import cash.p.terminal.core.managers.OfflineModeManager
 import cash.p.terminal.core.managers.OfflineTransactionPayloadEncoder
 import cash.p.terminal.core.managers.PriceManager
@@ -18,6 +19,7 @@ import cash.p.terminal.modules.restoreaccount.restoreshamir.ShamirPrefill
 import cash.p.terminal.modules.restoreaccount.restoreshamir.toShamirPrefillOrNull
 import cash.p.terminal.core.managers.toSeedQrErrorMessage
 import cash.p.terminal.core.walletVersionQueries
+import cash.p.terminal.core.storage.ExcludedFromTotalWalletStorage
 import cash.p.terminal.core.storage.PendingMultiSwapStorage
 import cash.p.terminal.core.providers.SharedAppConfig
 import cash.p.terminal.core.supported
@@ -61,12 +63,14 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.java.KoinJavaComponent.inject
+import kotlin.concurrent.Volatile
 
 class BalanceViewModel(
     private val service: DefaultBalanceService,
@@ -90,6 +94,7 @@ class BalanceViewModel(
     private var openShamirRestore: ShamirPrefill? = null
     private var openOfflineBroadcast: String? = null
     private var errorMessage: String? = null
+    private var showExcludedInfoSheet = false
     private val appearanceSettings: AppearanceSettingsStore by inject(AppearanceSettingsStore::class.java)
     private var balanceTabButtonsEnabled = appearanceSettings.balanceTabButtonsEnabled
     private var zcashMigrationAlertWallet: Wallet? = null
@@ -101,6 +106,7 @@ class BalanceViewModel(
     private val walletUseCase: WalletUseCase by inject(WalletUseCase::class.java)
     private val seedPhraseQrCrypto: SeedPhraseQrCrypto by inject(SeedPhraseQrCrypto::class.java)
     private val pendingMultiSwapStorage: PendingMultiSwapStorage by inject(PendingMultiSwapStorage::class.java)
+    private val excludedFromTotalWalletStorage: ExcludedFromTotalWalletStorage = getKoinInstance()
     private val offlineModeManager: OfflineModeManager by inject(OfflineModeManager::class.java)
     private val dispatcherProvider: DispatcherProvider by inject(DispatcherProvider::class.java)
 
@@ -127,15 +133,17 @@ class BalanceViewModel(
 
     private var refreshViewItemsJob: Job? = null
     // A rebuild is never cancelled by newer data: under a burst of updates that would starve the list.
-    private val viewItemsRequests = Channel<List<BalanceItem>?>(Channel.CONFLATED)
+    private val viewItemsRequests = Channel<BalanceItemsSnapshot>(Channel.CONFLATED)
+    @Volatile
+    private var latestMatchedExclusions: Pair<String?, Set<String>> = null to emptySet()
     private var addressScanJob: Job? = null
 
     init {
         addCloseable(service)
 
         viewModelScope.launch {
-            for (items in viewItemsRequests) {
-                refreshViewItemsJob = launch { rebuildViewItems(items) }
+            for (snapshot in viewItemsRequests) {
+                refreshViewItemsJob = launch { rebuildViewItems(snapshot) }
                 refreshViewItemsJob?.join()
             }
         }
@@ -150,12 +158,19 @@ class BalanceViewModel(
         }
 
         viewModelScope.launch(dispatcherProvider.default) {
-            service.balanceItemsFlow
-                .collect { items ->
-                    totalBalance.setTotalServiceItems(items.orEmpty().map(BalanceItem::toTotalServiceItem))
+            combine(
+                service.balanceItemsFlow,
+                excludedFromTotalWalletStorage.observeForActiveAccount(accountManager.activeAccountStateFlow),
+            ) { items, excludedState -> items to excludedState }
+                .collect { (items, excludedState) ->
+                    val itemsAccountId = items?.firstOrNull()?.wallet?.account?.id
+                    val excludedIds = resolveExcludedIds(itemsAccountId, excludedState) ?: return@collect
+                    latestMatchedExclusions = excludedState
+                    val includedItems = items.orEmpty().filterNot { it.wallet.tokenQueryId in excludedIds }
+                    totalBalance.setTotalServiceItems(includedItems.map(BalanceItem::toTotalServiceItem))
                     detectPirateAndCosanta(items)
                     checkZcashMigrationRequired(items)
-                    refreshViewItems(items)
+                    refreshViewItems(items, excludedIds)
                 }
         }
 
@@ -180,7 +195,7 @@ class BalanceViewModel(
             ).collect {
                 displayDiffPricePeriod = priceManager.displayPricePeriodFlow.value
                 displayDiffOptionType = priceManager.displayDiffOptionTypeFlow.value
-                refreshViewItems(service.balanceItemsFlow.value)
+                refreshViewItemsWithLatestExclusions(service.balanceItemsFlow.value)
             }
         }
 
@@ -194,7 +209,7 @@ class BalanceViewModel(
         // A paused chain stops emitting balance items, so nothing else would redraw its offline badge.
         viewModelScope.launch {
             offlineModeManager.effectiveFlow.collect {
-                refreshViewItems(service.balanceItemsFlow.value)
+                refreshViewItemsWithLatestExclusions(service.balanceItemsFlow.value)
             }
         }
 
@@ -222,8 +237,8 @@ class BalanceViewModel(
     }
 
     override fun createState() = BalanceUiState(
-        balanceViewItems = balanceViewItems,
-        viewState = viewState,
+        balanceViewItems = activeAccountRows().orEmpty(),
+        viewState = viewState.takeIf { activeAccountRows() != null },
         isRefreshing = isRefreshing,
         headerNote = headerNote(),
         errorMessage = errorMessage,
@@ -243,13 +258,20 @@ class BalanceViewModel(
         // another one - the account can change while the balance collector is selecting a wallet.
         zcashMigrationAlertWallet = zcashMigrationAlertWallet
             ?.takeIf { it.account.id == accountManager.activeAccount?.id },
+        showExcludedInfoSheet = showExcludedInfoSheet,
     )
+
+    /** Null while the rows still belong to the previous account: they stay until the new account's list is built. */
+    private fun activeAccountRows(): List<BalanceViewItem2>? = balanceViewItems.takeIf { rows ->
+        val rowsAccountId = rows.firstOrNull()?.wallet?.account?.id
+        rowsAccountId == null || rowsAccountId == accountManager.activeAccount?.id
+    }
 
     private fun handleUpdatedBalanceViewType(balanceViewType: BalanceViewType) {
         this.balanceViewType = balanceViewType
 
         service.balanceItemsFlow.value?.let {
-            refreshViewItems(it)
+            refreshViewItemsWithLatestExclusions(it)
         }
     }
 
@@ -269,15 +291,40 @@ class BalanceViewModel(
         totalBalance.toggleBalanceVisibility()
     }
 
-    private fun refreshViewItems(balanceItems: List<BalanceItem>?) {
-        viewItemsRequests.trySend(balanceItems)
+    fun onExcludedBadgeClick() {
+        showExcludedInfoSheet = true
+        emitState()
     }
 
-    private suspend fun rebuildViewItems(balanceItems: List<BalanceItem>?) {
+    fun onExcludedInfoDismissed() {
+        showExcludedInfoSheet = false
+        emitState()
+    }
+
+    private fun resolveExcludedIds(
+        itemsAccountId: String?,
+        excludedState: Pair<String?, Set<String>>,
+    ): Set<String>? {
+        if (itemsAccountId != null && excludedState.first != itemsAccountId) return null
+        return if (excludedState.first != null) excludedState.second else emptySet()
+    }
+
+    private fun refreshViewItemsWithLatestExclusions(balanceItems: List<BalanceItem>?) {
+        val itemsAccountId = balanceItems?.firstOrNull()?.wallet?.account?.id
+        val excludedIds = resolveExcludedIds(itemsAccountId, latestMatchedExclusions) ?: return
+        refreshViewItems(balanceItems, excludedIds)
+    }
+
+    private fun refreshViewItems(balanceItems: List<BalanceItem>?, excludedIds: Set<String>) {
+        viewItemsRequests.trySend(BalanceItemsSnapshot(balanceItems, excludedIds))
+    }
+
+    private suspend fun rebuildViewItems(snapshot: BalanceItemsSnapshot) {
+        val balanceItems = snapshot.items
         val refreshedItems = withContext(dispatcherProvider.default) {
             balanceItems?.map { balanceItem ->
                 ensureActive()
-                createViewItem(balanceItem)
+                createViewItem(balanceItem, snapshot.excludedIds)
             }.orEmpty()
         }
         // The account may have switched while this list was being built.
@@ -289,7 +336,10 @@ class BalanceViewModel(
         emitState()
     }
 
-    private fun createViewItem(balanceItem: BalanceItem): BalanceViewItem2 {
+    private fun createViewItem(
+        balanceItem: BalanceItem,
+        excludedIds: Set<String>,
+    ): BalanceViewItem2 {
         return balanceViewItemFactory.viewItem2(
             item = balanceItem,
             currency = service.baseCurrency,
@@ -301,15 +351,28 @@ class BalanceViewModel(
             networkAvailable = service.networkAvailable,
             showStackingUnpaid = true,
             displayDiffOptionType = displayDiffOptionType
+        ).copy(
+            excludedFromTotal = balanceItem.wallet.tokenQueryId in excludedIds,
         )
     }
 
+    private data class BalanceItemsSnapshot(
+        val items: List<BalanceItem>?,
+        val excludedIds: Set<String>,
+    )
+
     private suspend fun refreshBalanceVisibility() {
         refreshViewItemsJob?.cancelAndJoin()
+        val (excludedAccountId, excludedIds) = latestMatchedExclusions
         balanceViewItems = balanceViewItems.map { viewItem ->
-            viewItem.withBalanceVisibility(
+            val updated = viewItem.withBalanceVisibility(
                 visible = !balanceHiddenManager.isWalletBalanceHidden(viewItem.wallet.tokenQueryId)
             )
+            if (excludedAccountId != null && viewItem.wallet.account.id == excludedAccountId) {
+                updated.copy(excludedFromTotal = viewItem.wallet.tokenQueryId in excludedIds)
+            } else {
+                updated
+            }
         }
         emitState()
     }
@@ -671,6 +734,7 @@ data class BalanceUiState(
     val pendingSwapCount: Int = 0,
     val singlePendingSwapId: String? = null,
     val zcashMigrationAlertWallet: Wallet? = null,
+    val showExcludedInfoSheet: Boolean = false,
 )
 
 data class OpenSendTokenSelect(

@@ -8,7 +8,7 @@ import cash.p.terminal.feature.miniapp.ui.connect.ConnectMiniAppDeeplinkInput
 import cash.p.terminal.feature.miniapp.ui.connect.ConnectMiniAppPage
 import cash.p.terminal.modules.main.DeeplinkPage
 import cash.p.terminal.modules.multiswap.SwapPage
-import cash.p.terminal.modules.premium.about.AboutPremiumPage
+import cash.p.terminal.modules.premium.PremiumPage
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.canSwap
 import cash.p.terminal.wallet.entities.TokenQuery
@@ -29,7 +29,7 @@ class DeeplinkParser(
 
         return when (uri.host) {
             "premium" -> {
-                DeeplinkPage(AboutPremiumPage(null), fromBottom = false)
+                DeeplinkPage(PremiumPage(null), fromBottom = false)
             }
 
             "swap" -> {

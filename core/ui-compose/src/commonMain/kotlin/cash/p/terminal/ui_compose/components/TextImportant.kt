@@ -137,6 +137,23 @@ private fun TextImportantWarningInlinePreview() {
     }
 }
 
+@Preview
+@Composable
+private fun TextImportantLeadingPreview() {
+    ComposeAppTheme {
+        TextImportant(
+            title = "Rescanning history…",
+            borderColor = ComposeAppTheme.colors.borderDefault,
+            backgroundColor = plateBackground(),
+            textColor = ComposeAppTheme.colors.textPrimary,
+            iconColor = ComposeAppTheme.colors.iconSecondary,
+            leading = { CellSpinner() },
+        ) {
+            subhead2_grey(text = "Showing the last known transactions. The list will update automatically.")
+        }
+    }
+}
+
 @Composable
 fun TextImportantInfo(
     text: String,
@@ -260,37 +277,13 @@ fun TextImportant(
     onClose: (() -> Unit)? = null,
     onInfoClick: (() -> Unit)? = null,
     alignTrailingToEndWhenNoTitle: Boolean = false,
+    leading: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    TextImportantContainer(
-        modifier = modifier,
-        title = title,
-        icon = icon,
-        borderColor = borderColor,
-        backgroundColor = backgroundColor,
-        textColor = textColor,
-        iconColor = iconColor,
-        onClose = onClose,
-        onInfoClick = onInfoClick,
-        alignTrailingToEndWhenNoTitle = alignTrailingToEndWhenNoTitle,
-        content = content
-    )
-}
-
-@Composable
-private fun TextImportantContainer(
-    modifier: Modifier,
-    title: String?,
-    icon: DrawableResource?,
-    borderColor: Color,
-    backgroundColor: Color,
-    textColor: Color,
-    iconColor: Color,
-    onClose: (() -> Unit)?,
-    onInfoClick: (() -> Unit)?,
-    alignTrailingToEndWhenNoTitle: Boolean,
-    content: @Composable ColumnScope.() -> Unit
-) {
+    val headerLeading = leading ?: icon?.let {
+        { Icon(painter = painterResource(it), contentDescription = null, tint = iconColor) }
+    }
+    val hasHeader = listOf(title, headerLeading, onInfoClick, onClose).any { it != null }
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -300,59 +293,74 @@ private fun TextImportantContainer(
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        if (title != null || icon != null || onInfoClick != null || onClose != null) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                icon?.let {
-                    Icon(
-                        painter = painterResource(icon),
-                        contentDescription = null,
-                        tint = iconColor
-                    )
-                    Spacer(Modifier.width(12.dp))
-                }
-                title?.let {
-                    Text(
-                        text = it,
-                        color = textColor,
-                        style = ComposeAppTheme.typography.subhead1,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                if (title == null && alignTrailingToEndWhenNoTitle) {
-                    Spacer(modifier = Modifier.weight(1f))
-                }
-                onInfoClick?.let { infoClick ->
-                    Spacer(Modifier.width(12.dp))
-                    HsIconButton(
-                        modifier = Modifier.size(20.dp),
-                        onClick = infoClick,
-                    ) {
-                        Icon(
-                            painter = painterResource(Res.drawable.ic_info_20),
-                            contentDescription = null,
-                            tint = ComposeAppTheme.colors.iconSecondary
-                        )
-                    }
-                }
-                onClose?.let { close ->
-                    Spacer(modifier = Modifier.size(12.dp))
-                    Icon(
-                        painter = painterResource(Res.drawable.ic_close_24),
-                        contentDescription = null,
-                        tint = ComposeAppTheme.colors.iconSecondary,
-                        modifier = Modifier
-                            .size(20.dp)
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                                onClick = close
-                            )
-                    )
-                }
-            }
+        if (hasHeader) {
+            TextImportantHeader(
+                title = title,
+                textColor = textColor,
+                leading = headerLeading,
+                onClose = onClose,
+                onInfoClick = onInfoClick,
+                alignTrailingToEndWhenNoTitle = alignTrailingToEndWhenNoTitle,
+            )
         }
         content()
+    }
+}
+
+@Composable
+private fun TextImportantHeader(
+    title: String?,
+    textColor: Color,
+    leading: (@Composable () -> Unit)?,
+    onClose: (() -> Unit)?,
+    onInfoClick: (() -> Unit)?,
+    alignTrailingToEndWhenNoTitle: Boolean,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        leading?.let {
+            it()
+            Spacer(Modifier.width(12.dp))
+        }
+        title?.let {
+            Text(
+                text = it,
+                color = textColor,
+                style = ComposeAppTheme.typography.subhead1,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        if (title == null && alignTrailingToEndWhenNoTitle) {
+            Spacer(modifier = Modifier.weight(1f))
+        }
+        onInfoClick?.let { infoClick ->
+            Spacer(Modifier.width(12.dp))
+            HsIconButton(
+                modifier = Modifier.size(20.dp),
+                onClick = infoClick,
+            ) {
+                Icon(
+                    painter = painterResource(Res.drawable.ic_info_20),
+                    contentDescription = null,
+                    tint = ComposeAppTheme.colors.iconSecondary
+                )
+            }
+        }
+        onClose?.let { close ->
+            Spacer(modifier = Modifier.size(12.dp))
+            Icon(
+                painter = painterResource(Res.drawable.ic_close_24),
+                contentDescription = null,
+                tint = ComposeAppTheme.colors.iconSecondary,
+                modifier = Modifier
+                    .size(20.dp)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = close
+                    )
+            )
+        }
     }
 }

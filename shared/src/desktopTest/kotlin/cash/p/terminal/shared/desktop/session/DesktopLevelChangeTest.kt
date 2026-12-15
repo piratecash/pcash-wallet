@@ -8,7 +8,6 @@ import cash.p.terminal.core.managers.OfflineKey
 import cash.p.terminal.core.managers.OfflineModeManager
 import cash.p.terminal.core.storage.StorageRouter
 import cash.p.terminal.network.binance.api.BinanceApi
-import cash.p.terminal.network.pirate.domain.enity.InvestmentData
 import cash.p.terminal.network.pirate.domain.enity.TrialPremiumResult
 import cash.p.terminal.shared.desktop.session.DesktopKitFilesScanTest.Companion.KIT_TOKENS
 import cash.p.terminal.shared.desktop.session.DesktopKitFilesScanTest.Companion.native
@@ -36,6 +35,7 @@ import cash.p.terminal.wallet.tokenQueryId
 import cash.p.terminal.wallet.managers.UserManager
 import io.horizontalsystems.core.entities.BlockchainType
 import io.mockk.coEvery
+import java.math.BigInteger
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -150,6 +150,7 @@ class DesktopLevelChangeTest {
         assertEquals(CreateOutcome.SUCCESS, graph.vault.create(password(MAIN_PASSWORD)))
         assertEquals(LevelOutcome.SUCCESS, graph.vault.setDuressPassword(password(DURESS_PASSWORD)))
         val main = saved()
+        premiumOnline(main)
         withTimeout(WAIT_MS) { while (parked.get() == 0) delay(POLL_MS) }
         graph.checkpoints.onReached = { checkpoint ->
             if (checkpoint == StorageCheckpoint.NARROWING_CHAIN_SPLIT) {
@@ -168,7 +169,7 @@ class DesktopLevelChangeTest {
     @Test
     fun unlock_duressBalanceResponseNeverArrives_doesNotWaitForIt() = runBlocking<Unit> {
         val parked = holdBalanceResponse(CompletableDeferred())
-        mainWithDuress()
+        premiumOnline(mainWithDuress().first)
         withTimeout(WAIT_MS) { while (parked.get() == 0) delay(POLL_MS) }
 
         withTimeout(WAIT_MS) { enterUnderLock(DURESS_PASSWORD) }
@@ -420,18 +421,23 @@ class DesktopLevelChangeTest {
 
     private fun holdBalanceResponse(response: CompletableDeferred<Unit>): AtomicInteger {
         val parked = AtomicInteger()
-        coEvery { graph.koin.get<BinanceApi>().getTokenBalance(any(), any()) } returns null
-        coEvery { graph.piratePlaceRepository.getInvestmentData(any(), any(), any()) } coAnswers {
+        // Before the snapshot block, so the check reads the current balances.
+        coEvery { graph.koin.get<BinanceApi>().headBlock() } returns 0L
+        coEvery { graph.koin.get<BinanceApi>().getTokenBalanceUnits(any(), any(), any()) } coAnswers {
             parked.incrementAndGet()
             try {
                 response.await()
             } finally {
                 parked.decrementAndGet()
             }
-            InvestmentData(balance = "0", unrealizedValue = "0", mint = "0", stakingActive = false)
+            BigInteger.ZERO
         }
         return parked
     }
+
+    /** [saved] pauses every kit chain; Premium skips a paused BSC, so its check needs BSC back on. */
+    private suspend fun premiumOnline(account: Account) = graph.koin.get<OfflineModeManager>()
+        .persistAndPublish(account.id, BlockchainType.BinanceSmartChain, offline = false)
 
     private suspend fun rowsOfRootPremiumAbout(accountId: String): Int =
         session.chain.root.premium.useReaderConnection { connection ->

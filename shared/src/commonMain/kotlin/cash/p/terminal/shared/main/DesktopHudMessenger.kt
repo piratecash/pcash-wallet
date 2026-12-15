@@ -29,7 +29,7 @@ class DesktopHudMessenger : HudMessenger {
 
     override fun showSuccess(text: String, icon: DrawableResource) = show(text, AppSnackbarVariant.Success, icon)
 
-    override fun showMessage(text: String, icon: DrawableResource, duration: SnackbarDuration) =
+    override fun showMessage(text: String, icon: DrawableResource?, duration: SnackbarDuration) =
         show(text, AppSnackbarVariant.Message, icon)
 
     override fun showMessage(text: String, action: HudAction) =

@@ -4,6 +4,7 @@ import cash.p.terminal.core.App
 import cash.p.terminal.core.ILocalStorage
 import cash.p.terminal.core.TestDispatcherProvider
 import cash.p.terminal.core.managers.DefaultUserManager
+import cash.p.terminal.core.managers.UserLevelChangeLock
 import cash.p.terminal.domain.usecase.DeleteAllContactsUseCase
 import cash.p.terminal.domain.usecase.ResetUseCase
 import cash.p.terminal.modules.pin.core.Pin
@@ -65,6 +66,7 @@ class PinComponentLogLoggingTest {
             resetUseCase = resetUseCase,
             deleteAllContactsUseCase = deleteAllContactsUseCase,
             dispatcherProvider = TestDispatcherProvider(dispatcher, testScope),
+            levelChangeLock = UserLevelChangeLock(),
             scope = testScope
         )
     }

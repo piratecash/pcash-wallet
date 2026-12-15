@@ -8,6 +8,7 @@ import cash.p.terminal.ledger.ethereum.EvmFixtures.transfer
 import cash.p.terminal.ledger.ethereum.EvmFixtures.usdtTransfer
 import cash.p.terminal.ledger.domain.LedgerAppAccess
 import cash.p.terminal.ledger.domain.LedgerAppKeyFetchers
+import cash.p.terminal.ledger.taprootSafety
 import cash.p.terminal.ledgerkit.LedgerSession
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountType
@@ -146,6 +147,7 @@ class LedgerEvmSpeculosTest {
             LedgerAppKeyFetchers(listOf(LedgerEvmKeyFetcher())),
             storage,
             LedgerUserOperations(),
+            taprootSafety(),
         )
         val descriptors = LedgerTokenDescriptorStore(InMemoryPreferences())
         return LedgerEvmSigner(access, descriptors, account, storedKey, Signer.address(seed, chain), chain)

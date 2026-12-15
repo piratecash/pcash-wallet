@@ -1,11 +1,16 @@
 package cash.p.terminal.modules.transactionInfo
 
+import cash.p.terminal.modules.transactions.TransactionStatus
+import cash.p.terminal.modules.offline.OperationAvailability
+import androidx.navigation3.runtime.NavBackStack
+import androidx.compose.ui.tooling.preview.Preview
 import io.horizontalsystems.core.Translator
 import org.koin.core.parameter.parametersOf
 import cash.p.terminal.ui_compose.components.showNotSupportedOnPlatform
 import cash.p.terminal.ui_compose.components.rememberHudMessenger
 import cash.p.terminal.feature.wallet.AppRestarter
 import cash.p.terminal.feature.wallet.WalletPlatformPages
+import cash.p.terminal.feature.wallet.rescanConfirmation
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,13 +20,16 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import org.jetbrains.compose.resources.stringResource
@@ -63,7 +71,7 @@ import cash.p.terminal.ui.compose.components.TransactionInfoDoubleSpendCell
 import cash.p.terminal.ui.compose.components.TransactionInfoExplorerCell
 import cash.p.terminal.ui.compose.components.TransactionInfoLinkCell
 import cash.p.terminal.ui.compose.components.TransactionInfoOfflineStatusCell
-import cash.p.terminal.ui.compose.components.TransactionInfoRawTransaction
+import cash.p.terminal.ui.compose.components.TransactionInfoRebroadcastCell
 import cash.p.terminal.ui.compose.components.TransactionInfoAmlCheckCell
 import cash.p.terminal.ui.compose.components.TransactionInfoSentToSelfCell
 import cash.p.terminal.ui.compose.components.TransactionInfoSpeedUpCell
@@ -76,9 +84,12 @@ import cash.p.terminal.ui.compose.components.WarningMessageCell
 import cash.p.terminal.ui.compose.BalanceHideOnFlipHandling
 import cash.p.terminal.ui_compose.CoinFragmentInput
 import cash.p.terminal.ui_compose.components.AppBar
+import cash.p.terminal.ui_compose.components.CellSpinner
 import cash.p.terminal.ui_compose.components.CellUniversalLawrenceSection
 import cash.p.terminal.ui_compose.components.ConnectionStatusView
+import cash.p.terminal.ui_compose.components.HsSettingCell
 import cash.p.terminal.ui_compose.components.MenuItem
+import cash.p.terminal.ui_compose.components.SnackbarDuration
 import cash.p.terminal.ui_compose.components.TitleAndValueCell
 import cash.p.terminal.ui_compose.components.TitleAndValueClickableCell
 import cash.p.terminal.ui_compose.components.TitleAndValueColoredCell
@@ -87,6 +98,19 @@ import cash.p.terminal.resources.Button_Confirm
 import cash.p.terminal.resources.TransactionInfo_Title
 import cash.p.terminal.resources.beam_cancel_confirmation
 import cash.p.terminal.resources.beam_cancel_transaction
+import cash.p.terminal.resources.ic_rescan_24
+import cash.p.terminal.resources.ic_share_20
+import cash.p.terminal.resources.rescan_confirm_title
+import cash.p.terminal.resources.rescan_in_progress
+import cash.p.terminal.resources.rescan_offline
+import cash.p.terminal.resources.rescan_transaction
+import cash.p.terminal.resources.rescan_transaction_awaiting_confirmation
+import cash.p.terminal.resources.rescan_transaction_confirm_text
+import cash.p.terminal.resources.rescan_transaction_failed
+import cash.p.terminal.resources.rescan_transaction_in_progress_description
+import cash.p.terminal.resources.rescan_transaction_unchanged
+import cash.p.terminal.resources.rescan_transaction_updated
+import cash.p.terminal.resources.transaction_delivery_send_offline
 
 class TransactionInfoPage : HSPage() {
 
@@ -114,12 +138,22 @@ class TransactionInfoPage : HSPage() {
                 viewModel.onBeamCancelMessageShown()
             }
         }
+        TransactionRescanResultEffect(viewModel.rescanResult, viewModel::onRescanResultShown)
+        LaunchedEffect(viewModel.deliveryMessage) {
+            viewModel.deliveryMessage?.let {
+                hud.show(it)
+                viewModel.onDeliveryMessageShown()
+            }
+        }
 
         TransactionInfoScreen(
             state = TransactionInfoScreenState(
                 viewItems = viewModel.viewItems,
                 hideSensitiveInfo = viewModel.balanceHidden,
                 isPending = viewModel.isPending,
+                transactionHash = viewModel.transactionRecord.transactionHash,
+                rebroadcastInProgress = viewModel.rebroadcastInProgress,
+                lastRebroadcast = viewModel.lastRebroadcast(),
             ),
             actions = TransactionInfoScreenActions(
                 onClose = navigation::navigateUpSafely,
@@ -127,16 +161,55 @@ class TransactionInfoPage : HSPage() {
                 onToggleBalanceVisibility = viewModel::toggleBalanceVisibility,
                 getRawTransaction = viewModel::getRawTransaction,
                 onBeamCancel = viewModel::cancelBeamTransaction,
+                onRescan = viewModel::rescan,
+                onRebroadcast = viewModel::rebroadcast,
+                onDeliverySheetShow = viewModel::onDeliverySheetShown,
+                onDeliverySheetHide = viewModel::onDeliverySheetHidden,
             ),
             navigation = navigation,
         )
     }
 }
 
+@Composable
+internal fun TransactionRescanResultEffect(result: TransactionRescanResult?, onShow: () -> Unit) {
+    val hud = rememberHudMessenger()
+    val currentOnShow by rememberUpdatedState(onShow)
+    LaunchedEffect(result) {
+        when (result) {
+            TransactionRescanResult.Updated ->
+                hud.showSuccess(Translator.getString(Res.string.rescan_transaction_updated))
+            TransactionRescanResult.Unchanged ->
+                hud.showMessage(
+                    text = Translator.getString(Res.string.rescan_transaction_unchanged),
+                    icon = null,
+                    duration = SnackbarDuration.SHORT,
+                )
+            TransactionRescanResult.Failed ->
+                hud.showError(Translator.getString(Res.string.rescan_transaction_failed))
+            null -> return@LaunchedEffect
+        }
+        currentOnShow()
+    }
+}
+
+/** The resend row lives among plain rows of a section, so its state comes by composition local. */
+private class RebroadcastActions(val inProgress: Boolean, val onRebroadcast: () -> Unit)
+
+private val LocalRebroadcastActions = staticCompositionLocalOf { RebroadcastActions(false) {} }
+
+private fun TransactionInfoViewModel.lastRebroadcast(): LastRebroadcast? {
+    val outcome = lastRebroadcastOutcome ?: return null
+    return lastRebroadcastAt?.let { LastRebroadcast(outcome, it) }
+}
+
 private data class TransactionInfoScreenState(
     val viewItems: List<List<TransactionInfoViewItem>>,
     val hideSensitiveInfo: Boolean,
     val isPending: Boolean,
+    val transactionHash: String,
+    val rebroadcastInProgress: Boolean,
+    val lastRebroadcast: LastRebroadcast?,
 )
 
 private class TransactionInfoScreenActions(
@@ -145,6 +218,10 @@ private class TransactionInfoScreenActions(
     val onToggleBalanceVisibility: () -> Unit,
     val getRawTransaction: () -> String?,
     val onBeamCancel: (String) -> Unit,
+    val onRescan: () -> Unit,
+    val onRebroadcast: () -> Unit,
+    val onDeliverySheetShow: () -> Unit,
+    val onDeliverySheetHide: () -> Unit,
 )
 
 @Composable
@@ -156,11 +233,13 @@ private fun TransactionInfoScreen(
 ) {
     var showAmlInfoSheet by remember { mutableStateOf(false) }
     var amlAddressSelectionData by remember { mutableStateOf<AmlAddressSelectionData?>(null) }
+    var showDeliverySheet by remember { mutableStateOf(false) }
+    val delivery = state.viewItems.flatten().firstNotNullOfOrNull { (it as? TransactionInfoViewItem.Status)?.delivery }
     val onPendingStatusTap = rememberPendingStatusTap(
         isPending = state.isPending,
         onDeletePendingTransaction = actions.onDeletePendingTransaction,
         onNavigateUp = navigation::navigateUp,
-    )
+    ) ?: delivery?.let { { showDeliverySheet = true } }
 
     TransactionInfoContent(
         state = state,
@@ -178,6 +257,18 @@ private fun TransactionInfoScreen(
             )
         },
     )
+
+    if (showDeliverySheet && delivery != null) {
+        TransactionDeliverySheet(
+            transactionHash = state.transactionHash,
+            delivery = delivery,
+            lastRebroadcast = state.lastRebroadcast,
+            hideSensitiveInfo = state.hideSensitiveInfo,
+            onShow = actions.onDeliverySheetShow,
+            onHide = actions.onDeliverySheetHide,
+            onDismiss = { showDeliverySheet = false },
+        )
+    }
 
     if (showAmlInfoSheet) {
         AmlCheckInfoBottomSheet(
@@ -299,35 +390,75 @@ private fun TransactionInfo(
     onAmlRiskClick: (List<String>, AmlStatus) -> Unit = { _, _ -> },
 ) {
     val hud = rememberHudMessenger()
-    LazyColumn(
-        modifier = Modifier.navigationBarsPadding(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        contentPadding = PaddingValues(top = 12.dp, bottom = 32.dp)
-    ) {
-        items(state.viewItems) { section ->
-            // The cancel row is the only one that acts on the ViewModel, so it is rendered here,
-            // where the screen actions are in scope.
-            val beamCancel = section.firstNotNullOfOrNull { it as? TransactionInfoViewItem.BeamCancel }
-            if (beamCancel != null) {
-                CellUniversalLawrenceSection {
-                    BeamCancelCell(beamCancel, navigation, actions.onBeamCancel)
+    val onRescanClick = rescanConfirmation(
+        title = stringResource(Res.string.rescan_confirm_title),
+        warningText = stringResource(Res.string.rescan_transaction_confirm_text),
+        navigation = navigation,
+        onConfirm = actions.onRescan,
+    )
+    val rebroadcast = remember(state.rebroadcastInProgress, actions.onRebroadcast) {
+        RebroadcastActions(state.rebroadcastInProgress, actions.onRebroadcast)
+    }
+    CompositionLocalProvider(LocalRebroadcastActions provides rebroadcast) {
+        LazyColumn(
+            modifier = Modifier.navigationBarsPadding(),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(top = 12.dp, bottom = 32.dp)
+        ) {
+            items(state.viewItems) { section ->
+                // The cancel row is the only one that acts on the ViewModel, so it is rendered here,
+                // where the screen actions are in scope.
+                val beamCancel = section.firstNotNullOfOrNull { it as? TransactionInfoViewItem.BeamCancel }
+                if (beamCancel != null) {
+                    CellUniversalLawrenceSection {
+                        BeamCancelCell(beamCancel, navigation, actions.onBeamCancel)
+                    }
+                    return@items
                 }
-                return@items
+                TransactionInfoSection(
+                    section = section,
+                    navigation = navigation,
+                    onSensitiveValueClick = {
+                        hud.vibrate()
+                        actions.onToggleBalanceVisibility()
+                    },
+                    getRawTransaction = actions.getRawTransaction,
+                    hideSensitiveInfo = state.hideSensitiveInfo,
+                    onAmlInfoClick = onAmlInfoClick,
+                    onPendingStatusTap = onPendingStatusTap,
+                    onAmlRiskClick = onAmlRiskClick,
+                    onRescanClick = onRescanClick,
+                )
             }
-            TransactionInfoSection(
-                section = section,
-                navigation = navigation,
-                onSensitiveValueClick = {
-                    hud.vibrate()
-                    actions.onToggleBalanceVisibility()
-                },
-                getRawTransaction = actions.getRawTransaction,
-                hideSensitiveInfo = state.hideSensitiveInfo,
-                onAmlInfoClick = onAmlInfoClick,
-                onPendingStatusTap = onPendingStatusTap,
-                onAmlRiskClick = onAmlRiskClick,
-            )
         }
+    }
+}
+
+@Composable
+private fun RescanCell(state: TransactionRescanState, onClick: () -> Unit) {
+    val running = state == TransactionRescanState.Running
+    HsSettingCell(
+        title = if (running) Res.string.rescan_in_progress else Res.string.rescan_transaction,
+        icon = Res.drawable.ic_rescan_24,
+        onClick = onClick.takeIf { state == TransactionRescanState.Available },
+        enabled = running || state == TransactionRescanState.Available,
+        subtitle = when (state) {
+            TransactionRescanState.Available -> null
+            TransactionRescanState.Running -> Res.string.rescan_transaction_in_progress_description
+            TransactionRescanState.AwaitingConfirmation -> Res.string.rescan_transaction_awaiting_confirmation
+            TransactionRescanState.Offline -> Res.string.rescan_offline
+        },
+        trailing = { if (running) CellSpinner() },
+    )
+}
+
+@Preview
+@Composable
+private fun RescanCellPreview() {
+    ComposeAppTheme {
+        CellUniversalLawrenceSection(
+            TransactionRescanState.entries.map { state -> { RescanCell(state, onClick = {}) } }
+        )
     }
 }
 
@@ -359,9 +490,13 @@ private fun BeamCancelCell(
         availability = viewItem.availability,
         wallet = viewItem.wallet,
         onCancel = {
-            val confirmation = platformPages.confirmation(title, warning, confirmTitle, closeTitle) {
-                onBeamCancel(viewItem.transactionHash)
-            }
+            val confirmation = platformPages.confirmation(
+                title = title,
+                warningText = warning,
+                actionButtonTitle = confirmTitle,
+                transparentButtonTitle = closeTitle,
+                onConfirm = { onBeamCancel(viewItem.transactionHash) },
+            )
             confirmation?.let(navigation::slideFromBottom) ?: hud.showNotSupportedOnPlatform()
         },
     )
@@ -377,7 +512,9 @@ fun TransactionInfoSection(
     onAmlInfoClick: () -> Unit = {},
     onPendingStatusTap: (() -> Unit)? = null,
     onAmlRiskClick: (List<String>, AmlStatus) -> Unit = { _, _ -> },
+    onRescanClick: () -> Unit = {},
 ) {
+    val rebroadcast = LocalRebroadcastActions.current
     //items without background
     if (section.size == 1) {
         when (val item = section[0]) {
@@ -593,6 +730,10 @@ fun TransactionInfoSection(
                         }
                     }
 
+                    is TransactionInfoViewItem.Rescan -> {
+                        add { RescanCell(viewItem.state, onRescanClick) }
+                    }
+
                     is TransactionInfoViewItem.SupportEmail -> {
                         add { SupportEmailCell(viewItem) }
                     }
@@ -612,9 +753,28 @@ fun TransactionInfoSection(
                         }
                     }
 
-                    is TransactionInfoViewItem.RawTransaction -> {
+                    is TransactionInfoViewItem.OfflineSend -> {
                         add {
-                            TransactionInfoRawTransaction(rawTransaction = getRawTransaction)
+                            TransactionInfoLinkCell(
+                                title = stringResource(Res.string.transaction_delivery_send_offline),
+                                iconResId = Res.drawable.ic_share_20,
+                                onClick = {
+                                    getRawTransaction()?.let {
+                                        navigation.slideFromRight(TransactionRawTransferPage(it))
+                                    }
+                                },
+                            )
+                        }
+                    }
+
+                    is TransactionInfoViewItem.Rebroadcast -> {
+                        add {
+                            TransactionInfoRebroadcastCell(
+                                availability = viewItem.availability,
+                                wallet = viewItem.wallet,
+                                inProgress = rebroadcast.inProgress,
+                                onClick = rebroadcast.onRebroadcast,
+                            )
                         }
                     }
 
@@ -665,4 +825,22 @@ fun TransactionInfoSection(
             }
         }
     )
+}
+
+@Preview
+@Composable
+private fun TransactionInfoDeliveryActionsPreview() {
+    ComposeAppTheme {
+        TransactionInfoSection(
+            section = listOf(
+                TransactionInfoViewItem.Status(TransactionStatus.Pending),
+                TransactionInfoViewItem.OfflineSend,
+                TransactionInfoViewItem.Rebroadcast(OperationAvailability.Available, wallet = null),
+            ),
+            navigation = HSNavigation(NavBackStack()),
+            onSensitiveValueClick = {},
+            getRawTransaction = { null },
+            hideSensitiveInfo = false,
+        )
+    }
 }

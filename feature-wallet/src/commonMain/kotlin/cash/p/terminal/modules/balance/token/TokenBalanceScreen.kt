@@ -16,6 +16,9 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -28,6 +31,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -59,6 +63,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.relocation.BringIntoViewModifierNode
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -70,13 +75,18 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cash.p.terminal.core.MoneroSpendReadiness
 import cash.p.terminal.core.rememberPremiumToggle
 import cash.p.terminal.featureStacking.ui.staking.StackingType
 import cash.p.terminal.feature.wallet.WalletSendPages
 import cash.p.terminal.modules.balance.BackupRequiredError
+import cash.p.terminal.modules.balance.BalancePlatformActions
 import cash.p.terminal.modules.balance.BalanceViewItem
 import cash.p.terminal.modules.balance.BalanceViewModel
+import cash.p.terminal.modules.balance.token.TokenBalanceModule.HistoryRescanCardState
+import cash.p.terminal.modules.balance.ui.ExcludedFromTotalBadge
+import cash.p.terminal.modules.balance.ui.ExcludedFromTotalInfoSheet
 import cash.p.terminal.modules.balance.ui.FlipHiddenBalanceInfoHost
 import cash.p.terminal.modules.balance.ui.HideBalanceToggle
 import cash.p.terminal.modules.blockchainstatus.BlockchainStatusButton
@@ -90,7 +100,6 @@ import cash.p.terminal.modules.premium.settings.PremiumSettingsPage
 import cash.p.terminal.modules.receive.ReceivePage
 import cash.p.terminal.modules.send.SendResult
 import cash.p.terminal.modules.send.isInFlightOrSent
-import cash.p.terminal.modules.syncerror.closeSyncErrorDialogUnlessFailing
 import cash.p.terminal.modules.sendtokenselect.PrefilledData
 import cash.p.terminal.modules.syncerror.closeSyncErrorDialogUnlessFailing
 import cash.p.terminal.modules.syncerror.showSyncErrorDialog
@@ -137,7 +146,10 @@ import cash.p.terminal.resources.Swap
 import cash.p.terminal.resources.Transactions_EmptyList
 import cash.p.terminal.resources.Transactions_WaitForSync
 import cash.p.terminal.resources.aml_promo_dismiss_hud
+import cash.p.terminal.resources.balance_include_back
+import cash.p.terminal.resources.balance_not_in_total
 import cash.p.terminal.resources.balance_swap_backup_required_description
+import cash.p.terminal.resources.balance_sync_error_fixed_source
 import cash.p.terminal.resources.balance_zcash_migration_required
 import cash.p.terminal.resources.ic_arrow_down_left_24
 import cash.p.terminal.resources.ic_arrow_up_right_24
@@ -164,6 +176,9 @@ import cash.p.terminal.resources.monero_updating_with_trezor
 import cash.p.terminal.resources.offline_mode_active_description
 import cash.p.terminal.resources.offline_mode_active_title
 import cash.p.terminal.resources.offline_mode_go_online
+import cash.p.terminal.resources.rescan_history_failed
+import cash.p.terminal.resources.rescan_history_in_progress
+import cash.p.terminal.resources.rescan_history_in_progress_description
 import cash.p.terminal.resources.send_success_queued
 import cash.p.terminal.resources.shield_funds
 import cash.p.terminal.resources.stacking
@@ -194,6 +209,7 @@ import cash.p.terminal.ui_compose.components.BalanceActionsRow
 import cash.p.terminal.ui_compose.components.ButtonPrimaryTransparent
 import cash.p.terminal.ui_compose.components.ButtonPrimaryYellow
 import cash.p.terminal.ui_compose.components.ButtonSecondary
+import cash.p.terminal.ui_compose.components.CellSpinner
 import cash.p.terminal.ui_compose.components.HSCircularProgressIndicator
 import cash.p.terminal.ui_compose.components.HSSwipeRefresh
 import cash.p.terminal.ui_compose.components.HSpacer
@@ -262,6 +278,7 @@ fun TokenBalanceScreen(
 ) {
     val hud = rememberHudMessenger()
     val pages = koinInject<WalletSendPages>()
+    val isLocked by koinInject<BalancePlatformActions>().appLocked.collectAsStateWithLifecycle()
     // Hidden transactions are revealed by PIN first, then the calendar or the search opens.
     val transactionsHidden = viewModel.uiState.transactionsHidden
     var showMoneroSendPreparation by rememberSaveable { mutableStateOf(false) }
@@ -294,58 +311,63 @@ fun TokenBalanceScreen(
         sendResult = sendResult,
         navigation = navigation,
         refreshing = refreshing,
-        onToggleFavorite = viewModel::toggleFavorite,
-        onToggleBalanceVisibility = viewModel::toggleBalanceVisibility,
-        onSearchClick = if (transactionsHidden) onHiddenSearchClick else viewModel::onSearchClick,
-        onSearchClose = viewModel::onSearchClose,
-        onSearchQueryChange = viewModel::onSearchQueryChange,
-        onSetTransactionType = viewModel::setTransactionType,
-        onWillShow = viewModel::willShow,
-        onTransactionClick = {
-            onTransactionClick(it, viewModel, transactionsViewModel, navigation)
-        },
-        onSensitiveTransactionClick = {
-            hud.vibrate()
-            transactionsViewModel.toggleTransactionInfoHidden(it.uid)
-        },
-        onBottomReached = viewModel::onBottomReached,
-        onSearchFurther = viewModel::searchFurther,
-        onSetAmlCheckEnabled = setAmlCheckEnabled,
-        onDismissAmlPromo = {
-            viewModel.dismissAmlPromo()
-            hud.showPremium(Translator.getString(Res.string.aml_promo_dismiss_hud), SnackbarDuration.LONG)
-        },
-        onDismissNetworkFeeWarning = viewModel::dismissNetworkFeeWarning,
-        onSendClick = sendClick@{
-            val wallet = viewModel.uiState.balanceViewItem?.wallet ?: return@sendClick
-            if (
-                viewModel.uiState.moneroHardwareWallet &&
-                viewModel.uiState.moneroSpendReadiness != MoneroSpendReadiness.Ready
-            ) {
-                showMoneroSendPreparation = true
-                viewModel.prepareMoneroSend()
-            } else {
-                navigation.openSend(pages, wallet, hud)
-            }
-        },
-        onReceiveClick = { onReceiveClicked(viewModel, navigation) },
-        onSwapClick = swapClick@{
-            val token = viewModel.uiState.balanceViewItem?.wallet?.token ?: return@swapClick
-            onSwapClicked(viewModel, navigation, pages.swapFrom(token), hud)
-        },
-        onShieldClick = viewModel::proposeShielding,
-        onSyncErrorClick = { onSyncErrorClicked(it, viewModel, navigation, hud) },
-        onStackingClicked = onStackingClicked,
-        onShowAllTransactionsClicked = onShowAllTransactionsClicked,
-        onClickSubtitle = onClickSubtitle,
-        onRefresh = onRefresh,
-        onSettingsClick = onSettingsClick,
-        onGoOnline = onGoOnline,
+        actions = TokenBalanceActions(
+            onToggleFavorite = viewModel::toggleFavorite,
+            onToggleBalanceVisibility = viewModel::toggleBalanceVisibility,
+            onSearchClick = if (transactionsHidden) onHiddenSearchClick else viewModel::onSearchClick,
+            onSearchClose = viewModel::onSearchClose,
+            onSearchQueryChange = viewModel::onSearchQueryChange,
+            onSetTransactionType = viewModel::setTransactionType,
+            onWillShow = viewModel::willShow,
+            onTransactionClick = {
+                onTransactionClick(it, viewModel, transactionsViewModel, navigation)
+            },
+            onSensitiveTransactionClick = {
+                hud.vibrate()
+                transactionsViewModel.toggleTransactionInfoHidden(it.uid)
+            },
+            onBottomReached = viewModel::onBottomReached,
+            onSearchFurther = viewModel::searchFurther,
+            onSetAmlCheckEnabled = setAmlCheckEnabled,
+            onDismissAmlPromo = {
+                viewModel.dismissAmlPromo()
+                hud.showPremium(Translator.getString(Res.string.aml_promo_dismiss_hud), SnackbarDuration.LONG)
+            },
+            onDismissNetworkFeeWarning = viewModel::dismissNetworkFeeWarning,
+            onSendClick = sendClick@{
+                val wallet = viewModel.uiState.balanceViewItem?.wallet ?: return@sendClick
+                if (
+                    viewModel.uiState.moneroHardwareWallet &&
+                    viewModel.uiState.moneroSpendReadiness != MoneroSpendReadiness.Ready
+                ) {
+                    showMoneroSendPreparation = true
+                    viewModel.prepareMoneroSend()
+                } else {
+                    navigation.openSend(pages, wallet, hud)
+                }
+            },
+            onReceiveClick = { onReceiveClicked(viewModel, navigation) },
+            onSwapClick = swapClick@{
+                val token = viewModel.uiState.balanceViewItem?.wallet?.token ?: return@swapClick
+                onSwapClicked(viewModel, navigation, pages.swapFrom(token), hud)
+            },
+            onShieldClick = viewModel::proposeShielding,
+            onSyncErrorClick = { onSyncErrorClicked(it, viewModel, navigation, hud) },
+            onStackingClicked = onStackingClicked,
+            onShowAllTransactionsClicked = onShowAllTransactionsClicked,
+            onClickSubtitle = onClickSubtitle,
+            onRefresh = onRefresh,
+            onSettingsClick = onSettingsClick,
+            onGoOnline = onGoOnline,
+            onIncludeInTotalClick = { viewModel.setIncludedInTotalBalance(true) },
+            onCalendarClick = if (transactionsHidden) onHiddenCalendarClick else viewModel::onCalendarClick,
+            onCalendarDismiss = viewModel::onCalendarDismiss,
+            onPeriodSelect = viewModel::onPeriodSelect,
+            onBackToLatest = viewModel::onBackToLatest,
+            onRetryHistoryRescan = viewModel::startHistoryRescan,
+        ),
+        isLocked = isLocked,
         nftSection = nftSection,
-        onCalendarClick = if (transactionsHidden) onHiddenCalendarClick else viewModel::onCalendarClick,
-        onCalendarDismiss = viewModel::onCalendarDismiss,
-        onPeriodSelect = viewModel::onPeriodSelect,
-        onBackToLatest = viewModel::onBackToLatest,
     )
 
     if (showMoneroSendPreparation) {
@@ -366,6 +388,45 @@ fun TokenBalanceScreen(
     }
 }
 
+internal data class TokenBalanceActions(
+    val onToggleFavorite: () -> Unit = {},
+    val onToggleBalanceVisibility: () -> Unit = {},
+    val onSearchClick: () -> Unit = {},
+    val onSearchClose: () -> Unit = {},
+    val onSearchQueryChange: (String) -> Unit = {},
+    val onSetTransactionType: (FilterTransactionType) -> Unit = {},
+    val onWillShow: (TransactionViewItem) -> Unit = {},
+    val onTransactionClick: (TransactionViewItem) -> Unit = {},
+    val onSensitiveTransactionClick: (TransactionViewItem) -> Unit = {},
+    val onBottomReached: () -> Unit = {},
+    val onSetAmlCheckEnabled: (Boolean) -> Unit = {},
+    val onDismissAmlPromo: () -> Unit = {},
+    val onDismissNetworkFeeWarning: () -> Unit = {},
+    val onSendClick: () -> Unit = {},
+    val onReceiveClick: () -> Unit = {},
+    val onSwapClick: () -> Unit = {},
+    val onShieldClick: () -> Unit = {},
+    val onSyncErrorClick: (BalanceViewItem) -> Unit = {},
+    val onStackingClicked: () -> Unit = {},
+    val onShowAllTransactionsClicked: () -> Unit = {},
+    val onClickSubtitle: () -> Unit = {},
+    val onRefresh: () -> Unit = {},
+    val onSettingsClick: () -> Unit = {},
+    val onGoOnline: () -> Unit = {},
+    val onIncludeInTotalClick: () -> Unit = {},
+    val onSearchFurther: () -> Unit = {},
+    val onCalendarClick: () -> Unit = {},
+    val onCalendarDismiss: () -> Unit = {},
+    val onPeriodSelect: (TransactionPeriod) -> Unit = {},
+    val onBackToLatest: () -> Unit = {},
+    val onRetryHistoryRescan: () -> Unit = {},
+)
+
+private enum class TokenBalanceInfoModal {
+    Aml,
+    Excluded,
+}
+
 @Composable
 internal fun TokenBalanceScreenContent(
     uiState: TokenBalanceModule.TokenBalanceUiState,
@@ -373,143 +434,36 @@ internal fun TokenBalanceScreenContent(
     sendResult: SendResult?,
     navigation: HSNavigation,
     refreshing: Boolean,
-    onToggleFavorite: () -> Unit,
-    onToggleBalanceVisibility: () -> Unit,
-    onSearchClick: () -> Unit,
-    onSearchClose: () -> Unit,
-    onSearchQueryChange: (String) -> Unit,
-    onSetTransactionType: (FilterTransactionType) -> Unit,
-    onWillShow: (TransactionViewItem) -> Unit,
-    onTransactionClick: (TransactionViewItem) -> Unit,
-    onSensitiveTransactionClick: (TransactionViewItem) -> Unit,
-    onBottomReached: () -> Unit,
-    onSetAmlCheckEnabled: (Boolean) -> Unit,
-    onDismissAmlPromo: () -> Unit,
-    onDismissNetworkFeeWarning: () -> Unit,
-    onSendClick: () -> Unit,
-    onReceiveClick: () -> Unit,
-    onSwapClick: () -> Unit,
-    onShieldClick: () -> Unit,
-    onSyncErrorClick: (BalanceViewItem) -> Unit,
-    onStackingClicked: () -> Unit,
-    onShowAllTransactionsClicked: () -> Unit,
-    onClickSubtitle: () -> Unit,
-    onRefresh: () -> Unit,
-    onSettingsClick: () -> Unit,
-    onGoOnline: () -> Unit,
+    actions: TokenBalanceActions,
+    isLocked: Boolean = false,
     nftSection: (@Composable () -> Unit)? = null,
-    onSearchFurther: () -> Unit = {},
-    onCalendarClick: () -> Unit = {},
-    onCalendarDismiss: () -> Unit = {},
-    onPeriodSelect: (TransactionPeriod) -> Unit = {},
-    onBackToLatest: () -> Unit = {},
 ) {
     val hud = rememberHudMessenger()
-
-    var showAmlInfoSheet by remember { mutableStateOf(false) }
-
+    var activeInfoModal by rememberSaveable { mutableStateOf<TokenBalanceInfoModal?>(null) }
     val failedIconVisible = uiState.balanceViewItem?.failedIconVisible == true
     val loading = uiState.balanceViewItem?.syncingProgress?.progress != null
 
-    LaunchedEffect(failedIconVisible) {
-        val viewItem = uiState.balanceViewItem
-        if (viewItem != null && shouldAutoShowSyncError(
-                failedIconVisible,
-                ScreenSecurityState.isAppLocked
-            )
-        ) {
-            onSyncErrorClick(viewItem)
-        } else if (!failedIconVisible) {
-            navigation.closeSyncErrorDialogUnlessFailing(emptyList())
-        }
-    }
+    TokenBalanceSyncErrorEffect(
+        failedIconVisible = failedIconVisible,
+        balanceViewItem = uiState.balanceViewItem,
+        isLocked = isLocked,
+        navigation = navigation,
+        onSyncErrorClick = actions.onSyncErrorClick,
+    )
+    TokenBalanceSendResultEffect(sendResult = sendResult, hud = hud)
 
     Scaffold(
         containerColor = ComposeAppTheme.colors.backgroundBase,
         topBar = {
-            AppBar(
-                title = uiState.title,
-                navigationIcon = {
-                    HsBackButton(onClick = navigation::navigateUpSafely)
-                },
-                menuItems = buildList {
-                    add(
-                        MenuItem(
-                            title = TranslatableString.ResString(
-                                if (uiState.isFavorite) Res.string.CoinPage_Unfavorite else Res.string.CoinPage_Favorite
-                            ),
-                            icon = if (uiState.isFavorite) Res.drawable.ic_star_filled_20 else Res.drawable.ic_star_20,
-                            tint = if (uiState.isFavorite) {
-                                ComposeAppTheme.colors.brandDefault
-                            } else {
-                                ComposeAppTheme.colors.iconSecondary
-                            },
-                            onClick = onToggleFavorite
-                        )
-                    )
-                    if (!uiState.isCustomToken) {
-                        add(
-                            MenuItem(
-                                title = TranslatableString.ResString(Res.string.Coin_Info),
-                                icon = Res.drawable.ic_chart_24,
-                                onClick = {
-                                    val coinUid = uiState.balanceViewItem?.wallet?.coin?.uid
-                                        ?: return@MenuItem
-                                    val arguments = CoinFragmentInput(coinUid)
-                                    navigation.slideFromRight(CoinPage(arguments))
-                                }
-                            )
-                        )
-                    }
-                    add(
-                        MenuItem(
-                            title = TranslatableString.ResString(Res.string.Settings_Title),
-                            icon = Res.drawable.ic_manage_2_24,
-                            onClick = onSettingsClick
-                        )
-                    )
-                    if (failedIconVisible && !loading) {
-                        add(
-                            MenuItem(
-                                title = TranslatableString.ResString(Res.string.BalanceSyncError_Title),
-                                icon = Res.drawable.ic_attention_red_24,
-                                tint = ComposeAppTheme.colors.statusError,
-                                onClick = {
-                                    uiState.balanceViewItem?.let(onSyncErrorClick)
-                                }
-                            )
-                        )
-                    }
-                }
+            TokenBalanceTopBar(
+                uiState = uiState,
+                navigation = navigation,
+                failedIconVisible = failedIconVisible,
+                loading = loading,
+                actions = actions,
             )
         }
     ) { paddingValues ->
-        val transactionItems = uiState.transactions
-        // Tabs follow the user's filter setting only, never the transient load state. During a tab
-        // switch transactions briefly goes null (loading window); coupling tab visibility to it
-        // would make the tabs vanish mid-switch.
-        val showFilterTabs = uiState.transactionFiltersEnabled
-        val listState = rememberLazyListState()
-        when (sendResult) {
-            SendResult.Sending -> {
-                hud.showInProgress(stringResource(Res.string.Send_Sending), SnackbarDuration.INDEFINITE)
-            }
-
-            is SendResult.Sent -> {
-                hud.showSuccess(stringResource(Res.string.Send_Success), SnackbarDuration.MEDIUM)
-            }
-
-            is SendResult.SentButQueued -> {
-                hud.showWarning(stringResource(Res.string.send_success_queued), SnackbarDuration.LONG)
-            }
-
-            is SendResult.Failed -> {
-                hud.showError(sendResult.caution.getDescription() ?: sendResult.caution.getString())
-            }
-
-            is SendResult.MaybeSent,
-            null -> Unit
-        }
         if (uiState.balanceViewItem == null) {
             // Render the list only after the balance header has a real height. A zero-height
             // header item would make LazyColumn anchor on the item below it; when the header
@@ -519,330 +473,598 @@ internal fun TokenBalanceScreenContent(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues),
-                contentAlignment = Alignment.Center
+                contentAlignment = Alignment.Center,
             ) {
                 HSCircularProgressIndicator()
             }
-            return@Scaffold
+        } else {
+            TokenBalanceBody(
+                uiState = uiState,
+                secondaryValue = secondaryValue,
+                isShieldEnabled = !sendResult.isInFlightOrSent,
+                refreshing = refreshing,
+                navigation = navigation,
+                actions = actions,
+                onOpenInfoModal = { activeInfoModal = it },
+                modifier = Modifier.padding(paddingValues),
+                nftSection = nftSection,
+            )
         }
-        // A single LazyColumn renders every state (loading / empty / content) so the scroll
-        // container is never recreated. Swapping to a separate Column when the list briefly
-        // empties on a tab switch would reset the scroll position and make the pinned header jump.
-        // The empty/loading placeholder is an item filling the viewport (fillParentMaxSize), which
-        // keeps the scroll extent so the header stays pinned while the next filter loads.
-        //
+    }
+
+    TokenBalanceModals(
+        activeInfoModal = activeInfoModal,
+        isLocked = isLocked,
+        period = uiState.period,
+        navigation = navigation,
+        actions = actions,
+        onDismissInfoModal = { activeInfoModal = null },
+    )
+}
+
+@Composable
+private fun TokenBalanceSyncErrorEffect(
+    failedIconVisible: Boolean,
+    balanceViewItem: BalanceViewItem?,
+    isLocked: Boolean,
+    navigation: HSNavigation,
+    onSyncErrorClick: (BalanceViewItem) -> Unit,
+) {
+    val currentOnSyncErrorClick by rememberUpdatedState(onSyncErrorClick)
+    LaunchedEffect(failedIconVisible) {
+        if (balanceViewItem != null && shouldAutoShowSyncError(
+                failedIconVisible,
+                isLocked || ScreenSecurityState.isAppLocked,
+            )
+        ) {
+            currentOnSyncErrorClick(balanceViewItem)
+        } else if (!failedIconVisible) {
+            navigation.closeSyncErrorDialogUnlessFailing(emptyList())
+        }
+    }
+}
+
+@Composable
+private fun TokenBalanceSendResultEffect(
+    sendResult: SendResult?,
+    hud: HudMessenger,
+) {
+    when (sendResult) {
+        SendResult.Sending ->
+            hud.showInProgress(stringResource(Res.string.Send_Sending), SnackbarDuration.INDEFINITE)
+        is SendResult.Sent ->
+            hud.showSuccess(stringResource(Res.string.Send_Success), SnackbarDuration.MEDIUM)
+        is SendResult.SentButQueued ->
+            hud.showWarning(stringResource(Res.string.send_success_queued), SnackbarDuration.LONG)
+        is SendResult.Failed ->
+            hud.showError(sendResult.caution.getDescription() ?: sendResult.caution.getString())
+        is SendResult.MaybeSent,
+        null -> Unit
+    }
+}
+
+@Composable
+private fun TokenBalanceTopBar(
+    uiState: TokenBalanceModule.TokenBalanceUiState,
+    navigation: HSNavigation,
+    failedIconVisible: Boolean,
+    loading: Boolean,
+    actions: TokenBalanceActions,
+) {
+    AppBar(
+        title = uiState.title,
+        navigationIcon = {
+            HsBackButton(onClick = navigation::navigateUpSafely)
+        },
+        menuItems = buildList {
+            add(
+                MenuItem(
+                    title = TranslatableString.ResString(
+                        if (uiState.isFavorite) Res.string.CoinPage_Unfavorite else Res.string.CoinPage_Favorite
+                    ),
+                    icon = if (uiState.isFavorite) Res.drawable.ic_star_filled_20 else Res.drawable.ic_star_20,
+                    tint = if (uiState.isFavorite) {
+                        ComposeAppTheme.colors.brandDefault
+                    } else {
+                        ComposeAppTheme.colors.iconSecondary
+                    },
+                    onClick = actions.onToggleFavorite
+                )
+            )
+            if (!uiState.isCustomToken) {
+                add(
+                    MenuItem(
+                        title = TranslatableString.ResString(Res.string.Coin_Info),
+                        icon = Res.drawable.ic_chart_24,
+                        onClick = {
+                            val coinUid = uiState.balanceViewItem?.wallet?.coin?.uid ?: return@MenuItem
+                            navigation.slideFromRight(CoinPage(CoinFragmentInput(coinUid)))
+                        }
+                    )
+                )
+            }
+            add(
+                MenuItem(
+                    title = TranslatableString.ResString(Res.string.Settings_Title),
+                    icon = Res.drawable.ic_manage_2_24,
+                    onClick = actions.onSettingsClick
+                )
+            )
+            if (failedIconVisible && !loading) {
+                add(
+                    MenuItem(
+                        title = TranslatableString.ResString(Res.string.BalanceSyncError_Title),
+                        icon = Res.drawable.ic_attention_red_24,
+                        tint = ComposeAppTheme.colors.statusError,
+                        onClick = { uiState.balanceViewItem?.let(actions.onSyncErrorClick) }
+                    )
+                )
+            }
+        }
+    )
+}
+
+@Composable
+private fun TokenBalanceBody(
+    uiState: TokenBalanceModule.TokenBalanceUiState,
+    secondaryValue: DeemedValue<String>,
+    isShieldEnabled: Boolean,
+    refreshing: Boolean,
+    navigation: HSNavigation,
+    actions: TokenBalanceActions,
+    onOpenInfoModal: (TokenBalanceInfoModal) -> Unit,
+    modifier: Modifier = Modifier,
+    nftSection: (@Composable () -> Unit)? = null,
+) {
+    val transactionItems = uiState.transactions
+    val uidToDate = remember(transactionItems) {
+        buildMap<Any, String> {
+            transactionItems?.forEach { (date, txs) -> txs.forEach { put(it.uid, date) } }
+        }
+    }
+    val listViewState = rememberTokenBalanceListState(
+        uiState = uiState,
+        secondaryValue = secondaryValue,
+        isShieldEnabled = isShieldEnabled,
+        hasNftSection = nftSection != null,
+    )
+    val currentStickyDate by remember(listViewState.listState, uidToDate) {
+        derivedStateOf { stickyTransactionDate(listViewState.listState, uidToDate) }
+    }
+
+    TokenBalanceScrollEffects(
+        listState = listViewState.listState,
+        searchActive = uiState.searchActive,
+        searchHeaderIndex = listViewState.searchHeaderIndex,
+        appliedPeriod = uiState.period.period,
+    )
+
+    HSSwipeRefresh(
+        refreshing = refreshing,
+        modifier = modifier,
+        onRefresh = actions.onRefresh,
+    ) {
         // The tabs and the hide-balance/search panel are combined into a single sticky header
         // (they scroll up with the balance, then pin together). A LazyColumn pins just one
         // sticky header at a time, so the date can't be sticky too. Instead the date group
         // headers stay inline in the list and an opaque overlay, positioned right below the
         // pinned header, shows the current group's date.
-        val uidToDate = remember(transactionItems) {
-            buildMap<Any, String> {
-                transactionItems?.forEach { (date, txs) ->
-                    txs.forEach { put(it.uid, date) }
-                }
-            }
-        }
-        val currentStickyDate by remember(listState, uidToDate) {
-            derivedStateOf { stickyTransactionDate(listState, uidToDate) }
-        }
-        // Live top offset of the empty/loading placeholder relative to the viewport top. It
-        // shrinks as the balance header scrolls away, letting the placeholder's centered content
-        // follow the visible gap below the pinned panel instead of drifting up behind it.
-        val placeholderTopPx by remember(listState) {
-            derivedStateOf {
-                listState.layoutInfo.visibleItemsInfo
-                    .firstOrNull { it.contentType == PLACEHOLDER_CONTENT_TYPE }?.offset ?: 0
-            }
-        }
-        var headerHeightPx by remember { mutableIntStateOf(0) }
-        val notSyncedRetryVisible = shouldShowNotSyncedRetry(
-            failedIconVisible = failedIconVisible,
-            loadFailed = uiState.transactionsLoadFailed,
-        )
-        val notSyncedSectionVisible = shouldShowNotSyncedSection(
-            failedIconVisible = failedIconVisible,
-            loadFailed = uiState.transactionsLoadFailed,
-            syncing = uiState.syncing,
-            transactions = transactionItems,
-        )
-        // Opening search auto-focuses the field and shows the keyboard
-        val searchHeaderIndex = 1 +
-                (if (notSyncedSectionVisible) 1 else 0) +
-                (if (uiState.offlineSince != null) 1 else 0) +
-                (if (uiState.showAmlPromo) 1 else 0) +
-                (if (nftSection != null) 1 else 0)
-        LaunchedEffect(uiState.searchActive, searchHeaderIndex) {
-            if (uiState.searchActive && listState.firstVisibleItemIndex < searchHeaderIndex) {
-                listState.animateScrollToItem(searchHeaderIndex)
-            }
-        }
-        val coroutineScope = rememberCoroutineScope()
-        val appliedPeriod by rememberUpdatedState(uiState.period.period)
-        LaunchedEffect(listState) {
-            // The current value is skipped: re-entering the page keeps its restored scroll position.
-            snapshotFlow { appliedPeriod }.drop(1).collect { listState.scrollToItem(0) }
-        }
-        HSSwipeRefresh(
-            refreshing = refreshing,
-            modifier = Modifier.padding(paddingValues),
-            onRefresh = onRefresh
-        ) {
-            Box {
-                // Overscroll is disabled: the stretch effect moves the pinned header (inside the
-                // list) but not the date overlay (drawn outside it), opening a gap between them.
-                LazyColumn(state = listState, overscrollEffect = null) {
-                    item {
-                        uiState.balanceViewItem?.let {
-                            TokenBalanceHeader(
-                                balanceViewItem = it,
-                                uiState = uiState,
-                                secondaryValue = secondaryValue,
-                                onStackingClicked = onStackingClicked,
-                                onClickSubtitle = onClickSubtitle,
-                                onToggleBalanceVisibility = onToggleBalanceVisibility,
-                                onSendClick = onSendClick,
-                                onReceiveClick = onReceiveClick,
-                                onSwapClick = onSwapClick,
-                                onShieldClick = onShieldClick,
-                                onSyncErrorClick = onSyncErrorClick,
-                                onDismissNetworkFeeWarning = onDismissNetworkFeeWarning,
-                                isShowShieldFunds = uiState.isShowShieldFunds,
-                                isShieldEnabled = !sendResult.isInFlightOrSent,
-                            )
-                        }
-                    }
-
-                    if (notSyncedSectionVisible) {
-                        item {
-                            TokenNotSyncedSection(
-                                onBlockchainStatusClick = {
-                                    uiState.balanceViewItem?.wallet?.token?.blockchain?.let { blockchain ->
-                                        navigation.slideFromRight(BlockchainStatusPage(blockchain))
-                                    }
-                                },
-                                onRetry = onRefresh,
-                                showRetry = notSyncedRetryVisible,
-                                hasTransactions = transactionItems.hasTransactions(),
-                            )
-                        }
-                    }
-
-                    uiState.offlineSince?.let { offlineSince ->
-                        item {
-                            TokenOfflineSection(
-                                offlineSince = offlineSince,
-                                onGoOnline = onGoOnline,
-                            )
-                        }
-                    }
-
-                    if (uiState.showAmlPromo) {
-                        item {
-                            AmlCheckPromoBanner(
-                                amlCheckEnabled = uiState.amlCheckEnabled,
-                                onToggleChange = onSetAmlCheckEnabled,
-                                onInfoClick = { showAmlInfoSheet = true },
-                                onClose = onDismissAmlPromo,
-                                modifier = Modifier.padding(vertical = 12.dp)
-                            )
-                        }
-                    }
-
-                    nftSection?.let { section ->
-                        item(key = TokenBalanceLazyKey.NftSection) { section() }
-                    }
-
-                    // NAMED contentType argument: stickyHeader's first positional param is `key`,
-                    // so passing HEADER_CONTENT_TYPE positionally would set the key and leave
-                    // contentType null, and stickyTransactionDate (which matches on contentType)
-                    // would never find this header.
-                    // Stable key so the pinned search/filter header keeps its slot (and the
-                    // search field's internal TextFieldValue state) across recompositions
-                    // instead of being recreated — Samsung problem.
-                    stickyHeader(
-                        key = TokenBalanceLazyKey.SearchHeader,
-                        contentType = HEADER_CONTENT_TYPE
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                // Opaque background: once pinned, transactions scroll UNDER this
-                                // header. FilterTypeTabs paints its own background, but the search
-                                // row / HideBalanceSearchRow do not, so without this the list would
-                                // bleed through the pinned header.
-                                .background(ComposeAppTheme.colors.backgroundBase)
-                                .onSizeChanged { headerHeightPx = it.height }
-                                .ignoreBringIntoViewRequests()
-                        ) {
-                            if (showFilterTabs) {
-                                FilterTypeTabs(
-                                    filterTypes = uiState.transactionFilterTypes,
-                                    offlineSignedSelected = false,
-                                    onTransactionTypeClick = onSetTransactionType,
-                                )
-                            }
-                            HistoryControls(
-                                uiState = uiState,
-                                onToggleBalanceVisibility = onToggleBalanceVisibility,
-                                onCalendarClick = onCalendarClick,
-                                onBackToLatest = onBackToLatest,
-                                onSearchClick = onSearchClick,
-                                onSearchClose = onSearchClose,
-                                onSearchQueryChange = { query ->
-                                    onSearchQueryChange(query)
-                                    // Results replace the list in place and would keep its old offset under the header
-                                    coroutineScope.launch { listState.scrollToItem(searchHeaderIndex) }
-                                },
-                            )
-                            HorizontalDivider(
-                                thickness = 1.dp,
-                                color = ComposeAppTheme.colors.borderDivider,
-                            )
-                        }
-                    }
-
-                    if (transactionItems == null ||
-                        (transactionItems.isEmpty() && !uiState.hasHiddenTransactions)
-                    ) {
-                        // Placeholder fills the viewport so switching to an empty filter keeps the
-                        // sticky header pinned at the same scroll position instead of snapping the list.
-                        item(contentType = PLACEHOLDER_CONTENT_TYPE) {
-                            Box(modifier = Modifier.fillParentMaxSize()) {
-                                // The placeholder fills the viewport (to keep the scroll extent), so its
-                                // centered content is re-centered into the visible gap below the pinned
-                                // panel. Paddings derive from placeholderTopPx (the live top offset of
-                                // this item), so the centering tracks the scroll and the content no longer
-                                // drifts up behind the panel as the header collapses. The keyboard overlap
-                                // (IME height minus the navigation-bar inset the Scaffold already applied)
-                                // is added to the bottom so, in search mode, the content stays centered
-                                // above the keyboard instead of sliding under it.
-                                val density = LocalDensity.current
-                                val keyboardOverlapPx = (
-                                        WindowInsets.ime.getBottom(density) -
-                                                WindowInsets.navigationBars.getBottom(density)
-                                        ).coerceAtLeast(0)
-                                val paddingValues = PaddingValues(
-                                    top = with(density) {
-                                        (headerHeightPx - placeholderTopPx).coerceAtLeast(0).toDp()
-                                    },
-                                    bottom = with(density) {
-                                        (placeholderTopPx.coerceAtLeast(0) + keyboardOverlapPx).toDp()
-                                    }
-                                )
-                                val placeholder = transactionsPlaceholder(
-                                    searchScanning = uiState.searchScanning,
-                                    searchPaused = uiState.searchPausedCount != null,
-                                    searchEmptyResult = uiState.searchEmptyResult,
-                                    loadFailed = uiState.transactionsLoadFailed,
-                                    syncing = uiState.syncing,
-                                    transactionsKnown = transactionItems != null,
-                                )
-                                when (placeholder) {
-                                    TransactionsPlaceholder.SearchInProgress ->
-                                        Box(modifier = Modifier.padding(paddingValues)) {
-                                            SearchInProgressView()
-                                        }
-
-                                    TransactionsPlaceholder.SearchPaused ->
-                                        Box(modifier = Modifier.padding(paddingValues)) {
-                                            SearchPausedView(
-                                                scannedCount = uiState.searchPausedCount.orEmpty(),
-                                                hasResults = false,
-                                                inPeriod = uiState.period.active,
-                                                onSearchFurther = onSearchFurther,
-                                            )
-                                        }
-
-                                    TransactionsPlaceholder.SearchEmpty ->
-                                        Box(modifier = Modifier.padding(paddingValues)) {
-                                            SearchEmptyResultsView()
-                                        }
-
-                                    TransactionsPlaceholder.WaitForSync -> ListEmptyView(
-                                        text = stringResource(Res.string.Transactions_WaitForSync),
-                                        icon = Res.drawable.ic_clock,
-                                        paddingValues = paddingValues
-                                    )
-
-                                    TransactionsPlaceholder.EmptyList -> if (uiState.period.active) {
-                                        TransactionPeriodEmptyView(
-                                            tab = uiState.transactionFilterTypes.firstOrNull { it.selected }?.item
-                                                ?: FilterTransactionType.All,
-                                            onChangePeriod = onCalendarClick,
-                                            modifier = Modifier.padding(paddingValues),
-                                        )
-                                    } else {
-                                        ListEmptyView(
-                                            text = stringResource(Res.string.Transactions_EmptyList),
-                                            icon = Res.drawable.ic_outgoingraw,
-                                            paddingValues = paddingValues
-                                        )
-                                    }
-
-                                    // The banner above already states the failure and carries the retry.
-                                    TransactionsPlaceholder.None -> Unit
-                                }
-                            }
-                        }
-                    } else {
-                        transactionList(
-                            transactionsMap = transactionItems,
-                            willShow = onWillShow,
-                            onClick = onTransactionClick,
-                            isItemBalanceHidden = { !it.showAmount },
-                            onSensitiveValueClick = onSensitiveTransactionClick,
-                            onBottomReached = onBottomReached,
-                            stickyDateHeaders = false
-                        )
-                        if (uiState.hasHiddenTransactions) {
-                            transactionsHiddenBlock(
-                                shortBlock = transactionItems.isNotEmpty(),
-                                onShowAllTransactionsClicked = onShowAllTransactionsClicked
-                            )
-                        }
-                        uiState.searchPausedCount?.let { count ->
-                            item {
-                                SearchPausedView(
-                                    scannedCount = count,
-                                    hasResults = true,
-                                    inPeriod = uiState.period.active,
-                                    onSearchFurther = onSearchFurther,
-                                )
-                            }
-                        }
-                        if (uiState.period.showsEndFooter) {
-                            item { TransactionPeriodEndFooter() }
-                        }
-                    }
-                }
-                PinnedDateOverlay(offsetY = { headerHeightPx }, date = { currentStickyDate })
-            }
+        Box {
+            TokenBalanceLazyList(
+                listViewState = listViewState,
+                navigation = navigation,
+                actions = actions,
+                onOpenInfoModal = onOpenInfoModal,
+                nftSection = nftSection,
+            )
+            PinnedDateOverlay(offsetY = { listViewState.headerHeightPx }, date = { currentStickyDate })
         }
     }
+}
 
-    if (showAmlInfoSheet) {
+@Composable
+private fun rememberTokenBalanceListState(
+    uiState: TokenBalanceModule.TokenBalanceUiState,
+    secondaryValue: DeemedValue<String>,
+    isShieldEnabled: Boolean,
+    hasNftSection: Boolean,
+): TokenBalanceListState {
+    val listState = rememberLazyListState()
+    // Live top offset of the empty/loading placeholder relative to the viewport top. It
+    // shrinks as the balance header scrolls away, letting the placeholder's centered content
+    // follow the visible gap below the pinned panel instead of drifting up behind it.
+    val placeholderTopPx by remember(listState) {
+        derivedStateOf {
+            listState.layoutInfo.visibleItemsInfo
+                .firstOrNull { it.contentType == PLACEHOLDER_CONTENT_TYPE }?.offset ?: 0
+        }
+    }
+    var headerHeightPx by remember { mutableIntStateOf(0) }
+    val failedIconVisible = uiState.balanceViewItem?.failedIconVisible == true
+    val notSyncedSectionVisible = shouldShowNotSyncedSection(
+        failedIconVisible = failedIconVisible,
+        loadFailed = uiState.transactionsLoadFailed,
+        syncing = uiState.syncing,
+        transactions = uiState.transactions,
+    )
+    // One card at a time: these two already tell that the list is not up to date.
+    val historyRescanCard = uiState.historyRescan?.card
+        ?.takeIf { !notSyncedSectionVisible && uiState.offlineSince == null }
+    val searchHeaderIndex = 1 +
+        listOf(
+            notSyncedSectionVisible,
+            uiState.offlineSince != null,
+            historyRescanCard != null,
+            uiState.showAmlPromo,
+            hasNftSection,
+        ).count { it }
+    return TokenBalanceListState(
+        uiState = uiState,
+        secondaryValue = secondaryValue,
+        isShieldEnabled = isShieldEnabled,
+        listState = listState,
+        notSyncedSectionVisible = notSyncedSectionVisible,
+        notSyncedRetryVisible = shouldShowNotSyncedRetry(failedIconVisible, uiState.transactionsLoadFailed),
+        historyRescanCard = historyRescanCard,
+        searchHeaderIndex = searchHeaderIndex,
+        headerHeightPx = headerHeightPx,
+        placeholderTopPx = placeholderTopPx,
+        onHeaderHeightChange = { headerHeightPx = it },
+    )
+}
+
+@Composable
+private fun TokenBalanceScrollEffects(
+    listState: LazyListState,
+    searchActive: Boolean,
+    searchHeaderIndex: Int,
+    appliedPeriod: TransactionPeriod?,
+) {
+    LaunchedEffect(searchActive, searchHeaderIndex) {
+        if (searchActive && listState.firstVisibleItemIndex < searchHeaderIndex) {
+            listState.animateScrollToItem(searchHeaderIndex)
+        }
+    }
+    val currentPeriod by rememberUpdatedState(appliedPeriod)
+    LaunchedEffect(listState) {
+        // The current value is skipped: re-entering the page keeps its restored scroll position.
+        snapshotFlow { currentPeriod }.drop(1).collect { listState.scrollToItem(0) }
+    }
+}
+
+private data class TokenBalanceListState(
+    val uiState: TokenBalanceModule.TokenBalanceUiState,
+    val secondaryValue: DeemedValue<String>,
+    val isShieldEnabled: Boolean,
+    val listState: LazyListState,
+    val notSyncedSectionVisible: Boolean,
+    val notSyncedRetryVisible: Boolean,
+    val historyRescanCard: HistoryRescanCardState?,
+    val searchHeaderIndex: Int,
+    val headerHeightPx: Int,
+    val placeholderTopPx: Int,
+    val onHeaderHeightChange: (Int) -> Unit,
+)
+
+@Composable
+private fun TokenBalanceLazyList(
+    listViewState: TokenBalanceListState,
+    navigation: HSNavigation,
+    actions: TokenBalanceActions,
+    onOpenInfoModal: (TokenBalanceInfoModal) -> Unit,
+    nftSection: (@Composable () -> Unit)?,
+) {
+    val coroutineScope = rememberCoroutineScope()
+    val uiState = listViewState.uiState
+    // A single LazyColumn renders every state (loading / empty / content) so the scroll
+    // container is never recreated. Swapping to a separate Column when the list briefly
+    // empties on a tab switch would reset the scroll position and make the pinned header jump.
+    // The empty/loading placeholder is an item filling the viewport (fillParentMaxSize), which
+    // keeps the scroll extent so the header stays pinned while the next filter loads.
+    //
+    // Overscroll is disabled: the stretch effect moves the pinned header (inside the
+    // list) but not the date overlay (drawn outside it), opening a gap between them.
+    LazyColumn(state = listViewState.listState, overscrollEffect = null) {
+        tokenBalancePreSearchItems(
+            listViewState = listViewState,
+            navigation = navigation,
+            actions = actions,
+            onOpenInfoModal = onOpenInfoModal,
+            nftSection = nftSection,
+        )
+        // NAMED contentType argument: stickyHeader's first positional param is `key`,
+        // so passing HEADER_CONTENT_TYPE positionally would set the key and leave
+        // contentType null, and stickyTransactionDate (which matches on contentType)
+        // would never find this header.
+        // Stable key so the pinned search/filter header keeps its slot (and the
+        // search field's internal TextFieldValue state) across recompositions
+        // instead of being recreated — Samsung problem.
+        stickyHeader(
+            key = TokenBalanceLazyKey.SearchHeader,
+            contentType = HEADER_CONTENT_TYPE,
+        ) {
+            TokenBalanceStickySearchHeader(
+                uiState = uiState,
+                actions = actions,
+                onHeaderHeightChange = listViewState.onHeaderHeightChange,
+                onSearchQueryChange = { query ->
+                    actions.onSearchQueryChange(query)
+                    // Results replace the list in place and would keep its old offset under the header
+                    coroutineScope.launch {
+                        listViewState.listState.scrollToItem(listViewState.searchHeaderIndex)
+                    }
+                },
+            )
+        }
+        tokenBalanceTransactionsContent(
+            uiState = uiState,
+            transactionItems = uiState.transactions,
+            headerHeightPx = listViewState.headerHeightPx,
+            placeholderTopPx = listViewState.placeholderTopPx,
+            actions = actions,
+        )
+    }
+}
+
+private fun LazyListScope.tokenBalancePreSearchItems(
+    listViewState: TokenBalanceListState,
+    navigation: HSNavigation,
+    actions: TokenBalanceActions,
+    onOpenInfoModal: (TokenBalanceInfoModal) -> Unit,
+    nftSection: (@Composable () -> Unit)?,
+) {
+    val uiState = listViewState.uiState
+    item {
+        uiState.balanceViewItem?.let {
+            TokenBalanceHeader(
+                balanceViewItem = it,
+                uiState = uiState,
+                secondaryValue = listViewState.secondaryValue,
+                isShieldEnabled = listViewState.isShieldEnabled,
+                actions = actions,
+                onExcludedInfoClick = { onOpenInfoModal(TokenBalanceInfoModal.Excluded) },
+            )
+        }
+    }
+    if (listViewState.notSyncedSectionVisible) {
+        item {
+            TokenNotSyncedSection(
+                onBlockchainStatusClick = {
+                    uiState.balanceViewItem?.wallet?.token?.blockchain?.let { blockchain ->
+                        navigation.slideFromRight(BlockchainStatusPage(blockchain))
+                    }
+                },
+                onRetry = actions.onRefresh,
+                showRetry = listViewState.notSyncedRetryVisible,
+                hasTransactions = uiState.transactions.hasTransactions(),
+            )
+        }
+    }
+    uiState.offlineSince?.let { offlineSince ->
+        item {
+            TokenOfflineSection(offlineSince = offlineSince, onGoOnline = actions.onGoOnline)
+        }
+    }
+    listViewState.historyRescanCard?.let { card ->
+        item { HistoryRescanCard(card, onRetry = actions.onRetryHistoryRescan) }
+    }
+    if (uiState.showAmlPromo) {
+        item {
+            AmlCheckPromoBanner(
+                amlCheckEnabled = uiState.amlCheckEnabled,
+                onToggleChange = actions.onSetAmlCheckEnabled,
+                onInfoClick = { onOpenInfoModal(TokenBalanceInfoModal.Aml) },
+                onClose = actions.onDismissAmlPromo,
+                modifier = Modifier.padding(vertical = 12.dp),
+            )
+        }
+    }
+    nftSection?.let { section ->
+        item(key = TokenBalanceLazyKey.NftSection) { section() }
+    }
+}
+
+@Composable
+private fun TokenBalanceStickySearchHeader(
+    uiState: TokenBalanceModule.TokenBalanceUiState,
+    actions: TokenBalanceActions,
+    onHeaderHeightChange: (Int) -> Unit,
+    onSearchQueryChange: (String) -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            // Opaque background: once pinned, transactions scroll UNDER this
+            // header. FilterTypeTabs paints its own background, but the search
+            // row / HideBalanceSearchRow do not, so without this the list would
+            // bleed through the pinned header.
+            .background(ComposeAppTheme.colors.backgroundBase)
+            .onSizeChanged { onHeaderHeightChange(it.height) }
+            .ignoreBringIntoViewRequests()
+    ) {
+        // Tabs follow the user's filter setting only, never the transient load state. During a tab
+        // switch transactions briefly goes null (loading window); coupling tab visibility to it
+        // would make the tabs vanish mid-switch.
+        if (uiState.transactionFiltersEnabled) {
+            FilterTypeTabs(
+                filterTypes = uiState.transactionFilterTypes,
+                offlineSignedSelected = false,
+                onTransactionTypeClick = actions.onSetTransactionType,
+            )
+        }
+        HistoryControls(
+            uiState = uiState,
+            onToggleBalanceVisibility = actions.onToggleBalanceVisibility,
+            onCalendarClick = actions.onCalendarClick,
+            onBackToLatest = actions.onBackToLatest,
+            onSearchClick = actions.onSearchClick,
+            onSearchClose = actions.onSearchClose,
+            onSearchQueryChange = onSearchQueryChange,
+        )
+        HorizontalDivider(thickness = 1.dp, color = ComposeAppTheme.colors.borderDivider)
+    }
+}
+
+private fun LazyListScope.tokenBalanceTransactionsContent(
+    uiState: TokenBalanceModule.TokenBalanceUiState,
+    transactionItems: Map<String, List<TransactionViewItem>>?,
+    headerHeightPx: Int,
+    placeholderTopPx: Int,
+    actions: TokenBalanceActions,
+) {
+    if (transactionItems == null || (transactionItems.isEmpty() && !uiState.hasHiddenTransactions)) {
+        // Placeholder fills the viewport so switching to an empty filter keeps the
+        // sticky header pinned at the same scroll position instead of snapping the list.
+        item(contentType = PLACEHOLDER_CONTENT_TYPE) {
+            Box(modifier = Modifier.fillParentMaxSize()) {
+                TokenBalanceEmptyPlaceholder(
+                    uiState = uiState,
+                    transactionsKnown = transactionItems != null,
+                    headerHeightPx = headerHeightPx,
+                    placeholderTopPx = placeholderTopPx,
+                    onSearchFurther = actions.onSearchFurther,
+                    onCalendarClick = actions.onCalendarClick,
+                )
+            }
+        }
+        return
+    }
+    transactionList(
+        transactionsMap = transactionItems,
+        willShow = actions.onWillShow,
+        onClick = actions.onTransactionClick,
+        isItemBalanceHidden = { !it.showAmount },
+        onSensitiveValueClick = actions.onSensitiveTransactionClick,
+        onBottomReached = actions.onBottomReached,
+        stickyDateHeaders = false,
+    )
+    if (uiState.hasHiddenTransactions) {
+        transactionsHiddenBlock(
+            shortBlock = transactionItems.isNotEmpty(),
+            onShowAllTransactionsClicked = actions.onShowAllTransactionsClicked,
+        )
+    }
+    uiState.searchPausedCount?.let { count ->
+        item {
+            SearchPausedView(
+                scannedCount = count,
+                hasResults = true,
+                inPeriod = uiState.period.active,
+                onSearchFurther = actions.onSearchFurther,
+            )
+        }
+    }
+    if (uiState.period.showsEndFooter) {
+        item { TransactionPeriodEndFooter() }
+    }
+}
+
+@Composable
+private fun TokenBalanceEmptyPlaceholder(
+    uiState: TokenBalanceModule.TokenBalanceUiState,
+    transactionsKnown: Boolean,
+    headerHeightPx: Int,
+    placeholderTopPx: Int,
+    onSearchFurther: () -> Unit,
+    onCalendarClick: () -> Unit,
+) {
+    // The placeholder fills the viewport (to keep the scroll extent), so its
+    // centered content is re-centered into the visible gap below the pinned
+    // panel. Paddings derive from placeholderTopPx (the live top offset of
+    // this item), so the centering tracks the scroll and the content no longer
+    // drifts up behind the panel as the header collapses. The keyboard overlap
+    // (IME height minus the navigation-bar inset the Scaffold already applied)
+    // is added to the bottom so, in search mode, the content stays centered
+    // above the keyboard instead of sliding under it.
+    val density = LocalDensity.current
+    val keyboardOverlapPx = (
+        WindowInsets.ime.getBottom(density) - WindowInsets.navigationBars.getBottom(density)
+        ).coerceAtLeast(0)
+    val paddingValues = PaddingValues(
+        top = with(density) { (headerHeightPx - placeholderTopPx).coerceAtLeast(0).toDp() },
+        bottom = with(density) { (placeholderTopPx.coerceAtLeast(0) + keyboardOverlapPx).toDp() },
+    )
+    val placeholder = transactionsPlaceholder(
+        searchScanning = uiState.searchScanning,
+        searchPaused = uiState.searchPausedCount != null,
+        searchEmptyResult = uiState.searchEmptyResult,
+        loadFailed = uiState.transactionsLoadFailed,
+        syncing = uiState.syncing,
+        transactionsKnown = transactionsKnown,
+    )
+    when (placeholder) {
+        TransactionsPlaceholder.SearchInProgress ->
+            Box(modifier = Modifier.padding(paddingValues)) { SearchInProgressView() }
+        TransactionsPlaceholder.SearchPaused ->
+            Box(modifier = Modifier.padding(paddingValues)) {
+                SearchPausedView(
+                    scannedCount = uiState.searchPausedCount.orEmpty(),
+                    hasResults = false,
+                    inPeriod = uiState.period.active,
+                    onSearchFurther = onSearchFurther,
+                )
+            }
+        TransactionsPlaceholder.SearchEmpty ->
+            Box(modifier = Modifier.padding(paddingValues)) { SearchEmptyResultsView() }
+        TransactionsPlaceholder.WaitForSync -> ListEmptyView(
+            text = stringResource(Res.string.Transactions_WaitForSync),
+            icon = Res.drawable.ic_clock,
+            paddingValues = paddingValues,
+        )
+        TransactionsPlaceholder.EmptyList -> if (uiState.period.active) {
+            TransactionPeriodEmptyView(
+                tab = uiState.transactionFilterTypes.firstOrNull { it.selected }?.item
+                    ?: FilterTransactionType.All,
+                onChangePeriod = onCalendarClick,
+                modifier = Modifier.padding(paddingValues),
+            )
+        } else {
+            ListEmptyView(
+                text = stringResource(Res.string.Transactions_EmptyList),
+                icon = Res.drawable.ic_outgoingraw,
+                paddingValues = paddingValues,
+            )
+        }
+        // The banner above already states the failure and carries the retry.
+        TransactionsPlaceholder.None -> Unit
+    }
+}
+
+@Composable
+private fun TokenBalanceModals(
+    activeInfoModal: TokenBalanceInfoModal?,
+    isLocked: Boolean,
+    period: TransactionPeriodUiState,
+    navigation: HSNavigation,
+    actions: TokenBalanceActions,
+    onDismissInfoModal: () -> Unit,
+) {
+    if (activeInfoModal == TokenBalanceInfoModal.Aml && !isLocked) {
         AmlCheckInfoBottomSheet(
             onPremiumSettingsClick = {
-                showAmlInfoSheet = false
+                onDismissInfoModal()
                 navigation.slideFromRight(PremiumSettingsPage())
             },
-            onLaterClick = { showAmlInfoSheet = false },
-            onDismiss = { showAmlInfoSheet = false }
+            onLaterClick = onDismissInfoModal,
+            onDismiss = onDismissInfoModal,
         )
+    }
+
+    if (activeInfoModal == TokenBalanceInfoModal.Excluded && !isLocked) {
+        ExcludedFromTotalInfoSheet(onDismiss = onDismissInfoModal)
     }
 
     TransactionCalendarBottomSheet(
-        period = uiState.period,
-        onApply = onPeriodSelect,
-        onDismiss = onCalendarDismiss,
+        period = period,
+        onApply = actions.onPeriodSelect,
+        onDismiss = actions.onCalendarDismiss,
     )
 
     // Show the flip "balance hidden" info sheet on the asset screen too, so a flip here explains
     // itself immediately instead of only once the user returns to the balance screen. Gate it off
-    // the lock and the AML sheet so it never stacks over them or leaks above the lock disguise.
+    // the lock, AML, and excluded info sheets so it never stacks over them or leaks above the lock disguise.
     FlipHiddenBalanceInfoHost(
-        canShow = !ScreenSecurityState.isAppLocked && !showAmlInfoSheet
+        canShow = !isLocked && activeInfoModal == null,
     )
 }
 
@@ -1003,69 +1225,156 @@ private fun TokenBalanceHeader(
     balanceViewItem: BalanceViewItem,
     uiState: TokenBalanceModule.TokenBalanceUiState,
     secondaryValue: DeemedValue<String>,
-    onStackingClicked: () -> Unit,
-    onClickSubtitle: () -> Unit,
-    onToggleBalanceVisibility: () -> Unit,
-    onSendClick: () -> Unit,
-    onReceiveClick: () -> Unit,
-    onSwapClick: () -> Unit,
-    onShieldClick: () -> Unit,
-    onSyncErrorClick: (BalanceViewItem) -> Unit,
-    onDismissNetworkFeeWarning: () -> Unit,
-    isShowShieldFunds: Boolean,
     isShieldEnabled: Boolean,
+    actions: TokenBalanceActions,
+    onExcludedInfoClick: () -> Unit,
 ) {
-    val hud = rememberHudMessenger()
-
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
     ) {
-        // Sub-header row: coin icon + ticker + badge + staking status
         VSpacer(height = 12.dp)
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+        TokenBalanceHeaderTitleRow(
+            balanceViewItem = balanceViewItem,
+            uiState = uiState,
+            onSyncErrorClick = actions.onSyncErrorClick,
+            onExcludedInfoClick = onExcludedInfoClick,
+        )
+        VSpacer(height = 22.dp)
+        TokenBalanceHeaderAmounts(
+            balanceViewItem = balanceViewItem,
+            uiState = uiState,
+            secondaryValue = secondaryValue,
+            onToggleBalanceVisibility = actions.onToggleBalanceVisibility,
+            onClickSubtitle = actions.onClickSubtitle,
+        )
+        if (uiState.excludedFromTotal) {
+            TokenExcludedFromTotalSection(
+                onExcludedInfoClick = onExcludedInfoClick,
+                onIncludeInTotalClick = actions.onIncludeInTotalClick.takeIf { uiState.isWalletActive },
+            )
+        }
+        uiState.stackingType?.let { stackingType ->
+            TokenStakingSection(
+                stackingType = stackingType,
+                uiState = uiState,
+                balanceViewItem = balanceViewItem,
+                showTopDivider = !uiState.excludedFromTotal,
+            )
+        }
+        VSpacer(height = 12.dp)
+        ButtonsRow(
+            viewItem = balanceViewItem,
+            sendEnabled = uiState.sendEntryEnabled,
+            onSendClick = actions.onSendClick,
+            onReceiveClick = actions.onReceiveClick,
+            onShieldClick = actions.onShieldClick,
+            onStackingClicked = actions.onStackingClicked,
+            isShowShieldFunds = uiState.isShowShieldFunds,
+            isShieldEnabled = isShieldEnabled,
+            backupRequired = uiState.backupRequired,
+            onSwapClick = actions.onSwapClick,
+        )
+        TokenBalanceHeaderAlerts(
+            balanceViewItem = balanceViewItem,
+            uiState = uiState,
+            onDismissNetworkFeeWarning = actions.onDismissNetworkFeeWarning,
+        )
+        VSpacer(height = 16.dp)
+    }
+}
+
+@Composable
+private fun TokenBalanceHeaderAlerts(
+    balanceViewItem: BalanceViewItem,
+    uiState: TokenBalanceModule.TokenBalanceUiState,
+    onDismissNetworkFeeWarning: () -> Unit,
+) {
+    Column {
+        uiState.zcashMigrationRequiredAmount?.let { amount ->
+            ZcashMigrationRequiredSection(
+                amount = amount,
+                amountVisible = balanceViewItem.primaryValue.visible,
+                wallet = balanceViewItem.wallet,
+            )
+        }
+        LockedBalanceSection(balanceViewItem)
+        balanceViewItem.warning?.let {
+            VSpacer(height = 8.dp)
+            TextImportantWarning(
+                icon = Res.drawable.ic_attention_20,
+                title = it.title.getString(),
+                text = it.text.getString(),
+            )
+        }
+        uiState.networkFeeWarning?.let { warningData ->
+            TokenNetworkFeeWarningBanner(warningData, onDismiss = onDismissNetworkFeeWarning)
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TokenBalanceHeaderTitleRow(
+    balanceViewItem: BalanceViewItem,
+    uiState: TokenBalanceModule.TokenBalanceUiState,
+    onSyncErrorClick: (BalanceViewItem) -> Unit,
+    onExcludedInfoClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier.size(32.dp),
+            contentAlignment = Alignment.Center,
         ) {
-            Box(
-                modifier = Modifier.size(32.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                CoinIconWithSyncProgress(
-                    token = balanceViewItem.wallet.token,
-                    syncingProgress = balanceViewItem.syncingProgress,
-                    failedIconVisible = balanceViewItem.failedIconVisible,
-                    onClickSyncError = {
-                        onSyncErrorClick(balanceViewItem)
-                    }
-                )
+            CoinIconWithSyncProgress(
+                token = balanceViewItem.wallet.token,
+                syncingProgress = balanceViewItem.syncingProgress,
+                failedIconVisible = balanceViewItem.failedIconVisible,
+                onClickSyncError = { onSyncErrorClick(balanceViewItem) },
+            )
+        }
+        HSpacer(16.dp)
+        FlowRow(
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = uiState.coinCode,
+                color = ComposeAppTheme.colors.textSecondary,
+                style = ComposeAppTheme.typography.subhead1,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            uiState.badge?.let { badgeText ->
+                Badge(text = badgeText)
             }
-            HSpacer(16.dp)
-            Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = uiState.coinCode,
-                    color = ComposeAppTheme.colors.textSecondary,
-                    style = ComposeAppTheme.typography.subhead1,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                uiState.badge?.let { badgeText ->
-                    HSpacer(6.dp)
-                    Badge(text = badgeText)
-                }
-            }
-            uiState.stakingStatus?.let { status ->
-                HSpacer(8.dp)
-                StakingStatusBadge(status = status)
+            if (uiState.excludedFromTotal) {
+                ExcludedFromTotalBadge(onClick = onExcludedInfoClick)
             }
         }
+        uiState.stakingStatus?.let { status ->
+            HSpacer(8.dp)
+            StakingStatusBadge(status = status)
+        }
+    }
+}
 
-        // Balance
-        VSpacer(height = 22.dp)
+@Composable
+private fun TokenBalanceHeaderAmounts(
+    balanceViewItem: BalanceViewItem,
+    uiState: TokenBalanceModule.TokenBalanceUiState,
+    secondaryValue: DeemedValue<String>,
+    onToggleBalanceVisibility: () -> Unit,
+    onClickSubtitle: () -> Unit,
+) {
+    val hud = rememberHudMessenger()
+    Column {
         Text(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1075,8 +1384,8 @@ private fun TokenBalanceHeader(
                     onClick = {
                         onToggleBalanceVisibility()
                         hud.vibrate()
-                    }
-            ),
+                    },
+                ),
             text = if (balanceViewItem.primaryValue.visible) balanceViewItem.primaryValue.value else "*****",
             color = if (balanceViewItem.primaryValue.dimmed) {
                 ComposeAppTheme.colors.textSecondary
@@ -1086,13 +1395,11 @@ private fun TokenBalanceHeader(
             style = ComposeAppTheme.typography.title2R,
             textAlign = TextAlign.Start,
         )
-
-        // Price line
         VSpacer(height = 6.dp)
         if (balanceViewItem.syncingTextValue != null) {
+            val syncedUntilSuffix = balanceViewItem.syncedUntilTextValue?.let { " - $it" }.orEmpty()
             body_grey(
-                text = balanceViewItem.syncingTextValue + (balanceViewItem.syncedUntilTextValue?.let { " - $it" }
-                    ?: ""),
+                text = balanceViewItem.syncingTextValue + syncedUntilSuffix,
                 maxLines = 1,
             )
         } else {
@@ -1112,64 +1419,133 @@ private fun TokenBalanceHeader(
                         if (balanceViewItem.secondaryValue.visible) {
                             onClickSubtitle()
                         }
-                    }
-                )
+                    },
+                ),
             )
         }
-
-        // Exchange rate + diff
         if (balanceViewItem.exchangeValue.visible) {
-            VSpacer(height = 4.dp)
-            Row {
-                Text(
-                    text = "1${uiState.coinCode} = ${balanceViewItem.exchangeValue.value}",
-                    color = ComposeAppTheme.colors.textSecondary,
-                    style = ComposeAppTheme.typography.subhead2,
-                )
-                if (balanceViewItem.displayDiffOptionType != DisplayDiffOptionType.NONE) {
-                    balanceViewItem.fullDiff.takeIf { it.isNotBlank() }?.let { fullDiff ->
-                        val color = diffColor(balanceViewItem.diff)
-                        HSpacer(width = 6.dp)
-                        BadgeText(
-                            text = fullDiff,
-                            background = color.copy(alpha = 0.1f),
-                            textColor = color
-                        )
-                    }
+            TokenExchangeRateRow(coinCode = uiState.coinCode, balanceViewItem = balanceViewItem)
+        }
+    }
+}
+
+@Composable
+private fun TokenExchangeRateRow(
+    coinCode: String,
+    balanceViewItem: BalanceViewItem,
+) {
+    Column {
+        VSpacer(height = 4.dp)
+        Row {
+            Text(
+                text = "1$coinCode = ${balanceViewItem.exchangeValue.value}",
+                color = ComposeAppTheme.colors.textSecondary,
+                style = ComposeAppTheme.typography.subhead2,
+            )
+            if (balanceViewItem.displayDiffOptionType != DisplayDiffOptionType.NONE) {
+                balanceViewItem.fullDiff.takeIf { it.isNotBlank() }?.let { fullDiff ->
+                    val color = diffColor(balanceViewItem.diff)
+                    HSpacer(width = 6.dp)
+                    BadgeText(
+                        text = fullDiff,
+                        background = color.copy(alpha = 0.1f),
+                        textColor = color,
+                    )
                 }
             }
         }
+    }
+}
 
-        // Staking unpaid row (with info tooltip) + optional "next accrual" subtitle
-        var showInfoSheet by rememberSaveable { mutableStateOf(false) }
-        uiState.stackingType?.let { stackingType ->
-            VSpacer(height = 21.dp)
-            HorizontalDivider(color = ComposeAppTheme.colors.borderDivider, thickness = 1.dp)
-
-            VSpacer(height = 12.dp)
-            RowUniversal(verticalPadding = 0.dp) {
-                subhead2_grey(
-                    text = stringResource(Res.string.staking_unpaid),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+@Composable
+private fun TokenInfoActionRow(
+    title: String,
+    infoContentDescription: String,
+    onInfoClick: () -> Unit,
+    trailing: @Composable () -> Unit,
+) {
+    RowUniversal(verticalPadding = 0.dp) {
+        Row(
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            subhead2_grey(
+                text = title,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            HSpacer(4.dp)
+            HsIconButton(
+                onClick = onInfoClick,
+                modifier = Modifier.size(20.dp),
+            ) {
+                Icon(
+                    painter = painterResource(Res.drawable.ic_info_20),
+                    contentDescription = infoContentDescription,
+                    tint = ComposeAppTheme.colors.iconSecondary,
                 )
-                HSpacer(4.dp)
-                HsIconButton(
-                    onClick = { showInfoSheet = true },
-                    modifier = Modifier.size(20.dp)
-                ) {
-                    Icon(
-                        painter = painterResource(Res.drawable.ic_info_20),
-                        contentDescription = stringResource(Res.string.staking_unpaid_info_title),
-                        tint = ComposeAppTheme.colors.iconSecondary
+            }
+        }
+        HSpacer(8.dp)
+        trailing()
+    }
+}
+
+@Composable
+private fun TokenExcludedFromTotalSection(
+    onExcludedInfoClick: () -> Unit,
+    onIncludeInTotalClick: (() -> Unit)?,
+) {
+    Column {
+        VSpacer(height = 16.dp)
+        TokenInfoActionRow(
+            title = stringResource(Res.string.balance_not_in_total),
+            infoContentDescription = stringResource(Res.string.balance_not_in_total),
+            onInfoClick = onExcludedInfoClick,
+            trailing = {
+                onIncludeInTotalClick?.let { onRestore ->
+                    subhead2_brand(
+                        text = stringResource(Res.string.balance_include_back),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(4.dp))
+                            .clickable(role = Role.Button, onClick = onRestore),
                     )
                 }
-                Spacer(modifier = Modifier.weight(1f))
+            },
+        )
+        VSpacer(height = 12.dp)
+        HorizontalDivider(color = ComposeAppTheme.colors.borderDivider, thickness = 1.dp)
+    }
+}
+
+@Composable
+private fun TokenStakingSection(
+    stackingType: StackingType,
+    uiState: TokenBalanceModule.TokenBalanceUiState,
+    balanceViewItem: BalanceViewItem,
+    showTopDivider: Boolean,
+) {
+    var showInfoSheet by rememberSaveable { mutableStateOf(false) }
+    Column {
+        if (showTopDivider) {
+            VSpacer(height = 21.dp)
+            HorizontalDivider(color = ComposeAppTheme.colors.borderDivider, thickness = 1.dp)
+        }
+        VSpacer(height = 12.dp)
+        TokenInfoActionRow(
+            title = stringResource(Res.string.staking_unpaid),
+            infoContentDescription = stringResource(Res.string.staking_unpaid_info_title),
+            onInfoClick = { showInfoSheet = true },
+            trailing = {
                 uiState.stakingUnpaid?.let { unpaid ->
                     Text(
                         text = if (balanceViewItem.primaryValue.visible) unpaid else "*****",
-                        color = if (balanceViewItem.primaryValue.dimmed) ComposeAppTheme.colors.textSecondary else
-                            ComposeAppTheme.colors.textPrimary,
+                        color = if (balanceViewItem.primaryValue.dimmed) {
+                            ComposeAppTheme.colors.textSecondary
+                        } else {
+                            ComposeAppTheme.colors.textPrimary
+                        },
                         style = ComposeAppTheme.typography.subhead2,
                         maxLines = 1,
                     )
@@ -1178,88 +1554,58 @@ private fun TokenBalanceHeader(
                     color = ComposeAppTheme.colors.textDisabled,
                     style = ComposeAppTheme.typography.subhead2,
                 )
-            }
-
-            val nextAccrualHours = uiState.hoursUntilNextAccrual
-            AnimatedVisibility(
-                visible = nextAccrualHours != null,
-                enter = expandVertically() + fadeIn(),
-                exit = shrinkVertically() + fadeOut(),
-            ) {
-                val hours = nextAccrualHours ?: return@AnimatedVisibility
-                subhead2_brand(
-                    text = pluralStringResource(
-                        Res.plurals.staking_next_accrual_in_hours,
-                        hours,
-                        hours
-                    )
-                )
-            }
-
-            if (showInfoSheet) {
-                val bodyRes = when (stackingType) {
-                    StackingType.PCASH -> Res.string.staking_unpaid_info_body_pirate
-                    StackingType.COSANTA -> Res.string.staking_unpaid_info_body_cosanta
-                }
-                InfoBottomSheet(
-                    title = stringResource(Res.string.staking_unpaid_info_title),
-                    text = stringResource(bodyRes),
-                    onDismiss = { showInfoSheet = false }
-                )
-            }
-        }
-
-        VSpacer(height = 12.dp)
-        ButtonsRow(
-            viewItem = balanceViewItem,
-            sendEnabled = uiState.sendEntryEnabled,
-            onSendClick = onSendClick,
-            onReceiveClick = onReceiveClick,
-            onShieldClick = onShieldClick,
-            onStackingClicked = onStackingClicked,
-            isShowShieldFunds = isShowShieldFunds,
-            isShieldEnabled = isShieldEnabled,
-            backupRequired = uiState.backupRequired,
-            onSwapClick = onSwapClick,
+            },
         )
-        uiState.zcashMigrationRequiredAmount?.let { amount ->
-            ZcashMigrationRequiredSection(
-                amount = amount,
-                amountVisible = balanceViewItem.primaryValue.visible,
-                wallet = balanceViewItem.wallet
+        val nextAccrualHours = uiState.hoursUntilNextAccrual
+        AnimatedVisibility(
+            visible = nextAccrualHours != null,
+            enter = expandVertically() + fadeIn(),
+            exit = shrinkVertically() + fadeOut(),
+        ) {
+            val hours = nextAccrualHours ?: return@AnimatedVisibility
+            subhead2_brand(
+                text = pluralStringResource(Res.plurals.staking_next_accrual_in_hours, hours, hours)
             )
         }
-        LockedBalanceSection(balanceViewItem)
-        balanceViewItem.warning?.let {
-            VSpacer(height = 8.dp)
-            TextImportantWarning(
-                icon = Res.drawable.ic_attention_20,
-                title = it.title.getString(),
-                text = it.text.getString()
-            )
+    }
+    if (showInfoSheet) {
+        val bodyRes = when (stackingType) {
+            StackingType.PCASH -> Res.string.staking_unpaid_info_body_pirate
+            StackingType.COSANTA -> Res.string.staking_unpaid_info_body_cosanta
         }
-        uiState.networkFeeWarning?.let { warningData ->
-            VSpacer(height = 8.dp)
-            val bodyText = buildAnnotatedString {
-                val balanceStart = warningData.body.indexOf(warningData.formattedBalance)
-                if (balanceStart >= 0) {
-                    append(warningData.body.substring(0, balanceStart))
-                    withStyle(SpanStyle(color = ComposeAppTheme.colors.statusWarning)) {
-                        append(warningData.formattedBalance)
-                    }
-                    append(warningData.body.substring(balanceStart + warningData.formattedBalance.length))
-                } else {
-                    append(warningData.body)
+        InfoBottomSheet(
+            title = stringResource(Res.string.staking_unpaid_info_title),
+            text = stringResource(bodyRes),
+            onDismiss = { showInfoSheet = false },
+        )
+    }
+}
+
+@Composable
+private fun TokenNetworkFeeWarningBanner(
+    warningData: TokenBalanceModule.NetworkFeeWarningBannerData,
+    onDismiss: () -> Unit,
+) {
+    Column {
+        VSpacer(height = 8.dp)
+        val bodyText = buildAnnotatedString {
+            val balanceStart = warningData.body.indexOf(warningData.formattedBalance)
+            if (balanceStart >= 0) {
+                append(warningData.body.substring(0, balanceStart))
+                withStyle(SpanStyle(color = ComposeAppTheme.colors.statusWarning)) {
+                    append(warningData.formattedBalance)
                 }
+                append(warningData.body.substring(balanceStart + warningData.formattedBalance.length))
+            } else {
+                append(warningData.body)
             }
-            TextImportantWarning(
-                icon = Res.drawable.ic_attention_20,
-                title = warningData.title,
-                text = bodyText,
-                onClose = onDismissNetworkFeeWarning
-            )
         }
-        VSpacer(height = 16.dp)
+        TextImportantWarning(
+            icon = Res.drawable.ic_attention_20,
+            title = warningData.title,
+            text = bodyText,
+            onClose = onDismiss,
+        )
     }
 }
 
@@ -1387,30 +1733,59 @@ internal fun TokenNotSyncedSection(
     Column {
         BlockchainStatusButton(onClick = onBlockchainStatusClick)
         VSpacer(12.dp)
-        TextImportant(
-            modifier = Modifier.padding(horizontal = 16.dp),
-            title = stringResource(Res.string.token_not_synced_title),
-            icon = Res.drawable.ic_attention_24,
-            borderColor = ComposeAppTheme.colors.borderDefault,
-            backgroundColor = plateBackground(),
-            textColor = ComposeAppTheme.colors.textPrimary,
-            iconColor = ComposeAppTheme.colors.iconSecondary,
-        ) {
+        TokenStateCard(title = stringResource(Res.string.token_not_synced_title)) {
             if (hasTransactions) {
                 subhead2_grey(text = stringResource(Res.string.token_not_synced_description))
             }
             if (showRetry) {
-                TokenNotSyncedRetryButton(onRetry = onRetry)
+                TokenRetryButton(onRetry = onRetry)
             }
         }
     }
 }
 
 @Composable
-private fun TokenNotSyncedRetryButton(onRetry: () -> Unit) {
+internal fun HistoryRescanCard(state: HistoryRescanCardState, onRetry: () -> Unit) = when (state) {
+    HistoryRescanCardState.Running -> TokenStateCard(
+        title = stringResource(Res.string.rescan_history_in_progress),
+        loading = true,
+    ) {
+        subhead2_grey(text = stringResource(Res.string.rescan_history_in_progress_description))
+    }
+
+    is HistoryRescanCardState.Failed -> TokenStateCard(
+        title = stringResource(Res.string.rescan_history_failed),
+    ) {
+        subhead2_grey(text = stringResource(Res.string.balance_sync_error_fixed_source))
+        TokenRetryButton(onRetry = onRetry, enabled = state.retryEnabled)
+    }
+}
+
+@Composable
+private fun TokenStateCard(
+    title: String,
+    loading: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    TextImportant(
+        modifier = Modifier.padding(horizontal = 16.dp),
+        title = title,
+        icon = Res.drawable.ic_attention_24.takeUnless { loading },
+        borderColor = ComposeAppTheme.colors.borderDefault,
+        backgroundColor = plateBackground(),
+        textColor = ComposeAppTheme.colors.textPrimary,
+        iconColor = ComposeAppTheme.colors.iconSecondary,
+        leading = if (loading) ({ CellSpinner() }) else null,
+        content = content,
+    )
+}
+
+@Composable
+private fun TokenRetryButton(onRetry: () -> Unit, enabled: Boolean = true) {
     ButtonSecondary(
         modifier = Modifier.fillMaxWidth(),
         onClick = onRetry,
+        enabled = enabled,
         border = BorderStroke(1.dp, ComposeAppTheme.colors.borderDefault),
         buttonColors = SecondaryButtonDefaults.buttonColors(
             backgroundColor = ComposeAppTheme.colors.transparent,
@@ -1425,10 +1800,14 @@ private fun TokenNotSyncedRetryButton(onRetry: () -> Unit) {
                     modifier = Modifier.size(20.dp),
                     painter = painterResource(Res.drawable.ic_refresh_20),
                     contentDescription = null,
-                    tint = ComposeAppTheme.colors.iconSecondary
+                    tint = if (enabled) ComposeAppTheme.colors.iconSecondary else ComposeAppTheme.colors.iconDisabled
                 )
                 HSpacer(8.dp)
-                subhead1_leah(text = stringResource(Res.string.token_not_synced_retry))
+                Text(
+                    text = stringResource(Res.string.token_not_synced_retry),
+                    style = ComposeAppTheme.typography.subhead1,
+                    color = if (enabled) ComposeAppTheme.colors.textPrimary else ComposeAppTheme.colors.textDisabled,
+                )
             }
         }
     )
@@ -1439,15 +1818,7 @@ internal fun TokenOfflineSection(
     offlineSince: Long,
     onGoOnline: () -> Unit,
 ) {
-    TextImportant(
-        modifier = Modifier.padding(horizontal = 16.dp),
-        title = stringResource(Res.string.offline_mode_active_title),
-        icon = Res.drawable.ic_attention_24,
-        borderColor = ComposeAppTheme.colors.borderDefault,
-        backgroundColor = plateBackground(),
-        textColor = ComposeAppTheme.colors.textPrimary,
-        iconColor = ComposeAppTheme.colors.iconSecondary,
-    ) {
+    TokenStateCard(title = stringResource(Res.string.offline_mode_active_title)) {
         subhead2_grey(
             text = stringResource(
                 Res.string.offline_mode_active_description,
@@ -1874,4 +2245,57 @@ private fun HistoryControlsPeriodPreview() {
 @Composable
 private fun HistoryControlsSearchWithDatePreview() {
     HistoryControlsPreview(PreviewToDatePeriod, searchActive = true)
+}
+
+@Preview
+@Composable
+private fun HistoryRescanCardPreview() {
+    ComposeAppTheme {
+        Column(
+            modifier = Modifier.background(ComposeAppTheme.colors.backgroundBase),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            HistoryRescanCard(HistoryRescanCardState.Running, onRetry = {})
+            HistoryRescanCard(HistoryRescanCardState.Failed(retryEnabled = true), onRetry = {})
+            HistoryRescanCard(HistoryRescanCardState.Failed(retryEnabled = false), onRetry = {})
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun TokenInfoActionRowPreview() {
+    ComposeAppTheme {
+        Column(
+            modifier = Modifier
+                .background(ComposeAppTheme.colors.backgroundBase)
+                .padding(horizontal = 16.dp)
+        ) {
+            TokenInfoActionRow(
+                title = stringResource(Res.string.balance_not_in_total),
+                infoContentDescription = stringResource(Res.string.balance_not_in_total),
+                onInfoClick = {},
+                trailing = {
+                    subhead2_brand(text = stringResource(Res.string.balance_include_back))
+                },
+            )
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun TokenExcludedFromTotalSectionPreview() {
+    ComposeAppTheme {
+        Column(
+            modifier = Modifier
+                .background(ComposeAppTheme.colors.backgroundBase)
+                .padding(horizontal = 16.dp)
+        ) {
+            TokenExcludedFromTotalSection(
+                onExcludedInfoClick = {},
+                onIncludeInTotalClick = {},
+            )
+        }
+    }
 }

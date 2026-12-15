@@ -1,18 +1,18 @@
 package cash.p.terminal.premium.domain.usecase
 
 import cash.p.terminal.modules.pin.core.UptimeProvider
-import cash.p.terminal.network.binance.api.BinanceApi
-import cash.p.terminal.network.binance.data.TokenBalance
 import cash.p.terminal.network.pirate.domain.enity.PremiumAccountEligibility
 import cash.p.terminal.network.pirate.domain.enity.TrialPremiumResult
-import cash.p.terminal.network.pirate.domain.repository.PiratePlaceRepository
 import cash.p.terminal.premium.data.config.PremiumConfig
 import cash.p.terminal.premium.data.database.PremiumDatabaseRouter
 import cash.p.terminal.premium.data.database.sessionDatabase
 import cash.p.terminal.premium.data.model.AccountPremiumCacheEntity
 import cash.p.terminal.premium.data.model.PremiumUser
 import cash.p.terminal.premium.data.repository.PremiumUserRepository
+import cash.p.terminal.premium.domain.status.PremiumResolution
+import cash.p.terminal.premium.domain.status.TokenPremiumSource
 import cash.p.terminal.wallet.Account
+import cash.p.terminal.wallet.ActiveAccountState
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.VisibleAccounts
 import cash.p.terminal.wallet.eligibleForPremium
@@ -30,12 +30,16 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.onSubscription
 import kotlinx.coroutines.flow.stateIn
@@ -53,13 +57,10 @@ import java.util.concurrent.atomic.AtomicReference
 internal class CheckPremiumUseCaseImpl(
     private val premiumUserRepository: PremiumUserRepository,
     private val premiumDatabaseRouter: PremiumDatabaseRouter,
-    private val binanceApi: BinanceApi,
-    private val piratePlaceRepository: PiratePlaceRepository,
     private val accountManager: IAccountManager,
-    private val checkAdapterPremiumBalanceUseCase: CheckAdapterPremiumBalanceUseCase,
+    private val tokenPremium: TokenPremiumSource,
     private val checkTrialPremiumUseCase: CheckTrialPremiumUseCase,
     private val activateTrialPremiumUseCase: ActivateTrialPremiumUseCase,
-    private val getBnbAddressUseCase: GetBnbAddressUseCase,
     private val userManager: UserManager,
     private val uptimeProvider: UptimeProvider,
     private val dispatcherProvider: DispatcherProvider
@@ -83,17 +84,6 @@ internal class CheckPremiumUseCaseImpl(
     // which is the ONLY writer. Trial is layered on top only in [premiumTypesFlow].
     private val _accountPremiumCache = MutableStateFlow<Map<String, CachedPremiumType>>(emptyMap())
     private val scope = CoroutineScope(dispatcherProvider.default + SupervisorJob())
-
-    private val coinConfigs = mapOf(
-        PremiumConfig.COIN_TYPE_PIRATE to CoinConfig(
-            contractAddress = PremiumConfig.PIRATE_CONTRACT_ADDRESS,
-            minAmount = PremiumConfig.MIN_PREMIUM_AMOUNT_PIRATE
-        ),
-        PremiumConfig.COIN_TYPE_COSANTA to CoinConfig(
-            contractAddress = PremiumConfig.COSANTA_CONTRACT_ADDRESS,
-            minAmount = PremiumConfig.MIN_PREMIUM_AMOUNT_COSANTA
-        )
-    )
 
     // Display view of the per-account premium type (any age): cached token/NONE with an active trial
     // layered on top. Consumed by the wallet-list screens so a cold start shows the hydrated value
@@ -130,9 +120,10 @@ internal class CheckPremiumUseCaseImpl(
     private suspend fun runWarmUp() {
         // Hydrate first so premiumTypesFlow can show the last known type before the re-scan runs.
         hydrateAccountPremiumCache()
+        hydrateChain()
         // Subscribe before snapshotting the account set so a replay-0 accountsFlow emission during app
         // startup (accounts loaded right after eager construction) is not missed and the warm-up still
-        // runs. A single pipeline drives both the initial warm-up and every later account/level change.
+        // runs. A single pipeline drives the initial warm-up and every later account/level/active-account change.
         val accountsWithInitial = accountManager.accountsFlow.let { flow ->
             if (flow is SharedFlow) {
                 flow.onSubscription { emit(accountManager.accounts) }
@@ -140,15 +131,45 @@ internal class CheckPremiumUseCaseImpl(
                 flow.onStart { emit(accountManager.accounts) }
             }
         }
-        combine(userManager.currentUserLevelFlow, accountsWithInitial) { _, _ -> Unit }
-            .collectLatest {
-                // Prune runs first, inside the same pipeline: collectLatest already cancelled the
-                // previous iteration, so a removed account is dropped before the new scan and cannot
-                // race a stale upsert. Initial emission does startup reconciliation.
-                pruneDeletedAccounts()
-                update()
-                warmAccountPremiumCache()
+        // NotLoaded is skipped: it precedes every load and changes nothing to re-check.
+        val activeAccountIds = accountManager.activeAccountStateFlow
+            .filterIsInstance<ActiveAccountState.ActiveAccount>()
+            .map { it.account?.id }
+            .onStart { emit(accountManager.activeAccount?.id) }
+            .distinctUntilChanged()
+        coroutineScope {
+            launch { recheckOnBalanceIncrease() }
+            combine(userManager.currentUserLevelFlow, accountsWithInitial, activeAccountIds) { level, _, _ -> level }
+                .collectLatest { level ->
+                    // A cold notification worker reads the stored level type before any network answer.
+                    hydrateLevelCache(level)
+                    // Prune runs first, inside the same pipeline: collectLatest already cancelled the
+                    // previous iteration, so a removed account is dropped before the new scan and cannot
+                    // race a stale upsert. Initial emission does startup reconciliation.
+                    pruneDeletedAccounts()
+                    update()
+                    warmAccountPremiumCache()
+                }
+        }
+    }
+
+    /** After the snapshot only the full check grants token Premium: a purchase must not wait for the row to expire. */
+    private suspend fun recheckOnBalanceIncrease() {
+        tokenPremium.activeBalanceIncreases.collectLatest {
+            // The full check reads the finalized block, which a fresh purchase has not reached yet.
+            delay(PremiumConfig.FINALITY_WAIT_MS)
+            val level = userManager.currentUserLevelFlow.value
+            val nothingToCheck = level == UserManager.DEFAULT_USER_LEVEL || getPremiumTypeForLevel(level).isPremium()
+            if (nothingToCheck) return@collectLatest
+            try {
+                mutex.withLock { updateForLevel(level, ignoreCheckInterval = true) }
+                if (getPremiumTypeForLevel(level).isPremium()) accountManager.activeAccount?.let { rescanAccount(it) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logger.e(e) { "Failed to re-check premium after a balance increase" }
             }
+        }
     }
 
     /**
@@ -168,6 +189,28 @@ internal class CheckPremiumUseCaseImpl(
         }
     }
 
+    private suspend fun hydrateChain() {
+        try {
+            tokenPremium.hydrate()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logger.e(e) { "Failed to read the premium chain state" }
+        }
+    }
+
+    private suspend fun hydrateLevelCache(level: Int) {
+        if (level == UserManager.DEFAULT_USER_LEVEL) return
+        try {
+            val stored = premiumUserRepository.getByLevels(levelsServed(level)).associate { it.level to it.isPremium }
+            _premiumCache.update { stored + it }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logger.e(e) { "Failed to hydrate level premium cache" }
+        }
+    }
+
     /**
      * Removes cache entries (memory + disk) for accounts that were actually deleted. Uses the authoritative
      * deleted-id list, NOT "not in the current account set" — duress switching legitimately hides accounts
@@ -175,6 +218,7 @@ internal class CheckPremiumUseCaseImpl(
      */
     private suspend fun pruneDeletedAccounts() {
         try {
+            withContext(dispatcherProvider.io) { tokenPremium.forgetDeletedAccounts() }
             val deleted = withContext(dispatcherProvider.io) { accountManager.getDeletedAccountIds() }
             if (deleted.isEmpty()) return
             accountPremiumCacheDao.deleteByAccountIds(deleted)
@@ -193,6 +237,14 @@ internal class CheckPremiumUseCaseImpl(
      */
     private suspend fun warmAccountPremiumCache() {
         getPremiumTypesForAccounts(accountManager.accounts)
+    }
+
+    /** The shown type stays while the entry is stale, so the warm-up scan checks the account again. */
+    private suspend fun rescanAccount(account: Account) {
+        _accountPremiumCache.update { cache ->
+            cache[account.id]?.let { cache + (account.id to it.copy(checkedAtUptime = null)) } ?: cache
+        }
+        getPremiumTypesForAccounts(listOf(account))
     }
 
     override fun getPremiumType(): PremiumType {
@@ -239,8 +291,7 @@ internal class CheckPremiumUseCaseImpl(
 
         val premiumType = _premiumCache.value[level]
         if (premiumType?.isPremium() != true && accountId != null) {
-            val adapterResult = checkAdapterPremiumBalanceUseCase()
-            if (adapterResult is CheckAdapterPremiumBalanceUseCase.Result.Premium) {
+            tokenPremium.provisional()?.let { adapterResult ->
                 scope.launch {
                     // to keep cache updated
                     updateAdapterBalance()
@@ -257,30 +308,41 @@ internal class CheckPremiumUseCaseImpl(
     }
 
     override suspend fun update(): PremiumType = mutex.withLock {
-        _premiumCache.value = emptyMap()
         _levelAccountCache.value = emptyMap()
 
         val currentLevel = userManager.currentUserLevelFlow.value
         if (currentLevel == UserManager.DEFAULT_USER_LEVEL) {
+            _premiumCache.value = emptyMap()
             return PremiumType.NONE
         }
-        val parentLevel = getParentLevel(currentLevel)
+        val levels = levelsServed(currentLevel)
+        // Kept, not cleared: a reader during the refresh sees the previous type, never a transient NONE.
+        _premiumCache.update { cache -> cache.filterKeys { it in levels } }
 
-        // Refresh trial state once per pipeline update, UNCONDITIONALLY. Trial takes display precedence
-        // over token premium (see getPremiumTypeForLevel), so an expired trial must be dropped even for an
-        // account that also holds token premium — otherwise a stale TRIAL would mask the real state.
-        updateTrialPremium()
-
-        // Update current level
-        updateForLevel(currentLevel)
-
-        // Only a parent below the session root shares this level's database (a narrowed desktop safe); any
-        // other parent is refreshed by its own level, since this level cannot see the parent's accounts.
-        if (parentLevel != currentLevel && parentLevel < premiumDatabaseRouter.rootLevel) {
-            updateForLevel(parentLevel)
+        coroutineScope {
+            // Refresh trial state once per pipeline update, UNCONDITIONALLY. Trial takes display precedence
+            // over token premium (see getPremiumTypeForLevel), so an expired trial must be dropped even for an
+            // account that also holds token premium — otherwise a stale TRIAL would mask the real state.
+            // It runs beside the token checks so the active account is not kept waiting for other accounts.
+            val trials = launch { updateTrialPremium() }
+            levels.forEach { updateForLevel(it) }
+            trials.join()
         }
 
         return getPremiumType()
+    }
+
+    /**
+     * The level and, only when it is below the session root, its parent: such a parent shares this level's
+     * database (a narrowed desktop safe); any other parent is refreshed by its own level.
+     */
+    private fun levelsServed(level: Int): List<Int> {
+        val parentLevel = getParentLevel(level)
+        return if (parentLevel != level && parentLevel < premiumDatabaseRouter.rootLevel) {
+            listOf(level, parentLevel)
+        } else {
+            listOf(level)
+        }
     }
 
     override suspend fun isMainPremiumLost(): Boolean = withContext(dispatcherProvider.default) {
@@ -288,7 +350,9 @@ internal class CheckPremiumUseCaseImpl(
             ?.takeIf { it.level == UserManager.MAIN_USER_LEVEL }
             ?: return@withContext false
         val accounts = accountsOf(visible)
-        val storedCount = withContext(dispatcherProvider.io) { accountManager.mainAccountCount() }
+        val storedCount = withContext(dispatcherProvider.io) {
+            accountManager.accountCountAtLevel(UserManager.MAIN_USER_LEVEL)
+        }
         if (accounts.size != visible.accountIds.size || accounts.size != storedCount) return@withContext false
         if (getPremiumType().isPremium()) return@withContext false
 
@@ -323,7 +387,7 @@ internal class CheckPremiumUseCaseImpl(
         return resolution?.definitive == true && !resolution.type.isPremium()
     }
 
-    private suspend fun updateForLevel(level: Int) {
+    private suspend fun updateForLevel(level: Int, ignoreCheckInterval: Boolean = false) {
         var accountToCheck = premiumUserRepository.getByLevel(level)
 
         // Cache level -> accountId mapping for trial premium lookup
@@ -332,7 +396,7 @@ internal class CheckPremiumUseCaseImpl(
         }
 
         val cachedResult = try {
-            checkCachedPremiumStatus(accountToCheck)
+            checkCachedPremiumStatus(accountToCheck)?.takeUnless { ignoreCheckInterval }
         } catch (_: Exception) {
             accountToCheck = null
             null
@@ -349,7 +413,7 @@ internal class CheckPremiumUseCaseImpl(
         }
 
         if (cachedResult == null) {
-            val premiumStatus = checkPremiumStatusByBalance(accountToCheck, level)
+            val premiumStatus = evaluateLevel(accountToCheck, level)
             val result = premiumStatus ?: accountToCheck?.isPremium ?: PremiumType.NONE
             updateCache(level, result)
         }
@@ -360,34 +424,22 @@ internal class CheckPremiumUseCaseImpl(
     }
 
     private suspend fun updateAdapterBalanceForLevel(level: Int): PremiumType? {
-        when (val adapterResult = checkAdapterPremiumBalanceUseCase()) {
-            is CheckAdapterPremiumBalanceUseCase.Result.Premium -> {
-                updatePremiumData(
-                    address = adapterResult.address,
-                    currentLevel = level,
-                    coinType = adapterResult.coinType,
-                    account = adapterResult.account,
-                    premiumType = adapterResult.premiumType
-                )
-                updateCache(level, adapterResult.premiumType)
-                return adapterResult.premiumType
-            }
-
-            is CheckAdapterPremiumBalanceUseCase.Result.Insufficient -> {
-                updatePremiumData(
-                    address = adapterResult.address,
-                    currentLevel = level,
-                    coinType = adapterResult.coinType,
-                    account = adapterResult.account,
-                    premiumType = PremiumType.NONE
-                )
-                updateCache(level, PremiumType.NONE)
-            }
-
-            null -> Unit
-        }
-        return null
+        // Sampled together, with no suspension before: a PIN switch must not land the new level's wallet here.
+        val adapterResult = tokenPremium.provisional()?.takeIf { it.account.id in visibleAccountIds(level) }
+            ?: return null
+        updatePremiumData(
+            address = adapterResult.address,
+            currentLevel = level,
+            coinType = adapterResult.coinType,
+            account = adapterResult.account,
+            premiumType = adapterResult.premiumType
+        )
+        updateCache(level, adapterResult.premiumType)
+        return adapterResult.premiumType
     }
+
+    private fun visibleAccountIds(level: Int): Set<String> =
+        accountManager.visibleAccounts?.takeIf { it.level == level }?.accountIds.orEmpty()
 
     private fun updateCache(level: Int, premiumType: PremiumType) {
         _premiumCache.value += (level to premiumType)
@@ -398,7 +450,7 @@ internal class CheckPremiumUseCaseImpl(
 
         if (accountManager.account(accountToCheck.accountId) == null) {
             premiumUserRepository.deleteByAccount(accountToCheck.accountId)
-            getBnbAddressUseCase.deleteBnbAddress(accountToCheck.accountId)
+            tokenPremium.forgetAccount(accountToCheck.accountId)
             error("Account not found")
         }
 
@@ -408,71 +460,34 @@ internal class CheckPremiumUseCaseImpl(
         return if (isWithinCheckInterval) accountToCheck.isPremium else null
     }
 
-    private suspend fun checkPremiumStatusByBalance(
-        firstAccountToCheck: PremiumUser?,
-        currentLevel: Int
-    ): PremiumType? {
-        val accountsToCheck = getAccountsToCheck(firstAccountToCheck?.accountId)
-        deleteRemovedAccounts(accountsToCheck)
-
-        var lastCheckedAddress: String? = null
-        var lastCheckedAccount: Account? = null
-
-        var balanceReceived = false // false means no internet connection or no balance received
-        for (account in accountsToCheck) {
-            if (!account.eligibleForPremium()) continue
-
-            val address = getBnbAddressUseCase.getAddress(account) ?: continue
-            lastCheckedAddress = address
-            lastCheckedAccount = account
-
-            for (coinType in coinConfigs.keys) {
-                val result = isPremiumByBalance(coinType, address)
-                balanceReceived = balanceReceived || result != null
-                if (result == true) {
-                    val premiumType = if (coinType == PremiumConfig.COIN_TYPE_PIRATE) {
-                        PremiumType.PIRATE
-                    } else {
-                        PremiumType.COSA
-                    }
-                    updatePremiumData(
-                        address,
-                        currentLevel,
-                        coinType,
-                        account,
-                        premiumType = premiumType
-                    )
-                    return premiumType
-                }
-            }
+    /**
+     * The level is premium when any of its accounts is. NONE is written only when every eligible address got
+     * a definitive NONE in this run; anything unknown keeps the stored value (null).
+     */
+    private suspend fun evaluateLevel(storedRow: PremiumUser?, level: Int): PremiumType? {
+        // The level's own accounts, never the loaded ones: a PIN switch may have replaced them.
+        val (accounts, storedCount) = withContext(dispatcherProvider.io) {
+            accountManager.accountsAtLevel(level) to accountManager.accountCountAtLevel(level)
         }
-
-        if (!balanceReceived) {
-            // No need to update cache if no balance was received
-            return null
+        val checked = mutableListOf<Pair<Account, PremiumResolution?>>()
+        for (account in accounts.byPriority(storedRow?.accountId).filter { it.eligibleForPremium() }) {
+            val resolution = limitedCheck { tokenPremium.resolve(account) }
+            checked += account to resolution
+            if (resolution?.definitive == true && resolution.type.isPremium()) break
         }
-
-        if (lastCheckedAddress != null && lastCheckedAccount != null) {
-            // means no premium found for any account
-            val coinType = coinConfigs.keys.first()
-            updatePremiumData(
-                address = lastCheckedAddress,
-                currentLevel = currentLevel,
-                coinType = coinType,
-                account = lastCheckedAccount,
-                premiumType = PremiumType.NONE
-            )
-        }
-
-        return PremiumType.NONE
+        val (account, last) = checked.lastOrNull() ?: return null
+        val premiumFound = last?.definitive == true && last.type.isPremium()
+        // An unknown address or a record that failed to decrypt is an unanswered account: the stored value stays.
+        val unanswered = accounts.size != storedCount ||
+            checked.any { (_, resolution) -> resolution?.definitive != true }
+        if (!premiumFound && unanswered) return null
+        val resolution = checkNotNull(last)
+        updatePremiumData(checkNotNull(resolution.address), level, resolution.type.coinType(), account, resolution.type)
+        return resolution.type
     }
 
-    private suspend fun deleteRemovedAccounts(accounts: List<Account>) {
-        val ids = accounts.map { it.id }
-        if (ids.isNotEmpty()) {
-            getBnbAddressUseCase.deleteExcludeAccountIds(ids)
-        }
-    }
+    private fun PremiumType.coinType() =
+        if (this == PremiumType.COSA) PremiumConfig.COIN_TYPE_COSANTA else PremiumConfig.COIN_TYPE_PIRATE
 
     private suspend fun updatePremiumData(
         address: String,
@@ -493,51 +508,15 @@ internal class CheckPremiumUseCaseImpl(
         )
     }
 
-    private fun getAccountsToCheck(primaryAccountId: String?) =
-        if (primaryAccountId == null) {
-            accountManager.accounts
-        } else {
-            accountManager.accounts.sortedBy { if (it.id == primaryAccountId) 0 else 1 }
-        }
-
-    /**
-     * Checks if the user is premium based on their token balance.
-     * @param coinType The type of the coin (e.g., "PIRATE", "COSANTA").
-     * @param address The wallet address to check.
-     * @return Boolean? Returns true if the user is premium, false if not, or null if the balance could not be retrieved.
-     */
-    private suspend fun isPremiumByBalance(coinType: String, address: String): Boolean? {
-        val config = coinConfigs[coinType] ?: return false
-
-        val balance = getTokenBalance(config.contractAddress, address, coinType) ?: return null
-        return balance.balance >= config.minAmount.toBigDecimal()
-    }
-
-    private suspend fun getTokenBalance(
-        contractAddress: String,
-        address: String,
-        coinType: String
-    ): TokenBalance? {
-        // Cap the Binance call: it can stall for ~60s on some tokens/addresses. Fail fast to the
-        // reliable PiratePlace fallback instead of blocking the whole premium scan.
-        val fromBinance = withTimeoutOrNull(BINANCE_BALANCE_TIMEOUT_MS) {
-            binanceApi.getTokenBalance(
-                contractAddress = contractAddress,
-                walletAddress = address
-            )
-        }
-        if (fromBinance != null) return fromBinance
-        // Explicit try/catch (NOT runCatching{}.getOrNull()) so coroutine cancellation on this warm-up path
-        // is re-thrown rather than swallowed into a null "no balance" result.
-        return try {
-            TokenBalance(
-                balance = piratePlaceRepository.getInvestmentData(coinType, address)
-                    .balance.toBigDecimal()
-            )
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            null
+    /** The active account first, then the level's stored one, as they decide what the user sees. */
+    private fun List<Account>.byPriority(storedAccountId: String?): List<Account> {
+        val activeId = accountManager.activeAccount?.id
+        return sortedBy {
+            when (it.id) {
+                activeId -> 0
+                storedAccountId -> 1
+                else -> 2
+            }
         }
     }
 
@@ -583,7 +562,7 @@ internal class CheckPremiumUseCaseImpl(
         account: Account,
         checkTrial: Boolean
     ): PremiumType = withContext(dispatcherProvider.default) {
-        resolvePremium(account, checkTrial).type
+        resolvePremium(account, checkTrial).shownFor(account.id)
     }
 
     /**
@@ -615,24 +594,9 @@ internal class CheckPremiumUseCaseImpl(
 
         // Eligibility and address availability are re-evaluated on every scan (cheap, not cached) so a
         // later backup or a newly-known hardware address is not hidden behind a cached NONE.
-        if (!account.eligibleForPremium()) return PremiumResolution(PremiumType.NONE, definitive = false)
-        val address = getBnbAddressUseCase.getAddress(account)
-            ?: return PremiumResolution(PremiumType.NONE, definitive = false)
-
-        for (coinType in coinConfigs.keys) {
-            when (isPremiumByBalance(coinType, address)) {
-                true -> return PremiumResolution(
-                    if (coinType == PremiumConfig.COIN_TYPE_PIRATE) PremiumType.PIRATE else PremiumType.COSA,
-                    // Definitive only if nothing higher-precedence (trial / a higher-priority token) was unresolved.
-                    definitive = !indeterminate
-                )
-
-                null -> indeterminate = true
-                false -> Unit
-            }
-        }
-        // NONE is definitive only if trial and every balance were actually resolved.
-        return PremiumResolution(PremiumType.NONE, definitive = !indeterminate)
+        val token = tokenPremium.resolve(account)
+        // Definitive only if the trial was resolved too.
+        return token.copy(definitive = token.definitive && !indeterminate)
     }
 
     /**
@@ -644,8 +608,10 @@ internal class CheckPremiumUseCaseImpl(
         accounts: List<Account>
     ): Map<String, PremiumType> = withContext(dispatcherProvider.default) {
         val result = ConcurrentHashMap<String, PremiumType>()
+        val activeId = accountManager.activeAccount?.id
         coroutineScope {
-            accounts.map { account ->
+            // The active account asks for a check permit first.
+            accounts.sortedBy { it.id != activeId }.map { account ->
                 async {
                     result[account.id] = freshTokenType(account.id) ?: scanAndCache(account)
                 }
@@ -668,13 +634,19 @@ internal class CheckPremiumUseCaseImpl(
             // we waited. Trial must not short-circuit the token rescan.
             freshTokenType(account.id)?.let { PremiumResolution(it, definitive = false) }
                 ?: resolvePremium(account, checkTrial = false)
-        } ?: return PremiumType.NONE
+        } ?: return provisionalTokenType(account.id)
         // Cache only definitive token/NONE results (never a timeout/outage) so recovery is picked up next scan.
-        if (resolution.definitive) {
-            cacheTokenType(account.id, resolution.type)
-        }
-        return resolution.type
+        if (resolution.definitive) cacheTokenType(account.id, resolution.type)
+        return resolution.shownFor(account.id)
     }
+
+    /** An unknown NONE does not replace the last known type. */
+    private fun PremiumResolution.shownFor(accountId: String): PremiumType =
+        if (definitive || type.isPremium()) type else provisionalTokenType(accountId)
+
+    /** While an evaluation is unknown or still running, the last known type stands. */
+    private fun provisionalTokenType(accountId: String): PremiumType =
+        _accountPremiumCache.value[accountId]?.type ?: PremiumType.NONE
 
     /** One live check, capped together with the wait for a permit; a failure is isolated to null. */
     private suspend fun limitedCheck(check: suspend () -> PremiumResolution): PremiumResolution? = try {
@@ -724,17 +696,9 @@ internal class CheckPremiumUseCaseImpl(
         uptimeProvider.uptime - checkedAtUptime < PremiumConfig.PREMIUM_CHECK_INTERVAL
 }
 
-internal data class CoinConfig(
-    val contractAddress: String,
-    val minAmount: Int
-)
-
 // checkedAtUptime = null marks a disk-hydrated entry: displayable at any age but never fresh, so the
 // warm-up rescans it. A live scan sets it to UptimeProvider.uptime for the in-session TTL.
 private data class CachedPremiumType(val type: PremiumType, val checkedAtUptime: Long?)
 
-private data class PremiumResolution(val type: PremiumType, val definitive: Boolean)
-
 private const val PREMIUM_CHECK_CONCURRENCY = 8
 private const val PREMIUM_CHECK_TIMEOUT_MS = 20_000L
-private const val BINANCE_BALANCE_TIMEOUT_MS = 4_000L

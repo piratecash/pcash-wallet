@@ -31,7 +31,7 @@ import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
 import cash.p.terminal.core.address.AddressCheckType
 import cash.p.terminal.modules.address.HSAddressCell
-import cash.p.terminal.modules.premium.about.AboutPremiumPage
+import cash.p.terminal.modules.premium.PremiumPage
 import cash.p.terminal.modules.send.SendConfirmationPage
 import cash.p.terminal.modules.send.rememberOpenSendConfirmation
 import cash.p.terminal.modules.send.address.AddressCheckResult
@@ -132,7 +132,7 @@ fun SecurityCheckScreen(
                     uiState.checkResults,
                 ) { checkType ->
                     if (uiState.checkResults.any { it.value.checkResult == AddressCheckResult.NotAllowed }) {
-                        navigation.slideFromBottom(AboutPremiumPage(null))
+                        navigation.slideFromBottom(PremiumPage(null))
                     } else {
                         checkTypeInfoBottomSheet = checkType
                         coroutineScope.launch {

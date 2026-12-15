@@ -1,6 +1,7 @@
 package cash.p.terminal.modules.addtoken
 
 import cash.p.terminal.core.ICoinManager
+import cash.p.terminal.core.isCustom
 import cash.p.terminal.core.managers.EvmSyncSourceManager
 import cash.p.terminal.core.managers.UserDeletedWalletManager
 import cash.p.terminal.core.order
@@ -11,7 +12,9 @@ import cash.p.terminal.wallet.MarketKitWrapper
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.wallet.WalletFactory
+import cash.p.terminal.wallet.canonicalTonJettonKey
 import cash.p.terminal.wallet.customCoinUid
+import cash.p.terminal.wallet.entities.TokenQuery
 import cash.p.terminal.wallet.entities.TokenType
 import cash.p.terminal.wallet.entities.TonAsset
 import cash.p.terminal.wallet.entities.TonWalletVersion
@@ -83,9 +86,8 @@ class AddTokenService(
 
         if (!blockchainService.isValid(reference)) throw TokenError.InvalidReference
 
-        val token = coinManager.getToken(blockchainService.tokenQuery(reference))
-        if (token != null && token.type !is TokenType.Unsupported) {
-            return TokenInfo(token, true)
+        supportedToken(blockchainService.tokenQuery(reference))?.let {
+            return TokenInfo(it, true)
         }
 
         try {
@@ -100,6 +102,7 @@ class AddTokenService(
         val account = accountManager.activeAccount ?: return@withContext
 
         val tokens = listOfNotNull(token.token, tonW5Twin(token.token))
+            .filterNot { hasEquivalentActiveTonJetton(account, it) }
         val wallets = tokens.mapNotNull { createWallet(account, it) }
         if (wallets.isNotEmpty()) walletManager.save(wallets)
     }
@@ -123,8 +126,21 @@ class AddTokenService(
         if (!usesW5) return null
 
         val twinQuery = jetton.withVersion(TonWalletVersion.W5).tokenQuery
-        return coinManager.getToken(twinQuery)
+        return supportedToken(twinQuery)
             ?: token.copy(coin = token.coin.copy(uid = twinQuery.customCoinUid), type = twinQuery.tokenType)
+    }
+
+    private fun supportedToken(query: TokenQuery): Token? =
+        coinManager.getToken(query)?.takeIf { it.type !is TokenType.Unsupported }
+
+    private fun hasEquivalentActiveTonJetton(account: Account, token: Token): Boolean {
+        val targetKey = token.canonicalTonJettonKey() ?: return false
+        return walletManager.activeWallets.any { active ->
+            active.account.id == account.id &&
+                active.token.canonicalTonJettonKey() == targetKey &&
+                (!active.token.isCustom || token.isCustom) &&
+                active.decimal == token.decimals
+        }
     }
 
     sealed class TokenError : Exception() {

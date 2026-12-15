@@ -47,12 +47,14 @@ class NetworkClientLoggingTest {
             header("X-API-KEY", SECRET)
             header("x-api-key", SECRET)
             header("api-key", SECRET)
+            header("apikey", SECRET)
             header(HttpHeaders.Authorization, SECRET)
         }
 
         assertTrue(logged.isNotEmpty())
         assertFalse(logged.joinToString("\n").contains(SECRET))
         assertEquals(SECRET, requests.single().headers["api-key"])
+        assertEquals(SECRET, requests.single().headers["apikey"])
     }
 
     @Test

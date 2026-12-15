@@ -3,12 +3,14 @@ package cash.p.terminal.wallet
 
 interface IAccountsStorage {
     val isAccountsEmpty: Boolean
-    /** Stored accounts visible at the main level, counted without decrypting them. */
-    val mainAccountCount: Int
+    /** Every stored account that is not deleted, of every level, hidden ones included; nothing is decrypted. */
+    val allStoredAccountIds: List<String>
 
     fun getActiveAccountId(level: Int): String?
     fun setActiveAccountId(level: Int, id: String?)
     fun allAccounts(accountsMinLevel: Int): List<Account>
+    /** The records [allAccounts] reads, counted without decrypting them. */
+    fun accountCount(accountsMinLevel: Int): Int
     /** The stored active account of [accountsMinLevel] if it is still visible there; decrypts only this one. */
     fun activeAccount(accountsMinLevel: Int): Account?
     fun loadAccount(id: String): Account?
@@ -20,5 +22,4 @@ interface IAccountsStorage {
     fun clear()
     fun getDeletedAccountIds(): List<String>
     fun clearDeleted(accountIds: List<String>)
-    fun getWalletsCountByLevel(level: Int): Int
 }

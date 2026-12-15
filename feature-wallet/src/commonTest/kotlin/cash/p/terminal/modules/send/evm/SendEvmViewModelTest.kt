@@ -1,5 +1,11 @@
 package cash.p.terminal.modules.send.evm
 
+import cash.p.terminal.modules.premium.PremiumLossOperation
+import cash.p.terminal.modules.premium.PremiumLossSheetState
+import cash.p.terminal.modules.premium.PremiumReserve
+import cash.p.terminal.modules.premium.PremiumSpendGuard
+import cash.p.terminal.premium.domain.reserve.PremiumLossKind
+import cash.p.terminal.premium.domain.rule.PremiumCoin
 import cash.p.terminal.core.ISendEthereumAdapter
 import cash.p.terminal.core.OfflineEvmSignRequest
 import cash.p.terminal.core.OfflineTransactionAdapter
@@ -51,6 +57,7 @@ import io.mockk.unmockkAll
 import io.mockk.verify
 import java.math.BigDecimal
 import junit.framework.TestCase.assertEquals
+import junit.framework.TestCase.assertFalse
 import junit.framework.TestCase.assertNull
 import junit.framework.TestCase.assertTrue
 import kotlinx.coroutines.CompletableDeferred
@@ -95,6 +102,7 @@ class SendEvmViewModelTest : KoinTest {
     private val locallyCreatedTransactionRepository =
         mockk<LocallyCreatedTransactionRepository>(relaxed = true)
     private val marketKit = mockk<MarketKitWrapper>(relaxed = true)
+    private val premiumSpendGuard = mockk<PremiumSpendGuard>()
     private val walletFactory = WalletFactory(object : HardwareWalletTokenPolicy {
         override fun isSupported(blockchainType: BlockchainType, tokenType: TokenType) = true
     })
@@ -148,6 +156,7 @@ class SendEvmViewModelTest : KoinTest {
                 single<MarketKitWrapper> { marketKit }
                 single { mockk<PoisonAddressManager>(relaxed = true) }
                 single { locallyCreatedTransactionRepository }
+                single { premiumSpendGuard }
             }
         )
     }
@@ -532,6 +541,111 @@ class SendEvmViewModelTest : KoinTest {
 
         assertEquals(0, INITIAL_LIMIT.compareTo(realAmountService.stateFlow.value.availableBalance))
         assertNull(viewModel.maxAmountUnique)
+    }
+
+    @Test
+    fun spendableForMax_premiumCoin_capsAtGuardsMaxSpend() = runTest(dispatcher) {
+        every { premiumSpendGuard.maxSpend(any(), any()) } answers { firstArg<PremiumReserve>().free }
+        val viewModel = createViewModel(wallet = pirateWallet())
+
+        assertEquals(BigDecimal(2_000), viewModel.spendableForMax(BigDecimal(12_000)))
+        assertEquals(true, viewModel.premiumHint()?.let { it.reserve == BigDecimal(10_000) })
+    }
+
+    @Test
+    fun premiumLossSheet_enteredAmountAndAddress_checksThem() = runTest(dispatcher) {
+        val wallet = pirateWallet()
+        val sheet = PremiumLossSheetState(
+            kind = PremiumLossKind.UNVERIFIED,
+            operation = PremiumLossOperation.SEND,
+            coin = PremiumCoin.PIRATE,
+            amount = BigDecimal(3_000),
+            free = null,
+        )
+        coEvery {
+            premiumSpendGuard.sendLossSheet(testAccount, wallet.token, BigDecimal(3_000), testAddress.hex)
+        } returns sheet
+        val viewModel = createViewModel(wallet = wallet)
+        viewModel.onEnterAddress(testAddress)
+        viewModel.onEnterAmount(BigDecimal(3_000))
+
+        assertEquals(sheet, viewModel.premiumLossSheet(viewModel.premiumDraft()))
+    }
+
+    @Test
+    fun premiumLossSheet_amountEditedDuringCheck_noSheet() = runTest(dispatcher) {
+        val wallet = pirateWallet()
+        val viewModel = createViewModel(wallet = wallet)
+        coEvery {
+            premiumSpendGuard.sendLossSheet(testAccount, wallet.token, BigDecimal(2_000), testAddress.hex)
+        } coAnswers {
+            viewModel.onEnterAmount(BigDecimal.ONE)
+            PremiumLossSheetState(
+                kind = PremiumLossKind.PREMIUM_OFF,
+                operation = PremiumLossOperation.SEND,
+                coin = PremiumCoin.PIRATE,
+                amount = BigDecimal(2_000),
+                free = BigDecimal(1_000),
+            )
+        }
+        viewModel.onEnterAddress(testAddress)
+        viewModel.onEnterAmount(BigDecimal(2_000))
+
+        assertNull(viewModel.premiumLossSheet(viewModel.premiumDraft()))
+    }
+
+    @Test
+    fun isCurrent_amountEditedAfterTap_false() = runTest(dispatcher) {
+        val viewModel = createViewModel(wallet = pirateWallet())
+        viewModel.onEnterAddress(testAddress)
+        viewModel.onEnterAmount(BigDecimal.ONE)
+        val draft = viewModel.premiumDraft()
+
+        viewModel.onEnterAmount(BigDecimal(2_000))
+
+        assertFalse(viewModel.isCurrent(draft))
+    }
+
+    @Test
+    fun isCurrent_formUnchanged_true() = runTest(dispatcher) {
+        val viewModel = createViewModel(wallet = pirateWallet())
+        viewModel.onEnterAddress(testAddress)
+        viewModel.onEnterAmount(BigDecimal.ONE)
+
+        assertTrue(viewModel.isCurrent(viewModel.premiumDraft()))
+    }
+
+    @Test
+    fun premiumReserve_balanceChangesWhileOpen_reloadsFreeAmount() = runTest(dispatcher) {
+        val balanceUpdates = MutableSharedFlow<Unit>()
+        var balance = BigDecimal(12_000)
+        every { adapter.balanceUpdatedFlow } returns balanceUpdates
+        every { adapter.maxSpendableBalance } answers { balance }
+        val wallet = pirateWallet()
+        val viewModel = createViewModel(wallet = wallet)
+        every { premiumSpendGuard.reserve(testAccount, wallet.token) } returns
+            flowOf(PremiumReserve(free = BigDecimal(500), reserve = BigDecimal(10_000)))
+
+        balance = BigDecimal(10_500)
+        balanceUpdates.emit(Unit)
+        assertEquals(BigDecimal(500), viewModel.premiumReserve?.free)
+
+        every { premiumSpendGuard.reserve(testAccount, wallet.token) } returns flowOf(null)
+        balance = BigDecimal(11_500)
+        balanceUpdates.emit(Unit)
+        assertNull(viewModel.premiumReserve)
+    }
+
+    private fun pirateWallet(): Wallet {
+        val token = Token(
+            coin = Coin(uid = "piratecash", name = "PirateCash", code = "PIRATE"),
+            blockchain = bnbToken.blockchain,
+            type = TokenType.Eip20(PremiumCoin.PIRATE.contract),
+            decimals = 8,
+        )
+        every { premiumSpendGuard.reserve(testAccount, token) } returns
+            flowOf(PremiumReserve(free = BigDecimal(2_000), reserve = BigDecimal(10_000)))
+        return checkNotNull(walletFactory.create(token, testAccount, null))
     }
 
     private fun createMaxViewModel(

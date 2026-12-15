@@ -1,5 +1,6 @@
 package cash.p.terminal.modules.send.bitcoin
 
+import cash.p.terminal.core.BitcoinSendResult
 import cash.p.terminal.core.ISendBitcoinAdapter
 import cash.p.terminal.core.LocalizedException
 import cash.p.terminal.core.OfflineTransactionAdapter
@@ -356,7 +357,7 @@ class SendBitcoinViewModelTest {
     fun onClickSend_afterFailedSend_sendsAgain() = runTest(mainDispatcher) {
         coEvery {
             adapter.send(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
-        } throws RuntimeException("broadcast failed") andThen "hash"
+        } throws RuntimeException("broadcast failed") andThen BitcoinSendResult(RECORD_UID, CANONICAL_HASH)
         val viewModel = createSendableViewModel()
 
         viewModel.onClickSend()
@@ -367,7 +368,35 @@ class SendBitcoinViewModelTest {
         advanceUntilIdle()
 
         coVerify(exactly = 2) { adapter.send(any(), any(), any(), any(), any(), any(), any(), any(), any(), any()) }
-        assertEquals(SendResult.Sent("hash"), viewModel.sendResult)
+        assertEquals(SendResult.Sent(RECORD_UID), viewModel.sendResult)
+    }
+
+    @Test
+    fun onClickSend_canonicalHashInSendQueue_reportsSentButQueued() = runTest(mainDispatcher) {
+        coEvery {
+            adapter.send(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+        } returns BitcoinSendResult(RECORD_UID, CANONICAL_HASH)
+        every { adapter.isTransactionInSendQueue(CANONICAL_HASH) } returns true
+        val viewModel = createSendableViewModel()
+
+        viewModel.onClickSend()
+        advanceUntilIdle()
+
+        assertEquals(SendResult.SentButQueued(RECORD_UID), viewModel.sendResult)
+    }
+
+    @Test
+    fun onClickSend_notInSendQueue_reportsSent() = runTest(mainDispatcher) {
+        coEvery {
+            adapter.send(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+        } returns BitcoinSendResult(RECORD_UID, CANONICAL_HASH)
+        every { adapter.isTransactionInSendQueue(any()) } returns false
+        val viewModel = createSendableViewModel()
+
+        viewModel.onClickSend()
+        advanceUntilIdle()
+
+        assertEquals(SendResult.Sent(RECORD_UID), viewModel.sendResult)
     }
 
     private fun TestScope.createSendableViewModel(): SendBitcoinViewModel {
@@ -447,6 +476,8 @@ class SendBitcoinViewModelTest {
 
     private companion object {
         val BALANCE_WITHOUT_MEMO = BigDecimal.TEN
+        const val RECORD_UID = "record-uid"
+        const val CANONICAL_HASH = "canonical-hash"
     }
 
     private class SplitDispatcherProvider(

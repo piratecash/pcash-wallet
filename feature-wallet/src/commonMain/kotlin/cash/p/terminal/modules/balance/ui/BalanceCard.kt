@@ -21,8 +21,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasurePolicy
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import cash.p.terminal.modules.balance.BalanceViewItem2
@@ -42,6 +50,7 @@ import cash.p.terminal.ui_compose.components.CellMultilineClear
 import cash.p.terminal.ui_compose.components.DraggableCardSimple
 import cash.p.terminal.ui_compose.components.HsIconButton
 import cash.p.terminal.ui_compose.components.HudMessenger
+import cash.p.terminal.ui_compose.components.VSpacer
 import cash.p.terminal.ui_compose.components.showNotSupportedOnPlatform
 import cash.p.terminal.ui_compose.components.body_leah
 import cash.p.terminal.ui_compose.components.diffColor
@@ -55,20 +64,25 @@ import io.horizontalsystems.core.Translator
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
+data class BalanceCardActions(
+    val onClick: () -> Unit,
+    val onBalanceClick: () -> Unit,
+    val onClickSyncError: () -> Unit,
+    val onDisable: () -> Unit,
+    val onExcludedBadgeClick: () -> Unit = {},
+)
+
 @Composable
 fun BalanceCardSwipable(
     viewItem: BalanceViewItem2,
     revealed: Boolean,
     onReveal: (Int) -> Unit,
     onConceal: () -> Unit,
-    onClick: () -> Unit,
-    onBalanceClick: () -> Unit,
-    onClickSyncError: () -> Unit,
-    onDisable: () -> Unit,
+    actions: BalanceCardActions,
+    modifier: Modifier = Modifier,
 ) {
-
     Box(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         contentAlignment = Alignment.Center
     ) {
         HsIconButton(
@@ -76,7 +90,7 @@ fun BalanceCardSwipable(
                 .fillMaxHeight()
                 .align(Alignment.CenterEnd)
                 .width(88.dp),
-            onClick = onDisable,
+            onClick = actions.onDisable,
             content = {
                 Icon(
                     painter = painterResource(Res.drawable.ic_circle_minus_24),
@@ -94,10 +108,11 @@ fun BalanceCardSwipable(
             enabled = viewItem.isSwipeToDeleteEnabled,
             content = {
                 BalanceCard(
-                    onClick = onClick,
-                    onClickSyncError = onClickSyncError,
+                    onClick = actions.onClick,
+                    onClickSyncError = actions.onClickSyncError,
+                    onBalanceClick = actions.onBalanceClick,
                     viewItem = viewItem,
-                    onBalanceClick = onBalanceClick
+                    onExcludedBadgeClick = actions.onExcludedBadgeClick,
                 )
             }
         )
@@ -109,7 +124,8 @@ fun BalanceCard(
     onClick: () -> Unit,
     onClickSyncError: () -> Unit,
     onBalanceClick: (() -> Unit)? = null,
-    viewItem: BalanceViewItem2
+    viewItem: BalanceViewItem2,
+    onExcludedBadgeClick: (() -> Unit)? = null,
 ) {
     Column(
         modifier = Modifier
@@ -127,6 +143,7 @@ fun BalanceCard(
             onClickSyncError = onClickSyncError,
             onBalanceClick = onBalanceClick,
             fullWidth = true,
+            onExcludedBadgeClick = onExcludedBadgeClick,
         )
     }
 }
@@ -142,6 +159,7 @@ fun BalanceCardInner(
     onClickSyncError: (() -> Unit)? = null,
     onBalanceClick: (() -> Unit)? = null,
     fullWidth: Boolean = false,
+    onExcludedBadgeClick: (() -> Unit)? = null,
 ) {
     val layout = viewItem.cardLayout(fullWidth)
     Box(modifier = if (fullWidth) Modifier else Modifier.height(layout.cardHeight)) {
@@ -156,7 +174,14 @@ fun BalanceCardInner(
                     Modifier
                 }
             ) {
-                BalanceCardMainRow(viewItem, type, onClickSyncError, layout)
+                BalanceCardMainRow(
+                    viewItem = viewItem,
+                    type = type,
+                    onClickSyncError = onClickSyncError,
+                    layout = layout,
+                    reserveRightTapZone = onBalanceClick != null,
+                    onExcludedBadgeClick = onExcludedBadgeClick,
+                )
                 viewItem.stackingUnpaid?.let { stackingUnpaid ->
                     if (layout.fullWidth) {
                         Spacer(Modifier.height(17.dp))
@@ -189,6 +214,8 @@ private fun BalanceCardMainRow(
     type: BalanceCardSubtitleType,
     onClickSyncError: (() -> Unit)?,
     layout: BalanceCardLayout,
+    reserveRightTapZone: Boolean = false,
+    onExcludedBadgeClick: (() -> Unit)? = null,
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -210,7 +237,12 @@ private fun BalanceCardMainRow(
             },
             verticalArrangement = Arrangement.Center
         ) {
-            BalanceCardPrimaryRow(viewItem, layout.fullWidth)
+            BalanceCardPrimaryRow(
+                viewItem = viewItem,
+                fullWidth = layout.fullWidth,
+                reserveRightTapZone = reserveRightTapZone,
+                onExcludedBadgeClick = onExcludedBadgeClick,
+            )
             Spacer(modifier = Modifier.height(if (layout.fullWidth) 1.dp else 3.dp))
             BalanceCardSecondaryRow(viewItem, type)
         }
@@ -219,39 +251,288 @@ private fun BalanceCardMainRow(
 }
 
 @Composable
-private fun BalanceCardPrimaryRow(viewItem: BalanceViewItem2, fullWidth: Boolean) {
-    Row(
+private fun BalanceCardPrimaryRow(
+    viewItem: BalanceViewItem2,
+    fullWidth: Boolean,
+    reserveRightTapZone: Boolean = false,
+    onExcludedBadgeClick: (() -> Unit)? = null,
+) {
+    BalancePrimaryRowLayout(
+        coinCode = viewItem.wallet.coin.code,
+        badges = PrimaryRowBadges(
+            networkBadge = viewItem.badge,
+            offline = viewItem.offline,
+            excludedFromTotal = viewItem.excludedFromTotal,
+        ),
+        primaryValue = viewItem.primaryValue,
+        fullWidth = fullWidth,
+        reserveRightTapZone = reserveRightTapZone,
+        onExcludedBadgeClick = onExcludedBadgeClick,
+    )
+}
+
+private data class PrimaryRowBadges(
+    val networkBadge: String? = null,
+    val offline: Boolean = false,
+    val excludedFromTotal: Boolean = false,
+)
+
+@Composable
+private fun BalancePrimaryRowLayout(
+    coinCode: String,
+    badges: PrimaryRowBadges,
+    primaryValue: DeemedValue<String>,
+    fullWidth: Boolean,
+    reserveRightTapZone: Boolean = false,
+    onExcludedBadgeClick: (() -> Unit)? = null,
+) {
+    val badgePadding = if (fullWidth) 8.dp else 6.dp
+    Layout(
         modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        content = {
             body_leah(
-                text = viewItem.wallet.coin.code,
+                text = coinCode,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
             )
-            if (!viewItem.badge.isNullOrBlank()) {
-                Badge(
-                    modifier = Modifier.padding(start = if (fullWidth) 8.dp else 6.dp),
-                    text = viewItem.badge,
-                )
+            if (!badges.networkBadge.isNullOrBlank()) {
+                Badge(text = badges.networkBadge)
             }
-            if (viewItem.offline) {
-                Badge(
-                    modifier = Modifier.padding(start = if (fullWidth) 8.dp else 6.dp),
-                    text = stringResource(Res.string.offline_mode_badge),
-                )
+            if (badges.offline) {
+                Badge(text = stringResource(Res.string.offline_mode_badge))
             }
+            if (badges.excludedFromTotal) {
+                ExcludedFromTotalBadge(onClick = { onExcludedBadgeClick?.invoke() })
+            }
+            headline2_leah(
+                text = primaryValue.visibleValue(),
+                dimmed = primaryValue.dimmed,
+                maxLines = 1,
+                textAlign = TextAlign.End,
+                overflow = TextOverflow.MiddleEllipsis,
+            )
+        },
+        measurePolicy = remember(badgePadding, reserveRightTapZone, fullWidth) {
+            balancePrimaryRowMeasurePolicy(
+                badgePadding = badgePadding,
+                reserveRightTapZone = reserveRightTapZone,
+                allowBadgeWrap = fullWidth,
+            )
+        },
+    )
+}
+
+/** CellMultilineClear's 70dp right onBalanceClick overlay minus this row's 16dp end inset. */
+private val BALANCE_TAP_ZONE_INSET = 54.dp
+
+private data class PrimaryRowSpacing(
+    val gapPx: Int,
+    val badgeGapPx: Int,
+    val rowGapPx: Int,
+    val rightTapReservePx: Int,
+    val allowBadgeWrap: Boolean,
+)
+
+private data class BadgeRow(
+    val badges: List<Placeable>,
+    val height: Int,
+)
+
+private fun balancePrimaryRowMeasurePolicy(
+    badgePadding: Dp,
+    reserveRightTapZone: Boolean,
+    allowBadgeWrap: Boolean,
+): MeasurePolicy = MeasurePolicy { measurables, constraints ->
+    val spacing = PrimaryRowSpacing(
+        gapPx = 12.dp.roundToPx(),
+        badgeGapPx = badgePadding.roundToPx(),
+        rowGapPx = 4.dp.roundToPx(),
+        rightTapReservePx = if (reserveRightTapZone) BALANCE_TAP_ZONE_INSET.roundToPx() else 0,
+        allowBadgeWrap = allowBadgeWrap,
+    )
+    val tickerMeasurable = measurables.first()
+    val rightMeasurable = measurables.last()
+    val badgeMeasurables = measurables.subList(1, measurables.lastIndex)
+    if (!constraints.hasBoundedWidth) {
+        measureUnboundedPrimaryRow(tickerMeasurable, badgeMeasurables, rightMeasurable, constraints, spacing)
+    } else {
+        measureBoundedPrimaryRow(tickerMeasurable, badgeMeasurables, rightMeasurable, constraints, spacing)
+    }
+}
+
+private fun MeasureScope.measureUnboundedPrimaryRow(
+    tickerMeasurable: Measurable,
+    badgeMeasurables: List<Measurable>,
+    rightMeasurable: Measurable,
+    constraints: Constraints,
+    spacing: PrimaryRowSpacing,
+): MeasureResult {
+    val childConstraints = constraints.copy(minWidth = 0, minHeight = 0)
+    val ticker = tickerMeasurable.measure(childConstraints)
+    val badges = badgeMeasurables.map { it.measure(childConstraints) }
+    val right = rightMeasurable.measure(childConstraints)
+    val badgesWidth = badges.sumOf { it.width + spacing.badgeGapPx }
+    val width = (ticker.width + badgesWidth + spacing.gapPx + right.width).coerceAtLeast(constraints.minWidth)
+    val line1Height = maxOf(ticker.height, right.height, badges.maxOfOrNull { it.height } ?: 0)
+    val height = line1Height.coerceIn(constraints.minHeight, constraints.maxHeight)
+    return layout(width, height) {
+        placePrimaryLine1(ticker, badges, right, width, line1Height, spacing.badgeGapPx)
+    }
+}
+
+private fun MeasureScope.measureBoundedPrimaryRow(
+    tickerMeasurable: Measurable,
+    badgeMeasurables: List<Measurable>,
+    rightMeasurable: Measurable,
+    constraints: Constraints,
+    spacing: PrimaryRowSpacing,
+): MeasureResult {
+    val maxWidth = constraints.maxWidth
+    val available = (maxWidth - spacing.gapPx).coerceAtLeast(0)
+    val maxLeftPx = (maxWidth - spacing.rightTapReservePx).coerceAtLeast(0)
+    val badgeMaxWidth = if (maxLeftPx > 0) maxLeftPx else maxWidth
+    val tickerNatural = tickerMeasurable.maxIntrinsicWidth(constraints.maxHeight)
+    val rightNatural = rightMeasurable.maxIntrinsicWidth(constraints.maxHeight)
+    val badgeConstraints = Constraints(maxWidth = badgeMaxWidth, maxHeight = constraints.maxHeight)
+    val badgePlaceables = badgeMeasurables.map { it.measure(badgeConstraints) }
+
+    val minTickerPx = minOf(tickerNatural, 44.dp.roundToPx(), maxLeftPx, available)
+    val minRightPx = minOf(rightNatural, (available * 0.35f).toInt())
+    val maxLeftForLine1 = minOf((available - minRightPx).coerceAtLeast(0), maxLeftPx)
+    val badgeBudget = (maxLeftForLine1 - minTickerPx).coerceAtLeast(0)
+    val (line1Badges, wrappedBadges) = if (spacing.allowBadgeWrap) {
+        partitionLine1Badges(badgePlaceables, badgeBudget, spacing.badgeGapPx)
+    } else {
+        badgePlaceables to emptyList()
+    }
+
+    val line1BadgesWidth = line1Badges.sumOf { it.width + spacing.badgeGapPx }
+    val effectiveMinTicker = minOf(
+        minTickerPx,
+        (maxLeftPx - line1BadgesWidth).coerceAtLeast(0),
+        (available - line1BadgesWidth).coerceAtLeast(0),
+    )
+    val (tickerMaxWidth, rightMaxWidth) = resolveLine1Widths(
+        available = available,
+        maxLeftPx = maxLeftPx,
+        tickerNatural = tickerNatural,
+        minTickerPx = effectiveMinTicker,
+        line1BadgesWidth = line1BadgesWidth,
+        rightNatural = rightNatural,
+    )
+    val ticker = tickerMeasurable.measure(Constraints(maxWidth = tickerMaxWidth, maxHeight = constraints.maxHeight))
+    val right = rightMeasurable.measure(Constraints(maxWidth = rightMaxWidth, maxHeight = constraints.maxHeight))
+
+    val wrappedRows = wrapBadgeRows(wrappedBadges, badgeMaxWidth, spacing.badgeGapPx)
+    val line1Height = maxOf(ticker.height, right.height, line1Badges.maxOfOrNull { it.height } ?: 0)
+    val wrappedHeight = wrappedRows.sumOf { spacing.rowGapPx + it.height }
+    val height = (line1Height + wrappedHeight).coerceIn(constraints.minHeight, constraints.maxHeight)
+    return layout(maxWidth, height) {
+        placePrimaryLine1(ticker, line1Badges, right, maxWidth, line1Height, spacing.badgeGapPx)
+        placeWrappedBadgeRows(wrappedRows, startY = line1Height, spacing = spacing)
+    }
+}
+
+private fun partitionLine1Badges(
+    badges: List<Placeable>,
+    budgetPx: Int,
+    badgeGapPx: Int,
+): Pair<List<Placeable>, List<Placeable>> {
+    val line1 = mutableListOf<Placeable>()
+    var usedPx = 0
+    for (index in badges.indices) {
+        val badge = badges[index]
+        val needed = badge.width + badgeGapPx
+        if (usedPx + needed <= budgetPx) {
+            line1 += badge
+            usedPx += needed
+        } else {
+            return line1 to badges.subList(index, badges.size)
         }
-        Spacer(Modifier.width(24.dp))
-        headline2_leah(
-            text = viewItem.primaryValue.visibleValue(),
-            dimmed = viewItem.primaryValue.dimmed,
-            maxLines = 1,
-            textAlign = TextAlign.End,
-            overflow = TextOverflow.MiddleEllipsis,
-            modifier = Modifier.weight(1f)
-        )
+    }
+    return line1 to emptyList()
+}
+
+private fun resolveLine1Widths(
+    available: Int,
+    maxLeftPx: Int,
+    tickerNatural: Int,
+    minTickerPx: Int,
+    line1BadgesWidth: Int,
+    rightNatural: Int,
+): Pair<Int, Int> {
+    val leftLimitForNaturalRight = minOf((available - rightNatural).coerceAtLeast(0), maxLeftPx)
+    return when {
+        rightNatural <= available && tickerNatural + line1BadgesWidth <= leftLimitForNaturalRight ->
+            tickerNatural to rightNatural
+        rightNatural <= available && minTickerPx + line1BadgesWidth <= leftLimitForNaturalRight ->
+            minOf(tickerNatural, leftLimitForNaturalRight - line1BadgesWidth) to rightNatural
+        else ->
+            minTickerPx to minOf(rightNatural, (available - minTickerPx - line1BadgesWidth).coerceAtLeast(0))
+    }
+}
+
+private fun wrapBadgeRows(
+    badges: List<Placeable>,
+    maxWidth: Int,
+    badgeGapPx: Int,
+): List<BadgeRow> {
+    if (badges.isEmpty()) return emptyList()
+    val rows = mutableListOf<BadgeRow>()
+    var currentRow = mutableListOf<Placeable>()
+    var currentWidth = 0
+    var currentHeight = 0
+    for (badge in badges) {
+        val gap = if (currentRow.isEmpty()) 0 else badgeGapPx
+        if (currentRow.isNotEmpty() && currentWidth + gap + badge.width > maxWidth) {
+            rows += BadgeRow(currentRow, currentHeight)
+            currentRow = mutableListOf(badge)
+            currentWidth = badge.width
+            currentHeight = badge.height
+        } else {
+            currentRow += badge
+            currentWidth += gap + badge.width
+            currentHeight = maxOf(currentHeight, badge.height)
+        }
+    }
+    if (currentRow.isNotEmpty()) {
+        rows += BadgeRow(currentRow, currentHeight)
+    }
+    return rows
+}
+
+private fun Placeable.PlacementScope.placePrimaryLine1(
+    ticker: Placeable,
+    line1Badges: List<Placeable>,
+    right: Placeable,
+    totalWidth: Int,
+    line1Height: Int,
+    badgeGapPx: Int,
+) {
+    ticker.placeRelative(0, (line1Height - ticker.height) / 2)
+    var x = ticker.width
+    for (badge in line1Badges) {
+        x += badgeGapPx
+        badge.placeRelative(x, (line1Height - badge.height) / 2)
+        x += badge.width
+    }
+    right.placeRelative(totalWidth - right.width, (line1Height - right.height) / 2)
+}
+
+private fun Placeable.PlacementScope.placeWrappedBadgeRows(
+    rows: List<BadgeRow>,
+    startY: Int,
+    spacing: PrimaryRowSpacing,
+) {
+    var y = startY
+    for (row in rows) {
+        y += spacing.rowGapPx
+        var x = 0
+        for (badge in row.badges) {
+            badge.placeRelative(x, y + (row.height - badge.height) / 2)
+            x += badge.width + spacing.badgeGapPx
+        }
+        y += row.height
     }
 }
 
@@ -435,6 +716,58 @@ fun onSyncErrorClicked(
 
         is BalanceViewModel.SyncError.NetworkNotAvailable -> {
             hud.showError(Translator.getString(Res.string.Hud_Text_NoInternet))
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun BalancePrimaryRowLayoutPreview() {
+    ComposeAppTheme {
+        Column(
+            modifier = Modifier
+                .background(ComposeAppTheme.colors.surfacePrimary)
+                .padding(16.dp)
+        ) {
+            BalancePrimaryRowLayout(
+                coinCode = "BTC",
+                badges = PrimaryRowBadges(),
+                primaryValue = DeemedValue("1.23456", false, true),
+                fullWidth = true,
+                reserveRightTapZone = true,
+            )
+            VSpacer(12.dp)
+            BalancePrimaryRowLayout(
+                coinCode = "ETH",
+                badges = PrimaryRowBadges(networkBadge = "ERC20", excludedFromTotal = true),
+                primaryValue = DeemedValue("12.3456", false, true),
+                fullWidth = true,
+                reserveRightTapZone = true,
+            )
+            VSpacer(12.dp)
+            Box(modifier = Modifier.width(240.dp)) {
+                BalancePrimaryRowLayout(
+                    coinCode = "SUPERLONGCUSTOMTOKEN12345",
+                    badges = PrimaryRowBadges(networkBadge = "ERC20", excludedFromTotal = true),
+                    primaryValue = DeemedValue("1", false, true),
+                    fullWidth = true,
+                    reserveRightTapZone = true,
+                )
+            }
+            VSpacer(12.dp)
+            Box(modifier = Modifier.width(240.dp)) {
+                BalancePrimaryRowLayout(
+                    coinCode = "ZEC",
+                    badges = PrimaryRowBadges(
+                        networkBadge = "TRANSPARENT",
+                        offline = true,
+                        excludedFromTotal = true,
+                    ),
+                    primaryValue = DeemedValue("1,234,567.890123", false, true),
+                    fullWidth = true,
+                    reserveRightTapZone = true,
+                )
+            }
         }
     }
 }

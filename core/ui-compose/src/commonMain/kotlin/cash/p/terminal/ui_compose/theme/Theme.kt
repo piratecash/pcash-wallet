@@ -67,6 +67,9 @@ val lightPalette = Colors(
     contentOnColor = Color.White,
     premiumGradientStart = PremiumGradientStart,
     premiumGradientEnd = PremiumGradientEnd,
+    premiumHeaderFade60 = BaseL.copy(alpha = 0.6f),
+    premiumHeaderFade0 = BaseL.copy(alpha = 0f),
+    premiumTitleShadow = BaseL.copy(alpha = 0.9f),
 )
 
 val darkPalette = Colors(
@@ -126,6 +129,9 @@ val darkPalette = Colors(
     contentOnColor = Color.White,
     premiumGradientStart = PremiumGradientStart,
     premiumGradientEnd = PremiumGradientEnd,
+    premiumHeaderFade60 = BaseD.copy(alpha = 0.6f),
+    premiumHeaderFade0 = BaseD.copy(alpha = 0f),
+    premiumTitleShadow = Color.Black.copy(alpha = 0.9f),
 )
 
 @Composable

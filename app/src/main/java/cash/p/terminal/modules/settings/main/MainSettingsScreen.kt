@@ -30,7 +30,7 @@ import cash.p.terminal.modules.manageaccount.dialogs.BackupRequiredSheet
 import cash.p.terminal.modules.manageaccounts.ManageAccountsModule
 import cash.p.terminal.modules.manageaccounts.ManageAccountsPage
 import cash.p.terminal.modules.multiswap.providersettings.SwapProvidersSettingsPage
-import cash.p.terminal.modules.premium.about.AboutPremiumPage
+import cash.p.terminal.modules.premium.PremiumPage
 import cash.p.terminal.modules.premium.settings.PremiumSettingsPage
 import cash.p.terminal.modules.send.offline.OfflineBroadcastPage
 import cash.p.terminal.modules.send.offline.rememberImportTransactionFile
@@ -157,7 +157,7 @@ internal fun handleSettingsAction(
         SettingsAction.Contacts -> navigation.slideFromRight(ContactsPage(ContactsPage.Input(Mode.Full)))
         SettingsAction.OfflineBroadcast -> offlineBroadcastScanner.open(rawTxScanTitle, showPasteButton = true)
         SettingsAction.ImportTransactionFile -> importTransactionFile()
-        SettingsAction.AboutPremium -> navigation.slideFromBottom(AboutPremiumPage(null))
+        SettingsAction.AboutPremium -> navigation.slideFromBottom(PremiumPage(null))
         SettingsAction.RateApp -> RateAppManager.openPlayMarket(context)
         SettingsAction.ShareApp -> shareAppLink(viewModel.uiState.appWebPageLink, context)
         SettingsAction.Contact -> navigation.slideFromBottom(ContactOptionsSheet(null))

@@ -36,6 +36,11 @@ import cash.p.terminal.modules.send.offline.OfflineSignCapableViewModel
 import cash.p.terminal.modules.send.offline.OfflineSigningController
 import cash.p.terminal.modules.send.offline.OfflineTransactionFormat
 import cash.p.terminal.modules.xrate.XRateService
+import cash.p.terminal.modules.premium.PremiumAmountHintState
+import cash.p.terminal.modules.premium.PremiumLossSheetState
+import cash.p.terminal.modules.premium.PremiumReserve
+import cash.p.terminal.modules.premium.PremiumSpendGuard
+import cash.p.terminal.modules.premium.premiumCoin
 import cash.p.terminal.core.isNative
 
 import cash.p.terminal.strings.helpers.TranslatableString
@@ -47,6 +52,10 @@ import cash.p.terminal.modules.send.BaseSendViewModel
 import io.horizontalsystems.core.DispatcherProvider
 import io.horizontalsystems.ethereumkit.api.jsonrpc.JsonRpc
 import io.horizontalsystems.ethereumkit.models.Address as EvmAddress
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import org.koin.java.KoinJavaComponent.inject
 import co.touchlab.kermit.Logger
@@ -82,6 +91,7 @@ internal class SendEvmViewModel(
     private var addressState = addressService.stateFlow.value
 
     private val contactsRepository: ContactsRepository by inject(ContactsRepository::class.java)
+    private val premiumSpendGuard: PremiumSpendGuard by inject(PremiumSpendGuard::class.java)
     override val feeToken = getKoinInstance<EvmBlockchainManager>().getBaseToken(blockchainType)
         ?: throw IllegalArgumentException()
     val feeTokenMaxAllowedDecimals = feeToken.decimals
@@ -94,6 +104,10 @@ internal class SendEvmViewModel(
 
     /** The amount was moved to the corrected "100%"; the field shows it and its echo consumes it. */
     var maxAmountUnique by mutableStateOf<AmountUnique?>(null)
+        private set
+
+    /** Null for a token that is no Premium coin, or while its reserve is unknown. */
+    var premiumReserve by mutableStateOf<PremiumReserve?>(null)
         private set
 
     // Set once the confirmation has captured the amount, so the sent amount equals the shown one.
@@ -137,7 +151,41 @@ internal class SendEvmViewModel(
         }
 
         sendTransactionService.start(viewModelScope)
+
+        if (wallet.token.premiumCoin() != null) {
+            // The free part shrinks with the balance: another transaction mined while the form is open.
+            viewModelScope.launch {
+                adapter.balanceUpdatedFlow
+                    .map { adapter.maxSpendableBalance }
+                    .onStart { emit(adapter.maxSpendableBalance) }
+                    .distinctUntilChanged()
+                    .collectLatest {
+                        premiumSpendGuard.reserve(wallet.account, wallet.token).collect { premiumReserve = it }
+                    }
+            }
+        }
     }
+
+    /** What "Max" and the percentages fill in; validation still allows the whole [availableBalance]. */
+    fun spendableForMax(availableBalance: BigDecimal): BigDecimal =
+        premiumReserve?.let { premiumSpendGuard.maxSpend(it, availableBalance) } ?: availableBalance
+
+    fun premiumHint(): PremiumAmountHintState? = premiumReserve?.hint(amountState.amount)
+
+    /** The amount and recipient the loss check runs on, taken at the tap. */
+    fun premiumDraft() = PremiumSendDraft(amountState.amount, addressState.address?.hex)
+
+    /** No sheet for a draft edited during the check: its SEND_FREE would overwrite the new amount. */
+    suspend fun premiumLossSheet(draft: PremiumSendDraft): PremiumLossSheetState? {
+        val recipient = draft.recipient ?: return null
+        val amount = draft.amount ?: return null
+        return premiumSpendGuard.sendLossSheet(wallet.account, wallet.token, amount, recipient)
+            ?.takeIf { isCurrent(draft) }
+    }
+
+    /** False once the amount or recipient changed while the check ran: the user taps again. */
+    fun isCurrent(draft: PremiumSendDraft): Boolean =
+        draft.amount.isSameAmount(amountState.amount) && draft.recipient == addressState.address?.hex
 
     override fun createState(): SendUiState {
         val txState = sendTransactionService.stateFlow.value
@@ -325,3 +373,5 @@ internal class SendEvmViewModel(
         }
 
 }
+
+internal data class PremiumSendDraft(val amount: BigDecimal?, val recipient: String?)

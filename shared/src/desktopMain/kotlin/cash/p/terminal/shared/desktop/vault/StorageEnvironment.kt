@@ -2,6 +2,7 @@ package cash.p.terminal.shared.desktop.vault
 
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
 import androidx.room.useReaderConnection
 import cash.p.terminal.core.tryOrNull
 import cash.p.terminal.shared.desktop.journal.JournalMailbox
@@ -56,11 +57,13 @@ internal class StorageEnvironment(
         file: File,
         key: ByteArray,
         noinline factory: () -> T,
+        migrations: List<Migration> = emptyList(),
     ): EncryptedDatabase<T> {
         val driver = driverFactory.create(key)
         val room = try {
             Room.databaseBuilder<T>(name = file.absolutePath, factory = factory)
                 .setDriver(driver)
+                .apply { migrations.forEach { addMigrations(it) } }
                 // A blocking DAO nested in a transaction must reach Room's `useConnection` undispatched.
                 .setQueryCoroutineContext(Dispatchers.Unconfined)
                 .build()

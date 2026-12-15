@@ -28,17 +28,12 @@ internal class ActivateTrialPremiumUseCase(
             val premiumStatus = piratePlaceRepository.activateTrialPremium(walletAddress)
 
             when (premiumStatus) {
-                is TrialPremiumResult.DemoNotFound,
-                is TrialPremiumResult.DemoExpired -> {
-                    if(demoPremiumUserDao.getByAddress(walletAddress) != null) {
-                        // Update cache with expired status
-                        demoPremiumUserDao.insert(
-                            DemoPremiumUser(
-                                address = walletAddress,
-                                daysLeft = 0,
-                                lastCheckDate = System.currentTimeMillis()
-                            )
-                        )
+                // Also without a row: one deleted before the upgrade must still read as "trial used".
+                is TrialPremiumResult.DemoExpired -> demoPremiumUserDao.insert(DemoPremiumUser.expired(walletAddress))
+
+                is TrialPremiumResult.DemoNotFound -> {
+                    if (demoPremiumUserDao.getByAddress(walletAddress) != null) {
+                        demoPremiumUserDao.insert(DemoPremiumUser.expired(walletAddress))
                     }
                 }
 

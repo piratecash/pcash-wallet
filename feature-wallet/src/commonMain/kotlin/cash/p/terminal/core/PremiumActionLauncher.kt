@@ -1,7 +1,7 @@
 package cash.p.terminal.core
 
 import androidx.compose.runtime.Composable
-import cash.p.terminal.modules.premium.about.AboutPremiumPage
+import cash.p.terminal.modules.premium.PremiumPage
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.rememberResultLauncher
 import cash.p.terminal.premium.domain.usecase.CheckPremiumUseCase
@@ -9,12 +9,12 @@ import cash.p.terminal.premium.domain.usecase.CheckPremiumUseCase
 /** Runs [block] at once with premium, otherwise after the premium page reports it; [A] is the click-time argument. */
 @Composable
 fun <A> HSNavigation.rememberPremiumAction(block: (A) -> Unit): (A) -> Unit {
-    val launcher = rememberResultLauncher<AboutPremiumPage.Result, A> { _, arg -> block(arg) }
+    val launcher = rememberResultLauncher<PremiumPage.Result, A> { _, arg -> block(arg) }
     return { arg ->
         if (isPremium()) {
             block(arg)
         } else {
-            launcher.slideFromBottom(AboutPremiumPage(AboutPremiumPage.CloseOnPremiumInput()), arg)
+            launcher.slideFromBottom(PremiumPage(PremiumPage.CloseOnPremiumInput()), arg)
         }
     }
 }

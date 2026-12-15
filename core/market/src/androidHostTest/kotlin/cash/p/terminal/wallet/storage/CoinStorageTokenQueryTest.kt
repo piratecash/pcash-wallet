@@ -8,6 +8,7 @@ import cash.p.terminal.wallet.entities.TokenType
 import io.horizontalsystems.core.entities.BlockchainType
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -107,6 +108,35 @@ class CoinStorageTokenQueryTest {
         )
 
         assertEquals(listOf(exactCoin.uid, suffixCoin.uid), tokens.map { it.coin.uid })
+    }
+
+    @Test
+    fun getToken_parsedRawTonJettonId_doesNotMatchCatalogTokenEndingWithZero() {
+        val tonBlockchain = BlockchainRecord(
+            uid = BlockchainType.Ton.uid,
+            name = "TON",
+            eip3091url = null,
+        )
+        val unrelatedCoin = coin("durev", marketCapRank = 1)
+        val unrelatedJetton = TokenRecord(
+            coinUid = unrelatedCoin.uid,
+            blockchainUid = tonBlockchain.uid,
+            type = "the-open-network",
+            decimals = 9,
+            reference = "EQB02DJ0cdUD4iQDRbBv4aYG3htePHBRK1tGeRtCnatescK0",
+        )
+        storage.replaceAll(
+            CoinsData(
+                coins = listOf(unrelatedCoin),
+                blockchains = listOf(tonBlockchain),
+                tokens = listOf(unrelatedJetton),
+            )
+        )
+        val rawAddress = "0:b113a994b5024a16719f69139328eb759596c38a25f59028b146fecdc3621dfe"
+        val rawId = "the-open-network|the-open-network:$rawAddress"
+        val parsedQuery = checkNotNull(TokenQuery.fromId(rawId))
+
+        assertNull(storage.getToken(parsedQuery))
     }
 
     private fun coin(uid: String, marketCapRank: Int) = CoinRecord(

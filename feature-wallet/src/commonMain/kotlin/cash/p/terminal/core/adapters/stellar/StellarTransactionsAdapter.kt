@@ -1,6 +1,8 @@
 package cash.p.terminal.core.adapters.stellar
 
 import cash.p.terminal.core.ITransactionsAdapter
+import cash.p.terminal.core.RescannedRecord
+import cash.p.terminal.core.TransactionRescanAdapter
 import cash.p.terminal.core.adapters.TonTransactionsAdapter
 import cash.p.terminal.core.factories.StellarTransactionConverter
 import cash.p.terminal.core.managers.StellarKitWrapper
@@ -18,6 +20,7 @@ import io.horizontalsystems.stellarkit.room.StellarAsset
 import io.horizontalsystems.stellarkit.room.Tag
 import io.reactivex.Flowable
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.rx2.asFlowable
@@ -25,7 +28,7 @@ import kotlinx.coroutines.rx2.asFlowable
 class StellarTransactionsAdapter(
     stellarKitWrapper: StellarKitWrapper,
     private val transactionConverter: StellarTransactionConverter,
-) : ITransactionsAdapter {
+) : ITransactionsAdapter, TransactionRescanAdapter {
     private val stellarKit = stellarKitWrapper.stellarKit
 
     override val explorerTitle = "Stellar Expert"
@@ -129,6 +132,23 @@ class StellarTransactionsAdapter(
     } catch (e: TonTransactionsAdapter.NotSupportedException) {
         emptyFlow()
     }
+
+    override val rescannedFlow: Flow<Unit>
+        get() = stellarKit.rescannedFlow
+
+    override val historyRescanReadyFlow: Flow<Boolean>
+        get() = stellarKit.operationsSyncStateFlow
+            .map { it.toAdapterState() is AdapterState.Synced }
+            .distinctUntilChanged()
+
+    override fun canRescan(record: TransactionRecord): Boolean = record is StellarTransactionRecord
+
+    override suspend fun rescanTransaction(record: TransactionRecord): RescannedRecord? =
+        (record as? StellarTransactionRecord)?.let { stellarKit.rescanOperation(it.operation.id) }?.let {
+            RescannedRecord(transactionConverter.convert(it.operation), it.changed)
+        }
+
+    override suspend fun rescanHistory() = stellarKit.rescanHistory()
 
     override fun getTransactionUrl(transactionHash: String): String {
         return "https://stellar.expert/explorer/public/tx/${transactionHash}"

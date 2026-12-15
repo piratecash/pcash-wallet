@@ -123,6 +123,7 @@ abstract class SwapConfirmViewModelTestBase {
         timerService: TimerService = TimerService(uptimeProvider),
         quote: ISwapQuote = swapQuote,
         wallet: Wallet = previewWallet,
+        acceptedPremiumLoss: BigDecimal? = null,
     ): SwapConfirmViewModel {
         transactionStates = MutableSharedFlow<SendTransactionServiceState>(
             replay = 1,
@@ -143,6 +144,7 @@ abstract class SwapConfirmViewModelTestBase {
                 executionMode = executionMode,
                 direction = direction,
                 requestedAmountOut = requestedAmountOut,
+                acceptedPremiumLoss = acceptedPremiumLoss,
             ),
             currencyManager = currencyManager,
             fiatServices = SwapConfirmFiatServices(

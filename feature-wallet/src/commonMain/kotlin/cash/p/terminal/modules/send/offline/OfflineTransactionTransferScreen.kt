@@ -35,7 +35,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import cash.p.terminal.core.IClipboardManager
-import cash.p.terminal.entities.OfflineSignedTransaction
 import cash.p.terminal.resources.Button_Done
 import cash.p.terminal.resources.Button_Share
 import cash.p.terminal.resources.Hud_Text_Copied
@@ -83,7 +82,7 @@ import org.koin.compose.koinInject
 
 @Composable
 internal fun OfflineTransactionTransferScreen(
-    transaction: OfflineSignedTransaction?,
+    content: OfflineTransferContent?,
     selectedFormat: OfflineTransactionFormat,
     onBackClick: () -> Unit,
     onDoneClick: () -> Unit,
@@ -96,8 +95,8 @@ internal fun OfflineTransactionTransferScreen(
     val currentOnBackClick by rememberUpdatedState(onBackClick)
     var closingByDone by remember { mutableStateOf(false) }
 
-    LaunchedEffect(transaction, closingByDone) {
-        if (transaction == null) {
+    LaunchedEffect(content, closingByDone) {
+        if (content == null) {
             if (!closingByDone) {
                 hud.showError(Translator.getString(Res.string.offline_transaction_signed_transaction_unavailable))
                 currentOnBackClick()
@@ -117,7 +116,7 @@ internal fun OfflineTransactionTransferScreen(
             )
         },
         bottomBar = {
-            if (transaction != null) {
+            if (content != null) {
                 TransferDoneButton(
                     onDoneClick = {
                         closingByDone = true
@@ -129,9 +128,9 @@ internal fun OfflineTransactionTransferScreen(
         },
     ) { paddingValues ->
         when {
-            transaction != null -> TransferContent(
+            content != null -> TransferContent(
                 modifier = Modifier.padding(paddingValues),
-                transaction = transaction,
+                content = content,
                 selectedFormat = selectedFormat,
                 files = files,
                 qrImageSaver = qrImageSaver,
@@ -158,14 +157,14 @@ private fun TransferDoneButton(
 
 @Composable
 private fun TransferContent(
-    transaction: OfflineSignedTransaction,
+    content: OfflineTransferContent,
     selectedFormat: OfflineTransactionFormat,
     files: OfflineTransactionFiles,
     qrImageSaver: OfflineQrImageSaver,
     clipboardManager: IClipboardManager,
     modifier: Modifier = Modifier,
 ) {
-    val qrContent = selectedFormat.content(transaction)
+    val qrContent = content.qrContent
     val qrCodePainter = rememberReadablePcashQrCodePainterOrNull(qrContent)
     val frames = remember(qrContent) { animatedQrFrames(qrContent) }
 
@@ -201,7 +200,7 @@ private fun TransferContent(
             clipboardManager = clipboardManager,
         )
         VSpacer(24.dp)
-        RawTransactionSection(rawHex = transaction.rawHex)
+        RawTransactionSection(rawHex = content.rawHex)
         VSpacer(24.dp)
     }
 }

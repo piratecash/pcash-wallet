@@ -39,6 +39,8 @@ import cash.p.terminal.wallet.Wallet
 import io.horizontalsystems.core.collectWith
 import cash.p.terminal.modules.send.BaseSendViewModel
 import io.horizontalsystems.core.DispatcherProvider
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.math.BigDecimal
@@ -101,7 +103,15 @@ class SendZCashViewModel(
     private val accountSignsOffline = offlineSignAdapter != null && wallet.account.type is AccountType.Mnemonic
 
     override val offlineSignSupported: Boolean
-        get() = accountSignsOffline && addressState.address?.hex?.let(adapter::paysInTwoSteps) != true
+        get() = accountSignsOffline &&
+            addressState.address?.hex?.let(adapter::paysInTwoSteps) != true &&
+            addressState.addressError == null
+
+    override val canSignOffline: Boolean
+        get() = uiState.canBeSend
+
+    override val offlineSignCaution: HSCaution?
+        get() = confirmationCaution
 
     init {
         xRateService.getRateFlow(wallet.coin.uid).collectWith(viewModelScope) {
@@ -124,7 +134,16 @@ class SendZCashViewModel(
             emitState()
         }
         viewModelScope.launch {
-            addressService.setAddress(address)
+            adapter.saplingPoolClosedFlow
+                .drop(1)
+                .collectLatest {
+                    addressService.address?.let { currentAddress ->
+                        addressService.setAddress(currentAddress.normalized())
+                    }
+                }
+        }
+        viewModelScope.launch {
+            addressService.setAddress(address.normalized())
         }
     }
 
@@ -133,7 +152,8 @@ class SendZCashViewModel(
 
     /** A sent transaction spends the balance, which must not read as an error on its own screen. */
     val confirmationCaution: HSCaution?
-        get() = uiState.amountCaution.takeIf { sendResult == null || sendResult is SendResult.Failed }
+        get() = (uiState.amountCaution ?: uiState.addressError?.let(::zcashSendCaution))
+            .takeIf { sendResult == null || sendResult is SendResult.Failed }
 
     override fun createState(): SendZCashUiState {
         val poison = isAddressSuspicious(addressState.address?.hex)
@@ -144,7 +164,7 @@ class SendZCashViewModel(
             availableBalance = amountState.availableBalance,
             addressError = addressState.addressError,
             amountCaution = amountState.amountCaution ?: planCaution,
-            memoIsAllowed = memoState.memoIsAllowed,
+            memoIsAllowed = memoState.memoIsAllowed && addressState.addressError == null,
             canBeSend = amountState.canBeSend && addressState.canBeSend &&
                 quote.isCurrent && planCaution == null &&
                 memoState.memo.fitsMemoBytes(memoMaxBytes) && (!poison || riskAccepted),
@@ -162,8 +182,13 @@ class SendZCashViewModel(
     fun onEnterAddress(address: Address?) {
         resetRiskAccepted()
         viewModelScope.launch {
-            addressService.setAddress(address)
+            addressService.setAddress(address.normalized())
         }
+    }
+
+    private fun Address?.normalized(): Address? = this?.let {
+        val trimmed = it.hex.trim()
+        if (trimmed == it.hex) it else Address(trimmed, it.domain, it.blockchainType)
     }
 
     fun onEnterMemo(memo: String) {

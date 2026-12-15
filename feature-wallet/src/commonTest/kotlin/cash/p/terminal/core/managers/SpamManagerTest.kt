@@ -3,7 +3,9 @@ package cash.p.terminal.core.managers
 import cash.p.terminal.core.TransactionSettingsStorage
 import cash.p.terminal.core.ITransactionsAdapter
 import cash.p.terminal.core.TestDispatcherProvider
+import cash.p.terminal.core.TransactionRescanAdapter
 import cash.p.terminal.core.storage.SpamAddressStorage
+import cash.p.terminal.entities.SpamScanState
 import cash.p.terminal.entities.TransactionValue
 import cash.p.terminal.entities.transactionrecords.TransactionRecord
 import cash.p.terminal.entities.transactionrecords.TransactionRecordType
@@ -14,11 +16,14 @@ import cash.p.terminal.wallet.entities.TokenQuery
 import cash.p.terminal.wallet.transaction.TransactionSource
 import io.horizontalsystems.core.entities.Blockchain
 import io.horizontalsystems.core.entities.BlockchainType
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.reactivex.Flowable
+import io.reactivex.processors.PublishProcessor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -110,20 +115,46 @@ class SpamManagerTest {
         assertEquals(1, cancellationCount.get())
     }
 
+    @Test
+    fun subscribeToAdapters_historyRescanned_checksAllTransactionsAgain() = runTest(UnconfinedTestDispatcher()) {
+        val source = transactionSource(BlockchainType.Ethereum)
+        val rescanned = MutableSharedFlow<Unit>()
+        val synced = PublishProcessor.create<Unit>()
+        val adapter = mockk<RescanningAdapter>(relaxed = true) {
+            every { transactionsStateUpdatedFlowable } returns synced
+            every { rescannedFlow } returns rescanned
+        }
+        val storage = mockk<SpamAddressStorage>(relaxed = true) {
+            every { getSpamScanState(any(), any()) } returns SpamScanState(BlockchainType.Ethereum, "account", "last")
+        }
+        createSpamManager(MutableStateFlow(mapOf(source to adapter)), backgroundScope, storage)
+
+        synced.onNext(Unit)
+        coVerify(exactly = 1) { adapter.getTransactionsAfter("last") }
+        coVerify(exactly = 0) { adapter.getTransactionsAfter(null) }
+
+        rescanned.emit(Unit)
+        coVerify(exactly = 1) { adapter.getTransactionsAfter(null) }
+    }
+
+    private interface RescanningAdapter : ITransactionsAdapter, TransactionRescanAdapter
+
     private fun TestScope.createSpamManager(
         adaptersFlow: MutableStateFlow<Map<TransactionSource, ITransactionsAdapter>>,
         applicationScope: CoroutineScope,
+        spamAddressStorage: SpamAddressStorage = mockk(relaxed = true),
     ): SpamManager {
         val localStorage = mockk<TransactionSettingsStorage>(relaxed = true) {
             every { hideSuspiciousTransactions } returns false
         }
         val transactionAdapterManager = mockk<TransactionAdapterManager>(relaxed = true) {
             every { adaptersReadyFlow } returns adaptersFlow
+            every { getAdapter(any()) } answers { adaptersFlow.value[firstArg()] }
         }
 
         return SpamManager(
             localStorage = localStorage,
-            spamAddressStorage = mockk<SpamAddressStorage>(relaxed = true),
+            spamAddressStorage = spamAddressStorage,
             transactionAdapterManager = transactionAdapterManager,
             dispatcherProvider = TestDispatcherProvider(UnconfinedTestDispatcher(testScheduler), applicationScope),
         )

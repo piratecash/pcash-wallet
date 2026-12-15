@@ -18,7 +18,6 @@ import cash.p.zcash.transactionId
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
-import io.mockk.mockkStatic
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -147,7 +146,6 @@ class ZcashAdapterBroadcastReservationTest : ZcashAdapterTestFixture() {
 
     /** Uppercase proves the derived id is canonicalized the same way the signer's is. */
     private fun stubDerivedTransactionId() {
-        mockkStatic("cash.p.zcash.ZcashSdkKt")
         coEvery {
             ZcashSdk.transactionId(match { it.contentEquals(RAW) })
         } returns DERIVED_TX_ID.uppercase()

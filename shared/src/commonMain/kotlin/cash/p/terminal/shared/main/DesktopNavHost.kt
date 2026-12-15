@@ -50,7 +50,7 @@ fun DesktopNavHost(
     modifier: Modifier = Modifier,
 ) {
     // Desktop draws no bottom sheets: a page is a window or a screen.
-    val windowStrategy = remember { WindowPageSceneStrategy<HSPage>() }
+    val windowStrategy = remember(navigation) { WindowPageSceneStrategy(navigation) }
     // Pages' own back handlers live here, apart from the window dispatcher: Esc never leaves a page.
     val navigationEventOwner = remember {
         object : NavigationEventDispatcherOwner {

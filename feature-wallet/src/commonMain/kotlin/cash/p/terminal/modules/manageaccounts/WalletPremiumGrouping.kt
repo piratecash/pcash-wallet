@@ -9,6 +9,7 @@ import cash.p.terminal.ui_compose.components.subhead2_grey
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.manage_accounts_premium_badge_cosa
+import cash.p.terminal.resources.manage_accounts_premium_badge_new_terms
 import cash.p.terminal.resources.manage_accounts_premium_badge_pirate
 import cash.p.terminal.resources.manage_accounts_premium_badge_trial
 
@@ -53,6 +54,7 @@ fun List<Account>.groupByPremium(premiumTypes: Map<String, PremiumType>): Wallet
 fun PremiumType.badgeStringResOrNull(): StringResource? = when (this) {
     PremiumType.PIRATE -> Res.string.manage_accounts_premium_badge_pirate
     PremiumType.COSA -> Res.string.manage_accounts_premium_badge_cosa
+    PremiumType.NEW_TERMS -> Res.string.manage_accounts_premium_badge_new_terms
     PremiumType.TRIAL -> Res.string.manage_accounts_premium_badge_trial
     PremiumType.NONE -> null
 }

@@ -8,6 +8,7 @@ import cash.p.terminal.premium.data.database.SinglePremiumDatabaseRouter
 import cash.p.terminal.premium.data.database.StaticPremiumDatabaseProvider
 import cash.p.terminal.premium.data.database.createPremiumDatabase
 import cash.p.terminal.premium.domain.HardwareBnbAddressProvider
+import cash.p.terminal.premium.domain.PremiumReserveSettings
 import cash.p.terminal.premium.domain.PremiumSettings
 import cash.p.terminal.premium.domain.usecase.CheckPremiumUseCase
 import cash.p.terminal.premium.domain.usecase.CheckPremiumUseCaseImpl
@@ -15,6 +16,7 @@ import org.koin.core.module.Module
 import org.koin.core.module.dsl.new
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.bind
+import org.koin.dsl.binds
 import org.koin.dsl.module
 
 internal actual fun platformPremiumModule(): Module = module {
@@ -22,7 +24,7 @@ internal actual fun platformPremiumModule(): Module = module {
     singleOf(::StaticPremiumDatabaseProvider) bind PremiumDatabaseProvider::class
     singleOf(::SinglePremiumDatabaseRouter) bind PremiumDatabaseRouter::class
 
-    singleOf(::UserPremiumSettings) bind PremiumSettings::class
+    singleOf(::UserPremiumSettings) binds arrayOf(PremiumSettings::class, PremiumReserveSettings::class)
     singleOf(::TangemBnbAddressProvider) bind HardwareBnbAddressProvider::class
 
     // Created eagerly at startup so the per-account premium cache is warmed in the background before the

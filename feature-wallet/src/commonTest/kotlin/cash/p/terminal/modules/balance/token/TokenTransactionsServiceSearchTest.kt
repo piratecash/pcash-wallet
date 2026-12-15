@@ -1,6 +1,7 @@
 package cash.p.terminal.modules.balance.token
 
 import cash.p.terminal.core.ITransactionsAdapter
+import cash.p.terminal.core.TestDispatcherProvider
 import cash.p.terminal.core.managers.SpamManager
 import cash.p.terminal.core.managers.TransactionAdapterManager
 import cash.p.terminal.entities.transactionrecords.TransactionRecord
@@ -20,6 +21,8 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.unmockkAll
 import io.mockk.verify
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
@@ -96,6 +99,8 @@ class TokenTransactionsServiceSearchTest : KoinTest {
             transactionSyncStateRepository = syncStateRepository,
             transactionAdapterManager = adapterManager,
             spamManager = spamManager,
+            // Unconfined: start() returns only after handleInitialization() has run.
+            dispatcherProvider = TestDispatcherProvider(Dispatchers.Unconfined, CoroutineScope(Dispatchers.Unconfined)),
         )
         service.start()
         waitUntil { repositoryItemsFlow.subscriptionCount.value >= 1 }

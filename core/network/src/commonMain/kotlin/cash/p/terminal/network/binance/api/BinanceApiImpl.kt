@@ -2,6 +2,8 @@ package cash.p.terminal.network.binance.api
 
 import cash.p.terminal.network.binance.data.TokenBalance
 import cash.p.terminal.network.data.NetworkLogger
+import java.math.BigInteger
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -9,6 +11,8 @@ internal class BinanceApiImpl(
     private val ethereumRpcApi: EthereumRpcApi
 ) : BinanceApi {
     private companion object Companion {
+        val QUANTITY = Regex("0x[0-9a-fA-F]+")
+
         val BINANCE_BSC_URL_LIST = listOf(
             "https://bsc-dataseed.binance.org/",
             "https://bsc-dataseed1.defibit.io/",
@@ -30,23 +34,62 @@ internal class BinanceApiImpl(
         contractAddress: String,
         walletAddress: String
     ): TokenBalance? = withContext(Dispatchers.IO) {
+        firstValidAnswer(
+            call = { url -> ethereumRpcApi.getTokenBalance(url, contractAddress, walletAddress) },
+            parse = { TokenBalance.fromHexBalance(it, TokenBalance.PIRATE_DECIMALS) },
+        )
+    }
+
+    override suspend fun getTokenBalanceUnits(
+        contractAddress: String,
+        walletAddress: String,
+        blockTag: String
+    ): BigInteger? = firstValidAnswer(
+        call = { url -> ethereumRpcApi.getTokenBalanceAt(url, contractAddress, walletAddress, blockTag) },
+        parse = { it.toQuantity() },
+    )
+
+    override suspend fun headBlock(): Long? = firstValidAnswer(
+        call = { url -> ethereumRpcApi.blockNumber(url) },
+        parse = { it.toLongQuantity() },
+    )
+
+    override suspend fun blockTimestamp(block: Long): Long? = firstValidAnswer(
+        call = { url -> ethereumRpcApi.blockTimestamp(url, block) },
+        parse = { it.toLongQuantity() },
+    )
+
+    override suspend fun transactionCount(address: String, blockTag: String): Long? = firstValidAnswer(
+        call = { url -> ethereumRpcApi.transactionCount(url, address, blockTag) },
+        parse = { it.toLongQuantity() },
+    )
+
+    // An answer that does not parse counts as a node failure and falls over to the next node.
+    private suspend fun <T> firstValidAnswer(
+        call: suspend (String) -> String?,
+        parse: (String) -> T,
+    ): T? {
         for (url in BINANCE_BSC_URL_LIST) {
             try {
-                val balanceHex =
-                    ethereumRpcApi.getTokenBalance(url, contractAddress, walletAddress)
-
-                balanceHex?.let { hex ->
-                    val decimals = TokenBalance.PIRATE_DECIMALS
-
-                    return@withContext TokenBalance.fromHexBalance(
-                        hexBalance = hex,
-                        decimals = decimals,
-                    )
-                }
+                call(url)?.let { return parse(it) }
+            } catch (cancellation: CancellationException) {
+                throw cancellation
             } catch (throwable: Throwable) {
-                NetworkLogger.debug("BinanceApi getTokenBalance error for url: $url", throwable)
+                NetworkLogger.debug("BinanceApi error for url: $url", throwable)
             }
         }
-        return@withContext null
+        return null
+    }
+
+    private fun String.toQuantity(): BigInteger {
+        require(QUANTITY.matches(this)) { "not a hex quantity" }
+        return BigInteger(removePrefix("0x"), 16)
+    }
+
+    // BigInteger.longValueExact() is missing below Android API 31.
+    private fun String.toLongQuantity(): Long {
+        val quantity = toQuantity()
+        require(quantity.bitLength() < Long.SIZE_BITS) { "quantity exceeds Long" }
+        return quantity.toLong()
     }
 }

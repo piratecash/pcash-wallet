@@ -64,6 +64,10 @@
     <string name="ledger_not_added_description">%1$s: la aplicación no está instalada, está desactualizada o se rechazó su apertura. Instálala o actualízala con Ledger Live y luego añade la red en el Administrador de monedas.</string>
     <string name="ledger_identity_mismatch">Hay otro Ledger u otra frase de contraseña conectados</string>
     <string name="ledger_update_app">Actualiza la aplicación %1$s con Ledger Live</string>
+    <string name="ledger_taproot_title">Vulnerabilidad en la aplicación Bitcoin de Ledger</string>
+    <string name="ledger_taproot_description">La aplicación Bitcoin para Ledger anterior a la 2.6.0 tiene una vulnerabilidad: según los investigadores, tras unas 50 firmas desde una misma dirección Taproot (bc1p…) se puede recuperar su clave y robar el dinero. Comprueba la versión en Ledger Live: si es anterior a la 2.6.0, actualiza el firmware de tu Ledger y luego la aplicación Bitcoin.</string>
+    <string name="ledger_nano_s_taproot_title">Vulnerabilidad en Ledger Nano S</string>
+    <string name="ledger_nano_s_taproot_description">La aplicación Bitcoin para Ledger Nano S tiene una vulnerabilidad: según los investigadores, tras unas 50 firmas desde una misma dirección Taproot (bc1p…) se puede recuperar su clave y robar el dinero. No hay corrección para Nano S. Es más seguro mover todos los BTC de Taproot a una dirección SegWit (bc1q…).</string>
     <string name="ledger_install_app">Instala la aplicación %1$s con Ledger Live</string>
     <string name="ledger_install_identity_app">Para confirmar que es el mismo Ledger, instala cualquiera de estas aplicaciones con Ledger Live: %1$s</string>
     <string name="ledger_not_found">No se encontró el Ledger. Conéctalo con un cable USB y desbloquéalo.</string>
@@ -143,7 +147,7 @@
     <string name="CreateWallet_N_Words">%s palabras</string>
     <string name="create_wallet_n_words_monero">%s palabras (solo Monero)</string>
     <string name="CreateWallet_Error_EmptyPassphrase">La frase de contraseña no puede estar vacío</string>
-    <string name="CreateWallet_Error_PassphraseForbiddenSymbols">Por favor usa solo símbolos compatibles: <![CDATA[A-Z a-z 0-9 \u0027 " ` & / ? : ; . , ~ * $ = + - [ ](){} <> \ _ # @ | % ]]></string>
+    <string name="CreateWallet_Error_PassphraseForbiddenSymbols">Por favor usa solo símbolos compatibles: <![CDATA[A-Z a-z 0-9 \u0027 " ` & / ? : ; . , ~ * $ = + - [ ](){} <> \\ _ # @ | % ]]></string>
     <string name="CreateWallet_Error_InvalidConfirmation">La confirmación de la frase de contraseña no coincide</string>
     <string name="create_wallet_error_failed">No se pudo crear la billetera. Inténtelo de nuevo o reinicie la aplicación.</string>
     <string name="CreateWallet_PassphraseDescription">Las contraseñas añaden una capa de seguridad adicional para las carteras. Para restaurar dicha cartera, un usuario requiere tanto mnemonic como una contraseña.\n\nPassphrases también facilita a los usuarios tener muchos monederos multi-moneda usando un solo mnemónico pero diferente contraseña.</string>
@@ -177,6 +181,26 @@
     <string name="birthday_height_rescan">Volver a escanear</string>
     <string name="birthday_height_rescan_confirm_title">¿Volver a escanear el monedero?</string>
     <string name="birthday_height_rescan_confirm_text">Los datos locales del monedero se borrarán y la sincronización comenzará desde la nueva altura. Esto puede tardar tiempo y consumir datos.</string>
+    <string name="rescan_action">Volver a escanear</string>
+    <string name="rescan_transaction">Volver a escanear la transacción</string>
+    <string name="rescan_confirm_title">¿Volver a escanear?</string>
+    <string name="rescan_transaction_confirm_text">Los datos de esta transacción se descargarán de nuevo desde la blockchain. El memo, el contacto y el historial del swap con el proveedor se conservarán.</string>
+    <string name="rescan_in_progress">Escaneando de nuevo…</string>
+    <string name="rescan_transaction_in_progress_description">Cargando datos desde la blockchain</string>
+    <string name="rescan_transaction_updated">Transacción actualizada</string>
+    <string name="rescan_transaction_unchanged">Sin cambios: los datos coinciden con la blockchain</string>
+    <string name="rescan_transaction_failed">No se pudo volver a escanear. Inténtalo de nuevo</string>
+    <string name="rescan_transaction_awaiting_confirmation">Disponible tras la confirmación en la blockchain</string>
+    <string name="rescan_offline">No disponible en modo sin conexión</string>
+    <string name="rescan_data_section">Datos</string>
+    <string name="rescan_history">Volver a escanear el historial</string>
+    <string name="rescan_history_description">Descarga de nuevo desde la blockchain el historial de %1$s y de todos sus tokens si las transacciones se muestran de forma incorrecta.</string>
+    <string name="rescan_history_confirm_text">El historial de %1$s y de todos sus tokens se descargará de nuevo desde la blockchain. Esto puede tardar unos minutos y consumir datos. Las transacciones creadas por el monedero, el historial de swaps con socios y los memos se conservarán.</string>
+    <string name="rescan_history_in_progress">Escaneando el historial…</string>
+    <string name="rescan_history_in_progress_description">Se muestran las últimas transacciones conocidas. La lista se actualizará automáticamente.</string>
+    <string name="rescan_history_updated">Historial actualizado</string>
+    <string name="rescan_history_failed">No se pudo volver a escanear</string>
+    <string name="rescan_history_awaiting_sync">Disponible cuando finalice la sincronización.</string>
     <string name="invalid_height_format">Altura no válida, asegúrese de haber ingresado AAAA-MM-DD o altura de nacimiento</string>
     <string name="invalid_qr_code">Código QR no válido</string>
     <string name="blockchair_height_by_date_connection_error">No se puede conectar a Blockchair para encontrar la altura por fecha</string>
@@ -726,6 +750,7 @@
     <string name="Swap_Approving">Aprobando</string>
     <string name="Swap_Swapping">Swap en curso</string>
     <string name="Swap_Quoting">Cotización</string>
+    <string name="swap_checking_other_options">Buscando otras opciones</string>
     <string name="Swap_Providers">Proveedores</string>
     <string name="Swap_SwapProvider_Title">Proveedor de intercambio</string>
     <string name="Swap_AmountMin">(min)</string>
@@ -744,7 +769,7 @@
     <string name="SwapWarning_SlippageNotAvailable_Description">Las operaciones entre cadenas dependen de la liquidez de terceros y los retrasos, lo que puede afectar el monto final.</string>
     <string name="unsupported_refund_address">Dirección de reembolso no admitida</string>
     <string name="unsupported_address">Dirección no admitida</string>
-    <string name="unexpected_error">Unexpected error</string>
+    <string name="unexpected_error">Error inesperado</string>
     <string name="unsupported_token">Token no compatible</string>
     <string name="zec_refund_plate">Para el reembolso se usa la dirección t temporal %1$s.</string>
     <string name="zec_refund_address_title">Dirección temporal de reembolso</string>
@@ -753,6 +778,13 @@
     <string name="zec_refund_notice_restore">Cada swap recibe una dirección nueva. Tras restaurar solo con la frase semilla, las direcciones pueden repetirse y el reembolso puede no encontrarse por sí solo. Para evitarlo, haga una copia de seguridad. Un reembolso perdido lo encuentra la búsqueda de direcciones en los ajustes de ZEC.</string>
     <string name="zec_refund_address_copy">Copiar dirección</string>
     <string name="zec_refund_address_explorer">Ver en el explorador</string>
+    <string name="zec_address_hint_button">Elegir otro tipo de dirección ZEC</string>
+    <string name="zec_address_hint_single">Ahora no hay ningún intercambio disponible para ZEC %1$s. El intercambio de %2$s a ZEC está disponible a la dirección %3$s de esta billetera.</string>
+    <string name="zec_address_hint_several">Ahora no hay ningún intercambio disponible para ZEC %1$s. El intercambio de %2$s a ZEC está disponible a otros tipos de dirección de esta billetera.</string>
+    <string name="zec_address_hint_title">Intercambio a ZEC</string>
+    <string name="zec_address_hint_description">Zcash usa tres direcciones dentro de una misma billetera: transparent, unified y shielded. Los proveedores de intercambio no las admiten todas. Intercambio de %1$s a ZEC por tipo de dirección:</string>
+    <string name="zec_address_hint_unavailable">No disponible</string>
+    <string name="zec_address_hint_receive">Recibir en ZEC %1$s</string>
     <string name="zec_refund_address_error">No se pudo obtener la dirección de reembolso</string>
     <string name="zec_address_search_title">Búsqueda de direcciones</string>
     <plurals name="zec_address_search_addresses">
@@ -1396,24 +1428,59 @@
     <string name="ManageCoins_Search">Nombre, código o dirección del contrato</string>
     <string name="ManageCoins_AddToken">Añadir Token</string>
     <string name="ManageCoins_NoResults">No se han encontrado resultados. Intente añadir un token manualmente si conoce su dirección de contrato inteligente.</string>
-    <string name="ManageCoins_BipsDescription">Hay 4 formatos de dirección comunes de monederos %1$s que pueden usar para recibir pagos entrantes:
-\n
-\n- BIP-44 (más antiguo)
-\n- BIP-49
-\n- BIP-84 (recomendado)
-\n- BIP-86 (más reciente)
-\n
-\nMientras que el monedero imparable soporta todos los 4 de ellos recomienda usar un monedero %2$s que opere en formato BIP-84. Las billeteras que operan en este formato pueden pagar las comisiones más bajas al enviar transacciones %3$s.</string>
-    <string name="manage_coins_bips_description_litecoin">Existen 5 formatos de dirección comunes que los monederos %1$s pueden usar para recibir pagos entrantes:
-\n
-\n- BIP-44 (más antiguo)
-\n- BIP-49
-\n- BIP-84 (recomendado)
-\n- BIP-86 (más reciente)
-\n- MWEB (privado)
-\n
-\nAunque el monedero P.CASH admite los 5, se recomienda usar un monedero %2$s que opere en formato BIP-84. Los monederos que operan en este formato pagan las comisiones más bajas al enviar transacciones %3$s.</string>
-    <string name="ManageCoins_BchTypeDescription">Hay 2 formatos de dirección de las carteras Bitcoin Cash pueden usar para recibir pagos entrantes:\n\n- TYPE 0 (más antiguo)\n- TYPE 145 (más reciente)\n\nMientras que el monedero imparable soporta ambos se recomienda usar un monedero Bitcoin Cash que funcione en formato TYPE 145.</string>
+    <string name="token_guide_title_formats">Formatos de dirección</string>
+    <string name="token_guide_title_zcash">Tipos de dirección</string>
+    <string name="token_guide_title_ton">Versiones de la billetera</string>
+    <string name="token_guide_title_networks">Redes de %1$s</string>
+    <string name="token_guide_intro_formats">P.CASH admite los principales formatos de dirección de %1$s. Se diferencian en el aspecto de la dirección, la compatibilidad y las comisiones.</string>
+    <string name="token_guide_intro_bch">P.CASH admite dos tipos de billetera de Bitcoin Cash. La frase de recuperación es la misma, pero cada tipo tiene sus propias direcciones y su propio saldo.</string>
+    <string name="token_guide_intro_zcash">P.CASH admite tres tipos de direcciones de Zcash. Se diferencian en lo que se ve en la blockchain y en qué servicios las aceptan.</string>
+    <string name="token_guide_intro_ton">P.CASH admite dos versiones de la billetera de TON. La frase de recuperación es la misma, pero cada versión tiene su propia dirección y su propio saldo.</string>
+    <string name="token_guide_intro_piratecash">PIRATE existe en tres redes. Es la misma moneda, pero la dirección y el saldo son independientes en cada red. La única forma de pasar monedas de una red a otra es un swap.</string>
+    <string name="token_guide_intro_cosanta">COSA existe en dos redes. Es la misma moneda, pero la dirección y el saldo son independientes en cada red. La única forma de pasar monedas de una red a otra es un swap.</string>
+    <string name="token_guide_recommended_for_most">Recomendado · para la mayoría</string>
+    <string name="token_guide_recommended_for_staking">Recomendado · aquí funciona el staking</string>
+    <string name="token_guide_badge_private">Privada</string>
+    <string name="token_guide_badge_standard">Estándar</string>
+    <string name="token_guide_badge_old">Antiguo</string>
+    <string name="token_guide_badge_universal">Universal</string>
+    <string name="token_guide_badge_open">Pública</string>
+    <string name="token_guide_badge_new">Nueva</string>
+    <string name="token_guide_badge_own_network">Red propia</string>
+    <string name="token_guide_address_starts_with">La dirección empieza por</string>
+    <string name="token_guide_address_usually_starts_with">La dirección suele empezar por</string>
+    <string name="token_guide_own_address_version">distinta en cada versión</string>
+    <string name="token_guide_own_address_variant">distinta en cada tipo</string>
+    <string name="token_guide_staking">Staking</string>
+    <string name="token_guide_staking_available">Disponible</string>
+    <string name="token_guide_staking_unavailable">No disponible</string>
+    <string name="token_guide_contract">Contrato</string>
+    <string name="token_guide_jetton_address">Dirección del jetton</string>
+    <string name="token_guide_btc_bip44">El formato antiguo de Bitcoin. Funciona casi en todas partes, pero tiene las comisiones más altas.</string>
+    <string name="token_guide_btc_bip49">Un formato SegWit de transición. Para servicios antiguos que no aceptan direcciones bc1.</string>
+    <string name="token_guide_btc_bip86">El formato de dirección más nuevo de Bitcoin. Aún no todos los exchanges y billeteras lo admiten.</string>
+    <string name="token_guide_ltc_bip44">El formato antiguo de Litecoin. Funciona casi en todas partes, pero las comisiones suelen ser más altas.</string>
+    <string name="token_guide_ltc_bip49">Un formato SegWit de transición. Funciona bien con servicios antiguos.</string>
+    <string name="token_guide_ltc_bip86">El formato de dirección más nuevo de Litecoin, con soporte de Taproot.</string>
+    <string name="token_guide_ltc_mweb">MimbleWimble Extension Blocks: para transferencias privadas de Litecoin.</string>
+    <string name="token_guide_bip84">El formato moderno de %1$s. Suele tener las comisiones más bajas y lo aceptan casi todas las billeteras y exchanges.</string>
+    <string name="token_guide_bch_type145">El tipo moderno. Sirve para billeteras nuevas.</string>
+    <string name="token_guide_bch_type0">Es necesario si sus BCH están en una billetera antigua.</string>
+    <string name="token_guide_zcash_unified">Una sola dirección para transferencias privadas y normales. Sirve para la mayoría.</string>
+    <string name="token_guide_zcash_shielded">Una dirección Sapling. Oculta importes y direcciones en las transferencias entre direcciones privadas. Es necesaria si un servicio no acepta direcciones u1.</string>
+    <string name="token_guide_zcash_transparent">Todo es visible en la blockchain, como en Bitcoin. Para exchanges que no trabajan con direcciones privadas.</string>
+    <string name="token_guide_ton_v4r2">La versión clásica de la billetera de TON. Se usa por defecto y su dirección la aceptan todos los exchanges y billeteras.</string>
+    <string name="token_guide_ton_w5">La nueva versión de la billetera de TON. Dirección y saldo aparte con la misma frase. Aún no todos los servicios la admiten.</string>
+    <string name="token_guide_network_bnb">El staking y los pagos funcionan solo en esta red. La comisión de red se paga en BNB.</string>
+    <string name="token_guide_network_own">La moneda en su propia red de %1$s. Solo puede enviarla a direcciones de esta red.</string>
+    <string name="token_guide_network_ton">PIRATE en la red TON. La comisión de red se paga en GRAM.</string>
+    <string name="token_guide_hint_title">¿No sabe cuál elegir?</string>
+    <string name="token_guide_hint_formats">Elija %1$s: es el formato recomendado para las transferencias normales de %2$s.</string>
+    <string name="token_guide_hint_bch">Elija %1$s. Si restauró una billetera antigua y no ve su saldo, active Type 0.</string>
+    <string name="token_guide_hint_zcash">Dé al remitente su dirección %1$s: sirve para transferencias privadas y normales. Si el servicio no la acepta, dé una dirección Transparent (t1…).</string>
+    <string name="token_guide_hint_ton">Elija %1$s: esta versión se usa por defecto y su dirección la aceptan todos los exchanges y billeteras.</string>
+    <string name="token_guide_hint_networks">Para ganar con el staking, mantenga sus monedas en la red %1$s. Envíe solo por la red en la que el destinatario las espera.</string>
+    <string name="token_guide_birthday_description">La altura del bloque en el que se creó su billetera de %1$s.</string>
     <string name="ManageCoins_ContractAddress">AÑADIR CONTRACTO</string>
 
     <!--Manage Accounts-->
@@ -1819,7 +1886,7 @@ La aplicación le permite crear una copia de seguridad con una contraseña senci
     <string name="TechnicalAdvice_StrongIndicators">the asset was %s, but now it has returned to the Bollinger Band channel. This indicates a possible trend reversal.</string>
     <string name="TechnicalAdvice_StrongRsi">Mientras tanto, el RSI es %1$s, lo que aún indica que está %2$s.</string>
     <string name="TechnicalAdvice_StrongAdvice">Este podría ser una señal muy fuerte para ingresar al mercado. Ten en cuenta que puede haber varios intentos de movimiento hacia %s después de regresar al canal, así que no olvides el manejo del riesgo.</string>
-    <string name="TechnicalAdvice_StableRsi">Mientras tanto, el RSI es %s, lo que también indica una reversión de la tendencia (el RSI cruzó el límite del 70\%%).</string>
+    <string name="TechnicalAdvice_StableRsi">Mientras tanto, el RSI es %s, lo que también indica una reversión de la tendencia (el RSI cruzó el límite del 70%%).</string>
     <string name="TechnicalAdvice_NeutralIndicators">the asset was in the overbought/oversold zone, but at the moment the price has returned to the Bollinger Band channel in the neutral zone. The RSI is %s also confirms the absence of a strong trend, so overall the asset price is moving towards averaging and further movement is possible in any direction.</string>
     <string name="TechnicalAdvice_NeutralAdvice">En general, el precio del activo se está moviendo hacia la media y es posible que se produzca un movimiento en cualquier dirección.</string>
     <string name="TechnicalAdvice_OtherTitle">Por favor, toma nota:</string>
@@ -1889,11 +1956,6 @@ La aplicación le permite crear una copia de seguridad con una contraseña senci
     </string-array>
     
     <!--Premium Screens-->
-    <string name="premium_demo_activation_error_backup">Para activar Premium necesitas hacer una copia de seguridad de tu billetera</string>
-    <string name="premium_demo_activation_error_watch_account">Una cuenta de observación no puede ser usada para activar Premium</string>
-    <string name="premium_demo_activation_error_wrong_type">Usa tipo de billetera mnemónica o de hardware para activar Premium</string>
-    <string name="premium_try_for_free">Probar GRATIS</string>
-    <string name="premium_upgrade_text">¡Mejora tu experiencia con las funciones Premium!</string>
     <string name="premium_available">⭐️ Premium</string>
     <plurals name="premium_demo_days_left">
         <item quantity="one">Demo Premium: %d día restante</item>
@@ -1902,10 +1964,7 @@ La aplicación le permite crear una copia de seguridad con una contraseña senci
     </plurals>
     <string name="premium_select_wallet_title">Seleccionar billetera para Demo</string>
     <string name="premium_select_wallet_description">Elige una billetera para activar las funciones de demo premium. Solo una billetera puede tener demo premium a la vez.</string>
-    <string name="premium_demo_activated">¡Demo Premium activado con éxito!</string>
-    <string name="premium_demo_expired">Demo Premium para esta billetera ha expirado</string>
     <string name="wallet_is_not_eligible">Esta billetera no es elegible para Premium</string>
-    <string name="premium_demo_activation_failed">Error al activar demo premium</string>
 
     <!-- Login Logging -->
     <string name="login_logging_title">Inicio de sesión en la app</string>
@@ -1949,6 +2008,8 @@ La aplicación le permite crear una copia de seguridad con una contraseña senci
     <string name="premium_push_notifications_warning">Para recibir notificaciones de transacciones, la app puede permanecer activa en segundo plano para las blockchains seleccionadas. Esto puede aumentar el consumo de batería incluso cuando no estás usando la app.</string>
     <string name="push_notifications_calculator_mode_warning">El modo calculadora está activado. Las notificaciones push pueden revelar que hay una aplicación de criptomonedas instalada en este dispositivo. ¿Seguro que quieres activar las notificaciones?</string>
     <string name="calculator_mode_push_notifications_warning">Las notificaciones push están activadas. La aplicación puede mostrar notificaciones de la billetera incluso en modo calculadora. ¿Quieres desactivar las notificaciones push para mejorar la privacidad?</string>
+    <string name="enable_push_when_duress_set_warning">El modo Duress está configurado. Las notificaciones push pueden mostrar transacciones de tu billetera principal, incluso en la pantalla de bloqueo, y revelar que existe. Tras reiniciarse la aplicación, solo llegan después de que la desbloquees. ¿Seguro que quieres activar las notificaciones?</string>
+    <string name="set_duress_when_push_enabled_warning">Las notificaciones push están activadas. Pueden mostrar transacciones de tu billetera principal, incluso en la pantalla de bloqueo, y revelar que existe. ¿Quieres desactivar las notificaciones push para mejorar la privacidad?</string>
     <string name="push_notification_polling_interval">Intervalo de verificación</string>
     <string name="push_notification_interval_realtime">Tiempo real</string>
     <string name="push_notification_interval_5min">Cada 5 minutos</string>
@@ -2075,7 +2136,7 @@ La aplicación le permite crear una copia de seguridad con una contraseña senci
     <string name="no_active_stacking_cosanta_description">Staking de COSANTA: ¡Empieza con 1 token y obtén _annual_interest_ de rendimiento anual!</string>
     <string name="no_active_stacking_pirate_buy_more_description">¡Para activar el staking necesitas %1$s token(s) más y recibirás _annual_interest_ anual!</string>
     <string name="no_active_stacking_cosanta_buy_more_description">Deposita %1$s token(s) y empieza a ganar en 36 horas.</string>
-    <string name="buy_to_activate_premium">⭐ ¡Compre %s tokens para activar funciones adicionales!</string>
+    <string name="buy_to_activate_premium">⭐ Mantén PIRATE y COSA para activar funciones adicionales. Las condiciones están en la página de Premium.</string>
     <string name="tokens">tokens</string>
     <string name="buy_pirate">Comprar PirateCash</string>
     <string name="staking_details">Detalles de staking</string>
@@ -2217,6 +2278,7 @@ La aplicación le permite crear una copia de seguridad con una contraseña senci
     <string name="choose_wallet_none">Ninguna</string>
     <string name="required_coins_for_transaction">Monedas requeridas para la transacción</string>
     <string name="send_sms_address_hint">Introduce la dirección protegida (shielded) de Zcash (empieza por z o u) de la billetera del destinatario. El mensaje aparecerá en su billetera Zcash.</string>
+    <string name="send_sms_sapling_pool_warning">Tras la actualización NU8, al enviar a una dirección Sapling solo se usa el saldo protegido (Shielded / Sapling) de esta billetera. Asegúrate de tener suficiente ZEC o usa una dirección unificada.</string>
     <string name="test_sms">Enviar notificación de prueba</string>
     <string name="no_zec_wallets_available">No se encontraron billeteras con tokens ZEC</string>
     <!-- Connect Mini App -->
@@ -2321,6 +2383,8 @@ La aplicación le permite crear una copia de seguridad con una contraseña senci
     <string name="send_zcash_tex_not_supported">Una billetera importada desde una clave Sapling no puede enviar a direcciones TEX.</string>
     <string name="send_zcash_tex_offline_not_supported">Un pago a una dirección TEX con fondos protegidos no se puede firmar sin conexión. Envíalo en línea.</string>
     <string name="send_zcash_tex_too_many_pending">Demasiados pagos a direcciones TEX esperan confirmación. Inténtalo de nuevo cuando se confirme uno.</string>
+    <string name="send_zcash_pq_not_supported">Las direcciones poscuánticas de Zcash aún no son compatibles.</string>
+    <string name="send_zcash_sapling_pool_closed">El pool Sapling ya no acepta nuevos depósitos tras la actualización NU8. Usa una dirección unificada o transparente, o envía desde una billetera Sapling.</string>
     <string name="send_failed_offline_prompt_title">Transacción no enviada</string>
     <string name="send_failed_offline_prompt_message">¿Firmar la transacción sin conexión y enviarla más tarde?</string>
 
@@ -2331,6 +2395,7 @@ La aplicación le permite crear una copia de seguridad con una contraseña senci
     <string name="manage_accounts_section_hardware">Monederos hardware</string>
     <string name="manage_accounts_premium_badge_pirate">PIRATE 10k+</string>
     <string name="manage_accounts_premium_badge_cosa">COSA 100+</string>
+    <string name="manage_accounts_premium_badge_new_terms">PIRATE + COSA</string>
     <string name="manage_accounts_premium_badge_trial">Prueba</string>
 
     <!-- Software update (MOBILE-378) -->
@@ -2847,4 +2912,213 @@ La aplicación le permite crear una copia de seguridad con una contraseña senci
     <string name="wallet_connect_stellar_unreadable_operation_title">Operación ilegible</string>
     <string name="wallet_connect_stellar_unreadable_operation">Esta solicitud contiene una operación (%1$s) cuyo efecto esta billetera no puede mostrar. Continúa solo si confías plenamente en esta aplicación.</string>
     <string name="wallet_connect_stellar_foreign_source">Esta transacción es para una cuenta distinta de tu billetera activa.</string>
+    <!--Premium rule-->
+    <string name="premium_header_title">P.CASH Premium</string>
+    <string name="premium_demo_activated">¡Demo Premium activado con éxito!</string>
+    <string name="premium_demo_activation_error_backup">Para activar Premium necesitas hacer una copia de seguridad de tu billetera</string>
+    <string name="premium_demo_activation_error_watch_account">Una cuenta de observación no puede ser usada para activar Premium</string>
+    <string name="premium_demo_activation_error_wrong_type">Usa tipo de billetera mnemónica o de hardware para activar Premium</string>
+    <string name="premium_demo_activation_failed">Error al activar demo premium</string>
+    <string name="premium_demo_expired">Demo Premium para esta billetera ha expirado</string>
+    <string name="premium_try_for_free">Probar gratis 30 días</string>
+    <string name="premium_status_promo_none">Sin suscripción: mantén monedas en la cartera</string>
+    <string name="premium_status_early_terms">Activo · condiciones tempranas</string>
+    <string name="premium_status_new_active">Activo · nuevas condiciones</string>
+    <string name="premium_status_new_inactive">No activo · nuevas condiciones</string>
+    <string name="premium_notice_trial_used">El periodo de prueba ya se ha usado.</string>
+    <string name="premium_notice_early_lost">Las condiciones tempranas se han perdido para siempre: ambas monedas estuvieron por debajo de su umbral a la vez. Se aplican las nuevas condiciones.</string>
+    <string name="premium_promo_title_none">Activa Premium a tiempo</string>
+    <string name="premium_promo_title_trial">Conserva Premium a tiempo</string>
+    <string name="premium_promo_time_left">Hasta el fin de la promoción</string>
+    <string name="premium_promo_date">Fecha</string>
+    <string name="premium_promo_block">Bloque BSC</string>
+    <string name="premium_promo_blocks_left">Bloques restantes</string>
+    <string name="premium_promo_countdown">%1$s %2$s</string>
+    <string name="premium_approx_value">≈ %1$s</string>
+    <string name="duration_short_days">%1$dd</string>
+    <string name="premium_promo_description">Quien tenga %1$s %2$s %3$s al terminar la promoción conserva estas condiciones. Después, Premium costará %4$s: %6$s en PIRATE %5$s %6$s en COSA.</string>
+    <string name="premium_word_or">o</string>
+    <string name="premium_word_and">y</string>
+    <string name="premium_promo_how_much">Cuánto mantener</string>
+    <string name="premium_promo_now_coin">Ahora: %1$s</string>
+    <string name="premium_promo_cheaper_option">opción más barata</string>
+    <string name="premium_promo_conservative_option">opción conservadora</string>
+    <string name="premium_promo_after">Después de la promoción</string>
+    <string name="premium_price_note">Cotización del %1$s, se actualiza una vez al día. No es asesoramiento de inversión.</string>
+    <string name="premium_price_unavailable">No se pudo cargar la cotización. Los importes en dólares y la cantidad de monedas a comprar aparecerán tras actualizarla.</string>
+    <string name="premium_promo_date_warning">La fecha de fin se calcula según la velocidad de BSC y puede cambiar. Para estar seguro, compra monedas antes del %1$s.</string>
+    <string name="premium_trial_title">Periodo de prueba</string>
+    <string name="premium_trial_wallet">Cartera</string>
+    <string name="premium_trial_start">Inicio</string>
+    <string name="premium_trial_end">Fin</string>
+    <string name="premium_promo_you_have">Tienes ahora</string>
+    <string name="premium_promo_enough">Basta hasta el fin de la promoción</string>
+    <string name="premium_trial_ends_title">Se desactivan el %1$s</string>
+    <string name="premium_trial_ends_text">La cartera calculadora, la cartera oculta, el registro de accesos y la comprobación de direcciones se desactivan. Las carteras y monedas no se ven afectadas.</string>
+    <string name="premium_functions_title">Qué ofrece Premium</string>
+    <string name="premium_functions_section">Funciones</string>
+    <string name="premium_functions_page_title">Funciones de Premium</string>
+    <string name="premium_functions_all">Las 10 funciones</string>
+    <string name="premium_functions_available">10 funciones sin suscripción</string>
+    <string name="premium_functions_active">10 funciones activas</string>
+    <string name="premium_function_1_title">Cartera como calculadora</string>
+    <string name="premium_function_1_desc">La app parece una calculadora normal. Pulsa «=»: si el resultado coincide con tu PIN, se abre la cartera.</string>
+    <string name="premium_function_2_title">Cartera con PIN propio</string>
+    <string name="premium_function_2_desc">La cartera oculta solo aparece al entrar con su PIN.</string>
+    <string name="premium_function_3_title">Una copia, dos contraseñas</string>
+    <string name="premium_function_3_desc">La contraseña principal restaura todas las carteras; la de coacción, solo las elegidas.</string>
+    <string name="premium_function_4_title">Borrado de emergencia</string>
+    <string name="premium_function_4_desc">PIN distintos para borrar la libreta de direcciones o todas las carteras del dispositivo.</string>
+    <string name="premium_function_5_title">Quién abrió la cartera</string>
+    <string name="premium_function_5_desc">Registro de accesos correctos y fallidos, con foto de la cámara frontal si lo deseas.</string>
+    <string name="premium_function_6_title">Señal a una persona de confianza</string>
+    <string name="premium_function_6_desc">Si entras bajo coacción, la app envía un mensaje a una dirección Zcash protegida.</string>
+    <string name="premium_function_7_title">Comprobación de envíos</string>
+    <string name="premium_function_7_desc">Aviso si la dirección del destinatario es un contrato inteligente o está en una lista negra.</string>
+    <string name="premium_function_8_title">Notificaciones de transacciones</string>
+    <string name="premium_function_8_desc">Elige las redes y si se muestran los importes en las notificaciones.</string>
+    <string name="premium_function_9_title">Código QR desde una captura</string>
+    <string name="premium_function_9_desc">Lee una dirección de una imagen guardada en el teléfono.</string>
+    <string name="premium_function_10_title">Frase de recuperación de Monero</string>
+    <string name="premium_function_10_desc">Exporta la frase clásica de 25 palabras para una cartera compatible.</string>
+    <string name="premium_all_conditions">Todas las condiciones de Premium</string>
+    <string name="premium_footer_coins_stay">Las monedas permanecen en tu dirección; Premium no las cobra. La liquidez de PIRATE en el pool está bloqueada 10 años: %1$s.</string>
+    <string name="premium_footer_view_lock">ver el bloqueo</string>
+    <string name="premium_buy_coin">Comprar %1$s · %2$s</string>
+    <string name="premium_buy_coin_plain">Comprar %1$s</string>
+    <string name="premium_balance_title">Tu saldo</string>
+    <string name="premium_early_threshold_met">umbral cumplido</string>
+    <string name="premium_early_threshold">Umbral de condiciones tempranas</string>
+    <string name="premium_early_can_spend">Se puede gastar</string>
+    <string name="premium_early_threshold_value">%1$s · umbral %2$s</string>
+    <string name="premium_early_warning_single">Si %1$s baja de %2$s, las condiciones tempranas se pierden para siempre. Premium solo se podrá recuperar con las nuevas condiciones: comprar %3$s (%4$s).</string>
+    <string name="premium_early_warning_single_no_price">Si %1$s baja de %2$s, las condiciones tempranas se pierden para siempre. Premium solo se podrá recuperar con las nuevas condiciones: %3$s en PIRATE y %3$s en COSA.</string>
+    <string name="premium_early_spend_hint">Puedes gastar %1$s y %2$s sin riesgo. O gastar una moneda entera: la otra mantiene Premium.</string>
+    <string name="premium_early_when_lost">Cuándo se pierden las condiciones tempranas</string>
+    <string name="premium_early_coin_below_title">%1$s baja de %2$s</string>
+    <string name="premium_early_coin_below_subtitle">Premium se mantiene con %1$s; %2$s no cuenta mientras esté por debajo, pero vuelve a contar al recomprar hasta %3$s</string>
+    <string name="premium_early_example">Ejemplo: tenías 11 000 PIRATE y 100 COSA, y quedaron 9 999 PIRATE. Si recompras hasta 10 000, PIRATE vuelve a contar. Las condiciones tempranas solo desaparecen si ambas monedas están por debajo del umbral a la vez.</string>
+    <string name="premium_early_lost_box">Si ambas monedas quedan por debajo del umbral a la vez, las condiciones tempranas se pierden para siempre.</string>
+    <string name="premium_early_protection">Protección de condiciones tempranas</string>
+    <string name="premium_reserve_toggle_title">No gastar la reserva de Premium</string>
+    <string name="premium_reserve_max_single">«Máx.» pondrá %1$s, %2$s se quedan en el saldo</string>
+    <string name="premium_reserve_max_both">«Máx.» pondrá %1$s y la totalidad de %2$s</string>
+    <string name="premium_early_coins_stay">Las monedas siguen en tu saldo y nunca se transfieren. La reserva solo evita que las gastes o vendas por accidente.</string>
+    <string name="premium_early_reserve_cheaper">Reserva: %1$s, es más barato mantenerlas. Las monedas siguen en tu saldo.</string>
+    <string name="premium_early_cheapest">Es la forma más barata de mantener Premium: no hay que comprar nada.</string>
+    <string name="premium_early_spend_all_title">Para gastar todos los %1$s</string>
+    <string name="premium_early_spend_all_text">Mantén %1$s: la reserva pasa a %2$s, más barata de mantener (~%3$s en lugar de ~%4$s).</string>
+    <string name="premium_reserve_title">Reserva de Premium</string>
+    <string name="premium_rate_fell_title">Si la cotización baja</string>
+    <string name="premium_rate_fell_text">Premium se mantiene mientras no vendas nada. No hace falta comprar más.</string>
+    <string name="premium_rate_rose_title">Si la cotización sube</string>
+    <string name="premium_rate_rose_text">Necesitas menos monedas: el sobrante se puede vender y Premium se mantiene.</string>
+    <string name="premium_topup_intro">Mantén %1$s a la vez. La cantidad de monedas se calcula con una cotización que se actualiza una vez al día.</string>
+    <string name="premium_topup_price">Precio</string>
+    <string name="premium_topup_how_much">Cuánto comprar</string>
+    <string name="premium_topup_hold_amounts">%1$s en PIRATE y %1$s en COSA</string>
+    <string name="premium_topup_need">Necesario</string>
+    <string name="premium_topup_missing">Faltan</string>
+    <string name="premium_topup_enough">Suficiente</string>
+    <string name="premium_topup_total">Total a comprar</string>
+    <string name="premium_reserve_row">Reserva</string>
+    <string name="premium_reserve_free">Libre</string>
+    <string name="premium_reserve_explain">La reserva es el mínimo de monedas que mantiene Premium. Cotización del %1$s.</string>
+    <string name="premium_reserve_toggle_sub">«Máx.» al enviar e intercambiar no toca la reserva</string>
+    <string name="premium_reserve_warn_title">Avisar antes de perder Premium</string>
+    <string name="premium_reserve_warn_sub">Confirmación si Premium se desactivaría</string>
+    <string name="premium_reserve_app_only">La reserva solo actúa dentro de la app: una transferencia desde otra cartera o un exchange con la misma dirección no la detendrá.</string>
+    <string name="premium_conditions_title">Condiciones de Premium</string>
+    <string name="premium_cond_promo_section">Hasta el fin de la promoción</string>
+    <string name="premium_cond_promo_hold_title">%1$s PIRATE o %2$s COSA</string>
+    <string name="premium_cond_promo_hold_sub">en una cartera de un nivel de PIN, red BNB Smart Chain</string>
+    <string name="premium_cond_promo_end_title">Fin</string>
+    <string name="premium_cond_promo_end_sub">bloque #%1$s, ≈ %2$s</string>
+    <string name="premium_cond_promo_on_title">Activación</string>
+    <string name="premium_cond_promo_on_sub">justo tras recibir las monedas, hasta 5 minutos</string>
+    <string name="premium_cond_early_section">Condiciones tempranas tras la promoción</string>
+    <string name="premium_cond_early_keep_title">Se mantienen</string>
+    <string name="premium_cond_early_keep_sub">mientras se cumpla al menos un umbral</string>
+    <string name="premium_cond_early_below_title">Moneda bajo el umbral</string>
+    <string name="premium_cond_early_below_sub">no cuenta mientras esté por debajo; recompra y vuelve a contar</string>
+    <string name="premium_cond_early_lost_title">Se pierden para siempre</string>
+    <string name="premium_cond_early_lost_sub">cuando ambas monedas están bajo el umbral a la vez</string>
+    <string name="premium_cond_new_section">Nuevas condiciones</string>
+    <string name="premium_cond_new_amount_title">%1$s</string>
+    <string name="premium_cond_new_amount_sub">%1$s en PIRATE y %1$s en COSA a la vez</string>
+    <string name="premium_cond_new_price_title">Precio</string>
+    <string name="premium_cond_new_price_sub">se actualiza una vez al día, a las %1$s</string>
+    <string name="premium_cond_new_fell_title">La cotización bajó</string>
+    <string name="premium_cond_new_fell_sub">Premium se mantiene si no vendes nada</string>
+    <string name="premium_cond_new_sold_title">Vendiste por debajo de %1$s</string>
+    <string name="premium_cond_new_sold_sub">Premium se desactiva</string>
+    <string name="premium_cond_reserve_coins_title">Monedas en tu saldo</string>
+    <string name="premium_cond_reserve_coins_sub">nunca se transfieren</string>
+    <string name="premium_cond_reserve_max_title">«Máx.»</string>
+    <string name="premium_cond_reserve_max_sub">no toca la reserva</string>
+    <string name="premium_cond_reserve_warn_title">Aviso</string>
+    <string name="premium_cond_reserve_warn_sub">antes de una acción que desactivaría Premium</string>
+    <string name="premium_cond_trial_section">Periodo de prueba y carteras</string>
+    <string name="premium_cond_trial_title">Periodo de prueba</string>
+    <string name="premium_cond_trial_sub">30 días, todas las funciones</string>
+    <string name="premium_cond_level_title">Cada nivel de PIN</string>
+    <string name="premium_cond_level_sub">las condiciones se comprueban por separado para cada PIN</string>
+    <string name="premium_cond_duress_title">Modo Duress</string>
+    <string name="premium_cond_duress_sub">en este modo Premium depende solo de las carteras de este PIN; las monedas del PIN principal no cuentan</string>
+    <string name="premium_not_advice">No es asesoramiento de inversión.</string>
+    <string name="premium_loss_title_off">Premium se desactivará</string>
+    <string name="premium_loss_title_legacy">Se perderán las condiciones tempranas</string>
+    <string name="premium_loss_title_risk">Premium podría desactivarse</string>
+    <string name="premium_loss_off_body_other_ok">En el saldo quedarán %1$s con un mínimo de %2$s (%3$s). Tienes suficiente %4$s, pero para recuperar Premium tendrás que volver a comprar %5$s.</string>
+    <string name="premium_loss_off_body">En el saldo quedarán %1$s con un mínimo de %2$s (%3$s). Para recuperar Premium tendrás que volver a comprar %5$s.</string>
+    <string name="premium_loss_legacy_body">%1$s bajará de %2$s y no tienes %3$s. Las condiciones tempranas no se recuperan ni recomprando: Premium costará %4$s, %5$s en PIRATE y %5$s en COSA.</string>
+    <string name="premium_loss_snapshot_body">Las condiciones tempranas se deciden por tu saldo al terminar la promoción (≈ %1$s). Tras esta operación quedarán %2$s, por debajo del umbral de %3$s. Para conservarlas, compra %4$s antes de esa fecha.</string>
+    <string name="premium_loss_promo_off_body">En el saldo quedarán %1$s con un mínimo de %2$s. Para recuperar Premium tendrás que volver a comprar %3$s. Hazlo antes del ≈ %4$s: después Premium costará %5$s.</string>
+    <string name="premium_loss_unknown_price_body">No se pudo comprobar la cotización: esta operación podría desactivar Premium.</string>
+    <string name="premium_loss_unverified_body">No se pudo comprobar el estado de Premium: esta operación podría desactivarlo.</string>
+    <string name="premium_loss_send_free">Enviar los %1$s libres</string>
+    <string name="premium_loss_swap_free">Intercambiar los %1$s libres</string>
+    <string name="premium_loss_change_amount">Cambiar importe</string>
+    <string name="premium_loss_send_anyway">Enviar %1$s de todos modos</string>
+    <string name="premium_loss_swap_anyway">Intercambiar %1$s de todos modos</string>
+    <string name="premium_amount_exceeds_free">El importe supera lo disponible: Premium se desactivará</string>
+    <string name="premium_amount_free_hint">Disponible sin perder Premium: %1$s · reserva %2$s</string>
+    <plurals name="premium_status_trial">
+        <item quantity="one">Periodo de prueba: queda %1$d día</item>
+        <item quantity="other">Periodo de prueba: quedan %1$d días</item>
+    </plurals>
+    <plurals name="premium_trial_buy_now">
+        <item quantity="one">Compra ahora: Premium no se interrumpirá después del %1$s y el umbral seguirá siendo unas %2$d vez menor. Cotización del %3$s.</item>
+        <item quantity="other">Compra ahora: Premium no se interrumpirá después del %1$s y el umbral seguirá siendo unas %2$d veces menor. Cotización del %3$s.</item>
+    </plurals>
+    <string name="transaction_delivery_send_offline">Enviar sin conexión</string>
+    <string name="transaction_delivery_resend">Enviar de nuevo</string>
+    <string name="transaction_delivery_removed_warning">Transacción eliminada del historial de la cartera: la red no la confirmó</string>
+    <string name="transaction_delivery_sheet_title">Estado del envío</string>
+    <string name="transaction_delivery_network">Red</string>
+    <string name="transaction_delivery_peers">Nodos</string>
+    <string name="transaction_delivery_peers_value">Conectados %1$d, listos %2$d</string>
+    <string name="transaction_delivery_last_resend">Reenvío</string>
+    <string name="transaction_delivery_last_resend_value">%1$s · %2$s</string>
+    <string name="transaction_delivery_stage_pending">La red aún no ha confirmado la transacción</string>
+    <string name="transaction_delivery_stage_in_network">En la red, esperando un bloque</string>
+    <string name="transaction_delivery_stage_confirmed">Confirmada en un bloque</string>
+    <string name="transaction_delivery_stage_invalid">La transacción no es válida: la red no la confirmó</string>
+    <string name="transaction_delivery_stage_not_found">Eliminada del historial de la cartera: la red no la confirmó</string>
+    <plurals name="transaction_delivery_submitted_peers">
+        <item quantity="one">Ofrecida a %1$d nodo</item>
+        <item quantity="other">Ofrecida a %1$d nodos</item>
+    </plurals>
+    <string name="transaction_delivery_submitted_api">Entregada a la red</string>
+    <string name="transaction_delivery_no_recipients">Ahora no hay suficientes nodos para enviar. Lo reintentaremos automáticamente</string>
+    <string name="transaction_delivery_already_in_network">La transacción ya está en la red</string>
+    <string name="transaction_delivery_not_pending">La transacción ya no está pendiente de envío</string>
+    <string name="transaction_delivery_raw_unavailable">La transacción ya no está disponible</string>
+    <string name="send_queued_button">En cola</string>
+    <string name="asset_settings_include_in_total">Incluir en el saldo total</string>
+    <string name="asset_settings_include_in_total_description">Desactívelo si el precio de venta real de %1$s es mucho menor que el precio de mercado. El activo permanecerá en la lista pero no se contará en el saldo total.</string>
+    <string name="balance_excluded_badge">Excluido</string>
+    <string name="balance_not_in_total">No está en el saldo total</string>
+    <string name="balance_include_back">Restaurar</string>
+    <string name="balance_excluded_info_body">Este activo está excluido del saldo total de la cartera. Puede volver a incluirlo en la configuración.</string>
 </resources>

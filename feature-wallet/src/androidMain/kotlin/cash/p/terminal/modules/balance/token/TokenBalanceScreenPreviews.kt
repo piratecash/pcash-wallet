@@ -107,6 +107,14 @@ internal fun TokenBalanceScreenContentLoadFailedPreview() {
     )
 }
 
+@Preview(name = "Excluded from total")
+@Composable
+internal fun TokenBalanceScreenContentExcludedPreview() {
+    PreviewTokenBalanceScreenContent(
+        previewTokenBalanceUiState(excludedFromTotal = true)
+    )
+}
+
 @Composable
 private fun PreviewTokenBalanceScreenContent(
     uiState: TokenBalanceModule.TokenBalanceUiState
@@ -118,30 +126,7 @@ private fun PreviewTokenBalanceScreenContent(
             sendResult = null,
             navigation = HSNavigation(NavBackStack()),
             refreshing = false,
-            onToggleFavorite = {},
-            onToggleBalanceVisibility = {},
-            onSearchClick = {},
-            onSearchClose = {},
-            onSearchQueryChange = {},
-            onSetTransactionType = {},
-            onWillShow = {},
-            onTransactionClick = {},
-            onSensitiveTransactionClick = {},
-            onBottomReached = {},
-            onSetAmlCheckEnabled = {},
-            onDismissAmlPromo = {},
-            onDismissNetworkFeeWarning = {},
-            onSendClick = {},
-            onReceiveClick = {},
-            onSwapClick = {},
-            onShieldClick = {},
-            onSyncErrorClick = {},
-            onStackingClicked = {},
-            onShowAllTransactionsClicked = {},
-            onClickSubtitle = {},
-            onRefresh = {},
-            onSettingsClick = {},
-            onGoOnline = {},
+            actions = TokenBalanceActions(),
         )
     }
 }
@@ -150,6 +135,7 @@ private fun previewTokenBalanceUiState(
     transactionFiltersEnabled: Boolean = true,
     searchActive: Boolean = false,
     transactionsLoadFailed: Boolean = false,
+    excludedFromTotal: Boolean = false,
 ) = TokenBalanceModule.TokenBalanceUiState(
     title = "Preview Coin",
     coinCode = "PCN",
@@ -169,6 +155,7 @@ private fun previewTokenBalanceUiState(
     searchQuery = if (searchActive) "0x1f9840" else "",
     searchEmptyResult = searchActive,
     transactionsLoadFailed = transactionsLoadFailed,
+    excludedFromTotal = excludedFromTotal,
 )
 
 private fun previewBalanceViewItem() = BalanceViewItem(

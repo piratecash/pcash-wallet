@@ -45,11 +45,24 @@ jobs:
           cache-read-only: false
       - name: Build Desktop installer
         shell: bash
-        run: ./gradlew :desktopApp:packageDistributionForCurrentOS -PdesktopPackageVersion=1.0.${{ github.run_number }} --build-cache
+        run: >-
+          ./gradlew :desktopApp:packageDistributionForCurrentOS :desktopApp:writeDesktopVersion
+          -PdesktopBuildNumber=${{ github.run_number }} --build-cache
+      - name: Name Desktop installer
+        id: installer
+        shell: bash
+        run: |
+          installers=(desktopApp/build/compose/binaries/main/${{ matrix.format }}/*.${{ matrix.format }})
+          [[ ${#installers[@]} == 1 && -f ${installers[0]} ]]
+          version=$(<desktopApp/build/desktop-version.txt)
+          path=dist/p.cash-$version.${{ github.run_number }}-${{ matrix.artifact }}.${{ matrix.format }}
+          mkdir dist
+          mv "${installers[0]}" "$path"
+          echo "path=$path" >> "$GITHUB_OUTPUT"
       - name: Upload Desktop installer
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: desktop-${{ matrix.artifact }}
-          path: desktopApp/build/compose/binaries/main/${{ matrix.format }}
+          path: ${{ steps.installer.outputs.path }}
+          archive: false
           if-no-files-found: error
           retention-days: 30
