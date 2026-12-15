@@ -783,13 +783,6 @@
     <string name="zec_refund_notice_restore">Cada troca recebe um novo endereço. Após restaurar apenas com a frase-semente, os endereços podem repetir-se e o reembolso pode não ser encontrado automaticamente. Para evitar isto, faça uma cópia de segurança. Um reembolso em falta é encontrado pela pesquisa de endereços nas definições de ZEC.</string>
     <string name="zec_refund_address_copy">Copiar endereço</string>
     <string name="zec_refund_address_explorer">Ver no explorador</string>
-    <string name="zec_address_hint_button">Escolher outro tipo de endereço ZEC</string>
-    <string name="zec_address_hint_single">De momento não há nenhuma troca disponível para ZEC %1$s. A troca de %2$s para ZEC está disponível para o endereço %3$s desta carteira.</string>
-    <string name="zec_address_hint_several">De momento não há nenhuma troca disponível para ZEC %1$s. A troca de %2$s para ZEC está disponível para outros tipos de endereço desta carteira.</string>
-    <string name="zec_address_hint_title">Troca para ZEC</string>
-    <string name="zec_address_hint_description">A Zcash usa três endereços dentro da mesma carteira — transparent, unified e shielded. Os fornecedores de troca não suportam todos. Troca de %1$s para ZEC por tipo de endereço:</string>
-    <string name="zec_address_hint_unavailable">Indisponível</string>
-    <string name="zec_address_hint_receive">Receber em ZEC %1$s</string>
     <string name="zec_refund_address_error">Não foi possível obter o endereço de reembolso</string>
     <string name="zec_address_search_title">Pesquisa de endereços</string>
     <plurals name="zec_address_search_addresses">
@@ -3213,6 +3206,13 @@
     <string name="emergency_transfer_delete_warning">As transferências desta carteira para %1$s ainda não foram confirmadas. Se a eliminar agora, não poderá verificá-las.</string>
     <string name="emergency_transfer_hint_avoid">%1$s: %2$s. Não envie para %3$s; escolha outra carteira.</string>
     <string name="emergency_transfer_prepare_failed">Não foi possível preparar a carteira de destino. Nada foi enviado. Tente novamente.</string>
+    <string name="swap_address_hint_button">Escolher outro tipo de endereço %1$s</string>
+    <string name="swap_address_hint_single">De momento, não existe nenhuma troca disponível para %1$s %2$s. A troca de %3$s para %1$s está disponível para %4$s.</string>
+    <string name="swap_address_hint_several">De momento, não existe nenhuma troca disponível para %1$s %2$s. A troca de %3$s para %1$s está disponível para outros tipos de endereço.</string>
+    <string name="swap_address_hint_title">Trocar para %1$s</string>
+    <string name="swap_address_hint_description">Os fornecedores de troca não suportam todos os tipos de endereço para %1$s. Troca de %2$s para %1$s por tipo de endereço:</string>
+    <string name="swap_address_hint_unavailable">Indisponível</string>
+    <string name="swap_address_hint_receive">Receber para %1$s %2$s</string>
     <string name="asset_settings_include_in_total">Incluir no saldo total</string>
     <string name="asset_settings_include_in_total_description">Desative se o preço de venda real de %1$s for muito inferior ao preço de mercado. O ativo continuará na lista, mas não será contabilizado no saldo total.</string>
     <string name="balance_excluded_badge">Excluído</string>

@@ -779,13 +779,6 @@
     <string name="zec_refund_notice_restore">Chaque swap reçoit une nouvelle adresse. Après une restauration uniquement avec la phrase secrète, les adresses peuvent se répéter et le remboursement peut ne pas être retrouvé automatiquement. Pour l\u0027éviter, faites une sauvegarde. Un remboursement manquant sera retrouvé par la recherche d\u0027adresses dans les paramètres ZEC.</string>
     <string name="zec_refund_address_copy">Copier l\u0027adresse</string>
     <string name="zec_refund_address_explorer">Voir dans l\u0027explorateur</string>
-    <string name="zec_address_hint_button">Choisir un autre type d\u0027adresse ZEC</string>
-    <string name="zec_address_hint_single">Aucun swap n\u0027est disponible pour ZEC %1$s actuellement. Le swap de %2$s vers ZEC est disponible vers l\u0027adresse %3$s de ce portefeuille.</string>
-    <string name="zec_address_hint_several">Aucun swap n\u0027est disponible pour ZEC %1$s actuellement. Le swap de %2$s vers ZEC est disponible vers d\u0027autres types d\u0027adresse de ce portefeuille.</string>
-    <string name="zec_address_hint_title">Swap vers ZEC</string>
-    <string name="zec_address_hint_description">Zcash utilise trois adresses au sein d\u0027un même portefeuille — transparent, unified et shielded. Les fournisseurs de swap ne les prennent pas toutes en charge. Swap de %1$s vers ZEC par type d\u0027adresse :</string>
-    <string name="zec_address_hint_unavailable">Non disponible</string>
-    <string name="zec_address_hint_receive">Recevoir sur ZEC %1$s</string>
     <string name="zec_refund_address_error">Impossible d\u0027obtenir l\u0027adresse de remboursement</string>
     <string name="zec_address_search_title">Recherche d\u0027adresses</string>
     <plurals name="zec_address_search_addresses">
@@ -3211,6 +3204,13 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <string name="emergency_transfer_delete_warning">Les transferts depuis ce portefeuille vers %1$s ne sont pas encore confirmés. Si vous le supprimez maintenant, vous ne pourrez plus les vérifier.</string>
     <string name="emergency_transfer_hint_avoid">%1$s : %2$s. Ne l’envoyez pas vers %3$s ; choisissez un autre portefeuille.</string>
     <string name="emergency_transfer_prepare_failed">Impossible de préparer le portefeuille destinataire. Rien n’a été envoyé. Réessayez.</string>
+    <string name="swap_address_hint_button">Choisir un autre type d\u0027adresse %1$s</string>
+    <string name="swap_address_hint_single">Aucun échange n\u0027est disponible actuellement pour %1$s %2$s. L\u0027échange de %3$s vers %1$s est disponible pour %4$s.</string>
+    <string name="swap_address_hint_several">Aucun échange n\u0027est disponible actuellement pour %1$s %2$s. L\u0027échange de %3$s vers %1$s est disponible pour d\u0027autres types d\u0027adresse.</string>
+    <string name="swap_address_hint_title">Échange vers %1$s</string>
+    <string name="swap_address_hint_description">Les fournisseurs d\u0027échange ne prennent pas en charge tous les types d\u0027adresse pour %1$s. Échange de %2$s vers %1$s par type d\u0027adresse :</string>
+    <string name="swap_address_hint_unavailable">Indisponible</string>
+    <string name="swap_address_hint_receive">Recevoir sur %1$s %2$s</string>
     <string name="asset_settings_include_in_total">Inclure dans le solde total</string>
     <string name="asset_settings_include_in_total_description">Désactivez si le prix de vente réel de %1$s est bien inférieur au prix du marché. L\u0027actif restera dans la liste mais ne sera pas compté dans le solde total.</string>
     <string name="balance_excluded_badge">Exclu</string>

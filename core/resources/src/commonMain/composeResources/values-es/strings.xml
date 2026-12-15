@@ -778,13 +778,6 @@
     <string name="zec_refund_notice_restore">Cada swap recibe una dirección nueva. Tras restaurar solo con la frase semilla, las direcciones pueden repetirse y el reembolso puede no encontrarse por sí solo. Para evitarlo, haga una copia de seguridad. Un reembolso perdido lo encuentra la búsqueda de direcciones en los ajustes de ZEC.</string>
     <string name="zec_refund_address_copy">Copiar dirección</string>
     <string name="zec_refund_address_explorer">Ver en el explorador</string>
-    <string name="zec_address_hint_button">Elegir otro tipo de dirección ZEC</string>
-    <string name="zec_address_hint_single">Ahora no hay ningún intercambio disponible para ZEC %1$s. El intercambio de %2$s a ZEC está disponible a la dirección %3$s de esta billetera.</string>
-    <string name="zec_address_hint_several">Ahora no hay ningún intercambio disponible para ZEC %1$s. El intercambio de %2$s a ZEC está disponible a otros tipos de dirección de esta billetera.</string>
-    <string name="zec_address_hint_title">Intercambio a ZEC</string>
-    <string name="zec_address_hint_description">Zcash usa tres direcciones dentro de una misma billetera: transparent, unified y shielded. Los proveedores de intercambio no las admiten todas. Intercambio de %1$s a ZEC por tipo de dirección:</string>
-    <string name="zec_address_hint_unavailable">No disponible</string>
-    <string name="zec_address_hint_receive">Recibir en ZEC %1$s</string>
     <string name="zec_refund_address_error">No se pudo obtener la dirección de reembolso</string>
     <string name="zec_address_search_title">Búsqueda de direcciones</string>
     <plurals name="zec_address_search_addresses">
@@ -3209,6 +3202,13 @@ La aplicación le permite crear una copia de seguridad con una contraseña senci
     <string name="emergency_transfer_delete_warning">Las transferencias desde esta billetera a %1$s aún no están confirmadas. Si la elimina ahora, no podrá comprobarlas.</string>
     <string name="emergency_transfer_hint_avoid">%1$s: %2$s. No lo envíe a %3$s; elija otra billetera.</string>
     <string name="emergency_transfer_prepare_failed">No se pudo preparar la billetera de destino. No se envió nada. Inténtelo de nuevo.</string>
+    <string name="swap_address_hint_button">Elegir otro tipo de dirección %1$s</string>
+    <string name="swap_address_hint_single">Ahora no hay ningún intercambio disponible para %1$s %2$s. El intercambio de %3$s a %1$s está disponible para %4$s.</string>
+    <string name="swap_address_hint_several">Ahora no hay ningún intercambio disponible para %1$s %2$s. El intercambio de %3$s a %1$s está disponible para otros tipos de dirección.</string>
+    <string name="swap_address_hint_title">Intercambio a %1$s</string>
+    <string name="swap_address_hint_description">Los proveedores de intercambio no admiten todos los tipos de dirección para %1$s. Intercambio de %2$s a %1$s por tipo de dirección:</string>
+    <string name="swap_address_hint_unavailable">No disponible</string>
+    <string name="swap_address_hint_receive">Recibir en %1$s %2$s</string>
     <string name="asset_settings_include_in_total">Incluir en el saldo total</string>
     <string name="asset_settings_include_in_total_description">Desactívelo si el precio de venta real de %1$s es mucho menor que el precio de mercado. El activo permanecerá en la lista pero no se contará en el saldo total.</string>
     <string name="balance_excluded_badge">Excluido</string>

@@ -779,13 +779,6 @@
     <string name="zec_refund_notice_restore">每次兑换都会获得新地址。仅通过助记词恢复后，地址可能重复，退款可能无法自动找到。为避免这种情况，请做好备份。丢失的退款可通过 ZEC 设置中的地址搜索找回。</string>
     <string name="zec_refund_address_copy">复制地址</string>
     <string name="zec_refund_address_explorer">在浏览器中查看</string>
-    <string name="zec_address_hint_button">选择其他 ZEC 地址类型</string>
-    <string name="zec_address_hint_single">ZEC %1$s 目前没有可用的兑换。%2$s 兑换 ZEC 可使用此钱包的 %3$s 地址接收。</string>
-    <string name="zec_address_hint_several">ZEC %1$s 目前没有可用的兑换。%2$s 兑换 ZEC 可使用此钱包的其他地址类型接收。</string>
-    <string name="zec_address_hint_title">兑换为 ZEC</string>
-    <string name="zec_address_hint_description">Zcash 在同一个钱包中使用三种地址 — transparent、unified 和 shielded。兑换服务商并不支持全部类型。按地址类型查看 %1$s 兑换 ZEC：</string>
-    <string name="zec_address_hint_unavailable">不可用</string>
-    <string name="zec_address_hint_receive">接收到 ZEC %1$s</string>
     <string name="zec_refund_address_error">无法获取退款地址</string>
     <string name="zec_address_search_title">地址搜索</string>
     <plurals name="zec_address_search_addresses">
@@ -3169,6 +3162,13 @@
     <string name="emergency_transfer_delete_warning">此钱包发往 %1$s 的转账尚未确认。如果现在删除，将无法再核对这些转账。</string>
     <string name="emergency_transfer_hint_avoid">%1$s：%2$s。请勿发送到 %3$s，请选择其他钱包。</string>
     <string name="emergency_transfer_prepare_failed">无法准备收款钱包。未发送任何资产。请重试。</string>
+    <string name="swap_address_hint_button">选择其他 %1$s 地址类型</string>
+    <string name="swap_address_hint_single">当前 %1$s %2$s 没有可用的兑换。%3$s 兑换 %1$s 可使用 %4$s。</string>
+    <string name="swap_address_hint_several">当前 %1$s %2$s 没有可用的兑换。%3$s 兑换 %1$s 可使用其他地址类型。</string>
+    <string name="swap_address_hint_title">兑换为 %1$s</string>
+    <string name="swap_address_hint_description">兑换服务商并不支持 %1$s 的全部地址类型。按地址类型查看 %2$s 兑换 %1$s：</string>
+    <string name="swap_address_hint_unavailable">不可用</string>
+    <string name="swap_address_hint_receive">接收到 %1$s %2$s</string>
     <string name="asset_settings_include_in_total">计入总余额</string>
     <string name="asset_settings_include_in_total_description">若 %1$s 的实际售价远低于市场价，请关闭此项。该资产将保留在列表中，但不计入总余额。</string>
     <string name="balance_excluded_badge">已排除</string>

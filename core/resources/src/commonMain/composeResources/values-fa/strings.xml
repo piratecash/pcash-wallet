@@ -783,13 +783,6 @@
     <string name="zec_refund_notice_restore">هر سواپ آدرس جدیدی می‌گیرد. پس از بازیابی فقط با عبارت بازیابی، آدرس‌ها ممکن است تکرار شوند و بازگشت وجه خودکار پیدا نشود. برای جلوگیری از این مشکل، پشتیبان بگیرید. بازگشت وجهِ گم‌شده را جستجوی آدرس در تنظیمات ZEC پیدا می‌کند.</string>
     <string name="zec_refund_address_copy">کپی آدرس</string>
     <string name="zec_refund_address_explorer">مشاهده در اکسپلورر</string>
-    <string name="zec_address_hint_button">انتخاب نوع دیگر آدرس ZEC</string>
-    <string name="zec_address_hint_single">در حال حاضر برای ZEC %1$s مبادله‌ای در دسترس نیست. مبادله %2$s به ZEC برای آدرس %3$s این کیف پول در دسترس است.</string>
-    <string name="zec_address_hint_several">در حال حاضر برای ZEC %1$s مبادله‌ای در دسترس نیست. مبادله %2$s به ZEC برای انواع دیگر آدرس این کیف پول در دسترس است.</string>
-    <string name="zec_address_hint_title">مبادله به ZEC</string>
-    <string name="zec_address_hint_description">Zcash در یک کیف پول از سه آدرس استفاده می‌کند — transparent، unified و shielded. ارائه‌دهندگان مبادله از همه آن‌ها پشتیبانی نمی‌کنند. مبادله %1$s به ZEC بر اساس نوع آدرس:</string>
-    <string name="zec_address_hint_unavailable">در دسترس نیست</string>
-    <string name="zec_address_hint_receive">دریافت در ZEC %1$s</string>
     <string name="zec_refund_address_error">دریافت آدرس بازگشت وجه ممکن نشد</string>
     <string name="zec_address_search_title">جستجوی آدرس‌ها</string>
     <plurals name="zec_address_search_addresses">
@@ -3203,6 +3196,13 @@
     <string name="emergency_transfer_delete_warning">انتقال‌های این کیف پول به %1$s هنوز تأیید نشده‌اند. اگر اکنون آن را حذف کنید، دیگر نمی‌توانید آن‌ها را بررسی کنید.</string>
     <string name="emergency_transfer_hint_avoid">%1$s: %2$s. آن را به %3$s ارسال نکنید؛ کیف پول دیگری انتخاب کنید.</string>
     <string name="emergency_transfer_prepare_failed">آماده‌سازی کیف پول گیرنده ممکن نشد. چیزی ارسال نشد. دوباره تلاش کنید.</string>
+    <string name="swap_address_hint_button">انتخاب نوع دیگر آدرس %1$s</string>
+    <string name="swap_address_hint_single">در حال حاضر برای %1$s %2$s مبادله‌ای در دسترس نیست. مبادله %3$s به %1$s برای %4$s در دسترس است.</string>
+    <string name="swap_address_hint_several">در حال حاضر برای %1$s %2$s مبادله‌ای در دسترس نیست. مبادله %3$s به %1$s برای انواع دیگر آدرس در دسترس است.</string>
+    <string name="swap_address_hint_title">مبادله به %1$s</string>
+    <string name="swap_address_hint_description">ارائه‌دهندگان مبادله از همه انواع آدرس برای %1$s پشتیبانی نمی‌کنند. مبادله %2$s به %1$s بر اساس نوع آدرس:</string>
+    <string name="swap_address_hint_unavailable">ناموجود</string>
+    <string name="swap_address_hint_receive">دریافت به %1$s %2$s</string>
     <string name="asset_settings_include_in_total">افزودن به تراز کل</string>
     <string name="asset_settings_include_in_total_description">اگر قیمت فروش واقعی %1$s بسیار کمتر از قیمت بازار است، این گزینه را خاموش کنید. دارایی در فهرست باقی می‌ماند اما در تراز کل محاسبه نمی‌شود.</string>
     <string name="balance_excluded_badge">مستثنی‌شده</string>

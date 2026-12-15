@@ -777,13 +777,6 @@
     <string name="zec_refund_notice_restore">Jeder Swap erhält eine neue Adresse. Nach einer Wiederherstellung nur mit der Seed-Phrase können sich Adressen wiederholen und eine Rückerstattung wird nicht von selbst gefunden. Um das zu vermeiden, erstellen Sie ein Backup. Eine fehlende Rückerstattung findet die Adresssuche in den ZEC-Einstellungen.</string>
     <string name="zec_refund_address_copy">Adresse kopieren</string>
     <string name="zec_refund_address_explorer">Im Explorer ansehen</string>
-    <string name="zec_address_hint_button">Anderen ZEC-Adresstyp wählen</string>
-    <string name="zec_address_hint_single">Für ZEC %1$s ist derzeit kein Tausch verfügbar. Der Tausch von %2$s in ZEC ist auf die %3$s-Adresse dieser Wallet möglich.</string>
-    <string name="zec_address_hint_several">Für ZEC %1$s ist derzeit kein Tausch verfügbar. Der Tausch von %2$s in ZEC ist auf andere Adresstypen dieser Wallet möglich.</string>
-    <string name="zec_address_hint_title">Tausch in ZEC</string>
-    <string name="zec_address_hint_description">Zcash verwendet drei Adressen innerhalb einer Wallet — transparent, unified und shielded. Tauschanbieter unterstützen nicht alle davon. Tausch von %1$s in ZEC nach Adresstyp:</string>
-    <string name="zec_address_hint_unavailable">Nicht verfügbar</string>
-    <string name="zec_address_hint_receive">Auf ZEC %1$s empfangen</string>
     <string name="zec_refund_address_error">Rückerstattungsadresse konnte nicht abgerufen werden</string>
     <string name="zec_address_search_title">Adresssuche</string>
     <plurals name="zec_address_search_addresses">
@@ -3196,6 +3189,13 @@ Die App ermöglicht es Ihnen, aus Bequemlichkeit ein Backup mit einem einfachen 
     <string name="emergency_transfer_delete_warning">Die Überweisungen von dieser Wallet an %1$s sind noch nicht bestätigt. Wenn Sie sie jetzt löschen, können Sie sie nicht mehr überprüfen.</string>
     <string name="emergency_transfer_hint_avoid">%1$s: %2$s. Senden Sie es nicht an %3$s, wählen Sie ein anderes Wallet.</string>
     <string name="emergency_transfer_prepare_failed">Das Empfänger-Wallet konnte nicht vorbereitet werden. Es wurde nichts gesendet. Versuchen Sie es erneut.</string>
+    <string name="swap_address_hint_button">Anderen %1$s-Adresstyp wählen</string>
+    <string name="swap_address_hint_single">Für %1$s %2$s ist derzeit kein Tausch verfügbar. Der Tausch von %3$s in %1$s ist für %4$s möglich.</string>
+    <string name="swap_address_hint_several">Für %1$s %2$s ist derzeit kein Tausch verfügbar. Der Tausch von %3$s in %1$s ist für andere Adresstypen möglich.</string>
+    <string name="swap_address_hint_title">Tausch in %1$s</string>
+    <string name="swap_address_hint_description">Tauschanbieter unterstützen nicht alle Adresstypen für %1$s. Tausch von %2$s in %1$s nach Adresstyp:</string>
+    <string name="swap_address_hint_unavailable">Nicht verfügbar</string>
+    <string name="swap_address_hint_receive">Auf %1$s %2$s empfangen</string>
     <string name="asset_settings_include_in_total">Zum Gesamtsaldo hinzufügen</string>
     <string name="asset_settings_include_in_total_description">Ausschalten, wenn der reale Verkaufspreis von %1$s viel niedriger als der Marktpreis ist. Der Vermögenswert bleibt in der Liste, wird aber nicht zum Gesamtsaldo gezählt.</string>
     <string name="balance_excluded_badge">Ausgeschlossen</string>

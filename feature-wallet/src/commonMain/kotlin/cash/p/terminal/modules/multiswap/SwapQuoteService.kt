@@ -10,7 +10,6 @@ import cash.p.terminal.modules.multiswap.providers.SwapProvidersRegistry
 import cash.p.terminal.modules.multiswap.providers.SwapProvidersRepository
 import cash.p.terminal.modules.multiswap.providers.backendswap.BackendSwapProvidersRepository
 import cash.p.terminal.wallet.Token
-import cash.p.terminal.wallet.isZcashAddressSpec
 import io.horizontalsystems.core.DispatcherProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -41,7 +40,7 @@ class SwapQuoteService(
     private val backendSwapProvidersRepository: BackendSwapProvidersRepository,
     private val dispatcherProvider: DispatcherProvider,
     private val stellarTrustlineActionResolver: StellarTrustlineActionResolver,
-    private val zcashAddressHintResolver: ZcashAddressHintResolver,
+    private val addressHintResolver: SwapAddressHintResolver,
 ) {
     private companion object {
         const val DEBOUNCE_INPUT_IN_MSEC = 300L
@@ -75,12 +74,17 @@ class SwapQuoteService(
     private var quote: SwapProviderQuote? = null
     private var multiSwapRoute: MultiSwapRoute? = null
     private var tokenOutAction: ISwapProviderAction? = null
-    private var zcashAddressHint: ZcashAddressHint? = null
-    private var zcashAddressLookup = false
+    private var addressHint: SwapAddressHint? = null
+    private var addressLookup = false
 
-    /** Another ZEC address type may still have a swap, so the error is not final while anything is being quoted. */
-    private val otherZcashAddressMayFit: Boolean
-        get() = error.meansNoProviders && tokenOut?.isZcashAddressSpec == true
+    /** Another address type on the same blockchain may still have a swap, so the error is not final while quoting. */
+    private val otherAddressTypeMayFit: Boolean
+        get() {
+            val out = tokenOut ?: return false
+            return error.meansNoProviders &&
+                out.hasAlternativeAddressTypes &&
+                !settings.hasCustomRecipient(out)
+        }
 
     private val _stateFlow = MutableStateFlow(
         State(
@@ -162,12 +166,12 @@ class SwapQuoteService(
                 quote = null
                 error = if (quoting) null else NoExactOutSwapProvider()
                 multiSwapRoute = null
-                zcashAddressHint = null
-                zcashAddressLookup = !quoting && otherZcashAddressMayFit
+                addressHint = null
+                addressLookup = !quoting && otherAddressTypeMayFit
                 emitState()
-                if (zcashAddressLookup) {
+                if (addressLookup) {
                     quotingJob?.cancel()
-                    quotingJob = coroutineScope.launch { findZcashAddressHint() }
+                    quotingJob = coroutineScope.launch { findAddressHint() }
                 }
             }
             else -> runQuotation()
@@ -176,8 +180,8 @@ class SwapQuoteService(
 
     private fun emitState() {
         _stateFlow.update {
-            val errorMayBeReplaced = otherZcashAddressMayFit
-            val quoting = quoting || (zcashAddressLookup && errorMayBeReplaced)
+            val errorMayBeReplaced = otherAddressTypeMayFit
+            val quoting = quoting || (addressLookup && errorMayBeReplaced)
             State(
                 amountIn = when (direction) {
                     SwapAmountDirection.In -> amount
@@ -195,7 +199,7 @@ class SwapQuoteService(
                 requestedAmountOut = amount.takeIf { direction == SwapAmountDirection.Out },
                 amountInMax = quote?.amountInMax,
                 tokenOutAction = tokenOutAction,
-                zcashAddressHint = zcashAddressHint.takeIf { errorMayBeReplaced },
+                addressHint = addressHint.takeIf { errorMayBeReplaced },
             )
         }
         if (!_stateFlow.value.quoting) _searchingOtherOptions.value = false
@@ -222,8 +226,8 @@ class SwapQuoteService(
             tokenOutAction = null
         }
         error = null
-        zcashAddressHint = null
-        zcashAddressLookup = false
+        addressHint = null
+        addressLookup = false
         _searchingOtherOptions.value = false
 
         if (clearQuotes) {
@@ -319,7 +323,7 @@ class SwapQuoteService(
                     tokenOutAction = action
 
                     quoting = false
-                    if (otherZcashAddressMayFit) findZcashAddressHint() else emitState()
+                    if (otherAddressTypeMayFit) findAddressHint() else emitState()
                 } else {
                     // Amount is null or zero - clear quotes, don't set error yet
                     quotes = listOf()
@@ -339,25 +343,25 @@ class SwapQuoteService(
         }
     }
 
-    private suspend fun findZcashAddressHint() {
-        zcashAddressLookup = true
+    private suspend fun findAddressHint() {
+        addressLookup = true
         _searchingOtherOptions.value = true
         emitState()
 
-        val hint = resolveZcashAddressHint()
+        val hint = resolveAddressHint()
         currentCoroutineContext().ensureActive()
 
-        zcashAddressHint = hint
-        zcashAddressLookup = false
+        addressHint = hint
+        addressLookup = false
         emitState()
     }
 
-    private suspend fun resolveZcashAddressHint(): ZcashAddressHint? {
+    private suspend fun resolveAddressHint(): SwapAddressHint? {
         val tokenIn = tokenIn ?: return null
         val tokenOut = tokenOut ?: return null
         val amount = amount?.takeIf { it > BigDecimal.ZERO } ?: return null
 
-        return zcashAddressHintResolver.resolve(enabledProviders, tokenIn, tokenOut, amount, direction, settings)
+        return addressHintResolver.resolve(enabledProviders, tokenIn, tokenOut, amount, direction, settings)
     }
 
     private suspend fun tryFallbackToMultiSwapRoute(
@@ -425,8 +429,8 @@ class SwapQuoteService(
         quoting = true
         // Keep previous quotes during requoting to prevent choose provider from closing
         error = null
-        zcashAddressHint = null
-        zcashAddressLookup = false
+        addressHint = null
+        addressLookup = false
         _searchingOtherOptions.value = false
         emitState()
 
@@ -458,6 +462,7 @@ class SwapQuoteService(
 
         tokenOut = token
         preferredProvider = null
+        settings = settings.withoutCustomRecipient(token)
         if (tokenIn == token) {
             tokenIn = null
         }
@@ -470,6 +475,7 @@ class SwapQuoteService(
 
         tokenIn = tokenOut
         tokenOut = tmpTokenIn
+        tokenOut?.let { settings = settings.withoutCustomRecipient(it) }
 
         amount = when (direction) {
             SwapAmountDirection.In -> multiSwapRoute?.selectedLeg2Quote?.amountOut ?: quote?.amountOut
@@ -551,7 +557,7 @@ class SwapQuoteService(
         val requestedAmountOut: BigDecimal?,
         val amountInMax: BigDecimal?,
         val tokenOutAction: ISwapProviderAction? = null,
-        val zcashAddressHint: ZcashAddressHint? = null,
+        val addressHint: SwapAddressHint? = null,
     )
 }
 
