@@ -2278,6 +2278,7 @@ La aplicación le permite crear una copia de seguridad con una contraseña senci
     <string name="choose_wallet_none">Ninguna</string>
     <string name="required_coins_for_transaction">Monedas requeridas para la transacción</string>
     <string name="send_sms_address_hint">Introduce la dirección protegida (shielded) de Zcash (empieza por z o u) de la billetera del destinatario. El mensaje aparecerá en su billetera Zcash.</string>
+    <string name="send_sms_sapling_pool_warning">Tras la actualización NU8, al enviar a una dirección Sapling solo se usa el saldo protegido (Shielded / Sapling) de esta billetera. Asegúrate de tener suficiente ZEC o usa una dirección unificada.</string>
     <string name="test_sms">Enviar notificación de prueba</string>
     <string name="no_zec_wallets_available">No se encontraron billeteras con tokens ZEC</string>
     <!-- Connect Mini App -->
@@ -2382,6 +2383,8 @@ La aplicación le permite crear una copia de seguridad con una contraseña senci
     <string name="send_zcash_tex_not_supported">Una billetera importada desde una clave Sapling no puede enviar a direcciones TEX.</string>
     <string name="send_zcash_tex_offline_not_supported">Un pago a una dirección TEX con fondos protegidos no se puede firmar sin conexión. Envíalo en línea.</string>
     <string name="send_zcash_tex_too_many_pending">Demasiados pagos a direcciones TEX esperan confirmación. Inténtalo de nuevo cuando se confirme uno.</string>
+    <string name="send_zcash_pq_not_supported">Las direcciones poscuánticas de Zcash aún no son compatibles.</string>
+    <string name="send_zcash_sapling_pool_closed">El pool Sapling ya no acepta nuevos depósitos tras la actualización NU8. Usa una dirección unificada o transparente, o envía desde una billetera Sapling.</string>
     <string name="send_failed_offline_prompt_title">Transacción no enviada</string>
     <string name="send_failed_offline_prompt_message">¿Firmar la transacción sin conexión y enviarla más tarde?</string>
 

@@ -2281,6 +2281,7 @@ O aplicativo permite que você crie um backup com uma senha simples para sua con
     <string name="choose_wallet_none">Nenhuma</string>
     <string name="required_coins_for_transaction">Moedas necessárias para a transação</string>
     <string name="send_sms_address_hint">Digite o endereço protegido (shielded) de Zcash (começa com z ou u) da carteira do destinatário. A mensagem aparecerá na carteira Zcash dele.</string>
+    <string name="send_sms_sapling_pool_warning">Após a atualização NU8, o envio para um endereço Sapling usa apenas o saldo protegido (Shielded / Sapling) desta carteira. Certifique-se de que ela tenha ZEC suficiente ou use um endereço unificado.</string>
     <string name="test_sms">Enviar notificação de teste</string>
     <string name="no_zec_wallets_available">Nenhuma carteira com tokens ZEC encontrada</string>
     <!-- Connect Mini App -->
@@ -2385,6 +2386,8 @@ O aplicativo permite que você crie um backup com uma senha simples para sua con
     <string name="send_zcash_tex_not_supported">Uma carteira importada de uma chave Sapling não pode enviar para endereços TEX.</string>
     <string name="send_zcash_tex_offline_not_supported">Um pagamento para um endereço TEX com fundos protegidos não pode ser assinado offline. Envie-o online.</string>
     <string name="send_zcash_tex_too_many_pending">Há muitos pagamentos para endereços TEX aguardando confirmação. Tente novamente quando um deles for confirmado.</string>
+    <string name="send_zcash_pq_not_supported">Endereços Zcash pós-quânticos ainda não são suportados.</string>
+    <string name="send_zcash_sapling_pool_closed">O pool Sapling não aceita mais novos depósitos após a atualização NU8. Use um endereço unificado ou transparente, ou envie a partir de uma carteira Sapling.</string>
     <string name="send_failed_offline_prompt_title">Transação não enviada</string>
     <string name="send_failed_offline_prompt_message">Assinar a transação off-line e enviá-la mais tarde?</string>
 

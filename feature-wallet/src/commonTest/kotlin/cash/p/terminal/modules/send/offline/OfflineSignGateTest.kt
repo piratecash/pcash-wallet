@@ -1,8 +1,16 @@
 package cash.p.terminal.modules.send.offline
 
+import cash.p.terminal.core.HSCaution
+import cash.p.terminal.modules.send.SendConfirmationData
 import cash.p.terminal.modules.send.SendErrorLowFee
 import cash.p.terminal.modules.send.SendResult
+import cash.p.terminal.strings.helpers.TranslatableString
+import cash.p.terminal.wallet.Wallet
+import io.mockk.every
+import io.mockk.mockk
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -105,6 +113,58 @@ class OfflineSignGateTest {
                 retrying = false, syncRetrying = false, isConnected = true, hasAdapterError = false
             )
         )
+    }
+
+    // endregion
+
+    // region offlineSignRouteState
+
+    @Test
+    fun offlineSignRouteState_blockedWithCaution_propagatesCanSignAndCaution() {
+        val caution = HSCaution(TranslatableString.PlainString("Sapling pool closed"))
+        val wallet = mockk<Wallet>(relaxed = true) {
+            every { token.blockchain.name } returns "Zcash"
+        }
+        val viewModel = mockk<OfflineSignCapableViewModel>(relaxed = true) {
+            every { this@mockk.wallet } returns wallet
+            every { getConfirmationData() } returns mockk<SendConfirmationData>(relaxed = true)
+            every { canSignOffline } returns false
+            every { offlineSignCaution } returns caution
+            every { offlineSignState } returns OfflineSignState.Idle
+        }
+
+        val state = viewModel.offlineSignRouteState()
+
+        assertEquals(false, state?.canSign)
+        assertEquals(caution, state?.caution)
+    }
+
+    @Test
+    fun offlineSignRouteState_defaultCapabilities_allowsSigningWithNoCaution() {
+        val wallet = mockk<Wallet>(relaxed = true) {
+            every { token.blockchain.name } returns "Zcash"
+        }
+        val viewModel = object : OfflineSignCapableViewModel {
+            override val wallet = wallet
+            override val coinMaxAllowedDecimals = 8
+            override val feeCoinMaxAllowedDecimals = 8
+            override val coinRate = null
+            override val offlineSigningController = mockk<OfflineSigningController<*>>(relaxed = true)
+            override val offlineSignSupported = true
+            override val sendResult: SendResult? = null
+            override val isSynced = true
+            override val hasAdapterError = false
+            override val syncRetrying = false
+            override val isEffectivelySynced = true
+            override fun retryAdapterSync() = Unit
+            override fun getConfirmationData() = mockk<SendConfirmationData>(relaxed = true)
+            override fun onClickSignOffline(format: OfflineTransactionFormat) = Unit
+        }
+
+        val state = viewModel.offlineSignRouteState()
+
+        assertEquals(true, state?.canSign)
+        assertNull(state?.caution)
     }
 
     // endregion

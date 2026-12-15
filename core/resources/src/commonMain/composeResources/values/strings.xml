@@ -2704,6 +2704,7 @@ Proceed only if you\u0027re sure.</string>
     <string name="choose_wallet_none">None</string>
     <string name="required_coins_for_transaction">Required coins for transaction</string>
     <string name="send_sms_address_hint">Enter the shielded Zcash address (starts with z or u) of the recipient\u0027s wallet. The message will appear in their Zcash wallet.</string>
+    <string name="send_sms_sapling_pool_warning">After the NU8 upgrade, sending to a Sapling address uses only the Shielded (Sapling) balance of this wallet. Make sure it has enough ZEC, or use a Unified address instead.</string>
     <string name="test_sms">Send test notification</string>
     <string name="no_zec_wallets_available">No wallets with ZEC tokens found</string>
 
@@ -2803,6 +2804,8 @@ Proceed only if you\u0027re sure.</string>
     <string name="send_zcash_tex_not_supported">A wallet imported from a Sapling key cannot send to TEX addresses.</string>
     <string name="send_zcash_tex_offline_not_supported">A payment to a TEX address from shielded funds cannot be signed offline. Send it online.</string>
     <string name="send_zcash_tex_too_many_pending">Too many payments to TEX addresses are waiting for confirmation. Try again when one is confirmed.</string>
+    <string name="send_zcash_pq_not_supported">Post-quantum Zcash addresses are not supported yet.</string>
+    <string name="send_zcash_sapling_pool_closed">Sapling pool no longer accepts new deposits after the NU8 upgrade. Use a Unified or Transparent address, or send from a Sapling wallet.</string>
     <string name="send_failed_offline_prompt_title">Transaction not sent</string>
     <string name="send_failed_offline_prompt_message">Sign the transaction offline and send it later?</string>
 

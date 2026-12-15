@@ -36,6 +36,9 @@ import cash.p.terminal.wallet.entities.TokenQuery
 import cash.p.terminal.wallet.entities.TokenType
 import cash.p.terminal.wallet.useCases.WalletUseCase
 import cash.p.zcash.BroadcastResult
+import cash.p.zcash.ZcashException
+import cash.p.zcash.ZcashSdk
+import cash.p.zcash.transactionId
 import io.horizontalsystems.core.DispatcherProvider
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.Hud_Text_NoInternet
@@ -58,9 +61,11 @@ import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
+import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import io.mockk.verify
 import junit.framework.TestCase.assertEquals
+import junit.framework.TestCase.assertFalse
 import junit.framework.TestCase.assertNotNull
 import junit.framework.TestCase.assertNull
 import junit.framework.TestCase.assertTrue
@@ -172,6 +177,8 @@ class OfflineBroadcastViewModelTest {
             payloadEncoder.decode(firstArg())?.let { OfflineTransactionPayloadEncoder.DecodeResult.Decoded(it) }
                 ?: OfflineTransactionPayloadEncoder.DecodeResult.NotEnvelope
         }
+        mockkStatic("cash.p.zcash.ZcashSdkKt")
+        coEvery { ZcashSdk.transactionId(any()) } returns ZCASH_TX_HASH
     }
 
     private fun setActiveWallets(wallets: List<Wallet>) {
@@ -673,6 +680,214 @@ class OfflineBroadcastViewModelTest {
         coVerify { adapter.broadcastRawTransaction("deadbeefdeadbeefdead", null) }
         coVerify(exactly = 0) { repository.saveRawImported(any(), any(), any()) }
     }
+
+    @Test
+    fun onSelectBlockchain_zcashOpaqueOrMalformedRawHexWithoutWallet_rejectsBeforeConfirmOrEnableNetwork() =
+        runTest(dispatcher) {
+            setActiveWallets(emptyList())
+            every { payloadEncoder.decode(any()) } returns null
+            every { marketKit.tokens(any<List<TokenQuery>>()) } returns listOf(zcashToken)
+            every { tokenResolver.resolveTokenToEnable(BlockchainType.Zcash, account) } returns zcashToken
+            coEvery { ZcashSdk.transactionId(any()) } throws ZcashException("uninterpreted bundle")
+
+            val viewModel = createViewModel()
+            viewModel.prefillAndAdvance("deadbeefdeadbeefdead")
+            advanceUntilIdle()
+            viewModel.onPickNetwork()
+            viewModel.onSelectBlockchain(zcash)
+            advanceUntilIdle()
+
+            assertNotNull(viewModel.uiState.dismissError)
+            assertNull(viewModel.uiState.selectedBlockchain)
+            assertFalse(viewModel.uiState.confirm?.action is OfflineBroadcastConfirmAction.EnableNetwork)
+            assertFalse(viewModel.uiState.step == OfflineBroadcastStep.Confirm)
+            coVerify(exactly = 0) { walletUseCase.createWallets(any()) }
+            verify { repository wasNot Called }
+        }
+
+    @Test
+    fun prefillAndAdvance_zcashEnvelopeOpaqueOrMalformed_rejectsBeforeConfirmEnableOrSave() = runTest(dispatcher) {
+        val envelope = decoded(blockchainUid = "zcash", txHash = ZCASH_TX_HASH)
+        every { payloadEncoder.decode(any()) } returns envelope
+        every { marketKit.blockchain("zcash") } returns zcash
+        every { tokenResolver.resolveTokenToEnable(BlockchainType.Zcash, account) } returns zcashToken
+        coEvery { ZcashSdk.transactionId(any()) } throws ZcashException("malformed zcash tx")
+
+        for (wallets in listOf(listOf(zcashWallet), emptyList())) {
+            setActiveWallets(wallets)
+            val viewModel = createViewModel()
+            viewModel.prefillAndAdvance("pcash:tx:v1:zcash:payload")
+            advanceUntilIdle()
+
+            assertNotNull(viewModel.uiState.dismissError)
+            assertNull(viewModel.uiState.confirm)
+            assertFalse(viewModel.uiState.step == OfflineBroadcastStep.Confirm)
+        }
+
+        verify { repository wasNot Called }
+        coVerify(exactly = 0) { walletUseCase.createWallets(any()) }
+    }
+
+    @Test
+    fun onSelectBlockchain_zcashValidationSuspendedThenBitcoinSelected_ignoresLateZcashValidation() =
+        runTest(dispatcher) {
+            setActiveWallets(listOf(bitcoinWallet))
+            every { payloadEncoder.decode(any()) } returns null
+            every { marketKit.tokens(any<List<TokenQuery>>()) } returns listOf(bitcoinToken, zcashToken)
+            val validationGate = CompletableDeferred<String>()
+            coEvery { ZcashSdk.transactionId(any()) } coAnswers {
+                withContext(NonCancellable) { validationGate.await() }
+            }
+
+            val viewModel = createViewModel()
+            viewModel.prefillAndAdvance("deadbeefdeadbeefdead")
+            advanceUntilIdle()
+            viewModel.onPickNetwork()
+            viewModel.onSelectBlockchain(zcash)
+            viewModel.onSelectBlockchain(bitcoin)
+            validationGate.completeExceptionally(ZcashException("opaque v7"))
+            advanceUntilIdle()
+
+            assertEquals(bitcoin, viewModel.uiState.selectedBlockchain)
+            assertEquals(OfflineBroadcastStep.Confirm, viewModel.uiState.step)
+            assertNull(viewModel.uiState.dismissError)
+        }
+
+    @Test
+    fun onBack_duringZcashValidationWithActivation_ignoresLateZcashAndKeepsRestoredWallet() = runTest(dispatcher) {
+        setActiveWallets(emptyList())
+        every { payloadEncoder.decode(any()) } returns null
+        every { marketKit.tokens(any<List<TokenQuery>>()) } returns listOf(bitcoinToken, zcashToken)
+        every { tokenResolver.resolveTokenToEnable(BlockchainType.Bitcoin, account) } returns bitcoinToken
+        val validationGate = CompletableDeferred<String>()
+        coEvery { ZcashSdk.transactionId(any()) } coAnswers {
+            withContext(NonCancellable) { validationGate.await() }
+        }
+        val btcAdapter = mockk<TestOfflineTransactionAdapter>()
+        coEvery {
+            btcAdapter.broadcastRawTransaction(any(), null)
+        } returns BroadcastRawTransactionResult("btc-hash", BroadcastRawTransactionStatus.Submitted)
+        coEvery { walletUseCase.createWallets(setOf(bitcoinToken)) } answers {
+            setActiveWallets(listOf(bitcoinWallet))
+            true
+        }
+        coEvery { adapterManager.awaitAdapterForWallet<IAdapter>(bitcoinWallet, any()) } returns btcAdapter
+
+        val viewModel = createViewModel()
+        viewModel.prefillAndAdvance("deadbeefdeadbeefdead")
+        advanceUntilIdle()
+        viewModel.onSelectBlockchain(bitcoin)
+        assertTrue(viewModel.uiState.confirm?.action is OfflineBroadcastConfirmAction.EnableNetwork)
+
+        viewModel.onPickNetwork()
+        viewModel.onSelectBlockchain(zcash)
+        assertTrue(viewModel.onBack())
+        assertEquals(OfflineBroadcastStep.Confirm, viewModel.uiState.step)
+        assertEquals(bitcoin, viewModel.uiState.selectedBlockchain)
+
+        viewModel.onPrimaryAction()
+        validationGate.complete(ZCASH_TX_HASH)
+        advanceUntilIdle()
+
+        assertEquals(bitcoin, viewModel.uiState.selectedBlockchain)
+        assertTrue(viewModel.uiState.confirm?.action is OfflineBroadcastConfirmAction.Send)
+
+        viewModel.onPrimaryAction()
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { btcAdapter.broadcastRawTransaction("deadbeefdeadbeefdead", null) }
+    }
+
+    @Test
+    fun onPickNetwork_followedByOnBack_preservesInFlightBeamPreparation() = runTest(dispatcher) {
+        every { payloadEncoder.decode(any()) } returns null
+        every { marketKit.blockchain("beam") } returns beamBlockchain
+        val beamGate = CompletableDeferred<BeamOfflineTransactionRelay.Prepared>()
+        coEvery { beamRelay.prepare(any(), any(), any()) } coAnswers { beamGate.await() }
+        val prepared = mockk<BeamOfflineTransactionRelay.Prepared>()
+
+        val viewModel = createViewModel()
+        viewModel.prefillAndAdvance("deadbeefdeadbeefdead")
+        viewModel.onSelectBlockchain(beamBlockchain)
+        assertFalse(viewModel.uiState.confirm?.validated == true)
+
+        viewModel.onPickNetwork()
+        assertTrue(viewModel.onBack())
+        beamGate.complete(prepared)
+        advanceUntilIdle()
+
+        assertEquals(OfflineBroadcastStep.Confirm, viewModel.uiState.step)
+        assertEquals(beamBlockchain, viewModel.uiState.selectedBlockchain)
+        assertTrue(viewModel.uiState.confirm?.validated == true)
+    }
+
+    @Test
+    fun onBack_fromPendingZcashRawHex_preservesExistingPreparedBeam() = runTest(dispatcher) {
+        every { payloadEncoder.decode(any()) } returns null
+        every { marketKit.blockchain("beam") } returns beamBlockchain
+        every { marketKit.tokens(any<List<TokenQuery>>()) } returns listOf(zcashToken)
+        val prepared = mockk<BeamOfflineTransactionRelay.Prepared>()
+        coEvery { beamRelay.prepare(any(), any(), any()) } returns prepared
+        coEvery { beamRelay.relay(prepared) } returns
+            BeamRelayResult(mockk { every { mainKernelId } returns BEAM_KERNEL_ID }, BeamRelayOutcome.Accepted)
+        val validationGate = CompletableDeferred<String>()
+        coEvery { ZcashSdk.transactionId(any()) } coAnswers {
+            withContext(NonCancellable) { validationGate.await() }
+        }
+
+        val viewModel = createViewModel()
+        viewModel.prefillAndAdvance("deadbeefdeadbeefdead")
+        viewModel.onSelectBlockchain(beamBlockchain)
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.confirm?.validated == true)
+
+        viewModel.onPickNetwork()
+        viewModel.onSelectBlockchain(zcash)
+        assertTrue(viewModel.onBack())
+        validationGate.complete(ZCASH_TX_HASH)
+        advanceUntilIdle()
+
+        assertEquals(beamBlockchain, viewModel.uiState.selectedBlockchain)
+        assertTrue(viewModel.uiState.confirm?.validated == true)
+
+        viewModel.onPrimaryAction()
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { beamRelay.prepare(any(), any(), any()) }
+        coVerify(exactly = 1) { beamRelay.relay(prepared) }
+    }
+
+    @Test
+    fun onSelectBlockchain_zcashValidationActiveWhenBeamPrepareFails_ignoresStaleBeamError() =
+        runTest(dispatcher) {
+            every { payloadEncoder.decode(any()) } returns null
+            every { marketKit.blockchain("beam") } returns beamBlockchain
+            every { marketKit.tokens(any<List<TokenQuery>>()) } returns listOf(zcashToken)
+            val beamGate = CompletableDeferred<BeamOfflineTransactionRelay.Prepared>()
+            coEvery { beamRelay.prepare(any(), any(), any()) } coAnswers { beamGate.await() }
+            val validationGate = CompletableDeferred<String>()
+            coEvery { ZcashSdk.transactionId(any()) } coAnswers {
+                withContext(NonCancellable) { validationGate.await() }
+            }
+
+            val viewModel = createViewModel()
+            viewModel.prefillAndAdvance("deadbeefdeadbeefdead")
+            viewModel.onSelectBlockchain(beamBlockchain)
+            viewModel.onPickNetwork()
+            viewModel.onSelectBlockchain(zcash)
+
+            beamGate.completeExceptionally(IllegalArgumentException("bad beam tx"))
+            advanceUntilIdle()
+            assertNull(viewModel.uiState.dismissError)
+
+            validationGate.complete(ZCASH_TX_HASH)
+            advanceUntilIdle()
+
+            assertNull(viewModel.uiState.dismissError)
+            assertEquals(OfflineBroadcastStep.Confirm, viewModel.uiState.step)
+            assertEquals(zcash, viewModel.uiState.selectedBlockchain)
+            assertTrue(viewModel.uiState.confirm?.validated == true)
+        }
 
     @Test
     fun onBroadcast_tonPlainRawHex_passesNullMetadata() = runTest(dispatcher) {

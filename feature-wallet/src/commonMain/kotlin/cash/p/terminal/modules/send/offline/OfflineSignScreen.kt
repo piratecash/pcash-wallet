@@ -28,6 +28,8 @@ import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import cash.p.terminal.core.CautionErrorBlock
+import cash.p.terminal.core.HSCaution
 import cash.p.terminal.modules.send.SendConfirmationData
 import cash.p.terminal.ui_compose.annotatedHtmlStringResource
 import cash.p.terminal.ui_compose.components.AppBar
@@ -83,6 +85,8 @@ internal fun OfflineSignScreen(
     signState: OfflineSignState,
     callbacks: OfflineSignCallbacks,
     windowInsets: WindowInsets = NavigationBarDefaults.windowInsets,
+    canSign: Boolean = true,
+    caution: HSCaution? = null,
 ) {
     var selectedFormat by rememberSaveable { mutableStateOf(OfflineTransactionFormat.Pcash) }
     var infoFormat by remember { mutableStateOf<OfflineTransactionFormat?>(null) }
@@ -95,6 +99,8 @@ internal fun OfflineSignScreen(
         ),
         signState = signState,
         selectedFormat = selectedFormat,
+        canSign = canSign,
+        caution = caution,
     )
 
     OfflineSignEffect(
@@ -145,6 +151,8 @@ internal data class OfflineSignContentState(
     val summaryState: OfflineSignSummaryState,
     val signState: OfflineSignState,
     val selectedFormat: OfflineTransactionFormat,
+    val canSign: Boolean = true,
+    val caution: HSCaution? = null,
 )
 
 internal data class OfflineSignSummaryState(
@@ -217,6 +225,8 @@ internal fun OfflineSignLayout(
             OfflineSignBottomActions(
                 signState = contentState.signState,
                 selectedFormat = contentState.selectedFormat,
+                canSign = contentState.canSign,
+                caution = contentState.caution,
                 callbacks = callbacks,
                 windowInsets = windowInsets,
             )
@@ -313,6 +323,8 @@ private fun OfflineFormatSection(
 private fun OfflineSignBottomActions(
     signState: OfflineSignState,
     selectedFormat: OfflineTransactionFormat,
+    canSign: Boolean,
+    caution: HSCaution?,
     callbacks: OfflineSignCallbacks,
     windowInsets: WindowInsets,
 ) {
@@ -322,6 +334,7 @@ private fun OfflineSignBottomActions(
             .windowInsetsPadding(windowInsets)
             .padding(horizontal = 16.dp, vertical = 16.dp),
     ) {
+        caution?.let { CautionErrorBlock(it, Modifier.padding(bottom = 12.dp)) }
         ButtonPrimaryYellow(
             modifier = Modifier
                 .fillMaxWidth()
@@ -331,7 +344,7 @@ private fun OfflineSignBottomActions(
             } else {
                 stringResource(Res.string.offline_transaction_button_sign)
             },
-            enabled = signState !is OfflineSignState.Signing,
+            enabled = signState !is OfflineSignState.Signing && canSign,
             onClick = { callbacks.onSignClick(selectedFormat) },
         )
         ButtonPrimaryDefault(

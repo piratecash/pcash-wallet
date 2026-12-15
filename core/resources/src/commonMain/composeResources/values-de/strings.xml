@@ -2278,6 +2278,7 @@ Die App ermöglicht es Ihnen, aus Bequemlichkeit ein Backup mit einem einfachen 
     <string name="choose_wallet_none">Keine</string>
     <string name="required_coins_for_transaction">Erforderliche Coins für Transaktion</string>
     <string name="send_sms_address_hint">Geben Sie die geschützte (shielded) Zcash-Adresse (beginnt mit z oder u) der Wallet des Empfängers ein. Die Nachricht wird in dessen Zcash-Wallet angezeigt.</string>
+    <string name="send_sms_sapling_pool_warning">Nach dem NU8-Upgrade verwendet das Senden an eine Sapling-Adresse nur das geschützte Guthaben (Shielded / Sapling) dieser Wallet. Stellen Sie sicher, dass genug ZEC vorhanden sind, oder verwenden Sie stattdessen eine Unified-Adresse.</string>
     <string name="test_sms">Testbenachrichtigung senden</string>
     <string name="no_zec_wallets_available">Keine Wallets mit ZEC-Token gefunden</string>
     <!-- Connect Mini App -->
@@ -2382,6 +2383,8 @@ Die App ermöglicht es Ihnen, aus Bequemlichkeit ein Backup mit einem einfachen 
     <string name="send_zcash_tex_not_supported">Eine aus einem Sapling-Schlüssel importierte Wallet kann nicht an TEX-Adressen senden.</string>
     <string name="send_zcash_tex_offline_not_supported">Eine Zahlung an eine TEX-Adresse aus abgeschirmtem Guthaben kann nicht offline signiert werden. Senden Sie sie online.</string>
     <string name="send_zcash_tex_too_many_pending">Zu viele Zahlungen an TEX-Adressen warten auf Bestätigung. Versuchen Sie es erneut, sobald eine bestätigt ist.</string>
+    <string name="send_zcash_pq_not_supported">Post-Quanten-Zcash-Adressen werden noch nicht unterstützt.</string>
+    <string name="send_zcash_sapling_pool_closed">Der Sapling-Pool akzeptiert nach dem NU8-Upgrade keine neuen Einzahlungen mehr. Verwenden Sie eine Unified- oder eine transparente Adresse, oder senden Sie aus einer Sapling-Wallet.</string>
     <string name="send_failed_offline_prompt_title">Transaktion nicht gesendet</string>
     <string name="send_failed_offline_prompt_message">Transaktion offline signieren und später senden?</string>
 

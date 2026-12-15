@@ -30,9 +30,11 @@ class ZcashSendFeeQuoteTest {
     private val dispatcher = StandardTestDispatcher()
     private val adapterFee = MutableStateFlow(ADAPTER_FEE)
     private val balanceUpdates = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    private val saplingPoolClosed = MutableStateFlow(false)
     private val adapter = mockk<ISendZcashAdapter>(relaxed = true) {
         every { fee } returns adapterFee
         every { balanceUpdatedFlow } returns balanceUpdates
+        every { saplingPoolClosedFlow } returns saplingPoolClosed
         every { maxSpendableBalance } returns LOWER_ESTIMATE
         coEvery { estimateFee(any(), any(), any()) } returns ZcashFeeEstimate.Planned(ESTIMATE)
         coEvery { maxSendable(any(), any()) } returns MAX_SENDABLE
@@ -450,6 +452,67 @@ class ZcashSendFeeQuoteTest {
         runCurrent()
 
         coVerify(exactly = 1) { adapter.maxSendable(any(), any()) }
+    }
+
+    @Test
+    fun quote_saplingPoolClosedChanged_plansAgain() = runTest(dispatcher) {
+        val quote = startedQuote()
+        quote.send(AMOUNT, ADDRESS)
+        settle()
+        coEvery { adapter.estimateFee(any(), any(), any()) } returns ZcashFeeEstimate.Planned(OTHER_ESTIMATE)
+
+        saplingPoolClosed.value = true
+        settle()
+
+        assertQuote(quote, OTHER_ESTIMATE, isCurrent = true)
+    }
+
+    @Test
+    fun availableBalance_saplingPoolClosedChanged_plansAgain() = runTest(dispatcher) {
+        val quote = startedQuote()
+        quote.send(amount = null, address = ADDRESS)
+        settle()
+        coEvery { adapter.maxSendable(any(), any()) } returns OTHER_AMOUNT
+
+        saplingPoolClosed.value = true
+        settle()
+
+        assertEquals(OTHER_AMOUNT, quote.availableBalance.value)
+    }
+
+    @Test
+    fun quote_saplingPoolClosedRefused_isFinalAndDoesNotRetry() = runTest(dispatcher) {
+        val refusal = ZcashFeeEstimate.Refused(ZcashAdapter.ZcashError.SaplingPoolClosed)
+        coEvery { adapter.estimateFee(any(), any(), any()) } returns refusal
+        val quote = startedQuote()
+        quote.send(AMOUNT, ADDRESS)
+        settle()
+
+        advanceTimeBy(2 * RETRY_MS)
+        runCurrent()
+
+        assertEquals(
+            ZcashSendFeeQuote.Quote(ADAPTER_FEE, isCurrent = true, refusal = ZcashAdapter.ZcashError.SaplingPoolClosed),
+            quote.quote.value,
+        )
+        coVerify(exactly = 1) { adapter.estimateFee(any(), any(), any()) }
+    }
+
+    @Test
+    fun availableBalance_terminalClosureOrPqRefusal_stopsPollingWithoutZeroingBalance() = runTest(dispatcher) {
+        val quote = startedQuote()
+        quote.send(amount = null, address = ADDRESS)
+        settle()
+        assertEquals(MAX_SENDABLE, quote.availableBalance.value)
+
+        coEvery { adapter.maxSendable(OTHER_ADDRESS, any()) } throws ZcashAdapter.ZcashError.SaplingPoolClosed
+        quote.send(amount = null, address = OTHER_ADDRESS)
+        settle()
+        advanceTimeBy(2 * RETRY_MS)
+        runCurrent()
+
+        assertEquals(MAX_SENDABLE, quote.availableBalance.value)
+        coVerify(exactly = 1) { adapter.maxSendable(OTHER_ADDRESS, any()) }
     }
 
     private fun TestScope.startedQuote() = ZcashSendFeeQuote(adapter).also {

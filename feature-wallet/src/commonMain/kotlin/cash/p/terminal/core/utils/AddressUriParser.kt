@@ -1,6 +1,7 @@
 package cash.p.terminal.core.utils
 
 import cash.p.terminal.core.IAddressParser
+import cash.p.terminal.core.adapters.zcash.revision2ZcashMemoAllowedOrNull
 import cash.p.terminal.core.factories.removeScheme
 import cash.p.terminal.core.factories.uriScheme
 import cash.p.terminal.core.isNative
@@ -146,13 +147,15 @@ class AddressUriParser(
 
     private fun AddressUri.decodeZcashMemo(address: String): Boolean {
         val encoded = parameters[AddressUri.Field.Memo] ?: return true
-        if (address.startsWith("t", ignoreCase = true)) return false
-        if (encoded.any { !it.isBase64UrlCharacter() }) return false
+        val allowsMemo = revision2ZcashMemoAllowedOrNull(address)
+            ?: !address.trim().startsWith("t", ignoreCase = true)
+        if (!allowsMemo || encoded.any { !it.isBase64UrlCharacter() }) return false
 
         val decodedBytes = tryOrNull { Base64.getUrlDecoder().decode(encoded) } ?: return false
         val canonical = ZCASH_MEMO_ENCODER.encodeToString(decodedBytes)
-        if (canonical != encoded) return false
-        parameters[AddressUri.Field.Memo] = ZcashMemo.decodeOrNull(decodedBytes) ?: return false
+        val memo = ZcashMemo.decodeOrNull(decodedBytes)
+        if (canonical != encoded || memo == null) return false
+        parameters[AddressUri.Field.Memo] = memo
         return true
     }
 
