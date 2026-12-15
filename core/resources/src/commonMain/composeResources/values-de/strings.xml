@@ -147,7 +147,7 @@
     <string name="CreateWallet_N_Words">%s Wörter</string>
     <string name="create_wallet_n_words_monero">%s Wörter (nur Monero)</string>
     <string name="CreateWallet_Error_EmptyPassphrase">Passphrase darf nicht leer sein</string>
-    <string name="CreateWallet_Error_PassphraseForbiddenSymbols">Bitte verwende nur unterstützte Symbole: <![CDATA[A-Z a-z 0-9 \u0027 " ` & / ? ! : ; . , ~ * $ = + - [ ](){} <> \ _ # @ | % ]]></string>
+    <string name="CreateWallet_Error_PassphraseForbiddenSymbols">Bitte verwende nur unterstützte Symbole: <![CDATA[A-Z a-z 0-9 \u0027 " ` & / ? ! : ; . , ~ * $ = + - [ ](){} <> \\ _ # @ | % ]]></string>
     <string name="CreateWallet_Error_InvalidConfirmation">Passphrase-Bestätigung stimmt nicht überein</string>
     <string name="create_wallet_error_failed">Wallet konnte nicht erstellt werden. Bitte versuchen Sie es erneut oder starten Sie die App neu.</string>
     <string name="CreateWallet_PassphraseDescription">Passphrases fügen eine zusätzliche Sicherheitsschicht für Brieftaschen hinzu. Um eine solche Brieftasche wiederherzustellen, benötigt ein Benutzer sowohl mnemonische als auch eine Passphrase.\n\nPassphrasen erleichtern es Benutzern auch, mehrere Multicoin-Wallets mit einem einzigen mnemonischen, aber anderen Passwort zu haben.</string>
@@ -1885,7 +1885,7 @@ Die App ermöglicht es Ihnen, aus Bequemlichkeit ein Backup mit einem einfachen 
     <string name="TechnicalAdvice_StrongIndicators">das Asset war %s, aber jetzt ist es wieder in den Bollinger-Bänder-Kanal zurückgekehrt. Dies deutet auf eine mögliche Trendumkehr hin.</string>
     <string name="TechnicalAdvice_StrongRsi">In der Zwischenzeit beträgt der RSI %1$s, was immer noch darauf hindeutet, dass es %2$s ist.</string>
     <string name="TechnicalAdvice_StrongAdvice">Dies könnte ein sehr starkes Signal sein, um in den Markt einzusteigen. Bedenken Sie jedoch, dass es nach der Rückkehr in den Kanal mehrere Versuche einer %swärtsbewegung geben kann, daher vergessen Sie nicht das Risikomanagement.</string>
-    <string name="TechnicalAdvice_StableRsi">Inzwischen beträgt der RSI %s, was ebenfalls auf eine Trendumkehr hinweist (der RSI hat die Grenze von 70\%% überschritten).</string>
+    <string name="TechnicalAdvice_StableRsi">Inzwischen beträgt der RSI %s, was ebenfalls auf eine Trendumkehr hinweist (der RSI hat die Grenze von 70%% überschritten).</string>
     <string name="TechnicalAdvice_NeutralIndicators">das Asset befand sich in der überkauften/überverkauften Zone, aber momentan hat der Preis wieder den Bollinger-Band-Kanal in der neutralen Zone erreicht. Der RSI beträgt %s, was auch das Fehlen eines starken Trends bestätigt. Insgesamt bewegt sich der Assetpreis also in Richtung Durchschnittsbildung und weitere Bewegungen sind in jede Richtung möglich.</string>
     <string name="TechnicalAdvice_NeutralAdvice">Im Allgemeinen bewegt sich der Preis des Vermögenswerts in Richtung Mittelwert, und weitere Bewegungen in jede Richtung sind möglich.</string>
     <string name="TechnicalAdvice_OtherTitle">Bitte beachten Sie:</string>
@@ -3196,4 +3196,10 @@ Die App ermöglicht es Ihnen, aus Bequemlichkeit ein Backup mit einem einfachen 
     <string name="emergency_transfer_delete_warning">Die Überweisungen von dieser Wallet an %1$s sind noch nicht bestätigt. Wenn Sie sie jetzt löschen, können Sie sie nicht mehr überprüfen.</string>
     <string name="emergency_transfer_hint_avoid">%1$s: %2$s. Senden Sie es nicht an %3$s, wählen Sie ein anderes Wallet.</string>
     <string name="emergency_transfer_prepare_failed">Das Empfänger-Wallet konnte nicht vorbereitet werden. Es wurde nichts gesendet. Versuchen Sie es erneut.</string>
+    <string name="asset_settings_include_in_total">Zum Gesamtsaldo hinzufügen</string>
+    <string name="asset_settings_include_in_total_description">Ausschalten, wenn der reale Verkaufspreis von %1$s viel niedriger als der Marktpreis ist. Der Vermögenswert bleibt in der Liste, wird aber nicht zum Gesamtsaldo gezählt.</string>
+    <string name="balance_excluded_badge">Ausgeschlossen</string>
+    <string name="balance_not_in_total">Nicht im Gesamtsaldo</string>
+    <string name="balance_include_back">Wiederherstellen</string>
+    <string name="balance_excluded_info_body">Dieser Vermögenswert ist vom Gesamtsaldo des Portfolios ausgeschlossen. Sie können ihn in den Einstellungen wieder hinzufügen.</string>
 </resources>

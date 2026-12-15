@@ -148,7 +148,7 @@
     <string name="CreateWallet_N_Words">%s 个单词</string>
     <string name="create_wallet_n_words_monero">%s 个单词（仅限 Monero）</string>
     <string name="CreateWallet_Error_EmptyPassphrase">助记词不能为空</string>
-    <string name="CreateWallet_Error_PassphraseForbiddenSymbols">请只使用支持的符号： <![CDATA[A-Z a-z 0-9 \u0027 " & / ? ！: ; 。 ，~ * $ = + - [ ](){} <> \ _ # @ | % ]]></string>
+    <string name="CreateWallet_Error_PassphraseForbiddenSymbols">请只使用支持的符号： <![CDATA[A-Z a-z 0-9 \u0027 " & / ? ！: ; 。 ，~ * $ = + - [ ](){} <> \\ _ # @ | % ]]></string>
     <string name="CreateWallet_Error_InvalidConfirmation">确认密码不匹配</string>
     <string name="create_wallet_error_failed">创建钱包失败。请重试或重启应用。</string>
     <string name="CreateWallet_PassphraseDescription">密码为钱包添加一个额外的安全层。要恢复这个钱包，用户既需要密码，也需要密码。\n\n密码也使得用户可以轻松地使用单一的密钥但不同的密码来拥有许多多币钱包。</string>
@@ -1883,7 +1883,7 @@
     <string name="TechnicalAdvice_StrongIndicators">资产是 %s，但现在它已经返回Bollinger Band 通道。这表明可能出现趋势逆转。</string>
     <string name="TechnicalAdvice_StrongRsi">与此同时，RSI 是 %1$s, 它仍然表示它是 %2$s。</string>
     <string name="TechnicalAdvice_StrongAdvice">这可能是一个非常强有力的进入市场的信号。请记住，在回到通道后，可能会有多次尝试%s向运动，所以不要忽视风险管理。</string>
-    <string name="TechnicalAdvice_StableRsi">与此同时，RSI为 %s，这也表明了一种扭转趋势(RSI跨越边界，占70\%%)。</string>
+    <string name="TechnicalAdvice_StableRsi">与此同时，RSI为 %s，这也表明了一种扭转趋势(RSI跨越边界，占70%%)。</string>
     <string name="TechnicalAdvice_NeutralIndicators">该资产处于被推销/出售区内，但此时价格已回到中立区内的Bollinger频道。 RSI 是 %s 也证实了没有强大的趋势。 因此，整体资产价格正在走向平均值，任何方向都有可能进一步发展。</string>
     <string name="TechnicalAdvice_NeutralAdvice">一般而言，资产价格正在走向平均值，任何方向都有进一步变动的可能。</string>
     <string name="TechnicalAdvice_OtherTitle">请注意：</string>
@@ -3169,4 +3169,10 @@
     <string name="emergency_transfer_delete_warning">此钱包发往 %1$s 的转账尚未确认。如果现在删除，将无法再核对这些转账。</string>
     <string name="emergency_transfer_hint_avoid">%1$s：%2$s。请勿发送到 %3$s，请选择其他钱包。</string>
     <string name="emergency_transfer_prepare_failed">无法准备收款钱包。未发送任何资产。请重试。</string>
+    <string name="asset_settings_include_in_total">计入总余额</string>
+    <string name="asset_settings_include_in_total_description">若 %1$s 的实际售价远低于市场价，请关闭此项。该资产将保留在列表中，但不计入总余额。</string>
+    <string name="balance_excluded_badge">已排除</string>
+    <string name="balance_not_in_total">未计入总余额</string>
+    <string name="balance_include_back">恢复</string>
+    <string name="balance_excluded_info_body">此资产已从投资组合总余额中排除。您可以在设置中重新将其计入。</string>
 </resources>

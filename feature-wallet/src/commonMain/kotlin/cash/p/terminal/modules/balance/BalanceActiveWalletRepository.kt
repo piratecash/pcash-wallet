@@ -6,6 +6,9 @@ import cash.p.terminal.core.usecase.OfflineModeUseCase
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.IWalletManager
 import cash.p.terminal.wallet.Wallet
+import cash.p.terminal.wallet.canonicalTonJettonKey
+import cash.p.terminal.wallet.entities.TonAsset
+import cash.p.terminal.wallet.entities.tokenQuery
 import cash.p.terminal.wallet.isLegacyZcash
 import cash.p.terminal.wallet.isZcashAddressSpec
 import cash.p.terminal.wallet.zcashDisableTokenQueryIds
@@ -36,14 +39,30 @@ class BalanceActiveWalletRepository(
             }
 
     suspend fun disable(wallet: Wallet) {
-        if (wallet.token.isZcashAddressSpec || wallet.token.tokenQuery.isLegacyZcash) {
-            userDeletedWalletManager.markAsDeleted(wallet.account.id, zcashDisableTokenQueryIds)
-            walletManager.deleteByTokenQueryIds(wallet.account.id, zcashDisableTokenQueryIds)
+        val tokenQueryIds = tokenQueryIdsToDisable(wallet)
+        if (tokenQueryIds != null) {
+            userDeletedWalletManager.markAsDeleted(wallet.account.id, tokenQueryIds)
+            walletManager.deleteByTokenQueryIds(wallet.account.id, tokenQueryIds)
         } else {
             userDeletedWalletManager.markAsDeleted(wallet)
             walletManager.deleteByWallet(wallet)
         }
         offlineModeUseCase.resetIfBlockchainRemoved(wallet.account, wallet.token.blockchainType)
+    }
+
+    private fun tokenQueryIdsToDisable(wallet: Wallet): Set<String>? {
+        if (wallet.token.isZcashAddressSpec || wallet.token.tokenQuery.isLegacyZcash) {
+            return zcashDisableTokenQueryIds
+        }
+        val tonKey = wallet.token.canonicalTonJettonKey() ?: return null
+        return buildSet {
+            add(wallet.token.tokenQuery.id)
+            add(TonAsset.Jetton(tonKey.second, tonKey.first).tokenQuery.id)
+            walletManager.activeWallets
+                .asSequence()
+                .filter { it.account.id == wallet.account.id && it.token.canonicalTonJettonKey() == tonKey }
+                .mapTo(this) { it.token.tokenQuery.id }
+        }
     }
 
 }

@@ -22,7 +22,7 @@ import java.math.BigDecimal
 @Suppress("ClassName")
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE)
-class Migration_127_128Test {
+class Migration_128_129Test {
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
 
@@ -32,8 +32,8 @@ class Migration_127_128Test {
     }
 
     @Test
-    fun migrate127To128_tablesAbsent_createsTablesAndKeepsOtherRows() = runBlocking {
-        seedVersion127(dropNewTables = true)
+    fun migrate128To129_tablesAbsent_createsTablesAndKeepsOtherRows() = runBlocking {
+        seedVersion128(dropNewTables = true)
 
         withDatabase { database ->
             assertEquals(listOf(NFT_ITEM), database.nftItemDao().observe(DEST_A, listOf(OWNER)).first())
@@ -42,8 +42,8 @@ class Migration_127_128Test {
     }
 
     @Test
-    fun migrate127To128_tablesAlreadyExist_succeeds() = runBlocking {
-        seedVersion127(dropNewTables = false)
+    fun migrate128To129_tablesAlreadyExist_succeeds() = runBlocking {
+        seedVersion128(dropNewTables = false)
 
         withDatabase { database ->
             assertEquals(emptyList<EmergencyTransferWithDetails>(), database.emergencyTransferDao().getUnfinished())
@@ -52,7 +52,7 @@ class Migration_127_128Test {
 
     @Test
     fun getBySourceAccountId_afterMigration_returnsTransferWithAssetsAndAttempts() = runBlocking {
-        seedVersion127(dropNewTables = true)
+        seedVersion128(dropNewTables = true)
 
         withDatabase { database ->
             val dao = database.emergencyTransferDao()
@@ -70,7 +70,7 @@ class Migration_127_128Test {
 
     @Test
     fun delete_twoTransfers_removesOnlyThatTransferWithChildren() = runBlocking {
-        seedVersion127(dropNewTables = true)
+        seedVersion128(dropNewTables = true)
 
         withDatabase { database ->
             val dao = database.emergencyTransferDao()
@@ -90,7 +90,7 @@ class Migration_127_128Test {
 
     @Test
     fun getUnfinished_engineFinishedSet_skipsThatTransfer() = runBlocking {
-        seedVersion127(dropNewTables = true)
+        seedVersion128(dropNewTables = true)
 
         withDatabase { database ->
             val dao = database.emergencyTransferDao()
@@ -103,12 +103,12 @@ class Migration_127_128Test {
         }
     }
 
-    private suspend fun seedVersion127(dropNewTables: Boolean) {
+    private suspend fun seedVersion128(dropNewTables: Boolean) {
         val database = buildAppDatabase(context)
         database.nftItemDao().replace(DEST_A, BlockchainType.Ton, OWNER, listOf(NFT_ITEM))
         val sqlite = database.openHelper.writableDatabase
         if (dropNewTables) NEW_TABLES.forEach { sqlite.execSQL("DROP TABLE $it") }
-        sqlite.version = 127
+        sqlite.version = 128
         database.close()
     }
 
@@ -171,7 +171,10 @@ class Migration_127_128Test {
         const val TRANSFER_B = "transfer-b"
         const val TOKEN = "monero|native"
         const val OWNER = "owner-a"
-        val NEW_TABLES = listOf("EmergencyTransfer", "EmergencyTransferAsset", "EmergencyTransferAttempt")
+        // A pre-release build reached 128 without ExcludedFromTotalWallet.
+        val NEW_TABLES = listOf(
+            "EmergencyTransfer", "EmergencyTransferAsset", "EmergencyTransferAttempt", "ExcludedFromTotalWallet",
+        )
 
         val NFT_ITEM = NftItemRecord(
             accountId = DEST_A,

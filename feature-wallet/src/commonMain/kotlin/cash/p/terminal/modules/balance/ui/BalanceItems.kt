@@ -381,20 +381,23 @@ fun BalanceItems(
                         onConceal = {
                             revealedCardId = null
                         },
-                        onClick = {
-                            if (item.notSupportedOnPlatform) hud.showNotSupportedOnPlatform() else onItemClick(item)
-                        },
-                        onBalanceClick = {
-                            hud.vibrate()
-                            onBalanceClick(item)
-                        },
-                        onClickSyncError = {
-                            onClickSyncError.invoke(item)
-                        },
-                        onDisable = {
-                            onDisable.invoke(item)
-                            revealedCardId = null
-                        }
+                        actions = BalanceCardActions(
+                            onClick = {
+                                if (item.notSupportedOnPlatform) hud.showNotSupportedOnPlatform() else onItemClick(item)
+                            },
+                            onBalanceClick = {
+                                hud.vibrate()
+                                onBalanceClick(item)
+                            },
+                            onClickSyncError = {
+                                onClickSyncError.invoke(item)
+                            },
+                            onDisable = {
+                                onDisable.invoke(item)
+                                revealedCardId = null
+                            },
+                            onExcludedBadgeClick = viewModel::onExcludedBadgeClick,
+                        ),
                     )
                 }
                 val renewalState = renewalViewModel.uiState

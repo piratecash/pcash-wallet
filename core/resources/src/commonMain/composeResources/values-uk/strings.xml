@@ -143,7 +143,7 @@
     <string name="CreateWallet_N_Words">%s слів</string>
     <string name="create_wallet_n_words_monero">%s слів (тільки Monero)</string>
     <string name="CreateWallet_Error_EmptyPassphrase">Поле для кодової фрази не може бути порожнім</string>
-    <string name="CreateWallet_Error_PassphraseForbiddenSymbols">Будь ласка, використовуйте лише підтримувані символи: A-Z a-z 0-9 \u0027 " ` &amp; / ? ! : ; . , ~ * $ = + - [ ](){} &lt;&gt; \ _ # @ | % </string>
+    <string name="CreateWallet_Error_PassphraseForbiddenSymbols">Будь ласка, використовуйте лише підтримувані символи: A-Z a-z 0-9 \u0027 " ` &amp; / ? ! : ; . , ~ * $ = + - [ ](){} &lt;&gt; \\ _ # @ | % </string>
     <string name="CreateWallet_Error_InvalidConfirmation">Підтверджена кодова фраза не збігається</string>
     <string name="create_wallet_error_failed">Не вдалося створити гаманець. Спробуйте ще раз або перезапустіть додаток.</string>
     <string name="CreateWallet_PassphraseDescription">Кодова фраза додає додатковий шар безпеки для гаманців. Щоб відновити такий гаманець, потрібні як мнемонік, так і кодова фраза.\n\nКодова фраза також полегшує користувачам можливість мати безліч мульти-монетних гаманців, використовуючи одну фразу відновлення, але інший пароль.</string>
@@ -1883,7 +1883,7 @@
     <string name="TechnicalAdvice_StrongIndicators">актив був %s, але зараз повернувся в канал Bollinger Band. Це свідчить про можливу зміну тренду.</string>
     <string name="TechnicalAdvice_StrongRsi">При цьому RSI = %1$s, що все ще свідчить про те, що він %2$s.</string>
     <string name="TechnicalAdvice_StrongAdvice">Це може бути дуже сильним сигналом для входу на ринок. Враховуйте, що можливі кілька спроб руху %s після повернення в канал, тому не забувайте про ризик-менеджмент.</string>
-    <string name="TechnicalAdvice_StableRsi">При цьому RSI = %s, що теж свідчить про розворот тренду (RSI перетнув межу в 70\%%).</string>
+    <string name="TechnicalAdvice_StableRsi">При цьому RSI = %s, що теж свідчить про розворот тренду (RSI перетнув межу в 70%%).</string>
     <string name="TechnicalAdvice_NeutralIndicators">актив перебував у зоні перекупленості/перепроданості, однак на даний момент ціна повернулася в канал Bollinger Band у нейтральну зону. RSI = %s також підтверджує відсутність сильного тренду, тому загалом ціна активу прагне до усереднення, і подальший рух можливий у будь-який бік.</string>
     <string name="TechnicalAdvice_NeutralAdvice">Загалом ціна активу прагне до усереднення, і подальший рух можливий у будь-який бік.</string>
     <string name="TechnicalAdvice_OtherTitle">Будь ласка, зверніть увагу:</string>
@@ -3386,4 +3386,10 @@
     <string name="emergency_transfer_delete_warning">Перекази з цього гаманця на %1$s ще не підтверджено. Якщо видалити його зараз, перевірити їх буде неможливо.</string>
     <string name="emergency_transfer_hint_avoid">%1$s: %2$s. Не надсилайте на %3$s, виберіть інший гаманець.</string>
     <string name="emergency_transfer_prepare_failed">Не вдалося підготувати гаманець отримувача. Нічого не надіслано. Спробуйте ще раз.</string>
+    <string name="asset_settings_include_in_total">Включати в загальний баланс</string>
+    <string name="asset_settings_include_in_total_description">Вимкніть, якщо реальна ціна продажу %1$s набагато нижча за ринкову. Актив залишиться в списку, але не ввійде в загальний баланс.</string>
+    <string name="balance_excluded_badge">Виключено</string>
+    <string name="balance_not_in_total">Не в загальному балансі</string>
+    <string name="balance_include_back">Повернути</string>
+    <string name="balance_excluded_info_body">Цей актив виключено із загального балансу портфеля. Ви можете знову увімкнути його в налаштуваннях.</string>
 </resources>

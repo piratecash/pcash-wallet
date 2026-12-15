@@ -618,7 +618,8 @@ class AutoEnableTokenFilterTest {
         assertEquals("zcash|native", wallet.tokenQueryId)
     }
 
-    // TokenType.fromId reads only the first two ":" segments, so an appended segment is silently dropped when reparsed.
+    // TokenType.fromId preserves everything after the first ":", so an appended segment stays in the reference and
+    // fails to match the curated catalog entry.
     @Test
     fun curatedEnabledWallets_storedIdWithInjectedSuffixResolvesToUnsupportedType_dropsIt() = runTest {
         val address = "0x2598c30330d5771ae9f983979209486ae26de875"

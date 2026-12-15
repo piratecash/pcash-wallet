@@ -227,10 +227,10 @@ internal class AccountStores(
         val file = environment.files.accountStoreFile(pointer.storageId)
         return AccountStore(
             environment.openDatabase<AccountDatabase>(
-                file,
-                pointer.storeKey,
-                ::AccountDatabase_Impl,
-                ACCOUNT_DATABASE_MIGRATIONS,
+                file = file,
+                key = pointer.storeKey,
+                factory = ::AccountDatabase_Impl,
+                migrations = ACCOUNT_DATABASE_MIGRATIONS,
             ),
             pointer.accountId,
             pointer.storageId,
