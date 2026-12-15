@@ -31,6 +31,9 @@ _Release date: December 14, 2026_
 
 ### ⚙️ Improvements
 
+- **Updated the Zcash SDK to 1.7.0 for NU8 compatibility**
+  The update prepares ZEC syncing and sending for NU8 activation at block 3,685,000. After activation, syncing requires a compatible lightwalletd server, and signing on Ledger requires Zcash app version 3.12.0 or later. Sapling-only addresses can only be paid from Sapling funds; the donation address was switched to a Unified Address. Post-quantum payments are not yet supported.
+
 - **Updated Premium eligibility and added reserve protection**
   After the transition, activating Premium under the new terms requires $100 worth of PIRATE and $100 worth of COSA. Wallets that met the previous requirements at the cutoff keep those terms as long as they continue to meet at least one of them. The app shows how much you can spend without losing Premium, and the maximum amount can leave your reserve intact when sending or swapping.
 
