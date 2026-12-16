@@ -72,6 +72,8 @@ import cash.p.terminal.modules.backuplocal.fullbackup.SelectBackupItemsViewModel
 import cash.p.terminal.modules.backuplocal.password.BackupLocalPasswordViewModel
 import cash.p.terminal.modules.backuplocal.password.BackupType
 import cash.p.terminal.modules.createaccount.CreateAdvancedAccountViewModel
+import cash.p.terminal.modules.createaccount.humanentropy.HumanEntropyPasswordDeriver
+import cash.p.terminal.modules.createaccount.humanentropy.HumanEntropyViewModel
 import cash.p.terminal.modules.createaccount.passphraseterms.PassphraseTermsViewModel
 import cash.p.terminal.modules.importwallet.ImportWalletViewModel
 import cash.p.terminal.modules.intro.IntroViewModel
@@ -537,6 +539,7 @@ val featureWalletModule = module {
     singleOf(::RestoreSettingsManager)
     singleOf(::HardwarePublicKeyStorage) bind IHardwarePublicKeyStorage::class
     singleOf(::TimePasswordProvider)
+    singleOf(::HumanEntropyPasswordDeriver)
     singleOf(::SeedPhraseQrCrypto)
     singleOf(::TokenAutoEnableManager)
     singleOf(::ZcashAddressDeriver)
@@ -615,6 +618,7 @@ val featureWalletModule = module {
     viewModelOf(::IntroViewModel)
     viewModelOf(::BackupAlertViewModel)
     viewModelOf(::CreateAdvancedAccountViewModel)
+    viewModelOf(::HumanEntropyViewModel)
     viewModelOf(::RestoreMnemonicViewModel)
     viewModelOf(::RestoreShamirViewModel)
     viewModelOf(::RestoreMnemonicNonStandardViewModel)

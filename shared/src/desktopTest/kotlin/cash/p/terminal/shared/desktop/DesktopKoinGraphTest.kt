@@ -301,6 +301,7 @@ import org.koin.test.verify.verify
 import cash.p.terminal.modules.backupalert.BackupAlertViewModel
 import cash.p.terminal.modules.basecurrency.BaseCurrencySettingsViewModel
 import cash.p.terminal.modules.createaccount.CreateAdvancedAccountViewModel
+import cash.p.terminal.modules.createaccount.humanentropy.HumanEntropyViewModel
 import cash.p.terminal.modules.importwallet.ImportWalletViewModel
 import cash.p.terminal.modules.intro.IntroViewModel
 import cash.p.terminal.modules.manageaccount.ManageAccountViewModel
@@ -658,6 +659,7 @@ class DesktopKoinGraphTest {
             TermsViewModel::class to null,
             ImportWalletViewModel::class to null,
             CreateAdvancedAccountViewModel::class to null,
+            HumanEntropyViewModel::class to null,
             RestoreMnemonicViewModel::class to null,
             RestoreMnemonicNonStandardViewModel::class to null,
             RestorePrivateKeyViewModel::class to null,
