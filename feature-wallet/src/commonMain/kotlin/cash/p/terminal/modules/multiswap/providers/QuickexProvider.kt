@@ -48,6 +48,7 @@ class QuickexProvider(
     override val title = "Quickex"
     override val icon = Res.drawable.ic_quickex
     override val riskType = ProviderRiskType.PreCheck
+    override val isCex = true
 
     override val mevProtectionAvailable: Boolean = false
     private val currencies = mutableListOf<QuickexInstrument>()
