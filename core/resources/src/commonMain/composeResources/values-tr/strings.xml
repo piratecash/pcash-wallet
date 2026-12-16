@@ -3119,4 +3119,28 @@ Uygulama, kolaylık sağlaması için basit bir şifreyle yedek oluşturmanıza 
     <string name="balance_not_in_total">Toplam bakiye dışı</string>
     <string name="balance_include_back">Geri Yükle</string>
     <string name="balance_excluded_info_body">Bu varlık toplam portföy bakiyesinden hariç tutuldu. Ayarlardan tekrar dahil edebilirsiniz.</string>
+
+    <!-- Monero: available / awaiting confirmations -->
+    <string name="monero_available">Kullanılabilir</string>
+    <string name="monero_awaiting_confirmations">Onay bekleniyor</string>
+    <string name="monero_awaiting_confirmations_table">Onay bekleyen</string>
+    <string name="monero_send_awaiting_confirmation">Onay bekleyen</string>
+    <string name="monero_confirmations">Onaylar</string>
+    <string name="monero_confirmations_of">%1$d / %2$d</string>
+    <string name="monero_awaiting_confirmations_progress">Onay bekleniyor · %1$d / %2$d</string>
+    <string name="monero_send_need_more">%2$d onaydan %1$d tane daha gerekli · ≈ %3$d dk</string>
+    <string name="monero_available_in">≈ %1$d dk içinde</string>
+    <string name="monero_total_balance">Toplam bakiye</string>
+    <string name="monero_becomes_available">Kullanılabilir olacak</string>
+    <string name="monero_awaiting_sheet_intro">Bakiyeniz %1$s: %2$s şimdi gönderilebilir, %3$s hâlâ ağ onaylarını bekliyor.</string>
+    <string name="monero_awaiting_sheet_rule">Monero, alınan fonların yalnızca 10 onaydan sonra harcanmasına izin verir — yaklaşık 20 dakika. Bu hızlandırılamaz.</string>
+    <string name="monero_awaiting_sheet_change">Gönderimlerinizden kalan para üstü de yeniden kullanılabilir olmadan önce 10 onaydan geçer.</string>
+    <string name="monero_awaiting_sheet_footer">Bir şey yapmanıza gerek yok — fonlar kendiliğinden kullanılabilir olacak.</string>
+    <string name="monero_send_insufficient_awaiting">Kullanılabilir: %1$s. %2$s daha onay bekliyor.</string>
+    <plurals name="monero_incoming_confirmation_hint">
+        <item quantity="other">Fonlar zaten cüzdanınızda. 10 onaydan sonra gönderebilirsiniz — yaklaşık %1$d dakika içinde.</item>
+    </plurals>
+    <plurals name="monero_outgoing_confirmation_hint">
+        <item quantity="other">Transfer gönderildi ve 10 onay bekliyor — yaklaşık %1$d dakika. Varsa para üstü bunlardan sonra kullanılabilir olur.</item>
+    </plurals>
 </resources>

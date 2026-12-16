@@ -5,6 +5,7 @@ import cash.p.terminal.core.managers.HistoryRescanState
 import cash.p.terminal.featureStacking.ui.staking.StackingType
 import cash.p.terminal.modules.balance.BalanceViewItem
 import cash.p.terminal.modules.balance.DefaultBalanceXRateRepository
+import cash.p.terminal.modules.balance.monero.MoneroAwaitingInfo
 import cash.p.terminal.modules.displayoptions.DisplayDiffOptionType
 import cash.p.terminal.modules.displayoptions.DisplayPricePeriod
 import cash.p.terminal.modules.transactions.Filter
@@ -51,6 +52,7 @@ fun Scope.tokenBalanceViewModel(wallet: Wallet) = TokenBalanceViewModel(
     historyRescanManager = get(),
     excludedFromTotalWalletStorage = get(),
     walletManager = get(),
+    dispatcherProvider = get(),
 )
 
 class TokenBalanceModule {
@@ -138,6 +140,7 @@ class TokenBalanceModule {
         val moneroHardwareWallet: Boolean = false,
         val moneroLedgerWallet: Boolean = false,
         val moneroSpendReadiness: MoneroSpendReadiness? = null,
+        val moneroAwaiting: MoneroAwaitingInfo? = null,
         val moneroKeyImageSyncInProgress: Boolean = false,
         val moneroKeyImageSyncError: StringResource? = null,
         val moneroFullWalletRecoveryAvailable: Boolean = false,

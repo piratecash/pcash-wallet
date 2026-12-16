@@ -29,6 +29,7 @@ class MoneroTransactionsAdapter(
     private val moneroKitWrapper: MoneroKitWrapper,
     private val source: TransactionSource,
     private val offlineModeManager: OfflineModeManager,
+    private val nativeToken: Token,
 ) : ITransactionsAdapter {
 
     override val explorerTitle: String
@@ -65,7 +66,7 @@ class MoneroTransactionsAdapter(
         address: String?,
         period: TimestampRange?,
     ): List<TransactionRecord> {
-        val token = token ?: return emptyList()
+        val token = token ?: nativeToken
 
         val sortedTransactions = matchingTransactions(transactionType, address)
             .filterInPeriod(period) { it.timestamp }
@@ -161,7 +162,7 @@ class MoneroTransactionsAdapter(
         return MoneroTransactionRecord(
             uid = transactionInfo.hash,
             transactionHash = transactionInfo.hash,
-            blockHeight = if (transactionInfo.blockheight > 0) transactionInfo.blockheight.toInt() else null,
+            blockHeight = transactionInfo.minedBlockHeight,
             confirmationsThreshold = TransactionInfo.CONFIRMATION,
             timestamp = transactionInfo.timestamp,
             failed = transactionInfo.isFailed,
@@ -196,4 +197,7 @@ class MoneroTransactionsAdapter(
 
         return significandAmount
     }
-} 
+}
+
+internal val TransactionInfo.minedBlockHeight: Int?
+    get() = blockheight.takeIf { it > 0 }?.toInt()

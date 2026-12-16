@@ -382,6 +382,7 @@ class BalanceViewModel(
             primaryValue = primaryValue.copy(visible = visible),
             secondaryValue = secondaryValue.copy(visible = visible),
             stackingUnpaid = stackingUnpaid?.copy(visible = visible),
+            awaitingConfirmations = awaitingConfirmations?.copy(visible = visible),
         )
     }
 

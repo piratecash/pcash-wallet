@@ -49,6 +49,8 @@ import io.mockk.mockkObject
 import io.reactivex.Flowable
 import io.mockk.unmockkAll
 import io.mockk.verify
+import cash.p.terminal.core.TestDispatcherProvider
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -971,6 +973,7 @@ class MultiSwapExchangeViewModelTest {
                 transferCostCache = mockk(relaxed = true),
                 accountManager = accountManager,
                 offlineOperationGate = mockk(relaxed = true),
+                dispatcherProvider = TestDispatcherProvider(dispatcher, CoroutineScope(dispatcher)),
             ),
             balanceHiddenManager = balanceHiddenManager,
             walletManager = walletManager,

@@ -3123,4 +3123,28 @@
     <string name="balance_not_in_total">خارج از تراز کل</string>
     <string name="balance_include_back">بازیابی</string>
     <string name="balance_excluded_info_body">این دارایی از تراز کل سبد حذف شده است. می‌توانید دوباره آن را در تنظیمات اضافه کنید.</string>
+
+    <!-- Monero: available / awaiting confirmations -->
+    <string name="monero_available">در دسترس</string>
+    <string name="monero_awaiting_confirmations">در انتظار تأییدها</string>
+    <string name="monero_awaiting_confirmations_table">در انتظار تأییدها</string>
+    <string name="monero_send_awaiting_confirmation">در انتظار تأیید</string>
+    <string name="monero_confirmations">تأییدها</string>
+    <string name="monero_confirmations_of">%1$d از %2$d</string>
+    <string name="monero_awaiting_confirmations_progress">در انتظار تأییدها · %1$d از %2$d</string>
+    <string name="monero_send_need_more">%1$d از %2$d تأیید دیگر لازم است · ≈ %3$d دقیقه</string>
+    <string name="monero_available_in">≈ تا %1$d دقیقه دیگر</string>
+    <string name="monero_total_balance">کل موجودی</string>
+    <string name="monero_becomes_available">در دسترس می‌شوند</string>
+    <string name="monero_awaiting_sheet_intro">موجودی شما %1$s است: %2$s را همین حالا می‌توانید ارسال کنید، %3$s هنوز در انتظار تأییدهای شبکه است.</string>
+    <string name="monero_awaiting_sheet_rule">مونرو اجازه می‌دهد وجوه دریافتی فقط پس از ۱۰ تأیید خرج شوند — حدود ۲۰ دقیقه. نمی‌توان آن را سریع‌تر کرد.</string>
+    <string name="monero_awaiting_sheet_change">باقی‌ماندهٔ ارسال‌های شما هم پیش از اینکه دوباره در دسترس شود ۱۰ تأیید را طی می‌کند.</string>
+    <string name="monero_awaiting_sheet_footer">لازم نیست کاری انجام دهید — وجوه خودبه‌خود در دسترس می‌شوند.</string>
+    <string name="monero_send_insufficient_awaiting">در دسترس: %1$s. %2$s دیگر در انتظار تأییدهاست.</string>
+    <plurals name="monero_incoming_confirmation_hint">
+        <item quantity="other">وجوه هم‌اکنون در کیف پول شماست. پس از ۱۰ تأیید می‌توانید آن‌ها را ارسال کنید — حدود %1$d دقیقهٔ دیگر.</item>
+    </plurals>
+    <plurals name="monero_outgoing_confirmation_hint">
+        <item quantity="other">انتقال ارسال شده و در انتظار ۱۰ تأیید است — حدود %1$d دقیقه. باقی‌مانده، اگر باشد، پس از آن در دسترس می‌شود.</item>
+    </plurals>
 </resources>

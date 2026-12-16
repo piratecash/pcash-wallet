@@ -444,6 +444,19 @@ interface ISendMoneroAdapter :
 
     suspend fun send(amount: BigDecimal, address: String, memo: String?): String
     suspend fun estimateFee(amount: BigDecimal, address: String, memo: String?): BigDecimal
+
+    /** Reads wallet history: call off the main thread. Null when nothing awaits confirmations. */
+    fun unlockProgress(): MoneroUnlockProgress?
+}
+
+/** Progress of the awaiting funds that unlock last. */
+data class MoneroUnlockProgress(val confirmations: Int, val requiredConfirmations: Int) {
+    val remainingBlocks: Int get() = requiredConfirmations - confirmations
+    val minutesLeft: Int get() = remainingBlocks * MONERO_BLOCK_MINUTES
+
+    private companion object {
+        const val MONERO_BLOCK_MINUTES = 2
+    }
 }
 
 interface IMoneroReceiveAdapter : IReceiveAdapter, IMoneroHardwareWalletAdapter {

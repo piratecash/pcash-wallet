@@ -671,8 +671,9 @@ class AdapterFactory(
     }
 
     suspend fun moneroTransactionsAdapter(source: TransactionSource): ITransactionsAdapter? {
+        val nativeToken = coinManager.getToken(TokenQuery(BlockchainType.Monero, TokenType.Native)) ?: return null
         val moneroKitWrapper = moneroKitManager.getMoneroKitWrapper(source.account)
-        return MoneroTransactionsAdapter(moneroKitWrapper, source, offlineModeManager)
+        return MoneroTransactionsAdapter(moneroKitWrapper, source, offlineModeManager, nativeToken)
     }
 
     fun tonTransactionConverter(

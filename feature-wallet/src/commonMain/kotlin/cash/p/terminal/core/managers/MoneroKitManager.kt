@@ -549,6 +549,9 @@ class DefaultMoneroNativeWalletRuntime(
         moneroKitManager.withExclusiveNativeWallet(block)
 }
 
+/** Both values come from one guarded read, in atomic units. */
+data class MoneroBalances(val total: Long, val unlocked: Long)
+
 /**
  * A single read of the native/service facts that authorize a callback or hardware spend.
  * Keeping this boundary injectable lets JVM tests exercise callback handling without loading JNI.
@@ -2662,7 +2665,7 @@ class MoneroKitWrapper(
         return walletFileNameForStatus?.let { File(moneroWalletStorage.walletsRoot(), it) }
     }
 
-    // Every native close goes through here so getBalance() can void reads that overlap it.
+    // Every native close goes through here so getBalances() can void reads that overlap it.
     private fun closeNativeWallet(saveWallet: Boolean): Boolean = try {
         nativeCloseSequence++
         moneroWalletService.stop(saveWallet)
@@ -2670,27 +2673,19 @@ class MoneroKitWrapper(
         nativeCloseSequence++
     }
 
-    // Add methods for balance, transactions, etc.
-    fun getBalance(): Long? {
+    fun getBalance(): Long? = getBalances()?.total
+
+    fun getBalances(): MoneroBalances? {
         // Odd sequence = closing: the kit then reads 0 instead of failing, so an overlapping close voids the read.
         val closeSequence = nativeCloseSequence
         if (!isStarted || closeSequence % 2 != 0) return null
-        val balance = try {
-            moneroWalletService.wallet?.balance
+        val balances = try {
+            moneroWalletService.wallet?.let { MoneroBalances(total = it.balance, unlocked = it.unlockedBalance) }
         } catch (e: Exception) {
-            logger.warning("getBalance: failed to fetch balance", e)
+            logger.warning("getBalances: failed to fetch balances", e)
             null
         }
-        return balance.takeIf { nativeCloseSequence == closeSequence }
-    }
-
-    fun getUnlockedBalance(): Long {
-        return try {
-            moneroWalletService.wallet?.unlockedBalance ?: 0L
-        } catch (e: Exception) {
-            logger.warning("getUnlockedBalance: failed to fetch unlocked balance", e)
-            0L
-        }
+        return balances.takeIf { nativeCloseSequence == closeSequence }
     }
 
     fun getAddress(): String {
@@ -2799,24 +2794,20 @@ class MoneroKitWrapper(
 
         val nativeConnected =
             health.nativeConnectionIsConnected && health.serviceConnectionIsConnected
-        if (nativeConnected) {
-            setLastBlockInfoForSession(
-                session,
-                if (moneroWalletService.daemonHeight != 0L) {
-                    LastBlockInfo(moneroWalletService.daemonHeight.toInt())
-                } else {
-                    null
-                },
-            )
-            emitTransactionsStateUpdatedForSession(session)
-        }
-
-        val isSynchronized = health.isFullyHealthy
+        // Chain length of the callback's wallet: native confirmations count from it, while the
+        // kit's per-block daemonHeight is the new block's zero-based index.
         val currentHeight = if (nativeConnected) {
             tryOrNull { wallet?.blockChainHeight } ?: 0
         } else {
             0
         }
+        if (nativeConnected) {
+            if (!full) refreshHistoryWhileAwaiting(wallet)
+            setLastBlockInfoForSession(session, currentHeight.takeIf { it > 0 }?.let { LastBlockInfo(it.toInt()) })
+            emitTransactionsStateUpdatedForSession(session)
+        }
+
+        val isSynchronized = health.isFullyHealthy
         // Manager-level height is a daemon RPC and nativeConnected lies while offline, so the device
         // network state gates it too — otherwise losing network mid-sync blocks the native callback.
         val totalHeight = if (nativeConnected && !isSynchronized && connectivityManager.isConnected.value) {
@@ -2830,6 +2821,16 @@ class MoneroKitWrapper(
             resolveSyncState(nativeConnected, isSynchronized, currentHeight, totalHeight),
         )
         return true
+    }
+
+    // The kit re-reads history only on money events: a payment a reorg removed would stay cached and count on.
+    private fun refreshHistoryWhileAwaiting(wallet: Wallet?) {
+        // While catching up the kit re-reads history on every block itself.
+        if (wallet == null || tryOrNull { wallet.isSynchronized } != true) return
+        val history = wallet.history ?: return
+        if (history.all.any { !it.isFailed && it.confirmations < TransactionInfo.CONFIRMATION }) {
+            tryOrNull { wallet.refreshHistory() }
+        }
     }
 
     private fun notConnectedState() = AdapterState.NotSynced(IllegalStateException("Not connected"))

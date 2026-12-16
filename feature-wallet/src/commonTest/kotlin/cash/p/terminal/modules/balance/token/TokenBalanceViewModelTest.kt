@@ -6,6 +6,7 @@ import cash.p.terminal.core.ISendMoneroAdapter
 import cash.p.terminal.core.NetworkSettingsStorage
 import cash.p.terminal.core.TransactionSettingsStorage
 import cash.p.terminal.core.MoneroSpendReadiness
+import cash.p.terminal.core.MoneroUnlockProgress
 import cash.p.terminal.core.adapters.zcash.ZcashAdapter
 import cash.p.terminal.core.adapters.zcash.convertZatoshiToZec
 import cash.p.terminal.core.adapters.zcash.session.ZcashAddressSearch
@@ -2060,6 +2061,57 @@ class TokenBalanceViewModelTest : KoinTest {
     }
 
     @Test
+    fun moneroAwaiting_adapterUpdatesWithUnchangedBalanceItem_refreshesProgress() = runTest(dispatcher) {
+        setMoneroWallet()
+        every {
+            balanceViewItemFactory.viewItem(any(), any(), any(), any(), any(), any(), any())
+        } returns createBalanceViewItem()
+        val adapterUpdates = MutableSharedFlow<Unit>()
+        val adapter = mockMoneroAdapter(MutableStateFlow(MoneroSpendReadiness.Ready)).also {
+            every { it.balanceUpdatedFlow } returns adapterUpdates
+            every { it.unlockProgress() } returnsMany listOf(
+                MoneroUnlockProgress(confirmations = 3, requiredConfirmations = 10),
+                MoneroUnlockProgress(confirmations = 4, requiredConfirmations = 10),
+            )
+        }
+        every { adapterManager.getAdapterForWallet<ISendMoneroAdapter>(testWallet) } returns adapter
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val balanceItem = createBalanceItem(
+            balanceData = BalanceData(available = BigDecimal("70"), timeLocked = BigDecimal("30")),
+        )
+        every { balanceService.balanceItem } returns balanceItem
+        balanceItemFlow.value = balanceItem
+        advanceUntilIdle()
+        assertEquals(3, viewModel.uiState.moneroAwaiting?.progress?.confirmations)
+
+        adapterUpdates.emit(Unit)
+        advanceUntilIdle()
+
+        assertEquals(4, viewModel.uiState.moneroAwaiting?.progress?.confirmations)
+        assertEquals(BigDecimal("30"), viewModel.uiState.moneroAwaiting?.awaiting)
+    }
+
+    @Test
+    fun moneroAwaiting_nothingAwaiting_isNull() = runTest(dispatcher) {
+        setMoneroWallet()
+        every {
+            balanceViewItemFactory.viewItem(any(), any(), any(), any(), any(), any(), any())
+        } returns createBalanceViewItem()
+        val adapter = mockMoneroAdapter(MutableStateFlow(MoneroSpendReadiness.Ready)).also {
+            every { it.balanceUpdatedFlow } returns MutableSharedFlow()
+        }
+        every { adapterManager.getAdapterForWallet<ISendMoneroAdapter>(testWallet) } returns adapter
+        val viewModel = createViewModel()
+
+        balanceItemFlow.value = createBalanceItem(balanceData = BalanceData(available = BigDecimal("100")))
+        advanceUntilIdle()
+
+        assertEquals(null, viewModel.uiState.moneroAwaiting)
+    }
+
+    @Test
     fun swapClickAvailability_backupRequiredSwapUnsupported_returnsNotSupported() {
         val viewItem = createBalanceViewItem().copy(
             swapAvailability = OperationAvailability.NotSupportedOnPlatform,
@@ -2782,6 +2834,7 @@ class TokenBalanceViewModelTest : KoinTest {
         historyRescanManager = historyRescanManager,
         excludedFromTotalWalletStorage = excludedFromTotalWalletStorage,
         walletManager = walletManager,
+        dispatcherProvider = mockk { every { io } returns dispatcher },
     )
 
     private fun createHiddenState(

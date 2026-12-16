@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import cash.p.terminal.modules.balance.BalanceViewItem2
+import cash.p.terminal.modules.balance.SyncingProgress
 import cash.p.terminal.modules.balance.BalanceViewModel
 import cash.p.terminal.modules.displayoptions.DisplayDiffOptionType
 import cash.p.terminal.modules.syncerror.showSyncErrorDialog
@@ -42,6 +43,7 @@ import cash.p.terminal.resources.Hud_Text_NoInternet
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.ic_circle_minus_24
 import cash.p.terminal.resources.ic_info_20
+import cash.p.terminal.resources.monero_awaiting_confirmations
 import cash.p.terminal.resources.offline_mode_badge
 import cash.p.terminal.resources.staking_unpaid
 import cash.p.terminal.ui.compose.components.Badge
@@ -59,10 +61,13 @@ import cash.p.terminal.ui_compose.components.subhead2
 import cash.p.terminal.ui_compose.components.subhead2_grey
 import cash.p.terminal.ui_compose.oneLineHeight
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
+import cash.p.terminal.wallet.WalletFactory
 import cash.p.terminal.wallet.balance.DeemedValue
 import io.horizontalsystems.core.Translator
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import java.math.BigDecimal
 
 data class BalanceCardActions(
     val onClick: () -> Unit,
@@ -182,7 +187,7 @@ fun BalanceCardInner(
                     reserveRightTapZone = onBalanceClick != null,
                     onExcludedBadgeClick = onExcludedBadgeClick,
                 )
-                viewItem.stackingUnpaid?.let { stackingUnpaid ->
+                viewItem.infoRows().forEach { (title, value) ->
                     if (layout.fullWidth) {
                         Spacer(Modifier.height(17.dp))
                         HorizontalDivider(thickness = 1.dp, color = ComposeAppTheme.colors.borderDivider)
@@ -194,7 +199,7 @@ fun BalanceCardInner(
                             modifier = Modifier.padding(horizontal = 12.dp)
                         )
                     }
-                    StakingUnpaidRow(stackingUnpaid, layout.fullWidth)
+                    BalanceCardInfoRow(stringResource(title), value, layout.fullWidth)
                 }
             }
         }
@@ -222,7 +227,7 @@ private fun BalanceCardMainRow(
         modifier = if (layout.fullWidth) {
             Modifier.heightIn(min = layout.mainBlockHeight)
         } else {
-            Modifier.height(layout.cardHeight - layout.stackingBlockHeight)
+            Modifier.height(layout.cardHeight - layout.infoBlockHeight)
         }
     ) {
         WalletIcon(viewItem, onClickSyncError, compact = layout.fullWidth)
@@ -595,7 +600,7 @@ private fun BalanceCardSubtitle(
 }
 
 @Composable
-private fun StakingUnpaidRow(stackingUnpaid: DeemedValue<String>, fullWidth: Boolean) {
+private fun BalanceCardInfoRow(title: String, value: DeemedValue<String>, fullWidth: Boolean) {
     Row(
         modifier = if (fullWidth) {
             Modifier
@@ -614,7 +619,7 @@ private fun StakingUnpaidRow(stackingUnpaid: DeemedValue<String>, fullWidth: Boo
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 subhead2_grey(
-                    text = stringResource(Res.string.staking_unpaid),
+                    text = title,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
@@ -629,24 +634,29 @@ private fun StakingUnpaidRow(stackingUnpaid: DeemedValue<String>, fullWidth: Boo
             }
         } else {
             subhead2_grey(
-                text = stringResource(Res.string.staking_unpaid),
+                text = title,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
         }
         subhead2_grey(
-            text = stackingUnpaid.visibleValue(),
+            text = value.visibleValue(),
             maxLines = 1,
         )
     }
 }
 
+private fun BalanceViewItem2.infoRows(): List<Pair<StringResource, DeemedValue<String>>> = listOfNotNull(
+    stackingUnpaid?.let { Res.string.staking_unpaid to it },
+    awaitingConfirmations?.let { Res.string.monero_awaiting_confirmations to it },
+)
+
 private data class BalanceCardLayout(
     val fullWidth: Boolean,
     val verticalPadding: Dp,
     val mainBlockHeight: Dp,
-    val stackingBlockHeight: Dp,
+    val infoBlockHeight: Dp,
     val cardHeight: Dp,
 )
 
@@ -654,13 +664,13 @@ private fun BalanceViewItem2.cardLayout(fullWidth: Boolean): BalanceCardLayout {
     val hasDiff = displayDiffOptionType != DisplayDiffOptionType.NONE
     val verticalPadding = if (hasDiff) 12.dp else 16.dp
     val mainBlockHeight = if (hasDiff) 61.dp else 40.dp
-    val stackingBlockHeight = if (stackingUnpaid == null) 0.dp else 46.dp
+    val infoBlockHeight = 46.dp * infoRows().size
     return BalanceCardLayout(
         fullWidth = fullWidth,
         verticalPadding = verticalPadding,
         mainBlockHeight = mainBlockHeight,
-        stackingBlockHeight = stackingBlockHeight,
-        cardHeight = mainBlockHeight + stackingBlockHeight + verticalPadding + verticalPadding,
+        infoBlockHeight = infoBlockHeight,
+        cardHeight = mainBlockHeight + infoBlockHeight + verticalPadding + verticalPadding,
     )
 }
 
@@ -769,5 +779,35 @@ private fun BalancePrimaryRowLayoutPreview() {
                 )
             }
         }
+    }
+}
+
+@Preview
+@Composable
+private fun BalanceCardAwaitingConfirmationsPreview() {
+    ComposeAppTheme {
+        BalanceCard(
+            onClick = {},
+            onClickSyncError = {},
+            viewItem = BalanceViewItem2(
+                wallet = WalletFactory.previewWallet(),
+                primaryValue = DeemedValue("100", false, true),
+                secondaryValue = DeemedValue("$16 500", false, true),
+                exchangeValue = DeemedValue("$165,00", false, true),
+                fullDiff = "+1,2% (+$1,96)",
+                diff = BigDecimal("1.2"),
+                displayDiffOptionType = DisplayDiffOptionType.BOTH,
+                syncingProgress = SyncingProgress(null, null),
+                syncingTextValue = null,
+                syncedUntilTextValue = null,
+                failedIconVisible = false,
+                badge = null,
+                errorMessage = null,
+                isWatchAccount = false,
+                isSwipeToDeleteEnabled = false,
+                stackingUnpaid = null,
+                awaitingConfirmations = DeemedValue("30 XMR", false, true),
+            )
+        )
     }
 }

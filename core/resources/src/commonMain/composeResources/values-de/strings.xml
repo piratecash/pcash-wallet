@@ -3116,4 +3116,30 @@ Die App ermöglicht es Ihnen, aus Bequemlichkeit ein Backup mit einem einfachen 
     <string name="balance_not_in_total">Nicht im Gesamtsaldo</string>
     <string name="balance_include_back">Wiederherstellen</string>
     <string name="balance_excluded_info_body">Dieser Vermögenswert ist vom Gesamtsaldo des Portfolios ausgeschlossen. Sie können ihn in den Einstellungen wieder hinzufügen.</string>
+
+    <!-- Monero: available / awaiting confirmations -->
+    <string name="monero_available">Verfügbar</string>
+    <string name="monero_awaiting_confirmations">Wartet auf Bestätigungen</string>
+    <string name="monero_awaiting_confirmations_table">Warten auf Bestätigungen</string>
+    <string name="monero_send_awaiting_confirmation">Warten auf Bestätigung</string>
+    <string name="monero_confirmations">Bestätigungen</string>
+    <string name="monero_confirmations_of">%1$d von %2$d</string>
+    <string name="monero_awaiting_confirmations_progress">Wartet auf Bestätigungen · %1$d von %2$d</string>
+    <string name="monero_send_need_more">Noch %1$d von %2$d nötig · ≈ %3$d Min.</string>
+    <string name="monero_available_in">≈ in %1$d Min.</string>
+    <string name="monero_total_balance">Gesamtguthaben</string>
+    <string name="monero_becomes_available">Verfügbar ab</string>
+    <string name="monero_awaiting_sheet_intro">Dein Guthaben beträgt %1$s: %2$s kannst du jetzt senden, %3$s warten noch auf Netzwerkbestätigungen.</string>
+    <string name="monero_awaiting_sheet_rule">Monero erlaubt das Ausgeben empfangener Mittel erst nach 10 Bestätigungen — etwa 20 Minuten. Das lässt sich nicht beschleunigen.</string>
+    <string name="monero_awaiting_sheet_change">Wechselgeld aus deinen Sendungen durchläuft ebenfalls 10 Bestätigungen, bevor es wieder verfügbar ist.</string>
+    <string name="monero_awaiting_sheet_footer">Du musst nichts tun — die Mittel werden von selbst verfügbar.</string>
+    <string name="monero_send_insufficient_awaiting">Verfügbar: %1$s. Weitere %2$s warten auf Bestätigungen.</string>
+    <plurals name="monero_incoming_confirmation_hint">
+        <item quantity="one">Die Mittel sind bereits in deiner Wallet. Senden kannst du sie nach 10 Bestätigungen — in etwa %1$d Minute.</item>
+        <item quantity="other">Die Mittel sind bereits in deiner Wallet. Senden kannst du sie nach 10 Bestätigungen — in etwa %1$d Minuten.</item>
+    </plurals>
+    <plurals name="monero_outgoing_confirmation_hint">
+        <item quantity="one">Die Überweisung ist gesendet und wartet auf 10 Bestätigungen — etwa %1$d Minute. Wechselgeld, falls vorhanden, wird danach verfügbar.</item>
+        <item quantity="other">Die Überweisung ist gesendet und wartet auf 10 Bestätigungen — etwa %1$d Minuten. Wechselgeld, falls vorhanden, wird danach verfügbar.</item>
+    </plurals>
 </resources>
