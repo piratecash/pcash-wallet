@@ -20,6 +20,7 @@ import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.hdwalletkit.Language
 import io.horizontalsystems.hdwalletkit.Mnemonic
 import io.mockk.Runs
+import io.mockk.andThenJust
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.coVerifyOrder
@@ -64,6 +65,7 @@ class CreateAdvancedAccountViewModelTest {
     private val localStorage = mockk<WalletOnboardingStorage>()
     private val slip39AccountTypeFactory = mockk<Slip39AccountTypeFactory>()
     private val slip39Type = AccountType.Slip39(List(20) { "academic" }, PASSPHRASE, ByteArray(16))
+    private var createdAccounts = 0
 
     @Before
     fun setUp() {
@@ -197,7 +199,7 @@ class CreateAdvancedAccountViewModelTest {
         verify(exactly = 1) {
             accountFactory.account(any(), slip39Type, AccountOrigin.Created, backedUp = false, fileBackedUp = false)
         }
-        verify(exactly = 1) { accountManager.save(any()) }
+        verify(exactly = 1) { accountManager.save(any(), any()) }
         assertSame(slip39Type, viewModel.success)
     }
 
@@ -245,7 +247,7 @@ class CreateAdvancedAccountViewModelTest {
         viewModel.createMnemonicAccount()
         advanceUntilIdle()
 
-        verify(exactly = 0) { accountManager.save(any()) }
+        verify(exactly = 0) { accountManager.save(any(), any()) }
         assertNull(viewModel.success)
         assertEquals("translated", viewModel.error)
         assertFalse(viewModel.loading)
@@ -284,7 +286,7 @@ class CreateAdvancedAccountViewModelTest {
 
         assertNotNull(viewModel.passphraseState)
         coVerify(exactly = 0) { slip39AccountTypeFactory.createNew(any(), any()) }
-        verify(exactly = 0) { accountManager.save(any()) }
+        verify(exactly = 0) { accountManager.save(any(), any()) }
         assertNull(viewModel.success)
     }
 
@@ -303,7 +305,7 @@ class CreateAdvancedAccountViewModelTest {
         advanceUntilIdle()
 
         assertNull(viewModel.passphraseState)
-        verify(exactly = 1) { accountManager.save(any()) }
+        verify(exactly = 1) { accountManager.save(any(), any()) }
         assertNotNull(viewModel.success)
     }
 
@@ -446,10 +448,11 @@ class CreateAdvancedAccountViewModelTest {
             assertEquals(expectedWords, mnemonic.words)
             assertEquals(PASSPHRASE, mnemonic.passphrase)
             coVerifyOrder {
-                accountManager.save(any())
+                accountManager.save(any(), any())
                 predefinedBlockchainSettingsProvider.prepareNew(any(), BlockchainType.Zcash)
                 predefinedBlockchainSettingsProvider.prepareNew(any(), BlockchainType.Monero)
                 walletActivator.activateWalletsSuspended(any(), TokenQuery.defaultTokenQueries)
+                accountManager.setActiveAccountId("account-1")
             }
 
             val secondEntropy = ByteArray(16) { 0x5A }
@@ -473,11 +476,31 @@ class CreateAdvancedAccountViewModelTest {
             assertEquals("translated", viewModel.error)
             assertTrue(entropy.all { it == 0.toByte() })
 
-            every { accountManager.save(any()) } throws IllegalStateException("save")
+            every { accountManager.save(any(), any()) } throws IllegalStateException("save")
             viewModel.onErrorShown()
             assertFalse(viewModel.createAccountFromEntropy(ByteArray(16) { 0x11 }))
             assertFalse(viewModel.loading)
             assertEquals("translated", viewModel.error)
+        }
+
+    @Test
+    fun createAccountFromEntropy_activationThrowsThenRetry_rollsBackFirstAccountAndCreatesOne() =
+        runTest(dispatcher) {
+            every { wordsManager.generateWords(any<ByteArray>(), Language.English) } returns List(12) { "word" }
+            coEvery { walletActivator.activateWalletsSuspended(any(), any()) } throws
+                IllegalStateException("db") andThenJust Runs
+            val viewModel = createViewModel()
+
+            assertFalse(viewModel.createAccountFromEntropy(ByteArray(16) { 0x7F }))
+            coVerify(exactly = 1) { accountManager.delete("account-1") }
+
+            viewModel.onErrorShown()
+            assertTrue(viewModel.createAccountFromEntropy(ByteArray(16) { 0x7F }))
+            verify(exactly = 2) { accountManager.save(any(), false) }
+            coVerify(exactly = 1) { accountManager.delete(any()) }
+            verify(exactly = 0) { accountManager.setActiveAccountId("account-1") }
+            verify(exactly = 1) { accountManager.setActiveAccountId("account-2") }
+            assertNotNull(viewModel.success)
         }
 
     @Test
@@ -523,8 +546,10 @@ class CreateAdvancedAccountViewModelTest {
     )
 
     private fun account(type: AccountType): Account {
+        val id = "account-${++createdAccounts}"
         return mockk {
             every { this@mockk.type } returns type
+            every { this@mockk.id } returns id
         }
     }
 

@@ -3713,7 +3713,7 @@ Proceed only if you\u0027re sure.</string>
     <string name="human_entropy_confirm_term_password_with_salt">To derive the phrase again, I will keep the exact password, salt, and selected phrase length.</string>
     <string name="human_entropy_confirm_term_password_without_salt">To derive the phrase again, I will keep the exact password and selected phrase length.</string>
     <string name="human_entropy_confirm_term_weak_password">I understand that my password is easy to guess. Anyone who reproduces my seed phrase will be able to spend the funds.</string>
-    <string name="human_entropy_confirm_term_non_english_wordlist">To restore, I will choose an app that supports the \"%1$s\" word list.</string>
+    <string name="human_entropy_confirm_term_non_english_wordlist">To restore, I will choose an app that supports the \u0022%1$s\u0022 word list.</string>
     <string name="human_entropy_confirm_counter">Confirmed %1$d of %2$d</string>
     <string name="human_entropy_confirm_create_button">Accept and create wallet</string>
     <string name="human_entropy_error_derivation_failed">Could not derive seed phrase from the entered data. Check your inputs and try again.</string>

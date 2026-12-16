@@ -368,9 +368,17 @@ class CreateAdvancedAccountViewModel(
                     backedUp = false,
                     fileBackedUp = false,
                 )
-                accountManager.save(account)
-                prepareBlockchainSettings(account, accountType)
-                activateDefaultWallets(account)
+                // Activated only once complete, so a rollback leaves the previous active wallet in place.
+                accountManager.save(account, updateActive = false)
+                try {
+                    prepareBlockchainSettings(account, accountType)
+                    activateDefaultWallets(account)
+                    accountManager.setActiveAccountId(account.id)
+                } catch (e: Throwable) {
+                    // A retry would otherwise save a second account with the same keys.
+                    discardPartialAccount(account)
+                    throw e
+                }
                 success = accountType
                 true
             }
@@ -382,6 +390,14 @@ class CreateAdvancedAccountViewModel(
             false
         } finally {
             loading = false
+        }
+    }
+
+    private suspend fun discardPartialAccount(account: Account) {
+        try {
+            accountManager.delete(account.id)
+        } catch (e: Exception) {
+            Logger.withTag("CreateAdvancedAccountViewModel").e(e) { "Failed to roll back new wallet" }
         }
     }
 
