@@ -10,6 +10,7 @@ import cash.p.terminal.entities.ActiveAccount
 import cash.p.terminal.entities.AddressLabel
 import cash.p.terminal.entities.BlockchainSettingRecord
 import cash.p.terminal.entities.EnabledWalletCache
+import cash.p.terminal.entities.ExcludedFromTotalWallet
 import cash.p.terminal.entities.NftCollectionPrefRecord
 import cash.p.terminal.entities.NftItemRecord
 import cash.p.terminal.entities.OfflineBlockchain
@@ -42,7 +43,7 @@ import io.horizontalsystems.core.storage.LogEntry
 const val APP_DATABASE_NAME = "db_p_cash"
 
 @Database(
-    version = 127,
+    version = 128,
     exportSchema = false,
     entities = [
         EnabledWallet::class,
@@ -77,7 +78,8 @@ const val APP_DATABASE_NAME = "db_p_cash"
         OfflineBlockchain::class,
         StackingCache::class,
         NftItemRecord::class,
-        NftCollectionPrefRecord::class
+        NftCollectionPrefRecord::class,
+        ExcludedFromTotalWallet::class
     ]
 )
 @TypeConverters(DatabaseConverters::class)

@@ -205,28 +205,27 @@ class AssetSettingsPage(val wallet: Wallet) : HSPage() {
             value = if (creationBlockVisible) getRestoreHeight(wallet)?.toString() else null
         }
         AssetSettingsScreen(
-            amlCheckEnabled = viewModel.uiState.amlCheckEnabled,
-            onAmlCheckChange = setAmlCheckEnabled,
-            pricePeriod = viewModel.uiState.displayDiffPricePeriod,
-            displayDiffOptionType = viewModel.uiState.displayDiffOptionType,
-            isRoundingAmount = viewModel.uiState.isRoundingAmount,
-            onPricePeriodChange = viewModel::setDisplayPricePeriod,
-            onDisplayDiffOptionTypeChange = viewModel::setDisplayDiffOptionType,
-            onRoundingAmountChange = viewModel::setRoundingAmount,
-            onAddressPoisoningViewClick = {
-                navigation.slideFromRight(AddressPoisoningViewPage(wallet))
-            },
-            transactionFiltersEnabled = viewModel.uiState.transactionFiltersEnabled,
-            onTransactionFiltersChange = viewModel::setTransactionFiltersEnabled,
-            offlineUiState = offlineModeToggleViewModel.uiState,
-            onConfirmOffline = offlineModeToggleViewModel::confirmOffline,
-            onGoOnline = offlineModeToggleViewModel::goOnline,
-            onOfflineSheetDismiss = offlineModeToggleViewModel::sheetClosed,
+            uiState = AssetSettingsUiState(
+                coinCode = wallet.coin.code,
+                includedInTotalBalance = !viewModel.uiState.excludedFromTotal,
+                amlCheckEnabled = viewModel.uiState.amlCheckEnabled,
+                pricePeriod = viewModel.uiState.displayDiffPricePeriod,
+                displayDiffOptionType = viewModel.uiState.displayDiffOptionType,
+                isRoundingAmount = viewModel.uiState.isRoundingAmount,
+                transactionFiltersEnabled = viewModel.uiState.transactionFiltersEnabled,
+                offlineUiState = offlineModeToggleViewModel.uiState,
+                creationBlockVisible = creationBlockVisible,
+                currentHeightText = currentHeightText,
+                includeInTotalEnabled = viewModel.uiState.isWalletActive,
+            ),
+            callbacks = rememberAssetSettingsCallbacks(
+                viewModel = viewModel,
+                offlineModeToggleViewModel = offlineModeToggleViewModel,
+                navigation = navigation,
+                setAmlCheckEnabled = setAmlCheckEnabled,
+                signMessageVisible = signMessageVisible,
+            ),
             navigation = navigation,
-            onBack = navigation::navigateUpSafely,
-            creationBlockVisible = creationBlockVisible,
-            currentHeightText = currentHeightText,
-            onCreationBlockClick = { navigation.slideFromRight(CreationBlockPage(wallet)) },
             addressSearchRow = viewModel.addressSearchUiState?.takeIf { creationBlockVisible }?.let { state ->
                 {
                     ZcashAddressSearchRow(
@@ -238,12 +237,34 @@ class AssetSettingsPage(val wallet: Wallet) : HSPage() {
                     )
                 }
             },
-            onSignMessageClick = { navigation.slideFromRight(SignMessagePage(wallet)) }.takeIf { signMessageVisible },
             historyRescanSection = viewModel.uiState.historyRescan?.let { state ->
                 { HistoryRescanRow(state.row, navigation, viewModel::startHistoryRescan) }
             },
         )
     }
+
+    private fun rememberAssetSettingsCallbacks(
+        viewModel: TokenBalanceViewModel,
+        offlineModeToggleViewModel: OfflineModeToggleViewModel,
+        navigation: HSNavigation,
+        setAmlCheckEnabled: (Boolean) -> Unit,
+        signMessageVisible: Boolean,
+    ) = AssetSettingsCallbacks(
+        onIncludedInTotalBalanceChange = viewModel::setIncludedInTotalBalance,
+        onAmlCheckChange = setAmlCheckEnabled,
+        onPricePeriodChange = viewModel::setDisplayPricePeriod,
+        onDisplayDiffOptionTypeChange = viewModel::setDisplayDiffOptionType,
+        onRoundingAmountChange = viewModel::setRoundingAmount,
+        onAddressPoisoningViewClick = { navigation.slideFromRight(AddressPoisoningViewPage(wallet)) },
+        onTransactionFiltersChange = viewModel::setTransactionFiltersEnabled,
+        onConfirmOffline = offlineModeToggleViewModel::confirmOffline,
+        onGoOnline = offlineModeToggleViewModel::goOnline,
+        onOfflineSheetDismiss = offlineModeToggleViewModel::sheetClosed,
+        onBack = navigation::navigateUpSafely,
+        onCreationBlockClick = { navigation.slideFromRight(CreationBlockPage(wallet)) },
+        onSignMessageClick = { navigation.slideFromRight(SignMessagePage(wallet)) }
+            .takeIf { signMessageVisible },
+    )
 
     @Composable
     private fun HistoryRescanRow(row: HistoryRescanRowState, navigation: HSNavigation, onStart: () -> Unit) {

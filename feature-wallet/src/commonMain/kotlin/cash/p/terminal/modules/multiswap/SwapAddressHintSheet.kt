@@ -20,13 +20,13 @@ import cash.p.terminal.core.getKoinInstance
 import cash.p.terminal.resources.Button_Cancel
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.icon_warning_2_20
-import cash.p.terminal.resources.zec_address_hint_button
-import cash.p.terminal.resources.zec_address_hint_description
-import cash.p.terminal.resources.zec_address_hint_receive
-import cash.p.terminal.resources.zec_address_hint_several
-import cash.p.terminal.resources.zec_address_hint_single
-import cash.p.terminal.resources.zec_address_hint_title
-import cash.p.terminal.resources.zec_address_hint_unavailable
+import cash.p.terminal.resources.swap_address_hint_button
+import cash.p.terminal.resources.swap_address_hint_description
+import cash.p.terminal.resources.swap_address_hint_receive
+import cash.p.terminal.resources.swap_address_hint_several
+import cash.p.terminal.resources.swap_address_hint_single
+import cash.p.terminal.resources.swap_address_hint_title
+import cash.p.terminal.resources.swap_address_hint_unavailable
 import cash.p.terminal.ui.compose.components.CoinBadgeRow
 import cash.p.terminal.ui_compose.BottomSheetHeader
 import cash.p.terminal.ui_compose.TransparentModalBottomSheet
@@ -51,13 +51,10 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import java.math.BigDecimal
 
-private val Token.zcashAddressTypeName: String
-    get() = zcashAddressType?.name.orEmpty()
-
 /** Takes the place of the error button; leaving composition with the hint also closes the sheet. */
 @Composable
-internal fun ZcashAddressHintSection(
-    hint: ZcashAddressHint,
+internal fun SwapAddressHintSection(
+    hint: SwapAddressHint,
     tokenIn: Token,
     tokenOut: Token,
     direction: SwapAmountDirection,
@@ -65,13 +62,14 @@ internal fun ZcashAddressHintSection(
 ) {
     var sheetOpen by remember { mutableStateOf(false) }
 
-    ZcashAddressHintPlate(hint, tokenIn, tokenOut, onClick = { sheetOpen = true })
+    SwapAddressHintPlate(hint, tokenIn, tokenOut, onClick = { sheetOpen = true })
 
     if (sheetOpen) {
         val numberFormatter = remember { getKoinInstance<IAppNumberFormatter>() }
-        ZcashAddressHintSheet(
+        SwapAddressHintSheet(
             hint = hint,
             coinCodeIn = tokenIn.coin.code,
+            coinCodeOut = tokenOut.coin.code,
             formatEstimate = { estimate ->
                 when (direction) {
                     SwapAmountDirection.In -> numberFormatter.formatCoinFull(estimate, null, tokenOut.decimals)
@@ -86,16 +84,18 @@ internal fun ZcashAddressHintSection(
 }
 
 @Composable
-private fun ZcashAddressHintPlate(hint: ZcashAddressHint, tokenIn: Token, tokenOut: Token, onClick: () -> Unit) {
+private fun SwapAddressHintPlate(hint: SwapAddressHint, tokenIn: Token, tokenOut: Token, onClick: () -> Unit) {
     val coinCodeIn = tokenIn.coin.code
+    val coinCodeOut = tokenOut.coin.code
     val text = if (hint.availableCount > 1) {
-        stringResource(Res.string.zec_address_hint_several, tokenOut.zcashAddressTypeName, coinCodeIn)
+        stringResource(Res.string.swap_address_hint_several, coinCodeOut, tokenOut.addressTypeLabel, coinCodeIn)
     } else {
         stringResource(
-            Res.string.zec_address_hint_single,
-            tokenOut.zcashAddressTypeName,
+            Res.string.swap_address_hint_single,
+            coinCodeOut,
+            tokenOut.addressTypeLabel,
             coinCodeIn,
-            hint.best.zcashAddressTypeName.lowercase(),
+            hint.best.addressTypeLabel,
         )
     }
     Column(
@@ -104,7 +104,7 @@ private fun ZcashAddressHintPlate(hint: ZcashAddressHint, tokenIn: Token, tokenO
     ) {
         ButtonPrimaryDefault(
             modifier = Modifier.fillMaxWidth(),
-            title = stringResource(Res.string.zec_address_hint_button),
+            title = stringResource(Res.string.swap_address_hint_button, coinCodeOut),
             onClick = onClick,
         )
         TextImportantWarning(modifier = Modifier.fillMaxWidth(), text = text)
@@ -113,9 +113,10 @@ private fun ZcashAddressHintPlate(hint: ZcashAddressHint, tokenIn: Token, tokenO
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ZcashAddressHintSheet(
-    hint: ZcashAddressHint,
+private fun SwapAddressHintSheet(
+    hint: SwapAddressHint,
     coinCodeIn: String,
+    coinCodeOut: String,
     formatEstimate: (BigDecimal) -> String,
     onSelect: (Token) -> Unit,
     onDismiss: () -> Unit,
@@ -127,9 +128,10 @@ private fun ZcashAddressHintSheet(
     }
 
     TransparentModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        ZcashAddressHintContent(
+        SwapAddressHintContent(
             hint = hint,
             coinCodeIn = coinCodeIn,
+            coinCodeOut = coinCodeOut,
             formatEstimate = formatEstimate,
             onConfirm = { token -> hideThen { onSelect(token) } },
             onClose = { hideThen(onDismiss) },
@@ -138,9 +140,10 @@ private fun ZcashAddressHintSheet(
 }
 
 @Composable
-internal fun ZcashAddressHintContent(
-    hint: ZcashAddressHint,
+internal fun SwapAddressHintContent(
+    hint: SwapAddressHint,
     coinCodeIn: String,
+    coinCodeOut: String,
     formatEstimate: (BigDecimal) -> String,
     onConfirm: (Token) -> Unit,
     onClose: () -> Unit,
@@ -150,14 +153,14 @@ internal fun ZcashAddressHintContent(
     BottomSheetHeader(
         iconPainter = painterResource(Res.drawable.icon_warning_2_20),
         iconTint = ColorFilter.tint(ComposeAppTheme.colors.iconSecondary),
-        title = stringResource(Res.string.zec_address_hint_title),
+        title = stringResource(Res.string.swap_address_hint_title, coinCodeOut),
         onCloseClick = onClose,
     ) {
         body_leah(
             modifier = Modifier.padding(horizontal = 32.dp, vertical = 12.dp),
-            text = stringResource(Res.string.zec_address_hint_description, coinCodeIn),
+            text = stringResource(Res.string.swap_address_hint_description, coinCodeOut, coinCodeIn),
         )
-        ZcashAddressOptions(hint, selected, formatEstimate, onSelect = { selected = it })
+        SwapAddressOptions(hint, selected, formatEstimate, onSelect = { selected = it })
         VSpacer(24.dp)
         val buttonModifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)
         SheetButtons(
@@ -166,7 +169,11 @@ internal fun ZcashAddressHintContent(
             primary = {
                 ButtonPrimaryYellow(
                     modifier = it,
-                    title = stringResource(Res.string.zec_address_hint_receive, selected.zcashAddressTypeName),
+                    title = stringResource(
+                        Res.string.swap_address_hint_receive,
+                        selected.coin.code,
+                        selected.addressTypeLabel,
+                    ),
                     onClick = { onConfirm(selected) },
                 )
             },
@@ -183,8 +190,8 @@ internal fun ZcashAddressHintContent(
 }
 
 @Composable
-private fun ZcashAddressOptions(
-    hint: ZcashAddressHint,
+private fun SwapAddressOptions(
+    hint: SwapAddressHint,
     selected: Token,
     formatEstimate: (BigDecimal) -> String,
     onSelect: (Token) -> Unit,
@@ -199,7 +206,7 @@ private fun ZcashAddressOptions(
                 coin = token.coin,
                 badge = token.badge,
                 value = estimate?.let { "≈ ${formatEstimate(it)}" }
-                    ?: stringResource(Res.string.zec_address_hint_unavailable),
+                    ?: stringResource(Res.string.swap_address_hint_unavailable),
                 valueDimmed = estimate == null,
                 selected = (token == selected).takeIf { hasChoice },
                 onClick = if (estimate != null) ({ onSelect(token) }) else null,
@@ -215,21 +222,21 @@ private fun previewToken(type: AddressSpecType) = Token(
     decimals = 8,
 )
 
-private fun previewHint(unifiedEstimate: BigDecimal?) = ZcashAddressHint(
+private fun previewHint(unifiedEstimate: BigDecimal?) = SwapAddressHint(
     options = listOf(
-        ZcashAddressOption(previewToken(AddressSpecType.Transparent), BigDecimal("5.7812")),
-        ZcashAddressOption(previewToken(AddressSpecType.Unified), unifiedEstimate),
-        ZcashAddressOption(previewToken(AddressSpecType.Shielded), null),
+        SwapAddressOption(previewToken(AddressSpecType.Transparent), BigDecimal("5.7812")),
+        SwapAddressOption(previewToken(AddressSpecType.Unified), unifiedEstimate),
+        SwapAddressOption(previewToken(AddressSpecType.Shielded), null),
     ),
     best = previewToken(AddressSpecType.Transparent),
 )
 
 @Preview
 @Composable
-private fun ZcashAddressHintPlatePreview() {
+private fun SwapAddressHintPlatePreview() {
     val zec = previewToken(AddressSpecType.Unified)
     ComposeAppTheme {
-        ZcashAddressHintPlate(
+        SwapAddressHintPlate(
             hint = previewHint(unifiedEstimate = null),
             tokenIn = zec.copy(coin = Coin(uid = "cosanta", name = "Cosanta", code = "COSA")),
             tokenOut = zec,
@@ -240,11 +247,12 @@ private fun ZcashAddressHintPlatePreview() {
 
 @Preview
 @Composable
-private fun ZcashAddressHintSingleOptionPreview() {
+private fun SwapAddressHintSingleOptionPreview() {
     ComposeAppTheme {
-        ZcashAddressHintContent(
+        SwapAddressHintContent(
             hint = previewHint(unifiedEstimate = null),
             coinCodeIn = "COSA",
+            coinCodeOut = "ZEC",
             formatEstimate = BigDecimal::toPlainString,
             onConfirm = {},
             onClose = {},
@@ -254,11 +262,12 @@ private fun ZcashAddressHintSingleOptionPreview() {
 
 @Preview
 @Composable
-private fun ZcashAddressHintSeveralOptionsPreview() {
+private fun SwapAddressHintSeveralOptionsPreview() {
     ComposeAppTheme {
-        ZcashAddressHintContent(
+        SwapAddressHintContent(
             hint = previewHint(unifiedEstimate = BigDecimal("5.61")),
             coinCodeIn = "COSA",
+            coinCodeOut = "ZEC",
             formatEstimate = BigDecimal::toPlainString,
             onConfirm = {},
             onClose = {},

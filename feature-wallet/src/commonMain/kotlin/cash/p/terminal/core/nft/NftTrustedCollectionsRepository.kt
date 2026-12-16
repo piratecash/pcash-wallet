@@ -1,9 +1,8 @@
 package cash.p.terminal.core.nft
 
 import cash.p.terminal.core.BalanceSettingsStorage
-import cash.p.terminal.core.tryOrNull
+import cash.p.terminal.wallet.tonFriendlyAddressOrNull
 import io.horizontalsystems.core.entities.BlockchainType
-import io.horizontalsystems.tonkit.Address
 
 private const val ENTRY_SEPARATOR = '|'
 
@@ -28,7 +27,7 @@ class NftTrustedCollectionsRepository(storage: BalanceSettingsStorage) {
 
 /** The form the TON kit writes into `NftItemRecord.collectionAddress`; only TON has NFTs here. */
 private fun canonicalKey(blockchainType: BlockchainType, address: String): NftCollectionPrefKey? = when (blockchainType) {
-    BlockchainType.Ton -> tryOrNull { Address.parse(address).toUserFriendly(bounceable = true) }
+    BlockchainType.Ton -> tonFriendlyAddressOrNull(address)
         ?.let { NftCollectionPrefKey(blockchainType, it) }
     else -> null
 }

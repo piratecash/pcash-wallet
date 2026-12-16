@@ -727,11 +727,11 @@ private fun SwapStepButton(
 
 @Composable
 private fun SwapErrorStep(uiState: SwapUiState, error: Throwable, controller: SwapScreenController) {
-    val hint = uiState.zcashAddressHint
+    val hint = uiState.addressHint
     val tokenIn = uiState.tokenIn
     val tokenOut = uiState.tokenOut
     if (hint != null && tokenIn != null && tokenOut != null) {
-        ZcashAddressHintSection(hint, tokenIn, tokenOut, uiState.direction, onSelect = controller.selectTokenOut)
+        SwapAddressHintSection(hint, tokenIn, tokenOut, uiState.direction, onSelect = controller.selectTokenOut)
     } else {
         DisabledSwapButton(swapErrorText(error))
     }

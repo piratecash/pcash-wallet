@@ -3,6 +3,7 @@ package cash.p.terminal.shared.desktop.vault
 import cash.p.terminal.core.managers.DatabaseKey
 import cash.p.terminal.core.storage.AccountDaos
 import cash.p.terminal.core.storage.AccountsDao
+import cash.p.terminal.core.storage.desktop.ACCOUNT_DATABASE_MIGRATIONS
 import cash.p.terminal.core.storage.desktop.AccountDatabase
 import cash.p.terminal.core.storage.desktop.AccountDatabase_Impl
 import cash.p.terminal.core.storage.desktop.AccountPointer
@@ -225,7 +226,12 @@ internal class AccountStores(
     private fun openStore(pointer: AccountPointer): AccountStore {
         val file = environment.files.accountStoreFile(pointer.storageId)
         return AccountStore(
-            environment.openDatabase<AccountDatabase>(file, pointer.storeKey, ::AccountDatabase_Impl),
+            environment.openDatabase<AccountDatabase>(
+                file = file,
+                key = pointer.storeKey,
+                factory = ::AccountDatabase_Impl,
+                migrations = ACCOUNT_DATABASE_MIGRATIONS,
+            ),
             pointer.accountId,
             pointer.storageId,
             this,

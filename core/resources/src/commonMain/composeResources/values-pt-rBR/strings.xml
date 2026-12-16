@@ -148,7 +148,7 @@
     <string name="CreateWallet_N_Words">%s palavras</string>
     <string name="create_wallet_n_words_monero">%1$s palavras (somente Monero)</string>
     <string name="CreateWallet_Error_EmptyPassphrase">A senha não pode estar vazia</string>
-    <string name="CreateWallet_Error_PassphraseForbiddenSymbols">Por favor, use apenas símbolos suportados: <![CDATA[A-Z a-z 0-9 \u0027 " ` & / ? : ; . , ~ * $ = + - [ ](){} <> \ _ # @ £% ]]></string>
+    <string name="CreateWallet_Error_PassphraseForbiddenSymbols">Por favor, use apenas símbolos suportados: <![CDATA[A-Z a-z 0-9 \u0027 " ` & / ? : ; . , ~ * $ = + - [ ](){} <> \\ _ # @ £% ]]></string>
     <string name="CreateWallet_Error_InvalidConfirmation">Confirmação da senha não coincide</string>
     <string name="create_wallet_error_failed">Falha ao criar a carteira. Tente novamente ou reinicie o aplicativo.</string>
     <string name="CreateWallet_PassphraseDescription">Frases secretas adicionam camada de segurança adicional para carteiras. Para restaurar essa carteira, o usuário exigia uma frase de recuperação e uma frase secreta.\n\nAs frases secretas também facilitam para os usuários ter muitas carteiras com várias moedas usando um único mnemônico, mas com senhas diferentes.</string>
@@ -783,13 +783,6 @@
     <string name="zec_refund_notice_restore">Cada troca recebe um novo endereço. Depois de restaurar apenas com a frase-semente, os endereços podem se repetir e o reembolso pode não ser encontrado automaticamente. Para evitar isso, faça um backup. Um reembolso que sumiu é encontrado pela busca de endereços nas configurações de ZEC.</string>
     <string name="zec_refund_address_copy">Copiar endereço</string>
     <string name="zec_refund_address_explorer">Ver no explorador</string>
-    <string name="zec_address_hint_button">Escolher outro tipo de endereço ZEC</string>
-    <string name="zec_address_hint_single">No momento não há nenhuma troca disponível para ZEC %1$s. A troca de %2$s por ZEC está disponível para o endereço %3$s desta carteira.</string>
-    <string name="zec_address_hint_several">No momento não há nenhuma troca disponível para ZEC %1$s. A troca de %2$s por ZEC está disponível para outros tipos de endereço desta carteira.</string>
-    <string name="zec_address_hint_title">Troca por ZEC</string>
-    <string name="zec_address_hint_description">A Zcash usa três endereços dentro da mesma carteira — transparent, unified e shielded. Os provedores de troca não são compatíveis com todos. Troca de %1$s por ZEC por tipo de endereço:</string>
-    <string name="zec_address_hint_unavailable">Indisponível</string>
-    <string name="zec_address_hint_receive">Receber em ZEC %1$s</string>
     <string name="zec_refund_address_error">Não foi possível obter o endereço de reembolso</string>
     <string name="zec_address_search_title">Busca de endereços</string>
     <plurals name="zec_address_search_addresses">
@@ -1889,7 +1882,7 @@ O aplicativo permite que você crie um backup com uma senha simples para sua con
     <string name="TechnicalAdvice_StrongIndicators">o ativo estava %s, mas agora retornou ao canal das Bandas de Bollinger. Isso indica uma possível reversão de tendência.</string>
     <string name="TechnicalAdvice_StrongRsi">Enquanto isso, o RSI está %1$s, o que ainda indica que está %2$s.</string>
     <string name="TechnicalAdvice_StrongAdvice">Este pode ser um sinal muito forte para entrar no mercado. Tenha em mente que pode haver várias tentativas de movimento em direção a %s após o retorno ao canal, então não se esqueça do gerenciamento de risco.</string>
-    <string name="TechnicalAdvice_StableRsi">Enquanto isso, o RSI está %s, o que também indica uma reversão de tendência (o RSI cruzou o limite em 70\%%).</string>
+    <string name="TechnicalAdvice_StableRsi">Enquanto isso, o RSI está %s, o que também indica uma reversão de tendência (o RSI cruzou o limite em 70%%).</string>
     <string name="TechnicalAdvice_NeutralIndicators">O ativo estava na zona de sobrecompra/sobrevenda, mas no momento o preço retornou ao canal das Bandas de Bollinger na zona neutra. O RSI está em %s, o que também confirma a ausência de uma tendência forte, então, no geral, o preço do ativo está se movendo em direção à média e movimentos adicionais são possíveis em qualquer direção.</string>
     <string name="TechnicalAdvice_NeutralAdvice">Em geral, o preço do ativo está se movendo em direção à média e movimentos adicionais são possíveis em qualquer direção.</string>
     <string name="TechnicalAdvice_OtherTitle">Por favor, observe:</string>
@@ -3320,4 +3313,17 @@ O aplicativo permite que você crie um backup com uma senha simples para sua con
     <string name="human_entropy_confirm_counter">Confirmado %1$d de %2$d</string>
     <string name="human_entropy_confirm_create_button">Aceitar e criar carteira</string>
     <string name="human_entropy_error_derivation_failed">Não foi possível derivar a seed phrase a partir dos dados informados. Verifique sua entrada e tente novamente.</string>
+    <string name="swap_address_hint_button">Escolher outro tipo de endereço %1$s</string>
+    <string name="swap_address_hint_single">No momento, não há nenhuma troca disponível para %1$s %2$s. A troca de %3$s para %1$s está disponível para %4$s.</string>
+    <string name="swap_address_hint_several">No momento, não há nenhuma troca disponível para %1$s %2$s. A troca de %3$s para %1$s está disponível para outros tipos de endereço.</string>
+    <string name="swap_address_hint_title">Trocar para %1$s</string>
+    <string name="swap_address_hint_description">As provedoras de troca não oferecem suporte a todos os tipos de endereço para %1$s. Troca de %2$s para %1$s por tipo de endereço:</string>
+    <string name="swap_address_hint_unavailable">Indisponível</string>
+    <string name="swap_address_hint_receive">Receber para %1$s %2$s</string>
+    <string name="asset_settings_include_in_total">Incluir no saldo total</string>
+    <string name="asset_settings_include_in_total_description">Desative se o preço de venda real de %1$s for muito menor que o preço de mercado. O ativo continuará na lista, mas não será contabilizado no saldo total.</string>
+    <string name="balance_excluded_badge">Excluído</string>
+    <string name="balance_not_in_total">Fora do saldo total</string>
+    <string name="balance_include_back">Restaurar</string>
+    <string name="balance_excluded_info_body">Este ativo foi excluído do saldo total da carteira. Você pode incluí-lo novamente nas configurações.</string>
 </resources>

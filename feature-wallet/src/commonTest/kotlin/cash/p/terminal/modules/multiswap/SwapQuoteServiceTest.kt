@@ -2,6 +2,7 @@ package cash.p.terminal.modules.multiswap
 
 import cash.p.terminal.core.TestDispatcherProvider
 import cash.p.terminal.core.usecase.FetchSwapQuotesUseCase
+import cash.p.terminal.entities.Address
 import cash.p.terminal.modules.multiswap.action.ISwapProviderAction
 import cash.p.terminal.modules.multiswap.providers.IMultiSwapProvider
 import cash.p.terminal.modules.multiswap.providers.SwapProvidersRegistry
@@ -899,7 +900,7 @@ class SwapQuoteServiceOtherOptionsTest : SwapQuoteServiceTestFixture() {
     private fun receiveZcashWithSlowLookup() {
         every { tokenOut.tokenQuery } returns
             TokenQuery(BlockchainType.Zcash, TokenType.AddressSpecTyped(AddressSpecType.Unified))
-        coEvery { zcashAddressHintResolver.resolve(any(), any(), any(), any(), any(), any()) } coAnswers {
+        coEvery { addressHintResolver.resolve(any(), any(), any(), any(), any(), any()) } coAnswers {
             delay(1_000)
             null
         }
@@ -960,7 +961,7 @@ class SwapQuoteServiceOtherOptionsTest : SwapQuoteServiceTestFixture() {
 
         service.enter(BigDecimal.ONE)
         advanceTimeBy(1_800)
-        coVerify(exactly = 1) { zcashAddressHintResolver.resolve(any(), any(), any(), any(), any(), any()) }
+        coVerify(exactly = 1) { addressHintResolver.resolve(any(), any(), any(), any(), any(), any()) }
         assertEquals(listOf(false, true), searching)
 
         advanceUntilIdle()
@@ -1073,16 +1074,16 @@ class SwapQuoteServiceTokenOutActionTest : SwapQuoteServiceTestFixture() {
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class SwapQuoteServiceZcashAddressHintTest : SwapQuoteServiceTestFixture() {
+class SwapQuoteServiceAddressHintTest : SwapQuoteServiceTestFixture() {
 
     private val otherTokenOut = mockk<Token>(relaxed = true)
-    private val hint = ZcashAddressHint(
-        options = listOf(ZcashAddressOption(otherTokenOut, BigDecimal.ONE)),
+    private val hint = SwapAddressHint(
+        options = listOf(SwapAddressOption(otherTokenOut, BigDecimal.ONE)),
         best = otherTokenOut,
     )
 
     private fun hintAfter(delayMs: Long) {
-        coEvery { zcashAddressHintResolver.resolve(any(), any(), tokenOut, any(), any(), any()) } coAnswers {
+        coEvery { addressHintResolver.resolve(any(), any(), tokenOut, any(), any(), any()) } coAnswers {
             delay(delayMs)
             hint
         }
@@ -1106,10 +1107,57 @@ class SwapQuoteServiceZcashAddressHintTest : SwapQuoteServiceTestFixture() {
         assertTrue(service.stateFlow.value.quoting)
 
         advanceUntilIdle()
-        assertEquals(hint, service.stateFlow.value.zcashAddressHint)
+        assertEquals(hint, service.stateFlow.value.addressHint)
         assertTrue(service.stateFlow.value.error is NoSupportedSwapProvider)
         assertFalse(service.stateFlow.value.quoting)
-        assertTrue(states.none { it.error != null && it.zcashAddressHint == null })
+        assertTrue(states.none { it.error != null && it.addressHint == null })
+    }
+
+    @Test
+    fun noProviders_multiAddressNativeCoins_triggerLookupWithoutPrematureError() = runTest {
+        val multiAddressTokens = listOf(
+            BlockchainType.Bitcoin to TokenType.Derived(TokenType.Derivation.Bip86),
+            BlockchainType.Litecoin to TokenType.Mweb,
+            BlockchainType.BitcoinCash to TokenType.AddressTyped(TokenType.AddressType.Type0),
+            BlockchainType.Ton to TokenType.TonW5Native,
+        )
+        multiAddressTokens.forEach { (chain, type) ->
+            receive(chain, type)
+            hintAfter(1_000)
+            val service = createService(listOf(unsupportedDirectProvider()), testScheduler)
+            val states = record(service.stateFlow)
+            service.enter(BigDecimal.ONE)
+
+            advanceTimeBy(900)
+            assertTrue("Expected quoting for $chain/$type", service.stateFlow.value.quoting)
+
+            advanceUntilIdle()
+            assertEquals("Expected hint for $chain/$type", hint, service.stateFlow.value.addressHint)
+            assertTrue(
+                "No premature error for $chain/$type",
+                states.none { it.error != null && it.addressHint == null },
+            )
+        }
+    }
+
+    @Test
+    fun noProviders_singleAddressAndNonNativeTokens_doNotTriggerLookup() = runTest {
+        val skipped = listOf(
+            BlockchainType.BinanceSmartChain to TokenType.Native,
+            BlockchainType.BinanceSmartChain to TokenType.Eip20("0x1ba42e5193dfa8b03d15dd1b86a3113bbbef8eeb"),
+            BlockchainType.Thorchain to TokenType.ThorchainAsset("btc-btc"),
+            BlockchainType.Ton to TokenType.TonW5Jetton("EQMaster"),
+            BlockchainType.Beam to TokenType.Native,
+        )
+        skipped.forEach { (chain, type) ->
+            receive(chain, type)
+            val service = createService(listOf(unsupportedDirectProvider()), testScheduler)
+            service.enter(BigDecimal.ONE)
+            advanceUntilIdle()
+            assertNull(service.stateFlow.value.addressHint)
+            assertTrue(service.stateFlow.value.error is NoSupportedSwapProvider)
+        }
+        coVerify(exactly = 0) { addressHintResolver.resolve(any(), any(), any(), any(), any(), any()) }
     }
 
     @Test
@@ -1167,17 +1215,17 @@ class SwapQuoteServiceZcashAddressHintTest : SwapQuoteServiceTestFixture() {
         val service = createService(listOf(unsupportedDirectProvider()), testScheduler)
         service.enter(BigDecimal.ONE)
         advanceUntilIdle()
-        assertEquals(hint, service.stateFlow.value.zcashAddressHint)
+        assertEquals(hint, service.stateFlow.value.addressHint)
 
         service.setAmount(BigDecimal.TEN, SwapAmountDirection.In)
 
-        assertNull(service.stateFlow.value.zcashAddressHint)
+        assertNull(service.stateFlow.value.addressHint)
     }
 
     @Test
     fun setAmount_previousLookupOutlivesCancellation_ignoresItsResult() = runTest {
         coEvery {
-            zcashAddressHintResolver.resolve(any(), any(), any(), BigDecimal.ONE, any(), any())
+            addressHintResolver.resolve(any(), any(), any(), BigDecimal.ONE, any(), any())
         } coAnswers {
             withContext(NonCancellable) { delay(5_000) }
             hint
@@ -1190,7 +1238,7 @@ class SwapQuoteServiceZcashAddressHintTest : SwapQuoteServiceTestFixture() {
         advanceUntilIdle()
 
         assertTrue(service.stateFlow.value.error is NoSupportedSwapProvider)
-        assertNull(service.stateFlow.value.zcashAddressHint)
+        assertNull(service.stateFlow.value.addressHint)
     }
 
     @Test
@@ -1205,7 +1253,32 @@ class SwapQuoteServiceZcashAddressHintTest : SwapQuoteServiceTestFixture() {
 
         assertEquals(BigDecimal.TEN, service.stateFlow.value.amountIn)
         assertEquals(otherTokenOut, service.stateFlow.value.tokenOut)
-        assertNull(service.stateFlow.value.zcashAddressHint)
+        assertNull(service.stateFlow.value.addressHint)
+    }
+
+    @Test
+    fun setTokenOut_customRecipientConfigured_clearsRecipientAndKeepsOtherSettings() = runTest {
+        val service = createService(listOf(unsupportedDirectProvider()), testScheduler)
+        service.enter(BigDecimal.ONE)
+        service.setSwapSettings(mapOf("recipient" to Address("bc1qcustom"), "slippage" to BigDecimal.ONE))
+
+        service.setTokenOut(otherTokenOut)
+
+        assertFalse("recipient" in service.swapSettings)
+        assertEquals(BigDecimal.ONE, service.swapSettings["slippage"])
+    }
+
+    @Test
+    fun customRecipientConfigured_hintIsNotRequested() = runTest {
+        hintAfter(0)
+        val service = createService(listOf(unsupportedDirectProvider()), testScheduler)
+        service.enter(BigDecimal.ONE)
+        service.setSwapSettings(mapOf("recipient" to Address("bc1qcustom")))
+        advanceUntilIdle()
+
+        assertTrue(service.stateFlow.value.error is NoSupportedSwapProvider)
+        assertNull(service.stateFlow.value.addressHint)
+        coVerify(exactly = 0) { addressHintResolver.resolve(any(), any(), any(), any(), any(), any()) }
     }
 
     @Test
@@ -1214,7 +1287,7 @@ class SwapQuoteServiceZcashAddressHintTest : SwapQuoteServiceTestFixture() {
         service.enter(BigDecimal.ONE)
         advanceUntilIdle()
 
-        coVerify(exactly = 0) { zcashAddressHintResolver.resolve(any(), any(), any(), any(), any(), any()) }
+        coVerify(exactly = 0) { addressHintResolver.resolve(any(), any(), any(), any(), any(), any()) }
     }
 
     @Test
@@ -1229,7 +1302,7 @@ class SwapQuoteServiceZcashAddressHintTest : SwapQuoteServiceTestFixture() {
         advanceUntilIdle()
 
         assertTrue(service.stateFlow.value.error is SwapDepositTooSmall)
-        coVerify(exactly = 0) { zcashAddressHintResolver.resolve(any(), any(), any(), any(), any(), any()) }
+        coVerify(exactly = 0) { addressHintResolver.resolve(any(), any(), any(), any(), any(), any()) }
     }
 
     @Test
@@ -1244,10 +1317,10 @@ class SwapQuoteServiceZcashAddressHintTest : SwapQuoteServiceTestFixture() {
         assertTrue(service.stateFlow.value.quoting)
 
         advanceUntilIdle()
-        assertEquals(hint, service.stateFlow.value.zcashAddressHint)
+        assertEquals(hint, service.stateFlow.value.addressHint)
         assertTrue(service.stateFlow.value.error is NoExactOutSwapProvider)
         assertFalse(service.stateFlow.value.quoting)
-        assertTrue(states.none { it.error != null && it.zcashAddressHint == null })
+        assertTrue(states.none { it.error != null && it.addressHint == null })
     }
 
     @Test
@@ -1257,13 +1330,13 @@ class SwapQuoteServiceZcashAddressHintTest : SwapQuoteServiceTestFixture() {
         val service = exactOutService(disabledIds)
         disabledIds.value = setOf("selected")
         advanceUntilIdle()
-        assertEquals(hint, service.stateFlow.value.zcashAddressHint)
+        assertEquals(hint, service.stateFlow.value.addressHint)
 
         disabledIds.value = emptySet()
         advanceUntilIdle()
 
         assertNotNull(service.stateFlow.value.quote)
-        assertNull(service.stateFlow.value.zcashAddressHint)
+        assertNull(service.stateFlow.value.addressHint)
     }
 
     @Test
@@ -1281,7 +1354,7 @@ class SwapQuoteServiceZcashAddressHintTest : SwapQuoteServiceTestFixture() {
 
         advanceUntilIdle()
         assertNotNull(service.stateFlow.value.quote)
-        assertNull(service.stateFlow.value.zcashAddressHint)
+        assertNull(service.stateFlow.value.addressHint)
     }
 
     @Test
@@ -1291,12 +1364,12 @@ class SwapQuoteServiceZcashAddressHintTest : SwapQuoteServiceTestFixture() {
         val service = exactOutService(disabledIds)
         disabledIds.value = setOf("selected")
         advanceUntilIdle()
-        assertEquals(hint, service.stateFlow.value.zcashAddressHint)
+        assertEquals(hint, service.stateFlow.value.addressHint)
 
         disabledIds.value = setOf("selected", "other")
         advanceUntilIdle()
 
-        assertNull(service.stateFlow.value.zcashAddressHint)
+        assertNull(service.stateFlow.value.addressHint)
     }
 
     @Test
@@ -1310,12 +1383,12 @@ class SwapQuoteServiceZcashAddressHintTest : SwapQuoteServiceTestFixture() {
         disabledIds.value = setOf("selected", "other")
         advanceUntilIdle()
 
-        assertNull(service.stateFlow.value.zcashAddressHint)
-        coVerify(exactly = 2) { zcashAddressHintResolver.resolve(any(), any(), any(), any(), any(), any()) }
+        assertNull(service.stateFlow.value.addressHint)
+        coVerify(exactly = 2) { addressHintResolver.resolve(any(), any(), any(), any(), any(), any()) }
     }
 
     private fun hintFromProvider(providerId: String, delayMs: Long) {
-        coEvery { zcashAddressHintResolver.resolve(any(), any(), any(), any(), any(), any()) } coAnswers {
+        coEvery { addressHintResolver.resolve(any(), any(), any(), any(), any(), any()) } coAnswers {
             val providers = firstArg<List<IMultiSwapProvider>>()
             delay(delayMs)
             hint.takeIf { providers.any { it.id == providerId } }
@@ -1453,7 +1526,7 @@ abstract class SwapQuoteServiceTestFixture {
         coEvery { resolve(any(), any()) } returns null
     }
 
-    protected val zcashAddressHintResolver = mockk<ZcashAddressHintResolver> {
+    protected val addressHintResolver = mockk<SwapAddressHintResolver> {
         coEvery { resolve(any(), any(), any(), any(), any(), any()) } returns null
     }
 
@@ -1503,7 +1576,7 @@ abstract class SwapQuoteServiceTestFixture {
             mockk(relaxed = true),
             TestDispatcherProvider(dispatcher, CoroutineScope(dispatcher)),
             stellarTrustlineActionResolver,
-            zcashAddressHintResolver,
+            addressHintResolver,
         )
     }
 }

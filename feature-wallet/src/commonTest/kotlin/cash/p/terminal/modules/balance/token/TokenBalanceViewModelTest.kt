@@ -35,6 +35,7 @@ import cash.p.terminal.modules.displayoptions.DisplayPricePeriod
 import cash.p.terminal.modules.offline.OperationAvailability
 import cash.p.terminal.modules.send.SendResult
 import cash.p.terminal.core.managers.TransactionHiddenManager
+import cash.p.terminal.core.storage.ExcludedFromTotalWalletStorage
 import cash.p.terminal.core.storage.SwapProviderTransactionsStorage
 import cash.p.terminal.entities.OfflineBlockchain
 import cash.p.terminal.entities.PendingTransactionDraft
@@ -59,6 +60,7 @@ import cash.p.terminal.resources.trezor_not_initialized_description
 import cash.p.terminal.manager.IConnectivityManager
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.IBalanceAdapter
+import cash.p.terminal.wallet.IWalletManager
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.wallet.AdapterState
@@ -106,6 +108,7 @@ import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import io.mockk.verify
+import java.io.IOException
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.util.Locale
@@ -194,6 +197,12 @@ class TokenBalanceViewModelTest : KoinTest {
         every { states } returns rescanStatesFlow
         every { readyFlow(any()) } returns rescanReadyFlow
     }
+    private val excludedTokenQueryIdsFlow = MutableStateFlow<Set<String>>(emptySet())
+    private val excludedFromTotalWalletStorage = mockk<ExcludedFromTotalWalletStorage>(relaxed = true) {
+        every { observeTokenQueryIds(any()) } returns excludedTokenQueryIdsFlow
+    }
+    private val activeWalletsFlow = MutableStateFlow<List<Wallet>>(emptyList())
+    private val walletManager = mockk<IWalletManager>(relaxed = true)
 
     // Controllable flows
     private lateinit var transactionHiddenFlow: MutableStateFlow<TransactionHiddenState>
@@ -255,6 +264,7 @@ class TokenBalanceViewModelTest : KoinTest {
         nativeBalanceData = BalanceData(available = BigDecimal.ZERO)
 
         testWallet = createTestWallet()
+        resetExclusionMocks()
         every { accountManager.accountsFlow } returns accountsFlow
         every { accountManager.account(any()) } returns null
 
@@ -301,6 +311,14 @@ class TokenBalanceViewModelTest : KoinTest {
         // The relaxed mock would return a bare Object, which fails the caller's unchecked cast.
         every { adapterManager.getAdapterForWallet<Any>(any()) } returns null
         every { evmBlockchainManager.getBlockchain(any<Token>()) } returns null
+    }
+
+    private fun resetExclusionMocks() {
+        excludedTokenQueryIdsFlow.value = emptySet()
+        activeWalletsFlow.value = listOf(testWallet)
+        every { walletManager.activeWallets } answers { activeWalletsFlow.value }
+        every { walletManager.activeWalletsFlow } returns activeWalletsFlow
+        coEvery { excludedFromTotalWalletStorage.setExcluded(any(), any(), any()) } returns true
     }
 
     @After
@@ -2595,6 +2613,145 @@ class TokenBalanceViewModelTest : KoinTest {
         verify(exactly = 1) { historyRescanManager.start(key) }
     }
 
+    @Test
+    fun excludedFromTotal_reflectsStorageFlow() = runTest(dispatcher) {
+        val viewModel = createViewModel()
+        assertEquals(false, viewModel.uiState.excludedFromTotal)
+
+        excludedTokenQueryIdsFlow.value = setOf(testWallet.tokenQueryId)
+        assertEquals(true, viewModel.uiState.excludedFromTotal)
+
+        excludedTokenQueryIdsFlow.value = emptySet()
+        assertEquals(false, viewModel.uiState.excludedFromTotal)
+    }
+
+    @Test
+    fun setIncludedInTotalBalance_activeWallet_callsSetExcluded() = runTest(dispatcher) {
+        val accountId = testWallet.account.id
+        val tokenQueryId = testWallet.tokenQueryId
+        val viewModel = createViewModel()
+
+        viewModel.setIncludedInTotalBalance(included = false)
+        coVerify(exactly = 1) {
+            excludedFromTotalWalletStorage.setExcluded(accountId, tokenQueryId, true)
+        }
+
+        viewModel.setIncludedInTotalBalance(included = true)
+        coVerify(exactly = 1) {
+            excludedFromTotalWalletStorage.setExcluded(accountId, tokenQueryId, false)
+        }
+    }
+
+    @Test
+    fun setIncludedInTotalBalance_disabledWallet_doesNotWriteAndReconcilesState() = runTest(dispatcher) {
+        activeWalletsFlow.value = emptyList()
+        val viewModel = createViewModel()
+
+        viewModel.setIncludedInTotalBalance(included = false)
+
+        coVerify(exactly = 0) { excludedFromTotalWalletStorage.setExcluded(any(), any(), any()) }
+        assertEquals(false, viewModel.uiState.excludedFromTotal)
+    }
+
+    @Test
+    fun activeWalletsFlow_removesWallet_updatesIsWalletActiveToFalse() = runTest(dispatcher) {
+        val viewModel = createViewModel()
+        assertEquals(true, viewModel.uiState.isWalletActive)
+
+        activeWalletsFlow.value = emptyList()
+        assertEquals(false, viewModel.uiState.isWalletActive)
+
+        activeWalletsFlow.value = listOf(testWallet)
+        assertEquals(true, viewModel.uiState.isWalletActive)
+    }
+
+    @Test
+    fun setIncludedInTotalBalance_rapidToggleWhileFirstWriteSuspends_preservesRequestOrder() =
+        runTest(dispatcher) {
+            val firstEntered = CompletableDeferred<Unit>()
+            val releaseFirst = CompletableDeferred<Unit>()
+            val secondEntered = CompletableDeferred<Unit>()
+            val releaseSecond = CompletableDeferred<Unit>()
+            val writeOrder = mutableListOf<Boolean>()
+            coEvery { excludedFromTotalWalletStorage.setExcluded(any(), any(), any()) } coAnswers {
+                val excluded = thirdArg<Boolean>()
+                writeOrder += excluded
+                if (excluded) {
+                    firstEntered.complete(Unit)
+                    releaseFirst.await()
+                    excludedTokenQueryIdsFlow.value = setOf(testWallet.tokenQueryId)
+                } else {
+                    secondEntered.complete(Unit)
+                    releaseSecond.await()
+                    excludedTokenQueryIdsFlow.value = emptySet()
+                }
+                true
+            }
+            val viewModel = createViewModel()
+
+            viewModel.setIncludedInTotalBalance(included = false)
+            firstEntered.await()
+            viewModel.setIncludedInTotalBalance(included = true)
+
+            assertEquals(listOf(true), writeOrder)
+            assertEquals(false, viewModel.uiState.excludedFromTotal)
+
+            releaseFirst.complete(Unit)
+            secondEntered.await()
+
+            assertEquals(listOf(true, false), writeOrder)
+            assertEquals(false, viewModel.uiState.excludedFromTotal)
+
+            releaseSecond.complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals(listOf(true, false), writeOrder)
+            assertEquals(false, viewModel.uiState.excludedFromTotal)
+        }
+
+    @Test
+    fun setIncludedInTotalBalance_storageReturnsFalseOrThrows_revertsAndAllowsRetry() = runTest(dispatcher) {
+        val accountId = testWallet.account.id
+        val tokenQueryId = testWallet.tokenQueryId
+        val viewModel = createViewModel()
+        coEvery { excludedFromTotalWalletStorage.setExcluded(any(), any(), any()) } returns false
+
+        viewModel.setIncludedInTotalBalance(included = false)
+        assertEquals(false, viewModel.uiState.excludedFromTotal)
+
+        coEvery { excludedFromTotalWalletStorage.setExcluded(any(), any(), any()) } throws IOException("disk full")
+
+        viewModel.setIncludedInTotalBalance(included = false)
+        assertEquals(false, viewModel.uiState.excludedFromTotal)
+
+        coEvery { excludedFromTotalWalletStorage.setExcluded(any(), any(), any()) } coAnswers {
+            excludedTokenQueryIdsFlow.value = setOf(tokenQueryId)
+            true
+        }
+
+        viewModel.setIncludedInTotalBalance(included = false)
+        coVerify(exactly = 3) {
+            excludedFromTotalWalletStorage.setExcluded(accountId, tokenQueryId, true)
+        }
+        assertEquals(true, viewModel.uiState.excludedFromTotal)
+    }
+
+    @Test
+    fun updateBalanceViewItem_whenExcludedFromTotal_stillFeedsTokenTotalBalance() = runTest(dispatcher) {
+        every {
+            balanceViewItemFactory.viewItem(any(), any(), any(), any(), any(), any(), any())
+        } returns createBalanceViewItem()
+        excludedTokenQueryIdsFlow.value = setOf(testWallet.tokenQueryId)
+        val viewModel = createViewModel()
+
+        balanceItemFlow.value = createBalanceItem(balance = BigDecimal("2.5"))
+
+        assertEquals(true, viewModel.uiState.excludedFromTotal)
+        verify {
+            totalBalance.setTotalServiceItems(match { it?.size == 1 && it[0].value == BigDecimal("2.5") })
+        }
+    }
+
     private fun setRescannableWallet(): OfflineKey {
         testWallet = createTestWallet(blockchainType = BlockchainType.Stellar, blockchainName = "Stellar")
         return OfflineKey(testWallet.account.id, BlockchainType.Stellar)
@@ -2623,6 +2780,8 @@ class TokenBalanceViewModelTest : KoinTest {
         contactsRepository = contactsRepository,
         offlineModeManager = offlineModeManager,
         historyRescanManager = historyRescanManager,
+        excludedFromTotalWalletStorage = excludedFromTotalWalletStorage,
+        walletManager = walletManager,
     )
 
     private fun createHiddenState(

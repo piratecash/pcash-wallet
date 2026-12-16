@@ -212,6 +212,7 @@ import cash.p.terminal.core.managers.UserDeletedWalletManager
 import cash.p.terminal.core.providers.FeeRateProvider
 import cash.p.terminal.core.providers.PendingAccountProvider
 import cash.p.terminal.core.providers.PendingAccountProviderImpl
+import cash.p.terminal.core.storage.ExcludedFromTotalWalletStorage
 import cash.p.terminal.core.storage.LocallyCreatedTransactionStorage
 import cash.p.terminal.core.storage.NftCollectionPrefStorage
 import cash.p.terminal.core.storage.NftItemStorage
@@ -503,6 +504,7 @@ val featureWalletModule = module {
     singleOf(::BitcoinReplacementRegistry)
     singleOf(::CoinManager) bind ICoinManager::class
     singleOf(::OfflineModeStorage)
+    singleOf(::ExcludedFromTotalWalletStorage)
     singleOf(::NftItemStorage)
     singleOf(::NftCollectionPrefStorage)
     singleOf(::NftCollectionPrefsRepository)

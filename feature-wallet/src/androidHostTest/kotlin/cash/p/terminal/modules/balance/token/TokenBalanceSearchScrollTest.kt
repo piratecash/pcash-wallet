@@ -179,33 +179,14 @@ class TokenBalanceSearchScrollTest {
                 sendResult = null,
                 navigation = HSNavigation(NavBackStack()),
                 refreshing = false,
-                onToggleFavorite = {},
-                onToggleBalanceVisibility = {},
-                onSearchClick = { searchActive = true },
-                onSearchClose = {
-                    searchActive = false
-                    query = ""
-                },
-                onSearchQueryChange = { query = it },
-                onSetTransactionType = {},
-                onWillShow = {},
-                onTransactionClick = {},
-                onSensitiveTransactionClick = {},
-                onBottomReached = {},
-                onSetAmlCheckEnabled = {},
-                onDismissAmlPromo = {},
-                onDismissNetworkFeeWarning = {},
-                onSendClick = {},
-                onReceiveClick = {},
-                onSwapClick = {},
-                onShieldClick = {},
-                onSyncErrorClick = {},
-                onStackingClicked = {},
-                onShowAllTransactionsClicked = {},
-                onClickSubtitle = {},
-                onRefresh = {},
-                onSettingsClick = {},
-                onGoOnline = {},
+                actions = TokenBalanceActions(
+                    onSearchClick = { searchActive = true },
+                    onSearchClose = {
+                        searchActive = false
+                        query = ""
+                    },
+                    onSearchQueryChange = { query = it },
+                ),
             )
         }
     }
