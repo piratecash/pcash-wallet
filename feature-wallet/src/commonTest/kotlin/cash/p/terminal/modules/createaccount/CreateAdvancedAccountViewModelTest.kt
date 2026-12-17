@@ -535,12 +535,16 @@ class CreateAdvancedAccountViewModelTest {
 
     private fun createViewModel() = CreateAdvancedAccountViewModel(
         accountFactory = accountFactory,
-        wordsManager = wordsManager,
+        createAccountUseCase = CreateMnemonicAccountUseCase(
+            accountFactory = accountFactory,
+            wordsManager = wordsManager,
+            accountManager = accountManager,
+            predefinedBlockchainSettingsProvider = predefinedBlockchainSettingsProvider,
+            restoreSettingsManager = restoreSettingsManager,
+        ),
         accountManager = accountManager,
         walletActivator = walletActivator,
         passphraseValidator = passphraseValidator,
-        predefinedBlockchainSettingsProvider = predefinedBlockchainSettingsProvider,
-        restoreSettingsManager = restoreSettingsManager,
         localStorage = localStorage,
         slip39AccountTypeFactory = slip39AccountTypeFactory,
     )

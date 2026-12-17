@@ -3,6 +3,7 @@ package cash.p.terminal.core.managers
 import cash.p.terminal.core.KoinLogsDao
 import cash.p.terminal.core.TestDispatcherProvider
 import cash.p.terminal.modules.contacts.ContactsRepository
+import cash.p.terminal.modules.emergencytransfer.EmergencyTransferTracker
 import cash.p.terminal.wallet.IAdapterManager
 import io.horizontalsystems.core.storage.LogsDao
 import io.mockk.coVerifyOrder
@@ -26,6 +27,7 @@ class WalletServicesStarterTest {
     private val addressLabelManager = mockk<AddressLabelManager>(relaxed = true)
     private val contactsRepository = mockk<ContactsRepository>(relaxed = true)
     private val evmLabelManager = mockk<EvmLabelManager>(relaxed = true)
+    private val emergencyTransferTracker = mockk<EmergencyTransferTracker>(relaxed = true)
 
     @Test
     fun start_allSteps_runInAndroidStartupOrder() = runTest(dispatcher) {
@@ -34,6 +36,7 @@ class WalletServicesStarterTest {
         coVerifyOrder {
             chainAccountManagersStarter.start()
             adapterManager.startAdapterManager()
+            emergencyTransferTracker.start()
             locallyCreatedTransactionRepository.trimAllAccounts()
             addressLabelManager.initialize()
             contactsRepository.initialize()
@@ -62,6 +65,7 @@ class WalletServicesStarterTest {
         addressLabelManager = addressLabelManager,
         contactsRepository = contactsRepository,
         evmLabelManager = evmLabelManager,
+        emergencyTransferTracker = emergencyTransferTracker,
         dispatcherProvider = TestDispatcherProvider(dispatcher, TestScope(dispatcher)),
     )
 

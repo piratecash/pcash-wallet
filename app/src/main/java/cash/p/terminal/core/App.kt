@@ -388,6 +388,7 @@ class App : CoreApp(), WorkConfiguration.Provider, SingletonImageLoader.Factory 
 
             EthereumKit.init()
             walletServicesStarter.startAdapters()
+            walletServicesStarter.startEmergencyTransferTracking()
             launch {
                 backgroundManager.stateFlow
                     .filter { it == BackgroundManagerState.EnterForeground }

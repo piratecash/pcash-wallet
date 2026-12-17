@@ -2,6 +2,10 @@ package cash.p.terminal.shared.desktop.vault
 
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
+import cash.p.terminal.entities.EmergencyTransfer
+import cash.p.terminal.entities.EmergencyTransferAsset
+import cash.p.terminal.entities.EmergencyTransferAttempt
+import cash.p.terminal.entities.EmergencyTransferWithDetails
 import cash.p.terminal.entities.ExcludedFromTotalWallet
 import cash.p.terminal.shared.desktop.vault.VaultLevelsFixture.Companion.MAIN_ACCOUNT
 import cash.p.terminal.vault.EnvelopePayload
@@ -12,6 +16,7 @@ import io.horizontalsystems.sqlcipher.SqlCipherDriver
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import java.io.File
+import java.math.BigDecimal
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -25,13 +30,39 @@ class AccountDatabaseMigrationTest {
     fun tearDown() = runBlocking { fixture.tearDown() }
 
     @Test
-    fun unlock_version1AccountDatabaseWithoutExcludedTable_migratesTo2AndKeepsRows() = runBlocking {
+    fun unlock_version1AccountDatabaseWithoutExcludedTable_migratesTo3AndKeepsRows() = runBlocking {
         verifyMigrationFromVersion1(dropExcludedTable = true)
     }
 
     @Test
-    fun unlock_version1AccountDatabaseWithExistingTable_migratesTo2AndKeepsRows() = runBlocking {
+    fun unlock_version1AccountDatabaseWithExistingTable_migratesTo3AndKeepsRows() = runBlocking {
         verifyMigrationFromVersion1(dropExcludedTable = false)
+    }
+
+    @Test
+    fun relogin_version2AccountStore_migratesTo3AndKeepsRows() = runBlocking {
+        fixture.create()
+        fixture.addAccount(ACCOUNT)
+        fixture.writeSwap(ACCOUNT)
+        val (file, key) = storeFileAndKey()
+        fixture.restart()
+        downgradeToVersion2(file, key)
+
+        fixture.reloginOk()
+
+        val store = fixture.store(ACCOUNT)
+        assertEquals(1, store.pendingMultiSwapDao().getAllOnceByAccountId(ACCOUNT).size)
+        val transfer = EmergencyTransfer("t1", ACCOUNT, "source", 1L, "Normal", false, null)
+        val asset = EmergencyTransferAsset("t1", TOKEN_QUERY_ID, "to", "from", null, "dest-token", plannedAt = 3L)
+        val attempt = EmergencyTransferAttempt(
+            "t1-1", "t1", TOKEN_QUERY_ID, 1, listOf("hash"), BigDecimal.ONE, null, null, null, "Sent", null, 2L,
+        )
+        store.emergencyTransferDao().insert(transfer, listOf(asset))
+        store.emergencyTransferDao().insertAttempt(attempt)
+        assertEquals(
+            listOf(EmergencyTransferWithDetails(transfer, listOf(asset), listOf(attempt))),
+            store.emergencyTransferDao().getBySourceAccountId("source"),
+        )
     }
 
     private suspend fun verifyMigrationFromVersion1(dropExcludedTable: Boolean) {
@@ -68,7 +99,7 @@ class AccountDatabaseMigrationTest {
             fixture.vault.close()
             assertEquals(1L, readUserVersion(sharedFile, sharedKey))
             assertEquals(1L, readUserVersion(safeFile, safeKey))
-            assertEquals(2L, readUserVersion(storeFile, storeKey))
+            assertEquals(3L, readUserVersion(storeFile, storeKey))
             assertCascadingForeignKey(storeFile, storeKey)
         } finally {
             sharedKey.fill(0)
@@ -138,6 +169,18 @@ class AccountDatabaseMigrationTest {
         }
     }
 
+    private fun storeFileAndKey(): Pair<File, ByteArray> {
+        val pointer = fixture.session.chain.safes.flatMap { it.dao.pointers() }.first { it.accountId == ACCOUNT }
+        return fixture.files.accountStoreFile(pointer.storageId) to pointer.storeKey
+    }
+
+    private fun downgradeToVersion2(file: File, key: ByteArray) {
+        withStoreDatabase(file, key) { connection ->
+            PRE_RELEASE_MISSING_TABLES.forEach { connection.execSQL("DROP TABLE $it") }
+            connection.execSQL("PRAGMA user_version = 2")
+        }
+    }
+
     private fun readUserVersion(storeFile: File, storeKey: ByteArray): Long {
         var version = 0L
         withStoreDatabase(storeFile, storeKey) { connection ->
@@ -161,5 +204,10 @@ class AccountDatabaseMigrationTest {
 
     private companion object {
         const val TOKEN_QUERY_ID = "bitcoin|native"
+        const val ACCOUNT = "account"
+        // A pre-release build reached 2 without ExcludedFromTotalWallet.
+        val PRE_RELEASE_MISSING_TABLES = listOf(
+            "EmergencyTransfer", "EmergencyTransferAsset", "EmergencyTransferAttempt", "ExcludedFromTotalWallet",
+        )
     }
 }

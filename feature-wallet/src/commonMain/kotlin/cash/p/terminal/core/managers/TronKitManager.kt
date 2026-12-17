@@ -11,6 +11,7 @@ import cash.p.terminal.core.utils.TronAddressParser
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.SeedAccountType
+import cash.p.terminal.wallet.entities.HardwarePublicKey
 import io.horizontalsystems.core.IBackgroundManager
 import io.horizontalsystems.core.BackgroundManagerState
 import io.horizontalsystems.core.entities.BlockchainType
@@ -28,7 +29,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import co.touchlab.kermit.Logger
@@ -93,9 +93,8 @@ class TronKitManager(
                     createKitInstance(accountType, account, databaseKey)
                 }
 
-                is AccountType.TronAddress -> {
-                    createWatchOnlyKitInstance(accountType.address, account, databaseKey)
-                }
+                is AccountType.TronAddress ->
+                    createAddressKitInstance(address(account), account, signer = null, databaseKey)
 
                 is AccountType.HardwareCard ->
                     createKitInstance(account, databaseKey)
@@ -140,18 +139,21 @@ class TronKitManager(
         return TronKitWrapper(kit, signer)
     }
 
-    private fun createWatchOnlyKitInstance(
-        address: String,
-        account: Account,
-        databaseKey: ByteArray,
-    ): TronKitWrapper = createAddressKitInstance(Address.fromBase58(address), account, signer = null, databaseKey)
+    /** Tron address of [account] from its keys or stored hardware key, without building a kit. */
+    suspend fun address(account: Account): Address = when (val type = account.type) {
+        is SeedAccountType -> TronKit.getAddress(type.seed, network)
+        is AccountType.TronAddress -> Address.fromBase58(type.address)
+        is AccountType.HardwareCard -> cardAddress(hardwareKey(account)).address
+        is AccountType.HardwareDevice -> deviceAddress(hardwareKey(account))
+        else -> throw UnsupportedAccountException()
+    }
 
-    private fun createKitInstance(
+    private suspend fun createKitInstance(
         account: Account,
         databaseKey: ByteArray,
     ): TronKitWrapper {
-        val hardwarePublicKey = getHardwareKey(account, "Hardware card does not have a public key for Tron")
-        val addressAndPublicKey = TronAddressParser.parseXpubToTronAddress(hardwarePublicKey.key.value)
+        val hardwarePublicKey = hardwareKey(account)
+        val addressAndPublicKey = cardAddress(hardwarePublicKey)
         val signer = hardwareSigners.cardSigner(
             hardwarePublicKey = hardwarePublicKey,
             expectedPublicKeyBytes = addressAndPublicKey.publicKey
@@ -159,19 +161,23 @@ class TronKitManager(
         return createAddressKitInstance(addressAndPublicKey.address, account, signer, databaseKey)
     }
 
-    private fun createDeviceKitInstance(
+    private suspend fun createDeviceKitInstance(
         account: Account,
         accountType: AccountType.HardwareDevice,
         databaseKey: ByteArray,
     ): TronKitWrapper {
-        val key = getHardwareKey(account, "Hardware device does not have a key for Tron")
+        val key = hardwareKey(account)
         val signer = deviceSigners.tron(account, accountType, key)
-        return createAddressKitInstance(Address.fromBase58(key.key.value), account, signer, databaseKey)
+        return createAddressKitInstance(deviceAddress(key), account, signer, databaseKey)
     }
 
-    private fun getHardwareKey(account: Account, missingKeyMessage: String) = runBlocking {
+    private fun cardAddress(key: HardwarePublicKey) = TronAddressParser.parseXpubToTronAddress(key.key.value)
+
+    private fun deviceAddress(key: HardwarePublicKey) = Address.fromBase58(key.key.value)
+
+    private suspend fun hardwareKey(account: Account) =
         hardwarePublicKeyStorage.getKeyByBlockchain(account.id, BlockchainType.Tron)
-    } ?: throw UnsupportedException(missingKeyMessage)
+            ?: throw UnsupportedException("Hardware wallet does not have a key for Tron")
 
     private fun createAddressKitInstance(
         address: Address,

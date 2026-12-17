@@ -655,6 +655,12 @@ private data class MoneroWalletCredentials(
     val password: String,
 )
 
+/** Every transaction of one sweep, with the amount and fee the wallet built them for. */
+class MoneroSweep(val txIds: List<String>, val amount: BigDecimal, val fee: BigDecimal)
+
+/** The sweep's commit failed midway: any of its transactions may already be on the network. */
+class MoneroSweepUncertainException(val sweep: MoneroSweep, cause: Throwable) : Exception(cause)
+
 /** Keeps the message `isNoInternetException()` and the NotSynced presentation rely on. */
 internal class MoneroNodeUnreachableException : Exception("No internet connection")
 
@@ -2425,6 +2431,41 @@ class MoneroKitWrapper(
         }
     }
 
+    /**
+     * Sends the whole unlocked balance of a software wallet. The kit may split a sweep into several
+     * transactions and commit them one by one, so every id is returned. A failure before the commit
+     * comes as [NotBroadcastException], one during it as [MoneroSweepUncertainException].
+     */
+    suspend fun sweepAll(address: String, priority: PendingTransaction.Priority): MoneroSweep =
+        withUserOperationLock {
+            withContext(Dispatchers.IO) {
+                val sweep = try {
+                    prepareSweep(address, priority)
+                } catch (e: Exception) {
+                    throw NotBroadcastException(e)
+                }
+                try {
+                    MoneroSweep(moneroWalletService.sendTransactionIds(null), sweep.amount, sweep.fee)
+                } catch (e: Exception) {
+                    throw MoneroSweepUncertainException(sweep, e)
+                }
+            }
+        }
+
+    // The totals are read before the commit disposes the pending transaction.
+    private fun prepareSweep(address: String, priority: PendingTransaction.Priority): MoneroSweep {
+        check(!hardwareWallet) { "Sweep is unavailable for hardware Monero wallets" }
+        val wallet = checkNotNull(moneroWalletService.wallet) { "Monero wallet not initialized" }
+        val txData = buildTxData(BigDecimal.ZERO, address, null, wallet, priority)
+        moneroWalletService.prepareTransaction(txData.apply { amount = Wallet.SWEEP_ALL })
+        val pending = checkNotNull(wallet.pendingTransaction) { "Sweep was not created" }
+        return MoneroSweep(
+            txIds = pending.getTxIdsJ()?.filterNotNull().orEmpty(),
+            amount = pending.getAmount().toBigDecimal().movePointLeft(MoneroAdapter.decimal),
+            fee = pending.getFee().toBigDecimal().movePointLeft(MoneroAdapter.decimal),
+        )
+    }
+
     // Marked before the lock, so a running Ledger sync gives the device up instead of finishing first.
     private suspend fun <T> withUserOperationLock(block: suspend () -> T): T =
         if (proxyProtocol) {
@@ -2586,11 +2627,12 @@ class MoneroKitWrapper(
     suspend fun estimateFee(
         amount: BigDecimal,
         address: String,
-        memo: String?
+        memo: String?,
+        priority: PendingTransaction.Priority = PendingTransaction.Priority.Priority_Default,
     ): Long = withInterruptingLock {
         val wallet = moneroWalletService.wallet
             ?: throw IllegalStateException("Monero wallet not initialized")
-        val txData = buildTxData(amount, address, memo, wallet)
+        val txData = buildTxData(amount, address, memo, wallet, priority)
         val fee = wallet.estimateTransactionFee(txData)
         if (fee < 0) {
             throw IllegalStateException("Failed to estimate fee: wallet not synced with daemon")
@@ -2602,12 +2644,13 @@ class MoneroKitWrapper(
         amount: BigDecimal,
         address: String,
         memo: String?,
-        wallet: Wallet
+        wallet: Wallet,
+        priority: PendingTransaction.Priority = PendingTransaction.Priority.Priority_Default,
     ) = TxData().apply {
         this.destination = address
         this.amount = amount.movePointRight(MoneroAdapter.decimal).toLong()
         this.mixin = wallet.defaultMixin
-        this.priority = PendingTransaction.Priority.Priority_Default
+        this.priority = priority
         memo?.let {
             this.userNotes = UserNotes(it)
         }

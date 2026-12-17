@@ -28,6 +28,8 @@ import cash.p.terminal.core.utils.AddressUriResult
 import cash.p.terminal.entities.AddressUri
 import cash.p.terminal.modules.address.AddressHandlerFactory
 import cash.p.terminal.modules.displayoptions.DisplayDiffOptionType
+import cash.p.terminal.modules.emergencytransfer.EmergencyTransferBanner
+import cash.p.terminal.modules.emergencytransfer.EmergencyTransferBannerProvider
 import cash.p.terminal.modules.displayoptions.DisplayPricePeriod
 import cash.p.terminal.modules.sendtokenselect.PrefilledData
 import cash.p.terminal.resources.Balance_Error_InvalidQrCode
@@ -109,9 +111,12 @@ class BalanceViewModel(
     private val excludedFromTotalWalletStorage: ExcludedFromTotalWalletStorage = getKoinInstance()
     private val offlineModeManager: OfflineModeManager by inject(OfflineModeManager::class.java)
     private val dispatcherProvider: DispatcherProvider by inject(DispatcherProvider::class.java)
+    private val emergencyTransferBannerProvider: EmergencyTransferBannerProvider
+        by inject(EmergencyTransferBannerProvider::class.java)
 
     private var pendingSwapCount = 0
     private var singlePendingSwapId: String? = null
+    private var emergencyTransferBanner: EmergencyTransferBanner? = null
 
     private val sortTypes =
         listOf(BalanceSortType.Value, BalanceSortType.Name, BalanceSortType.PercentGrowth)
@@ -222,6 +227,13 @@ class BalanceViewModel(
                 }
         }
 
+        viewModelScope.launch {
+            emergencyTransferBannerProvider.observe().collect {
+                emergencyTransferBanner = it
+                emitState()
+            }
+        }
+
         service.start()
 
         totalBalance.start(viewModelScope)
@@ -254,6 +266,7 @@ class BalanceViewModel(
         displayPricePeriod = displayDiffPricePeriod,
         pendingSwapCount = pendingSwapCount,
         singlePendingSwapId = singlePendingSwapId,
+        emergencyTransferBanner = emergencyTransferBanner,
         // The alert signs and pays a fee from its own account, so it must never be shown for
         // another one - the account can change while the balance collector is selecting a wallet.
         zcashMigrationAlertWallet = zcashMigrationAlertWallet
@@ -733,6 +746,7 @@ data class BalanceUiState(
     val displayPricePeriod: DisplayPricePeriod,
     val pendingSwapCount: Int = 0,
     val singlePendingSwapId: String? = null,
+    val emergencyTransferBanner: EmergencyTransferBanner? = null,
     val zcashMigrationAlertWallet: Wallet? = null,
     val showExcludedInfoSheet: Boolean = false,
 )

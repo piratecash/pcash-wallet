@@ -4,14 +4,20 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.room.migration.Migration
+import androidx.sqlite.SQLiteConnection
 import cash.p.terminal.core.storage.AccountDaos
 import cash.p.terminal.core.storage.FavoriteCoin
 import cash.p.terminal.core.storage.LevelDaos
 import cash.p.terminal.core.storage.SharedDaos
+import cash.p.terminal.core.storage.migrations.EmergencyTransferTables
+import cash.p.terminal.core.storage.migrations.createExcludedFromTotalWalletTable
 import cash.p.terminal.core.storage.typeconverter.DatabaseConverters
 import cash.p.terminal.entities.ActiveAccount
 import cash.p.terminal.entities.AddressLabel
 import cash.p.terminal.entities.BlockchainSettingRecord
+import cash.p.terminal.entities.EmergencyTransfer
+import cash.p.terminal.entities.EmergencyTransferAsset
+import cash.p.terminal.entities.EmergencyTransferAttempt
 import cash.p.terminal.entities.EnabledWalletCache
 import cash.p.terminal.entities.EvmMethodLabel
 import cash.p.terminal.entities.EvmSyncSourceRecord
@@ -45,7 +51,7 @@ import io.horizontalsystems.core.storage.LogEntry
 
 /** One account's data: it never moves, whichever level the account is visible from. */
 @Database(
-    version = 2,
+    version = 3,
     exportSchema = false,
     entities = [
         AccountRecord::class,
@@ -70,6 +76,9 @@ import io.horizontalsystems.core.storage.LogEntry
         OfflineBlockchain::class,
         NftItemRecord::class,
         NftCollectionPrefRecord::class,
+        EmergencyTransfer::class,
+        EmergencyTransferAsset::class,
+        EmergencyTransferAttempt::class,
         ExcludedFromTotalWallet::class,
         AccountStoreMeta::class,
         AccountSetting::class,
@@ -80,7 +89,18 @@ abstract class AccountDatabase : RoomDatabase(), AccountDaos {
     abstract fun accountStoreDao(): AccountStoreDao
 }
 
-val ACCOUNT_DATABASE_MIGRATIONS: List<Migration> = listOf(Migration_1_2)
+/** Each store is upgraded when its account opens. */
+val ACCOUNT_DATABASE_MIGRATIONS: List<Migration> = listOf(
+    Migration_1_2,
+    object : Migration(2, 3) {
+        override fun migrate(connection: SQLiteConnection) {
+            // Pre-release builds reached 2 with the emergency tables instead of this one.
+            createExcludedFromTotalWalletTable(connection)
+            EmergencyTransferTables.create(connection)
+        }
+    },
+)
+
 
 /** The safe of one level: which accounts it sees and how to reach the level below. */
 @Database(

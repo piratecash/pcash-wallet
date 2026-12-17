@@ -858,7 +858,10 @@ class ZcashAdapter(
         amount: BigDecimal,
         address: String,
         memo: String,
-    ): String {
+    ): String = sendWithStatus(amount, address, memo).message
+
+    /** Like [send]; the result tells a node-accepted payment from one the SDK only queued for resending. */
+    suspend fun sendWithStatus(amount: BigDecimal, address: String, memo: String): BroadcastResult {
         val trimmedAddress = address.trim()
         zcashLogger.d { "Send started" }
         val summary = beforeBroadcast { SendSummary(listOf(trimmedAddress), amount.convertZecToZatoshi()) }
@@ -937,7 +940,7 @@ class ZcashAdapter(
     private suspend fun broadcastSigned(
         summary: SendSummary?,
         prepare: suspend (ZcashWallet, Int) -> PreparedTransaction,
-    ): String {
+    ): BroadcastResult {
         val (signed, plan) = beforeBroadcast {
             requireWallet { zcash, id ->
                 val prepared = prepare(zcash, id)
@@ -946,7 +949,7 @@ class ZcashAdapter(
             }
         }
         val result = broadcastThroughSession { it.broadcastReserved(ZcashOutgoing.Signed(signed, plan, summary)) }
-        if (result.accepted) return result.message
+        if (result.accepted) return result
         throw result.rejection(IllegalStateException("Broadcast rejected (${result.errorCode}): ${result.message}"))
     }
 
@@ -1078,7 +1081,7 @@ class ZcashAdapter(
             recipients = listOf(Recipient(address = target.address, amount = target.amount)),
             options = shieldingOptions.copy(recipientPaysFee = true),
         )
-    }
+    }.message
 
     override suspend fun generateOneTimeAddress(): String? = try {
         // Rows recreated after a restore must exist first, or the SDK would hand out an issued index again.

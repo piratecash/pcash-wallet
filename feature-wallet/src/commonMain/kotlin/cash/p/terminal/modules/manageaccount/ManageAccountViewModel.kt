@@ -12,6 +12,7 @@ import cash.p.terminal.core.utils.MoneroSecretKeys
 import cash.p.terminal.core.utils.MoneroWalletSeedConverter
 import cash.p.terminal.feature.wallet.WalletPlatformPages
 import cash.p.terminal.modules.balance.headerNote
+import cash.p.terminal.modules.emergencytransfer.canTakePartInEmergencyTransfer
 import cash.p.terminal.modules.manageaccount.ManageAccountModule.BackupItem
 import cash.p.terminal.modules.manageaccount.ManageAccountModule.KeyAction
 import cash.p.terminal.navigation.HSPage
@@ -52,7 +53,8 @@ class ManageAccountViewModel(
             keyActions = emptyList(),
             backupActions = getBackupItems(account),
             signedHashes = (account.type as? AccountType.HardwareCard)?.signedHashes,
-            canBeDuplicated = account.canBeDuplicated()
+            canBeDuplicated = account.canBeDuplicated(),
+            canEmergencyTransfer = account.canTakePartInEmergencyTransfer,
         )
     )
         private set

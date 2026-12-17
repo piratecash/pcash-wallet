@@ -17,6 +17,7 @@ import cash.p.terminal.wallet.entities.HardwarePublicKey
 import cash.p.terminal.wallet.entities.HardwarePublicKeyType
 import cash.p.terminal.wallet.entities.SecretString
 import cash.p.terminal.wallet.entities.TokenType
+import cash.p.terminal.wallet.tokenQueryId
 import cash.p.terminal.wallet.zcashAddressSpecTokenQueries
 import io.horizontalsystems.core.entities.Blockchain
 import io.horizontalsystems.core.entities.BlockchainType
@@ -125,6 +126,21 @@ class WalletUseCaseTest {
 
         assertTrue(result)
         coVerify { walletManager.saveSuspended(match { it.single() == wallet }) }
+    }
+
+    @Test
+    fun createWallets_inactiveAccount_savesWalletsOfThatAccount() = runTest {
+        every { accountManager.activeAccount } returns softwareAccount()
+        val inactive = softwareAccount()
+        val token = token("ETH", BlockchainType.Ethereum)
+        val wallet = wallet(token, inactive)
+        every { walletFactory.create(token, inactive, null) } returns wallet
+
+        val result = useCase.createWallets(inactive, setOf(token))
+
+        assertTrue(result)
+        coVerify { deletedWalletRestorer.unmarkAsDeleted(inactive.id, listOf(wallet.tokenQueryId)) }
+        coVerify { walletManager.saveSuspended(listOf(wallet)) }
     }
 
     @Test

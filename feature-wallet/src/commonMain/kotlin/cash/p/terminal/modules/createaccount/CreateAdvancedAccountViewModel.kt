@@ -100,14 +100,56 @@ data class CreateAccountAdvancedDraft(
         get() = isBip39 && isPassphraseValid
 }
 
-class CreateAdvancedAccountViewModel(
+/** Creates a new account and its restore points; shared by the create screen and the emergency transfer. */
+class CreateMnemonicAccountUseCase(
     private val accountFactory: IAccountFactory,
     private val wordsManager: WordsManager,
     private val accountManager: IAccountManager,
-    private val walletActivator: WalletActivator,
-    private val passphraseValidator: PassphraseValidator,
     private val predefinedBlockchainSettingsProvider: PredefinedBlockchainSettingsProvider,
     private val restoreSettingsManager: RestoreSettingsManager,
+) {
+    fun mnemonic(wordCount: Int, language: Language, passphrase: String): AccountType.Mnemonic =
+        mnemonic(wordsManager.generateWords(wordCount, language), passphrase)
+
+    fun mnemonic(entropy: ByteArray, language: Language, passphrase: String): AccountType.Mnemonic =
+        mnemonic(wordsManager.generateWords(entropy, language), passphrase)
+
+    private fun mnemonic(words: List<String>, passphrase: String) =
+        AccountType.Mnemonic(words.map { it.normalizeNFKD() }, passphrase.normalizeNFKD())
+
+    fun account(name: String, type: AccountType): Account = accountFactory.account(
+        name = name,
+        type = type,
+        origin = AccountOrigin.Created,
+        backedUp = false,
+        fileBackedUp = false,
+    )
+
+    /** Saves [account] and the birthdays its chains need before their first sync; enables no wallets. */
+    fun save(account: Account, updateActive: Boolean = true) {
+        accountManager.save(account, updateActive)
+        val accountType = account.type
+
+        if (accountType is AccountType.MnemonicMonero) {
+            val restoreSettings = RestoreSettings()
+            restoreSettings.birthdayHeight = accountType.height
+            restoreSettingsManager.save(restoreSettings, account, BlockchainType.Monero)
+        }
+        if (accountType is AccountType.Mnemonic) {
+            predefinedBlockchainSettingsProvider.prepareNew(account, BlockchainType.Zcash)
+        }
+        if (accountType is SeedAccountType) {
+            predefinedBlockchainSettingsProvider.prepareNew(account, BlockchainType.Monero)
+        }
+    }
+}
+
+class CreateAdvancedAccountViewModel(
+    accountFactory: IAccountFactory,
+    private val createAccountUseCase: CreateMnemonicAccountUseCase,
+    private val accountManager: IAccountManager,
+    private val walletActivator: WalletActivator,
+    private val passphraseValidator: PassphraseValidator,
     private val localStorage: WalletOnboardingStorage,
     private val slip39AccountTypeFactory: Slip39AccountTypeFactory,
 ) : ViewModel() {
@@ -361,17 +403,10 @@ class CreateAdvancedAccountViewModel(
         return try {
             val accountType = createAccountType() ?: return false
             withContext(NonCancellable) {
-                val account = accountFactory.account(
-                    name = accountName,
-                    type = accountType,
-                    origin = AccountOrigin.Created,
-                    backedUp = false,
-                    fileBackedUp = false,
-                )
-                // Activated only once complete, so a rollback leaves the previous active wallet in place.
-                accountManager.save(account, updateActive = false)
+                val account = createAccountUseCase.account(accountName, accountType)
                 try {
-                    prepareBlockchainSettings(account, accountType)
+                    // Activated only once complete, so a rollback leaves the previous active wallet in place.
+                    createAccountUseCase.save(account, updateActive = false)
                     activateDefaultWallets(account)
                     accountManager.setActiveAccountId(account.id)
                 } catch (e: Throwable) {
@@ -398,20 +433,6 @@ class CreateAdvancedAccountViewModel(
             accountManager.delete(account.id)
         } catch (e: Exception) {
             Logger.withTag("CreateAdvancedAccountViewModel").e(e) { "Failed to roll back new wallet" }
-        }
-    }
-
-    private fun prepareBlockchainSettings(account: Account, accountType: AccountType) {
-        if (accountType is AccountType.MnemonicMonero) {
-            val restoreSettings = RestoreSettings()
-            restoreSettings.birthdayHeight = accountType.height
-            restoreSettingsManager.save(restoreSettings, account, BlockchainType.Monero)
-        }
-        if (accountType is AccountType.Mnemonic) {
-            predefinedBlockchainSettingsProvider.prepareNew(account, BlockchainType.Zcash)
-        }
-        if (accountType is SeedAccountType) {
-            predefinedBlockchainSettingsProvider.prepareNew(account, BlockchainType.Monero)
         }
     }
 
@@ -444,10 +465,8 @@ class CreateAdvancedAccountViewModel(
         }
     }
 
-    private fun mnemonicAccountType(wordCount: Int): AccountType.Mnemonic {
-        val words = wordsManager.generateWords(wordCount, selectedLanguage)
-        return buildMnemonicAccountType(words)
-    }
+    private fun mnemonicAccountType(wordCount: Int): AccountType.Mnemonic =
+        createAccountUseCase.mnemonic(wordCount, selectedLanguage, activePassphrase)
 
     private fun mnemonicAccountTypeFromEntropy(entropy: ByteArray): AccountType.Mnemonic? {
         val expectedBytes = entropyStrength?.let { it.entropyLength / 8 }
@@ -456,8 +475,7 @@ class CreateAdvancedAccountViewModel(
             return null
         }
         return try {
-            val words = wordsManager.generateWords(entropy, selectedLanguage)
-            buildMnemonicAccountType(words)
+            createAccountUseCase.mnemonic(entropy, selectedLanguage, activePassphrase)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
@@ -467,14 +485,8 @@ class CreateAdvancedAccountViewModel(
         }
     }
 
-    private fun buildMnemonicAccountType(words: List<String>): AccountType.Mnemonic {
-        val activePassphrase = if (showPassphraseBlock && passphraseEnabled) {
-            passphrase.normalizeNFKD()
-        } else {
-            ""
-        }
-        return AccountType.Mnemonic(words.map { it.normalizeNFKD() }, activePassphrase)
-    }
+    private val activePassphrase: String
+        get() = if (showPassphraseBlock && passphraseEnabled) passphrase else ""
 
     private companion object {
         val MONERO_KIND = WalletKind.Mnemonic(MnemonicKind.Mnemonic25)

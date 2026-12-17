@@ -32,6 +32,7 @@ import cash.p.terminal.feature.wallet.FaqTopic
 import cash.p.terminal.feature.wallet.openFaq
 import cash.p.terminal.core.rememberPremiumAction
 import cash.p.terminal.modules.balance.HeaderNote
+import cash.p.terminal.modules.emergencytransfer.ui.EmergencyDestinationPage
 import cash.p.terminal.modules.balance.ui.NoteError
 import cash.p.terminal.modules.balance.ui.NoteWarning
 import cash.p.terminal.modules.manageaccount.ManageAccountModule.BackupItem
@@ -97,6 +98,7 @@ import cash.p.terminal.resources.card_settings_access_code_recovery_title
 import cash.p.terminal.resources.change_access_code
 import cash.p.terminal.resources.details_row_subtitle_signed_hashes_format
 import cash.p.terminal.resources.duplicate_wallet
+import cash.p.terminal.resources.emergency_transfer_entry
 import cash.p.terminal.resources.forgot_access_code
 import cash.p.terminal.resources.ic_arrow_right
 import cash.p.terminal.resources.ic_attention_20
@@ -107,6 +109,7 @@ import cash.p.terminal.resources.ic_edit_24
 import cash.p.terminal.resources.ic_file_24
 import cash.p.terminal.resources.ic_info_20
 import cash.p.terminal.resources.ic_key_20
+import cash.p.terminal.resources.ic_migrate_24
 import cash.p.terminal.resources.icon_binocule_20
 import cash.p.terminal.resources.icon_paper_contract_20
 import cash.p.terminal.resources.icon_unlocked_48
@@ -260,6 +263,11 @@ internal fun ManageAccountScreen(
                     })
             }
 
+            if (viewState.canEmergencyTransfer) {
+                VSpacer(32.dp)
+                EmergencyTransferAction(onClick = { openAuthorized(EmergencyDestinationPage(account.id)) })
+            }
+
             VSpacer(32.dp)
             CellUniversalLawrenceSection(
                 listOf {
@@ -273,6 +281,19 @@ internal fun ManageAccountScreen(
             VSpacer(32.dp)
         }
     }
+}
+
+@Composable
+internal fun EmergencyTransferAction(onClick: () -> Unit) {
+    CellUniversalLawrenceSection(
+        listOf {
+            AccountActionItem(
+                title = stringResource(Res.string.emergency_transfer_entry),
+                icon = painterResource(Res.drawable.ic_migrate_24),
+                onClick = onClick,
+            )
+        }
+    )
 }
 
 internal fun shouldCloseManageAccount(closeScreen: Boolean, topPage: HSPage?): Boolean =
@@ -736,5 +757,13 @@ private fun YellowActionItemPreview() {
                 }
             )
         )
+    }
+}
+
+@Preview
+@Composable
+private fun EmergencyTransferActionPreview() {
+    ComposeAppTheme {
+        EmergencyTransferAction(onClick = {})
     }
 }

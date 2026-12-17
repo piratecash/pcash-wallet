@@ -40,6 +40,9 @@ interface IAccountManager {
     /** Blocking storage read: the stored accounts [accountsAtLevel] reads, decrypted or not. */
     fun accountCountAtLevel(level: Int): Int
     fun onHandledBackupRequiredNewAccount()
+
+    /** Raises the standard backup sheet for [account], also for one that was saved earlier. */
+    fun requestBackupPrompt(account: Account)
     fun setLevel(level: Int)
 
     /** Drops every account of the current storage from memory; the next [setLevel] reloads. */

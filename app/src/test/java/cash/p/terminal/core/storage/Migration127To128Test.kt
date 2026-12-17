@@ -277,7 +277,7 @@ class Migration127To128Test {
     private fun assertMigratedWithEnabledWalletKept() {
         val database = buildAppDatabase(context)
         try {
-            assertEquals(128, database.openHelper.readableDatabase.version)
+            assertEquals(129, database.openHelper.readableDatabase.version)
             database.openHelper.readableDatabase.query(
                 "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='ExcludedFromTotalWallet'"
             ).use { cursor ->

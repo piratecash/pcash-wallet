@@ -97,21 +97,20 @@ open class EvmCommonGasDataService(
 suspend fun estimateNativeTransferFee(evmKit: EthereumKit, blockchainType: BlockchainType): BigInteger {
     val balance = evmKit.accountState?.balance ?: BigInteger.ZERO
     val fullBalanceTransfer = TransactionData(evmKit.receiveAddress, balance, byteArrayOf())
-    return EvmCommonGasDataService.instance(evmKit, blockchainType)
-        .estimatedGasDataAsync(recommendedGasPrice(evmKit), fullBalanceTransfer, stubAmount = BigInteger.ONE)
-        .await()
-        .fee
+    return estimateGasData(evmKit, blockchainType, fullBalanceTransfer, stubAmount = BigInteger.ONE).fee
 }
 
 suspend fun estimateGasData(
     evmKit: EthereumKit,
     blockchainType: BlockchainType,
     transactionData: TransactionData,
+    gasPrice: GasPrice? = null,
+    stubAmount: BigInteger? = null,
 ): GasData = EvmCommonGasDataService.instance(evmKit, blockchainType)
-    .estimatedGasDataAsync(recommendedGasPrice(evmKit), transactionData)
+    .estimatedGasDataAsync(gasPrice ?: recommendedGasPrice(evmKit), transactionData, stubAmount)
     .await()
 
-private suspend fun recommendedGasPrice(evmKit: EthereumKit): GasPrice =
+internal suspend fun recommendedGasPrice(evmKit: EthereumKit): GasPrice =
     if (evmKit.chain.isEIP1559Supported) {
         val feeHistory = Eip1559GasPriceProvider(evmKit)
             .feeHistorySingle(BLOCKS_COUNT, DefaultBlockParameter.Latest, REWARD_PERCENTILE).await()
