@@ -864,6 +864,13 @@ data class SwapUiState(
     val topInput: SwapInputSideState = SwapInputSideState(),
     val bottomInput: SwapInputSideState = SwapInputSideState(),
 ) {
+    /** Computed from the fiat amounts shown, so it never lags behind the fields. */
+    val fiatPriceImpact: BigDecimal?
+        get() = PriceImpactService.fiatPriceImpact(fiatAmountOut, fiatAmountIn)
+
+    val fiatPriceImpactLevel: PriceImpactLevel
+        get() = PriceImpactService.priceImpactLevel(fiatPriceImpact)
+
     internal val requestedAmount: BigDecimal?
         get() = when (direction) {
             SwapAmountDirection.In -> amountIn

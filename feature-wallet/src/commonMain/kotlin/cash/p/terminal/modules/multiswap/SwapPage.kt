@@ -763,6 +763,8 @@ private fun SwapUiState.pairSide(side: PairSide, formatter: IAppNumberFormatter)
         blockError = input.formatError || input.highlight,
         pending = input.pending,
         unavailable = input.unavailable,
+        fiatPriceImpact = fiatPriceImpact.takeUnless { isTop || !quoteMatchesInput || input.fiatText.isEmpty() },
+        fiatPriceImpactLevel = fiatPriceImpactLevel,
     )
 }
 

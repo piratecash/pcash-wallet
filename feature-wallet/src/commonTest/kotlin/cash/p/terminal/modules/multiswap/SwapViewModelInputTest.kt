@@ -463,6 +463,24 @@ class SwapViewModelInputTest : SwapViewModelTestFixture() {
     }
 
     @Test
+    fun onSwitchPairs_newQuote_fiatPriceImpactFromShownFiatAmounts() = runTest(dispatcher) {
+        usdtRate.value = BigDecimal.ONE
+        val viewModel = createViewModel()
+        setTokens(eth, usdt)
+        viewModel.onAmountText(SwapAmountDirection.In, SwapInputMode.Token, "1")
+        publishQuoteWithAmountOut(BigDecimal("1960"))
+        assertEquals(BigDecimal("-2"), viewModel.uiState.fiatPriceImpact)
+        every { quoteService.switchPairs() } returns BigDecimal("1960")
+
+        viewModel.onSwitchPairs()
+        publishReversedPair(BigDecimal("1960"))
+        publishQuoteWithAmountOut(BigDecimal("0.97"), amountIn = BigDecimal("1960"))
+
+        assertEquals(BigDecimal("-1.02"), viewModel.uiState.fiatPriceImpact)
+        assertEquals(PriceImpactLevel.Warning, viewModel.uiState.fiatPriceImpactLevel)
+    }
+
+    @Test
     fun onSwitchPairs_fiatTypedOnPaySide_topFiatFromMovedAmountTimesRate() = runTest(dispatcher) {
         every { quoteService.switchPairs() } returns BigDecimal("0.0512345")
         val viewModel = fiatTypedOnPaySide()

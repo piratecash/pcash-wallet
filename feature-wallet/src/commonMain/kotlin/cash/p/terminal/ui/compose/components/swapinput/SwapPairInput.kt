@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -37,6 +38,7 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -52,9 +54,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import cash.p.terminal.modules.multiswap.PriceImpactLevel
 import cash.p.terminal.modules.multiswap.SwapInputMode
+import cash.p.terminal.modules.multiswap.getPriceImpactColor
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.Send_Button_Max
+import cash.p.terminal.resources.Swap_FiatPriceImpact
 import cash.p.terminal.resources.Swap_TokenSelectorTitle
 import cash.p.terminal.resources.ic_arrow_big_down_20
 import cash.p.terminal.resources.ic_arrow_down_up_20
@@ -75,6 +80,7 @@ import io.horizontalsystems.core.entities.Blockchain
 import io.horizontalsystems.core.entities.BlockchainType
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import java.math.BigDecimal
 
 enum class PairSide { Top, Bottom }
 
@@ -94,6 +100,8 @@ data class PairInputSide(
     val blockError: Boolean,
     val pending: Boolean,
     val unavailable: Boolean = false,
+    val fiatPriceImpact: BigDecimal? = null,
+    val fiatPriceImpactLevel: PriceImpactLevel? = null,
 )
 
 data class SwapPairInputCallbacks(
@@ -320,23 +328,48 @@ private fun FiatField(model: PairInputSide, focused: Boolean, callbacks: FieldCa
             color = if (focused) ComposeAppTheme.colors.brandDefault else ComposeAppTheme.colors.textSecondary,
         )
         HSpacer(width = 4.dp)
+        val textStyle = ColoredTextStyle(
+            color = with(ComposeAppTheme.colors) { if (model.fiatError) statusError else textSecondary },
+            textStyle = ComposeAppTheme.typography.body,
+        )
         AmountTextField(
             text = model.fiatText,
             // A coin without a price has an unknown value, not a zero one
             placeholder = if (model.token != null && !model.fiatEditable) "—" else model.placeholder(),
-            textStyle = ColoredTextStyle(
-                color = with(ComposeAppTheme.colors) { if (model.fiatError) statusError else textSecondary },
-                textStyle = ComposeAppTheme.typography.body,
-            ),
+            textStyle = textStyle,
             enabled = model.fiatEditable,
             description = stringResource(Res.string.swap_amount_field_description, model.label, model.fiatCode),
             minHeight = FIAT_FIELD_HEIGHT,
             callbacks = callbacks,
-            modifier = Modifier.weight(1f),
+            // A text field is ~10 chars wide by default: sized to the amount, the percent follows it.
+            // On a narrow slot the amount keeps its width and the percent shrinks instead.
+            modifier = if (model.fiatPriceImpact == null) {
+                Modifier.weight(1f)
+            } else {
+                Modifier.width(textWidth(model.fiatText, textStyle) + CURSOR_WIDTH)
+            },
         )
+        model.fiatPriceImpact?.let { impact ->
+            HSpacer(width = 4.dp)
+            Text(
+                text = stringResource(Res.string.Swap_FiatPriceImpact, impact.toPlainString()),
+                style = ComposeAppTheme.typography.body,
+                color = getPriceImpactColor(model.fiatPriceImpactLevel),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+        }
     }
 }
 
+@Composable
+private fun textWidth(text: String, style: TextStyle): Dp {
+    val measurer = rememberTextMeasurer()
+    return with(LocalDensity.current) { measurer.measure(text, style, maxLines = 1).size.width.toDp() }
+}
+
+private val CURSOR_WIDTH = 2.dp
 private val COIN_FIELD_HEIGHT = 40.dp
 private val FIAT_FIELD_HEIGHT = 34.dp
 
@@ -521,6 +554,8 @@ private object PreviewSides {
         fiatText = "119.45",
         priceText = "$47 738",
         badge = "BIP84",
+        fiatPriceImpact = BigDecimal("-0.4"),
+        fiatPriceImpactLevel = PriceImpactLevel.Warning,
     )
 }
 
