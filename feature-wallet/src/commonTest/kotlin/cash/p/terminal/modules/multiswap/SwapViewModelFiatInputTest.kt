@@ -1,290 +1,153 @@
 package cash.p.terminal.modules.multiswap
 
-import cash.p.terminal.wallet.Token
-import cash.p.terminal.wallet.entities.Coin
-import cash.p.terminal.wallet.entities.TokenType
-import io.horizontalsystems.core.entities.Blockchain
-import io.horizontalsystems.core.entities.BlockchainType
-import androidx.lifecycle.ViewModelStore
-import cash.p.terminal.core.ServiceStateFlow
 import cash.p.terminal.entities.Address
 import cash.p.terminal.modules.multiswap.action.ActionCreate
 import cash.p.terminal.modules.multiswap.action.ISwapProviderAction
 import cash.p.terminal.modules.multiswap.exchange.ButtonState
 import cash.p.terminal.modules.multiswap.providers.IMultiSwapProvider
-import cash.p.terminal.modules.multiswap.providers.ZcashRefundAddressReservation
 import cash.p.terminal.modules.multiswap.providers.ZcashRefundAddressUnavailable
 import cash.p.terminal.modules.multiswap.settings.ISwapSetting
 import cash.p.terminal.modules.multiswap.settings.SwapSettingRecipient
-import cash.p.terminal.modules.send.register
-import cash.p.terminal.wallet.MarketKitWrapper
-import cash.p.terminal.wallet.managers.IBalanceHiddenManager
-import cash.p.terminal.wallet.useCases.WalletUseCase
-import io.horizontalsystems.core.CurrencyManager
-import io.horizontalsystems.core.entities.Currency
 import io.mockk.clearMocks
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.unmockkAll
 import io.mockk.verify
 import java.math.BigDecimal
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Test
-import cash.p.terminal.modules.premium.PremiumSpendGuard
 import cash.p.terminal.modules.premium.PremiumLossSheetState
-import cash.p.terminal.wallet.Account
-import cash.p.terminal.wallet.IAccountManager
-import org.koin.core.context.startKoin
-import org.koin.core.context.stopKoin
-import org.koin.dsl.module
 import java.net.UnknownHostException
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class SwapViewModelFiatInputTest {
-
-    private lateinit var dispatcher: TestDispatcher
-    private val currency = Currency("USD", "$", 2)
-    private val tokenOut = Token(
-        coin = Coin(uid = "test-coin", name = "Test Coin", code = "TST", marketCapRank = null, image = null),
-        blockchain = Blockchain(BlockchainType.Ethereum, "Ethereum", null),
-        type = TokenType.Native,
-        decimals = 2,
-    )
-    private val rateFlow = MutableStateFlow<BigDecimal?>(BigDecimal("0.25"))
-    private val quoteStateFlow = MutableStateFlow(
-        SwapQuoteService.State(
-            amountIn = null,
-            tokenIn = tokenOut,
-            tokenOut = tokenOut,
-            quoting = false,
-            quotes = emptyList(),
-            preferredProvider = null,
-            quote = null,
-            error = null,
-            multiSwapRoute = null,
-            direction = SwapAmountDirection.In,
-            requestedAmountOut = null,
-            amountInMax = null,
-        )
-    )
-    private val searchingOtherOptionsFlow = MutableStateFlow(false)
-    private val quoteService = mockk<SwapQuoteService>(relaxed = true) {
-        every { stateFlow } returns quoteStateFlow
-        every { searchingOtherOptions } returns searchingOtherOptionsFlow
-        every { swapSettings } returns emptyMap()
-    }
-    private val balanceStateFlow = MutableSharedFlow<TokenBalanceService.State>(replay = 1).also {
-        it.tryEmit(
-            TokenBalanceService.State(
-                balance = null,
-                displayBalance = null,
-                error = null,
-                fee = null,
-                feeLoading = false,
-                feeToken = null,
-                feeCoinBalance = null,
-                insufficientFeeBalance = false,
-                feeBalanceRequired = null,
-            )
-        )
-    }
-    private val balanceService = mockk<TokenBalanceService>(relaxed = true) {
-        every { stateFlow } returns ServiceStateFlow(balanceStateFlow.asSharedFlow())
-    }
-    private val timerStateFlow = MutableSharedFlow<TimerService.State>(replay = 1).also {
-        it.tryEmit(TimerService.State(remaining = null, timeout = false))
-    }
-    private val timerService = mockk<TimerService>(relaxed = true) {
-        every { stateFlow } returns ServiceStateFlow(timerStateFlow.asSharedFlow())
-    }
-    private val networkStateFlow = MutableSharedFlow<NetworkAvailabilityService.State>(replay = 1).also {
-        it.tryEmit(NetworkAvailabilityService.State(networkAvailable = true, error = null))
-    }
-    private val networkAvailabilityService = mockk<NetworkAvailabilityService>(relaxed = true) {
-        every { stateFlow } returns ServiceStateFlow(networkStateFlow.asSharedFlow())
-    }
-    private val tronAccountWarningStateFlow = MutableSharedFlow<Boolean>(replay = 1).also { it.tryEmit(false) }
-    private val tronAccountWarningService = mockk<SwapTronAccountWarningService>(relaxed = true) {
-        every { stateFlow } returns ServiceStateFlow(tronAccountWarningStateFlow.asSharedFlow())
-    }
-    private val marketKit = mockk<MarketKitWrapper>(relaxed = true)
-    private val assetFiatRateService = mockk<AssetFiatRateService> {
-        every { rateFlow("swap", tokenOut, currency) } returns rateFlow
-    }
-    private val currencyManager = mockk<CurrencyManager> {
-        every { baseCurrency } returns currency
-    }
-    private val balanceHiddenManager = mockk<IBalanceHiddenManager>(relaxed = true) {
-        every { anyWalletVisibilityChangedFlow } returns MutableSharedFlow()
-    }
-    private val refundAddressReservation = mockk<ZcashRefundAddressReservation>(relaxed = true)
-    private val account = mockk<Account>()
-    private val premiumSpendGuard = mockk<PremiumSpendGuard>()
-    private val viewModelStore = ViewModelStore()
-
-    @Before
-    fun setUp() {
-        dispatcher = StandardTestDispatcher()
-        Dispatchers.setMain(dispatcher)
-        startKoin {
-            modules(
-                module {
-                    single<IBalanceHiddenManager> { balanceHiddenManager }
-                    single<WalletUseCase> { mockk(relaxed = true) }
-                    single<ZcashRefundAddressReservation> { refundAddressReservation }
-                    single<PremiumSpendGuard> { premiumSpendGuard }
-                    single<IAccountManager> { mockk { every { activeAccount } returns account } }
-                }
-            )
-        }
-    }
-
-    @After
-    fun tearDown() {
-        viewModelStore.clear()
-        dispatcher.scheduler.advanceUntilIdle()
-        Dispatchers.resetMain()
-        stopKoin()
-        unmockkAll()
-    }
+class SwapViewModelFiatInputTest : SwapViewModelTestFixture() {
 
     @Test
-    fun onEnterFiatAmountOut_rateChanges_updatesExactOutAmount() = runTest(dispatcher) {
+    fun onAmountTextFiatOut_rateChanges_updatesExactOutAmount() = runTest(dispatcher) {
         val viewModel = createViewModel()
         advanceUntilIdle()
         clearMocks(quoteService, answers = false, recordedCalls = true)
 
-        viewModel.onEnterFiatAmountOut(BigDecimal.ONE)
+        viewModel.onAmountText(SwapAmountDirection.Out, SwapInputMode.Fiat, "1")
         advanceUntilIdle()
         rateFlow.value = BigDecimal("0.20")
         advanceUntilIdle()
 
         verify(exactly = 1) { quoteService.setAmount(BigDecimal("4"), SwapAmountDirection.Out) }
-        verify(exactly = 1) { quoteService.setAmount(BigDecimal("5"), SwapAmountDirection.Out) }
+        verify(exactly = 1) { quoteService.setAmount(BigDecimal("5"), SwapAmountDirection.Out, followsRate = true) }
     }
 
     @Test
-    fun onEnterFiatAmount_rateChanges_updatesExactInAmount() = runTest(dispatcher) {
+    fun onAmountTextFiatIn_rateChanges_updatesExactInAmount() = runTest(dispatcher) {
         val viewModel = createViewModel()
         advanceUntilIdle()
         clearMocks(quoteService, answers = false, recordedCalls = true)
 
-        viewModel.onEnterFiatAmount(BigDecimal.ONE)
+        viewModel.onAmountText(SwapAmountDirection.In, SwapInputMode.Fiat, "1")
         advanceUntilIdle()
         rateFlow.value = BigDecimal("0.20")
         advanceUntilIdle()
 
         verify(exactly = 1) { quoteService.setAmount(BigDecimal("4"), SwapAmountDirection.In) }
-        verify(exactly = 1) { quoteService.setAmount(BigDecimal("5"), SwapAmountDirection.In) }
+        verify(exactly = 1) { quoteService.setAmount(BigDecimal("5"), SwapAmountDirection.In, followsRate = true) }
     }
 
     @Test
-    fun onEnterFiatAmountOut_afterFiatAmountIn_rateChanges_updatesOnlyExactOutAmount() =
+    fun onAmountTextFiatOut_afterFiatAmountIn_rateChanges_updatesOnlyExactOutAmount() =
         runTest(dispatcher) {
             val viewModel = createViewModel()
             advanceUntilIdle()
-            viewModel.onEnterFiatAmount(BigDecimal.ONE)
+            viewModel.onAmountText(SwapAmountDirection.In, SwapInputMode.Fiat, "1")
             advanceUntilIdle()
-            viewModel.onEnterFiatAmountOut(BigDecimal("2"))
+            viewModel.onAmountText(SwapAmountDirection.Out, SwapInputMode.Fiat, "2")
             advanceUntilIdle()
             clearMocks(quoteService, answers = false, recordedCalls = true)
 
             rateFlow.value = BigDecimal("0.50")
             advanceUntilIdle()
 
-            verify(exactly = 0) { quoteService.setAmount(any(), SwapAmountDirection.In) }
-            verify(exactly = 1) { quoteService.setAmount(BigDecimal("4"), SwapAmountDirection.Out) }
+            verify(exactly = 0) { quoteService.setAmount(any(), SwapAmountDirection.In, any()) }
+            verify(exactly = 1) { quoteService.setAmount(BigDecimal("4"), SwapAmountDirection.Out, followsRate = true) }
         }
 
     @Test
-    fun onEnterAmountOut_afterFiatInput_rateChanges_doesNotUpdateExactOutAmount() =
+    fun onAmountTextTokenOut_afterFiatInput_rateChanges_doesNotUpdateExactOutAmount() =
         runTest(dispatcher) {
             val viewModel = createViewModel()
             advanceUntilIdle()
-            viewModel.onEnterFiatAmountOut(BigDecimal.ONE)
+            viewModel.onAmountText(SwapAmountDirection.Out, SwapInputMode.Fiat, "1")
             advanceUntilIdle()
-            viewModel.onEnterAmountOut(BigDecimal("7"))
+            viewModel.onAmountText(SwapAmountDirection.Out, SwapInputMode.Token, "7")
             advanceUntilIdle()
             clearMocks(quoteService, answers = false, recordedCalls = true)
 
             rateFlow.value = BigDecimal("0.50")
             advanceUntilIdle()
 
-            verify(exactly = 0) { quoteService.setAmount(any(), SwapAmountDirection.Out) }
+            verify(exactly = 0) { quoteService.setAmount(any(), SwapAmountDirection.Out, any()) }
         }
 
     @Test
-    fun onEnterAmount_afterFiatInput_rateChanges_doesNotUpdateExactInAmount() =
+    fun onAmountTextTokenIn_afterFiatInput_rateChanges_doesNotUpdateExactInAmount() =
         runTest(dispatcher) {
             val viewModel = createViewModel()
             advanceUntilIdle()
-            viewModel.onEnterFiatAmount(BigDecimal.ONE)
+            viewModel.onAmountText(SwapAmountDirection.In, SwapInputMode.Fiat, "1")
             advanceUntilIdle()
-            viewModel.onEnterAmount(BigDecimal("7"))
+            viewModel.onAmountText(SwapAmountDirection.In, SwapInputMode.Token, "7")
             advanceUntilIdle()
             clearMocks(quoteService, answers = false, recordedCalls = true)
 
             rateFlow.value = BigDecimal("0.50")
             advanceUntilIdle()
 
-            verify(exactly = 0) { quoteService.setAmount(any(), SwapAmountDirection.In) }
+            verify(exactly = 0) { quoteService.setAmount(any(), SwapAmountDirection.In, any()) }
         }
 
     @Test
-    fun onEnterFiatAmount_rateChanges_keepsPreferredProvider() = runTest(dispatcher) {
+    fun onAmountTextFiatIn_rateChanges_keepsPreferredProvider() = runTest(dispatcher) {
         val viewModel = createViewModel()
         advanceUntilIdle()
-        viewModel.onEnterFiatAmount(BigDecimal.ONE)
+        viewModel.onAmountText(SwapAmountDirection.In, SwapInputMode.Fiat, "1")
         advanceUntilIdle()
         clearMocks(quoteService, answers = false, recordedCalls = true)
 
         rateFlow.value = BigDecimal("0.20")
         advanceUntilIdle()
 
-        verify(exactly = 1) { quoteService.setAmount(BigDecimal("5"), SwapAmountDirection.In) }
+        verify(exactly = 1) { quoteService.setAmount(BigDecimal("5"), SwapAmountDirection.In, followsRate = true) }
         verify(exactly = 0) { quoteService.clearPreferredProvider() }
     }
 
     @Test
-    fun onEnterFiatAmount_userEntry_clearsPreferredProvider() = runTest(dispatcher) {
+    fun onAmountTextFiatIn_userEntry_clearsPreferredProvider() = runTest(dispatcher) {
         val viewModel = createViewModel()
         advanceUntilIdle()
         clearMocks(quoteService, answers = false, recordedCalls = true)
 
-        viewModel.onEnterFiatAmount(BigDecimal.ONE)
+        viewModel.onAmountText(SwapAmountDirection.In, SwapInputMode.Fiat, "1")
         advanceUntilIdle()
 
         verify(exactly = 1) { quoteService.clearPreferredProvider() }
     }
 
     @Test
-    fun onEnterAmount_userEntry_clearsPreferredProvider() = runTest(dispatcher) {
+    fun onAmountTextTokenIn_userEntry_clearsPreferredProvider() = runTest(dispatcher) {
         val viewModel = createViewModel()
         advanceUntilIdle()
         clearMocks(quoteService, answers = false, recordedCalls = true)
 
-        viewModel.onEnterAmount(BigDecimal.ONE)
+        viewModel.onAmountText(SwapAmountDirection.In, SwapInputMode.Token, "1")
         advanceUntilIdle()
 
         verify(exactly = 1) { quoteService.clearPreferredProvider() }
@@ -294,19 +157,7 @@ class SwapViewModelFiatInputTest {
     fun onEnterAmountPercentage_userEntry_clearsPreferredProvider() = runTest(dispatcher) {
         val viewModel = createViewModel()
         advanceUntilIdle()
-        balanceStateFlow.emit(
-            TokenBalanceService.State(
-                balance = BigDecimal("10"),
-                displayBalance = BigDecimal("10"),
-                error = null,
-                fee = null,
-                feeLoading = false,
-                feeToken = null,
-                feeCoinBalance = null,
-                insufficientFeeBalance = false,
-                feeBalanceRequired = null,
-            )
-        )
+        balanceStateFlow.emit(balanceState(BigDecimal("10")))
         advanceUntilIdle()
         clearMocks(quoteService, answers = false, recordedCalls = true)
 
@@ -643,23 +494,6 @@ class SwapViewModelFiatInputTest {
         return mockk<SwapProviderQuote>(relaxed = true) {
             every { this@mockk.swapQuote } returns swapQuote
         }
-    }
-
-    private fun createViewModel(): SwapViewModel {
-        return SwapViewModel(
-            quoteService = quoteService,
-            balanceService = balanceService,
-            priceImpactService = PriceImpactService(),
-            currencyManager = currencyManager,
-            fiatServiceIn = FiatService(assetFiatRateService, dispatcher),
-            fiatServiceOut = FiatService(assetFiatRateService, dispatcher),
-            timerService = timerService,
-            networkAvailabilityService = networkAvailabilityService,
-            tronAccountWarningService = tronAccountWarningService,
-            marketKit = marketKit,
-            tokenIn = null,
-            tokenOut = null,
-        ).let { viewModelStore.register(it) }
     }
 
     private suspend fun TestScope.setExpiredMultiSwapRoute(): MultiSwapRoute = setMultiSwapRoute(timeout = true)

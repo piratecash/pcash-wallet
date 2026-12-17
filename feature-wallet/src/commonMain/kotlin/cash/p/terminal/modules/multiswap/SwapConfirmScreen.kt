@@ -90,6 +90,7 @@ import cash.p.terminal.resources.send_confirmation_sync_error_warning
 import cash.p.terminal.resources.send_confirmation_syncing_warning
 import cash.p.terminal.resources.swap_order_created_tap_card_again
 import cash.p.terminal.resources.swap_reapprove_action
+import cash.p.terminal.resources.swap_review_title
 import cash.p.terminal.ui_compose.components.rememberHudMessenger
 import cash.p.terminal.ui.compose.components.coinIconPlate
 
@@ -148,6 +149,7 @@ fun SwapConfirmScreen(
         },
         retryMoneroPreparation = viewModel::retryMoneroPreparation,
         toggleMevProtection = viewModel::toggleMevProtection,
+        toggleBalance = onToggleHideBalance,
     )
     val runtime = SwapConfirmRuntime(
         isSynced = viewModel.isSynced,
@@ -159,13 +161,37 @@ fun SwapConfirmScreen(
 
     SwapResultEffects(viewModel, navigation, quoteParams.multiSwapLegInfo)
 
+    SwapConfirmLayout(
+        uiState = uiState,
+        navigation = navigation,
+        balanceParams = balanceParams,
+        runtime = runtime,
+        actions = actions,
+        hasFeeProblem = hasFeeProblem,
+        onOpenSettings = onOpenSettings,
+    )
+
+    NetworkFeeWarningOverlay(
+        feeWarningData = viewModel.feeWarningData,
+        onConfirm = viewModel::onFeeWarningConfirmed,
+        onCancel = viewModel::onFeeWarningCancelled,
+    )
+}
+
+@Composable
+private fun SwapConfirmLayout(
+    uiState: SwapConfirmUiState,
+    navigation: SwapConfirmNavigation,
+    balanceParams: SwapConfirmBalanceParams,
+    runtime: SwapConfirmRuntime,
+    actions: SwapConfirmActions,
+    hasFeeProblem: Boolean,
+    onOpenSettings: (() -> Unit)?,
+) {
     ConfirmTransactionScreen(
+        title = stringResource(Res.string.swap_review_title),
         onClickBack = navigation.navigation::navigateUpSafely,
-        onClickSettings = if (uiState.isAdvancedSettingsAvailable && onOpenSettings != null) {
-            { onOpenSettings.invoke() }
-        } else {
-            null
-        },
+        onClickSettings = onOpenSettings.takeIf { uiState.isAdvancedSettingsAvailable },
         onClickClose = null,
         buttonsSlot = {
             SwapConfirmButtons(uiState, runtime, actions, hasFeeProblem)
@@ -178,14 +204,32 @@ fun SwapConfirmScreen(
             runtime.inlineFeeWarningData,
             actions,
             hasFeeProblem,
-            onToggleHideBalance,
+            actions.toggleBalance,
         )
     }
+}
 
-    NetworkFeeWarningOverlay(
-        feeWarningData = viewModel.feeWarningData,
-        onConfirm = viewModel::onFeeWarningConfirmed,
-        onCancel = viewModel::onFeeWarningCancelled,
+/** Renders the review screen without a ViewModel; every action is a no-op (Roborazzi snapshots). */
+@Composable
+fun SwapConfirmScreenSnapshot(
+    uiState: SwapConfirmUiState,
+    navigation: SwapConfirmNavigation,
+    balanceParams: SwapConfirmBalanceParams,
+) {
+    SwapConfirmLayout(
+        uiState = uiState,
+        navigation = navigation,
+        balanceParams = balanceParams,
+        runtime = SwapConfirmRuntime(
+            isSynced = true,
+            hasAdapterError = false,
+            sendResult = null,
+            inlineFeeWarningData = null,
+            premiumChecking = false,
+        ),
+        actions = SwapConfirmActions({}, {}, {}, {}, {}, {}, {}),
+        hasFeeProblem = false,
+        onOpenSettings = {},
     )
 }
 
@@ -387,10 +431,12 @@ private fun ReadySwapButton(
         )
         uiState.expiresIn?.let {
             VSpacer(height = 12.dp)
-            subhead1_leah(text = stringResource(Res.string.SwapConfirm_QuoteExpiresIn, it))
+            subhead1_leah(text = stringResource(Res.string.SwapConfirm_QuoteExpiresIn, it.toMinutesAndSeconds()))
         }
     }
 }
+
+private fun Long.toMinutesAndSeconds() = "${this / 60}:${(this % 60).toString().padStart(2, '0')}"
 
 @Composable
 private fun AdapterStatus(runtime: SwapConfirmRuntime, onRetry: () -> Unit) {
@@ -442,6 +488,7 @@ private fun SwapConfirmContent(
             hasFeeProblem,
             onToggleHideBalance,
         )
+        uiState.totalDebit?.let { SwapTotalDebitSection(it, uiState.currency, balanceParams.balanceHidden) }
         MevProtectionSection(uiState, actions.toggleMevProtection)
         if (uiState.cautions.isNotEmpty()) Cautions(cautions = uiState.cautions)
     }
@@ -529,6 +576,7 @@ private fun SwapConfirmFeeInfo(
         insufficientFeeBalance = hasFeeProblem,
         onBalanceClicked = onToggleHideBalance,
         feeWarningData = inlineFeeWarningData,
+        showBalanceToggleIcon = true,
         // Services put the caution message in the title.
         insufficientFeeText = uiState.feeCaution?.title,
         feeDetails = { uiState.feeDetails.forEach { it.GetContent(navigation, true) } },
@@ -568,6 +616,7 @@ private data class SwapConfirmActions(
     val send: () -> Unit,
     val retryMoneroPreparation: () -> Unit,
     val toggleMevProtection: (Boolean) -> Unit,
+    val toggleBalance: () -> Unit,
 )
 
 private data class SwapConfirmRuntime(
@@ -604,17 +653,20 @@ internal fun isSwapConfirmButtonEnabled(
 }
 
 @Composable
-private fun SwapInfoRow(
+internal fun SwapInfoRow(
     borderTop: Boolean,
     title: String,
     value: String,
-    subvalue: String? = null
+    subvalue: String? = null,
+    emphasized: Boolean = false,
 ) {
     CellUniversal(borderTop = borderTop) {
         subhead2_grey(text = title)
         HFillSpacer(minWidth = 16.dp)
         Column(horizontalAlignment = Alignment.End) {
-            subhead2_leah(text = value)
+            // A line break may fall between amounts, never between an amount and its ticker
+            val unbrokenValue = value.replace(Regex("(\\d) (?=\\S)"), "$1\u00A0")
+            if (emphasized) subhead1_leah(text = unbrokenValue) else subhead2_leah(text = unbrokenValue)
             subvalue?.let {
                 VSpacer(height = 1.dp)
                 caption_grey(text = it)

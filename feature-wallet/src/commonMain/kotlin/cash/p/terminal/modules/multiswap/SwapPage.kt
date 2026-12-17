@@ -2,17 +2,13 @@ package cash.p.terminal.modules.multiswap
 
 import cash.p.terminal.modules.premium.PremiumAmountHint
 import cash.p.terminal.modules.premium.rememberPremiumLossCheck
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -21,39 +17,27 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusState
-import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalDensity
 import cash.p.terminal.core.userMessage
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -77,12 +61,12 @@ import cash.p.terminal.navigation.navigateUpFrom
 import cash.p.terminal.navigation.navigateUpSafely
 import cash.p.terminal.navigation.rememberResultLauncher
 import cash.p.terminal.navigation.viewModelStoreOwnerForPage
+import cash.p.terminal.resources.CoinPlatforms_Native
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.SwapSettings_Title
 import cash.p.terminal.resources.ic_manage_2_24
 import cash.p.terminal.ui.compose.Keyboard
 import cash.p.terminal.ui.compose.components.CardsSwapInfo
-import cash.p.terminal.ui.compose.components.CoinImage
 import cash.p.terminal.ui.compose.components.HSRow
 import cash.p.terminal.ui.compose.components.SuggestionsBar
 import cash.p.terminal.ui.compose.components.keepTextFieldFocus
@@ -90,7 +74,6 @@ import cash.p.terminal.ui.compose.observeKeyboardState
 import cash.p.terminal.ui_compose.components.AppBar
 import cash.p.terminal.ui_compose.components.ButtonPrimaryDefault
 import cash.p.terminal.ui_compose.components.ButtonPrimaryYellow
-import cash.p.terminal.ui.compose.components.SwapDirectionIndicator
 import cash.p.terminal.ui_compose.components.HSpacer
 import cash.p.terminal.ui_compose.components.HsBackButton
 import cash.p.terminal.ui_compose.components.HsImage
@@ -99,29 +82,20 @@ import cash.p.terminal.ui_compose.components.TextImportantError
 import cash.p.terminal.ui_compose.components.ButtonSecondaryDefault
 import cash.p.terminal.ui_compose.components.TextImportantWarning
 import cash.p.terminal.ui_compose.components.VSpacer
-import cash.p.terminal.ui_compose.components.body_grey
-import cash.p.terminal.ui_compose.components.headline1_grey
-import cash.p.terminal.ui_compose.components.micro_grey
-import cash.p.terminal.ui_compose.components.subhead1_brand
 import cash.p.terminal.ui_compose.components.subhead1_leah
 import cash.p.terminal.ui_compose.components.subhead2_grey
 import cash.p.terminal.ui_compose.components.subhead2_leah
-import cash.p.terminal.ui_compose.theme.ColoredTextStyle
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import cash.p.terminal.wallet.IWalletManager
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.Wallet
-import cash.p.terminal.wallet.badge
-import io.horizontalsystems.core.entities.Currency
 import cash.p.terminal.core.ethereum.toCautionViewItem
 import cash.p.terminal.core.getKoinInstance
-import cash.p.terminal.core.tryOrNull
 import cash.p.terminal.modules.multiswap.providers.SwapProvidersRepository
 import cash.p.terminal.modules.evmfee.Cautions
 import cash.p.terminal.modules.multiswap.providersettings.SwapProvidersSettingsPage
 import cash.p.terminal.strings.helpers.TranslatableString
 import cash.p.terminal.ui_compose.components.MenuItem
-import io.horizontalsystems.core.toBigDecimalOrNullExt
 import java.math.BigDecimal
 import java.net.UnknownHostException
 import cash.p.terminal.modules.managewallets.ManageWalletsModule
@@ -137,36 +111,35 @@ import androidx.annotation.Keep
 import kotlin.reflect.KClass
 import cash.p.terminal.resources.ic_attention_20
 import cash.p.terminal.resources.tron_controlled_by_others_warning
-import cash.p.terminal.resources.CoinPlatforms_Native
 import cash.p.terminal.resources.Hud_Text_NoInternet
-import cash.p.terminal.resources.Swap
 import cash.p.terminal.resources.SwapInfo_PriceImpactDescription
 import cash.p.terminal.resources.SwapInfo_PriceImpactTitle
-import cash.p.terminal.resources.Swap_EnterAmount
 import cash.p.terminal.resources.Swap_ErrorHighPriceImpact
 import cash.p.terminal.resources.Swap_ErrorInsufficientBalance
 import cash.p.terminal.resources.Swap_ErrorNoProviders
 import cash.p.terminal.resources.Swap_ErrorNoQuote
 import cash.p.terminal.resources.Swap_ErrorWalletNotSynced
 import cash.p.terminal.resources.Swap_ErrorWalletSyncing
-import cash.p.terminal.resources.Swap_FiatPriceImpact
 import cash.p.terminal.resources.Swap_Percent
 import cash.p.terminal.resources.Swap_Price
 import cash.p.terminal.resources.Swap_PriceImpact
 import cash.p.terminal.resources.Swap_PriceImpactTooHigh
 import cash.p.terminal.resources.Swap_Proceed
-import cash.p.terminal.resources.Swap_Quoting
-import cash.p.terminal.resources.Swap_SelectTokenIn
-import cash.p.terminal.resources.Swap_SelectTokenOut
-import cash.p.terminal.resources.Swap_TokenSelectorTitle
 import cash.p.terminal.resources.Swap_YouGet
+import cash.p.terminal.resources.swap_help_text
+import cash.p.terminal.resources.swap_help_title
+import cash.p.terminal.resources.swap_title
+import cash.p.terminal.ui.compose.components.swapinput.PairInputSide
+import cash.p.terminal.ui.compose.components.swapinput.PairSide
+import cash.p.terminal.ui.compose.components.swapinput.SwapPairInput
+import cash.p.terminal.ui.compose.components.swapinput.SwapPairInputCallbacks
+import cash.p.terminal.ui.compose.components.swapinput.SwapStatusLine
+import cash.p.terminal.wallet.badge
 import cash.p.terminal.resources.Swap_YouPay
 import cash.p.terminal.resources.estimated_fee
-import cash.p.terminal.resources.ic_arrow_big_down_20
 import cash.p.terminal.resources.ic_arrow_right
 import cash.p.terminal.resources.ic_arrow_swap3_20
 import cash.p.terminal.resources.ic_info_20
-import cash.p.terminal.resources.swap_checking_other_options
 import cash.p.terminal.resources.swap_estimated_amount_warning
 import cash.p.terminal.resources.swap_no_enabled_providers
 import cash.p.terminal.resources.swap_no_providers_for_this_amount
@@ -381,7 +354,7 @@ private class SwapConfirmPage : HSPage() {
                 navigation.slideFromRight(SwapTransactionSettingsPage(SwapConfirmPage::class))
             },
             onSendFree = { free ->
-                viewModel.onEnterAmount(free)
+                viewModel.onReplaceAmountIn(free)
                 navigation.navigateUpFrom(this@SwapConfirmPage)
             },
         )
@@ -409,8 +382,6 @@ internal class SwapTransactionSettingsPage(private val confirmPage: KClass<out H
 /** Listed in r8-critical-classes.txt; navigation no longer resolves it by name. */
 @Keep
 private enum class SwapCoinDirection { From, To }
-
-private enum class SwapInputFocus { None, AmountIn, FiatAmountIn, AmountOut, FiatAmountOut }
 
 @Composable
 fun SwapScreen(navigation: HSNavigation, tokenIn: Token?, tokenOut: Token?) {
@@ -491,21 +462,20 @@ private fun SwapMainScreen(
     val actionLauncher = navigation.rememberResultLauncher<Any, ISwapProviderAction> { result, action ->
         if (action.isCompleted(result)) viewModel.onActionCompleted()
     }
-    val premiumLossCheck = navigation.rememberPremiumLossCheck(viewModel::onEnterAmount)
+    val premiumLossCheck = navigation.rememberPremiumLossCheck(viewModel::onReplaceAmountIn)
     val controller = remember(viewModel, navigation, manageWalletsViewModel, hud, actionLauncher, premiumLossCheck) {
         SwapScreenController(
             input = SwapInputController(
-                enterAmount = viewModel::onEnterAmount,
-                enterAmountOut = viewModel::onEnterAmountOut,
-                enterFiatAmount = viewModel::onEnterFiatAmount,
-                enterFiatAmountOut = viewModel::onEnterFiatAmountOut,
+                enterText = viewModel::onAmountText,
                 enterAmountPercentage = viewModel::onEnterAmountPercentage,
+                clearAmounts = viewModel::onClearAmounts,
             ),
             navigation = SwapNavigationController(
                 close = navigation::navigateUpSafely,
                 selectCoinFrom = { navigation.slideFromBottom(SwapSelectCoinPage(SwapCoinDirection.From)) },
                 selectCoinTo = { navigation.slideFromBottom(SwapSelectCoinPage(SwapCoinDirection.To)) },
                 openProvider = { navigation.slideFromBottom(SwapSelectProviderPage()) },
+                openProvidersSettings = { navigation.slideFromRight(SwapProvidersSettingsPage()) },
                 openSettings = openSettings,
             ),
             operations = SwapOperationsController(
@@ -516,8 +486,12 @@ private fun SwapMainScreen(
                 retryRefundAddress = viewModel::onRetryRefundAddress,
                 proceed = {
                     premiumLossCheck.run(viewModel::premiumLossSheet, viewModel.uiState.balanceHidden) {
-                        viewModel.onPremiumChecked()
-                        navigation.slideFromRight(buildNextPage(viewModel.uiState))
+                        // The input may have changed while the check ran
+                        val state = viewModel.uiState
+                        if (state.currentStep == SwapStep.Proceed && state.canProceed) {
+                            viewModel.onPremiumChecked()
+                            navigation.slideFromRight(buildNextPage(state))
+                        }
                     }
                 },
                 premiumChecking = { premiumLossCheck.checking },
@@ -561,12 +535,12 @@ private class SwapScreenController(
     fun selectCoinFrom() = navigation.selectCoinFrom()
     fun selectCoinTo() = navigation.selectCoinTo()
     fun switchPairs() = operations.switchPairs()
-    fun enterAmount(amount: BigDecimal?) = input.enterAmount(amount)
-    fun enterAmountOut(amount: BigDecimal?) = input.enterAmountOut(amount)
-    fun enterFiatAmount(amount: BigDecimal?) = input.enterFiatAmount(amount)
-    fun enterFiatAmountOut(amount: BigDecimal?) = input.enterFiatAmountOut(amount)
+    fun enterText(direction: SwapAmountDirection, mode: SwapInputMode, text: String) =
+        input.enterText(direction, mode, text)
     fun enterAmountPercentage(percentage: Int) = input.enterAmountPercentage(percentage)
+    fun clearAmounts(direction: SwapAmountDirection) = input.clearAmounts(direction)
     fun openProvider() = navigation.openProvider()
+    fun openProvidersSettings() = navigation.openProvidersSettings()
     fun openSettings() = navigation.openSettings()
     val selectTokenOut: (Token) -> Unit
         get() = operations.selectTokenOut
@@ -583,11 +557,9 @@ private class SwapScreenController(
 }
 
 private data class SwapInputController(
-    val enterAmount: (BigDecimal?) -> Unit,
-    val enterAmountOut: (BigDecimal?) -> Unit,
-    val enterFiatAmount: (BigDecimal?) -> Unit,
-    val enterFiatAmountOut: (BigDecimal?) -> Unit,
+    val enterText: (SwapAmountDirection, SwapInputMode, String) -> Unit,
     val enterAmountPercentage: (Int) -> Unit,
+    val clearAmounts: (SwapAmountDirection) -> Unit,
 )
 
 private data class SwapNavigationController(
@@ -595,6 +567,7 @@ private data class SwapNavigationController(
     val selectCoinFrom: () -> Unit,
     val selectCoinTo: () -> Unit,
     val openProvider: () -> Unit,
+    val openProvidersSettings: () -> Unit,
     val openSettings: () -> Unit,
 )
 
@@ -610,6 +583,17 @@ private data class SwapOperationsController(
     val executeAction: (ISwapProviderAction) -> Unit,
 )
 
+/** Renders the screen without a ViewModel; every action is a no-op (Roborazzi snapshots). */
+@Composable
+fun SwapScreenSnapshot(uiState: SwapUiState, navigation: HSNavigation, timeRemainingProgress: Float? = null) {
+    val controller = SwapScreenController(
+        input = SwapInputController({ _, _, _ -> }, {}, {}),
+        navigation = SwapNavigationController({}, {}, {}, {}, {}, {}),
+        operations = SwapOperationsController({ timeRemainingProgress }, {}, {}, {}, {}, {}, { false }, {}, {}),
+    )
+    SwapScreenInner(uiState, controller, navigation)
+}
+
 @Composable
 private fun SwapScreenInner(
     uiState: SwapUiState,
@@ -624,20 +608,29 @@ private fun SwapScreenInner(
         onPauseOrDispose { }
     }
 
+    var helpOpened by remember { mutableStateOf(false) }
     Scaffold(
-        topBar = { SwapAppBar(uiState, controller) },
+        topBar = { SwapAppBar(uiState, controller) { helpOpened = true } },
         containerColor = ComposeAppTheme.colors.backgroundBase,
     ) { contentPadding ->
         val keyboardState by observeKeyboardState()
-        var inputFocus by remember { mutableStateOf(SwapInputFocus.None) }
+        var inputFocus by remember { mutableStateOf<InputFocus?>(null) }
+        val topFocusRequester = remember { FocusRequester() }
+        val clearAmounts: () -> Unit = {
+            controller.clearAmounts(SwapAmountDirection.In)
+            topFocusRequester.requestFocus()
+        }
         Box(modifier = Modifier.fillMaxSize()) {
             SwapScreenContent(
                 uiState = uiState,
                 controller = controller,
                 navigation = navigation,
+                topFocusRequester = topFocusRequester,
+                onClear = clearAmounts,
                 modifier = Modifier.padding(contentPadding),
-                onFocusChange = { focus, state ->
-                    inputFocus = if (state.isFocused) focus else SwapInputFocus.None
+                onFocusChange = { side, mode, focused ->
+                    val field = InputFocus(side, mode)
+                    inputFocus = if (focused) field else inputFocus.takeUnless { it == field }
                 },
             )
             SwapSuggestions(
@@ -649,14 +642,28 @@ private fun SwapScreenInner(
             )
         }
     }
+    if (helpOpened) {
+        InfoBottomSheet(
+            title = stringResource(Res.string.swap_help_title),
+            text = stringResource(Res.string.swap_help_text),
+            onDismiss = { helpOpened = false },
+        )
+    }
 }
 
 @Composable
-private fun SwapAppBar(uiState: SwapUiState, controller: SwapScreenController) {
+private fun SwapAppBar(uiState: SwapUiState, controller: SwapScreenController, onHelp: () -> Unit) {
     AppBar(
-        title = stringResource(Res.string.Swap),
+        title = stringResource(Res.string.swap_title),
         navigationIcon = { HsBackButton(onClick = controller::close) },
         menuItems = buildList {
+            add(
+                MenuItem(
+                    title = TranslatableString.ResString(Res.string.swap_help_title),
+                    icon = Res.drawable.ic_info_20,
+                    onClick = onHelp,
+                )
+            )
             controller.timeRemainingProgress?.let { add(MenuItemTimeoutIndicator(it)) }
             if (uiState.quote?.swapQuote?.settings?.isNotEmpty() == true) {
                 add(
@@ -676,8 +683,10 @@ private fun SwapScreenContent(
     uiState: SwapUiState,
     controller: SwapScreenController,
     navigation: HSNavigation,
+    topFocusRequester: FocusRequester,
+    onClear: () -> Unit,
     modifier: Modifier = Modifier,
-    onFocusChange: (SwapInputFocus, FocusState) -> Unit = { _, _ -> },
+    onFocusChange: (PairSide, SwapInputMode, Boolean) -> Unit = { _, _, _ -> },
 ) {
     Column(
         modifier = modifier
@@ -685,8 +694,11 @@ private fun SwapScreenContent(
             .verticalScroll(rememberScrollState())
     ) {
         VSpacer(height = 12.dp)
-        SwapInput(uiState, controller, onFocusChange)
-        VSpacer(height = 12.dp)
+        SwapInput(uiState, controller, topFocusRequester, onClear, onFocusChange)
+        SwapStatusLine(
+            status = uiState.formStatus(),
+            onConfigureProviders = controller::openProvidersSettings,
+        )
         SwapStepButton(uiState, controller)
         VSpacer(height = 12.dp)
         SwapFeeInfo(uiState, controller)
@@ -698,14 +710,74 @@ private fun SwapScreenContent(
 }
 
 @Composable
+private fun SwapInput(
+    uiState: SwapUiState,
+    controller: SwapScreenController,
+    topFocusRequester: FocusRequester,
+    onClear: () -> Unit,
+    onFocusChange: (PairSide, SwapInputMode, Boolean) -> Unit,
+) {
+    val formatter = remember { getKoinInstance<IAppNumberFormatter>() }
+    val callbacks = SwapPairInputCallbacks(
+        onText = { side, mode, text -> controller.enterText(side.direction(), mode, text) },
+        onSelectToken = { if (it == PairSide.Top) controller.selectCoinFrom() else controller.selectCoinTo() },
+        onFocusChange = onFocusChange,
+        onSwitch = controller::switchPairs,
+        onMax = { controller.enterAmountPercentage(100) },
+        onClear = onClear,
+    )
+    SwapPairInput(
+        top = uiState.pairSide(PairSide.Top, formatter),
+        bottom = uiState.pairSide(PairSide.Bottom, formatter),
+        maxEnabled = uiState.availableBalance?.signum() == 1,
+        clearVisible = listOf(uiState.topInput, uiState.bottomInput).any { input ->
+            SwapInputMode.entries.any { input.text(it).isNotEmpty() }
+        },
+        intermediateToken = uiState.multiSwapRoute?.intermediateCoin,
+        callbacks = callbacks,
+        modifier = Modifier.padding(horizontal = 16.dp),
+        topFocusRequester = topFocusRequester,
+    )
+}
+
+private fun PairSide.direction() = if (this == PairSide.Top) SwapAmountDirection.In else SwapAmountDirection.Out
+
+@Composable
+private fun SwapUiState.pairSide(side: PairSide, formatter: IAppNumberFormatter): PairInputSide {
+    val isTop = side == PairSide.Top
+    val input = input(side)
+    val token = if (isTop) tokenIn else tokenOut
+    val fiatTyped = input.source == SwapInputMode.Fiat
+    return PairInputSide(
+        label = stringResource(if (isTop) Res.string.Swap_YouPay else Res.string.Swap_YouGet),
+        token = token,
+        coinText = input.coinText,
+        fiatText = input.fiatText,
+        fiatSymbol = currency.symbol,
+        fiatCode = currency.code,
+        fiatEditable = input.fiatEditable,
+        priceText = input.price?.let { formatter.formatFiatFull(it, currency.symbol) },
+        badge = token?.let { it.badge ?: stringResource(Res.string.CoinPlatforms_Native) },
+        coinError = input.formatError && !fiatTyped,
+        fiatError = input.formatError && fiatTyped,
+        blockError = input.formatError || input.highlight,
+        pending = input.pending,
+        unavailable = input.unavailable,
+    )
+}
+
+private fun SwapUiState.input(side: PairSide) = if (side == PairSide.Top) topInput else bottomInput
+
+private data class InputFocus(val side: PairSide, val mode: SwapInputMode)
+
+@Composable
 private fun SwapStepButton(
     uiState: SwapUiState,
     controller: SwapScreenController,
 ) {
     when (val currentStep = uiState.currentStep) {
-        is SwapStep.InputRequired -> DisabledSwapButton(inputRequiredTitle(currentStep.inputType))
-        is SwapStep.Quoting -> QuotingButton(currentStep.searchingOtherOptions)
-        is SwapStep.Error -> SwapErrorStep(uiState, currentStep.error, controller)
+        is SwapStep.InputRequired, is SwapStep.Quoting -> DisabledNextButton()
+        is SwapStep.Error -> SwapErrorStep(uiState, controller)
         is SwapStep.ActionRequired -> {
             val action = currentStep.action
             ButtonPrimaryDefault(
@@ -726,62 +798,30 @@ private fun SwapStepButton(
 }
 
 @Composable
-private fun SwapErrorStep(uiState: SwapUiState, error: Throwable, controller: SwapScreenController) {
+private fun SwapErrorStep(uiState: SwapUiState, controller: SwapScreenController) {
     val hint = uiState.addressHint
     val tokenIn = uiState.tokenIn
     val tokenOut = uiState.tokenOut
     if (hint != null && tokenIn != null && tokenOut != null) {
         SwapAddressHintSection(hint, tokenIn, tokenOut, uiState.direction, onSelect = controller.selectTokenOut)
     } else {
-        DisabledSwapButton(swapErrorText(error))
+        DisabledNextButton()
     }
 }
 
 @Composable
-private fun QuotingButton(searchingOtherOptions: Boolean) = DisabledSwapButton(
-    title = stringResource(
-        if (searchingOtherOptions) Res.string.swap_checking_other_options else Res.string.Swap_Quoting
-    ),
-    loading = true,
+private fun DisabledNextButton() = ButtonPrimaryYellow(
+    modifier = swapButtonModifier(),
+    title = stringResource(Res.string.Swap_Proceed),
+    enabled = false,
+    onClick = {},
 )
-
-@Preview
-@Composable
-private fun QuotingButtonPreview() {
-    ComposeAppTheme {
-        Column {
-            QuotingButton(searchingOtherOptions = false)
-            VSpacer(height = 12.dp)
-            QuotingButton(searchingOtherOptions = true)
-        }
-    }
-}
-
-@Composable
-private fun DisabledSwapButton(title: String, loading: Boolean = false) {
-    ButtonPrimaryYellow(
-        modifier = swapButtonModifier(),
-        title = title,
-        enabled = false,
-        loadingIndicator = loading,
-        onClick = {},
-    )
-}
 
 private fun swapButtonModifier(): Modifier =
     Modifier.padding(horizontal = 16.dp).fillMaxWidth()
 
 @Composable
-private fun inputRequiredTitle(inputType: InputType): String = stringResource(
-    when (inputType) {
-        InputType.TokenIn -> Res.string.Swap_SelectTokenIn
-        InputType.TokenOut -> Res.string.Swap_SelectTokenOut
-        InputType.Amount -> Res.string.Swap_EnterAmount
-    }
-)
-
-@Composable
-private fun swapErrorText(error: Throwable): String = when (error) {
+internal fun swapErrorText(error: Throwable): String = when (error) {
     SwapError.InsufficientBalanceFrom -> stringResource(Res.string.Swap_ErrorInsufficientBalance)
     is NoSupportedSwapProvider -> stringResource(Res.string.Swap_ErrorNoProviders)
     is NoEnabledSwapProvider -> stringResource(Res.string.swap_no_enabled_providers)
@@ -810,7 +850,7 @@ private fun SwapFeeInfo(uiState: SwapUiState, controller: SwapScreenController) 
         feePrimary = if (feeToken != null && networkFee != null) {
             CoinValue(feeToken, networkFee).getFormattedFull()
         } else {
-            "---"
+            "—"
         },
         feeSecondary = uiState.networkFeeFiatAmount?.let {
             getKoinInstance<IAppNumberFormatter>().formatFiatFull(it, uiState.currency.symbol)
@@ -818,8 +858,9 @@ private fun SwapFeeInfo(uiState: SwapUiState, controller: SwapScreenController) 
         insufficientFeeBalance = uiState.insufficientFeeBalance,
         onBalanceClicked = controller::toggleBalance,
         feeTitle = stringResource(Res.string.estimated_fee),
-        feeLoading = uiState.networkFeeLoading,
+        feeLoading = uiState.networkFeeLoading || uiState.calculating,
         warningText = feeBalanceMayBeShortText(feeToken, uiState.feeBalanceRequired, uiState.balanceHidden),
+        showBalanceToggleIcon = true,
     )
 }
 
@@ -928,21 +969,22 @@ private fun SwapStepWarning(uiState: SwapUiState) {
 private fun SwapSuggestions(
     uiState: SwapUiState,
     controller: SwapScreenController,
-    inputFocus: SwapInputFocus,
+    inputFocus: InputFocus?,
     keyboardOpen: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    if (inputFocus == SwapInputFocus.None || !keyboardOpen) return
+    if (inputFocus == null || !keyboardOpen) return
     val focusManager = LocalFocusManager.current
     SwapSuggestionsBar(
-        percentagesEnabled = inputFocus == SwapInputFocus.AmountIn,
+        percentagesEnabled = inputFocus == InputFocus(PairSide.Top, SwapInputMode.Token),
         hasBalance = uiState.availableBalance?.signum() == 1,
-        deleteEnabled = inputFocus.hasValue(uiState),
+        deleteEnabled = uiState.input(inputFocus.side).text(inputFocus.mode).isNotEmpty(),
         onSelect = {
             focusManager.clearFocus()
             controller.enterAmountPercentage(it)
         },
-        onDelete = { inputFocus.clear(controller) },
+        // Unlike the clear icon, the focused side keeps the focus and stays the side typed in
+        onDelete = { controller.clearAmounts(inputFocus.side.direction()) },
         modifier = modifier,
     )
 }
@@ -987,24 +1029,6 @@ private fun SwapSuggestionsBarPreview() {
             )
         }
     }
-}
-
-private fun SwapInputFocus.clear(controller: SwapScreenController) {
-    when (this) {
-        SwapInputFocus.None -> Unit
-        SwapInputFocus.AmountIn -> controller.enterAmount(null)
-        SwapInputFocus.FiatAmountIn -> controller.enterFiatAmount(null)
-        SwapInputFocus.AmountOut -> controller.enterAmountOut(null)
-        SwapInputFocus.FiatAmountOut -> controller.enterFiatAmountOut(null)
-    }
-}
-
-private fun SwapInputFocus.hasValue(uiState: SwapUiState): Boolean = when (this) {
-    SwapInputFocus.None -> false
-    SwapInputFocus.AmountIn -> uiState.amountIn != null
-    SwapInputFocus.FiatAmountIn -> uiState.fiatAmountIn != null
-    SwapInputFocus.AmountOut -> uiState.displayAmountOut != null
-    SwapInputFocus.FiatAmountOut -> uiState.fiatAmountOut != null
 }
 
 @Composable
@@ -1152,359 +1176,6 @@ fun PriceField(
         }
     )
 }
-
-@Composable
-private fun SwapInput(
-    uiState: SwapUiState,
-    controller: SwapScreenController,
-    onFocusChange: (SwapInputFocus, FocusState) -> Unit,
-) {
-    Box(
-        modifier = Modifier.padding(horizontal = 16.dp)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
-                .background(ComposeAppTheme.colors.surfacePrimary)
-        ) {
-            SwapCoinInputIn(
-                uiState = uiState,
-                controller = controller,
-                onFocusChange = onFocusChange,
-            )
-            SwapCoinInputTo(
-                state = SwapOutputInputState.from(uiState),
-                onAmountChange = controller::enterAmountOut,
-                onFiatAmountChange = controller::enterFiatAmountOut,
-                onSelectCoin = controller::selectCoinTo,
-                onFocusChange = onFocusChange,
-            )
-        }
-        HorizontalDivider(
-            modifier = Modifier.align(Alignment.Center),
-            thickness = 1.dp,
-            color = ComposeAppTheme.colors.borderDivider
-        )
-        SwapDirectionIndicator(
-            modifier = Modifier.align(Alignment.Center),
-            intermediateToken = uiState.multiSwapRoute?.intermediateCoin,
-            onClick = controller::switchPairs
-        )
-    }
-}
-
-@Composable
-private fun SwapCoinInputIn(
-    uiState: SwapUiState,
-    controller: SwapScreenController,
-    onFocusChange: (SwapInputFocus, FocusState) -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .padding(horizontal = 16.dp, vertical = 20.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            AmountInput(
-                value = uiState.amountIn,
-                accessibilityLabel = stringResource(Res.string.Swap_YouPay),
-                onValueChange = controller::enterAmount,
-                onFocusChange = { onFocusChange(SwapInputFocus.AmountIn, it) },
-            )
-            VSpacer(height = 3.dp)
-            FiatAmountInput(
-                value = uiState.fiatAmountIn,
-                currency = uiState.currency,
-                onValueChange = controller::enterFiatAmount,
-                enabled = uiState.fiatAmountInInputEnabled,
-                onFocusChange = { onFocusChange(SwapInputFocus.FiatAmountIn, it) },
-            )
-        }
-        HSpacer(width = 8.dp)
-        CoinSelector(uiState.tokenIn, controller::selectCoinFrom)
-    }
-}
-
-@Composable
-private fun SwapCoinInputTo(
-    state: SwapOutputInputState,
-    onAmountChange: (BigDecimal?) -> Unit,
-    onFiatAmountChange: (BigDecimal?) -> Unit,
-    onSelectCoin: () -> Unit,
-    onFocusChange: (SwapInputFocus, FocusState) -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .padding(horizontal = 16.dp, vertical = 20.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            AmountInput(
-                value = state.amount,
-                accessibilityLabel = stringResource(Res.string.Swap_YouGet),
-                onValueChange = onAmountChange,
-                onFocusChange = { onFocusChange(SwapInputFocus.AmountOut, it) },
-            )
-            VSpacer(height = 3.dp)
-            Row {
-                FiatAmountInput(
-                    value = state.fiatAmount,
-                    currency = state.currency,
-                    onValueChange = onFiatAmountChange,
-                    enabled = state.fiatAmountInputEnabled,
-                    onFocusChange = { onFocusChange(SwapInputFocus.FiatAmountOut, it) },
-                    modifier = Modifier.weight(1f, fill = false),
-                    fillWidth = state.fiatPriceImpact == null,
-                )
-                state.fiatPriceImpact?.let { diff ->
-                    HSpacer(width = 4.dp)
-                    Text(
-                        text = stringResource(
-                            Res.string.Swap_FiatPriceImpact,
-                            diff.toPlainString()
-                        ),
-                        style = ComposeAppTheme.typography.body,
-                        color = getPriceImpactColor(state.fiatPriceImpactLevel),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-        }
-        HSpacer(width = 8.dp)
-        CoinSelector(state.token, onSelectCoin)
-    }
-}
-
-private data class SwapOutputInputState(
-    val amount: BigDecimal?,
-    val fiatAmount: BigDecimal?,
-    val fiatPriceImpact: BigDecimal?,
-    val currency: Currency,
-    val token: Token?,
-    val fiatAmountInputEnabled: Boolean,
-    val fiatPriceImpactLevel: PriceImpactLevel?,
-) {
-    companion object {
-        fun from(uiState: SwapUiState) = SwapOutputInputState(
-            amount = uiState.displayAmountOut,
-            fiatAmount = uiState.fiatAmountOut,
-            fiatPriceImpact = uiState.fiatPriceImpact,
-            currency = uiState.currency,
-            token = uiState.tokenOut,
-            fiatAmountInputEnabled = uiState.fiatAmountOutInputEnabled,
-            fiatPriceImpactLevel = uiState.fiatPriceImpactLevel,
-        )
-    }
-}
-
-@Composable
-fun SwapOutputInputPreview(
-    amount: BigDecimal,
-    fiatAmount: BigDecimal?,
-    fiatPriceImpact: BigDecimal?,
-) {
-    ComposeAppTheme {
-        SwapCoinInputTo(
-            state = SwapOutputInputState(
-                amount = amount,
-                fiatAmount = fiatAmount,
-                fiatPriceImpact = fiatPriceImpact,
-                currency = Currency("usd", "$", 6),
-                token = null,
-                fiatAmountInputEnabled = true,
-                fiatPriceImpactLevel = PriceImpactLevel.Normal,
-            ),
-            onAmountChange = {},
-            onFiatAmountChange = {},
-            onSelectCoin = {},
-            onFocusChange = { _, _ -> },
-        )
-    }
-}
-
-@Composable
-private fun CoinSelector(
-    token: Token?,
-    onClickCoin: () -> Unit,
-) {
-    Selector(
-        icon = {
-            CoinImage(
-                token = token,
-                modifier = Modifier.size(32.dp)
-            )
-        },
-        text = {
-            if (token != null) {
-                Column {
-                    subhead1_leah(text = token.coin.code)
-                    VSpacer(height = 1.dp)
-                    micro_grey(
-                        text = token.badge ?: stringResource(Res.string.CoinPlatforms_Native)
-                    )
-                }
-            } else {
-                subhead1_brand(text = stringResource(Res.string.Swap_TokenSelectorTitle))
-            }
-        },
-        onClickSelect = onClickCoin
-    )
-}
-
-@Composable
-private fun FiatAmountInput(
-    value: BigDecimal?,
-    currency: Currency,
-    onValueChange: (BigDecimal?) -> Unit,
-    enabled: Boolean,
-    onFocusChange: (FocusState) -> Unit,
-    modifier: Modifier = Modifier,
-    fillWidth: Boolean = true,
-) {
-    var text by remember(value) {
-        mutableStateOf(value?.toPlainString() ?: "")
-    }
-    val textStyle = ColoredTextStyle(
-        color = ComposeAppTheme.colors.textSecondary,
-        textStyle = ComposeAppTheme.typography.body
-    )
-    val inputModifier = if (fillWidth) {
-        Modifier.fillMaxWidth()
-    } else {
-        val textWidth = with(LocalDensity.current) {
-            rememberTextMeasurer()
-                .measure(text.ifEmpty { "0" }, textStyle, maxLines = 1)
-                .size.width
-                .toDp()
-        }
-        Modifier.width(textWidth)
-    }
-    Row(modifier = modifier) {
-        body_grey(text = currency.symbol)
-        BasicTextField(
-            modifier = inputModifier.onFocusChanged(onFocusChange),
-            value = text,
-            onValueChange = onTextChange@{ updatedText ->
-                val amount = if (updatedText.isBlank()) {
-                    null
-                } else {
-                    parseAmount(updatedText) ?: return@onTextChange
-                }
-                text = updatedText
-                onValueChange(amount)
-            },
-            enabled = enabled,
-            textStyle = textStyle,
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Decimal
-            ),
-            cursorBrush = SolidColor(ComposeAppTheme.colors.brandDefault),
-            decorationBox = { innerTextField ->
-                if (text.isEmpty()) {
-                    body_grey(text = "0")
-                }
-                innerTextField()
-            },
-        )
-    }
-}
-
-@Composable
-private fun Selector(
-    icon: @Composable() (RowScope.() -> Unit),
-    text: @Composable() (RowScope.() -> Unit),
-    onClickSelect: () -> Unit,
-) {
-    Row(
-        modifier = Modifier.clickable(
-            interactionSource = remember { MutableInteractionSource() },
-            indication = null,
-            onClick = onClickSelect,
-        ),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        icon.invoke(this)
-        HSpacer(width = 8.dp)
-        text.invoke(this)
-        HSpacer(width = 8.dp)
-        Icon(
-            painter = painterResource(Res.drawable.ic_arrow_big_down_20),
-            contentDescription = "",
-            tint = ComposeAppTheme.colors.iconSecondary
-        )
-    }
-}
-
-@Composable
-private fun AmountInput(
-    value: BigDecimal?,
-    accessibilityLabel: String,
-    onValueChange: (BigDecimal?) -> Unit,
-    onFocusChange: (FocusState) -> Unit,
-) {
-    var amount by rememberSaveable { mutableStateOf(value) }
-    var textFieldValue by rememberSaveable(stateSaver = TextFieldValue.Saver) {
-        mutableStateOf(TextFieldValue(text = amount?.toPlainString() ?: ""))
-    }
-    LaunchedEffect(value) {
-        if (value?.stripTrailingZeros() != amount?.stripTrailingZeros()) {
-            amount = value
-            textFieldValue = TextFieldValue(text = amount?.toPlainString() ?: "")
-        }
-    }
-    var setCursorToEndOnFocused by remember { mutableStateOf(false) }
-    BasicTextField(
-        modifier = Modifier
-            .fillMaxWidth()
-            .semantics { contentDescription = accessibilityLabel }
-            .onFocusChanged {
-                onFocusChange(it)
-                setCursorToEndOnFocused = it.isFocused
-                if (!it.isFocused) {
-                    textFieldValue = textFieldValue.copy(selection = TextRange.Zero)
-                }
-            },
-        value = textFieldValue,
-        onValueChange = { newValue ->
-            val text = newValue.text
-            val parsedAmount = parseAmount(text)
-            val negative = parsedAmount?.let { it < BigDecimal.ZERO } == true
-            amount = parsedAmount?.takeUnless { negative }
-
-            if (negative) {
-                textFieldValue = TextFieldValue()
-            } else if (!setCursorToEndOnFocused) {
-                textFieldValue = newValue
-            } else {
-                textFieldValue = newValue.copy(selection = TextRange(text.length))
-                setCursorToEndOnFocused = false
-            }
-
-            onValueChange(amount)
-        },
-        textStyle = ColoredTextStyle(
-            color = ComposeAppTheme.colors.textPrimary,
-            textStyle = ComposeAppTheme.typography.headline1
-        ),
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(
-            keyboardType = KeyboardType.Decimal
-        ),
-        cursorBrush = SolidColor(ComposeAppTheme.colors.brandDefault),
-        decorationBox = { innerTextField ->
-            if (textFieldValue.text.isEmpty()) {
-                headline1_grey(text = "0")
-            }
-            innerTextField()
-        },
-    )
-}
-
-private fun parseAmount(value: String): BigDecimal? =
-    value.takeUnless(String::isBlank)?.let { tryOrNull { it.toBigDecimalOrNullExt() } }
 
 @Composable
 fun getPriceImpactColor(priceImpactLevel: PriceImpactLevel?): Color {

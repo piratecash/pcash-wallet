@@ -3,6 +3,13 @@ package cash.p.terminal.modules.fee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
+import androidx.compose.ui.Alignment
+import cash.p.terminal.resources.ic_eye_20
+import cash.p.terminal.resources.ic_eye_off_20
+import cash.p.terminal.ui_compose.components.HSpacer
+import cash.p.terminal.ui_compose.components.HsIconButton
+import org.jetbrains.compose.resources.painterResource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -25,6 +32,8 @@ import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.FeeSettings_NetworkFee
 import cash.p.terminal.resources.Swap_AvailableBalance
 import cash.p.terminal.resources.fee
+import cash.p.terminal.resources.hide_balance
+import cash.p.terminal.resources.show_balance
 import cash.p.terminal.resources.fee_warning_low_balance
 import cash.p.terminal.resources.swap_balance_for_fees
 import cash.p.terminal.resources.swap_fee_balance_may_be_short
@@ -46,6 +55,7 @@ fun FeeInfoSection(
     feeWarningData: NetworkFeeWarningData? = null,
     warningText: String? = null,
     insufficientFeeText: String? = null,
+    showBalanceToggleIcon: Boolean = false,
     feeDetails: @Composable () -> Unit = {},
 ) {
     val isNativeCoinSwap = feeCoinBalance == null
@@ -60,6 +70,7 @@ fun FeeInfoSection(
             availableBalance = displayBalance,
             balanceHidden = balanceHidden,
             isError = insufficientFeeBalance && isNativeCoinSwap,
+            showToggleIcon = showBalanceToggleIcon,
             toggleHideBalance = onBalanceClicked
         )
     }
@@ -142,6 +153,7 @@ private fun AvailableBalanceField(
     availableBalance: BigDecimal?,
     balanceHidden: Boolean,
     isError: Boolean,
+    showToggleIcon: Boolean,
     toggleHideBalance: () -> Unit
 ) {
     QuoteInfoRow(
@@ -155,6 +167,24 @@ private fun AvailableBalanceField(
                 "-"
             }
             BalanceText(text, balanceHidden, isError, toggleHideBalance)
+            if (showToggleIcon) {
+                HSpacer(width = 8.dp)
+                HsIconButton(
+                    onClick = toggleHideBalance,
+                    modifier = Modifier.align(Alignment.CenterVertically),
+                    minWidth = 20.dp,
+                ) {
+                    Icon(
+                        painter = painterResource(
+                            if (balanceHidden) Res.drawable.ic_eye_off_20 else Res.drawable.ic_eye_20
+                        ),
+                        contentDescription = stringResource(
+                            if (balanceHidden) Res.string.show_balance else Res.string.hide_balance
+                        ),
+                        tint = ComposeAppTheme.colors.iconSecondary,
+                    )
+                }
+            }
         }
     )
 }

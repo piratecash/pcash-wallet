@@ -18,6 +18,7 @@ import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.wallet.entities.BalanceData
 import cash.p.terminal.wallet.entities.Coin
 import cash.p.terminal.wallet.entities.TokenType
+import cash.p.terminal.wallet.models.CoinPrice
 import cash.p.terminal.wallet.useCases.WalletUseCase
 import io.horizontalsystems.core.CurrencyManager
 import io.horizontalsystems.core.IAppNumberFormatter
@@ -34,6 +35,7 @@ import io.mockk.mockkObject
 import io.mockk.slot
 import io.mockk.unmockkAll
 import io.mockk.verify
+import io.reactivex.subjects.BehaviorSubject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
@@ -52,6 +54,7 @@ import java.math.BigDecimal
 import java.math.BigInteger
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -205,6 +208,61 @@ class SendTransactionServiceTonSwapTest : KoinTest {
         service.setSendTransactionData(tonSwapData())
 
         assertEquals(0, BigDecimal("1.74").compareTo(service.stateFlow.value.availableBalance))
+    }
+
+    @Test
+    fun createState_estimated_totalNativeDebitIsRequiredTon() = runTest {
+        coEvery { adapter.estimateFeeWithPayload(any(), any(), any()) } returns
+            TonFeeEstimate(fee = BigDecimal("0.01"), requiredTon = BigDecimal("0.8347"))
+        val service = SendTransactionServiceTonSwap(testToken)
+
+        service.setSendTransactionData(tonSwapData())
+
+        val debit = assertNotNull(service.stateFlow.value.totalNativeDebit).primary.coinValue
+        assertEquals("toncoin", debit.coin.uid)
+        assertEquals(0, BigDecimal("0.8347").compareTo(debit.value))
+    }
+
+    @Test
+    fun start_tonPriceChanges_republishesTotalNativeDebitFiat() = runTest {
+        var price = BigDecimal("2")
+        val prices = BehaviorSubject.createDefault(coinPrice(price))
+        every { marketKit.coinPrice("toncoin", "USD") } answers { coinPrice(price) }
+        every { marketKit.coinPriceObservable(any(), "toncoin", "USD") } returns prices
+        coEvery { adapter.estimateFeeWithPayload(any(), any(), any()) } returns
+            TonFeeEstimate(fee = BigDecimal("0.01"), requiredTon = BigDecimal("0.8347"))
+        val service = SendTransactionServiceTonSwap(testToken)
+        service.start(backgroundScope)
+        service.setSendTransactionData(tonSwapData())
+        // The amount and address collectors re-read the price when they run; let them finish first
+        withContext(Dispatchers.Default) {
+            withTimeout(5_000) { service.stateFlow.first { it.sendable } }
+        }
+
+        price = BigDecimal("3")
+        prices.onNext(coinPrice(price))
+
+        withContext(Dispatchers.Default) {
+            withTimeout(5_000) {
+                service.stateFlow.first {
+                    it.totalNativeDebit?.secondary?.value?.compareTo(BigDecimal("2.5041")) == 0
+                }
+            }
+        }
+    }
+
+    private fun coinPrice(value: BigDecimal) =
+        CoinPrice("toncoin", "USD", value, null, null, null, null, null, null, timestamp = 0)
+
+    @Test
+    fun createState_reEstimateFails_dropsPreviousTotalNativeDebit() = runTest {
+        val service = SendTransactionServiceTonSwap(testToken)
+        service.setSendTransactionData(tonSwapData())
+        coEvery { adapter.estimateFeeWithPayload(any(), any(), any()) } throws IllegalStateException("emulation failed")
+
+        service.setSendTransactionData(tonSwapData())
+
+        assertNull(service.stateFlow.value.totalNativeDebit)
     }
 
     @Test

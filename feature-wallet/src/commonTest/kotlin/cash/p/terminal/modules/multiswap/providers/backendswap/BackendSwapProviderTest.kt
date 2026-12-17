@@ -37,6 +37,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -142,17 +143,17 @@ class BackendSwapProviderTest {
     }
 
     @Test
-    fun fetchQuote_maximumLimitError_throwsOutOfRange() = runTest(dispatcher) {
+    fun fetchQuote_maximumLimitError_throwsOutOfRangeWithMaximum() = runTest(dispatcher) {
         stubEstimateError(amountLimitsError("maximum"))
 
-        assertFailsWith<SwapAmountOutOfRange> { fetchQuote() }
+        assertEquals(BigDecimal("10"), assertFailsWith<SwapAmountOutOfRange> { fetchQuote() }.maxValue)
     }
 
     @Test
-    fun fetchQuote_limitsErrorWithoutLimitType_throwsOutOfRange() = runTest(dispatcher) {
+    fun fetchQuote_limitsErrorWithoutLimitType_throwsOutOfRangeWithoutMaximum() = runTest(dispatcher) {
         stubEstimateError(amountLimitsError(limitType = null))
 
-        assertFailsWith<SwapAmountOutOfRange> { fetchQuote() }
+        assertNull(assertFailsWith<SwapAmountOutOfRange> { fetchQuote() }.maxValue)
     }
 
     @Test

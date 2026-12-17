@@ -141,6 +141,7 @@ class SwapConfirmViewModel(
     private val tokenOut = swapQuote.tokenOut
     private var amountIn = swapQuote.amountIn
     private var fiatAmountIn: BigDecimal? = null
+    private var rateIn: BigDecimal? = null
 
     private var fiatAmountOut: BigDecimal? = null
     private var fiatAmountOutMin: BigDecimal? = null
@@ -203,6 +204,7 @@ class SwapConfirmViewModel(
         viewModelScope.launch {
             fiatServiceIn.stateFlow.collect {
                 fiatAmountIn = it.fiatAmount
+                rateIn = it.rate
                 emitState()
             }
         }
@@ -328,6 +330,14 @@ class SwapConfirmViewModel(
                     moneroPreparationActivity != MoneroPreparationActivity.InProgress,
             // The recipient is set only once the order for the current quote is placed.
             tapCardAgainHintVisible = isCardOrderSigning && swapRecipientAddress != null,
+            totalDebit = swapTotalDebit(
+                tokenIn = tokenIn,
+                amountIn = amountIn,
+                amountInMax = amountInMax,
+                tokenInRate = rateIn,
+                networkFee = sendTransactionState.networkFee,
+                totalNativeDebit = sendTransactionState.totalNativeDebit,
+            ).takeUnless { amountInShrinkPending },
         )
     }
 
@@ -917,6 +927,7 @@ data class SwapConfirmUiState(
     val feeDetails: List<DataField> = emptyList(),
     val tapCardAgainHintVisible: Boolean = false,
     val finalQuoteCancelled: Boolean = false,
+    val totalDebit: SwapTotalDebit? = null,
 ) {
     /** Which confirm button the quote calls for. */
     val quoteStatus: SwapQuoteStatus

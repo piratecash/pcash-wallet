@@ -179,4 +179,6 @@ data class SendTransactionServiceState(
     val extraFees: Map<FeeType, SendModule.AmountData> = emptyMap(),
     val moneroSpendReadiness: MoneroSpendReadiness? = null,
     val retryAvailable: Boolean = false,
+    /** The whole native-coin debit (attached value + fees) when [networkFee] covers only part of it. */
+    val totalNativeDebit: SendModule.AmountData? = null,
 )

@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.math.BigDecimal
+import java.math.RoundingMode
 import co.touchlab.kermit.Logger
 
 private val logger = Logger.withTag("SwapQuoteService")
@@ -76,15 +77,26 @@ class SwapQuoteService(
     private var tokenOutAction: ISwapProviderAction? = null
     private var addressHint: SwapAddressHint? = null
     private var addressLookup = false
+    private var quotedInput: QuoteInput? = null
+
+    private val currentInput: QuoteInput?
+        get() = QuoteInput(tokenIn ?: return null, tokenOut ?: return null, amount ?: return null, direction)
+
+    private val quoteMatchesInput: Boolean
+        get() = quote != null && quotedInput == currentInput
 
     /** Another address type on the same blockchain may still have a swap, so the error is not final while quoting. */
     private val otherAddressTypeMayFit: Boolean
         get() {
             val out = tokenOut ?: return false
-            return error.meansNoProviders &&
+            return noQuotes &&
                 out.hasAlternativeAddressTypes &&
                 !settings.hasCustomRecipient(out)
         }
+
+    /** Exact out has no route fallback: any error there means that no provider quoted the amount. */
+    private val noQuotes: Boolean
+        get() = if (direction == SwapAmountDirection.Out) error != null else error.meansNoProviders
 
     private val _stateFlow = MutableStateFlow(
         State(
@@ -112,6 +124,11 @@ class SwapQuoteService(
 
     private val coroutineScope = CoroutineScope(dispatcherProvider.io + SupervisorJob())
     private var quotingJob: Job? = null
+
+    /** The job whose chosen quote still resolves its token-out step; a newer user choice supersedes it. */
+    private var publicationJob: Job? = null
+    private val publicationInFlight: Boolean
+        get() = publicationJob?.isActive == true
     private var settings: Map<String, Any?> = mapOf()
     val swapSettings: Map<String, Any?>
         get() = settings
@@ -137,14 +154,19 @@ class SwapQuoteService(
         if (direction == SwapAmountDirection.Out &&
             newlyEnabledIds.any { id -> quotes.none { it.provider.id == id } }
         ) {
-            preferredProvider = quote?.provider
-            runQuotationJob?.cancel()
-            runQuotation()
+            // The shown quote may lag behind the user's pick, so it only fills a missing preference
+            preferredProvider = preferredProvider ?: quote?.provider
+            recalculate()
             return
         }
         if (multiSwapRoute != null) {
             // Quotes belong to leg 1 of the route, they cannot be reused as direct quotes
-            runQuotation()
+            recalculate()
+            return
+        }
+        if (publicationInFlight) {
+            // Its provider may be the one just turned off: the choice is made again
+            recalculate()
             return
         }
 
@@ -155,27 +177,75 @@ class SwapQuoteService(
         val currentStillEnabled = enabledQuotes.any { it.provider.id == currentProviderId }
 
         when {
-            currentStillEnabled -> Unit
-            enabledQuotes.isNotEmpty() -> {
-                quote = enabledQuotes.first()
-                error = null
-                multiSwapRoute = null
-                emitState()
-            }
-            direction == SwapAmountDirection.Out -> {
-                quote = null
-                error = if (quoting) null else NoExactOutSwapProvider()
-                multiSwapRoute = null
-                addressHint = null
-                addressLookup = !quoting && otherAddressTypeMayFit
-                emitState()
-                if (addressLookup) {
-                    quotingJob?.cancel()
-                    quotingJob = coroutineScope.launch { findAddressHint() }
-                }
-            }
-            else -> runQuotation()
+            currentStillEnabled -> emitState()
+            enabledQuotes.isNotEmpty() -> publishCachedQuote(enabledQuotes.first())
+            // The limit does not say which provider set it, so it is asked again from the enabled ones
+            direction == SwapAmountDirection.Out && error.isAmountLimit -> recalculate()
+            direction == SwapAmountDirection.Out -> dropExactOutQuote()
+            else -> recalculate()
         }
+    }
+
+    private fun dropExactOutQuote() {
+        quote = null
+        error = if (quoting) null else NoExactOutSwapProvider()
+        multiSwapRoute = null
+        addressHint = null
+        addressLookup = !quoting && otherAddressTypeMayFit
+        emitState()
+        if (addressLookup) {
+            quotingJob?.cancel()
+            quotingJob = coroutineScope.launch { findAddressHint() }
+        }
+    }
+
+    private fun publishCachedQuote(cached: SwapProviderQuote) {
+        error = null
+        multiSwapRoute = null
+        if (quoting && !publicationInFlight) {
+            // The quotation in flight resolves the token-out step when it lands
+            quote = cached
+            emitState()
+            return
+        }
+        val input = currentInput ?: return
+        quoting = true
+        addressHint = null
+        addressLookup = false
+        emitState()
+        quotingJob?.cancel()
+        quotingJob = coroutineScope.launch {
+            if (publishQuote(cached, input)) emitState()
+        }
+        // A pick made before the coroutine starts must already see this publication
+        publicationJob = quotingJob
+    }
+
+    /**
+     * False when the input changed or the provider was turned off meanwhile: the resolver may outlive
+     * cancellation, its result must not land.
+     */
+    private suspend fun publishQuote(selected: SwapProviderQuote?, input: QuoteInput): Boolean {
+        publicationJob = currentCoroutineContext()[Job]
+        val action = selected?.let { stellarTrustlineActionResolver.resolve(it.provider, input.tokenOut) }
+        currentCoroutineContext().ensureActive()
+        publicationJob = null
+        if (input != currentInput) return false
+        if (selected != null && swapProvidersRepository.isDisabled(selected.provider.id)) {
+            recalculate()
+            return false
+        }
+        quote = selected
+        tokenOutAction = action
+        quotedInput = input
+        quoting = false
+        return true
+    }
+
+    /** A new quotation whose result must not be mistaken for a refresh of the shown quote. */
+    private fun recalculate() {
+        quotedInput = null
+        runQuotation()
     }
 
     private fun emitState() {
@@ -200,6 +270,8 @@ class SwapQuoteService(
                 amountInMax = quote?.amountInMax,
                 tokenOutAction = tokenOutAction,
                 addressHint = addressHint.takeIf { errorMayBeReplaced },
+                quoteMatchesInput = quoteMatchesInput,
+                hasDisabledProviders = disabledByUserProviders.isNotEmpty(),
             )
         }
         if (!_stateFlow.value.quoting) _searchingOtherOptions.value = false
@@ -217,6 +289,8 @@ class SwapQuoteService(
     }
 
     private fun runQuotation(clearQuotes: Boolean = false) {
+        // A pending debounced quotation would only ask for the same input again
+        runQuotationJob?.cancel()
         quotingJob?.cancel()
         quoting = false
         if (clearQuotes) {
@@ -256,22 +330,7 @@ class SwapQuoteService(
                         amount = amount,
                         direction = direction,
                         settings = settings,
-                        onProviderError = { _, e ->
-                            when (e) {
-                                is SwapDepositTooSmall -> {
-                                    val current = error as? SwapDepositTooSmall
-                                    if (current == null || current.minValue > e.minValue) {
-                                        error = e
-                                    }
-                                }
-                                is SwapAmountOutOfRange -> {
-                                    if (error !is SwapDepositTooSmall) {
-                                        error = e
-                                    }
-                                }
-                                else -> logger.d(e) { "fetchQuoteError" }
-                            }
-                        },
+                        onProviderError = ::onProviderError,
                     )
                     if (amount != this@SwapQuoteService.amount || direction != this@SwapQuoteService.direction) {
                         return@launch // ignore outdated quotes
@@ -282,7 +341,7 @@ class SwapQuoteService(
                         swapProvidersRepository.isDisabled(it.provider.id)
                     }
 
-                    if (enabledQuotes.isEmpty()) {
+                    val selected = if (enabledQuotes.isEmpty()) {
                         if (direction == SwapAmountDirection.In) {
                             tryFallbackToMultiSwapRoute(
                                 tokenIn,
@@ -294,16 +353,16 @@ class SwapQuoteService(
                                 // The picker switches the first leg of the route, so it must list leg 1 quotes
                                 quotes = route.leg1Quotes
                             }
-                            quote = multiSwapRoute?.selectedLeg1Quote
+                            multiSwapRoute?.selectedLeg1Quote
                         } else {
                             multiSwapRoute = null
-                            quote = null
-                            error = NoExactOutSwapProvider()
+                            error = error.takeIf { it.isAmountLimit } ?: NoExactOutSwapProvider()
+                            null
                         }
                     } else {
                         error = null
                         multiSwapRoute = null
-                        quote = preferredProvider
+                        preferredProvider
                             ?.let { provider -> enabledQuotes.find { it.provider == provider } }
                             ?: enabledQuotes.firstOrNull()
                     }
@@ -312,17 +371,7 @@ class SwapQuoteService(
                         preferredProvider = null
                     }
 
-                    val action = quote?.let { stellarTrustlineActionResolver.resolve(it.provider, tokenOut) }
-                    ensureActive()
-                    if (tokenOut != this@SwapQuoteService.tokenOut ||
-                        amount != this@SwapQuoteService.amount ||
-                        direction != this@SwapQuoteService.direction
-                    ) {
-                        return@launch // the resolver may outlive cancellation, never publish its stale result
-                    }
-                    tokenOutAction = action
-
-                    quoting = false
+                    if (!publishQuote(selected, QuoteInput(tokenIn, tokenOut, amount, direction))) return@launch
                     if (otherAddressTypeMayFit) findAddressHint() else emitState()
                 } else {
                     // Amount is null or zero - clear quotes, don't set error yet
@@ -383,11 +432,24 @@ class SwapQuoteService(
             multiSwapRoute = route
             error = null
         } else {
-            multiSwapRoute = null
-            error = error
-                ?.takeIf { it is SwapDepositTooSmall || it is SwapAmountOutOfRange }
+            val emptyResultError = error
+                ?.takeIf { it.isAmountLimit }
                 ?: resolveEmptyResultError(tokenIn, tokenOut, noDirectProviders)
+            // Not before the lookup: the shown leg 1 quote is only readable together with its route
+            multiSwapRoute = null
+            error = emptyResultError
         }
+    }
+
+    /** Limits of providers the user turned off do not tell what amount would work. */
+    private fun onProviderError(provider: IMultiSwapProvider, e: Throwable) {
+        if (!e.isAmountLimit) {
+            // The message may carry the request URL with the provider's API key
+            logger.d { "fetchQuoteError ${provider.id}: ${e::class.simpleName}" }
+            return
+        }
+        if (swapProvidersRepository.isDisabled(provider.id)) return
+        error = mergeAmountLimits(error, e)
     }
 
     private suspend fun resolveEmptyResultError(
@@ -408,14 +470,17 @@ class SwapQuoteService(
         preferredProvider = null
     }
 
-    fun setAmount(value: BigDecimal?, direction: SwapAmountDirection) {
+    /** [followsRate]: the amount moved with the coin rate, so the shown quote stays until the new one lands. */
+    fun setAmount(value: BigDecimal?, direction: SwapAmountDirection, followsRate: Boolean = false) {
         if (amount == value && this.direction == direction) {
             runQuotationWithDebounce()
             return
         }
 
+        val keepShownQuote = followsRate && quoteMatchesInput
         amount = value
         this.direction = direction
+        if (keepShownQuote) quotedInput = currentInput
 
         runQuotationWithDebounce()
     }
@@ -470,20 +535,31 @@ class SwapQuoteService(
         runQuotation(clearQuotes = true)
     }
 
-    fun switchPairs() {
+    /** Returns the amount moved to the pay side. */
+    fun switchPairs(): BigDecimal? {
         val tmpTokenIn = tokenIn
+        val movedAmount = when (direction) {
+            SwapAmountDirection.In -> shownAmountOut()
+            SwapAmountDirection.Out -> amount
+        }
 
         tokenIn = tokenOut
         tokenOut = tmpTokenIn
         tokenOut?.let { settings = settings.withoutCustomRecipient(it) }
 
-        amount = when (direction) {
-            SwapAmountDirection.In -> multiSwapRoute?.selectedLeg2Quote?.amountOut ?: quote?.amountOut
-            SwapAmountDirection.Out -> amount
-        }
+        amount = movedAmount
         direction = SwapAmountDirection.In
 
         runQuotation(clearQuotes = true)
+        return movedAmount
+    }
+
+    /** A quote for an older input is hidden behind a placeholder, so it is not carried over either. */
+    private fun shownAmountOut(): BigDecimal? {
+        if (!quoteMatchesInput) return null
+        val amountOut = multiSwapRoute?.selectedLeg2Quote?.amountOut ?: quote?.amountOut ?: return null
+        val decimals = tokenOut?.decimals ?: return null
+        return amountOut.setScale(decimals, RoundingMode.DOWN).stripTrailingZeros()
     }
 
     fun selectQuote(
@@ -507,8 +583,12 @@ class SwapQuoteService(
         if (multiSwapRoute != null || currentQuote == null) {
             // Mark quoting synchronously so the swap button cannot act on the superseded quote
             quoting = true
+            quotedInput = null
             emitState()
             runQuotation()
+        } else if (publicationInFlight) {
+            // The older choice must not land over this one, and this provider needs its own token-out step
+            publishCachedQuote(currentQuote)
         } else {
             this.quote = currentQuote
             emitState()
@@ -522,6 +602,7 @@ class SwapQuoteService(
 
     fun invalidateAndReQuote() {
         runQuotationJob?.cancel()
+        quotedInput = null
         coroutineScope.launch {
             quotingJob?.cancelAndJoin()
             fetchSwapQuotesUseCase.invalidateSearchCache()
@@ -532,7 +613,7 @@ class SwapQuoteService(
     fun setSwapSettings(settings: Map<String, Any?>) {
         this.settings = settings
 
-        runQuotation()
+        recalculate()
     }
 
     fun onActionStarted() {
@@ -558,7 +639,35 @@ class SwapQuoteService(
         val amountInMax: BigDecimal?,
         val tokenOutAction: ISwapProviderAction? = null,
         val addressHint: SwapAddressHint? = null,
+        val quoteMatchesInput: Boolean = false,
+        val hasDisabledProviders: Boolean = false,
+    ) {
+        /** An incomplete pair or an empty, zero or invalid amount sends no request, even while the debounce runs. */
+        val requestsQuote: Boolean
+            get() = tokenIn != null && tokenOut != null &&
+                (if (direction == SwapAmountDirection.In) amountIn else requestedAmountOut)?.signum() == 1
+    }
+
+    private data class QuoteInput(
+        val tokenIn: Token,
+        val tokenOut: Token,
+        val amount: BigDecimal,
+        val direction: SwapAmountDirection,
     )
+}
+
+/** The smallest minimum wins over any maximum; of maximums the largest known one. */
+private fun mergeAmountLimits(current: Throwable?, new: Throwable): Throwable = when {
+    current is SwapDepositTooSmall ->
+        if (new is SwapDepositTooSmall && new.minValue < current.minValue) new else current
+    current is SwapAmountOutOfRange && new is SwapAmountOutOfRange -> current.largerMax(new)
+    else -> new
+}
+
+private fun SwapAmountOutOfRange.largerMax(other: SwapAmountOutOfRange): SwapAmountOutOfRange {
+    val max = maxValue ?: return other
+    val otherMax = other.maxValue ?: return this
+    return if (otherMax > max) other else this
 }
 
 /** [SwapDepositTooSmall] is not here: that error tells the user how much is enough. */

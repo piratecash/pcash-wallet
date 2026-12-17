@@ -11,7 +11,7 @@ class NetworkAvailabilityService(
 ) : ServiceState<NetworkAvailabilityService.State>() {
 
     private var networkAvailable = connectivityManager.isConnected.value
-    private var error: UnknownHostException? = null
+    private var error = errorFor(networkAvailable)
 
     override fun createState() = State(
         networkAvailable = networkAvailable,
@@ -28,14 +28,13 @@ class NetworkAvailabilityService(
 
     private fun handleUpdatedNetworkState(networkAvailable: Boolean) {
         this.networkAvailable = networkAvailable
-        error = if (!networkAvailable) {
-            UnknownHostException()
-        } else {
-            null
-        }
+        error = errorFor(networkAvailable)
 
         emitState()
     }
+
+    private fun errorFor(networkAvailable: Boolean): UnknownHostException? =
+        if (networkAvailable) null else UnknownHostException()
 
     data class State(val networkAvailable: Boolean, val error: UnknownHostException?)
 }

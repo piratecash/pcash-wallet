@@ -51,6 +51,8 @@ import org.koin.test.KoinTestRule
 import java.math.BigDecimal
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 // The fee service debounces on Dispatchers.Default with real delays, so these tests wait in real time.
@@ -155,6 +157,34 @@ class SendTransactionServiceTonTest : KoinTest {
         verify { Translator.getString(Res.string.not_enough_ton_for_fee, *anyVararg()) }
         // Let the fee service's retry loop finish instead of outliving the test.
         coEvery { adapter.estimateFee(any(), any(), any()) } returns estimate
+    }
+
+    @Test
+    fun feeState_jettonEstimated_totalNativeDebitIsRequiredTon() = runBlocking<Unit> {
+        setTonBalance(BigDecimal.ONE)
+        coEvery { adapter.estimateFee(any(), any(), any()) } returns estimate
+        val service = startService()
+
+        service.setSendTransactionData(tonData(BigDecimal.ONE))
+        val state = service.awaitState { it.networkFee != null }
+
+        val debit = assertNotNull(state.totalNativeDebit).primary.coinValue
+        assertEquals("toncoin", debit.coin.uid)
+        assertEquals(0, BigDecimal("0.075").compareTo(debit.value))
+    }
+
+    // The native estimate leaves the sent amount out, so the fee is not the whole native debit
+    @Test
+    fun feeState_nativeTonEstimated_noTotalNativeDebit() = runBlocking<Unit> {
+        setTonBalance(BigDecimal.ONE)
+        coEvery { adapter.estimateFee(any(), any(), any()) } returns
+            TonFeeEstimate(fee = BigDecimal("0.01"), requiredTon = BigDecimal("0.01"))
+        val service = SendTransactionServiceTon(tonToken).also { it.start(scope) }
+
+        service.setSendTransactionData(tonData(BigDecimal.ONE))
+        val state = service.awaitState { it.networkFee != null }
+
+        assertNull(state.totalNativeDebit)
     }
 
     @Test
