@@ -1,5 +1,6 @@
 package cash.p.terminal.core.adapters
 
+import cash.p.dogecoinkit.MainNetDogecoin
 import cash.p.dogecoinkit.DogecoinKit
 import cash.p.terminal.core.IFeeRateProvider
 import cash.p.terminal.core.ISendBitcoinAdapter
@@ -107,6 +108,10 @@ class DogecoinAdapter(
     companion object {
         private const val KIT_CONFIRMATIONS_THRESHOLD = 1
         private const val DISPLAY_CONFIRMATIONS_THRESHOLD = 3
+
+        // The kit is never built from an extended key for Dogecoin.
+        fun firstAddress(accountType: AccountType): String? =
+            (accountType as? SeedAccountType)?.let { bip44FirstAddress(accountType, MainNetDogecoin()) }
 
         @Suppress("LongMethod")
         private fun createKit(

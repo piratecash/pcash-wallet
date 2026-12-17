@@ -814,6 +814,27 @@ class LitecoinAdapter(
         )?.toBitcoinFeeInfo(request.source)
     }
 
+    /** Computed now: [availableBalance] answers 0 for MWEB until its async cache is filled. */
+    suspend fun maxSpendableMweb(address: String, feeRate: Int): BigDecimal {
+        val balance = mwebSpendableBalance(LitecoinSendSource.Mweb, null)
+        return satoshiToBTC(maximumSpendableMwebValue(balance, mwebRequest(address, feeRate)))
+    }
+
+    /** The MWEB fee for [amount], computed now; [bitcoinFeeInfo] answers null until its async cache is filled. */
+    fun mwebFee(amount: BigDecimal, address: String, feeRate: Int): BigDecimal? =
+        mwebFeeInfo(amount, mwebRequest(address, feeRate))?.fee
+
+    private fun mwebRequest(address: String, feeRate: Int) = MwebQuoteRequest(
+        source = LitecoinSendSource.Mweb,
+        feeRate = feeRate,
+        address = address,
+        memo = null,
+        pluginData = emptyMap(),
+        unspentOutputs = null,
+        changeToFirstInput = false,
+        filters = UtxoFilters()
+    )
+
     private suspend fun maximumSpendableMwebValue(
         balance: Long,
         request: MwebQuoteRequest

@@ -1,5 +1,6 @@
 package cash.p.terminal.core.usecase
 
+import cash.p.terminal.core.ITransactionsAdapter
 import cash.p.terminal.core.managers.TonKitManager
 import cash.p.terminal.core.managers.TransactionAdapterManager
 import cash.p.terminal.core.storage.PendingMultiSwapStorage
@@ -20,8 +21,14 @@ import cash.p.terminal.modules.transactions.TransactionStatus
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.IAdapterManager
 import cash.p.terminal.wallet.IWalletManager
+import cash.p.terminal.wallet.Token
 import io.horizontalsystems.core.DispatcherProvider
 import io.horizontalsystems.core.entities.BlockchainType
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.withContext
 import java.math.BigDecimal
 import java.util.concurrent.atomic.AtomicLong
@@ -187,21 +194,10 @@ class SyncPendingMultiSwapUseCase(
         if (transactionId == null) return false
         val wallet = walletManager.activeWallets.findBySwapSide(sideIn) ?: return false
         val adapter = transactionAdapterManager.getAdapter(wallet.transactionSource) ?: return false
-
-        var from: TransactionRecord? = null
-        for (page in 0 until MAX_PAGES) {
-            val batch = tryOrNull {
-                adapter.getTransactions(from, wallet.token, PAGE_SIZE, FilterTransactionType.Outgoing, null)
-            } ?: return false
-
-            // The stored id comes from getRecordUid(), which is the hash, not the record uid, on some chains (Stellar).
-            val match = batch.firstOrNull { it.uid == transactionId || it.transactionHash == transactionId }
-            if (match != null) return match.failed
-
-            if (batch.size < PAGE_SIZE) break
-            from = batch.last()
-        }
-        return false
+        // The stored id comes from getRecordUid(), which is the hash, not the record uid, on some chains (Stellar).
+        return adapter.recentTransactions(wallet.token, FilterTransactionType.Outgoing)
+            .firstOrNull { it.uid == transactionId || it.transactionHash == transactionId }
+            ?.failed ?: false
     }
 
     private suspend fun scanIncoming(
@@ -213,19 +209,9 @@ class SyncPendingMultiSwapUseCase(
         val adapter = transactionAdapterManager.getAdapter(wallet.transactionSource) ?: return null
         val startTimeSec = legStartTime / 1000 - START_TIME_BUFFER_SEC
         val lastBlockHeight = adapter.lastBlockInfo?.height
-
-        val candidates = mutableListOf<TransactionRecord>()
-        var from: TransactionRecord? = null
-        for (page in 0 until MAX_PAGES) {
-            val batch = tryOrNull {
-                adapter.getTransactions(from, wallet.token, PAGE_SIZE, FilterTransactionType.All, null)
-            } ?: break
-            if (batch.isEmpty()) break
-
-            batch.filterTo(candidates) { it.isPayoutCandidate(startTimeSec, lastBlockHeight) }
-            if (batch.size < PAGE_SIZE) break
-            from = batch.last()
-        }
+        val candidates = adapter.recentTransactions(wallet.token, FilterTransactionType.All)
+            .filter { it.isPayoutCandidate(startTimeSec, lastBlockHeight) }
+            .toList()
 
         if (candidates.isEmpty()) return null
         return matchIncoming(candidates, expectedAmount, legStartTime)
@@ -245,7 +231,7 @@ class SyncPendingMultiSwapUseCase(
         if (expectedAmount != null && expectedAmount.signum() > 0) {
             val best = candidates
                 .mapNotNull { record ->
-                    val amount = extractReceivedAmount(record) ?: return@mapNotNull null
+                    val amount = record.receivedAmount() ?: return@mapNotNull null
                     val ratio = (amount - expectedAmount).abs().toDouble() / expectedAmount.toDouble()
                     if (ratio <= ON_CHAIN_AMOUNT_TOLERANCE) record to amount else null
                 }
@@ -258,27 +244,9 @@ class SyncPendingMultiSwapUseCase(
         val windowCandidates = candidates.filter { it.timestamp in startSec..windowEndSec }
         if (windowCandidates.size == 1) {
             val record = windowCandidates.single()
-            return IncomingMatch(extractReceivedAmount(record), record.uid)
+            return IncomingMatch(record.receivedAmount(), record.uid)
         }
         return null
-    }
-
-    private fun extractReceivedAmount(record: TransactionRecord): BigDecimal? {
-        return when (record) {
-            is TonTransactionRecord -> {
-                val action = record.actions.singleOrNull()?.type
-                when (action) {
-                    is TonTransactionRecord.Action.Type.Swap -> action.valueOut.decimalValue?.abs()
-                    is TonTransactionRecord.Action.Type.Receive -> action.value.decimalValue?.abs()
-                    else -> record.mainValue?.decimalValue?.abs()
-                }
-            }
-            is EvmTransactionRecord -> {
-                record.valueOut?.decimalValue?.abs()
-                    ?: record.mainValue?.decimalValue?.abs()
-            }
-            else -> record.mainValue?.decimalValue?.abs()
-        }
     }
 
     // --- leg sync dispatch ---
@@ -412,8 +380,34 @@ class SyncPendingMultiSwapUseCase(
         const val ON_CHAIN_AMOUNT_TOLERANCE = 0.10
         const val TIGHT_TIME_WINDOW_MS = 600_000L
         const val START_TIME_BUFFER_SEC = 60L
-        const val MAX_PAGES = 5
-        const val PAGE_SIZE = 50
         const val TON_REFRESH_INTERVAL_MS = 30_000L
     }
+}
+
+private const val MAX_PAGES = 5
+private const val PAGE_SIZE = 50
+
+/** The newest records of [token], page by page; a page that cannot be read ends the scan quietly. */
+internal fun ITransactionsAdapter.recentTransactions(
+    token: Token,
+    type: FilterTransactionType,
+): Flow<TransactionRecord> = flow {
+    var from: TransactionRecord? = null
+    repeat(MAX_PAGES) {
+        val batch = tryOrNull { getTransactions(from, token, PAGE_SIZE, type, null) } ?: return@flow
+        batch.forEach { emit(it) }
+        if (batch.size < PAGE_SIZE) return@flow
+        from = batch.last()
+    }
+}
+
+/** What [this] record brought in: the swap output or the receipt itself. */
+internal fun TransactionRecord.receivedAmount(): BigDecimal? = when (this) {
+    is TonTransactionRecord -> when (val action = actions.singleOrNull()?.type) {
+        is TonTransactionRecord.Action.Type.Swap -> action.valueOut.decimalValue?.abs()
+        is TonTransactionRecord.Action.Type.Receive -> action.value.decimalValue?.abs()
+        else -> mainValue?.decimalValue?.abs()
+    }
+    is EvmTransactionRecord -> valueOut?.decimalValue?.abs() ?: mainValue?.decimalValue?.abs()
+    else -> mainValue?.decimalValue?.abs()
 }

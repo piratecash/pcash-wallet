@@ -175,6 +175,7 @@ private class FakeAppDatabase(
     override fun stackingCacheDao() = unsupported()
     override fun nftItemDao() = unsupported()
     override fun nftCollectionPrefDao() = unsupported()
+    override fun emergencyTransferDao() = unsupported()
     override fun excludedFromTotalWalletDao() = unsupported()
 
     private fun unsupported(): Nothing = throw NotImplementedError()

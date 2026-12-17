@@ -5,6 +5,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import cash.p.terminal.modules.emergencytransfer.EmergencyTransferStorage
 import cash.p.terminal.modules.manageaccount.AccountDeletionState
 import cash.p.terminal.resources.ManageAccount_Delete_ConfirmationLose
 import cash.p.terminal.resources.ManageAccount_Delete_ConfirmationRemove
@@ -24,7 +26,8 @@ import cash.p.terminal.resources.ManageKeys_StopWatching
 
 class UnlinkAccountViewModel(
     private val account: Account,
-    private val accountManager: IAccountManager
+    private val accountManager: IAccountManager,
+    private val emergencyTransferStorage: EmergencyTransferStorage,
 ) : ViewModel() {
     val accountName = account.name
     val deletionState = AccountDeletionState()
@@ -36,6 +39,10 @@ class UnlinkAccountViewModel(
     var deleteWarningMsg by mutableStateOf<StringResource?>(null)
         private set
     var closeScreen by mutableStateOf(false)
+        private set
+
+    /** Visible wallet that has unconfirmed transfers from this account; deleting stays allowed. */
+    var emergencyTransferDestinationName by mutableStateOf<String?>(null)
         private set
     @Volatile
     private var deleting = false
@@ -58,6 +65,11 @@ class UnlinkAccountViewModel(
         }
 
         updateUnlinkEnabledState()
+        viewModelScope.launch {
+            val visible = accountManager.accounts.associate { it.id to it.name }
+            emergencyTransferStorage.observeUnconfirmedDestination(account.id, visible.keys)
+                .collect { emergencyTransferDestinationName = it?.let(visible::get) }
+        }
     }
 
     fun toggleConfirm(item: ConfirmationItem) {

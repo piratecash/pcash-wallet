@@ -217,7 +217,7 @@ class BalanceViewItemFactory(
         } else {
             SyncDisplayState(
                 syncingProgress = getSyncingProgress(displaySyncState, wallet.token.blockchainType),
-                syncingTextValue = getSyncingText(displaySyncState),
+                syncingTextValue = syncingText(displaySyncState),
                 syncedUntilTextValue = getSyncedUntilText(displaySyncState),
                 failedIconVisible = displaySyncState is AdapterState.NotSynced,
                 coinIconVisible = displaySyncState !is AdapterState.NotSynced,
@@ -303,7 +303,8 @@ class BalanceViewItemFactory(
         is BlockchainType.Unsupported -> 0
     }
 
-    private fun getSyncingText(state: AdapterState?): String? {
+    /** The balance list's status line for [state]: peers, blocks left, progress; null when there is none. */
+    fun syncingText(state: AdapterState?): String? {
         return when (state) {
             is AdapterState.Connecting -> Translator.getString(Res.string.balance_connecting)
             is AdapterState.Syncing -> getSyncingProgressText(state)
