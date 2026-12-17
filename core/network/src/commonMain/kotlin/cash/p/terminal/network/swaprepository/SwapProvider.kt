@@ -11,4 +11,5 @@ enum class SwapProvider(val title: String) {
     UNSTOPPABLE("Unstoppable"),
     YIFI("YiFi"),
     PCASH_BACKEND("P.CASH"),
+    BALTEX("Baltex"),
 }

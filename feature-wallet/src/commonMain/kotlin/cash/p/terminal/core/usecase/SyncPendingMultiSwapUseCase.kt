@@ -4,6 +4,7 @@ import cash.p.terminal.core.managers.TonKitManager
 import cash.p.terminal.core.managers.TransactionAdapterManager
 import cash.p.terminal.core.storage.PendingMultiSwapStorage
 import cash.p.terminal.core.storage.SwapProviderTransactionsStorage
+import cash.p.terminal.core.storage.getByProviderIdOrOutgoingRecordUid
 import cash.p.terminal.core.tryOrNull
 import cash.p.terminal.entities.PendingMultiSwap
 import cash.p.terminal.entities.SwapProviderTransaction
@@ -125,13 +126,8 @@ class SyncPendingMultiSwapUseCase(
         accountId: String,
         legStartTime: Long,
     ): SwapProviderTransaction? {
-        providerTransactionId?.let { id ->
-            swapProviderTransactionsStorage.getTransaction(id)?.let { return it }
-        }
-
-        transactionId?.let { id ->
-            swapProviderTransactionsStorage.getByOutgoingRecordUid(id)?.let { return it }
-        }
+        swapProviderTransactionsStorage.getByProviderIdOrOutgoingRecordUid(providerTransactionId, transactionId)
+            ?.let { return it }
 
         val swapProvider = PendingMultiSwap.mapProviderIdToSwapProvider(providerId) ?: return null
         val walletOut = walletManager.activeWallets.findBySwapSide(sideOut) ?: return null

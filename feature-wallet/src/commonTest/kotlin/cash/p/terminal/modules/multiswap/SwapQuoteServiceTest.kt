@@ -22,6 +22,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -177,6 +178,43 @@ class SwapQuoteServiceTest : SwapQuoteServiceTestFixture() {
 
         coVerify(exactly = 1) { failingProvider.start() }
         coVerify(exactly = 1) { healthyProvider.start() }
+    }
+
+    @Test
+    fun start_slowProvider_doesNotDelayOthers() = runTest {
+        var fastStartedAt: Long? = null
+        val slowProvider = mockk<IMultiSwapProvider>(relaxed = true) {
+            every { id } returns "slow"
+            coEvery { start() } coAnswers { delay(10_000) }
+        }
+        val fastProvider = mockk<IMultiSwapProvider>(relaxed = true) {
+            every { id } returns "fast"
+            coEvery { start() } coAnswers { fastStartedAt = testScheduler.currentTime }
+        }
+
+        createService(listOf(slowProvider, fastProvider), testScheduler).start()
+
+        assertEquals(0L, fastStartedAt)
+    }
+
+    @Test
+    fun start_providerExceedsLimit_isCancelledAndStartReturnsAt15s() = runTest {
+        val stuckCancelled = CompletableDeferred<Unit>()
+        val stuckProvider = mockk<IMultiSwapProvider>(relaxed = true) {
+            every { id } returns "stuck"
+            coEvery { start() } coAnswers {
+                try {
+                    awaitCancellation()
+                } finally {
+                    stuckCancelled.complete(Unit)
+                }
+            }
+        }
+
+        createService(listOf(stuckProvider), testScheduler).start()
+
+        assertEquals(15_000L, testScheduler.currentTime)
+        assertTrue(stuckCancelled.isCompleted)
     }
 
     @Test
