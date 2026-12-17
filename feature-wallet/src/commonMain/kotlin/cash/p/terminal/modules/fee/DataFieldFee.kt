@@ -36,6 +36,7 @@ fun DataFieldFee(
     loading: Boolean = false,
     title: String = stringResource(Res.string.fee),
     balanceHidden: Boolean = false,
+    onInfoClick: (() -> Unit)? = null,
 ) {
     val infoText = stringResource(Res.string.FeeSettings_NetworkFee_Info)
     var showInfoDialog by remember { mutableStateOf(false) }
@@ -49,7 +50,7 @@ fun DataFieldFee(
                 modifier = Modifier
                     .padding(horizontal = 8.dp)
                     .clickable(
-                        onClick = { showInfoDialog = true },
+                        onClick = onInfoClick ?: { showInfoDialog = true },
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null
                     ),

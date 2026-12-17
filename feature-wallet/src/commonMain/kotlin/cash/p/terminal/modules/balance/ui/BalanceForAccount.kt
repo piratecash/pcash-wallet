@@ -197,16 +197,6 @@ fun BalanceForAccount(
         }
     }
 
-    if (showInvalidUrlSheet && !isLocked) {
-        InvalidUrlConnectionBottomSheet(
-            onRetry = {
-                showInvalidUrlSheet = false
-                qrScanner.open(scannerTitle, showPasteButton = true)
-            },
-            onDismiss = { showInvalidUrlSheet = false }
-        )
-    }
-
     viewModel.uiState.zcashMigrationAlertWallet?.let { wallet ->
         sendPages.ZcashMigration(
             wallet = wallet,
@@ -214,11 +204,47 @@ fun BalanceForAccount(
         )
     }
 
-    // AND-out the two in-composition Compose modals (invalid-URL, Zcash migration) so a flip
-    // never opens a second same-window sheet over them; isLocked keeps it off the lock screen.
+    BalanceModalsHost(
+        isLocked = isLocked,
+        showInvalidUrlSheet = showInvalidUrlSheet,
+        showExcludedInfoSheet = viewModel.uiState.showExcludedInfoSheet,
+        hasZcashMigration = viewModel.uiState.zcashMigrationAlertWallet != null,
+        onRetryQrScan = {
+            showInvalidUrlSheet = false
+            qrScanner.open(scannerTitle, showPasteButton = true)
+        },
+        onDismissInvalidUrl = { showInvalidUrlSheet = false },
+        onDismissExcludedInfo = viewModel::onExcludedInfoDismissed,
+    )
+}
+
+@Composable
+private fun BalanceModalsHost(
+    isLocked: Boolean,
+    showInvalidUrlSheet: Boolean,
+    showExcludedInfoSheet: Boolean,
+    hasZcashMigration: Boolean,
+    onRetryQrScan: () -> Unit,
+    onDismissInvalidUrl: () -> Unit,
+    onDismissExcludedInfo: () -> Unit,
+) {
+    if (showInvalidUrlSheet && !isLocked) {
+        InvalidUrlConnectionBottomSheet(
+            onRetry = onRetryQrScan,
+            onDismiss = onDismissInvalidUrl,
+        )
+    }
+
+    if (showExcludedInfoSheet && !isLocked) {
+        ExcludedFromTotalInfoSheet(onDismiss = onDismissExcludedInfo)
+    }
+
+    // AND-out the in-composition Compose modals (invalid-URL, excluded info, Zcash migration)
+    // so a flip never opens a second same-window sheet over them; isLocked keeps it off lock screen.
     FlipHiddenBalanceInfoHost(
         canShow = !isLocked && !showInvalidUrlSheet &&
-            viewModel.uiState.zcashMigrationAlertWallet == null
+            !showExcludedInfoSheet &&
+            !hasZcashMigration
     )
 }
 

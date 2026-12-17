@@ -1,5 +1,6 @@
 package cash.p.terminal.modules.multiswap.providers
 
+import cash.p.terminal.core.AccountTokenSupport
 import cash.p.terminal.core.HSCaution
 import cash.p.terminal.core.derivation
 import cash.p.terminal.core.managers.APIClient
@@ -26,6 +27,7 @@ import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.SwapWarning_SlippageNotApplicable_Description
 import cash.p.terminal.resources.SwapWarning_SlippageNotApplicable_Title
 import cash.p.terminal.strings.helpers.TranslatableString
+import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.entities.TokenQuery
 import cash.p.terminal.wallet.entities.TokenType
@@ -99,7 +101,8 @@ abstract class BaseThorChainProvider(
 
     private var assets = listOf<Asset>()
     override val mevProtectionAvailable: Boolean = false
-    override val walletUseCase: WalletUseCase by inject(WalletUseCase::class.java)
+    override val walletUseCase: WalletUseCase
+        get() = getKoinInstance()
     private val swapProviderTransactionFactory: SwapProviderTransactionFactory by inject(
         SwapProviderTransactionFactory::class.java
     )
@@ -208,8 +211,20 @@ abstract class BaseThorChainProvider(
     ): ISwapQuote {
         val settingRecipient = SwapSettingRecipient(settings, tokenOut)
         val settingSlippage = SwapSettingSlippage(settings, BigDecimal("1"))
+        if (settingRecipient.value == null) {
+            val account = getKoinInstance<IAccountManager>().activeAccount
+            if (account != null && !getKoinInstance<AccountTokenSupport>().supportsAccount(tokenOut, account)) {
+                throw SwapError.NoDestinationAddress()
+            }
+        }
 
-        val quoteSwap = quoteSwap(tokenIn, tokenOut, amountIn, null, settingRecipient.value)
+        val quoteSwap = quoteSwap(
+            tokenIn = tokenIn,
+            tokenOut = tokenOut,
+            amountIn = amountIn,
+            slippage = null,
+            destination = settingRecipient.value?.hex,
+        )
 
         val cautions = mutableListOf<HSCaution>()
         val slippageThreshold = getSlippageThreshold(quoteSwap)
@@ -269,11 +284,10 @@ abstract class BaseThorChainProvider(
         tokenOut: Token,
         amountIn: BigDecimal,
         slippage: BigDecimal?,
-        recipient: cash.p.terminal.entities.Address?
+        destination: String?,
     ): Response.QuoteSwap {
         val assetIn = asset(tokenIn)
         val assetOut = asset(tokenOut)
-        val destination = recipient?.hex ?: SwapHelper.getReceiveAddressForToken(tokenOut)
 
         // Thornode is load-balanced across a pool of nodes. A node caught mid-block-switch answers
         // 5xx ("invalid height: context did not contain latest block height") to an otherwise valid
@@ -286,12 +300,12 @@ abstract class BaseThorChainProvider(
                 fromAsset = assetIn,
                 toAsset = assetOut,
                 amount = amountIn.movePointRight(protocolDecimals(assetIn)).toLong(),
+                streamingInterval = 1,
+                streamingQuantity = 0,
                 destination = destination,
                 affiliate = affiliate,
                 affiliateBps = affiliateBps,
-                streamingInterval = 1,
-                streamingQuantity = 0,
-                toleranceBps = slippage?.movePointRight(2)?.toLong()
+                toleranceBps = slippage?.movePointRight(2)?.toLong(),
             )
         }
     }
@@ -323,8 +337,8 @@ abstract class BaseThorChainProvider(
             finalSlippage = null
         }
 
-        val quoteSwap =
-            quoteSwap(tokenIn, tokenOut, amountIn, finalSlippage, settingRecipient.value)
+        val destination = settingRecipient.value?.hex ?: SwapHelper.getReceiveAddressForToken(tokenOut)
+        val quoteSwap = quoteSwap(tokenIn, tokenOut, amountIn, finalSlippage, destination)
 
         val amountOut = quoteSwap.expected_amount_out.movePointLeft(protocolDecimals(asset(tokenOut)))
 
@@ -383,7 +397,7 @@ abstract class BaseThorChainProvider(
         }
 
         val inboundAddress = checkNotNull(quoteSwap.inbound_address)
-        val memo = quoteSwap.memo
+        val memo = checkNotNull(quoteSwap.memo)
 
         val router = quoteSwap.router
         val recommendedGasRate = checkNotNull(quoteSwap.recommended_gas_rate).toInt()
@@ -477,9 +491,12 @@ abstract class BaseThorChainProvider(
         tokenIn: Token,
         amountIn: BigDecimal,
         quoteSwap: Response.QuoteSwap,
-    ): SendTransactionData.Thorchain = when (val inboundAddress = quoteSwap.inbound_address) {
-        null -> SendTransactionData.Thorchain.Deposit(asset(tokenIn), amountIn, quoteSwap.memo)
-        else -> SendTransactionData.Thorchain.Send(inboundAddress, amountIn, quoteSwap.memo)
+    ): SendTransactionData.Thorchain {
+        val memo = checkNotNull(quoteSwap.memo)
+        return when (val inboundAddress = quoteSwap.inbound_address) {
+            null -> SendTransactionData.Thorchain.Deposit(asset(tokenIn), amountIn, memo)
+            else -> SendTransactionData.Thorchain.Send(inboundAddress, amountIn, memo)
+        }
     }
 
     data class Asset(val asset: String, val token: Token)
@@ -498,14 +515,13 @@ interface ThornodeAPI {
         @Query("from_asset") fromAsset: String,
         @Query("to_asset") toAsset: String,
         @Query("amount") amount: Long,
-        @Query("destination") destination: String,
-        @Query("affiliate") affiliate: String?,
-        @Query("affiliate_bps") affiliateBps: Int?,
         @Query("streaming_interval") streamingInterval: Long,
         @Query("streaming_quantity") streamingQuantity: Long,
-        @Query("tolerance_bps") toleranceBps: Long?,
-
-        ): Response.QuoteSwap
+        @Query("destination") destination: String? = null,
+        @Query("affiliate") affiliate: String? = null,
+        @Query("affiliate_bps") affiliateBps: Int? = null,
+        @Query("tolerance_bps") toleranceBps: Long? = null,
+    ): Response.QuoteSwap
 
     @GET("tx/status/{hash}")
     suspend fun txStatus(@Path("hash") hash: String): Response.TxStatus
@@ -540,7 +556,7 @@ interface ThornodeAPI {
 //  "recommended_min_amount_in": "10760",
             val recommended_gas_rate: String?,
 //  "gas_rate_units": "satsperbyte",
-            val memo: String,
+            val memo: String?,
             val expected_amount_out: BigDecimal,
             val total_swap_seconds: Long? = null,
 //  "expected_amount_out_streaming": "2035299208",

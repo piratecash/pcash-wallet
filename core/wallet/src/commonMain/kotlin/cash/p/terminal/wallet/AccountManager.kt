@@ -122,6 +122,10 @@ class AccountManager(
         _newAccountBackupRequiredFlow.update { null }
     }
 
+    override fun requestBackupPrompt(account: Account) {
+        _newAccountBackupRequiredFlow.update { account }
+    }
+
     override fun save(account: Account, updateActive: Boolean) {
         val startGeneration = generation
         storage.save(account)

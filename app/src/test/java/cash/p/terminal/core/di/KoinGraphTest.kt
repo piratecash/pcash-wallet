@@ -243,6 +243,10 @@ import cash.p.terminal.modules.sendevmtransaction.SendEvmTransactionViewItemFact
 import cash.p.terminal.modules.address.AddressViewModel as SendAddressViewModel
 import cash.p.terminal.modules.tonconnect.TonConnectSendRequestViewModel
 import io.horizontalsystems.tonkit.models.SignTransaction
+import cash.p.terminal.modules.emergencytransfer.ui.EmergencyReportInput
+import cash.p.terminal.modules.emergencytransfer.ui.EmergencyReportViewModel
+import cash.p.terminal.modules.emergencytransfer.ui.EmergencyTransferInput
+import cash.p.terminal.modules.emergencytransfer.ui.EmergencyTransferViewModel
 
 class KoinGraphTest : KoinTest {
 
@@ -517,6 +521,8 @@ class KoinGraphTest : KoinTest {
         definition<CoinTreasuriesViewModel>(CoinTreasuriesService::class),
         definition<DetectorsViewModel>(String::class, List::class),
         definition<CoinRankViewModel>(RankType::class, Currency::class),
+        definition<EmergencyTransferViewModel>(EmergencyTransferInput::class),
+        definition<EmergencyReportViewModel>(EmergencyReportInput::class),
     )
 
     @OptIn(KoinExperimentalAPI::class, KoinInternalApi::class)

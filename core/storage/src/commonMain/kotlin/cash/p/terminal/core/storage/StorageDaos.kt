@@ -20,6 +20,7 @@ interface AccountSetupDaos {
     fun zcashSingleUseAddressDao(): ZcashSingleUseAddressDao
     fun userDeletedWalletDao(): UserDeletedWalletDao
     fun offlineBlockchainDao(): OfflineBlockchainDao
+    fun excludedFromTotalWalletDao(): ExcludedFromTotalWalletDao
 }
 
 interface AccountActivityDaos {
@@ -33,6 +34,7 @@ interface AccountActivityDaos {
     fun offlineSignedTransactionDao(): OfflineSignedTransactionDao
     fun nftItemDao(): NftItemDao
     fun nftCollectionPrefDao(): NftCollectionPrefDao
+    fun emergencyTransferDao(): EmergencyTransferDao
 }
 
 /** Tables that belong to one access level. */

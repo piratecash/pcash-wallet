@@ -1,5 +1,6 @@
 package cash.p.terminal.core.adapters
 
+import io.horizontalsystems.cosantakit.MainNetCosanta
 import cash.p.terminal.core.IFeeRateProvider
 import cash.p.terminal.core.ISendBitcoinAdapter
 import cash.p.terminal.core.UnsupportedAccountException
@@ -112,6 +113,8 @@ class CosantaAdapter(
     companion object {
         private const val KIT_CONFIRMATIONS_THRESHOLD = 1
         private const val DISPLAY_CONFIRMATIONS_THRESHOLD = 3
+
+        fun firstAddress(accountType: AccountType): String? = bip44FirstAddress(accountType, MainNetCosanta())
 
         @Suppress("LongMethod")
         private fun createKit(

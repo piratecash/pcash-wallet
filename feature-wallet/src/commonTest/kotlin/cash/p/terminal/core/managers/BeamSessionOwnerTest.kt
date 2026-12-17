@@ -360,6 +360,92 @@ class BeamSessionOwnerTest {
         coVerify(exactly = 1) { previous.close() }
     }
 
+    @Test
+    fun peekReceiveAddress_otherAccount_readsAddressWithoutStartAndKeepsSourceRunning() = runTest {
+        val source = wallet(first)
+        val peeked = wallet(second)
+        val session = owner.acquire(first)
+        owner.start(session)
+
+        val result = owner.peekReceiveAddress(second)
+
+        assertEquals("second-address", (result as BeamSessionOwner.PeekResult.Address).address.token)
+        assertSame(session, owner.current)
+        assertEquals("first-address", session.receiveAddress.token)
+        coVerify(exactly = 0) { peeked.start() }
+        coVerify(exactly = 1) { peeked.close() }
+        coVerify(exactly = 0) { source.stop() }
+        coVerify(exactly = 0) { source.close() }
+    }
+
+    @Test
+    fun peekReceiveAddress_noSession_unavailableWithoutOpening() = runTest {
+        wallet(second)
+
+        assertUnavailable(BeamSessionOwner.PeekResult.Reason.NoSession, owner.peekReceiveAddress(second))
+        coVerify(exactly = 0) { factory.open(second, any()) }
+    }
+
+    @Test
+    fun peekReceiveAddress_sessionAccount_unavailableWithoutSecondOpen() = runTest {
+        wallet(first)
+        owner.acquire(first)
+
+        assertUnavailable(BeamSessionOwner.PeekResult.Reason.SameAccount, owner.peekReceiveAddress(first))
+        coVerify(exactly = 1) { factory.open(first, BeamNetwork.Mainnet) }
+    }
+
+    @Test
+    fun peekReceiveAddress_openFails_unavailableAndSourceKept() = runTest {
+        wallet(first)
+        val session = owner.acquire(first)
+        coEvery { factory.open(second, BeamNetwork.Mainnet) } throws IllegalStateException("open failed")
+
+        assertUnavailable(BeamSessionOwner.PeekResult.Reason.Failed, owner.peekReceiveAddress(second))
+        assertSame(session, owner.current)
+    }
+
+    @Test
+    fun peekReceiveAddress_addressFails_closesPeekedSessionAndUnavailable() = runTest {
+        wallet(first)
+        owner.acquire(first)
+        val peeked = wallet(second)
+        coEvery { peeked.receiveAddress(BeamAddressType.PublicOffline) } throws IllegalStateException("No address")
+
+        assertUnavailable(BeamSessionOwner.PeekResult.Reason.Failed, owner.peekReceiveAddress(second))
+        coVerify(exactly = 1) { peeked.close() }
+    }
+
+    @Test
+    fun peekReceiveAddress_closeFails_latchesCleanupFailureForLaterPeeksAndHandoffs() = runTest {
+        wallet(first)
+        owner.acquire(first)
+        val peeked = wallet(second)
+        coEvery { peeked.close() } throws IllegalStateException("close failed")
+
+        assertUnavailable(BeamSessionOwner.PeekResult.Reason.Failed, owner.peekReceiveAddress(second))
+        assertUnavailable(BeamSessionOwner.PeekResult.Reason.CleanupFailed, owner.peekReceiveAddress(second))
+        assertFailsWith<IllegalStateException> { owner.acquire(second) }
+        coVerify(exactly = 1) { factory.open(second, BeamNetwork.Mainnet) }
+    }
+
+    @Test
+    fun peekReceiveAddress_sourceRetiredDuringPeek_unavailable() = runTest {
+        wallet(first)
+        owner.acquire(first)
+        val peeked = wallet(second)
+        coEvery { peeked.receiveAddress(BeamAddressType.PublicOffline) } coAnswers {
+            owner.fenceDeletion(listOf(first.id))
+            BeamAddress("second-address", BeamAddressType.PublicOffline, SdkBeamNetwork.Mainnet)
+        }
+
+        assertUnavailable(BeamSessionOwner.PeekResult.Reason.Superseded, owner.peekReceiveAddress(second))
+        coVerify(exactly = 1) { peeked.close() }
+    }
+
+    private fun assertUnavailable(reason: BeamSessionOwner.PeekResult.Reason, result: BeamSessionOwner.PeekResult) =
+        assertEquals(BeamSessionOwner.PeekResult.Unavailable(reason), result)
+
     private fun suspendStartup(
         wallet: BeamWalletSession,
         cleanup: CompletableDeferred<Unit>? = null,

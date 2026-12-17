@@ -83,6 +83,9 @@ class TonKitManagerOfflineGateTest {
     // Unknown never reaches the foreground/background branches, so a kit's lifecycle job stays idle.
     private val backgroundStateFlow =
         MutableStateFlow<BackgroundManagerState>(BackgroundManagerState.Unknown)
+    private val backgroundManager = mockk<IBackgroundManager>(relaxed = true) {
+        every { stateFlow } returns backgroundStateFlow
+    }
 
     @Before
     fun setUp() {
@@ -106,9 +109,7 @@ class TonKitManagerOfflineGateTest {
     }
 
     private fun createManager() = TonKitManager(
-        backgroundManager = mockk<IBackgroundManager>(relaxed = true) {
-            every { stateFlow } returns backgroundStateFlow
-        },
+        backgroundManager = backgroundManager,
         hardwarePublicKeyStorage = mockk(relaxed = true),
         platformContexts = mockk(relaxed = true),
         storageNaming = IdentityKitStorageNaming,
@@ -127,7 +128,10 @@ class TonKitManagerOfflineGateTest {
         every { offlineModeManager.isNetworkPaused(offlineKey) } returns true
         val manager = createManager()
         versions.forEach { manager.getTonKitWrapper(account, it, BlockchainType.Ton) }
-        verify(timeout = 5_000, atLeast = versions.size) { offlineModeManager.isNetworkPaused(offlineKey) }
+        // MockK records a call before it answers, so a recorded gate check could still see the caller's re-stub.
+        // A start job reads the background state only after its gate check has returned.
+        verify(timeout = 5_000, atLeast = versions.size) { backgroundManager.stateFlow }
+        verify(atLeast = versions.size) { offlineModeManager.isNetworkPaused(offlineKey) }
         return manager
     }
 

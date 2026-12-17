@@ -554,6 +554,14 @@ sealed class AccountType : CommonParcelable {
 val AccountType.isHardwareWalletType: Boolean
     get() = this is AccountType.HardwareCard || this is AccountType.HardwareDevice
 
+/** A duplicated Monero wallet keeps its words under another wallet file name, so plain equality misses it. */
+fun AccountType.sameKeysAs(other: AccountType): Boolean = when (this) {
+    is AccountType.Mnemonic -> other is AccountType.Mnemonic && words == other.words && passphrase == other.passphrase
+    is AccountType.Slip39 -> other is AccountType.Slip39 && words == other.words && passphrase == other.passphrase
+    is AccountType.MnemonicMonero -> other is AccountType.MnemonicMonero && words == other.words
+    else -> this == other
+}
+
 val HDWallet.Purpose.derivation: Derivation
     get() = when (this) {
         HDWallet.Purpose.BIP44 -> Derivation.bip44

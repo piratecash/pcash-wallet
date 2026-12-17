@@ -191,6 +191,31 @@ class ManageAccountViewModelTest {
         assertEquals(emptyList<BackupItem>(), viewModel.viewState.backupActions)
     }
 
+    @Test
+    fun viewState_mnemonicAccount_offersEmergencyTransfer() {
+        val viewModel = createViewModel(account("mnemonic", AccountType.Mnemonic(
+            MNEMONIC_WORDS,
+            "",
+            MnemonicScheme.Standard,
+        )))
+
+        assertTrue(viewModel.viewState.canEmergencyTransfer)
+    }
+
+    @Test
+    fun viewState_watchAccount_hidesEmergencyTransfer() {
+        val viewModel = createViewModel(account("watch", AccountType.EvmAddress(EVM_ADDRESS)))
+
+        assertFalse(viewModel.viewState.canEmergencyTransfer)
+    }
+
+    @Test
+    fun viewState_hardwareCard_hidesEmergencyTransfer() {
+        val viewModel = createViewModel(account("card", AccountType.HardwareCard("card", 0, "key", 0)))
+
+        assertFalse(viewModel.viewState.canEmergencyTransfer)
+    }
+
     private fun createViewModel(account: Account) = ManageAccountViewModel(account, accountManager)
 
     private fun moneroAccount(id: String, words: List<String>) = account(
@@ -214,6 +239,7 @@ class ManageAccountViewModelTest {
 
     private companion object {
         const val ZCASH_SPENDING_KEY = "secret-extended-key-main1qsaplingspendingkey"
+        const val EVM_ADDRESS = "0x0000000000000000000000000000000000000001"
         val MNEMONIC_WORDS = List(11) { "abandon" } + "about"
         val SLIP39 = AccountType.Slip39(List(20) { "academic" }, passphrase = "", seed = ByteArray(16))
     }

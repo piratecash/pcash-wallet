@@ -16,6 +16,7 @@ import cash.p.terminal.wallet.entities.TokenType
 import cash.p.terminal.wallet.useCases.GetHardwarePublicKeyForWalletUseCase
 import io.horizontalsystems.core.entities.Blockchain
 import io.horizontalsystems.core.entities.BlockchainType
+import io.horizontalsystems.tonkit.Address
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
@@ -120,6 +121,105 @@ class AddTokenServiceTonW5Test {
         assertEquals(w5Query.customCoinUid, saved.captured.last().token.coin.uid)
     }
 
+    @Test
+    fun tokenInfo_rawTonAddressMatchingCatalog_returnsCatalogToken() = runTest {
+        every { coinManager.getToken(jettonToken.tokenQuery) } returns jettonToken
+
+        val result = createService().tokenInfo(tonBlockchain, RAW_JETTON_MASTER)
+
+        assertEquals(AddTokenService.TokenInfo(jettonToken, inCoinList = true), result)
+    }
+
+    @Test
+    fun addToken_w5TwinUnsupportedInCatalog_fallsBackToCustomW5Twin() = runTest {
+        val customV4r2 = jettonToken.copy(coin = jettonToken.coin.copy(uid = jettonToken.tokenQuery.customCoinUid))
+        val w5Query = token(TokenType.TonW5Jetton(JETTON_MASTER)).tokenQuery
+        val unsupportedCatalogTwin = token(TokenType.Unsupported("ton_w5_jetton", JETTON_MASTER)).copy(decimals = 0)
+        every { walletManager.activeWallets } returns listOf(wallet(token(TokenType.TonW5Native)))
+        every { coinManager.getToken(w5Query) } returns unsupportedCatalogTwin
+        val saved = slot<List<Wallet>>()
+        every { walletManager.save(capture(saved)) } returns Unit
+
+        createService().addToken(AddTokenService.TokenInfo(customV4r2, inCoinList = false))
+
+        val savedW5 = saved.captured.last().token
+        assertEquals(TokenType.TonW5Jetton(JETTON_MASTER), savedW5.type)
+        assertEquals(customV4r2.decimals, savedW5.decimals)
+        assertEquals(w5Query.customCoinUid, savedW5.coin.uid)
+    }
+
+    @Test
+    fun addToken_equivalentNonBounceableV4r2AlreadyActive_skipsDuplicateAndAddsMissingW5Twin() = runTest {
+        val nonBounceable = Address.parse(JETTON_MASTER).toUserFriendly(bounceable = false)
+        val existingV4r2Alias = token(TokenType.Jetton(nonBounceable))
+        every { walletManager.activeWallets } returns listOf(
+            wallet(existingV4r2Alias),
+            wallet(token(TokenType.TonW5Native)),
+        )
+        val saved = slot<List<Wallet>>()
+        every { walletManager.save(capture(saved)) } returns Unit
+
+        createService().addToken(AddTokenService.TokenInfo(jettonToken, inCoinList = true))
+
+        assertEquals(listOf(TokenType.TonW5Jetton(JETTON_MASTER)), saved.captured.map { it.token.type })
+    }
+
+    @Test
+    fun addToken_customNonBounceableAliasActiveAndCatalogAdded_savesCatalogWallet() = runTest {
+        val nonBounceable = Address.parse(JETTON_MASTER).toUserFriendly(bounceable = false)
+        val customAlias = customToken(TokenType.Jetton(nonBounceable), decimals = 6)
+        every { walletManager.activeWallets } returns listOf(wallet(customAlias))
+        val saved = slot<List<Wallet>>()
+        every { walletManager.save(capture(saved)) } returns Unit
+
+        createService().addToken(AddTokenService.TokenInfo(jettonToken, inCoinList = true))
+
+        assertEquals(listOf(jettonToken), saved.captured.map { it.token })
+    }
+
+    @Test
+    fun addToken_zeroDecimalAliasActiveAndPositiveDecimalsAdded_savesCorrectedCustomWallet() = runTest {
+        val nonBounceable = Address.parse(JETTON_MASTER).toUserFriendly(bounceable = false)
+        val staleZeroDecAlias = customToken(TokenType.Jetton(nonBounceable), decimals = 0)
+        val correctedToken = customToken(TokenType.Jetton(JETTON_MASTER), decimals = 9)
+        every { walletManager.activeWallets } returns listOf(wallet(staleZeroDecAlias))
+        val saved = slot<List<Wallet>>()
+        every { walletManager.save(capture(saved)) } returns Unit
+
+        createService().addToken(AddTokenService.TokenInfo(correctedToken, inCoinList = false))
+
+        assertEquals(listOf(correctedToken), saved.captured.map { it.token })
+    }
+
+    @Test
+    fun addToken_differentPositiveDecimalsAliasActive_savesCorrectedCustomWallet() = runTest {
+        val nonBounceable = Address.parse(JETTON_MASTER).toUserFriendly(bounceable = false)
+        val wrongDecimalsAlias = customToken(TokenType.Jetton(nonBounceable), decimals = 9)
+        val correctedToken = customToken(TokenType.Jetton(JETTON_MASTER), decimals = 6)
+        every { walletManager.activeWallets } returns listOf(wallet(wrongDecimalsAlias))
+        val saved = slot<List<Wallet>>()
+        every { walletManager.save(capture(saved)) } returns Unit
+
+        createService().addToken(AddTokenService.TokenInfo(correctedToken, inCoinList = false))
+
+        assertEquals(listOf(correctedToken), saved.captured.map { it.token })
+    }
+
+    @Test
+    fun addToken_equivalentAliasBelongsToPreviousAccount_savesForActiveAccount() = runTest {
+        val previousAccount = account.copy(id = "previous-account-id")
+        val nonBounceable = Address.parse(JETTON_MASTER).toUserFriendly(bounceable = false)
+        every { walletManager.activeWallets } returns listOf(
+            wallet(token(TokenType.Jetton(nonBounceable)), owner = previousAccount),
+        )
+        val saved = slot<List<Wallet>>()
+        every { walletManager.save(capture(saved)) } returns Unit
+
+        createService().addToken(AddTokenService.TokenInfo(jettonToken, inCoinList = true))
+
+        assertEquals(listOf(jettonToken), saved.captured.map { it.token })
+    }
+
     private fun createService() = AddTokenService(
         coinManager = coinManager,
         walletManager = walletManager,
@@ -131,7 +231,16 @@ class AddTokenServiceTonW5Test {
         marketKit = mockk(relaxed = true),
     )
 
-    private fun wallet(token: Token) = mockk<Wallet> { every { this@mockk.token } returns token }
+    private fun wallet(token: Token, owner: Account = account) = mockk<Wallet> {
+        every { this@mockk.token } returns token
+        every { this@mockk.account } returns owner
+        every { decimal } returns token.decimals
+    }
+
+    private fun customToken(type: TokenType, decimals: Int): Token {
+        val base = token(type).copy(decimals = decimals)
+        return base.copy(coin = base.coin.copy(uid = base.tokenQuery.customCoinUid))
+    }
 
     private fun token(type: TokenType) = Token(
         coin = Coin(uid = "tether", name = "Tether USD", code = "USDT"),
@@ -142,5 +251,6 @@ class AddTokenServiceTonW5Test {
 
     private companion object {
         const val JETTON_MASTER = "EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs"
+        const val RAW_JETTON_MASTER = "0:b113a994b5024a16719f69139328eb759596c38a25f59028b146fecdc3621dfe"
     }
 }

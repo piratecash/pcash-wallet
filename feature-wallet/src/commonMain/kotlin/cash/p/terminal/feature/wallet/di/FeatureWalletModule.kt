@@ -72,6 +72,7 @@ import cash.p.terminal.modules.backuplocal.fullbackup.SelectBackupItemsViewModel
 import cash.p.terminal.modules.backuplocal.password.BackupLocalPasswordViewModel
 import cash.p.terminal.modules.backuplocal.password.BackupType
 import cash.p.terminal.modules.createaccount.CreateAdvancedAccountViewModel
+import cash.p.terminal.modules.createaccount.CreateMnemonicAccountUseCase
 import cash.p.terminal.modules.createaccount.passphraseterms.PassphraseTermsViewModel
 import cash.p.terminal.modules.importwallet.ImportWalletViewModel
 import cash.p.terminal.modules.intro.IntroViewModel
@@ -210,6 +211,7 @@ import cash.p.terminal.core.managers.UserDeletedWalletManager
 import cash.p.terminal.core.providers.FeeRateProvider
 import cash.p.terminal.core.providers.PendingAccountProvider
 import cash.p.terminal.core.providers.PendingAccountProviderImpl
+import cash.p.terminal.core.storage.ExcludedFromTotalWalletStorage
 import cash.p.terminal.core.storage.LocallyCreatedTransactionStorage
 import cash.p.terminal.core.storage.NftCollectionPrefStorage
 import cash.p.terminal.core.storage.NftItemStorage
@@ -254,6 +256,29 @@ import cash.p.terminal.modules.syncerror.SyncErrorViewModel
 import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.core.managers.AmlStatusManager
 import cash.p.terminal.core.storage.PendingMultiSwapStorage
+import cash.p.terminal.modules.emergencytransfer.BeamEmergencySender
+import cash.p.terminal.modules.emergencytransfer.BitcoinEmergencySender
+import cash.p.terminal.modules.emergencytransfer.DestinationAddressResolver
+import cash.p.terminal.modules.emergencytransfer.EmergencyAssetSender
+import cash.p.terminal.modules.emergencytransfer.EmergencyDestinationFilter
+import cash.p.terminal.modules.emergencytransfer.EmergencyDestinationPreparer
+import cash.p.terminal.modules.emergencytransfer.EmergencyTransferBannerProvider
+import cash.p.terminal.modules.emergencytransfer.EmergencyTransferEngine
+import cash.p.terminal.modules.emergencytransfer.EmergencyTransferPlanner
+import cash.p.terminal.modules.emergencytransfer.EmergencyTransferStorage
+import cash.p.terminal.modules.emergencytransfer.EmergencyTransferTracker
+import cash.p.terminal.modules.emergencytransfer.EvmEmergencySender
+import cash.p.terminal.modules.emergencytransfer.KitManagerAddresses
+import cash.p.terminal.modules.emergencytransfer.MoneroEmergencySender
+import cash.p.terminal.modules.emergencytransfer.SolanaEmergencySender
+import cash.p.terminal.modules.emergencytransfer.StellarEmergencySender
+import cash.p.terminal.modules.emergencytransfer.ThorchainEmergencySender
+import cash.p.terminal.modules.emergencytransfer.TonEmergencySender
+import cash.p.terminal.modules.emergencytransfer.TronEmergencySender
+import cash.p.terminal.modules.emergencytransfer.ZcashEmergencySender
+import cash.p.terminal.modules.emergencytransfer.ui.EmergencyReportViewModel
+import cash.p.terminal.modules.emergencytransfer.ui.EmergencyTransferItemFactory
+import cash.p.terminal.modules.emergencytransfer.ui.EmergencyTransferViewModel
 import cash.p.terminal.core.usecase.SyncPendingMultiSwapUseCase
 import cash.p.terminal.core.usecase.UpdateSwapProviderTransactionsStatusUseCase
 import cash.p.terminal.modules.addtoken.AddTokenService
@@ -501,6 +526,7 @@ val featureWalletModule = module {
     singleOf(::BitcoinReplacementRegistry)
     singleOf(::CoinManager) bind ICoinManager::class
     singleOf(::OfflineModeStorage)
+    singleOf(::ExcludedFromTotalWalletStorage)
     singleOf(::NftItemStorage)
     singleOf(::NftCollectionPrefStorage)
     singleOf(::NftCollectionPrefsRepository)
@@ -615,6 +641,7 @@ val featureWalletModule = module {
     viewModelOf(::IntroViewModel)
     viewModelOf(::BackupAlertViewModel)
     viewModelOf(::CreateAdvancedAccountViewModel)
+    factoryOf(::CreateMnemonicAccountUseCase)
     viewModelOf(::RestoreMnemonicViewModel)
     viewModelOf(::RestoreShamirViewModel)
     viewModelOf(::RestoreMnemonicNonStandardViewModel)
@@ -638,7 +665,7 @@ val featureWalletModule = module {
         SelectBlockchainsViewModel(accountType, accountName, get())
     }
     viewModel { (account: Account) -> ManageAccountViewModel(account, get()) }
-    viewModel { (account: Account) -> UnlinkAccountViewModel(account, get()) }
+    viewModel { (account: Account) -> UnlinkAccountViewModel(account, get(), get()) }
     viewModel { (account: Account) -> PrivateKeysViewModel(account, get()) }
     viewModel { (account: Account) -> PublicKeysViewModel(account, get()) }
     viewModel { (account: Account) -> BackupConfirmKeyViewModel(account, get(), RandomProvider()) }
@@ -699,6 +726,25 @@ val featureWalletModule = module {
     singleOf(::CheckAmlIncomingTransactionUseCase)
     singleOf(::AmlStatusManager)
     singleOf(::PendingMultiSwapStorage)
+    singleOf(::EmergencyTransferStorage)
+    singleOf(::EmergencyDestinationFilter)
+    singleOf(::KitManagerAddresses)
+    singleOf(::DestinationAddressResolver)
+    singleOf(::BitcoinEmergencySender) bind EmergencyAssetSender::class
+    singleOf(::EvmEmergencySender) bind EmergencyAssetSender::class
+    singleOf(::SolanaEmergencySender) bind EmergencyAssetSender::class
+    singleOf(::TronEmergencySender) bind EmergencyAssetSender::class
+    singleOf(::TonEmergencySender) bind EmergencyAssetSender::class
+    singleOf(::StellarEmergencySender) bind EmergencyAssetSender::class
+    singleOf(::MoneroEmergencySender) bind EmergencyAssetSender::class
+    singleOf(::ZcashEmergencySender) bind EmergencyAssetSender::class
+    singleOf(::BeamEmergencySender) bind EmergencyAssetSender::class
+    singleOf(::ThorchainEmergencySender) bind EmergencyAssetSender::class
+    single { EmergencyTransferPlanner(get(), get(), get(), get(), getAll(), get(), get(), get()) }
+    singleOf(::EmergencyDestinationPreparer)
+    singleOf(::EmergencyTransferEngine)
+    singleOf(::EmergencyTransferTracker)
+    singleOf(::EmergencyTransferBannerProvider)
     singleOf(::UpdateSwapProviderTransactionsStatusUseCase)
     singleOf(::SyncPendingMultiSwapUseCase)
     factoryOf(::SwapProviderRecordResolver)
@@ -822,5 +868,14 @@ val featureWalletModule = module {
             adapterManager = get(),
             xRateService = XRateService(get(), get<CurrencyManager>().baseCurrency)
         )
+    }
+
+    // Emergency transfer flow UI
+    factoryOf(::EmergencyTransferItemFactory)
+    viewModel { params ->
+        EmergencyTransferViewModel(params.get(), get(), get(), get(), get(), get(), get())
+    }
+    viewModel { params ->
+        EmergencyReportViewModel(params.get(), get(), get(), get(), get(), get(), get(), get())
     }
 }
