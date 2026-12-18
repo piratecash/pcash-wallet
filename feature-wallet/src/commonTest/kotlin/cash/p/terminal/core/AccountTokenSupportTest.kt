@@ -4,6 +4,7 @@ import cash.p.terminal.core.policy.CompositeHardwareWalletTokenPolicy
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountOrigin
 import cash.p.terminal.wallet.AccountType
+import cash.p.terminal.wallet.MnemonicScheme
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.entities.Coin
 import cash.p.terminal.wallet.entities.TokenType
@@ -91,7 +92,7 @@ class AccountTokenSupportTest {
 
     @Test
     fun supportsAccount_mnemonic_allowsBitcoinDerivations() {
-        val mnemonicAccount = testAccount(AccountType.Mnemonic(List(12) { "word" }, ""))
+        val mnemonicAccount = testAccount(AccountType.Mnemonic(List(12) { "word" }, "", MnemonicScheme.Standard))
 
         assertTrue(support.supportsAccount(testBtc(TokenType.Derivation.Bip86), mnemonicAccount))
     }

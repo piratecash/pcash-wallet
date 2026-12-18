@@ -36,6 +36,7 @@ import org.junit.Before
 import org.junit.Test
 import java.math.BigDecimal
 import kotlin.test.assertFailsWith
+import cash.p.terminal.wallet.MnemonicScheme
 
 /**
  * Where the spending key comes from for each kind of account: derived from a phrase, imported
@@ -71,7 +72,7 @@ class ZcashAdapterSpendingKeyTest : ZcashAdapterTestFixture() {
 
     @Test
     fun signOffline_mnemonicAccount_derivesTheKeyFromThePhrase() = runTest(dispatcher) {
-        startAdapter(AccountType.Mnemonic(WORDS, "pass"))
+        startAdapter(AccountType.Mnemonic(WORDS, "pass", MnemonicScheme.Standard))
 
         adapter.signOffline(OfflineZcashSignRequest(AMOUNT, RECIPIENT, memo = ""))
 
@@ -82,7 +83,7 @@ class ZcashAdapterSpendingKeyTest : ZcashAdapterTestFixture() {
 
     @Test
     fun signOffline_emptyPassphrase_forwardsItVerbatim() = runTest(dispatcher) {
-        startAdapter(AccountType.Mnemonic(WORDS, ""))
+        startAdapter(AccountType.Mnemonic(WORDS, "", MnemonicScheme.Standard))
 
         adapter.signOffline(OfflineZcashSignRequest(AMOUNT, RECIPIENT, memo = ""))
 
@@ -97,7 +98,7 @@ class ZcashAdapterSpendingKeyTest : ZcashAdapterTestFixture() {
         coEvery { zcashWallet.plan(any()) } returns PLAN.copy(
             inputs = listOf(PlanInput(Pool.POST_QUANTUM, amount = 50_000, assetName = "ZEC"))
         )
-        startAdapter(AccountType.Mnemonic(WORDS, "pass"))
+        startAdapter(AccountType.Mnemonic(WORDS, "pass", MnemonicScheme.Standard))
 
         adapter.signOffline(OfflineZcashSignRequest(AMOUNT, RECIPIENT, memo = ""))
 
@@ -107,7 +108,7 @@ class ZcashAdapterSpendingKeyTest : ZcashAdapterTestFixture() {
 
     @Test
     fun signOffline_noPostQuantumInputs_signsWithoutTheSeed() = runTest(dispatcher) {
-        startAdapter(AccountType.Mnemonic(WORDS, "pass"))
+        startAdapter(AccountType.Mnemonic(WORDS, "pass", MnemonicScheme.Standard))
 
         adapter.signOffline(OfflineZcashSignRequest(AMOUNT, RECIPIENT, memo = ""))
 

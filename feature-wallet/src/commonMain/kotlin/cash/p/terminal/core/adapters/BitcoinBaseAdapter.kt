@@ -36,6 +36,7 @@ import cash.p.terminal.resources.send_hardware_time_lock_not_supported
 import cash.p.terminal.ledger.bitcoin.LedgerBtcSigner
 import cash.p.terminal.ledger.domain.LedgerAppAccess
 import cash.p.terminal.wallet.AccountType
+import cash.p.terminal.wallet.SeedAccountType
 import cash.p.terminal.wallet.AdapterState
 import cash.p.terminal.wallet.IAdapter
 import cash.p.terminal.wallet.IHardwarePublicKeyStorage
@@ -54,6 +55,11 @@ import cash.p.terminal.core.managers.appendNetworkErrors
 import cash.p.terminal.core.managers.toNetworkErrorInfo
 import io.horizontalsystems.bitcoincore.AbstractKit
 import io.horizontalsystems.bitcoincore.BitcoinCore
+import io.horizontalsystems.bitcoincore.network.Network
+import io.horizontalsystems.bitcoincore.utils.AddressConverterChain
+import io.horizontalsystems.bitcoincore.utils.Base58AddressConverter
+import io.horizontalsystems.bitcoincore.utils.IAddressConverter
+import io.horizontalsystems.hdwalletkit.HDWallet.Purpose
 import io.horizontalsystems.bitcoincore.network.BitcoinNetworkErrorListener
 import io.horizontalsystems.bitcoincore.core.IPluginData
 import io.horizontalsystems.bitcoincore.models.RawTransactionBroadcastStatus
@@ -896,6 +902,27 @@ abstract class BitcoinBaseAdapter(
                 TransactionDataSortMode.Bip69 -> TransactionDataSortType.Bip69
                 else -> TransactionDataSortType.Shuffle
             }
+
+        /** [receiveConverter] must be the converter the kit prepends last: the kit's receive address uses it. */
+        @JvmStatic
+        protected fun bip44FirstAddress(
+            accountType: AccountType,
+            network: Network,
+            receiveConverter: IAddressConverter = Base58AddressConverter(
+                network.addressVersion,
+                network.addressScriptVersion
+            ),
+        ): String? {
+            val converter = AddressConverterChain().apply { prependConverter(receiveConverter) }
+            val address = when (accountType) {
+                is SeedAccountType -> BitcoinCore.firstAddress(accountType.seed, Purpose.BIP44, network, converter)
+                is AccountType.HdExtendedKey ->
+                    BitcoinCore.firstAddress(accountType.hdExtendedKey, Purpose.BIP44, network, converter)
+
+                else -> return null
+            }
+            return address.stringValue
+        }
 
         // Resolved per kit, like the hardware keys it reads.
         @JvmStatic

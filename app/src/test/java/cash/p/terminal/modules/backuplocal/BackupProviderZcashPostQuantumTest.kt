@@ -5,6 +5,7 @@ import cash.p.terminal.wallet.AccountOrigin
 import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.IDeletedWalletChecker
 import cash.p.terminal.wallet.IEnabledWalletStorage
+import cash.p.terminal.wallet.MnemonicScheme
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.WalletFactory
 import cash.p.terminal.wallet.WalletStorage
@@ -73,7 +74,11 @@ internal class BackupProviderZcashPostQuantumTest : BackupProviderRestoreTestFix
     private fun freshSeedAccount(id: String, origin: AccountOrigin) = Account(
         id = id,
         name = id,
-        type = AccountType.Mnemonic(Mnemonic().generate(Mnemonic.EntropyStrength.Default, Language.English), ""),
+        type = AccountType.Mnemonic(
+            words = Mnemonic().generate(Mnemonic.EntropyStrength.Default, Language.English),
+            passphrase = "",
+            scheme = MnemonicScheme.Standard,
+        ),
         origin = origin,
         level = 0,
     )

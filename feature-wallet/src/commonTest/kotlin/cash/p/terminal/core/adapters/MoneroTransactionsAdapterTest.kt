@@ -27,6 +27,7 @@ class MoneroTransactionsAdapterTest {
         kitWrapper,
         TransactionSource(blockchain, mockk<Account>(relaxed = true), null),
         mockk<OfflineModeManager>(relaxed = true),
+        token,
     )
 
     @Test
@@ -43,6 +44,15 @@ class MoneroTransactionsAdapterTest {
 
         assertEquals(listOf("inside-1"), first.map { it.transactionHash })
         assertEquals(listOf("inside-2"), second.map { it.transactionHash })
+    }
+
+    @Test
+    fun getTransactions_withoutToken_usesNativeToken() = runTest {
+        every { kitWrapper.getTransactions() } returns listOf(transaction("only", 1_500))
+
+        val records = adapter.getTransactions(null, null, 10, FilterTransactionType.All, null)
+
+        assertEquals(listOf(token), records.map { it.token })
     }
 
     @Test

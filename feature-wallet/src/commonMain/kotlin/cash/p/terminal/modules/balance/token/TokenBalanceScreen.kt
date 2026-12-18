@@ -84,6 +84,10 @@ import cash.p.terminal.feature.wallet.WalletSendPages
 import cash.p.terminal.modules.balance.BackupRequiredError
 import cash.p.terminal.modules.balance.BalancePlatformActions
 import cash.p.terminal.modules.balance.BalanceViewItem
+import cash.p.terminal.modules.balance.LockedValue
+import cash.p.terminal.modules.balance.monero.MoneroAwaitingConfirmationsSheet
+import cash.p.terminal.modules.balance.monero.MoneroAwaitingInfo
+import cash.p.terminal.modules.balance.monero.formatAmounts
 import cash.p.terminal.modules.balance.BalanceViewModel
 import cash.p.terminal.modules.balance.token.TokenBalanceModule.HistoryRescanCardState
 import cash.p.terminal.modules.balance.ui.ExcludedFromTotalBadge
@@ -171,6 +175,9 @@ import cash.p.terminal.resources.ic_shield_24
 import cash.p.terminal.resources.ic_star_20
 import cash.p.terminal.resources.ic_star_filled_20
 import cash.p.terminal.resources.ic_swap_24
+import cash.p.terminal.resources.monero_available
+import cash.p.terminal.resources.Balance_LockedAmount_Title
+import cash.p.terminal.resources.monero_awaiting_confirmations
 import cash.p.terminal.resources.monero_full_wallet_recovery
 import cash.p.terminal.resources.monero_full_wallet_recovery_warning
 import cash.p.terminal.resources.hardware_connect_device_to_sync
@@ -244,6 +251,7 @@ import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.wallet.balance.DeemedValue
 import cash.p.terminal.wallet.isStakingWallet
+import io.horizontalsystems.core.IAppNumberFormatter
 import io.horizontalsystems.core.Translator
 import io.horizontalsystems.core.helpers.DateHelper
 import java.util.Date
@@ -1312,7 +1320,7 @@ private fun TokenBalanceHeaderAlerts(
                 wallet = balanceViewItem.wallet,
             )
         }
-        LockedBalanceSection(balanceViewItem)
+        LockedBalanceSection(balanceViewItem, uiState.moneroAwaiting)
         balanceViewItem.warning?.let {
             VSpacer(height = 8.dp)
             TextImportantWarning(
@@ -1665,34 +1673,131 @@ private fun ZcashMigrationRequiredSection(
 }
 
 @Composable
-private fun LockedBalanceSection(balanceViewItem: BalanceViewItem) {
-    if (balanceViewItem.lockedValues.isNotEmpty()) {
-        Column(
-            modifier = Modifier
-                .clip(RoundedCornerShape(12.dp))
-                .border(1.dp, ComposeAppTheme.colors.borderDefault, RoundedCornerShape(12.dp))
-        ) {
-            balanceViewItem.lockedValues.forEach { lockedValue ->
+private fun LockedBalanceSection(balanceViewItem: BalanceViewItem, moneroAwaiting: MoneroAwaitingInfo?) {
+    // Reset once nothing awaits, so the next receipt does not reopen the sheet by itself.
+    var showAwaiting by remember(moneroAwaiting == null) { mutableStateOf(false) }
+
+    LockedBalanceCard(
+        available = balanceViewItem.availableValue,
+        lockedValues = balanceViewItem.lockedValues,
+        onAwaitingInfoClick = { showAwaiting = true },
+    )
+
+    if (showAwaiting) {
+        moneroAwaiting?.let {
+            MoneroAwaitingSheet(balanceViewItem, it, onDismiss = { showAwaiting = false })
+        }
+    }
+}
+
+@Composable
+private fun LockedBalanceCard(
+    available: DeemedValue<String>?,
+    lockedValues: List<LockedValue>,
+    onAwaitingInfoClick: () -> Unit,
+) {
+    if (lockedValues.isEmpty()) return
+
+    Column(
+        modifier = Modifier
+            .clip(RoundedCornerShape(12.dp))
+            .border(1.dp, ComposeAppTheme.colors.borderDefault, RoundedCornerShape(12.dp))
+    ) {
+        available?.let {
+            LockedBalanceCell(
+                title = stringResource(Res.string.monero_available),
+                lockedAmount = it,
+                onInfoClick = null,
+            )
+            HorizontalDivider(thickness = 1.dp, color = ComposeAppTheme.colors.borderDivider)
+        }
+        lockedValues.forEach { lockedValue ->
+            if (lockedValue.awaitingConfirmations) {
                 LockedBalanceCell(
                     title = lockedValue.title.getString(),
-                    infoTitle = lockedValue.infoTitle.getString(),
-                    infoText = lockedValue.info.getString(),
                     lockedAmount = lockedValue.coinValue,
+                    onInfoClick = onAwaitingInfoClick,
                 )
+            } else {
+                LockedValueCell(lockedValue)
             }
         }
     }
 }
 
 @Composable
+private fun LockedValueCell(lockedValue: LockedValue) {
+    var showInfo by remember { mutableStateOf(false) }
+
+    LockedBalanceCell(
+        title = lockedValue.title.getString(),
+        lockedAmount = lockedValue.coinValue,
+        onInfoClick = { showInfo = true },
+    )
+
+    if (showInfo) {
+        InfoBottomSheet(
+            title = lockedValue.infoTitle.getString(),
+            text = lockedValue.info.getString(),
+            onDismiss = { showInfo = false }
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun LockedBalanceCardPreview() {
+    val awaiting = { amount: String ->
+        LockedValue(
+            title = TranslatableString.ResString(Res.string.monero_awaiting_confirmations),
+            infoTitle = TranslatableString.ResString(Res.string.monero_awaiting_confirmations),
+            info = TranslatableString.ResString(Res.string.monero_awaiting_confirmations),
+            coinValue = DeemedValue(amount),
+            awaitingConfirmations = true,
+        )
+    }
+    val locked = LockedValue(
+        title = TranslatableString.ResString(Res.string.Balance_LockedAmount_Title),
+        infoTitle = TranslatableString.ResString(Res.string.Balance_LockedAmount_Title),
+        info = TranslatableString.ResString(Res.string.Balance_LockedAmount_Title),
+        coinValue = DeemedValue("0.015 BTC"),
+    )
+    ComposeAppTheme {
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            LockedBalanceCard(DeemedValue("70.0 XMR"), listOf(awaiting("30.0 XMR")), onAwaitingInfoClick = {})
+            LockedBalanceCard(DeemedValue("0 XMR"), listOf(awaiting("100.0 XMR")), onAwaitingInfoClick = {})
+            LockedBalanceCard(available = null, lockedValues = listOf(locked), onAwaitingInfoClick = {})
+            // Nothing awaiting: the block is not shown.
+            LockedBalanceCard(DeemedValue("100.0 XMR"), lockedValues = emptyList(), onAwaitingInfoClick = {})
+        }
+    }
+}
+
+@Composable
+private fun MoneroAwaitingSheet(
+    balanceViewItem: BalanceViewItem,
+    info: MoneroAwaitingInfo,
+    onDismiss: () -> Unit,
+) {
+    val numberFormatter = koinInject<IAppNumberFormatter>()
+    MoneroAwaitingConfirmationsSheet(
+        info = info,
+        amounts = info.formatAmounts(
+            numberFormatter,
+            balanceViewItem.wallet.coin.code,
+            balanceViewItem.wallet.decimal,
+        ),
+        balanceHidden = !balanceViewItem.primaryValue.visible,
+        onDismiss = onDismiss,
+    )
+}
+
+@Composable
 private fun LockedBalanceCell(
     title: String,
-    infoTitle: String,
-    infoText: String,
     lockedAmount: DeemedValue<String>,
+    onInfoClick: (() -> Unit)?,
 ) {
-    var showInfoDialog by remember { mutableStateOf(false) }
-
     RowUniversal(
         modifier = Modifier
             .padding(horizontal = 16.dp),
@@ -1702,16 +1807,18 @@ private fun LockedBalanceCell(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
-        HSpacer(8.dp)
-        HsIconButton(
-            modifier = Modifier.size(20.dp),
-            onClick = { showInfoDialog = true }
-        ) {
-            Icon(
-                painter = painterResource(Res.drawable.ic_info_20),
-                contentDescription = "info button",
-                tint = ComposeAppTheme.colors.iconSecondary
-            )
+        onInfoClick?.let {
+            HSpacer(8.dp)
+            HsIconButton(
+                modifier = Modifier.size(20.dp),
+                onClick = it
+            ) {
+                Icon(
+                    painter = painterResource(Res.drawable.ic_info_20),
+                    contentDescription = "info button",
+                    tint = ComposeAppTheme.colors.iconSecondary
+                )
+            }
         }
         Spacer(Modifier.weight(1f))
         Text(
@@ -1724,14 +1831,6 @@ private fun LockedBalanceCell(
             },
             style = ComposeAppTheme.typography.subhead2,
             maxLines = 1,
-        )
-    }
-
-    if (showInfoDialog) {
-        InfoBottomSheet(
-            title = infoTitle,
-            text = infoText,
-            onDismiss = { showInfoDialog = false }
         )
     }
 }

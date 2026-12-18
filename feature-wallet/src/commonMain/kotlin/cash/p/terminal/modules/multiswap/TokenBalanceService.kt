@@ -1,6 +1,8 @@
 package cash.p.terminal.modules.multiswap
 
 import cash.p.terminal.core.INativeBalanceProvider
+import cash.p.terminal.core.ISendMoneroAdapter
+import cash.p.terminal.core.MoneroUnlockProgress
 import cash.p.terminal.core.ISendTronAdapter
 import cash.p.terminal.core.ISendZcashAdapter
 import cash.p.terminal.core.ITokenTransferCostEstimator
@@ -10,6 +12,9 @@ import cash.p.terminal.core.feeTokenBalance
 import cash.p.terminal.core.isNative
 import cash.p.terminal.core.managers.TokenTransferCostCache
 import cash.p.terminal.core.managers.TokenTransferCostEstimate
+import cash.p.terminal.modules.balance.monero.MoneroAwaitingInfo
+import cash.p.terminal.modules.balance.monero.awaitingInfo
+import cash.p.terminal.modules.balance.monero.moneroAwaitingInfo
 import cash.p.terminal.modules.offline.OfflineOperationGate
 import cash.p.terminal.modules.send.TokenFeeStatus
 import cash.p.terminal.modules.send.hasInsufficientFeeTokenBalance
@@ -21,7 +26,9 @@ import cash.p.terminal.wallet.IAdapterManager
 import cash.p.terminal.wallet.IBalanceAdapter
 import cash.p.terminal.wallet.MarketKitWrapper
 import cash.p.terminal.wallet.Token
+import cash.p.terminal.wallet.entities.BalanceData
 import cash.p.terminal.wallet.entities.nativeTokenQuery
+import io.horizontalsystems.core.DispatcherProvider
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.tronkit.models.AccountResources
 import kotlinx.coroutines.CoroutineScope
@@ -39,6 +46,7 @@ class TokenBalanceService(
     private val transferCostCache: TokenTransferCostCache,
     private val accountManager: IAccountManager,
     private val offlineOperationGate: OfflineOperationGate,
+    private val dispatcherProvider: DispatcherProvider,
 ) : ServiceState<TokenBalanceService.State>() {
     private var token: Token? = null
     private var amount: BigDecimal? = null
@@ -59,6 +67,11 @@ class TokenBalanceService(
     private var feeUpdateJob: Job? = null
     private var nativeBalanceUpdateJob: Job? = null
     private var subscribedSources: Triple<Token?, IBalanceAdapter?, IBalanceAdapter?>? = null
+    private var moneroBalanceData: BalanceData? = null
+    private var moneroProgress: MoneroUnlockProgress? = null
+    private var moneroProgressReadFor: Triple<Token?, IBalanceAdapter?, BigDecimal?>? = null
+    private var moneroProgressSource: Triple<Token?, IBalanceAdapter?, BigDecimal?>? = null
+    private var moneroProgressJob: Job? = null
 
     private var transferCostEstimate: TokenTransferCostEstimate? = null
     private val transferCost: TokenTransferCost?
@@ -78,6 +91,9 @@ class TokenBalanceService(
         insufficientFeeBalance = insufficientFeeBalance,
         feeBalanceRequired = feeBalanceRequired,
         tronResources = tronResources,
+        moneroAwaiting = moneroBalanceData?.let { data ->
+            moneroAwaitingInfo(data, moneroProgress.takeIf { moneroProgressReadFor == moneroProgressKey() })
+        },
     )
 
     fun setToken(token: Token?) {
@@ -104,6 +120,7 @@ class TokenBalanceService(
         subscribedSources = null
         refreshSubscriptions()
         refreshTransferCost()
+        refreshMoneroProgress()
         // An adapter published after the token was picked has no subscriptions and no estimate yet.
         coroutineScope.launch {
             adapterManager.adaptersReadyObservable.asFlow().collect { setToken(token) }
@@ -148,7 +165,7 @@ class TokenBalanceService(
     private fun feeUpdates(token: Token, tokenAdapter: IBalanceAdapter): Flow<Any?>? {
         val fee = feeAdapter(token, tokenAdapter)?.fee ?: return null
         return when (token.blockchainType) {
-            BlockchainType.Zcash -> fee
+            BlockchainType.Zcash, BlockchainType.Monero -> fee
             BlockchainType.Tron -> (tokenAdapter as? ISendTronAdapter)
                 ?.let { merge(fee, it.accountResourcesFlow) }
                 ?: fee
@@ -209,9 +226,34 @@ class TokenBalanceService(
 
     // A jetton estimate fails until the jetton balance arrives, so a balance change retries a missing one.
     private fun onBalancesChanged() {
+        // New confirmations leave the balance as is, so a balance update always re-reads the progress.
+        moneroProgressSource = null
         refreshAvailableBalance()
         refreshTransferCost()
         refreshBalanceState()
+    }
+
+    // Progress belongs to the awaiting set it was read for: a new receipt or partial unlock needs a new read.
+    private fun moneroProgressKey() = Triple(token, adapter, moneroBalanceData?.timeLocked)
+
+    // Quotes re-set the same token every few seconds: history is re-read only for a new wallet or awaiting amount.
+    private fun refreshMoneroProgress() {
+        val key = moneroProgressKey()
+        if (key == moneroProgressSource) return
+        moneroProgressJob?.cancel()
+        // Coming back to the same wallet later must not show the progress read before leaving it.
+        if (key != moneroProgressReadFor) moneroProgressReadFor = null
+        val moneroAdapter = adapter as? ISendMoneroAdapter
+        val balanceData = moneroBalanceData
+        val scope = coroutineScope
+        // Without a scope, start() retries this source.
+        moneroProgressSource = key.takeIf { scope != null }
+        if (moneroAdapter == null || balanceData == null || scope == null) return
+        moneroProgressJob = scope.launch {
+            moneroProgress = moneroAdapter.awaitingInfo(balanceData, dispatcherProvider.io)?.progress
+            moneroProgressReadFor = key
+            emitState()
+        }
     }
 
     private fun refreshBalanceState() {
@@ -279,10 +321,14 @@ class TokenBalanceService(
             token?.let { adapterManager.getAdapterForToken<IBalanceAdapter>(it) }
         adapter = currentAdapter
         val currentToken = token
-        val adjusted = token?.let { adapterManager.getAdjustedBalanceDataForToken(it)?.available }
+        val balanceData = token?.let { adapterManager.getAdjustedBalanceDataForToken(it) }
+        val adjusted = balanceData?.available
         balance = getAvailableBalance(currentToken, currentAdapter, adjusted)
 
         displayBalance = adjusted
+        // Awaiting amounts come from the same snapshot as the displayed balance.
+        moneroBalanceData = balanceData?.takeIf { currentAdapter is ISendMoneroAdapter }
+        refreshMoneroProgress()
         tronResources = (currentAdapter as? ISendTronAdapter)?.accountResourcesFlow?.value
 
         if (currentToken != null) {
@@ -340,6 +386,7 @@ class TokenBalanceService(
         /** Native balance an estimated transfer needs, set when the balance may fall short of it. */
         val feeBalanceRequired: BigDecimal?,
         val tronResources: AccountResources? = null,
+        val moneroAwaiting: MoneroAwaitingInfo? = null,
     )
 }
 

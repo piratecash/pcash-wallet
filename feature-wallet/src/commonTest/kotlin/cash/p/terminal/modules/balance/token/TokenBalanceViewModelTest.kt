@@ -6,6 +6,7 @@ import cash.p.terminal.core.ISendMoneroAdapter
 import cash.p.terminal.core.NetworkSettingsStorage
 import cash.p.terminal.core.TransactionSettingsStorage
 import cash.p.terminal.core.MoneroSpendReadiness
+import cash.p.terminal.core.MoneroUnlockProgress
 import cash.p.terminal.core.adapters.zcash.ZcashAdapter
 import cash.p.terminal.core.adapters.zcash.convertZatoshiToZec
 import cash.p.terminal.core.adapters.zcash.session.ZcashAddressSearch
@@ -145,6 +146,7 @@ import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 import org.koin.test.KoinTest
 import org.koin.test.KoinTestRule
+import cash.p.terminal.wallet.MnemonicScheme
 
 /**
  * Unit tests for TokenBalanceViewModel focusing on the auto-hide transactions feature.
@@ -780,7 +782,10 @@ class TokenBalanceViewModelTest : KoinTest {
 
     @Test
     fun isShowShieldFunds_mnemonicAccount_showsShieldFunds() = runTest(dispatcher) {
-        assertShieldFundsOffer(AccountType.Mnemonic(List(12) { "word$it" }, ""), expected = true)
+        assertShieldFundsOffer(
+            AccountType.Mnemonic(List(12) { "word$it" }, "", MnemonicScheme.Standard),
+            expected = true,
+        )
     }
 
     @Test
@@ -2198,6 +2203,57 @@ class TokenBalanceViewModelTest : KoinTest {
     }
 
     @Test
+    fun moneroAwaiting_adapterUpdatesWithUnchangedBalanceItem_refreshesProgress() = runTest(dispatcher) {
+        setMoneroWallet()
+        every {
+            balanceViewItemFactory.viewItem(any(), any(), any(), any(), any(), any(), any())
+        } returns createBalanceViewItem()
+        val adapterUpdates = MutableSharedFlow<Unit>()
+        val adapter = mockMoneroAdapter(MutableStateFlow(MoneroSpendReadiness.Ready)).also {
+            every { it.balanceUpdatedFlow } returns adapterUpdates
+            every { it.unlockProgress() } returnsMany listOf(
+                MoneroUnlockProgress(confirmations = 3, requiredConfirmations = 10),
+                MoneroUnlockProgress(confirmations = 4, requiredConfirmations = 10),
+            )
+        }
+        every { adapterManager.getAdapterForWallet<ISendMoneroAdapter>(testWallet) } returns adapter
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val balanceItem = createBalanceItem(
+            balanceData = BalanceData(available = BigDecimal("70"), timeLocked = BigDecimal("30")),
+        )
+        every { balanceService.balanceItem } returns balanceItem
+        balanceItemFlow.value = balanceItem
+        advanceUntilIdle()
+        assertEquals(3, viewModel.uiState.moneroAwaiting?.progress?.confirmations)
+
+        adapterUpdates.emit(Unit)
+        advanceUntilIdle()
+
+        assertEquals(4, viewModel.uiState.moneroAwaiting?.progress?.confirmations)
+        assertEquals(BigDecimal("30"), viewModel.uiState.moneroAwaiting?.awaiting)
+    }
+
+    @Test
+    fun moneroAwaiting_nothingAwaiting_isNull() = runTest(dispatcher) {
+        setMoneroWallet()
+        every {
+            balanceViewItemFactory.viewItem(any(), any(), any(), any(), any(), any(), any())
+        } returns createBalanceViewItem()
+        val adapter = mockMoneroAdapter(MutableStateFlow(MoneroSpendReadiness.Ready)).also {
+            every { it.balanceUpdatedFlow } returns MutableSharedFlow()
+        }
+        every { adapterManager.getAdapterForWallet<ISendMoneroAdapter>(testWallet) } returns adapter
+        val viewModel = createViewModel()
+
+        balanceItemFlow.value = createBalanceItem(balanceData = BalanceData(available = BigDecimal("100")))
+        advanceUntilIdle()
+
+        assertEquals(null, viewModel.uiState.moneroAwaiting)
+    }
+
+    @Test
     fun swapClickAvailability_backupRequiredSwapUnsupported_returnsNotSupported() {
         val viewItem = createBalanceViewItem().copy(
             swapAvailability = OperationAvailability.NotSupportedOnPlatform,
@@ -2637,7 +2693,7 @@ class TokenBalanceViewModelTest : KoinTest {
         val account = Account(
             id = "zcash-account",
             name = "Zcash",
-            type = AccountType.Mnemonic(emptyList(), ""),
+            type = AccountType.Mnemonic(emptyList(), "", MnemonicScheme.Standard),
             origin = AccountOrigin.Restored,
             level = 0,
         )
@@ -2671,7 +2727,7 @@ class TokenBalanceViewModelTest : KoinTest {
         val account = Account(
             id = "monero-account",
             name = "Monero",
-            type = AccountType.Mnemonic(emptyList(), ""),
+            type = AccountType.Mnemonic(emptyList(), "", MnemonicScheme.Standard),
             origin = AccountOrigin.Created,
             level = 0,
         )
@@ -2920,6 +2976,7 @@ class TokenBalanceViewModelTest : KoinTest {
         historyRescanManager = historyRescanManager,
         excludedFromTotalWalletStorage = excludedFromTotalWalletStorage,
         walletManager = walletManager,
+        dispatcherProvider = mockk { every { io } returns dispatcher },
     )
 
     private fun createHiddenState(

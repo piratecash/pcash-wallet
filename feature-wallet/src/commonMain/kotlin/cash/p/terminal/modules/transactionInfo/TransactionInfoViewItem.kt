@@ -139,6 +139,8 @@ sealed class TransactionInfoViewItem {
 
     class Description(val text: String) : TransactionInfoViewItem()
 
+    class MoneroConfirmationHint(val incoming: Boolean, val minutesLeft: Int) : TransactionInfoViewItem()
+
     class AmlCheck(
         val status: AmlStatus,
         val senderAddresses: List<String>,

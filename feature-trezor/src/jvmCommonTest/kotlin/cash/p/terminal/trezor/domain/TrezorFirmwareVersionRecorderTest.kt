@@ -14,6 +14,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import cash.p.terminal.wallet.MnemonicScheme
 
 class TrezorFirmwareVersionRecorderTest {
 
@@ -91,6 +92,7 @@ class TrezorFirmwareVersionRecorderTest {
                 type = AccountType.Mnemonic(
                     List(12) { "abandon" },
                     passphrase = "",
+                    scheme = MnemonicScheme.Standard,
                 ),
                 origin = AccountOrigin.Restored,
                 level = 0,

@@ -3,6 +3,7 @@ package cash.p.terminal.modules.multiswap.providers
 import cash.p.terminal.core.storage.SwapProviderTransactionsStorage
 import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionResult
 import cash.p.terminal.network.changenow.data.entity.request.NewTransactionRequest
+import cash.p.terminal.network.changenow.domain.entity.ChangeNowCurrency
 import cash.p.terminal.network.changenow.domain.entity.NewTransactionResponse
 import cash.p.terminal.network.changenow.domain.repository.ChangeNowRepository
 import cash.p.terminal.network.pirate.domain.useCase.GetChangeNowAssociatedCoinTickerUseCase
@@ -167,6 +168,36 @@ class ChangeNowProviderTest {
 
         coVerify(exactly = 2) { changeNowRepository.createTransaction(any()) }
     }
+
+    @Test
+    fun start_refreshInProgress_keepsPreviousCurrencies() = runTest {
+        coEvery { getTickerUseCase(any(), any()) } returns "btc"
+        val load = firstThenHang(listOf(currency("btc")))
+        coEvery { changeNowRepository.getAvailableCurrencies() } coAnswers { load() }
+
+        assertSupportedWhileRefreshing(createProvider().apply { start() }, tokenIn)
+    }
+
+    @Test
+    fun start_refreshFails_keepsPreviousCurrencies() = runTest {
+        coEvery { getTickerUseCase(any(), any()) } returns "btc"
+        coEvery { changeNowRepository.getAvailableCurrencies() } returns
+            listOf(currency("btc")) andThenThrows RuntimeException("offline")
+
+        assertSupportedAfterFailedRefresh(createProvider().apply { start() }, tokenIn)
+    }
+
+    private fun currency(ticker: String) = ChangeNowCurrency(
+        ticker = ticker,
+        name = ticker,
+        image = "",
+        hasExternalId = false,
+        isExtraIdSupported = false,
+        isFiat = false,
+        featured = false,
+        isStable = false,
+        supportsFixedRate = false,
+    )
 
     private suspend fun ChangeNowProvider.fetchFinalQuote() =
         fetchFinalQuote(tokenIn, tokenOut, BigDecimal.ONE, emptyMap(), null, mockk(relaxed = true))

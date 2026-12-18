@@ -1,5 +1,7 @@
 package cash.p.terminal.core.adapters
 
+import io.horizontalsystems.ecash.MainNetECash
+import io.horizontalsystems.bitcoincore.utils.CashAddressConverter
 import cash.p.terminal.core.IFeeRateProvider
 import cash.p.terminal.core.ISendBitcoinAdapter
 import cash.p.terminal.core.UnsupportedAccountException
@@ -90,6 +92,11 @@ class ECashAdapter(
 
     companion object {
         private const val confirmationsThreshold = 1
+
+        fun firstAddress(accountType: AccountType): String? {
+            val network = MainNetECash()
+            return bip44FirstAddress(accountType, network, CashAddressConverter(network.addressSegwitHrp))
+        }
 
         private fun createKit(
             wallet: Wallet,

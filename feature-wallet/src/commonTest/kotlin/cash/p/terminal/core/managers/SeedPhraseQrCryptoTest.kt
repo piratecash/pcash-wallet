@@ -7,7 +7,16 @@ import io.horizontalsystems.hdwalletkit.Mnemonic
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.unmockkAll
+import cash.p.terminal.wallet.MnemonicScheme
+import java.security.MessageDigest
 import java.util.Base64
+import javax.crypto.Cipher
+import javax.crypto.spec.IvParameterSpec
+import javax.crypto.spec.SecretKeySpec
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -762,6 +771,73 @@ class SeedPhraseQrCryptoTest {
         val encrypted = crypto.encrypt(words12, "", kind = "future")
 
         assertTrue(crypto.decrypt(encrypted).exceptionOrNull() is SeedPhraseQrCrypto.QrDecodeError.DecryptFailed)
+    }
+
+    // ==================== Ledger scheme ====================
+
+    @Test
+    fun decrypt_ledgerKind_returnsLedgerScheme() {
+        val encrypted = crypto.encrypt(words24, "pass", kind = SeedPhraseQrCrypto.KIND_LEDGER)
+
+        val decrypted = crypto.decrypt(encrypted).getOrThrow()
+
+        assertEquals(words24, decrypted.words)
+        assertEquals("pass", decrypted.passphrase)
+        assertEquals(MnemonicScheme.Ledger, decrypted.scheme)
+    }
+
+    @Test
+    fun decrypt_payloadWithoutKind_returnsStandardScheme() {
+        val json = crypto.decrypt(crypto.encrypt(words12, "")).getOrThrow()
+        val legacy = crypto.decrypt(crypto.encryptLegacyForTest(words12, "", null)).getOrThrow()
+
+        assertEquals(MnemonicScheme.Standard, json.scheme)
+        assertEquals(MnemonicScheme.Standard, legacy.scheme)
+    }
+
+    @Test
+    fun encrypt_ledgerKind_writesVersionReleasedReadersReject() {
+        val ledger = crypto.encrypt(words12, "", kind = SeedPhraseQrCrypto.KIND_LEDGER)
+        val standard = crypto.encrypt(words12, "")
+
+        assertEquals(4, jsonVersionOf(ledger))
+        assertEquals(2, jsonVersionOf(standard))
+    }
+
+    @Test
+    fun decrypt_ledgerKindWithMoneroSeed_failsAsDecryptFailed() {
+        val encrypted = crypto.encrypt(words25Monero, "", height = 1L, kind = SeedPhraseQrCrypto.KIND_LEDGER)
+
+        assertTrue(crypto.decrypt(encrypted).exceptionOrNull() is SeedPhraseQrCrypto.QrDecodeError.DecryptFailed)
+    }
+
+    @Test
+    fun decrypt_version4WithoutLedgerKind_failsAsDecryptFailed() {
+        val wordsJson = words12.joinToString(",", "[", "]") { "\"$it\"" }
+        val encrypted = crypto.encryptRawForTest("""{"v":4,"words":$wordsJson}""")
+
+        assertTrue(crypto.decrypt(encrypted).exceptionOrNull() is SeedPhraseQrCrypto.QrDecodeError.DecryptFailed)
+    }
+
+    @Test
+    fun decrypt_ledgerKindInReleasedVersions_failsAsDecryptFailed() {
+        listOf(2, 3).forEach { version ->
+            val words = words12.joinToString(",", "[", "]") { "\"$it\"" }
+            val encrypted = crypto.encryptRawForTest("""{"v":$version,"words":$words,"kind":"ledger"}""")
+
+            assertTrue(crypto.decrypt(encrypted).exceptionOrNull() is SeedPhraseQrCrypto.QrDecodeError.DecryptFailed)
+        }
+    }
+
+    /** Absent `v` decodes as 2, as in every released reader. */
+    private fun jsonVersionOf(qr: String): Int {
+        val combined = Base64.getDecoder().decode(qr.removePrefix(SeedPhraseQrCrypto.QR_PREFIX))
+        val key = MessageDigest.getInstance("SHA-256")
+            .digest(timePasswordProvider.generateTimePassword().toByteArray()).copyOfRange(0, 16)
+        val cipher = Cipher.getInstance("AES/CTR/NoPadding")
+        cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(key, "AES"), IvParameterSpec(combined.copyOfRange(0, 16)))
+        val plaintext = String(cipher.doFinal(combined.copyOfRange(16, combined.size)))
+        return Json.parseToJsonElement(plaintext).jsonObject["v"]?.jsonPrimitive?.int ?: 2
     }
 
     private fun canonicalSlip39Share(): List<String> =

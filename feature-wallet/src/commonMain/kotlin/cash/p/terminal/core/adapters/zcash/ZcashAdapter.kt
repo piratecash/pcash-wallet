@@ -887,7 +887,10 @@ class ZcashAdapter(
         amount: BigDecimal,
         address: String,
         memo: String,
-    ): String {
+    ): String = sendWithStatus(amount, address, memo).message
+
+    /** Like [send]; the result tells a node-accepted payment from one the SDK only queued for resending. */
+    suspend fun sendWithStatus(amount: BigDecimal, address: String, memo: String): BroadcastResult {
         val trimmedAddress = address.trim()
         zcashLogger.d { "Send started" }
         val summary = beforeBroadcast { SendSummary(listOf(trimmedAddress), amount.convertZecToZatoshi()) }
@@ -964,7 +967,7 @@ class ZcashAdapter(
     private suspend fun broadcastSigned(
         summary: SendSummary?,
         prepare: suspend (ZcashWallet, Int) -> PreparedTransaction,
-    ): String {
+    ): BroadcastResult {
         val (signed, plan) = beforeBroadcast {
             requireWallet { zcash, id ->
                 val prepared = prepare(zcash, id)
@@ -975,7 +978,7 @@ class ZcashAdapter(
         val result = broadcastThroughSession(ZcashError.TransactionTooLarge) {
             it.broadcastReserved(ZcashOutgoing.Signed(signed, plan, summary))
         }
-        if (result.accepted) return result.message
+        if (result.accepted) return result
         throw result.rejection(IllegalStateException("Broadcast rejected (${result.errorCode}): ${result.message}"))
     }
 
@@ -1186,7 +1189,7 @@ class ZcashAdapter(
 
     suspend fun proposeShielding(target: ShieldingTarget): String = broadcastSigned(summary = null) { zcash, id ->
         zcash.prepareShielding(id, target)
-    }
+    }.message
 
     /** Prepared once: confirming it broadcasts exactly what the user saw, whatever a later sync selects. */
     suspend fun shieldingQuote(target: ShieldingTarget): ShieldingQuote = requireWallet { zcash, id ->
@@ -1201,7 +1204,8 @@ class ZcashAdapter(
         )
     }
 
-    suspend fun shield(quote: ShieldingQuote): String = broadcastSigned(summary = null) { _, _ -> quote.prepared }
+    suspend fun shield(quote: ShieldingQuote): String =
+        broadcastSigned(summary = null) { _, _ -> quote.prepared }.message
 
     private suspend fun ZcashWallet.prepareShielding(account: Int, target: ShieldingTarget): PreparedTransaction =
         prepareOrInsufficient(

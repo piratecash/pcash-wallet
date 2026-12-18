@@ -45,7 +45,7 @@ import cash.p.terminal.ui_compose.components.ButtonPrimaryYellow
 import cash.p.terminal.ui_compose.components.CellUniversal
 import cash.p.terminal.ui_compose.components.HFillSpacer
 import cash.p.terminal.ui_compose.components.HSpacer
-import cash.p.terminal.ui_compose.components.HsImageCircle
+import cash.p.terminal.ui_compose.components.TransferAssetRow
 import cash.p.terminal.ui_compose.components.HsSwitch
 import cash.p.terminal.ui_compose.components.SectionUniversalLawrence
 import cash.p.terminal.ui_compose.components.VSpacer
@@ -91,7 +91,6 @@ import cash.p.terminal.resources.send_confirmation_syncing_warning
 import cash.p.terminal.resources.swap_order_created_tap_card_again
 import cash.p.terminal.resources.swap_reapprove_action
 import cash.p.terminal.ui_compose.components.rememberHudMessenger
-import cash.p.terminal.ui.compose.components.coinIconPlate
 
 data class SwapConfirmNavigation(
     val navigation: HSNavigation,
@@ -657,34 +656,17 @@ fun TokenRowPure(
     imagePlaceholder: DrawableResource?,
     badge: String?,
     amountFormatted: String?,
-) {
-    CellUniversal(borderTop = borderTop) {
-        HsImageCircle(
-            modifier = Modifier.size(32.dp).coinIconPlate(),
-            url = imageUrl,
-            alternativeUrl = alternativeImageUrl,
-            placeholder = imagePlaceholder
-        )
-        HSpacer(width = 16.dp)
-        Column {
-            subhead2_leah(text = title)
-            VSpacer(height = 1.dp)
-            caption_grey(text = badge ?: stringResource(Res.string.CoinPlatforms_Native))
-        }
-        HFillSpacer(minWidth = 16.dp)
-        Column(horizontalAlignment = Alignment.End) {
-            Text(
-                text = amountFormatted ?: "---",
-                style = ComposeAppTheme.typography.subhead1,
-                color = amountColor,
-            )
-            fiatAmount?.let {
-                VSpacer(height = 1.dp)
-                caption_grey(text = CurrencyValue(currency, fiatAmount).getFormattedFull())
-            }
-        }
-    }
-}
+) = TransferAssetRow(
+    title = title,
+    subtitle = badge ?: stringResource(Res.string.CoinPlatforms_Native),
+    imageUrl = imageUrl,
+    alternativeImageUrl = alternativeImageUrl,
+    imagePlaceholder = imagePlaceholder,
+    amountFormatted = amountFormatted,
+    fiatFormatted = fiatAmount?.let { CurrencyValue(currency, it).getFormattedFull() },
+    amountColor = amountColor,
+    borderTop = borderTop,
+)
 
 @Composable
 fun TokenRowUnlimited(

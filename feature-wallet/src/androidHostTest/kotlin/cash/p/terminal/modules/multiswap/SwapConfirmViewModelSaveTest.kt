@@ -62,6 +62,7 @@ import java.math.BigDecimal
 import java.math.BigInteger
 import kotlin.coroutines.cancellation.CancellationException
 import cash.p.terminal.modules.send.SendResult
+import cash.p.terminal.wallet.MnemonicScheme
 
 /**
  * Covers the on-chain (Thorchain/Maya) completion path in [SwapConfirmViewModel.onTransactionCompleted]:
@@ -177,7 +178,7 @@ class SwapConfirmViewModelSaveTest : SwapConfirmViewModelTestBase() {
         }
         val sendTransactionService = createSuccessfulSendService()
         val mnemonicAccount = previewWallet.account.copy(
-            type = AccountType.Mnemonic(List(12) { "synthetic-word-$it" }, ""),
+            type = AccountType.Mnemonic(List(12) { "synthetic-word-$it" }, "", MnemonicScheme.Standard),
         )
 
         val viewModel = createViewModel(

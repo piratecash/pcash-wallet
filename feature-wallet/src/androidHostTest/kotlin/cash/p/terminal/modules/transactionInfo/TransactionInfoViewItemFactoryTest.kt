@@ -24,6 +24,7 @@ import cash.p.terminal.core.managers.EvmKitWrapper
 import cash.p.terminal.core.managers.NumberFormatter
 import cash.p.terminal.entities.transactionrecords.LiquidityOperation
 import cash.p.terminal.entities.transactionrecords.TransactionRecordType
+import cash.p.terminal.entities.transactionrecords.monero.MoneroTransactionRecord
 import cash.p.terminal.entities.transactionrecords.bitcoin.BitcoinTransactionRecord
 import cash.p.terminal.entities.transactionrecords.ton.TonTransactionRecord
 import io.horizontalsystems.tonkit.models.Event
@@ -1539,10 +1540,11 @@ class TransactionInfoViewItemFactoryTest {
         record: TransactionRecord,
         offlineStatus: ColoredValue? = null,
         delivery: TransactionDeliveryInfo? = null,
+        lastBlockHeight: Int? = null,
     ) = TransactionInfoItem(
         record = record,
         externalStatus = null,
-        lastBlockInfo = null,
+        lastBlockInfo = lastBlockHeight?.let { LastBlockInfo(it) },
         explorerData = emptyList(),
         rates = emptyMap(),
         hideAmount = false,
@@ -1599,6 +1601,109 @@ class TransactionInfoViewItemFactoryTest {
             memo = null,
         )
     }
+
+    @Test
+    fun getViewItemSections_moneroBelowThreshold_showsBrandConfirmationsRowAndHint() {
+        val sections = moneroSections(moneroRecord(TransactionRecordType.MONERO_INCOMING, stored = 3), height = 1_004)
+
+        val row = sections.flatten().filterIsInstance<TransactionInfoViewItem.ValueColored>().single()
+        assertEquals("string:monero_confirmations_of:4, 10", row.value)
+        assertEquals(ColorName.Brand, row.color)
+        val hint = sections.flatten().filterIsInstance<TransactionInfoViewItem.MoneroConfirmationHint>().single()
+        assertTrue(hint.incoming)
+        assertEquals(12, hint.minutesLeft)
+    }
+
+    @Test
+    fun getViewItemSections_moneroConfirmationsRow_followsStatusRow() {
+        val statusSection = moneroSections(moneroRecord(TransactionRecordType.MONERO_INCOMING, stored = 3), 1_004)
+            .single { section -> section.any { it is TransactionInfoViewItem.Status } }
+
+        val statusIndex = statusSection.indexOfFirst { it is TransactionInfoViewItem.Status }
+        assertTrue(statusSection[statusIndex + 1] is TransactionInfoViewItem.ValueColored)
+    }
+
+    @Test
+    fun getViewItemSections_moneroOutgoingBelowThreshold_hintIsOutgoing() {
+        val sections = moneroSections(moneroRecord(TransactionRecordType.MONERO_OUTGOING, stored = 8), 1_008)
+
+        val hint = sections.flatten().filterIsInstance<TransactionInfoViewItem.MoneroConfirmationHint>().single()
+        assertEquals(false, hint.incoming)
+        assertEquals(4, hint.minutesLeft)
+    }
+
+    @Test
+    fun getViewItemSections_moneroConfirmed_showsPlainCountAndNoHint() {
+        val sections = moneroSections(moneroRecord(TransactionRecordType.MONERO_INCOMING, stored = 10), 1_024)
+
+        val row = sections.flatten().filterIsInstance<TransactionInfoViewItem.Value>()
+            .single { it.title.startsWith("string:monero_confirmations") }
+        assertEquals("24", row.value)
+        assertTrue(sections.flatten().none { it is TransactionInfoViewItem.MoneroConfirmationHint })
+    }
+
+    @Test
+    fun getViewItemSections_moneroFailed_hasNoConfirmationsRow() {
+        val sections = moneroSections(
+            moneroRecord(TransactionRecordType.MONERO_OUTGOING, stored = 0, failed = true), 1_004
+        ).flatten()
+
+        assertTrue(sections.none { it is TransactionInfoViewItem.MoneroConfirmationHint })
+        assertTrue(sections.none { it is TransactionInfoViewItem.ValueColored })
+    }
+
+    @Test
+    fun getViewItemSections_moneroWithoutChainHeight_keepsStoredConfirmationsWithoutHint() {
+        val sections = moneroSections(moneroRecord(TransactionRecordType.MONERO_INCOMING, stored = 3), height = null)
+
+        val row = sections.flatten().filterIsInstance<TransactionInfoViewItem.ValueColored>().single()
+        assertEquals("string:monero_confirmations_of:3, 10", row.value)
+        assertTrue(sections.flatten().none { it is TransactionInfoViewItem.MoneroConfirmationHint })
+    }
+
+    @Test
+    fun getViewItemSections_nonMoneroPending_hasNoConfirmationsRow() {
+        val sections = TransactionInfoViewItemFactory(
+            offlineOperationGate = mockk<OfflineOperationGate>(relaxed = true),
+            wallet = null,
+            blockchainType = BlockchainType.Bitcoin,
+            evmKitWrapper = null,
+            platformOperationSupport = allOperationsSupported,
+            unstoppableProviderTitles = mockk(relaxed = true),
+        ).getViewItemSections(transactionInfoItem(pendingRecord(toAddress = "to")))
+
+        assertTrue(sections.flatten().none { it is TransactionInfoViewItem.MoneroConfirmationHint })
+    }
+
+    private fun moneroSections(record: MoneroTransactionRecord, height: Int?) =
+        TransactionInfoViewItemFactory(
+            offlineOperationGate = mockk<OfflineOperationGate>(relaxed = true),
+            wallet = null,
+            blockchainType = BlockchainType.Monero,
+            evmKitWrapper = null,
+            platformOperationSupport = allOperationsSupported,
+            unstoppableProviderTitles = mockk(relaxed = true),
+        ).getViewItemSections(transactionInfoItem(record, lastBlockHeight = height))
+
+    private fun moneroRecord(type: TransactionRecordType, stored: Long, failed: Boolean = false) =
+        MoneroTransactionRecord(
+            uid = "xmr",
+            transactionHash = "xmrhash",
+            blockHeight = 1_000,
+            confirmationsThreshold = 10,
+            timestamp = 1_000L,
+            failed = failed,
+            source = TransactionSource(moneroToken.blockchain, mockk<Account>(relaxed = true), null),
+            transactionRecordType = type,
+            token = moneroToken,
+            to = "to",
+            from = "from",
+            amount = BigDecimal.ONE,
+            fee = TransactionValue.CoinValue(moneroToken, BigDecimal("0.0001")),
+            subaddressLabel = null,
+            isPending = false,
+            confirmations = stored,
+        )
 
     private val runeToken = Token(
         coin = Coin(uid = "thorchain", name = "THORChain", code = "RUNE"),

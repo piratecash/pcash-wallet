@@ -16,6 +16,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -25,6 +26,8 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.coroutines.cancellation.CancellationException
 import java.math.BigDecimal
 import co.touchlab.kermit.Logger
 
@@ -45,6 +48,7 @@ class SwapQuoteService(
     private companion object {
         const val DEBOUNCE_INPUT_IN_MSEC = 300L
         const val DEBOUNCE_INPUT_OUT_MSEC = 600L
+        const val PROVIDER_START_TIMEOUT_MSEC = 15_000L
     }
 
     private var runQuotationJob: Job? = null
@@ -207,12 +211,20 @@ class SwapQuoteService(
 
     suspend fun start() = withContext(dispatcherProvider.io) {
         backendSwapProvidersRepository.refresh()
-        allProviders.forEach {
-            try {
-                it.start()
-            } catch (e: Throwable) {
-                logger.d(e) { "error on starting ${it.id}" }
-            }
+        coroutineScope {
+            allProviders.forEach { launch { startProvider(it) } }
+        }
+    }
+
+    // Same limit for every provider: a slow catalog must not hold back the others.
+    private suspend fun startProvider(provider: IMultiSwapProvider) {
+        try {
+            withTimeoutOrNull(PROVIDER_START_TIMEOUT_MSEC) { provider.start() }
+                ?: logger.d { "start of ${provider.id} exceeded $PROVIDER_START_TIMEOUT_MSEC ms" }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            logger.d(e) { "error on starting ${provider.id}" }
         }
     }
 

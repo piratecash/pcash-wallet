@@ -21,6 +21,7 @@ import cash.p.terminal.premium.domain.usecase.GetBnbAddressUseCase
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountOrigin
 import cash.p.terminal.wallet.AccountType
+import cash.p.terminal.wallet.MnemonicScheme
 import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.awaitCancellation
@@ -483,7 +484,7 @@ class PremiumReserveServiceImplTest {
     private fun account(id: String) = Account(
         id = id,
         name = id,
-        type = AccountType.Mnemonic(words = List(12) { "word" }, passphrase = ""),
+        type = AccountType.Mnemonic(words = List(12) { "word" }, passphrase = "", scheme = MnemonicScheme.Standard),
         origin = AccountOrigin.Created,
         level = 0,
         isBackedUp = true,

@@ -5,8 +5,11 @@ import cash.p.terminal.core.MoneroSpendReadiness
 import cash.p.terminal.core.OfflineBroadcastMetadata
 import cash.p.terminal.core.OfflineMoneroSignRequest
 import cash.p.terminal.core.OfflineSignRequest
+import cash.p.terminal.core.managers.MoneroBalances
 import cash.p.terminal.core.managers.MoneroKitWrapper
+import cash.p.terminal.entities.LastBlockInfo
 import cash.p.terminal.wallet.AdapterState
+import com.m2049r.xmrwallet.model.TransactionInfo
 import com.m2049r.xmrwallet.offline.RawMoneroBroadcastResult
 import com.m2049r.xmrwallet.offline.SignedRawMoneroTransaction
 import io.mockk.coEvery
@@ -65,19 +68,106 @@ class MoneroAdapterRefreshTest {
     @Test
     fun maxSpendableBalance_lockedFunds_usesUnlockedBalance() {
         val moneroKitWrapper = mockk<MoneroKitWrapper>(relaxed = true)
-        every { moneroKitWrapper.getBalance() } returns 10_000_000_000_000L
-        every { moneroKitWrapper.getUnlockedBalance() } returns 4_000_000_000_000L
+        every { moneroKitWrapper.getBalances() } returns MoneroBalances(total = 10 * XMR, unlocked = 4 * XMR)
         val adapter = MoneroAdapter(moneroKitWrapper)
 
-        assertEquals(0, BigDecimal("10").compareTo(adapter.balanceData.available))
         assertEquals(0, BigDecimal("4").compareTo(adapter.maxSpendableBalance))
     }
+
+    @Test
+    fun lastKnownBalanceData_lockedFunds_splitsAvailableAndAwaiting() {
+        val moneroKitWrapper = mockk<MoneroKitWrapper>(relaxed = true) {
+            every { getBalances() } returns MoneroBalances(total = 100 * XMR, unlocked = 70 * XMR)
+        }
+
+        val adapter = MoneroAdapter(moneroKitWrapper)
+
+        listOf(requireNotNull(adapter.lastKnownBalanceData), adapter.balanceData).forEach { balance ->
+            assertEquals(0, BigDecimal("70").compareTo(balance.available))
+            assertEquals(0, BigDecimal("30").compareTo(balance.timeLocked))
+            assertEquals(0, BigDecimal("100").compareTo(balance.total))
+        }
+    }
+
+    @Test
+    fun lastKnownBalanceData_unlockedAboveTotal_clampsToTotal() {
+        val moneroKitWrapper = mockk<MoneroKitWrapper>(relaxed = true) {
+            every { getBalances() } returns MoneroBalances(total = 10 * XMR, unlocked = 12 * XMR)
+        }
+
+        val balance = requireNotNull(MoneroAdapter(moneroKitWrapper).lastKnownBalanceData)
+
+        assertEquals(0, BigDecimal("10").compareTo(balance.available))
+        assertEquals(0, BigDecimal.ZERO.compareTo(balance.timeLocked))
+    }
+
+    @Test
+    fun unlockProgress_receiptAndNewerSend_reportsTheLaterOne() {
+        val moneroKitWrapper = awaitingWallet(
+            chainHeight = 1_006,
+            transactions = listOf(
+                transaction(blockHeight = 1_000),
+                transaction(blockHeight = 1_004, direction = TransactionInfo.Direction.Direction_Out),
+            ),
+        )
+
+        val progress = requireNotNull(MoneroAdapter(moneroKitWrapper).unlockProgress())
+
+        assertEquals(2, progress.confirmations)
+        assertEquals(8, progress.remainingBlocks)
+        assertEquals(16, progress.minutesLeft)
+    }
+
+    @Test
+    fun unlockProgress_mempoolTransaction_reportsZero() {
+        val moneroKitWrapper = awaitingWallet(chainHeight = 1_006, transactions = listOf(transaction(blockHeight = 0)))
+
+        assertEquals(0, MoneroAdapter(moneroKitWrapper).unlockProgress()?.confirmations)
+    }
+
+    @Test
+    fun unlockProgress_failedTransaction_ignored() {
+        val moneroKitWrapper = awaitingWallet(
+            chainHeight = 1_006,
+            transactions = listOf(transaction(blockHeight = 0, failed = true), transaction(blockHeight = 1_001)),
+        )
+
+        assertEquals(5, MoneroAdapter(moneroKitWrapper).unlockProgress()?.confirmations)
+    }
+
+    @Test
+    fun unlockProgress_everythingConfirmed_isNull() {
+        val moneroKitWrapper = awaitingWallet(chainHeight = 1_020, listOf(transaction(blockHeight = 1_000)))
+
+        assertNull(MoneroAdapter(moneroKitWrapper).unlockProgress())
+    }
+
+    @Test
+    fun unlockProgress_nothingAwaiting_isNull() {
+        val moneroKitWrapper = awaitingWallet(chainHeight = 1_006, listOf(transaction(blockHeight = 1_004)))
+        every { moneroKitWrapper.getBalances() } returns MoneroBalances(total = 100 * XMR, unlocked = 100 * XMR)
+
+        assertNull(MoneroAdapter(moneroKitWrapper).unlockProgress())
+    }
+
+    private fun awaitingWallet(chainHeight: Int, transactions: List<TransactionInfo>) =
+        mockk<MoneroKitWrapper>(relaxed = true) {
+            every { getBalances() } returns MoneroBalances(total = 100 * XMR, unlocked = 70 * XMR)
+            every { lastBlockInfoFlow } returns MutableStateFlow(LastBlockInfo(chainHeight))
+            every { getTransactions() } returns transactions
+        }
+
+    private fun transaction(
+        blockHeight: Long,
+        failed: Boolean = false,
+        direction: TransactionInfo.Direction = TransactionInfo.Direction.Direction_In,
+    ) = TransactionInfo(direction.value, false, failed, 1, 1, blockHeight, "hash", 0, "", 0, 0, 0, 0, "", emptyList())
 
     @Test
     fun maxSpendableBalance_keyImageSyncRequired_preservesFinancialBalance() {
         val readiness = MutableStateFlow(MoneroSpendReadiness.Ready)
         val moneroKitWrapper = mockk<MoneroKitWrapper>(relaxed = true) {
-            every { getUnlockedBalance() } returns 4_000_000_000_000L
+            every { getBalances() } returns MoneroBalances(total = 4 * XMR, unlocked = 4 * XMR)
             every { spendReadiness } returns readiness
             every { syncState } returns MutableStateFlow(AdapterState.Synced)
         }
@@ -93,7 +183,7 @@ class MoneroAdapterRefreshTest {
     @Test
     fun lastKnownBalanceData_walletNotOpen_isNullAndBalanceDataZero() {
         val moneroKitWrapper = mockk<MoneroKitWrapper>(relaxed = true) {
-            every { getBalance() } returns null
+            every { getBalances() } returns null
         }
         val adapter = MoneroAdapter(moneroKitWrapper)
 
@@ -104,7 +194,7 @@ class MoneroAdapterRefreshTest {
     @Test
     fun lastKnownBalanceData_walletOpen_reportsWalletBalance() {
         val moneroKitWrapper = mockk<MoneroKitWrapper>(relaxed = true) {
-            every { getBalance() } returns 10_000_000_000_000L
+            every { getBalances() } returns MoneroBalances(total = 10 * XMR, unlocked = 10 * XMR)
         }
         val adapter = MoneroAdapter(moneroKitWrapper)
 
@@ -231,6 +321,7 @@ class MoneroAdapterRefreshTest {
     }
 
     private companion object {
+        const val XMR = 1_000_000_000_000L
         const val TX_HASH = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
         const val SECOND_TX_HASH = "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789"
     }

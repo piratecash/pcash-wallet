@@ -23,6 +23,7 @@ import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import cash.p.terminal.wallet.MnemonicScheme
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class FullCoinsProviderTest {
@@ -31,7 +32,7 @@ class FullCoinsProviderTest {
     private val dispatcherProvider = TestDispatcherProvider(dispatcher, CoroutineScope(dispatcher))
     private val marketKit = mockk<MarketKitWrapper>(relaxed = true)
     private val account = mockk<Account>(relaxed = true) {
-        every { type } returns AccountType.Mnemonic(listOf("word"), "")
+        every { type } returns AccountType.Mnemonic(listOf("word"), "", MnemonicScheme.Standard)
     }
     private val provider = FullCoinsProvider(marketKit, account, dispatcherProvider)
 

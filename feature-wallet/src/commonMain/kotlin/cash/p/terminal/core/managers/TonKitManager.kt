@@ -9,6 +9,8 @@ import cash.p.terminal.wallet.IHardwarePublicKeyStorage
 import org.koin.java.KoinJavaComponent.get
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountType
+import cash.p.terminal.wallet.isLedgerMnemonic
+import cash.p.terminal.wallet.hardware.LEDGER_TON_PATH
 import cash.p.terminal.wallet.SeedAccountType
 import cash.p.terminal.wallet.AdapterState
 import cash.p.terminal.wallet.entities.HardwarePublicKeyType
@@ -402,7 +404,7 @@ fun Account.toTonWallet(
             HDWallet.Purpose.BIP44,
             Curve.Ed25519
         )
-        val privateKey = hdWallet.privateKey(0)
+        val privateKey = if (type.isLedgerMnemonic) hdWallet.privateKey(LEDGER_TON_PATH) else hdWallet.privateKey(0)
         TonWallet.Seed(privateKey.privKeyBytes.toFixedSize(32), version.kitVersion)
     }
 

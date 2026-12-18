@@ -49,6 +49,9 @@ import cash.p.terminal.modules.balance.BalanceViewItemFactory
 import cash.p.terminal.modules.balance.BalanceViewModel
 import cash.p.terminal.modules.balance.TotalBalance
 import cash.p.terminal.modules.balance.TotalService
+import cash.p.terminal.modules.balance.monero.MoneroAwaitingInfo
+import cash.p.terminal.modules.balance.monero.awaitingInfo
+import cash.p.terminal.modules.balance.monero.moneroAwaitingInfo
 import cash.p.terminal.modules.balance.token.TokenBalanceModule.HistoryRescanUiState
 import cash.p.terminal.modules.balance.token.TokenBalanceModule.StakingStatus
 import cash.p.terminal.modules.balance.token.TokenBalanceModule.TokenBalanceUiState
@@ -113,6 +116,7 @@ import cash.p.terminal.wallet.managers.TransactionDisplayLevel
 import cash.p.terminal.wallet.requiresBackupForActions
 import cash.p.terminal.wallet.tokenQueryId
 import co.touchlab.kermit.Logger
+import io.horizontalsystems.core.DispatcherProvider
 import io.horizontalsystems.core.IAppNumberFormatter
 import io.horizontalsystems.core.ViewModelUiState
 import io.horizontalsystems.core.entities.BlockchainType
@@ -167,6 +171,7 @@ class TokenBalanceViewModel(
     private val historyRescanManager: HistoryRescanManager,
     private val excludedFromTotalWalletStorage: ExcludedFromTotalWalletStorage,
     private val walletManager: IWalletManager,
+    private val dispatcherProvider: DispatcherProvider,
 ) : ViewModelUiState<TokenBalanceUiState>(), TransactionSearchController.Host, TransactionCalendarController.Host {
 
     private val logger = AppLogger("TokenBalanceViewModel-${wallet.coin.code}")
@@ -217,6 +222,7 @@ class TokenBalanceViewModel(
     private var statusCheckerJob: Job? = null
     private var moneroReadinessJob: Job? = null
     private var moneroKeyImageSyncJob: Job? = null
+    private var moneroAwaiting: MoneroAwaitingInfo? = null
     private var observedMoneroAdapter: ISendMoneroAdapter? = null
     private var moneroHardwareWallet = false
     private var moneroSpendReadiness: MoneroSpendReadiness? = null
@@ -340,6 +346,7 @@ class TokenBalanceViewModel(
                         balanceItem = it,
                         isSwappable = isSwappable()
                     )
+                    updateMoneroAwaiting(it)
                     if (isStakingCoin) {
                         checkStakingStatus(it)
                         refreshStaking()
@@ -689,6 +696,7 @@ class TokenBalanceViewModel(
         moneroHardwareWallet = moneroHardwareWallet,
         moneroLedgerWallet = wallet.account.type is AccountType.LedgerDevice,
         moneroSpendReadiness = moneroSpendReadiness,
+        moneroAwaiting = moneroAwaiting,
         moneroKeyImageSyncInProgress = moneroKeyImageSyncInProgress,
         moneroKeyImageSyncError = moneroKeyImageSyncError,
         moneroFullWalletRecoveryAvailable = moneroFullWalletRecoveryAvailable,
@@ -731,6 +739,12 @@ class TokenBalanceViewModel(
         moneroSpendReadiness = adapter?.spendReadiness?.value
         moneroReadinessJob = adapter?.let {
             viewModelScope.launch {
+                // Child of this job: a block moves the unlock progress without changing the balance item.
+                launch {
+                    it.balanceUpdatedFlow.collect {
+                        balanceService.balanceItem?.let { item -> updateMoneroAwaiting(item) }
+                    }
+                }
                 it.spendReadiness.collect { readiness ->
                     moneroSpendReadiness = readiness
                     handleMoneroReadiness(readiness)
@@ -754,6 +768,20 @@ class TokenBalanceViewModel(
                 .flatMapLatest { it?.postQuantumShieldableFlow ?: flowOf(false) }
                 .collect { emitState() }
         }
+    }
+
+    private suspend fun updateMoneroAwaiting(balanceItem: BalanceItem) {
+        if (wallet.token.blockchainType != BlockchainType.Monero) return
+        val adapter = observedMoneroAdapter
+        val info = if (adapter != null) {
+            adapter.awaitingInfo(balanceItem.balanceData, dispatcherProvider.io)
+        } else {
+            moneroAwaitingInfo(balanceItem.balanceData, progress = null)
+        }
+        // A newer balance arrived during the read; its own update writes the state.
+        if (balanceService.balanceItem != balanceItem) return
+        moneroAwaiting = info
+        emitState()
     }
 
     fun syncMoneroKeyImages() {

@@ -2,6 +2,7 @@ package cash.p.terminal.core.managers
 
 import cash.p.terminal.core.getKoinInstance
 import cash.p.terminal.modules.contacts.ContactsRepository
+import cash.p.terminal.modules.emergencytransfer.EmergencyTransferTracker
 import cash.p.terminal.wallet.IAdapterManager
 import co.touchlab.kermit.Logger
 import io.horizontalsystems.core.DispatcherProvider
@@ -21,12 +22,14 @@ class WalletServicesStarter(
     private val addressLabelManager: AddressLabelManager,
     private val contactsRepository: ContactsRepository,
     private val evmLabelManager: EvmLabelManager,
+    private val emergencyTransferTracker: EmergencyTransferTracker,
     private val dispatcherProvider: DispatcherProvider,
 ) {
     /** Every step in the order Android runs them. */
     suspend fun start() {
         startChainAccountManagers()
         startAdapters()
+        startEmergencyTransferTracking()
         scheduleAccountDataCleanup()
         syncLabels()
     }
@@ -34,6 +37,9 @@ class WalletServicesStarter(
     fun startChainAccountManagers() = chainAccountManagersStarter.start()
 
     fun startAdapters() = adapterManager.startAdapterManager()
+
+    /** Also creates the engine, which normalises the transfers a killed process left unfinished. */
+    fun startEmergencyTransferTracking() = emergencyTransferTracker.start()
 
     /** Returns at once: the jobs run on the application scope, the account cleanup after a delay. */
     fun scheduleAccountDataCleanup() {

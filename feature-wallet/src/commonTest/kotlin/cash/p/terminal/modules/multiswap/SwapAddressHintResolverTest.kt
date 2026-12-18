@@ -12,6 +12,7 @@ import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.MarketKitWrapper
+import cash.p.terminal.wallet.MnemonicScheme
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.entities.Coin
 import cash.p.terminal.wallet.entities.TokenQuery
@@ -116,7 +117,11 @@ class SwapAddressHintResolverTest {
             allCatalogTokens.filter { it.tokenQuery in requested }
         }
     }
-    private var activeAccount: Account = testAccount(AccountType.Mnemonic(List(12) { "word" }, ""))
+    private var activeAccount: Account = testAccount(AccountType.Mnemonic(
+        List(12) { "word" },
+        "",
+        MnemonicScheme.Standard,
+    ))
     private val accountManager = mockk<IAccountManager> {
         every { activeAccount } answers { this@SwapAddressHintResolverTest.activeAccount }
     }

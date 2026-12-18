@@ -1,5 +1,6 @@
 package cash.p.terminal.core.adapters
 
+import io.horizontalsystems.dashkit.MainNetDash
 import cash.p.terminal.core.IFeeRateProvider
 import cash.p.terminal.core.ISendBitcoinAdapter
 import cash.p.terminal.core.UnsupportedAccountException
@@ -112,6 +113,8 @@ class DashAdapter(
         private const val KIT_CONFIRMATIONS_THRESHOLD = 1
         private const val DISPLAY_CONFIRMATIONS_THRESHOLD = 3
         private const val MIN_CONNECTED_PEER_TO_SEND_SIZE = 1
+
+        fun firstAddress(accountType: AccountType): String? = bip44FirstAddress(accountType, MainNetDash())
 
         @Suppress("LongMethod")
         private fun createKit(

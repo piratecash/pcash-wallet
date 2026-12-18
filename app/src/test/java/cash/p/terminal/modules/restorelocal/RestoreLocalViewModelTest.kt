@@ -14,6 +14,7 @@ import cash.p.terminal.modules.backuplocal.fullbackup.WalletDeclinedTokens
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountOrigin
 import cash.p.terminal.wallet.AccountType
+import cash.p.terminal.wallet.MnemonicScheme
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -276,6 +277,53 @@ class RestoreLocalViewModelTest {
 
     @Test
     fun onApproveTokens_v3SingleWalletReviewed_restoresViaSingleWalletPathAndReachesRestored() = runTest(dispatcher) {
+        val mockAccountType = mockk<AccountType>()
+
+        val viewModel = approvedV3SingleWallet(mockAccountType)
+
+        assertTrue("expected restored=true", viewModel.uiState.restored)
+        assertNull("sheet must not reopen", viewModel.uiState.tokenReview)
+        coVerify(exactly = 1) {
+            backupProvider.restoreSingleWalletBackup(
+                mockAccountType, any(), any(), BackupSource.Authenticated, setOf("eth|native")
+            )
+        }
+        coVerify(exactly = 0) { backupProvider.restoreFullBackup(any(), any(), any()) }
+    }
+
+    @Test
+    fun onApproveTokens_v3SingleWalletLedgerReviewed_restoresLedgerAccount() = runTest(dispatcher) {
+        val viewModel = approvedV3SingleWallet(ledgerAccountType)
+
+        assertTrue("expected restored=true", viewModel.uiState.restored)
+        coVerify(exactly = 1) {
+            backupProvider.restoreSingleWalletBackup(
+                ledgerAccountType, any(), any(), BackupSource.Authenticated, setOf("eth|native")
+            )
+        }
+    }
+
+    @Test
+    fun onImportClick_legacySingleWalletLedger_rejectsAsNotSupported() = runTest(dispatcher) {
+        val json = requireNotNull(
+            requireNotNull(javaClass.classLoader).getResource("backup/wallet_backup_v2_sample.json")
+        ).readText()
+        val file = createTempFile(json.toByteArray(Charsets.UTF_8))
+        coEvery { backupProvider.accountType(any(), any()) } returns ledgerAccountType
+
+        val viewModel = createViewModel(file.absolutePath)
+        advanceUntilIdle()
+        viewModel.onChangePassphrase("1")
+        viewModel.onImportClick()
+        advanceUntilIdle()
+
+        assertEquals("This account type is not supported for restoration.", viewModel.uiState.parseError?.message)
+        assertFalse("expected restored=false", viewModel.uiState.restored)
+        coVerify(exactly = 0) { backupProvider.restoreSingleWalletBackup(any(), any(), any(), any(), any()) }
+    }
+
+    /** Drives a V3 single-wallet backup of [accountType] through the token review and approves "eth|native". */
+    private fun TestScope.approvedV3SingleWallet(accountType: AccountType): RestoreLocalViewModel {
         val file = createTempFile("""{"version":3,"encrypted":"x"}""".toByteArray())
         val innerJson = """
             {"crypto":{},"id":"i","type":"mnemonic","manual_backup":true,"file_backup":false,
@@ -285,16 +333,15 @@ class RestoreLocalViewModelTest {
         every { backupProvider.parseV3Backup(any()) } returns mockk()
         every { backupProvider.unwrapV3FormatWithKey(any(), any()) } returns
                 Triple(innerJson, ByteArray(32), mockk())
-        val mockAccountType = mockk<AccountType>()
-        coEvery { backupProvider.accountTypeWithKey(any(), any(), any(), any()) } returns mockAccountType
-        coEvery { backupProvider.accountType(any(), any()) } returns mockAccountType
+        coEvery { backupProvider.accountTypeWithKey(any(), any(), any(), any()) } returns accountType
+        coEvery { backupProvider.accountType(any(), any()) } returns accountType
         coEvery {
-            backupProvider.restoreSingleWalletBackup(mockAccountType, any(), any(), BackupSource.Authenticated)
+            backupProvider.restoreSingleWalletBackup(accountType, any(), any(), BackupSource.Authenticated)
         } returns RestoreOutcome.TokensNeedReview(listOf(declinedWallet))
         val approvals = mapOf(declinedWallet.accountId to setOf("eth|native"))
         coEvery {
             backupProvider.restoreSingleWalletBackup(
-                mockAccountType, any(), any(), BackupSource.Authenticated, setOf("eth|native")
+                accountType, any(), any(), BackupSource.Authenticated, setOf("eth|native")
             )
         } returns RestoreOutcome.Restored
 
@@ -307,15 +354,7 @@ class RestoreLocalViewModelTest {
 
         viewModel.onApproveTokens(approvals)
         advanceUntilIdle()
-
-        assertTrue("expected restored=true", viewModel.uiState.restored)
-        assertNull("sheet must not reopen", viewModel.uiState.tokenReview)
-        coVerify(exactly = 1) {
-            backupProvider.restoreSingleWalletBackup(
-                mockAccountType, any(), any(), BackupSource.Authenticated, setOf("eth|native")
-            )
-        }
-        coVerify(exactly = 0) { backupProvider.restoreFullBackup(any(), any(), any()) }
+        return viewModel
     }
 
     @Test
@@ -343,6 +382,12 @@ class RestoreLocalViewModelTest {
             assertNull("sheet must not reopen", viewModel.uiState.tokenReview)
             coVerify(exactly = 1) { backupProvider.restoreFullBackup(decrypted, any(), approvals) }
         }
+
+    private val ledgerAccountType = AccountType.Mnemonic(
+        "abandon ability able about above absent absorb abstract absurd abuse access accident".split(" "),
+        passphrase = "",
+        scheme = MnemonicScheme.Ledger,
+    )
 
     private val declinedWallet = WalletDeclinedTokens(
         accountId = "acct-1",

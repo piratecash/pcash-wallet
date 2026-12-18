@@ -29,6 +29,7 @@ import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.IEnabledWalletStorage
 import cash.p.terminal.wallet.IWalletManager
 import cash.p.terminal.wallet.MarketKitWrapper
+import cash.p.terminal.wallet.isLedgerMnemonic
 import cash.p.terminal.wallet.favorites.MarketFavoritesManager
 import cash.p.terminal.wallet.balance.BalanceViewType
 import cash.p.terminal.wallet.entities.TokenQuery
@@ -399,10 +400,7 @@ open class WalletBackupProvider(
                 accountTypeWithKey(backup, cachedKey, cachedKdfParams, passphrase)
             } else {
                 accountType(backup, passphrase)
-            }
-            if (type == null) { // AccountType not supported for restoration
-                return@forEach
-            }
+            }?.takeIf(source::accepts) ?: return@forEach // AccountType not supported for restoration
 
             // Skip hardware wallets - they cannot be restored from backup
             // (private keys are stored on hardware device, not in backup)
@@ -1022,7 +1020,13 @@ fun encryptedBackupCrypto(
  * [Authenticated] (V4's AES-GCM tag, or V3's MAC'd ciphertext) means `enabled_wallets` could not
  * be edited without the password. [Legacy] (raw v1/v2) sits outside any MAC and can be edited freely.
  */
-enum class BackupSource { Authenticated, Legacy }
+enum class BackupSource {
+    Authenticated, Legacy;
+
+    /** No build that writes the Ledger type writes a [Legacy] file, whose type sits outside the MAC. */
+    fun accepts(type: AccountType): Boolean =
+        this == Authenticated || !type.isLedgerMnemonic
+}
 
 data class WalletBackupItem(
     val account: Account,

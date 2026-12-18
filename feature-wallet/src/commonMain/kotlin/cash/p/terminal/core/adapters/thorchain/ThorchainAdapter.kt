@@ -13,6 +13,7 @@ import cash.p.terminal.core.OfflineTransactionStatusAdapter
 import cash.p.terminal.core.SignedOfflineThorchainTransaction
 import cash.p.terminal.core.canonicalTransactionHash
 import cash.p.terminal.core.hexToByteArray
+import cash.p.terminal.core.managers.NotBroadcastException
 import cash.p.terminal.core.managers.RawTransactionHex
 import cash.p.terminal.core.managers.ThorchainKitWrapper
 import cash.p.terminal.core.managers.thorchainSeed
@@ -150,6 +151,19 @@ class ThorchainAdapter(
         return submitted { signing().send(kit, recipient, amount.toBaseUnits(), denom, memo) }
     }
 
+    /** Like [send], but tells an accepted broadcast from an unknown one; refusals come as [NotBroadcastException]. */
+    suspend fun sendWithStatus(amount: BigDecimal, address: String): ThorchainSendResult {
+        feeShortfall(amount)?.let { throw NotBroadcastException(it) }
+        val recipient = Address.fromString(address, network)
+        return try {
+            ThorchainSendResult(signing().send(kit, recipient, amount.toBaseUnits(), denom, null), accepted = true)
+        } catch (e: SendError.PossiblyAccepted) {
+            ThorchainSendResult(e.txHash.thorchainTxHash(), accepted = false)
+        } catch (e: SendError) {
+            throw NotBroadcastException(ThorchainSendRefusedException(e))
+        }
+    }
+
     // MsgDeposit: a swap into the protocol's own module, used when the quote names no inbound vault.
     suspend fun deposit(asset: String, amount: BigDecimal, memo: String): String {
         checkFeeCovered(amount)
@@ -237,4 +251,11 @@ class ThorchainAdapter(
         // Cosmos tx hashes are uppercase hex; Midgard and THORNode report them that way.
         fun String.thorchainTxHash() = canonicalTransactionHash().uppercase()
     }
+}
+
+data class ThorchainSendResult(val txHash: String, val accepted: Boolean)
+
+/** The kit refused the transaction before the network had it; a consumed sequence may pass on a retry. */
+class ThorchainSendRefusedException(error: Throwable) : Exception(error.message, error) {
+    val staleSequence: Boolean = error is SendError.SequenceConsumed
 }

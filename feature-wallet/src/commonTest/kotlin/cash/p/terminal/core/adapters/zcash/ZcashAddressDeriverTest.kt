@@ -2,6 +2,7 @@ package cash.p.terminal.core.adapters.zcash
 
 import cash.p.terminal.resources.Res
 import cash.p.terminal.wallet.AccountType
+import cash.p.terminal.wallet.MnemonicScheme
 import cash.p.terminal.wallet.entities.TokenType.AddressSpecType
 import cash.p.terminal.resources.zcash_duress_post_quantum_recipient
 import cash.p.zcash.AddressReceivers
@@ -173,7 +174,10 @@ class ZcashAddressDeriverTest {
 
         assertEquals(
             "tu1pq",
-            AddressSpecType.PostQuantum.selectZcashReceiver(addresses, AccountType.Mnemonic(emptyList(), "")),
+            AddressSpecType.PostQuantum.selectZcashReceiver(
+                addresses,
+                AccountType.Mnemonic(emptyList(), "", MnemonicScheme.Standard),
+            ),
         )
     }
 

@@ -48,6 +48,11 @@ class WalletUseCase(
 
     suspend fun createWallets(tokensToAdd: Set<Token>): Boolean {
         val account = accountManager.activeAccount ?: return false
+        return createWallets(account, tokensToAdd)
+    }
+
+    /** Wallets of an inactive [account] are only stored: the active wallet list keeps the active account's. */
+    suspend fun createWallets(account: Account, tokensToAdd: Set<Token>): Boolean {
         val expandedTokensToAdd = tokensToAdd.expandedZcashAddressSpecTokens(marketKit, account.type)
             .toSet()
         return if (account.isHardwareWalletAccount) {

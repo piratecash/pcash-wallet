@@ -86,6 +86,7 @@ import org.junit.Before
 import org.junit.Test
 import java.net.UnknownHostException
 import java.util.concurrent.TimeoutException
+import cash.p.terminal.wallet.MnemonicScheme
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class OfflineBroadcastViewModelTest {
@@ -1759,7 +1760,7 @@ class OfflineBroadcastViewModelTest {
 
     private fun mnemonicAccount() = mockk<Account>(relaxed = true) {
         every { isWatchAccount } returns false
-        every { type } returns AccountType.Mnemonic(listOf("word"), "")
+        every { type } returns AccountType.Mnemonic(listOf("word"), "", MnemonicScheme.Standard)
         every { id } returns "account-id"
     }
 
