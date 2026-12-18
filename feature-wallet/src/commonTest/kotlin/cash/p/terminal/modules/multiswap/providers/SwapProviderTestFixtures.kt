@@ -71,6 +71,9 @@ internal fun nativeTestToken(blockchainType: BlockchainType, code: String) = Tok
     decimals = 8,
 )
 
+internal fun zcashTestToken(addressSpec: TokenType.AddressSpecType) =
+    nativeTestToken(BlockchainType.Zcash, "ZEC").copy(type = TokenType.AddressSpecTyped(addressSpec))
+
 internal fun mockZcashToken(addressSpec: TokenType.AddressSpecType): Token =
     mockk {
         every { type } returns TokenType.AddressSpecTyped(addressSpec)

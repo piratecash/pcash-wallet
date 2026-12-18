@@ -122,8 +122,11 @@ class EmergencyTransferItemFactory(
                 AssetStatus.Skipped(asset.state.reason, asset.skipDetail(asset.state)),
             )
 
-            asset.lockedAmount.signum() > 0 ->
-                item(token, asset.lockedAmount, AssetStatus.Skipped(asset.lockedReason, null))
+            asset.holdsPart -> item(
+                token,
+                asset.lockedAmount.takeIf { it.signum() > 0 },
+                AssetStatus.Skipped(asset.lockedReason, null),
+            )
 
             else -> null
         }

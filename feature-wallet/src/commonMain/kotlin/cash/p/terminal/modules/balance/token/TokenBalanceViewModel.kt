@@ -30,6 +30,7 @@ import cash.p.terminal.core.managers.TransactionHiddenManager
 import cash.p.terminal.core.managers.broadcasting
 import cash.p.terminal.core.managers.offlineKey
 import cash.p.terminal.core.managers.supportsHistoryRescan
+import cash.p.terminal.core.managers.warningSanitized
 import cash.p.terminal.core.NetworkSettingsStorage
 import cash.p.terminal.core.TransactionSettingsStorage
 import cash.p.terminal.core.providers.SharedAppConfig
@@ -127,11 +128,16 @@ import java.time.Instant
 import java.util.Date
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -210,6 +216,7 @@ class TokenBalanceViewModel(
     // keystroke, since a search transiently empties the transaction list while scanning.
     private var walletHasTransactions = false
     private var lastAddressPoisoningViewMode = transactionSettings.addressPoisoningViewMode
+    private var lastSmartMiddleEnabled = transactionSettings.smartMiddleEnabled
 
     // Maps transaction record UID to SwapProviderTransaction for reactive updates
     private var swapStatusMap = emptyMap<String, SwapProviderTransaction>()
@@ -231,6 +238,15 @@ class TokenBalanceViewModel(
 
     var sendResult by mutableStateOf<SendResult?>(null)
         private set
+
+    private var shieldingQuote by mutableStateOf<ZcashAdapter.ShieldingQuote?>(null)
+    private var shieldingQuoteJob: Job? = null
+    private val isPostQuantumWallet =
+        (wallet.token.type as? TokenType.AddressSpecTyped)?.type == TokenType.AddressSpecType.PostQuantum
+
+    /** Non-null while the post-quantum Shield quote waits for the user's confirmation. */
+    val shieldingConfirmation: ShieldingConfirmation?
+        get() = shieldingQuote?.toConfirmation()
 
     var secondaryValue by mutableStateOf(DeemedValue(""))
         private set
@@ -275,6 +291,7 @@ class TokenBalanceViewModel(
 
     init {
         observeMoneroAdapter()
+        if (wallet.token.blockchainType == BlockchainType.Zcash) observePostQuantumShieldable()
         if (addressSearchSupported) observeAddressSearch()
         if (wallet.token.blockchainType.supportsHistoryRescan) observeHistoryRescan()
 
@@ -347,7 +364,7 @@ class TokenBalanceViewModel(
                         balanceItem = it,
                         isSwappable = isSwappable()
                     )
-                    transactionViewItem2Factory.updateCache()
+                    transactionViewItem2Factory.updateBalanceHidden()
                     transactionsService.refreshList()
                 }
             }
@@ -461,6 +478,14 @@ class TokenBalanceViewModel(
 
         viewModelScope.launch {
             balanceHiddenManager.anyTransactionVisibilityChangedFlow.collect {
+                refreshTransactionsFromCache()
+            }
+        }
+
+        viewModelScope.launch {
+            transactionSettings.smartMiddleEnabledFlow.drop(1).collect {
+                lastSmartMiddleEnabled = transactionSettings.smartMiddleEnabled
+                transactionViewItem2Factory.updateSmartMiddle()
                 refreshTransactionsFromCache()
             }
         }
@@ -598,13 +623,20 @@ class TokenBalanceViewModel(
         }
     }
 
+    private suspend fun applyDisplaySettingsUpdate() {
+        lastAddressPoisoningViewMode = transactionSettings.addressPoisoningViewMode
+        lastSmartMiddleEnabled = transactionSettings.smartMiddleEnabled
+        transactionViewItem2Factory.updateCache()
+        refreshTransactionsFromCache()
+    }
+
     fun refreshTransactionDisplaySettings() {
-        val current = transactionSettings.addressPoisoningViewMode
-        if (current != lastAddressPoisoningViewMode) {
-            lastAddressPoisoningViewMode = current
-            transactionViewItem2Factory.updateCache()
+        if (
+            transactionSettings.addressPoisoningViewMode != lastAddressPoisoningViewMode ||
+            transactionSettings.smartMiddleEnabled != lastSmartMiddleEnabled
+        ) {
             viewModelScope.launch {
-                refreshTransactionsFromCache()
+                applyDisplaySettingsUpdate()
             }
         }
     }
@@ -738,6 +770,21 @@ class TokenBalanceViewModel(
             }
         }
         emitState()
+    }
+
+    /**
+     * The Shield flag changes without a balance change, so BalanceItem equality would swallow it;
+     * the adapter is re-read on every balance item because a rescan replaces it.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun observePostQuantumShieldable() {
+        viewModelScope.launch {
+            balanceService.balanceItemFlow
+                .map { adapterManager.getAdapterForWallet<ZcashAdapter>(wallet) }
+                .distinctUntilChanged { old, new -> old === new }
+                .flatMapLatest { it?.postQuantumShieldableFlow ?: flowOf(false) }
+                .collect { emitState() }
+        }
     }
 
     private suspend fun updateMoneroAwaiting(balanceItem: BalanceItem) {
@@ -958,12 +1005,20 @@ class TokenBalanceViewModel(
 
     private fun isShowShieldFunds(): Boolean {
         val item = balanceService.balanceItem ?: return hasReachedSynced
-        val isTransparent =
-            (item.wallet.token.type as? TokenType.AddressSpecTyped)?.type == TokenType.AddressSpecType.Transparent
-        if (!isTransparent || item.balanceData.available <= ZcashAdapter.MINERS_FEE) return false
+        if (!hasShieldableFunds(item.balanceData.available)) return false
         if (!canShield(item.wallet.account)) return false
 
         return hasReachedSyncedState()
+    }
+
+    // Post-quantum coins are worth shielding only after their per-coin fee, which only the SDK knows.
+    private fun hasShieldableFunds(available: BigDecimal): Boolean {
+        return when ((wallet.token.type as? TokenType.AddressSpecTyped)?.type) {
+            TokenType.AddressSpecType.Transparent -> available > ZcashAdapter.MINERS_FEE
+            TokenType.AddressSpecType.PostQuantum ->
+                adapterManager.getAdapterForWallet<ZcashAdapter>(wallet)?.postQuantumShieldable == true
+            else -> false
+        }
     }
 
     /** Shielding spends into this account's own shielded receiver, so it needs both to exist. */
@@ -1156,15 +1211,45 @@ class TokenBalanceViewModel(
         else -> BalanceViewModel.SyncError.NetworkNotAvailable()
     }
 
-    fun proposeShielding() {
+    /** A post-quantum wallet pays a fee per coin, so the user confirms the quote; Transparent shields in one tap. */
+    fun onShieldClick() {
+        if (!isPostQuantumWallet) {
+            shield(quote = null)
+            return
+        }
+        if (sendResult.isInFlightOrSent || shieldingQuote != null || shieldingQuoteJob?.isActive == true) return
+        shieldingQuoteJob = viewModelScope.launch {
+            try {
+                val zcashAdapter = requireZcashAdapter()
+                shieldingQuote = zcashAdapter.shieldingQuote(zcashAdapter.shieldingTarget())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                logger.getScopedUnique().warningSanitized("quote failed", e)
+                showShieldingOutcome(SendResult.Failed(zcashSendCaution(e)))
+            }
+        }
+    }
+
+    fun confirmShielding() {
+        val quote = shieldingQuote ?: return
+        shieldingQuote = null
+        shield(quote)
+    }
+
+    fun dismissShielding() {
+        shieldingQuote = null
+    }
+
+    /** Broadcasts the confirmed [quote], or without one resolves the target and shields it at once. */
+    private fun shield(quote: ZcashAdapter.ShieldingQuote?) {
         if (sendResult.isInFlightOrSent) return
         val logger = logger.getScopedUnique()
         sendResult = SendResult.Sending
         viewModelScope.launch {
             val outcome = try {
-                val zcashAdapter = adapterManager.getAdapterForWallet<ZcashAdapter>(wallet)
-                    ?: error("Zcash adapter is unavailable")
-                val target = zcashAdapter.shieldingTarget()
+                val zcashAdapter = requireZcashAdapter()
+                val target = quote?.target ?: zcashAdapter.shieldingTarget()
                 val draft = adapterManager.zcashPendingDraft(
                     wallet = wallet,
                     amount = target.amount.convertZatoshiToZec(),
@@ -1173,18 +1258,36 @@ class TokenBalanceViewModel(
                     toAddress = target.address,
                 )
                 val txHash = pendingRegistrar.broadcasting(draft) {
-                    zcashAdapter.proposeShielding(target)
+                    if (quote != null) zcashAdapter.shield(quote) else zcashAdapter.proposeShielding(target)
                 }
                 SendResult.Sent(txHash)
             } catch (e: Throwable) {
-                logger.warning("failed", e)
+                logger.warningSanitized("failed", e)
                 SendResult.Failed(zcashSendCaution(e))
             }
-            sendResult = outcome
-            delay(1000)
-            // A retry started after a failure owns sendResult now; do not reopen it.
-            if (sendResult === outcome) sendResult = null
+            showShieldingOutcome(outcome)
         }
+    }
+
+    private suspend fun showShieldingOutcome(outcome: SendResult) {
+        sendResult = outcome
+        delay(1000)
+        // A retry started after a failure owns sendResult now; do not reopen it.
+        if (sendResult === outcome) sendResult = null
+    }
+
+    private fun requireZcashAdapter(): ZcashAdapter =
+        adapterManager.getAdapterForWallet<ZcashAdapter>(wallet) ?: error("Zcash adapter is unavailable")
+
+    private fun ZcashAdapter.ShieldingQuote.toConfirmation(): ShieldingConfirmation {
+        fun format(zatoshi: Long) =
+            numberFormatter.formatCoinNotRounded(zatoshi.convertZatoshiToZec(), wallet.coin.code, wallet.decimal)
+        return ShieldingConfirmation(
+            amount = format(target.amount),
+            coins = coins,
+            fee = format(fee),
+            receives = format(target.amount - fee),
+        )
     }
 
     /** A failed read releases the spinner: the screen shows the retry banner, not an endless wait. */
@@ -1393,3 +1496,5 @@ class TokenBalanceViewModel(
 /** Enough for [ZcashAddressSearch.MAX_MORE]. */
 private const val ADDRESS_SEARCH_MORE_DIGITS = 6
 private const val ETHEREUM_COIN_UID = "ethereum"
+
+data class ShieldingConfirmation(val amount: String, val coins: Int, val fee: String, val receives: String)

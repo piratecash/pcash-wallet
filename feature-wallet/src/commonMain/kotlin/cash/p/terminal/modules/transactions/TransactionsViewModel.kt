@@ -49,6 +49,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
@@ -168,6 +169,17 @@ class TransactionsViewModel(
 
     fun toggleTransactionInfoHidden(transactionId: String) =
         balanceHiddenManager.toggleTransactionInfoHidden(transactionId)
+
+    fun refreshTransactionDisplaySettings() {
+        if (transactionViewItem2Factory.hasStaleDisplaySettings()) {
+            viewModelScope.launch {
+                withContext(dispatcherProvider.default) {
+                    transactionViewItem2Factory.updateCache()
+                }
+                reprocessTrigger.tryEmit(Unit)
+            }
+        }
+    }
 
     private var refreshViewItemsJob: Job? = null
 
@@ -310,7 +322,16 @@ class TransactionsViewModel(
         viewModelScope.launch {
             balanceHiddenManager.balanceHiddenFlow.collect {
                 withContext(dispatcherProvider.default) {
-                    transactionViewItem2Factory.updateCache()
+                    transactionViewItem2Factory.updateBalanceHidden()
+                }
+                reprocessTrigger.tryEmit(Unit)
+            }
+        }
+
+        viewModelScope.launch {
+            transactionViewItem2Factory.smartMiddleEnabledFlow.drop(1).collect {
+                withContext(dispatcherProvider.default) {
+                    transactionViewItem2Factory.updateSmartMiddle()
                 }
                 reprocessTrigger.tryEmit(Unit)
             }
@@ -778,6 +799,13 @@ internal fun List<TransactionItem>.uidsWithChangedValue(records: List<Transactio
 }
 
 @Immutable
+data class TransactionAddressSubtitle(
+    val rawAddress: String,
+    val prefix: String = "",
+    val suffix: String = "",
+)
+
+@Immutable
 data class TransactionViewItem(
     val uid: String,
     val progress: Float?,
@@ -800,6 +828,8 @@ data class TransactionViewItem(
     val poisonStatus: PoisonStatus = PoisonStatus.BLOCKCHAIN,
     val addressPoisoningViewMode: AddressPoisoningViewMode = AddressPoisoningViewMode.COMPACT,
     val statusValue: ColoredValue? = null,
+    val subtitleAddress: TransactionAddressSubtitle? = null,
+    val smartMiddleEnabled: Boolean = true,
 ) {
 
     sealed class Icon {

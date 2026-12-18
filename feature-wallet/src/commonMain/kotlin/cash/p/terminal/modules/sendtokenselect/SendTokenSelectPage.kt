@@ -1,6 +1,7 @@
 package cash.p.terminal.modules.sendtokenselect
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,6 +37,7 @@ class SendTokenSelectPage(val input: Input?) : HSPage() {
         val tokenTypes = input?.tokenTypes
         val prefilledData = input?.prefilledData
         val viewModel = koinViewModel<TokenSelectViewModel> { parametersOf(blockchainTypes, tokenTypes) }
+        LaunchedEffect(prefilledData?.address) { viewModel.setRecipientAddress(prefilledData?.address) }
         val hud = rememberHudMessenger()
         var blockedWallet by remember { mutableStateOf<Wallet?>(null) }
 
@@ -69,7 +71,7 @@ class SendTokenSelectPage(val input: Input?) : HSPage() {
             },
             uiState = viewModel.uiState,
             updateFilter = viewModel::updateFilter,
-            emptyItemsText = stringResource(Res.string.Balance_NoAssetsToSend)
+            emptyItemsText = viewModel.uiState.refusalText ?: stringResource(Res.string.Balance_NoAssetsToSend)
         )
 
         blockedWallet?.let { wallet ->

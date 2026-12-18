@@ -33,6 +33,15 @@ object PremiumRule {
 
     fun worthMinimum(units: BigInteger, price: BigDecimal): Boolean = BigDecimal(units) * price >= USD_ACCEPTED_UNITS
 
+    /** Synchronous minimum check against preloaded [prices]; null if any required price is missing. */
+    fun bothWorthMinimumSync(holdings: Holdings, prices: Map<PremiumCoin, BigDecimal?>): Boolean? {
+        if (!holdings.bothPositive()) return false
+        // Check every coin's price so a missing price yields unknown even if the other coin already fails.
+        return PremiumCoin.entries
+            .map { coin -> worthMinimum(holdings[coin], prices[coin] ?: return null) }
+            .all { it }
+    }
+
     /** Net change of the address per block; a same-block sell and buy-back nets out. */
     fun blockDeltas(address: String, transfers: List<TokenTransfer>): List<BlockDelta> =
         transfers.groupBy { it.block }.map { (block, rows) ->
@@ -158,10 +167,8 @@ object PremiumRule {
     private suspend fun bothWorthMinimum(holdings: Holdings, day: Long, prices: DailyPriceSource): Boolean {
         // A zero balance never reaches the minimum, so it must not depend on price availability.
         if (!holdings.bothPositive()) return false
-        // Both prices are read before deciding: a missing one gives unknown whichever coin fails.
-        return PremiumCoin.entries
-            .map { coin -> worthMinimum(holdings[coin], prices.require(coin, day)) }
-            .all { it }
+        val dayPrices = PremiumCoin.entries.associateWith { coin -> prices.require(coin, day) }
+        return bothWorthMinimumSync(holdings, dayPrices) == true
     }
 
     private suspend fun DailyPriceSource.require(coin: PremiumCoin, day: Long): BigDecimal =
@@ -175,12 +182,6 @@ object PremiumRule {
     }
 
     private fun List<Holdings>.sum() = fold(Holdings.ZERO, Holdings::plus)
-
-    private fun Holdings.meetsLegacy() = PremiumCoin.entries.any { meetsLegacy(it) }
-
-    private fun Holdings.bothPositive() = pirate.signum() > 0 && cosa.signum() > 0
-
-    private fun Holdings.hasDecrease() = pirate.signum() < 0 || cosa.signum() < 0
 
     private fun Holdings.hasIncrease() = pirate.signum() > 0 || cosa.signum() > 0
 

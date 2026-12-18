@@ -149,6 +149,7 @@ fun Scope.transactionInfoViewModel(transactionItem: TransactionItem): Transactio
         poisonAddressManager = get(),
         addressLabelManager = get(),
         offlineOperationGate = get(),
+        transactionSettings = get(),
         wallet = wallet,
     )
 }

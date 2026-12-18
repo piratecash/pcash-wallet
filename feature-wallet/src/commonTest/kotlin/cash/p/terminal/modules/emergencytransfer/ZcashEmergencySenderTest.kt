@@ -1,6 +1,7 @@
 package cash.p.terminal.modules.emergencytransfer
 
 import cash.p.terminal.core.ZcashFeeEstimate
+import cash.p.terminal.core.ZcashMaxSendable
 import cash.p.terminal.core.adapters.zcash.ZcashAdapter
 import cash.p.terminal.core.managers.NotBroadcastException
 import cash.p.terminal.core.managers.PendingTransactionRegistrar
@@ -27,7 +28,7 @@ class ZcashEmergencySenderTest {
     private val adapter = mockk<ZcashAdapter>(relaxed = true) {
         every { balanceState } returns AdapterState.Synced
         every { balanceData } returns BalanceData(BigDecimal("2"), pending = BigDecimal("0.5"))
-        coEvery { maxSendable(DESTINATION, "") } returns BigDecimal("1.9999")
+        coEvery { maxSendable(DESTINATION, "") } returns ZcashMaxSendable(BigDecimal("1.9999"), limitedBySize = false)
         coEvery { estimateFee(BigDecimal("1.9999"), DESTINATION, "") } returns
             ZcashFeeEstimate.Planned(BigDecimal("0.0001"))
     }
@@ -47,6 +48,33 @@ class ZcashEmergencySenderTest {
         assertEquals(BigDecimal("1.9999"), quote.amount)
         assertEquals(BigDecimal("0.0001"), quote.fee)
         assertEquals(BigDecimal("0.5"), quote.lockedAmount)
+        assertEquals(null, quote.heldReason)
+    }
+
+    @Test
+    fun quote_limitedBySize_remainderHeldAsTooManyCoins() = runTest {
+        coEvery { adapter.maxSendable(DESTINATION, "") } returns
+            ZcashMaxSendable(BigDecimal("1.5"), limitedBySize = true)
+        coEvery { adapter.estimateFee(BigDecimal("1.5"), DESTINATION, "") } returns
+            ZcashFeeEstimate.Planned(BigDecimal("0.0001"))
+
+        val quote = sender.quote(wallet, DESTINATION, FeeLevel.High) as Quote.Ready
+
+        assertEquals(BigDecimal("1.5"), quote.amount)
+        assertEquals(BigDecimal("0.9999"), quote.lockedAmount)
+        assertEquals(SkipReason.TooManyCoins, quote.heldReason)
+    }
+
+    @Test
+    fun quote_limitedBySizeWithStaleBalance_heldWithoutNegativeRemainder() = runTest {
+        coEvery { adapter.maxSendable(DESTINATION, "") } returns ZcashMaxSendable(BigDecimal("2"), limitedBySize = true)
+        coEvery { adapter.estimateFee(BigDecimal("2"), DESTINATION, "") } returns
+            ZcashFeeEstimate.Planned(BigDecimal("0.0001"))
+
+        val quote = sender.quote(wallet, DESTINATION, FeeLevel.High) as Quote.Ready
+
+        assertEquals(BigDecimal("0.5"), quote.lockedAmount)
+        assertEquals(SkipReason.TooManyCoins, quote.heldReason)
     }
 
     @Test

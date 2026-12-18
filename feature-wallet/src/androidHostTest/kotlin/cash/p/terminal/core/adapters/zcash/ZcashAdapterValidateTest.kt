@@ -400,13 +400,61 @@ class ZcashAdapterValidateTest : ZcashAdapterTestFixture() {
     }
 
     @Test
-    fun validate_postQuantumOnlyAddress_throwsPostQuantumNotSupported() = runTest(dispatcher) {
+    fun validate_mnemonicAccount_postQuantumAddress_returnsPostQuantum() = runTest(dispatcher) {
         every { ZcashSdk.addressKind(PQ_ADDRESS, any()) } returns ZcashAddressKind.POST_QUANTUM
         adapter = createAdapter(AddressSpecType.Unified)
 
-        assertFailsWith<ZcashAdapter.ZcashError.PostQuantumNotSupported> {
+        assertEquals(ZcashAdapter.ZCashAddressType.PostQuantum, adapter.validate(PQ_ADDRESS))
+    }
+
+    @Test
+    fun validate_trezorAccount_postQuantumAddress_throwsTrezorPostQuantumRecipient() = runTest(dispatcher) {
+        stubTrezorAccount()
+        every { ZcashSdk.addressKind(PQ_ADDRESS, any()) } returns ZcashAddressKind.POST_QUANTUM
+        adapter = createAdapter(AddressSpecType.Transparent)
+
+        assertFailsWith<ZcashAdapter.ZcashError.TrezorPostQuantumRecipient> {
             adapter.validate(PQ_ADDRESS)
         }
+    }
+
+    @Test
+    fun validate_ledgerAccount_postQuantumAddress_throwsLedgerPostQuantumRecipient() = runTest(dispatcher) {
+        stubLedgerAccount()
+        every { ZcashSdk.addressKind(PQ_ADDRESS, any()) } returns ZcashAddressKind.POST_QUANTUM
+        adapter = createAdapter(AddressSpecType.Unified)
+
+        assertFailsWith<ZcashAdapter.ZcashError.LedgerPostQuantumRecipient> {
+            adapter.validate(PQ_ADDRESS)
+        }
+    }
+
+    @Test
+    fun validate_postQuantumWallet_texAddress_throwsPostQuantumToTex() = runTest(dispatcher) {
+        every { ZcashSdk.addressKind(TEX_ADDRESS, any()) } returns ZcashAddressKind.TEX
+        adapter = createAdapter(AddressSpecType.PostQuantum)
+
+        assertFailsWith<ZcashAdapter.ZcashError.PostQuantumToTex> {
+            adapter.validate(TEX_ADDRESS)
+        }
+    }
+
+    @Test
+    fun recipientRefusal_postQuantumWallet_texAddressIsRefusedAndTransparentIsNot() = runTest(dispatcher) {
+        every { ZcashSdk.addressKind(TEX_ADDRESS, any()) } returns ZcashAddressKind.TEX
+        every { ZcashSdk.addressKind(TRANSPARENT_ADDRESS, any()) } returns ZcashAddressKind.TRANSPARENT
+        adapter = createAdapter(AddressSpecType.PostQuantum)
+
+        assertEquals(ZcashAdapter.ZcashError.PostQuantumToTex, adapter.recipientRefusal(TEX_ADDRESS))
+        assertEquals(null, adapter.recipientRefusal(TRANSPARENT_ADDRESS))
+    }
+
+    @Test
+    fun paysInTwoSteps_postQuantumWalletTexAddress_isFalse() = runTest(dispatcher) {
+        every { ZcashSdk.addressKind(TEX_ADDRESS, any()) } returns ZcashAddressKind.TEX
+        adapter = createAdapter(AddressSpecType.PostQuantum)
+
+        assertFalse(adapter.paysInTwoSteps(TEX_ADDRESS))
     }
 
     @Test
@@ -531,6 +579,32 @@ class ZcashAdapterValidateTest : ZcashAdapterTestFixture() {
         adapter = createAdapter(AddressSpecType.Unified)
 
         assertEquals(listOf("zs1test", "u1test", "u1orchard"), adapter.getOwnAddresses())
+    }
+
+    @Test
+    fun isUnseenOwnPostQuantum_ownPostQuantumOnlyWhileServerRefusesItsHistory() = runTest(dispatcher) {
+        coEvery { addressDeriver.addresses(any()) } returns Addresses(
+            unified = "u1test",
+            sapling = "zs1test",
+            orchard = "u1orchard",
+            transparent = "t1test",
+            diversifierIndex = 0,
+            postQuantum = PQ_ADDRESS,
+        )
+        adapter = createAdapter(AddressSpecType.Unified)
+        adapter.start()
+        advanceUntilIdle()
+        coEvery { zcashWallet.postQuantumHistoryAvailable() } returns false
+
+        assertTrue(adapter.isUnseenOwnPostQuantum(" $PQ_ADDRESS\n"))
+        assertFalse(adapter.isUnseenOwnPostQuantum("tu1SomeoneElsesPostQuantum"))
+        assertFalse(adapter.isUnseenOwnPostQuantum("u1test"))
+
+        coEvery { zcashWallet.postQuantumHistoryAvailable() } returns true
+        assertFalse(adapter.isUnseenOwnPostQuantum(PQ_ADDRESS))
+
+        coEvery { zcashWallet.postQuantumHistoryAvailable() } throws IllegalStateException("wallet closed")
+        assertFalse(adapter.isUnseenOwnPostQuantum(PQ_ADDRESS))
     }
 
     private fun TestScope.activateNu8() {

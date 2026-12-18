@@ -7,6 +7,7 @@ import cash.p.terminal.wallet.IAdapterManager
 import cash.p.terminal.wallet.IReceiveAdapter
 import cash.p.terminal.wallet.ReceiveAccountStatus
 import cash.p.terminal.wallet.entities.UsedAddress
+import cash.p.terminal.core.adapters.zcash.ZcashAdapter
 import cash.p.terminal.core.factories.uriScheme
 import cash.p.terminal.core.paymentUriTokenUid
 import cash.p.terminal.core.title
@@ -31,6 +32,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.merge
@@ -42,8 +44,14 @@ import java.math.BigDecimal
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.beam_receive_regular_alert
 import cash.p.terminal.resources.tron_controlled_by_others_warning
+import cash.p.terminal.resources.zcash_receive_post_quantum_server_unsupported
+import cash.p.terminal.resources.zcash_receive_shielded_sapling_only
+import kotlin.concurrent.Volatile
+import kotlin.time.Duration.Companion.seconds
 
 private val logger = Logger.withTag("ReceiveAddressViewModel")
+
+private val POST_QUANTUM_HISTORY_POLL = 10.seconds
 
 class ReceiveAddressViewModel internal constructor(
     private val wallet: Wallet,
@@ -73,6 +81,10 @@ class ReceiveAddressViewModel internal constructor(
     @Volatile
     private var shown = Shown()
 
+    /** A server without post-quantum lookups never reports payments to this wallet's address. */
+    @Volatile
+    private var postQuantumUnseen = false
+
     /** Confined to the collector below: it is the only writer, so a plain field is enough. */
     private var freshAddressJob: Job? = null
 
@@ -100,7 +112,10 @@ class ReceiveAddressViewModel internal constructor(
                     val adapter = setData()
                     freshAddressJob?.cancel()
                     freshAddressJob = adapter?.let { a ->
-                        launch { a.freshReceiveAddressChanges.collect { loadFreshReceiveAddress(a) } }
+                        launch {
+                            launch { a.freshReceiveAddressChanges.collect { loadFreshReceiveAddress(a) } }
+                            if (isPostQuantumReceive) (a as? ZcashAdapter)?.let { pollPostQuantumHistory(it) }
+                        }
                     }
                 }
             }
@@ -131,7 +146,7 @@ class ReceiveAddressViewModel internal constructor(
             watchAccount = watchAccount,
             additionalItems = getAdditionalData(shown.accountStatus),
             amount = amount,
-            alertText = shown.alertText ?: accountStatusAlert(shown.accountStatus),
+            alertText = shown.alertText ?: accountStatusAlert(shown.accountStatus) ?: zcashAlert(),
         mainNet = mainNet,
             blockchainName = blockchainName,
             addressFormat = addressFormat,
@@ -170,6 +185,18 @@ class ReceiveAddressViewModel internal constructor(
             null
         }
 
+    private val zcashAddressSpec: TokenType.AddressSpecType?
+        get() = (wallet.token.type as? TokenType.AddressSpecTyped)?.type
+
+    private fun zcashAlert(): ReceiveModule.AlertText? = when (zcashAddressSpec) {
+        TokenType.AddressSpecType.Shielded ->
+            ReceiveModule.AlertText.Normal(Translator.getString(Res.string.zcash_receive_shielded_sapling_only))
+        TokenType.AddressSpecType.PostQuantum -> ReceiveModule.AlertText
+            .Normal(Translator.getString(Res.string.zcash_receive_post_quantum_server_unsupported))
+            .takeIf { postQuantumUnseen }
+        else -> null
+    }
+
     private fun getBeamAlertText(type: BeamAddressType): ReceiveModule.AlertText? =
         if (type == BeamAddressType.Regular) {
             ReceiveModule.AlertText.Normal(Translator.getString(Res.string.beam_receive_regular_alert))
@@ -195,6 +222,7 @@ class ReceiveAddressViewModel internal constructor(
     private suspend fun setDataOrThrow(): IReceiveAdapter? {
         val adapter = adapterManager.getReceiveAdapterForWallet(wallet)
         if (adapter != null) {
+            if (isPostQuantumReceive) postQuantumUnseen = isPostQuantumUnseen(adapter)
             usedAddresses = adapter.usedAddresses(false)
             usedChangeAddresses = adapter.usedAddresses(true)
             isAddressHistorySupported = adapter.isAddressHistorySupported
@@ -215,6 +243,32 @@ class ReceiveAddressViewModel internal constructor(
         }
         emitState()
         return adapter
+    }
+
+    private val isPostQuantumReceive: Boolean
+        get() = zcashAddressSpec == TokenType.AddressSpecType.PostQuantum
+
+    private suspend fun isPostQuantumUnseen(adapter: IReceiveAdapter): Boolean =
+        (adapter as? ZcashAdapter)?.postQuantumHistoryAvailable() == false
+
+    // The SDK flag has no change event and a refusal arrives mid-sync, so it is re-read while shown.
+    // Only a refusal is taken: a session released in background reads as available.
+    private suspend fun pollPostQuantumHistory(adapter: ZcashAdapter) {
+        while (!postQuantumUnseen) {
+            delay(POST_QUANTUM_HISTORY_POLL)
+            val unseen = try {
+                isPostQuantumUnseen(adapter)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                logger.w(e) { "Post-quantum history check failed" }
+                false
+            }
+            if (unseen) {
+                postQuantumUnseen = true
+                emitState()
+            }
+        }
     }
 
     /** Only fills an empty screen: an adapter's answer already shown outranks a derived address. */

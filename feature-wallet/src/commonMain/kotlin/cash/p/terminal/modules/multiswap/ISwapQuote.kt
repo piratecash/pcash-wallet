@@ -2,7 +2,10 @@ package cash.p.terminal.modules.multiswap
 
 import cash.p.terminal.core.HSCaution
 import cash.p.terminal.modules.multiswap.action.ISwapProviderAction
+import cash.p.terminal.modules.multiswap.providers.minusSlippagePercent
 import cash.p.terminal.modules.multiswap.settings.ISwapSetting
+import cash.p.terminal.modules.multiswap.settings.SwapSettingRecipient
+import cash.p.terminal.modules.multiswap.settings.SwapSettingSlippage
 import cash.p.terminal.modules.multiswap.ui.DataField
 import cash.p.terminal.wallet.Token
 import io.horizontalsystems.uniswapkit.models.TradeData
@@ -12,6 +15,7 @@ import java.math.BigDecimal
 
 interface ISwapQuote {
     val amountOut: BigDecimal
+    val amountOutMin: BigDecimal? get() = null
     val amountInMax: BigDecimal? get() = null
     val priceImpact: BigDecimal?
     val fields: List<DataField>
@@ -28,6 +32,24 @@ interface ISwapQuote {
     val estimationTime: Long?
 }
 
+internal fun ISwapQuote.activeRecipientHex(): String? =
+    settings.firstNotNullOfOrNull { (it as? SwapSettingRecipient)?.value?.hex }
+
+internal fun TradeData.exactAmountOutMin(direction: SwapAmountDirection): BigDecimal? = when (direction) {
+    SwapAmountDirection.Out -> amountOut
+    SwapAmountDirection.In -> amountOutMin
+}
+
+internal fun TradeDataV3.exactAmountOutMin(direction: SwapAmountDirection): BigDecimal? = when (direction) {
+    SwapAmountDirection.Out -> tokenAmountOut.decimalAmount
+    SwapAmountDirection.In -> tokenAmountOutMinimum.decimalAmount
+}
+
+private fun TradeType.swapDirection(): SwapAmountDirection = when (this) {
+    TradeType.ExactIn -> SwapAmountDirection.In
+    TradeType.ExactOut -> SwapAmountDirection.Out
+}
+
 class SwapQuoteUniswap(
     val tradeData: TradeData,
     override val fields: List<DataField>,
@@ -39,6 +61,8 @@ class SwapQuoteUniswap(
     override val cautions: List<HSCaution> = listOf()
 ) : ISwapQuote {
     override val amountOut: BigDecimal = requireNotNull(tradeData.amountOut)
+    override val amountOutMin: BigDecimal?
+        get() = tradeData.exactAmountOutMin(tradeData.type.swapDirection())
     override val amountInMax: BigDecimal?
         get() = tradeData.amountInMax.takeIf { tradeData.type == TradeType.ExactOut }
     override val priceImpact: BigDecimal? = tradeData.priceImpact
@@ -56,6 +80,8 @@ class SwapQuoteUniswapV3(
     override val cautions: List<HSCaution> = listOf()
 ) : ISwapQuote {
     override val amountOut = requireNotNull(tradeDataV3.tokenAmountOut.decimalAmount)
+    override val amountOutMin: BigDecimal?
+        get() = tradeDataV3.exactAmountOutMin(tradeDataV3.tradeType.swapDirection())
     override val amountInMax: BigDecimal?
         get() = tradeDataV3.tokenAmountInMaximum.decimalAmount
             ?.takeIf { tradeDataV3.tradeType == TradeType.ExactOut }
@@ -74,6 +100,9 @@ class SwapQuoteOneInch(
     override val actionRequired: ISwapProviderAction?,
     override val cautions: List<HSCaution> = listOf()
 ) : ISwapQuote {
+    override val amountOutMin: BigDecimal?
+        get() = settings.firstNotNullOfOrNull { it as? SwapSettingSlippage }
+            ?.let { amountOut.minusSlippagePercent(it.valueOrDefault()) }
     override val estimationTime: Long? = null
 }
 

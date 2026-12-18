@@ -45,6 +45,7 @@ class BaltexProvider(
     override val title = "Baltex"
     override val icon = Res.drawable.ic_baltex
     override val riskType = ProviderRiskType.Controlled
+    override val isCex = true
 
     override val mevProtectionAvailable: Boolean = false
 

@@ -51,6 +51,10 @@ import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 import java.math.BigDecimal
+import cash.p.terminal.entities.Address
+import cash.p.terminal.modules.multiswap.settings.SwapSettingRecipient
+import cash.p.terminal.modules.multiswap.action.ISwapProviderAction
+import cash.p.terminal.modules.multiswap.providers.IMultiSwapProvider
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SwapViewModelInputTest : SwapViewModelTestFixture() {
@@ -793,7 +797,9 @@ abstract class SwapViewModelTestFixture {
     }
     protected val refundAddressReservation = mockk<ZcashRefundAddressReservation>(relaxed = true)
     protected val account = mockk<Account>()
-    protected val premiumSpendGuard = mockk<PremiumSpendGuard>()
+    protected val premiumSpendGuard = mockk<PremiumSpendGuard> {
+        every { reserve(any(), any()) } returns flowOf(null)
+    }
     private val viewModelStore = ViewModelStore()
 
     protected open fun fiatRate(token: Token): Flow<BigDecimal?> =
@@ -835,6 +841,36 @@ abstract class SwapViewModelTestFixture {
         Dispatchers.resetMain()
         stopKoin()
         unmockkAll()
+    }
+
+    protected fun quoteFrom(
+        provider: IMultiSwapProvider,
+        actionRequired: ISwapProviderAction? = null,
+    ): SwapProviderQuote {
+        val token = tokenOut
+        return mockk<SwapProviderQuote>(relaxed = true) {
+            every { this@mockk.provider } returns provider
+            every { this@mockk.actionRequired } returns actionRequired
+            every { tokenIn } returns token
+            every { tokenOut } returns token
+        }
+    }
+
+    protected val recipientSettings = mapOf("recipient" to Address("recipient-address"))
+
+    protected fun recipientSetting(settings: Map<String, Any?>) = SwapSettingRecipient(settings, tokenOut)
+
+    protected suspend fun TestScope.setMultiSwapRoute(timeout: Boolean): MultiSwapRoute {
+        advanceUntilIdle()
+        val route = multiSwapRouteFixture()
+        quoteStateFlow.value = quoteStateFlow.value.copy(
+            quote = route.selectedLeg1Quote,
+            error = null,
+            multiSwapRoute = route,
+        )
+        timerStateFlow.emit(TimerService.State(remaining = if (timeout) 0 else 20, timeout = timeout))
+        advanceUntilIdle()
+        return route
     }
 
     protected fun createViewModel(): SwapViewModel = SwapViewModel(

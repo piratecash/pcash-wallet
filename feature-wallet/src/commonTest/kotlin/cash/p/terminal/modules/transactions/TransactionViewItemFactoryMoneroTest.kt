@@ -69,6 +69,7 @@ class TransactionViewItemFactoryMoneroTest {
             marketKit = mockk(relaxed = true),
             localStorage = mockk<TransactionSettingsStorage> {
                 every { addressPoisoningViewMode } returns AddressPoisoningViewMode.COMPACT
+                every { smartMiddleEnabled } returns true
             },
             poisonAddressManager = mockk<PoisonAddressManager> {
                 coEvery { getPoisonStatus(any<TransactionRecord>()) } returns PoisonStatus.BLOCKCHAIN

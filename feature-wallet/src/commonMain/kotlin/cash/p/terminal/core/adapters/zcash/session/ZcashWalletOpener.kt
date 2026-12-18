@@ -14,6 +14,7 @@ class OpenedZcashWallet(
     val dbAccountId: Int,
     val deepSweepRequired: Boolean,
     val serverUrl: String,
+    val postQuantumKeyError: Throwable? = null,
 )
 
 /** Turns a pcash wallet into an open [ZcashWallet] — database path, server and keys included. */

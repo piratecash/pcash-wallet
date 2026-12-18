@@ -21,6 +21,7 @@ sealed class TokenType : CommonParcelable {
         Shielded,
         Transparent,
         Unified,
+        PostQuantum,
     }
 
     @CommonParcelize
@@ -174,34 +175,19 @@ sealed class TokenType : CommonParcelable {
                 }
 
                 "address_spec_type" -> {
-                    if (reference.isNotBlank()) {
-                        try {
-                            return AddressSpecTyped(
-                                AddressSpecType.valueOf(
-                                    reference.lowercase().replaceFirstChar(Char::uppercase)
-                                )
-                            )
-                        } catch (e: IllegalArgumentException) {
-                        }
-                    }
+                    enumByName<AddressSpecType>(reference)?.let { return AddressSpecTyped(it) }
                 }
 
                 "derived" -> {
-                    if (reference.isNotBlank()) {
-                        try {
-                            return Derived(
-                                Derivation.valueOf(
-                                    reference.lowercase().replaceFirstChar(Char::uppercase)
-                                )
-                            )
-                        } catch (e: IllegalArgumentException) {
-                        }
-                    }
+                    enumByName<Derivation>(reference)?.let { return Derived(it) }
                 }
             }
 
             return Unsupported(type, reference)
         }
+
+        private inline fun <reified T : Enum<T>> enumByName(name: String): T? =
+            enumValues<T>().firstOrNull { it.name.equals(name, ignoreCase = true) }
 
         fun fromId(id: String): TokenType {
             val chunks = id.split(":", limit = 2)

@@ -5,7 +5,7 @@ import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.SwapSettings_Error_InvalidAddress
 import cash.p.terminal.resources.send_sms_same_wallet_error
 import cash.p.terminal.resources.send_sms_transparent_address_not_allowed
-import cash.p.terminal.resources.send_zcash_pq_not_supported
+import cash.p.terminal.resources.zcash_duress_post_quantum_recipient
 import cash.p.zcash.AddressReceivers
 import cash.p.zcash.Addresses
 import cash.p.zcash.ZcashAddressKind
@@ -24,8 +24,7 @@ fun zcashAddressKind(address: String): ZcashAddressKind? {
     return ZcashSdk.addressKind(trimmed, ZcashNetwork.MAIN)
 }
 
-fun isValidZcashAddress(address: String): Boolean =
-    zcashAddressKind(address).let { it != null && it != ZcashAddressKind.POST_QUANTUM }
+fun isValidZcashAddress(address: String): Boolean = zcashAddressKind(address) != null
 
 private val revision2UnifiedPrefixes = listOf("tu1", "tutest1", "zu1", "zutest1")
 
@@ -47,7 +46,7 @@ fun zcashDuressRecipientErrorRes(
     val kind = zcashAddressKind(trimmedAddress)
         ?: return Res.string.SwapSettings_Error_InvalidAddress
     return when {
-        kind == ZcashAddressKind.POST_QUANTUM -> Res.string.send_zcash_pq_not_supported
+        kind == ZcashAddressKind.POST_QUANTUM -> Res.string.zcash_duress_post_quantum_recipient
         kind == ZcashAddressKind.TRANSPARENT || kind == ZcashAddressKind.TEX ->
             Res.string.send_sms_transparent_address_not_allowed
 

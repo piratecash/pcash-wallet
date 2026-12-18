@@ -131,6 +131,15 @@ class SwapFormStatusTest {
     }
 
     @Test
+    fun formStatus_cexMinimumOnExactOut_minAmountInReceiveCoin() {
+        val status = state(error = SwapDepositTooSmall(BigDecimal("1"), belowCexThreshold = true))
+            .copy(direction = SwapAmountDirection.Out, requestedAmountOut = BigDecimal("0.5"))
+            .formStatus()
+
+        assertEquals(SwapFormStatus.Error(SwapStatusText.MinAmount(CoinValue(usdt, BigDecimal("1")))), status)
+    }
+
+    @Test
     fun formStatus_amountOverMaximum_maxAmountInPayCoin() {
         val status = state(error = SwapAmountOutOfRange(BigDecimal("5"))).formStatus()
 

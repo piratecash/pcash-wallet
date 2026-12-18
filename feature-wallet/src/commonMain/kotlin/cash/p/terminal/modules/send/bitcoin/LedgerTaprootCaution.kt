@@ -4,10 +4,7 @@ import cash.p.terminal.core.HSCaution
 import cash.p.terminal.core.getKoinInstance
 import cash.p.terminal.ledger.bitcoin.LedgerTaprootSafety
 import cash.p.terminal.ledger.bitcoin.isBitcoinTaproot
-import cash.p.terminal.ledgerkit.device.LedgerModel
 import cash.p.terminal.resources.Res
-import cash.p.terminal.resources.ledger_nano_s_taproot_description
-import cash.p.terminal.resources.ledger_nano_s_taproot_title
 import cash.p.terminal.resources.ledger_taproot_description
 import cash.p.terminal.resources.ledger_taproot_title
 import cash.p.terminal.strings.helpers.TranslatableString
@@ -18,25 +15,24 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
-object LedgerTaprootCaution : HSCaution(
+class LedgerTaprootCaution(val minVersion: String) : HSCaution(
     TranslatableString.ResString(Res.string.ledger_taproot_title),
     Type.Warning,
-    TranslatableString.ResString(Res.string.ledger_taproot_description)
-)
+    TranslatableString.ResString(Res.string.ledger_taproot_description, minVersion),
+) {
+    override fun equals(other: Any?): Boolean =
+        other is LedgerTaprootCaution && minVersion == other.minVersion
 
-/** Nano S never gets the fixed Bitcoin app. */
-object LedgerNanoSTaprootCaution : HSCaution(
-    TranslatableString.ResString(Res.string.ledger_nano_s_taproot_title),
-    Type.Warning,
-    TranslatableString.ResString(Res.string.ledger_nano_s_taproot_description)
-)
+    override fun hashCode(): Int = minVersion.hashCode()
+}
 
-/** Updatable models are warned until the Ledger has been seen with a fixed Bitcoin app. Empty when there is no risk. */
+/** Warns until the Ledger has been seen with a fixed Bitcoin app. Empty when there is no risk. */
 fun Wallet.ledgerTaprootCaution(): Flow<HSCaution?> {
     val device = account.type as? AccountType.LedgerDevice ?: return emptyFlow()
     if (!token.tokenQuery.isBitcoinTaproot) return emptyFlow()
-    if (device.model == LedgerModel.NanoS.name) return flowOf(LedgerNanoSTaprootCaution)
-    val accountKey = hardwarePublicKey?.key?.value ?: return flowOf(LedgerTaprootCaution)
-    return getKoinInstance<LedgerTaprootSafety>().isSafe(accountKey)
-        .map { isSafe -> if (isSafe == true) null else LedgerTaprootCaution }
+    val safety = getKoinInstance<LedgerTaprootSafety>()
+    val accountKey = hardwarePublicKey?.key?.value
+        ?: return flowOf(LedgerTaprootCaution(safety.minFixedVersion(device.model)))
+    return safety.requiredVersion(accountKey, device.model)
+        .map { version -> version?.let(::LedgerTaprootCaution) }
 }

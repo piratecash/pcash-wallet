@@ -2,6 +2,7 @@ package cash.p.terminal.modules.multiswap
 
 import cash.p.terminal.modules.premium.PremiumAmountHint
 import cash.p.terminal.modules.premium.rememberPremiumLossCheck
+import cash.p.terminal.premium.domain.rule.PremiumCoin
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -255,7 +256,7 @@ private class SwapSelectProviderPage :
     }
 }
 
-private class SwapRouteInfoPage : HSPage() {
+internal class SwapRouteInfoPage : HSPage() {
     @Composable
     override fun GetContent(navigation: HSNavigation) {
         val viewModel = navigation.swapViewModel()
@@ -317,7 +318,7 @@ private class SwapSelectLeg2ProviderPage :
     }
 }
 
-private class SwapConfirmPage : HSPage() {
+internal class SwapConfirmPage : HSPage() {
     @Composable
     override fun GetContent(navigation: HSNavigation) {
         val viewModel = navigation.swapViewModel()
@@ -344,6 +345,7 @@ private class SwapConfirmPage : HSPage() {
                 balanceHidden = viewModel.uiState.balanceHidden,
                 feeToken = viewModel.uiState.feeToken,
                 feeCoinBalance = viewModel.uiState.feeCoinBalance,
+                otherBalanceHidden = viewModel.isOtherPremiumBalanceHidden(quote.tokenIn),
             ),
             onToggleHideBalance = {
                 hud.vibrate()
@@ -355,12 +357,28 @@ private class SwapConfirmPage : HSPage() {
             onOpenSettings = {
                 navigation.slideFromRight(SwapTransactionSettingsPage(SwapConfirmPage::class))
             },
-            onSendFree = { free ->
-                viewModel.onReplaceAmountIn(free)
-                navigation.navigateUpFrom(this@SwapConfirmPage)
+            onSendFree = { coin, free ->
+                applySwapConfirmFreeAmount(viewModel, navigation, coin, free)
+            },
+            onChangeAmount = {
+                returnSwapConfirmToForm(navigation)
             },
         )
     }
+}
+
+internal fun returnSwapConfirmToForm(navigation: HSNavigation) {
+    navigation.removeLastUntil(SwapPage::class, inclusive = false)
+}
+
+internal fun applySwapConfirmFreeAmount(
+    viewModel: SwapViewModel,
+    navigation: HSNavigation,
+    coin: PremiumCoin,
+    free: BigDecimal,
+) {
+    viewModel.onEnterFreeAmount(coin, free)
+    returnSwapConfirmToForm(navigation)
 }
 
 private class SwapSettingsPage : HSPage() {
@@ -464,7 +482,7 @@ private fun SwapMainScreen(
     val actionLauncher = navigation.rememberResultLauncher<Any, ISwapProviderAction> { result, action ->
         if (action.isCompleted(result)) viewModel.onActionCompleted()
     }
-    val premiumLossCheck = navigation.rememberPremiumLossCheck(viewModel::onReplaceAmountIn)
+    val premiumLossCheck = navigation.rememberPremiumLossCheck(onSendFree = viewModel::onEnterFreeAmount)
     val controller = remember(viewModel, navigation, manageWalletsViewModel, hud, actionLauncher, premiumLossCheck) {
         SwapScreenController(
             input = SwapInputController(
@@ -487,14 +505,21 @@ private fun SwapMainScreen(
                 refreshQuote = viewModel::reQuote,
                 retryRefundAddress = viewModel::onRetryRefundAddress,
                 proceed = {
-                    premiumLossCheck.run(viewModel::premiumLossSheet, viewModel.uiState.balanceHidden) {
-                        // The input may have changed while the check ran
-                        val state = viewModel.uiState
-                        if (state.currentStep == SwapStep.Proceed && state.canProceed) {
-                            viewModel.onPremiumChecked()
-                            navigation.slideFromRight(buildNextPage(state))
-                        }
-                    }
+                    val draft = viewModel.premiumDraft()
+                    premiumLossCheck.run(
+                        lossSheet = { viewModel.premiumLossSheet(draft) },
+                        balanceHidden = viewModel.uiState.balanceHidden,
+                        proceed = {
+                            // The input may have changed while the check ran
+                            val state = viewModel.uiState
+                            val stillProceeding = state.currentStep == SwapStep.Proceed && state.canProceed
+                            if (viewModel.isCurrent(draft) && stillProceeding) {
+                                viewModel.onPremiumChecked()
+                                navigation.slideFromRight(buildNextPage(state))
+                            }
+                        },
+                        otherBalanceHidden = viewModel.isOtherPremiumBalanceHidden(),
+                    )
                 },
                 premiumChecking = { premiumLossCheck.checking },
                 toggleBalance = {

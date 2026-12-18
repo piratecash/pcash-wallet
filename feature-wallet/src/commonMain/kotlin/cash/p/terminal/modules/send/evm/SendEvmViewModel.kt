@@ -40,7 +40,10 @@ import cash.p.terminal.modules.premium.PremiumAmountHintState
 import cash.p.terminal.modules.premium.PremiumLossSheetState
 import cash.p.terminal.modules.premium.PremiumReserve
 import cash.p.terminal.modules.premium.PremiumSpendGuard
+import cash.p.terminal.modules.premium.isOtherPremiumBalanceHidden
+import cash.p.terminal.modules.premium.isSameAmount
 import cash.p.terminal.modules.premium.premiumCoin
+import cash.p.terminal.wallet.managers.IBalanceHiddenManager
 import cash.p.terminal.core.isNative
 
 import cash.p.terminal.strings.helpers.TranslatableString
@@ -89,9 +92,15 @@ internal class SendEvmViewModel(
 
     private var amountState = amountService.stateFlow.value
     private var addressState = addressService.stateFlow.value
+    private var hintAmount by mutableStateOf(amountState.amount)
+    private var hintRecipient by mutableStateOf(addressState.address?.hex)
 
     private val contactsRepository: ContactsRepository by inject(ContactsRepository::class.java)
     private val premiumSpendGuard: PremiumSpendGuard by inject(PremiumSpendGuard::class.java)
+    private val balanceHiddenManager: IBalanceHiddenManager by inject(IBalanceHiddenManager::class.java)
+
+    val otherPremiumBalanceHidden: Boolean
+        get() = wallet.token.isOtherPremiumBalanceHidden(balanceHiddenManager)
     override val feeToken = getKoinInstance<EvmBlockchainManager>().getBaseToken(blockchainType)
         ?: throw IllegalArgumentException()
     val feeTokenMaxAllowedDecimals = feeToken.decimals
@@ -170,7 +179,14 @@ internal class SendEvmViewModel(
     fun spendableForMax(availableBalance: BigDecimal): BigDecimal =
         premiumReserve?.let { premiumSpendGuard.maxSpend(it, availableBalance) } ?: availableBalance
 
-    fun premiumHint(): PremiumAmountHintState? = premiumReserve?.hint(amountState.amount)
+    fun premiumHint(): PremiumAmountHintState? = premiumReserve?.hint(
+        amount = hintAmount,
+        returnedCoin = wallet.token.premiumCoin(),
+        returnedAmount = hintAmount,
+        recipient = hintRecipient.orEmpty(),
+    )
+
+    fun canProceed(draft: PremiumSendDraft): Boolean = isCurrent(draft) && uiState.canBeSend
 
     /** The amount and recipient the loss check runs on, taken at the tap. */
     fun premiumDraft() = PremiumSendDraft(amountState.amount, addressState.address?.hex)
@@ -335,12 +351,14 @@ internal class SendEvmViewModel(
     private fun handleUpdatedAmountState(amountState: SendAmountService.State) {
         val amountChanged = !amountState.amount.isSameAmount(this.amountState.amount)
         this.amountState = amountState
+        hintAmount = amountState.amount
         if (amountChanged) updateSendTransactionData(amountState.amount ?: BigDecimal.ZERO)
         emitState()
     }
 
     private fun handleUpdatedAddressState(addressState: SendEvmAddressService.State) {
         this.addressState = addressState
+        hintRecipient = addressState.address?.hex
         amountState.amount?.let(::updateSendTransactionData)
         emitState()
     }
@@ -360,9 +378,6 @@ internal class SendEvmViewModel(
             )
         }
     }
-
-    private fun BigDecimal?.isSameAmount(other: BigDecimal?) =
-        if (this == null || other == null) this == other else compareTo(other) == 0
 
     private fun createCaution(error: Throwable) = error.hardwareWalletCaution()
         ?: when (error) {

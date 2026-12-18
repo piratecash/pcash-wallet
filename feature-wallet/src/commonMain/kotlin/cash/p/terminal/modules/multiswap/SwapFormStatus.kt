@@ -71,7 +71,8 @@ private fun SwapUiState.errorStatus(error: Throwable, tokenIn: Token): SwapFormS
     addressHint != null -> SwapFormStatus.None
     !networkAvailable -> SwapFormStatus.Error(SwapStatusText.FromError(error))
     error is SwapError.InsufficientBalanceFrom -> SwapFormStatus.Error(insufficientText(tokenIn))
-    error is SwapDepositTooSmall -> SwapFormStatus.Error(SwapStatusText.MinAmount(CoinValue(tokenIn, error.minValue)))
+    error is SwapDepositTooSmall ->
+        SwapFormStatus.Error(SwapStatusText.MinAmount(CoinValue(minToken(error, tokenIn), error.minValue)))
     error is SwapAmountOutOfRange -> SwapFormStatus.Error(
         error.maxValue?.let { SwapStatusText.MaxAmount(CoinValue(tokenIn, it)) } ?: SwapStatusText.FromError(error)
     )
@@ -84,6 +85,10 @@ private fun SwapUiState.errorStatus(error: Throwable, tokenIn: Token): SwapFormS
     error is WalletSyncing -> SwapFormStatus.Hint(SwapStatusText.FromError(error), progress = true)
     else -> SwapFormStatus.Error(SwapStatusText.FromError(error))
 }
+
+/** The CEX minimum is in the coin of the field the user types into; provider minimums are in the pay coin. */
+private fun SwapUiState.minToken(error: SwapDepositTooSmall, tokenIn: Token): Token =
+    tokenOut.takeIf { error.belowCexThreshold && direction == SwapAmountDirection.Out } ?: tokenIn
 
 /** A hidden balance must not leak through the status, not even as "no coins". */
 private fun SwapUiState.insufficientText(tokenIn: Token): SwapStatusText {

@@ -127,6 +127,17 @@ internal class EmergencyTransferEngineTest : EmergencyTransferEngineTestBase() {
     }
 
     @Test
+    fun start_plannedHeldBySizeWithoutAmount_storesTooManyCoins() = runTest(dispatcher) {
+        coEvery { sender.quote(btcWallet, any(), any(), any()) } returns
+            ready(btcWallet, amount = "0.5", fee = "0.001").copy(heldReason = SkipReason.TooManyCoins)
+        coEvery { sender.send(any(), any()) } returns AssetState.Sent(listOf("hash"))
+
+        engine().start(plan(planned(btcWallet).copy(heldReason = SkipReason.TooManyCoins))).join()
+
+        coVerify { storage.insert(any(), match { it.single().skipReason == "TooManyCoins" }) }
+    }
+
+    @Test
     fun start_stellarPlannedWithReserve_storesNetworkReserve() = runTest(dispatcher) {
         val xlmWallet = testWallet(testToken(BlockchainType.Stellar, code = "XLM", decimals = 7), source)
         quote(xlmWallet, amount = "10", fee = "0.00001")
@@ -584,6 +595,21 @@ internal class EmergencyTransferEngineTest : EmergencyTransferEngineTestBase() {
         coVerifyOrder {
             storage.insert(any(), match { it.single().skipReason == null })
             storage.upsertAsset(destination.id, match { it.skipReason == "Locked" && it.plannedAt != null })
+            storage.insertAttempt(destination.id, match { it.state == "Sending" })
+        }
+    }
+
+    @Test
+    fun start_lockedPartHeldBySizeBySendTime_reasonRewrittenBeforeSending() = runTest(dispatcher) {
+        coEvery { sender.quote(btcWallet, any(), any(), any()) } returns ready(btcWallet, amount = "1", fee = "0.001")
+            .copy(lockedAmount = BigDecimal("2"), heldReason = SkipReason.TooManyCoins)
+        coEvery { sender.send(any(), any()) } returns AssetState.Sent(listOf("hash"))
+
+        engine().start(plan(planned(btcWallet).copy(lockedAmount = BigDecimal("2")))).join()
+
+        coVerifyOrder {
+            storage.insert(any(), match { it.single().skipReason == "Locked" })
+            storage.upsertAsset(destination.id, match { it.skipReason == "TooManyCoins" && it.plannedAt != null })
             storage.insertAttempt(destination.id, match { it.state == "Sending" })
         }
     }
