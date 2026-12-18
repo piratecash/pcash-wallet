@@ -5,6 +5,7 @@ import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountOrigin
 import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.IAccountsStorage
+import cash.p.terminal.wallet.MnemonicScheme
 import cash.p.terminal.wallet.normalizedAccountName
 import cash.p.terminal.wallet.entities.AccountRecord
 import cash.p.terminal.wallet.entities.SecretList
@@ -15,6 +16,7 @@ class AccountsStorage(private val router: StorageRouter) : IAccountsStorage {
     companion object {
         // account type codes stored in db
         private const val MNEMONIC = "mnemonic"
+        private const val MNEMONIC_LEDGER = "mnemonic_ledger"
         private const val MNEMONIC_MONERO = "mnemonic_monero"
         private const val SLIP39 = "slip39"
         private const val PRIVATE_KEY = "private_key"
@@ -80,7 +82,14 @@ class AccountsStorage(private val router: StorageRouter) : IAccountsStorage {
             val accountType = when (record.type) {
                 MNEMONIC -> AccountType.Mnemonic(
                     words = record.words!!.list,
-                    passphrase = record.passphrase?.value ?: ""
+                    passphrase = record.passphrase?.value ?: "",
+                    scheme = MnemonicScheme.Standard
+                )
+
+                MNEMONIC_LEDGER -> AccountType.Mnemonic(
+                    words = requireNotNull(record.words).list,
+                    passphrase = requireNotNull(record.passphrase).value,
+                    scheme = MnemonicScheme.Ledger
                 )
 
                 SLIP39 -> AccountType.Slip39(
@@ -209,9 +218,13 @@ class AccountsStorage(private val router: StorageRouter) : IAccountsStorage {
 
         when (account.type) {
             is AccountType.Mnemonic -> {
-                words = SecretList((account.type as AccountType.Mnemonic).words)
-                passphrase = SecretString((account.type as AccountType.Mnemonic).passphrase)
-                accountType = MNEMONIC
+                val mnemonic = account.type as AccountType.Mnemonic
+                words = SecretList(mnemonic.words)
+                passphrase = SecretString(mnemonic.passphrase)
+                accountType = when (mnemonic.scheme) {
+                    MnemonicScheme.Standard -> MNEMONIC
+                    MnemonicScheme.Ledger -> MNEMONIC_LEDGER
+                }
             }
 
             is AccountType.Slip39 -> {

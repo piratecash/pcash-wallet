@@ -62,13 +62,14 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
+import cash.p.terminal.wallet.MnemonicScheme
 
 class TonTransactionConverterTest {
 
     private val account = Account(
         id = "account-id",
         name = "Account",
-        type = AccountType.Mnemonic(listOf("word"), ""),
+        type = AccountType.Mnemonic(listOf("word"), "", MnemonicScheme.Standard),
         origin = AccountOrigin.Created,
         level = 0,
     )

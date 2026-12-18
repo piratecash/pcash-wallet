@@ -328,7 +328,7 @@ class PendingBalanceCalculatorTest {
         )
 
         val adjusted = calculator.adjustBalance(
-            createZcashWallet(),
+            createWalletOf(BlockchainType.Zcash),
             rawBalance,
         )
         advanceUntilIdle()
@@ -337,6 +337,20 @@ class PendingBalanceCalculatorTest {
         coVerify(exactly = 0) { pendingRepository.deleteByIds(any()) }
         coVerify(exactly = 0) { pendingRepository.markBalanceConfirmed(any()) }
         coVerify(exactly = 0) { pendingRepository.rebaseSdkBalanceAtCreation(any(), any()) }
+    }
+
+    @Test
+    fun adjustBalance_moneroPendingExists_returnsKitBalanceWithoutLocalDeduction() = runTest(dispatcher) {
+        val calculator = PendingBalanceCalculator(pendingRepository, dispatcherProvider)
+        calculator.onPendingInserted(
+            createPendingEntity("monero-pending", blockchainTypeUid = BlockchainType.Monero.uid, coinUid = "monero")
+        )
+        val rawBalance = BalanceData(available = BigDecimal("70"), timeLocked = BigDecimal("30"))
+
+        val adjusted = calculator.adjustBalance(createMoneroWallet(), rawBalance)
+        advanceUntilIdle()
+
+        assertEquals(rawBalance, adjusted)
     }
 
     private fun createMockWallet(): Wallet {
@@ -359,10 +373,24 @@ class PendingBalanceCalculatorTest {
         return createLitecoinWallet(TokenType.Mweb)
     }
 
-    private fun createZcashWallet(): Wallet {
+    private fun createWalletOf(blockchainType: BlockchainType): Wallet {
         val account = mockk<Account> { every { id } returns "account-1" }
         val token = mockk<Token> {
-            every { blockchainType } returns BlockchainType.Zcash
+            every { this@mockk.blockchainType } returns blockchainType
+        }
+        return mockk {
+            every { this@mockk.account } returns account
+            every { this@mockk.token } returns token
+        }
+    }
+
+    private fun createMoneroWallet(): Wallet {
+        val account = mockk<Account> { every { id } returns "account-1" }
+        val token = mockk<Token> {
+            every { coin } returns Coin(uid = "monero", name = "Monero", code = "XMR")
+            every { type } returns TokenType.Native
+            every { blockchainType } returns BlockchainType.Monero
+            every { decimals } returns 12
         }
         return mockk {
             every { this@mockk.account } returns account
@@ -428,10 +456,11 @@ class PendingBalanceCalculatorTest {
         id: String,
         blockchainTypeUid: String = BlockchainType.Ton.uid,
         txHash: String? = null,
+        coinUid: String = "toncoin",
     ) = PendingTransactionEntity(
         id = id,
         walletId = "account-1",
-        coinUid = "toncoin",
+        coinUid = coinUid,
         blockchainTypeUid = blockchainTypeUid,
         tokenTypeId = "native",
         meta = null,

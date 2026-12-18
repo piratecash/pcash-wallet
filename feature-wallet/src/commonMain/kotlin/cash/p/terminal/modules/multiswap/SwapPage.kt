@@ -116,6 +116,8 @@ import cash.p.terminal.resources.SwapInfo_PriceImpactDescription
 import cash.p.terminal.resources.SwapInfo_PriceImpactTitle
 import cash.p.terminal.resources.Swap_ErrorHighPriceImpact
 import cash.p.terminal.resources.Swap_ErrorInsufficientBalance
+import cash.p.terminal.modules.balance.monero.MoneroAwaitingBalance
+import cash.p.terminal.modules.balance.monero.formatAmounts
 import cash.p.terminal.resources.Swap_ErrorNoProviders
 import cash.p.terminal.resources.Swap_ErrorNoQuote
 import cash.p.terminal.resources.Swap_ErrorWalletNotSynced
@@ -843,27 +845,36 @@ private fun SwapFeeInfo(uiState: SwapUiState, controller: SwapScreenController) 
     val feeToken = uiState.feeToken
     val networkFee = uiState.networkFee
     TronResourcesSection(uiState.tronResources, uiState.balanceHidden)
-    FeeInfoSection(
-        tokenIn = uiState.tokenIn,
-        displayBalance = uiState.displayBalance,
-        balanceHidden = uiState.balanceHidden,
-        feeToken = feeToken,
-        feeCoinBalance = uiState.feeCoinBalance,
-        feePrimary = if (feeToken != null && networkFee != null) {
-            CoinValue(feeToken, networkFee).getFormattedFull()
-        } else {
-            "—"
-        },
-        feeSecondary = uiState.networkFeeFiatAmount?.let {
-            getKoinInstance<IAppNumberFormatter>().formatFiatFull(it, uiState.currency.symbol)
-        }.orEmpty(),
-        insufficientFeeBalance = uiState.insufficientFeeBalance,
-        onBalanceClicked = controller::toggleBalance,
-        feeTitle = stringResource(Res.string.estimated_fee),
-        feeLoading = uiState.networkFeeLoading || uiState.calculating,
-        warningText = feeBalanceMayBeShortText(feeToken, uiState.feeBalanceRequired, uiState.balanceHidden),
-        showBalanceToggleIcon = true,
-    )
+    val awaiting = uiState.moneroAwaiting
+    val tokenIn = uiState.tokenIn
+    val awaitingAmounts = remember(awaiting, tokenIn) {
+        if (awaiting == null || tokenIn == null) return@remember null
+        awaiting.formatAmounts(getKoinInstance(), tokenIn.coin.code, tokenIn.decimals)
+    }
+    MoneroAwaitingBalance(awaiting, awaitingAmounts, uiState.balanceHidden) { awaitingRow ->
+        FeeInfoSection(
+            tokenIn = uiState.tokenIn,
+            displayBalance = uiState.displayBalance,
+            balanceHidden = uiState.balanceHidden,
+            feeToken = feeToken,
+            feeCoinBalance = uiState.feeCoinBalance,
+            feePrimary = if (feeToken != null && networkFee != null) {
+                CoinValue(feeToken, networkFee).getFormattedFull()
+            } else {
+                "—"
+            },
+            feeSecondary = uiState.networkFeeFiatAmount?.let {
+                getKoinInstance<IAppNumberFormatter>().formatFiatFull(it, uiState.currency.symbol)
+            }.orEmpty(),
+            insufficientFeeBalance = uiState.insufficientFeeBalance,
+            onBalanceClicked = controller::toggleBalance,
+            feeTitle = stringResource(Res.string.estimated_fee),
+            feeLoading = uiState.networkFeeLoading || uiState.calculating,
+            warningText = feeBalanceMayBeShortText(feeToken, uiState.feeBalanceRequired, uiState.balanceHidden),
+            showBalanceToggleIcon = true,
+            awaitingBalance = awaitingRow,
+        )
+    }
 }
 
 @Composable

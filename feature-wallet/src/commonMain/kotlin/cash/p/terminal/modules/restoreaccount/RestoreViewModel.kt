@@ -2,9 +2,11 @@ package cash.p.terminal.modules.restoreaccount
 
 import androidx.lifecycle.ViewModel
 import cash.p.terminal.modules.enablecoin.restoresettings.TokenConfig
+import cash.p.terminal.modules.restoreaccount.restoremnemonic.QrSchemeTag
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import cash.p.terminal.wallet.AccountType
+import cash.p.terminal.wallet.MnemonicScheme
 import io.horizontalsystems.hdwalletkit.Language
 
 class RestoreViewModel: ViewModel() {
@@ -21,6 +23,8 @@ class RestoreViewModel: ViewModel() {
     var fileBackup: Boolean = false
         private set
 
+    val qrSchemeTag = QrSchemeTag()
+
     // QR scan prefill data - shared across navigation
     var prefillWords: List<String>? = null
         private set
@@ -30,17 +34,21 @@ class RestoreViewModel: ViewModel() {
         private set
     var prefillMnemonicLanguage: Language? = null
         private set
+    var prefillScheme: MnemonicScheme? = null
+        private set
 
     fun setPrefillData(
         words: List<String>?,
         passphrase: String?,
         moneroHeight: Long?,
-        mnemonicLanguage: Language? = null
+        mnemonicLanguage: Language?,
+        scheme: MnemonicScheme?
     ) {
         prefillWords = words
         prefillPassphrase = passphrase
         prefillMoneroHeight = moneroHeight
         prefillMnemonicLanguage = mnemonicLanguage
+        prefillScheme = scheme
     }
 
     private val _tokenConfigResult = MutableStateFlow<TokenConfigResult?>(null)

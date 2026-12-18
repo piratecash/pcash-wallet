@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cash.p.terminal.core.storage.PendingMultiSwapStorage
 import cash.p.terminal.core.storage.SwapProviderTransactionsStorage
+import cash.p.terminal.core.storage.getByProviderIdOrOutgoingRecordUid
 import cash.p.terminal.entities.PendingMultiSwap
 import cash.p.terminal.modules.multiswap.exchange.LegStatus
 import cash.p.terminal.modules.multiswap.exchange.MultiSwapExchangeViewModel.Companion.mapStatus
@@ -62,7 +63,7 @@ class MultiSwapExchangesViewModel(
         }
     }
 
-    private fun mapToCardItem(swap: PendingMultiSwap): ExchangeCardItem {
+    private suspend fun mapToCardItem(swap: PendingMultiSwap): ExchangeCardItem {
         val leg1Status = mapStatus(swap.leg1Status)
         val leg2Status = mapStatus(swap.leg2Status)
 
@@ -93,7 +94,7 @@ class MultiSwapExchangesViewModel(
         )
     }
 
-    private fun resolveStatusText(
+    private suspend fun resolveStatusText(
         swap: PendingMultiSwap,
         leg1Status: LegStatus,
         leg2Status: LegStatus,
@@ -104,13 +105,15 @@ class MultiSwapExchangesViewModel(
         if (leg1Status == LegStatus.Completed && leg2Status == LegStatus.Pending) {
             return Translator.getString(Res.string.multi_swap_continue)
         }
-        val (txId, isOffChain) = when {
-            leg1Status == LegStatus.Executing -> swap.leg1TransactionId to swap.leg1IsOffChain
-            leg2Status == LegStatus.Executing -> swap.leg2TransactionId to (swap.leg2IsOffChain ?: false)
-            else -> null to false
+        val (txId, providerTxId, isOffChain) = when {
+            leg1Status == LegStatus.Executing ->
+                Triple(swap.leg1TransactionId, swap.leg1ProviderTransactionId, swap.leg1IsOffChain)
+            leg2Status == LegStatus.Executing ->
+                Triple(swap.leg2TransactionId, swap.leg2ProviderTransactionId, swap.leg2IsOffChain ?: false)
+            else -> Triple(null, null, false)
         }
-        if (isOffChain && txId != null) {
-            val swapTx = swapProviderTransactionsStorage.getByOutgoingRecordUid(txId)
+        if (isOffChain) {
+            val swapTx = swapProviderTransactionsStorage.getByProviderIdOrOutgoingRecordUid(providerTxId, txId)
             if (swapTx != null) {
                 return Translator.getString(statusToStringRes(swapTx.status.toStatus()))
             }

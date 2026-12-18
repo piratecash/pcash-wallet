@@ -41,6 +41,7 @@ class TransactionSearchVisibility(
         swapProviderTransactionsStorage.getByOutgoingRecordUid(record.uid)?.let {
             return true
         }
+        swapProviderRecordResolver.findStellarDeposit(record)?.let { return true }
 
         // Fall back to matching by token, amount and timestamp
         val shortOutgoingTransactionRecord = record.getShortOutgoingTransactionRecord()

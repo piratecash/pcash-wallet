@@ -99,6 +99,7 @@ import cash.p.terminal.core.storage.migrations.Migration_124_125
 import cash.p.terminal.core.storage.migrations.Migration_125_126
 import cash.p.terminal.core.storage.migrations.Migration_126_127
 import cash.p.terminal.core.storage.migrations.Migration_127_128
+import cash.p.terminal.core.storage.migrations.Migration_128_129
 
 private val MIGRATIONS = listOf(
     Migration_31_32,
@@ -198,6 +199,7 @@ private val MIGRATIONS = listOf(
     Migration_125_126,
     Migration_126_127,
     Migration_127_128,
+    Migration_128_129,
 )
 
 fun buildAppDatabase(context: Context): AppDatabase =

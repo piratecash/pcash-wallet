@@ -1,6 +1,7 @@
 package cash.p.terminal.modules.multiswap
 
 import cash.p.terminal.entities.CoinValue
+import cash.p.terminal.modules.balance.monero.MoneroAwaitingInfo
 import cash.p.terminal.modules.premium.PremiumAmountHintState
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.entities.Coin
@@ -92,6 +93,24 @@ class SwapFormStatusTest {
             availableBalance = BigDecimal.ZERO,
             displayBalance = BigDecimal("0.05"),
             maxSpendAmount = BigDecimal.ZERO,
+        ).formStatus()
+
+        assertEquals(SwapFormStatus.Error(SwapStatusText.Insufficient(CoinValue(eth, BigDecimal.ZERO))), status)
+    }
+
+    @Test
+    fun formStatus_allBalanceAwaitingConfirmations_insufficientNotNoCoin() {
+        val status = state(
+            error = SwapError.InsufficientBalanceFrom,
+            availableBalance = BigDecimal.ZERO,
+            maxSpendAmount = BigDecimal.ZERO,
+        ).copy(
+            moneroAwaiting = MoneroAwaitingInfo(
+                total = BigDecimal("30"),
+                available = BigDecimal.ZERO,
+                awaiting = BigDecimal("30"),
+                progress = null,
+            ),
         ).formStatus()
 
         assertEquals(SwapFormStatus.Error(SwapStatusText.Insufficient(CoinValue(eth, BigDecimal.ZERO))), status)

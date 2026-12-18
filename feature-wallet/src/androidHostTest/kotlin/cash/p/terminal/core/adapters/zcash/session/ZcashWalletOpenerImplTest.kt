@@ -43,6 +43,7 @@ import org.junit.Test
 import java.io.File
 import java.nio.file.Files
 import kotlin.test.assertFailsWith
+import cash.p.terminal.wallet.MnemonicScheme
 
 private const val ACCOUNT_ID = "account"
 private const val BIRTHDAY = 2_500_000
@@ -450,7 +451,7 @@ class ZcashWalletOpenerImplTest {
         every { account } returns Account(
             id = ACCOUNT_ID,
             name = "Zcash",
-            type = AccountType.Mnemonic(words, passphrase),
+            type = AccountType.Mnemonic(words, passphrase, MnemonicScheme.Standard),
             origin = origin,
             level = 0,
         )

@@ -13,6 +13,7 @@ import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.IAdapterManager
 import cash.p.terminal.wallet.MarketKitWrapper
+import cash.p.terminal.wallet.MnemonicScheme
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.entities.Coin
 import cash.p.terminal.wallet.entities.TokenQuery
@@ -44,7 +45,11 @@ class BaseThorChainProviderTest {
     private val marketKit = mockk<MarketKitWrapper>()
     private val walletUseCase = mockk<WalletUseCase>(relaxed = true)
     private val adapterManager = mockk<IAdapterManager>(relaxed = true)
-    private var activeAccount: Account = testAccount(AccountType.Mnemonic(List(12) { "word" }, ""))
+    private var activeAccount: Account = testAccount(AccountType.Mnemonic(
+        List(12) { "word" },
+        "",
+        MnemonicScheme.Standard,
+    ))
     private val accountManager = mockk<IAccountManager> {
         every { activeAccount } answers { this@BaseThorChainProviderTest.activeAccount }
     }

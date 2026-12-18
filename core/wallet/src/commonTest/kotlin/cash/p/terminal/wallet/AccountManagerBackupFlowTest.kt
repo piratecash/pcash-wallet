@@ -57,6 +57,18 @@ class AccountManagerBackupFlowTest {
         assertNull(accountManager.newAccountBackupRequiredFlow.value)
     }
 
+    @Test
+    fun requestBackupPrompt_accountSavedEarlier_raisesBackupNotification() = runTest {
+        val account = pendingBackupAccount()
+        val accountManager = accountManager(mockk(relaxed = true))
+        accountManager.save(account, updateActive = false)
+        accountManager.onHandledBackupRequiredNewAccount()
+
+        accountManager.requestBackupPrompt(account)
+
+        assertEquals(account, accountManager.newAccountBackupRequiredFlow.value)
+    }
+
     private fun pendingBackupAccount() = Account(
         id = "account-id",
         name = "Trezor",

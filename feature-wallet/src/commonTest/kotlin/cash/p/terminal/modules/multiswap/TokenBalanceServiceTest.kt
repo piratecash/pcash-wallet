@@ -2,9 +2,11 @@ package cash.p.terminal.modules.multiswap
 
 import cash.p.terminal.core.IBalanceFetchState
 import cash.p.terminal.core.INativeBalanceProvider
+import cash.p.terminal.core.ISendMoneroAdapter
 import cash.p.terminal.core.ISendTronAdapter
 import cash.p.terminal.core.ISendZcashAdapter
 import cash.p.terminal.core.ITokenTransferCostEstimator
+import cash.p.terminal.core.MoneroUnlockProgress
 import cash.p.terminal.core.TestDispatcherProvider
 import cash.p.terminal.core.TokenTransferCost
 import cash.p.terminal.core.managers.TokenTransferCostCache
@@ -21,6 +23,7 @@ import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.wallet.entities.BalanceData
 import cash.p.terminal.wallet.entities.Coin
 import cash.p.terminal.wallet.entities.TokenType
+import io.horizontalsystems.core.DispatcherProvider
 import io.horizontalsystems.core.entities.Blockchain
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.tronkit.models.AccountResources
@@ -28,8 +31,12 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import io.reactivex.BackpressureStrategy
 import io.reactivex.subjects.PublishSubject
+import kotlin.test.assertNotNull
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -539,11 +546,15 @@ class TokenBalanceServiceTest {
     }
 
     // advanceUntilIdle does not wait for backgroundScope, so the service gets its own scope.
-    private fun TestScope.startedService(token: Token, offline: Boolean = false): TokenBalanceService {
+    private fun TestScope.startedService(
+        token: Token,
+        offline: Boolean = false,
+        io: CoroutineDispatcher? = null,
+    ): TokenBalanceService {
         val dispatcher = UnconfinedTestDispatcher(testScheduler)
         val scope = CoroutineScope(dispatcher).also { serviceScope = it }
         val cache = TokenTransferCostCache(TestDispatcherProvider(dispatcher, scope), timeSource)
-        val service = createService(cache, offline)
+        val service = createService(cache, offline, TestDispatcherProvider(dispatcher, scope, io ?: dispatcher))
         service.start(scope)
         service.setToken(token)
         service.setAmount(BigDecimal.ONE)
@@ -554,6 +565,10 @@ class TokenBalanceServiceTest {
     private fun createService(
         cache: TokenTransferCostCache = mockk(relaxed = true),
         offline: Boolean = false,
+        dispatcherProvider: DispatcherProvider = TestDispatcherProvider(
+            UnconfinedTestDispatcher(),
+            CoroutineScope(UnconfinedTestDispatcher()),
+        ),
     ) = TokenBalanceService(
         adapterManager = adapterManager,
         marketKit = marketKit,
@@ -562,6 +577,7 @@ class TokenBalanceServiceTest {
             every { activeAccount } returns mockk<Account> { every { id } returns "account" }
         },
         offlineOperationGate = mockk<OfflineOperationGate> { every { isBlocked(any<Account>(), any()) } returns offline },
+        dispatcherProvider = dispatcherProvider,
     )
 
     private val ton = Blockchain(BlockchainType.Ton, "TON", null)
@@ -611,6 +627,160 @@ class TokenBalanceServiceTest {
         every { adapter.balanceUpdatedFlow } returns balanceUpdatedFlow
         every { adapter.fee } returns feeFlow
         every { marketKit.token(any()) } returns token
+    }
+
+    @Test
+    fun start_moneroWithAwaitingFunds_exposesAwaitingInfoWithProgress() = runTest {
+        stubMonero(BalanceData(available = BigDecimal("70"), timeLocked = BigDecimal("30")))
+
+        val awaiting = startedService(xmrToken).stateFlow.value.moneroAwaiting
+
+        assertBigDecimalEquals("70", awaiting?.available)
+        assertBigDecimalEquals("30", awaiting?.awaiting)
+        assertBigDecimalEquals("100", awaiting?.total)
+        assertEquals(MoneroUnlockProgress(confirmations = 3, requiredConfirmations = 10), awaiting?.progress)
+    }
+
+    @Test
+    fun start_moneroNothingAwaiting_noInfoAndHistoryNotRead() = runTest {
+        val adapter = stubMonero(BalanceData(available = BigDecimal("70")))
+
+        val service = startedService(xmrToken)
+
+        assertNull(service.stateFlow.value.moneroAwaiting)
+        verify(exactly = 0) { adapter.unlockProgress() }
+    }
+
+    @Test
+    fun balanceUpdated_awaitingFundsUnlocked_clearsAwaitingInfo() = runTest {
+        stubMonero(BalanceData(available = BigDecimal("70"), timeLocked = BigDecimal("30")))
+        val service = startedService(xmrToken)
+
+        moneroBalanceData = BalanceData(available = BigDecimal("100"))
+        moneroBalanceUpdated.emit(Unit)
+        advanceUntilIdle()
+
+        assertNull(service.stateFlow.value.moneroAwaiting)
+    }
+
+    @Test
+    fun balanceUpdated_partialUnlockWhileHistoryReads_amountsFollowBalanceOldProgressHidden() = runTest {
+        stubMonero(BalanceData(available = BigDecimal("70"), timeLocked = BigDecimal("30")))
+        val service = startedService(xmrToken, io = StandardTestDispatcher(testScheduler))
+
+        moneroBalanceData = BalanceData(available = BigDecimal("80"), timeLocked = BigDecimal("20"))
+        moneroBalanceUpdated.emit(Unit)
+
+        val awaiting = assertNotNull(service.stateFlow.value.moneroAwaiting)
+        assertBigDecimalEquals("80", awaiting.available)
+        assertBigDecimalEquals("20", awaiting.awaiting)
+        assertNull(awaiting.progress)
+    }
+
+    @Test
+    fun feePublished_moneroNewReceiptWithoutNotification_readsProgressForNewAmount() = runTest {
+        val adapter = stubMonero(BalanceData(available = BigDecimal("70"), timeLocked = BigDecimal("30")))
+        val service = startedService(xmrToken)
+        every { adapter.unlockProgress() } returns MoneroUnlockProgress(confirmations = 1, requiredConfirmations = 10)
+
+        moneroBalanceData = BalanceData(available = BigDecimal("70"), timeLocked = BigDecimal("50"))
+        moneroFee.value = BigDecimal("0.0001")
+        advanceUntilIdle()
+
+        val awaiting = assertNotNull(service.stateFlow.value.moneroAwaiting)
+        assertBigDecimalEquals("50", awaiting.awaiting)
+        assertEquals(MoneroUnlockProgress(confirmations = 1, requiredConfirmations = 10), awaiting.progress)
+    }
+
+    @Test
+    fun setToken_backToMoneroAfterOtherToken_oldProgressHiddenUntilReRead() = runTest {
+        val moneroAdapter = stubMonero(BalanceData(available = BigDecimal("70"), timeLocked = BigDecimal("30")))
+        val service = startedService(xmrToken, io = StandardTestDispatcher(testScheduler))
+        stubZcashBalance()
+        every { adapter.balanceState } returns AdapterState.Synced
+        service.setToken(token)
+        val laterProgress = MoneroUnlockProgress(confirmations = 5, requiredConfirmations = 10)
+        every { moneroAdapter.unlockProgress() } returns laterProgress
+
+        service.setToken(xmrToken)
+        assertNull(assertNotNull(service.stateFlow.value.moneroAwaiting).progress)
+        advanceUntilIdle()
+
+        assertEquals(laterProgress, service.stateFlow.value.moneroAwaiting?.progress)
+    }
+
+    @Test
+    fun setToken_sameMoneroTokenAgain_doesNotReReadHistory() = runTest {
+        val adapter = stubMonero(BalanceData(available = BigDecimal("70"), timeLocked = BigDecimal("30")))
+        val service = startedService(xmrToken)
+
+        service.setToken(xmrToken)
+        advanceUntilIdle()
+
+        verify(exactly = 1) { adapter.unlockProgress() }
+    }
+
+    @Test
+    fun feePublished_moneroUnlockedWithoutNotification_awaitingMatchesDisplayedBalance() = runTest {
+        stubMonero(BalanceData(available = BigDecimal("70"), timeLocked = BigDecimal("30")))
+        val service = startedService(xmrToken)
+
+        moneroBalanceData = BalanceData(available = BigDecimal("100"))
+        moneroFee.value = BigDecimal("0.0001")
+        advanceUntilIdle()
+
+        assertBigDecimalEquals("100", service.stateFlow.value.displayBalance)
+        assertNull(service.stateFlow.value.moneroAwaiting)
+    }
+
+    @Test
+    fun feePublished_monero_balanceDropsToUnlockedMinusFee() = runTest {
+        stubMonero(BalanceData(available = BigDecimal("70"), timeLocked = BigDecimal("30")))
+        val service = startedService(xmrToken)
+        assertBigDecimalEquals("70", service.stateFlow.value.balance)
+
+        moneroFee.value = BigDecimal("0.0001")
+        advanceUntilIdle()
+
+        assertBigDecimalEquals("69.9999", service.stateFlow.value.balance)
+    }
+
+    @Test
+    fun setToken_moneroToNonMonero_clearsAwaitingInfo() = runTest {
+        stubMonero(BalanceData(available = BigDecimal("70"), timeLocked = BigDecimal("30")))
+        val service = startedService(xmrToken)
+        stubZcashBalance()
+        every { adapter.balanceState } returns AdapterState.Synced
+
+        service.setToken(token)
+        advanceUntilIdle()
+
+        assertNull(service.stateFlow.value.moneroAwaiting)
+    }
+
+    private val xmrToken = Token(
+        coin = Coin(uid = "monero", name = "Monero", code = "XMR"),
+        blockchain = Blockchain(BlockchainType.Monero, "Monero", null),
+        type = TokenType.Native,
+        decimals = 12,
+    )
+    private var moneroBalanceData = BalanceData(BigDecimal.ZERO)
+    private val moneroBalanceUpdated = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    private val moneroFee = MutableStateFlow(BigDecimal.ZERO)
+
+    private fun stubMonero(balanceData: BalanceData): ISendMoneroAdapter {
+        moneroBalanceData = balanceData
+        val adapter = mockk<ISendMoneroAdapter>(relaxed = true) {
+            every { balanceState } returns AdapterState.Synced
+            every { balanceUpdatedFlow } returns moneroBalanceUpdated
+            every { fee } returns moneroFee
+            every { maxSpendableBalance } answers { moneroBalanceData.available - moneroFee.value }
+            every { unlockProgress() } returns MoneroUnlockProgress(confirmations = 3, requiredConfirmations = 10)
+        }
+        every { adapterManager.getAdapterForToken<IBalanceAdapter>(xmrToken) } returns adapter
+        every { adapterManager.getAdjustedBalanceDataForToken(xmrToken) } answers { moneroBalanceData }
+        every { marketKit.token(any()) } returns xmrToken
+        return adapter
     }
 
     private fun assertBigDecimalEquals(expected: String, actual: BigDecimal?) {

@@ -41,7 +41,7 @@ class AccountTypeTokenCompatibilityTest {
 
     @Test
     fun isCompatibleWith_mnemonicAccountType_returnsTrueForThorchainAndMayachain() {
-        val mnemonic = AccountType.Mnemonic(listOf("word"), "")
+        val mnemonic = AccountType.Mnemonic(listOf("word"), "", MnemonicScheme.Standard)
 
         for (blockchainType in thorchainMayachain) {
             assertTrue(mnemonic.isCompatibleWith(blockchainType, TokenType.Native))
@@ -63,7 +63,7 @@ class AccountTypeTokenCompatibilityTest {
 
     @Test
     fun isCompatibleWith_mnemonic_keepsZcashBeamAndLitecoinMweb() {
-        val mnemonic = AccountType.Mnemonic(listOf("word"), "")
+        val mnemonic = AccountType.Mnemonic(listOf("word"), "", MnemonicScheme.Standard)
 
         assertTrue(mnemonic.isCompatibleWith(BlockchainType.Zcash, TokenType.Native))
         assertTrue(mnemonic.isCompatibleWith(BlockchainType.Beam, TokenType.Native))
@@ -121,7 +121,7 @@ class AccountTypeTokenCompatibilityTest {
     @Test
     fun isCompatibleWith_mnemonicAndHardwareCard_allowTonW5() {
         val accountTypes = listOf(
-            AccountType.Mnemonic(listOf("word"), ""),
+            AccountType.Mnemonic(listOf("word"), "", MnemonicScheme.Standard),
             AccountType.HardwareCard("card-id", 0, "public-key", 0),
         )
 

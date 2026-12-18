@@ -24,6 +24,7 @@ import org.koin.dsl.module
 import org.koin.test.KoinTest
 import org.koin.test.KoinTestRule
 import kotlin.test.assertEquals
+import cash.p.terminal.wallet.MnemonicScheme
 
 class RestoreSettingsServiceTest : KoinTest {
 
@@ -230,7 +231,7 @@ class RestoreSettingsServiceTest : KoinTest {
 
     private fun account(
         origin: AccountOrigin = AccountOrigin.Restored,
-        type: AccountType = AccountType.Mnemonic(List(12) { "word" }, ""),
+        type: AccountType = AccountType.Mnemonic(List(12) { "word" }, "", MnemonicScheme.Standard),
     ) = Account(
         id = "account-id",
         name = "Account",

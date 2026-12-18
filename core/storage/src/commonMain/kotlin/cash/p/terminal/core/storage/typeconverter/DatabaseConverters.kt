@@ -11,6 +11,7 @@ import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import io.horizontalsystems.core.IEncryptionManager
 import io.horizontalsystems.core.entities.BlockchainType
+import kotlinx.serialization.json.Json
 import java.math.BigDecimal
 import java.util.Date
 
@@ -134,4 +135,10 @@ class DatabaseConverters {
     fun toMap(v: String): Map<String, String?> {
         return gson.fromJson(v, object : TypeToken<Map<String, String?>>() {}.type)
     }
+
+    @TypeConverter
+    fun encodeStringList(list: List<String>): String = Json.encodeToString(list)
+
+    @TypeConverter
+    fun decodeStringList(value: String): List<String> = Json.decodeFromString(value)
 }

@@ -74,6 +74,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.koin.dsl.module
 import org.koin.test.KoinTestRule
+import cash.p.terminal.wallet.MnemonicScheme
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SendBitcoinViewModelTest {
@@ -465,7 +466,7 @@ class SendBitcoinViewModelTest {
                 account = Account(
                     id = "litecoin-account-id",
                     name = "Litecoin",
-                    type = AccountType.Mnemonic(List(12) { "word$it" }, ""),
+                    type = AccountType.Mnemonic(List(12) { "word$it" }, "", MnemonicScheme.Standard),
                     origin = AccountOrigin.Created,
                     level = 0,
                 ),

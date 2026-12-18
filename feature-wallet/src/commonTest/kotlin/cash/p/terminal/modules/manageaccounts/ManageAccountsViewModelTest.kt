@@ -25,6 +25,7 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import kotlin.test.assertEquals
+import cash.p.terminal.wallet.MnemonicScheme
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ManageAccountsViewModelTest {
@@ -191,7 +192,7 @@ class ManageAccountsViewModelTest {
     private fun mnemonic(id: String, name: String) = Account(
         id = id,
         name = name,
-        type = AccountType.Mnemonic(words = List(12) { "abandon" }, passphrase = ""),
+        type = AccountType.Mnemonic(words = List(12) { "abandon" }, passphrase = "", scheme = MnemonicScheme.Standard),
         origin = AccountOrigin.Created,
         level = 0,
         isBackedUp = true

@@ -105,7 +105,8 @@ private fun ImportWalletScreen(
                                 prefillWords = event.words,
                                 prefillPassphrase = event.passphrase,
                                 prefillMoneroHeight = event.moneroHeight,
-                                prefillMnemonicLanguageName = event.language?.name
+                                prefillMnemonicLanguageName = event.language?.name,
+                                prefillScheme = event.scheme
                             )
                         )
                     )

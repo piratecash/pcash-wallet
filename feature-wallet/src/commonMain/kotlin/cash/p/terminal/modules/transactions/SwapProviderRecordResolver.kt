@@ -182,7 +182,7 @@ class SwapProviderRecordResolver(
     private fun findOutgoing(record: TransactionRecord, token: Token, link: Boolean): SwapProviderTransaction? {
         val outgoingRecordUid = record.outgoingRecordUidForSwapMatching()
         outgoingRecordUid?.let(storage::getByOutgoingRecordUid)?.let { return it }
-        val swap = storage.getByTokenIn(
+        val swap = findStellarDeposit(record) ?: storage.getByTokenIn(
             token = (record.mainValue as? TransactionValue.CoinValue)?.token ?: token,
             amountIn = record.mainValue?.decimalValue?.abs(),
             timestamp = record.timestamp * 1000
@@ -192,6 +192,13 @@ class SwapProviderRecordResolver(
         }
         return swap
     }
+
+    /** The swap row keeps the sent tx hash until relinked, while the record uid is the operation id. */
+    fun findStellarDeposit(record: TransactionRecord): SwapProviderTransaction? =
+        (record as? StellarTransactionRecord)
+            ?.takeIf { it.type is StellarTransactionRecord.Type.Send && it.mainCoinToken != null }
+            ?.transactionHash?.takeIf(String::isNotBlank)
+            ?.let(storage::getByOutgoingRecordUid)
 
     private fun TransactionRecord.outgoingRecordUidForSwapMatching(): String? = when (this) {
         is PendingTransactionRecord -> transactionHash.takeIf { it.isNotBlank() }

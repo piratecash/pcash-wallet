@@ -176,6 +176,8 @@ import cash.p.terminal.wallet.entities.FullCoin
 import io.horizontalsystems.chartview.chart.AbstractChartService
 import io.horizontalsystems.chartview.chart.ChartModule
 import io.horizontalsystems.chartview.chart.ChartViewModel
+import cash.p.terminal.modules.restoreaccount.restoremnemonic.QrSchemeTag
+import cash.p.terminal.modules.restoreaccount.restoremnemonic.RestoreMnemonicViewModel
 import org.koin.test.verify.ParameterTypeInjection
 import org.koin.test.verify.definition
 import org.koin.test.verify.injectedParameters
@@ -241,6 +243,10 @@ import cash.p.terminal.modules.sendevmtransaction.SendEvmTransactionViewItemFact
 import cash.p.terminal.modules.address.AddressViewModel as SendAddressViewModel
 import cash.p.terminal.modules.tonconnect.TonConnectSendRequestViewModel
 import io.horizontalsystems.tonkit.models.SignTransaction
+import cash.p.terminal.modules.emergencytransfer.ui.EmergencyReportInput
+import cash.p.terminal.modules.emergencytransfer.ui.EmergencyReportViewModel
+import cash.p.terminal.modules.emergencytransfer.ui.EmergencyTransferInput
+import cash.p.terminal.modules.emergencytransfer.ui.EmergencyTransferViewModel
 
 class KoinGraphTest : KoinTest {
 
@@ -277,6 +283,7 @@ class KoinGraphTest : KoinTest {
             definition<ConfiguredTokenInfoViewModel>(Token::class),
             definition<SafetyRulesViewModel>(SafetyRulesModule.SafetyRulesMode::class, List::class),
             definition<ManageAccountsViewModel>(ManageAccountsModule.Mode::class),
+            definition<RestoreMnemonicViewModel>(QrSchemeTag::class),
             *nftInjections(),
             definition<ConnectMiniAppViewModel>(ConnectMiniAppDeeplinkInput::class),
             definition<BlockchainStatusViewModel>(BlockchainStatusProvider::class),
@@ -514,6 +521,8 @@ class KoinGraphTest : KoinTest {
         definition<CoinTreasuriesViewModel>(CoinTreasuriesService::class),
         definition<DetectorsViewModel>(String::class, List::class),
         definition<CoinRankViewModel>(RankType::class, Currency::class),
+        definition<EmergencyTransferViewModel>(EmergencyTransferInput::class),
+        definition<EmergencyReportViewModel>(EmergencyReportInput::class),
     )
 
     @OptIn(KoinExperimentalAPI::class, KoinInternalApi::class)

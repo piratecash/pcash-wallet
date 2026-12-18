@@ -40,6 +40,7 @@ import cash.p.terminal.resources.CreateWallet_Error_InvalidConfirmation
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.create_wallet_error_failed
 import org.jetbrains.compose.resources.StringResource
+import cash.p.terminal.wallet.MnemonicScheme
 
 /** What the create screen generates; BIP-39 lengths stay in [MnemonicKind], which also classifies restores. */
 sealed interface WalletKind {
@@ -47,14 +48,51 @@ sealed interface WalletKind {
     data class Shamir(val size: Slip39SecretSize) : WalletKind
 }
 
-class CreateAdvancedAccountViewModel(
+/** Creates a new account and its restore points; shared by the create screen and the emergency transfer. */
+class CreateMnemonicAccountUseCase(
     private val accountFactory: IAccountFactory,
     private val wordsManager: WordsManager,
     private val accountManager: IAccountManager,
-    private val walletActivator: WalletActivator,
-    private val passphraseValidator: PassphraseValidator,
     private val predefinedBlockchainSettingsProvider: PredefinedBlockchainSettingsProvider,
     private val restoreSettingsManager: RestoreSettingsManager,
+) {
+    fun mnemonic(wordCount: Int, language: Language, passphrase: String): AccountType.Mnemonic {
+        val words = wordsManager.generateWords(wordCount, language).map { it.normalizeNFKD() }
+        return AccountType.Mnemonic(words, passphrase.normalizeNFKD(), MnemonicScheme.Standard)
+    }
+
+    fun account(name: String, type: AccountType): Account = accountFactory.account(
+        name = name,
+        type = type,
+        origin = AccountOrigin.Created,
+        backedUp = false,
+        fileBackedUp = false,
+    )
+
+    /** Saves [account] and the birthdays its chains need before their first sync; enables no wallets. */
+    fun save(account: Account, updateActive: Boolean = true) {
+        accountManager.save(account, updateActive)
+        val accountType = account.type
+
+        if (accountType is AccountType.MnemonicMonero) {
+            val restoreSettings = RestoreSettings()
+            restoreSettings.birthdayHeight = accountType.height
+            restoreSettingsManager.save(restoreSettings, account, BlockchainType.Monero)
+        }
+        if (accountType is AccountType.Mnemonic) {
+            predefinedBlockchainSettingsProvider.prepareNew(account, BlockchainType.Zcash)
+        }
+        if (accountType is SeedAccountType) {
+            predefinedBlockchainSettingsProvider.prepareNew(account, BlockchainType.Monero)
+        }
+    }
+}
+
+class CreateAdvancedAccountViewModel(
+    accountFactory: IAccountFactory,
+    private val createAccountUseCase: CreateMnemonicAccountUseCase,
+    private val walletActivator: WalletActivator,
+    private val passphraseValidator: PassphraseValidator,
     private val localStorage: WalletOnboardingStorage,
     private val slip39AccountTypeFactory: Slip39AccountTypeFactory,
 ) : ViewModel() {
@@ -127,31 +165,8 @@ class CreateAdvancedAccountViewModel(
             return@launch
         }
 
-        val account = accountFactory.account(
-            name = accountName,
-            type = accountType,
-            origin = AccountOrigin.Created,
-            backedUp = false,
-            fileBackedUp = false,
-        )
-
-        accountManager.save(account)
-
-        // Save birthday height for Monero-only accounts to RestoreSettings
-        if (accountType is AccountType.MnemonicMonero) {
-            val restoreSettings = RestoreSettings()
-            restoreSettings.birthdayHeight = accountType.height
-            restoreSettingsManager.save(restoreSettings, account, BlockchainType.Monero)
-        }
-
-        // Prepare birthdayHeight for blockchains that require it
-        if (accountType is AccountType.Mnemonic) {
-            predefinedBlockchainSettingsProvider.prepareNew(account, BlockchainType.Zcash)
-        }
-        if (accountType is SeedAccountType) {
-            predefinedBlockchainSettingsProvider.prepareNew(account, BlockchainType.Monero)
-        }
-
+        val account = createAccountUseCase.account(accountName, accountType)
+        createAccountUseCase.save(account)
         activateDefaultWallets(account)
         loading = false
         success = accountType
@@ -238,7 +253,8 @@ class CreateAdvancedAccountViewModel(
         return try {
             when (kind) {
                 is WalletKind.Shamir -> slip39AccountTypeFactory.createNew(kind.size, passphrase.normalizeNFKD())
-                is WalletKind.Mnemonic -> mnemonicAccountType(kind.kind.wordsCount)
+                is WalletKind.Mnemonic ->
+                    createAccountUseCase.mnemonic(kind.kind.wordsCount, selectedLanguage, passphrase)
             }
         } catch (e: CancellationException) {
             throw e
@@ -247,12 +263,6 @@ class CreateAdvancedAccountViewModel(
             error = Translator.getString(Res.string.create_wallet_error_failed)
             null
         }
-    }
-
-    private fun mnemonicAccountType(wordCount: Int): AccountType.Mnemonic {
-        val words = wordsManager.generateWords(wordCount, selectedLanguage)
-            .map { it.normalizeNFKD() }
-        return AccountType.Mnemonic(words, passphrase.normalizeNFKD())
     }
 
     private companion object {

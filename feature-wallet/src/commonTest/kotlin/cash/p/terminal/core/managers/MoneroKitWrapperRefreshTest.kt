@@ -1068,6 +1068,60 @@ class MoneroKitWrapperRefreshTest {
     }
 
     @Test
+    fun onRefreshed_connected_publishesWalletChainLengthNotDaemonIndex() {
+        val service = mockService()
+        every { service.daemonHeight } returns 1_005L
+        val wallet = nativeWallet()
+        every { wallet.blockChainHeight } returns 1_006L
+        val wrapper = createWrapper(service = service, healthReader = fakeHealthReader(healthyWalletHealth()))
+        setStarted(wrapper)
+        invokeActivateReconciliationSession(wrapper)
+
+        wrapper.onRefreshed(wallet = wallet, full = false)
+
+        assertEquals(1_006, wrapper.lastBlockInfoFlow.value?.height)
+    }
+
+    @Test
+    fun onRefreshed_blockWhileTransactionAwaits_rereadsHistory() {
+        assertTrue(blockRereadsHistory(confirmations = 3))
+    }
+
+    @Test
+    fun onRefreshed_blockWithEverythingConfirmed_keepsCachedHistory() {
+        assertFalse(blockRereadsHistory(confirmations = TransactionInfo.CONFIRMATION.toLong()))
+    }
+
+    @Test
+    fun onRefreshed_blockWhileCatchingUp_leavesHistoryToKit() {
+        assertFalse(blockRereadsHistory(confirmations = 3, synchronized = false))
+    }
+
+    private fun blockRereadsHistory(confirmations: Long, synchronized: Boolean = true): Boolean {
+        val wallet = nativeWallet()
+        every { wallet.isSynchronized } returns synchronized
+        var reread = false
+        // TransactionHistory's static initializer loads libmonerujo.
+        withStubbedMoneroNative {
+            val transaction = TransactionInfo(
+                TransactionInfo.Direction.Direction_In.value, false, false, 1, 1, 1_000, "hash", 0, "", 0, 0,
+                confirmations, 0, "", emptyList(),
+            )
+            every { wallet.history } returns mockk<TransactionHistory>(relaxed = true) {
+                every { all } returns listOf(transaction)
+            }
+        }
+        every { wallet.refreshHistory() } answers { reread = true }
+        val wrapper = createWrapper(service = mockService(), healthReader = fakeHealthReader(healthyWalletHealth()))
+        setStarted(wrapper)
+        invokeActivateReconciliationSession(wrapper)
+
+        wrapper.onRefreshed(wallet = wallet, full = false)
+
+        return reread
+    }
+
+    @Test
     fun onRefreshed_unsynchronizedNativeStatusFailure_preservesNativeError() {
         val nativeStatusError = "rescan blockchain failed"
         val wrapper = createWrapper(

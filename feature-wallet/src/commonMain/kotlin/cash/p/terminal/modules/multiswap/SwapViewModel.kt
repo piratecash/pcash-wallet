@@ -48,6 +48,7 @@ import io.horizontalsystems.tronkit.models.AccountResources
 import java.math.BigDecimal
 import java.math.RoundingMode
 import cash.p.terminal.core.getKoinInstance
+import cash.p.terminal.modules.balance.monero.MoneroAwaitingInfo
 import cash.p.terminal.manager.IConnectivityManager
 import kotlin.reflect.KClass
 import androidx.lifecycle.viewmodel.CreationExtras
@@ -250,6 +251,7 @@ class SwapViewModel(
             feeCoinBalance = balanceState.feeCoinBalance,
             insufficientFeeBalance = balanceState.insufficientFeeBalance,
             feeBalanceRequired = balanceState.feeBalanceRequired,
+            moneroAwaiting = balanceState.moneroAwaiting,
             balanceHidden = quoteState.tokenIn?.let {
                 balanceHiddenManager.isWalletBalanceHidden(it.tokenQuery.id)
             } ?: balanceHiddenManager.balanceHidden,
@@ -863,6 +865,7 @@ data class SwapUiState(
     val maxSpendAmount: BigDecimal? = null,
     val topInput: SwapInputSideState = SwapInputSideState(),
     val bottomInput: SwapInputSideState = SwapInputSideState(),
+    val moneroAwaiting: MoneroAwaitingInfo? = null,
 ) {
     /** Computed from the fiat amounts shown, so it never lags behind the fields. */
     val fiatPriceImpact: BigDecimal?

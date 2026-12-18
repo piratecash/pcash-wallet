@@ -5,6 +5,7 @@ import cash.p.terminal.core.managers.BtcBlockchainManager
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountOrigin
 import cash.p.terminal.wallet.AccountType
+import cash.p.terminal.wallet.MnemonicScheme
 import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.wallet.entities.TokenType
 import io.horizontalsystems.core.entities.BlockchainType
@@ -47,7 +48,8 @@ class DesktopAdapterFactoryGateTest {
 
     @Test
     fun getAdapterOrNull_bitcoinWalletOnDesktop_buildsItsAdapterThroughItsKit() = runTest {
-        assertNull(factory.getAdapterOrNull(bitcoinWallet(AccountType.Mnemonic(listOf("word"), ""))))
+        val mnemonic = AccountType.Mnemonic(listOf("word"), "", MnemonicScheme.Standard)
+        assertNull(factory.getAdapterOrNull(bitcoinWallet(mnemonic)))
         verify { btcBlockchainManager.syncMode(BlockchainType.Bitcoin, any()) }
     }
 

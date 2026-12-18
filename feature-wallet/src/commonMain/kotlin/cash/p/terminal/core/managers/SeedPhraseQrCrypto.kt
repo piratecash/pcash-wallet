@@ -2,6 +2,7 @@ package cash.p.terminal.core.managers
 
 import androidx.annotation.VisibleForTesting
 import cash.p.terminal.core.tryOrNull
+import cash.p.terminal.wallet.MnemonicScheme
 import cash.p.terminal.wallet.slip39.Slip39Shamir
 import cash.p.terminal.core.decodeBase64Lenient
 import cash.p.terminal.core.encodeBase64
@@ -20,7 +21,8 @@ import javax.crypto.spec.SecretKeySpec
  * Encrypts and decrypts seed phrases for QR code sharing.
  * Uses time-based AES-128-CTR encryption with a 3-hour validity window.
  *
- * Encoder always emits JSON v2 plaintext; the decoder also accepts v3 as written by v0.60.0.
+ * Encoder emits JSON v2 plaintext, or v4 for a Ledger phrase so that readers without the Ledger
+ * scheme reject it instead of restoring it as a standard one; the decoder also accepts v3 as written by v0.60.0.
  * Decoder dispatches on the first non-whitespace character: '{' => JSON, otherwise legacy
  * "words@passphrase|height" format.
  *
@@ -40,7 +42,8 @@ class SeedPhraseQrCrypto(
      * @param height Monero restore height. Required for 25-word Monero seeds, null otherwise.
      * @param language BIP39 wordlist language hint. Optional — improves decoder UX
      *  by avoiding autodetect when the producer already knows the language.
-     * @param kind Account kind marker: null for BIP39/Monero words, [KIND_SLIP39] for a 1-of-1 SLIP-39 share.
+     * @param kind Account kind marker: null for BIP39/Monero words, [KIND_SLIP39] for a 1-of-1 SLIP-39 share,
+     *  [KIND_LEDGER] for a BIP39 phrase restored with the Ledger scheme.
      */
     fun encrypt(
         words: List<String>,
@@ -138,6 +141,7 @@ class SeedPhraseQrCrypto(
         kind: String?
     ): String {
         val payload = JsonPayloadV2(
+            v = if (kind == KIND_LEDGER) LEDGER_JSON_VERSION else JSON_VERSION,
             words = words,
             passphrase = passphrase.takeIf { it.isNotEmpty() },
             height = height,
@@ -154,12 +158,15 @@ class SeedPhraseQrCrypto(
             return null
         }
         if (payload.v !in SUPPORTED_JSON_VERSIONS) return null
+        // Released readers ignore `kind`, so a Ledger marker is valid only in the version they reject.
+        if ((payload.v == LEDGER_JSON_VERSION) != (payload.kind == KIND_LEDGER)) return null
         val seed = DecryptedSeed(
             words = payload.words,
             passphrase = payload.passphrase.orEmpty(),
             height = payload.height,
             language = payload.language?.toLanguageOrNull(),
-            kind = payload.kind
+            kind = payload.kind,
+            scheme = if (payload.kind == KIND_LEDGER) MnemonicScheme.Ledger else MnemonicScheme.Standard
         )
         return seed.takeIf { it.isStructurallyValid() }
     }
@@ -183,7 +190,7 @@ class SeedPhraseQrCrypto(
         val words = parts[0].split(' ').filter { it.isNotBlank() }
         val passphrase = parts.getOrNull(1).orEmpty()
 
-        val seed = DecryptedSeed(words, passphrase, height, language = null)
+        val seed = DecryptedSeed(words, passphrase, height, language = null, scheme = MnemonicScheme.Standard)
         return seed.takeIf { it.isStructurallyValid() }
     }
 
@@ -197,6 +204,7 @@ class SeedPhraseQrCrypto(
     private fun DecryptedSeed.isStructurallyValid(): Boolean = when (kind) {
         null -> hasValidWordCount()
         KIND_SLIP39 -> tryOrNull { Slip39Shamir.parseShare(words.joinToString(" ")) }?.isSingleShare == true
+        KIND_LEDGER -> hasValidWordCount() && words.size != MONERO_WORD_COUNT
         else -> false
     }
 
@@ -251,7 +259,8 @@ class SeedPhraseQrCrypto(
         val passphrase: String,
         val height: Long?,        // Non-null for 25-word Monero seeds
         val language: Language?,  // Non-null only when the producer included a hint
-        val kind: String? = null  // null = BIP39/Monero words, KIND_SLIP39 = 1-of-1 SLIP-39 share
+        val kind: String? = null, // null = BIP39/Monero words, KIND_SLIP39 = 1-of-1 SLIP-39 share
+        val scheme: MnemonicScheme? = null, // Declared by a P.CASH QR; null for words of unknown origin
     )
 
     @Serializable
@@ -267,6 +276,7 @@ class SeedPhraseQrCrypto(
     companion object {
         const val QR_PREFIX = "seed:"
         const val KIND_SLIP39 = "slip39"
+        const val KIND_LEDGER = "ledger"
 
         private const val KEY_SIZE = 16  // AES-128
         private const val IV_SIZE = 16
@@ -275,9 +285,10 @@ class SeedPhraseQrCrypto(
         private const val HEIGHT_DELIMITER = "|"
         private const val JSON_PREFIX = "{"
         private const val JSON_VERSION = 2
+        private const val LEDGER_JSON_VERSION = 4
 
         /** v3 was emitted by v0.60.0 with an extra `derivation` field; that field is ignored. */
-        private val SUPPORTED_JSON_VERSIONS = setOf(JSON_VERSION, 3)
+        private val SUPPORTED_JSON_VERSIONS = setOf(JSON_VERSION, 3, LEDGER_JSON_VERSION)
         private const val MONERO_WORD_COUNT = 25
         private val VALID_WORD_COUNTS = setOf(12, 15, 18, 21, 24, 25)
 

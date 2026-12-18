@@ -54,6 +54,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
+import cash.p.terminal.wallet.MnemonicScheme
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TonConnectSendRequestViewModelTest {
@@ -63,7 +64,7 @@ class TonConnectSendRequestViewModelTest {
     private val account = Account(
         id = ACCOUNT_ID,
         name = "Ton",
-        type = AccountType.Mnemonic(List(12) { "word$it" }, ""),
+        type = AccountType.Mnemonic(List(12) { "word$it" }, "", MnemonicScheme.Standard),
         origin = AccountOrigin.Created,
         level = 0,
     )

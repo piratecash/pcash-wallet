@@ -1,6 +1,11 @@
 package cash.p.terminal.modules.backuplocal
 
 import cash.p.terminal.core.managers.DeniableEncryptionManager
+import cash.p.terminal.core.managers.WordsManager
+import cash.p.terminal.core.storage.AccountsDao
+import cash.p.terminal.core.storage.AccountsStorage
+import cash.p.terminal.core.storage.SingleDatabaseStorageRouter
+import cash.p.terminal.core.storage.StaticAppDatabaseProvider
 import cash.p.terminal.core.managers.RestoreSettings
 import cash.p.terminal.core.managers.RestoreSettingType
 import cash.p.terminal.modules.backuplocal.fullbackup.BackupSource
@@ -11,13 +16,16 @@ import cash.p.terminal.wallet.AccountOrigin
 import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.entities.Coin
+import cash.p.terminal.wallet.entities.AccountRecord
 import cash.p.terminal.wallet.entities.EnabledWallet
 import cash.p.terminal.wallet.entities.TokenQuery
 import io.horizontalsystems.core.entities.Blockchain
 import io.horizontalsystems.core.entities.BlockchainType
+import io.horizontalsystems.hdwalletkit.Mnemonic
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.slot
 import io.mockk.verify
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -25,7 +33,10 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.koin.core.context.loadKoinModules
+import org.koin.dsl.module
 import kotlin.test.assertFailsWith
+import cash.p.terminal.wallet.MnemonicScheme
 
 /**
  * Tests for BackupProvider V4 binary backup creation with retry mechanism.
@@ -54,7 +65,7 @@ internal class BackupProviderV4BinaryTest : BackupProviderRestoreTestFixture() {
         val account = Account(
             id = "account-id",
             name = "Wallet",
-            type = AccountType.Mnemonic(List(12) { "abandon" }, ""),
+            type = AccountType.Mnemonic(List(12) { "abandon" }, "", MnemonicScheme.Standard),
             origin = AccountOrigin.Created,
             level = 0
         )
@@ -323,7 +334,7 @@ internal class BackupProviderV4BinaryTest : BackupProviderRestoreTestFixture() {
         val accountToBackup = Account(
             id = "backup-account-id",
             name = "Backup",
-            type = AccountType.Mnemonic(List(12) { "abandon" }, ""),
+            type = AccountType.Mnemonic(List(12) { "abandon" }, "", MnemonicScheme.Standard),
             origin = AccountOrigin.Created,
             level = 0
         )
@@ -357,6 +368,43 @@ internal class BackupProviderV4BinaryTest : BackupProviderRestoreTestFixture() {
         val restored = saved.captured.single()
         assertEquals(splQueryId, restored.tokenQueryId)
         assertEquals(6, restored.coinDecimals)
+    }
+
+    @Test
+    fun restoreFromV4BinaryBackup_ledgerMnemonic_restoresLedgerTypeThatSurvivesStorageRoundTrip() = runTest {
+        loadKoinModules(module { factory { WordsManager(Mnemonic()) } })
+        val passphrase = "correct horse battery staple"
+        val ledgerType = AccountType.Mnemonic(
+            ("glory promote mansion idle axis finger extra february uncover one trip resource " +
+                    "lawn turtle enact monster seven myth punch hobby comfort wild raise skin").split(" "),
+            "pass",
+            MnemonicScheme.Ledger
+        )
+        val binary =
+            backupProvider.createSingleWalletBackupV4Binary(restoredAccount.copy(type = ledgerType), passphrase)
+        // Like the real AccountFactory, the stub keeps the type it is given.
+        every { accountFactory.account(any(), any(), any(), any(), any()) } answers {
+            restoredAccount.copy(type = secondArg())
+        }
+
+        val decrypted = requireNotNull(backupProvider.restoreFromV4BinaryBackup(binary, passphrase))
+
+        val wallet = decrypted.wallets.single()
+        assertEquals(BackupSource.Authenticated, wallet.source)
+        assertEquals(ledgerType, wallet.account.type)
+        assertEquals(ledgerType, storageRoundTrip(wallet.account))
+    }
+
+    private fun storageRoundTrip(account: Account): AccountType? {
+        val dao = mockk<AccountsDao>(relaxUnitFun = true)
+        val storage = AccountsStorage(
+            SingleDatabaseStorageRouter(StaticAppDatabaseProvider(mockk { every { accountsDao() } returns dao }))
+        )
+        val record = slot<AccountRecord>()
+        every { dao.insert(capture(record)) } returns Unit
+        storage.save(account)
+        every { dao.loadAccount(account.id) } returns record.captured
+        return storage.loadAccount(account.id)?.type
     }
 
     @Test

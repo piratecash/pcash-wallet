@@ -8,6 +8,7 @@ import cash.p.terminal.core.managers.ZcashServerManager
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountOrigin
 import cash.p.terminal.wallet.AccountType
+import cash.p.terminal.wallet.MnemonicScheme
 import cash.p.terminal.wallet.Wallet
 import cash.p.zcash.ServerConfig
 import cash.p.zcash.ZcashNetwork
@@ -87,8 +88,13 @@ class ZcashUnreadableDatabaseTest {
     private suspend fun wallet(): Wallet {
         val words = ZcashSdk.generateSeedPhrase().split(" ")
         return mockk(relaxed = true) {
-            every { account } returns
-                Account(ACCOUNT_ID, "Zcash", AccountType.Mnemonic(words, ""), AccountOrigin.Restored, level = 0)
+            every { account } returns Account(
+                id = ACCOUNT_ID,
+                name = "Zcash",
+                type = AccountType.Mnemonic(words, "", MnemonicScheme.Standard),
+                origin = AccountOrigin.Restored,
+                level = 0,
+            )
         }
     }
 }

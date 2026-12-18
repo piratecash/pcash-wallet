@@ -17,6 +17,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
 import kotlin.test.assertEquals
+import cash.p.terminal.wallet.MnemonicScheme
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -168,7 +169,8 @@ class CheckTrialPremiumUseCaseTest {
         name = "Account",
         type = AccountType.Mnemonic(
             words = List(12) { "abandon" },
-            passphrase = ""
+            passphrase = "",
+            scheme = MnemonicScheme.Standard
         ),
         origin = AccountOrigin.Created,
         level = 0,

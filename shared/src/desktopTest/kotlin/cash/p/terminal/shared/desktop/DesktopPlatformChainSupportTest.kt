@@ -4,6 +4,7 @@ import cash.p.terminal.core.managers.EvmBlockchains
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountOrigin
 import cash.p.terminal.wallet.AccountType
+import cash.p.terminal.wallet.MnemonicScheme
 import cash.p.terminal.wallet.Wallet
 import io.horizontalsystems.core.entities.BlockchainType
 import io.mockk.every
@@ -50,7 +51,7 @@ class DesktopPlatformChainSupportTest {
 
     private fun wallet(type: BlockchainType): Wallet = mockk {
         every { token.blockchainType } returns type
-        every { account } returns account(AccountType.Mnemonic(listOf("word"), ""))
+        every { account } returns account(AccountType.Mnemonic(listOf("word"), "", MnemonicScheme.Standard))
     }
 
     private fun account(type: AccountType) =

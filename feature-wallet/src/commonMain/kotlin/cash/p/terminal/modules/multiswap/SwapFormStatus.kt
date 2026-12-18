@@ -88,7 +88,7 @@ private fun SwapUiState.errorStatus(error: Throwable, tokenIn: Token): SwapFormS
 /** A hidden balance must not leak through the status, not even as "no coins". */
 private fun SwapUiState.insufficientText(tokenIn: Token): SwapStatusText {
     val available = maxSpendAmount
-    val walletBalance = displayBalance ?: availableBalance ?: BigDecimal.ZERO
+    val walletBalance = moneroAwaiting?.total ?: displayBalance ?: availableBalance ?: BigDecimal.ZERO
     return when {
         balanceHidden || available == null -> SwapStatusText.InsufficientHidden(tokenIn.coin.code)
         // A reserve or fee can leave nothing spendable in a wallet that still holds the coin

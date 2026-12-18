@@ -28,6 +28,8 @@ import cash.p.terminal.core.utils.AddressUriResult
 import cash.p.terminal.entities.AddressUri
 import cash.p.terminal.modules.address.AddressHandlerFactory
 import cash.p.terminal.modules.displayoptions.DisplayDiffOptionType
+import cash.p.terminal.modules.emergencytransfer.EmergencyTransferBanner
+import cash.p.terminal.modules.emergencytransfer.EmergencyTransferBannerProvider
 import cash.p.terminal.modules.displayoptions.DisplayPricePeriod
 import cash.p.terminal.modules.sendtokenselect.PrefilledData
 import cash.p.terminal.resources.Balance_Error_InvalidQrCode
@@ -39,6 +41,7 @@ import cash.p.terminal.wallet.AdapterState
 import cash.p.terminal.wallet.BalanceSortType
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.IAdapterManager
+import cash.p.terminal.wallet.MnemonicScheme
 import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.wallet.balance.BalanceItem
 import cash.p.terminal.wallet.balance.BalanceViewType
@@ -109,9 +112,12 @@ class BalanceViewModel(
     private val excludedFromTotalWalletStorage: ExcludedFromTotalWalletStorage = getKoinInstance()
     private val offlineModeManager: OfflineModeManager by inject(OfflineModeManager::class.java)
     private val dispatcherProvider: DispatcherProvider by inject(DispatcherProvider::class.java)
+    private val emergencyTransferBannerProvider: EmergencyTransferBannerProvider
+        by inject(EmergencyTransferBannerProvider::class.java)
 
     private var pendingSwapCount = 0
     private var singlePendingSwapId: String? = null
+    private var emergencyTransferBanner: EmergencyTransferBanner? = null
 
     private val sortTypes =
         listOf(BalanceSortType.Value, BalanceSortType.Name, BalanceSortType.PercentGrowth)
@@ -222,6 +228,13 @@ class BalanceViewModel(
                 }
         }
 
+        viewModelScope.launch {
+            emergencyTransferBannerProvider.observe().collect {
+                emergencyTransferBanner = it
+                emitState()
+            }
+        }
+
         service.start()
 
         totalBalance.start(viewModelScope)
@@ -254,6 +267,7 @@ class BalanceViewModel(
         displayPricePeriod = displayDiffPricePeriod,
         pendingSwapCount = pendingSwapCount,
         singlePendingSwapId = singlePendingSwapId,
+        emergencyTransferBanner = emergencyTransferBanner,
         // The alert signs and pays a fee from its own account, so it must never be shown for
         // another one - the account can change while the balance collector is selecting a wallet.
         zcashMigrationAlertWallet = zcashMigrationAlertWallet
@@ -382,6 +396,7 @@ class BalanceViewModel(
             primaryValue = primaryValue.copy(visible = visible),
             secondaryValue = secondaryValue.copy(visible = visible),
             stackingUnpaid = stackingUnpaid?.copy(visible = visible),
+            awaitingConfirmations = awaitingConfirmations?.copy(visible = visible),
         )
     }
 
@@ -556,7 +571,8 @@ class BalanceViewModel(
                         words = decrypted.words,
                         passphrase = decrypted.passphrase,
                         moneroHeight = decrypted.height,
-                        language = decrypted.language
+                        language = decrypted.language,
+                        scheme = decrypted.scheme
                     )
                 }
                 emitState()
@@ -733,6 +749,7 @@ data class BalanceUiState(
     val displayPricePeriod: DisplayPricePeriod,
     val pendingSwapCount: Int = 0,
     val singlePendingSwapId: String? = null,
+    val emergencyTransferBanner: EmergencyTransferBanner? = null,
     val zcashMigrationAlertWallet: Wallet? = null,
     val showExcludedInfoSheet: Boolean = false,
 )
@@ -747,7 +764,8 @@ data class OpenRestoreFromQr(
     val words: List<String>,
     val passphrase: String,
     val moneroHeight: Long?, // Non-null for 25-word Monero seeds
-    val language: Language?
+    val language: Language?,
+    val scheme: MnemonicScheme?
 )
 
 sealed class TotalUIState {
