@@ -15,6 +15,7 @@ import cash.p.terminal.modules.multiswap.sendtransaction.ISendTransactionService
 import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionData
 import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionServiceState
 import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionSettings
+import cash.p.terminal.modules.premium.AcceptedPremiumLoss
 import cash.p.terminal.modules.pin.core.UptimeProvider
 import cash.p.terminal.modules.send.mockConnectivityManager
 import cash.p.terminal.modules.send.register
@@ -123,7 +124,7 @@ abstract class SwapConfirmViewModelTestBase {
         timerService: TimerService = TimerService(uptimeProvider),
         quote: ISwapQuote = swapQuote,
         wallet: Wallet = previewWallet,
-        acceptedPremiumLoss: BigDecimal? = null,
+        acceptedPremiumLoss: AcceptedPremiumLoss? = null,
     ): SwapConfirmViewModel {
         transactionStates = MutableSharedFlow<SendTransactionServiceState>(
             replay = 1,
@@ -158,6 +159,7 @@ abstract class SwapConfirmViewModelTestBase {
             wallet = wallet,
             adapterManager = adapterManager,
             dispatcherProvider = TestDispatcherProvider(dispatcher, CoroutineScope(dispatcher)),
+            timeSource = dispatcher.scheduler.timeSource,
         )
         viewModelStore.register(vm)
         return vm

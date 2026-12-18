@@ -8,4 +8,5 @@ interface IWordsManager {
     fun isWordValid(word: String): Boolean
     fun isWordPartiallyValid(word: String): Boolean
     fun generateWords(count: Int, language: Language): List<String>
+    fun generateWords(entropy: ByteArray, language: Language): List<String>
 }

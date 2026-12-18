@@ -2,7 +2,10 @@ package cash.p.terminal.modules.backuplocal
 
 import cash.p.terminal.core.hexToByteArray
 import cash.p.terminal.modules.restoreaccount.restoreshamir.Slip39TestShares
+import cash.p.terminal.core.managers.WordsManager
 import cash.p.terminal.wallet.AccountType
+import cash.p.terminal.wallet.MnemonicScheme
+import io.horizontalsystems.hdwalletkit.Mnemonic
 import com.google.gson.GsonBuilder
 import io.horizontalsystems.ethereumkit.core.EthereumKit
 import io.horizontalsystems.ethereumkit.core.signer.Signer
@@ -35,8 +38,30 @@ class BackupLocalModuleTest {
 
     @Test
     fun `getAccountTypeString returns correct type for Mnemonic`() {
-        val accountType = AccountType.Mnemonic(validMnemonicWords, "")
+        val accountType = AccountType.Mnemonic(validMnemonicWords, "", MnemonicScheme.Standard)
         assertEquals("mnemonic", BackupLocalModule.getAccountTypeString(accountType))
+    }
+
+    @Test
+    fun getAccountTypeString_ledgerMnemonic_returnsLedgerType() {
+        val accountType = AccountType.Mnemonic(validMnemonicWords, "", MnemonicScheme.Ledger)
+        assertEquals("mnemonic_ledger", BackupLocalModule.getAccountTypeString(accountType))
+    }
+
+    @Test
+    fun getAccountTypeFromData_ledgerMnemonic_roundTripsWithLedgerScheme() = withWordsManager {
+        val original = AccountType.Mnemonic(validMnemonicWords, "pass", MnemonicScheme.Ledger)
+        val data = requireNotNull(BackupLocalModule.getDataForEncryption(original))
+
+        assertEquals(original, BackupLocalModule.getAccountTypeFromData("mnemonic_ledger", data))
+    }
+
+    @Test
+    fun getAccountTypeFromData_ledgerMnemonicWithBadChecksum_returnsNull() = withWordsManager {
+        val words = validMnemonicWords.dropLast(1) + "abandon"
+        val data = words.joinToString(" ").toByteArray()
+
+        assertNull(BackupLocalModule.getAccountTypeFromData("mnemonic_ledger", data))
     }
 
     @Test
@@ -68,7 +93,7 @@ class BackupLocalModuleTest {
 
     @Test
     fun `getDataForEncryption encodes mnemonic without passphrase correctly`() {
-        val accountType = AccountType.Mnemonic(validMnemonicWords, "")
+        val accountType = AccountType.Mnemonic(validMnemonicWords, "", MnemonicScheme.Standard)
         val data = BackupLocalModule.getDataForEncryption(accountType)
         val expected = validMnemonicWords.joinToString(" ")
         assertEquals(expected, String(data!!, Charsets.UTF_8))
@@ -77,7 +102,7 @@ class BackupLocalModuleTest {
     @Test
     fun `getDataForEncryption encodes mnemonic with passphrase correctly`() {
         val passphrase = "myPassphrase"
-        val accountType = AccountType.Mnemonic(validMnemonicWords, passphrase)
+        val accountType = AccountType.Mnemonic(validMnemonicWords, passphrase, MnemonicScheme.Standard)
         val data = BackupLocalModule.getDataForEncryption(accountType)
         val expected = validMnemonicWords.joinToString(" ") + "@$passphrase"
         assertEquals(expected, String(data!!, Charsets.UTF_8))
@@ -297,7 +322,7 @@ class BackupLocalModuleTest {
         passphrase: String,
         expectedPassphrase: String = passphrase
     ) {
-        val original = AccountType.Mnemonic(validMnemonicWords, passphrase)
+        val original = AccountType.Mnemonic(validMnemonicWords, passphrase, MnemonicScheme.Standard)
         val typeString = BackupLocalModule.getAccountTypeString(original)
         val data = requireNotNull(BackupLocalModule.getDataForEncryption(original))
         val decoded = BackupLocalModule.getAccountTypeFromData(typeString, data)
@@ -342,7 +367,7 @@ class BackupLocalModuleTest {
 
     // region THORChain/Maya watch addresses
 
-    private val bip39TestVectorSeed = AccountType.Mnemonic(validMnemonicWords, "").seed
+    private val bip39TestVectorSeed = AccountType.Mnemonic(validMnemonicWords, "", MnemonicScheme.Standard).seed
     private val thorAddress = ThorchainKit.getAddress(bip39TestVectorSeed, Network.Mainnet).toString()
     private val mayaAddress = ThorchainKit.getAddress(bip39TestVectorSeed, Network.MayaMainnet).toString()
 
@@ -433,6 +458,15 @@ class BackupLocalModuleTest {
     }
 
     // endregion
+
+    private fun withWordsManager(block: suspend () -> Unit) {
+        startKoin { modules(module { factory { WordsManager(Mnemonic()) } }) }
+        try {
+            runBlockingSuspend(block)
+        } finally {
+            stopKoin()
+        }
+    }
 
     private fun <T> runBlockingSuspend(block: suspend () -> T): T {
         return kotlinx.coroutines.runBlocking { block() }

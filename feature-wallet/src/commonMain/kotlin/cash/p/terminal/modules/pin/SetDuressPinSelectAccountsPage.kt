@@ -47,6 +47,7 @@ import cash.p.terminal.wallet.AccountType
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+import cash.p.terminal.wallet.MnemonicScheme
 
 class SetDuressPinSelectAccountsPage : HSPage() {
     @Composable
@@ -173,7 +174,7 @@ private fun SetDuressPinSelectAccountsScreenPreview() {
     val account = Account(
         id = "1",
         name = "Main Wallet",
-        type = AccountType.Mnemonic(emptyList(), ""),
+        type = AccountType.Mnemonic(emptyList(), "", MnemonicScheme.Standard),
         origin = AccountOrigin.Created,
         level = 0
     )

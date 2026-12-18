@@ -19,15 +19,9 @@ class SendZCashAddressService(
         private set
     private var addressType: ZcashAdapter.ZCashAddressType? = null
     private var addressError: Throwable? = null
+    private var postQuantumUnseen = false
 
-    private val _stateFlow = MutableStateFlow(
-        State(
-            address = address,
-            addressType = addressType,
-            addressError = addressError,
-            canBeSend = address != null && addressError == null
-        )
-    )
+    private val _stateFlow = MutableStateFlow(currentState())
     val stateFlow = _stateFlow.asStateFlow()
 
 
@@ -42,10 +36,12 @@ class SendZCashAddressService(
     private suspend fun validateAddress() {
         addressType = null
         addressError = null
+        postQuantumUnseen = false
         val address = this.address ?: return
 
         try {
             addressType = adapter.validate(address.hex)
+            postQuantumUnseen = adapter.isUnseenOwnPostQuantum(address.hex)
         } catch (e: Exception) {
             addressError = getError(e)
         }
@@ -68,20 +64,22 @@ class SendZCashAddressService(
     }
 
     private fun emitState() {
-        _stateFlow.update {
-            State(
-                address = address,
-                addressType = addressType,
-                addressError = addressError,
-                canBeSend = address != null && addressError == null
-            )
-        }
+        _stateFlow.update { currentState() }
     }
+
+    private fun currentState() = State(
+        address = address,
+        addressType = addressType,
+        addressError = addressError,
+        canBeSend = address != null && addressError == null,
+        postQuantumUnseen = postQuantumUnseen,
+    )
 
     data class State(
         val address: Address?,
         val addressType: ZcashAdapter.ZCashAddressType?,
         val addressError: Throwable?,
-        val canBeSend: Boolean
+        val canBeSend: Boolean,
+        val postQuantumUnseen: Boolean = false,
     )
 }

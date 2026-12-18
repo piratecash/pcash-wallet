@@ -12,7 +12,7 @@ import kotlin.test.assertNull
 
 class TonWalletVersionTest {
 
-    private val mnemonic = AccountType.Mnemonic(listOf("word"), "")
+    private val mnemonic = AccountType.Mnemonic(listOf("word"), "", MnemonicScheme.Standard)
 
     @Test
     fun badge_tonNativeByAccountType_versionHiddenOnlyForWatchedAddress() {

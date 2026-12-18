@@ -1,6 +1,8 @@
 package cash.p.terminal.modules.multiswap
 
 import cash.p.terminal.modules.multiswap.providers.IMultiSwapProvider
+import cash.p.terminal.modules.multiswap.providers.isOffChain
+import java.math.BigDecimal
 
 data class SwapProviderQuote(
     val provider: IMultiSwapProvider,
@@ -20,6 +22,9 @@ data class SwapProviderQuote(
     val cautions by swapQuote::cautions
     val estimationTime by swapQuote::estimationTime
 }
+
+internal fun SwapProviderQuote.minimumReturnedOut(): BigDecimal? =
+    (swapQuote.amountOutMin ?: swapQuote.amountOut).takeUnless { provider.isOffChain }
 
 fun Iterable<SwapProviderQuote>.sortedByBest(
     direction: SwapAmountDirection,

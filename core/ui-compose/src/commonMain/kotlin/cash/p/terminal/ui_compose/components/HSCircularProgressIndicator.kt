@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
@@ -55,6 +56,9 @@ fun HSCircularProgressIndicator(
     progress: Float,
     size: Dp,
     color: Color = ComposeAppTheme.colors.textSecondaryDimmed,
+    trackColor: Color = ComposeAppTheme.colors.transparent,
+    strokeWidth: Dp = 2.dp,
+    strokeCap: StrokeCap = StrokeCap.Round,
 ) {
     val transition = rememberInfiniteTransition()
     val rotate by transition.animateFloat(
@@ -69,11 +73,13 @@ fun HSCircularProgressIndicator(
     )
     CircularProgressIndicator(
         progress = { progress },
-        trackColor = ComposeAppTheme.colors.transparent,
+        trackColor = trackColor,
         modifier = Modifier
             .size(size)
             .rotate(rotate),
         color = color,
-        strokeWidth = 2.dp
+        strokeWidth = strokeWidth,
+        strokeCap = strokeCap,
+        gapSize = 0.dp,
     )
 }

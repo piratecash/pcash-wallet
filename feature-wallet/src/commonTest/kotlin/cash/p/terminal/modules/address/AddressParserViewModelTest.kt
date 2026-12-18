@@ -110,6 +110,34 @@ class AddressParserViewModelTest {
     }
 
     @Test
+    fun openSendTokenSelect_zcashQrWithAddressSpecTokenUid_offersEveryZcashWallet() {
+        val uri = requireNotNull(
+            AddressUriParser.addressUri(
+                "zcash:tu1pq?amount=1&blockchain_uid=zcash&token_uid=address_spec_type:postquantum"
+            )
+        )
+
+        val target = uri.openSendTokenSelect()
+
+        assertEquals(listOf(BlockchainType.Zcash), target.blockchainTypes)
+        assertNull(target.tokenTypes)
+    }
+
+    @Test
+    fun openSendTokenSelect_ethereumQrWithZcashAddressSpecTokenUid_keepsTheRestriction() {
+        val uri = requireNotNull(
+            AddressUriParser.addressUri(
+                "ethereum:0xaddress?value=1&blockchain_uid=ethereum&token_uid=address_spec_type:unified"
+            )
+        )
+
+        assertEquals(
+            listOf(TokenType.AddressSpecTyped(TokenType.AddressSpecType.Unified)),
+            uri.openSendTokenSelect().tokenTypes,
+        )
+    }
+
+    @Test
     fun openSendTokenSelect_erc20Qr_offersThatTokenNotNativeCoin() {
         val uri = requireNotNull(
             AddressUriParser.addressUri("ethereum:0xaddress?value=1&blockchain_uid=ethereum&token_uid=eip20:0xtoken")

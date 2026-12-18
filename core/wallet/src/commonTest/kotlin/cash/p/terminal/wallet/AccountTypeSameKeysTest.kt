@@ -14,19 +14,22 @@ class AccountTypeSameKeysTest {
     private val words = List(12) { "word$it" }
     private val otherWords = List(12) { "other$it" }
 
+    private fun mnemonic(words: List<String>, passphrase: String) =
+        Mnemonic(words, passphrase, MnemonicScheme.Standard)
+
     @Test
     fun sameKeysAs_mnemonicSameWordsAndPassphrase_true() {
-        assertTrue(Mnemonic(words, "pass").sameKeysAs(Mnemonic(words.toList(), "pass")))
+        assertTrue(mnemonic(words, "pass").sameKeysAs(mnemonic(words.toList(), "pass")))
     }
 
     @Test
     fun sameKeysAs_mnemonicOtherPassphrase_false() {
-        assertFalse(Mnemonic(words, "pass").sameKeysAs(Mnemonic(words, "")))
+        assertFalse(mnemonic(words, "pass").sameKeysAs(mnemonic(words, "")))
     }
 
     @Test
     fun sameKeysAs_mnemonicOtherWords_false() {
-        assertFalse(Mnemonic(words, "").sameKeysAs(Mnemonic(otherWords, "")))
+        assertFalse(mnemonic(words, "").sameKeysAs(mnemonic(otherWords, "")))
     }
 
     @Test
@@ -59,8 +62,8 @@ class AccountTypeSameKeysTest {
     fun sameKeysAs_differentTypesSameWords_false() {
         val monero = MnemonicMonero(words, password = "", height = 0, walletInnerName = "w")
 
-        assertFalse(Mnemonic(words, "").sameKeysAs(monero))
-        assertFalse(monero.sameKeysAs(Mnemonic(words, "")))
+        assertFalse(mnemonic(words, "").sameKeysAs(monero))
+        assertFalse(monero.sameKeysAs(mnemonic(words, "")))
     }
 
     @Test

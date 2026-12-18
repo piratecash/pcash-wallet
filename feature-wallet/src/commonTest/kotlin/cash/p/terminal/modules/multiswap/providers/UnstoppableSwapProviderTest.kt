@@ -112,6 +112,23 @@ class UnstoppableSwapProviderTest {
     }
 
     @Test
+    fun supports_zecPostQuantum_refusedAsReceiverAllowedAsSender() = runTest(dispatcher) {
+        coEvery { repository.getTokens("NEAR") } returns UnstoppableProviderTokens(
+            tokens = listOf(
+                UnstoppableToken(chain = "zcash", chainId = "zcash", address = null, identifier = "ZEC.ZEC"),
+            ),
+            supportedChainIds = emptyList(),
+        )
+        val postQuantum = zcashTestToken(TokenType.AddressSpecType.PostQuantum)
+        val transparent = zcashTestToken(TokenType.AddressSpecType.Transparent)
+        every { marketKit.tokens(any<List<TokenQuery>>()) } returns listOf(transparent, postQuantum)
+        val provider = createProvider()
+
+        assertTrue(provider.supports(postQuantum, transparent))
+        assertFalse(provider.supports(transparent, postQuantum))
+    }
+
+    @Test
     fun supports_chainOnlyCatalog_onlyTokensWithDerivableIdentifier() = runTest(dispatcher) {
         coEvery { repository.getTokens("NEAR") } returns UnstoppableProviderTokens(
             tokens = emptyList(),

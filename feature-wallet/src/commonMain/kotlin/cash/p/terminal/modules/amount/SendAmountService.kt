@@ -15,6 +15,7 @@ class SendAmountService(
     private var amount: BigDecimal? = null
     private var amountCaution: HSCaution? = null
     private var minimumSendAmount: BigDecimal? = null
+    private var overBalanceCaution: HSCaution? = null
 
     private val _stateFlow = MutableStateFlow(
         State(
@@ -50,7 +51,8 @@ class SendAmountService(
             coinCode = coinCode,
             availableBalance = availableBalance,
             minimumSendAmount = minimumSendAmount,
-            leaveSomeBalanceForFee = leaveSomeBalanceForFee
+            leaveSomeBalanceForFee = leaveSomeBalanceForFee,
+            overBalanceCaution = overBalanceCaution,
         )
     }
 
@@ -70,8 +72,10 @@ class SendAmountService(
         emitState()
     }
 
-    fun updateAvailableBalance(newBalance: BigDecimal) {
+    /** [overBalanceCaution] replaces "insufficient balance" when something other than the balance caps it. */
+    fun updateAvailableBalance(newBalance: BigDecimal, overBalanceCaution: HSCaution? = null) {
         availableBalance = newBalance
+        this.overBalanceCaution = overBalanceCaution
 
         validateAmount()
 

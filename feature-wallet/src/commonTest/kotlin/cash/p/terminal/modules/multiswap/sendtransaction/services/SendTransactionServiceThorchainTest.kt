@@ -58,6 +58,7 @@ import org.koin.test.KoinTest
 import org.koin.test.KoinTestRule
 import java.math.BigDecimal
 import java.math.BigInteger
+import cash.p.terminal.wallet.MnemonicScheme
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SendTransactionServiceThorchainTest : KoinTest {
@@ -260,7 +261,7 @@ class SendTransactionServiceThorchainTest : KoinTest {
         val ACCOUNT = Account(
             id = "account-id",
             name = "Account",
-            type = AccountType.Mnemonic(List(11) { "abandon" } + "about", ""),
+            type = AccountType.Mnemonic(List(11) { "abandon" } + "about", "", MnemonicScheme.Standard),
             origin = AccountOrigin.Created,
             level = 0,
         )

@@ -1,12 +1,18 @@
 package cash.p.terminal.modules.multiswap
 
-import cash.p.terminal.modules.multiswap.settings.SwapSettingRecipient
+import cash.p.terminal.modules.premium.AcceptedPremiumLoss
 import cash.p.terminal.modules.premium.PremiumLossSheetState
 import cash.p.terminal.modules.premium.PremiumSpendGuard
+import cash.p.terminal.modules.premium.isOtherPremiumBalanceHidden
 import cash.p.terminal.modules.premium.premiumCoin
+import cash.p.terminal.premium.domain.reserve.PremiumLossKind
+import cash.p.terminal.wallet.managers.IBalanceHiddenManager
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlin.concurrent.Volatile
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -109,6 +115,7 @@ class SwapConfirmViewModel(
     wallet: Wallet,
     adapterManager: IAdapterManager,
     private val dispatcherProvider: DispatcherProvider,
+    private val timeSource: TimeSource.WithComparableMarks = TimeSource.Monotonic,
 ) : BaseSendViewModel<SwapConfirmUiState>(wallet, adapterManager) {
     private val swapProvider = request.provider
     private val swapQuote = request.quote
@@ -128,6 +135,10 @@ class SwapConfirmViewModel(
     )
 
     private val premiumSpendGuard: PremiumSpendGuard by inject(PremiumSpendGuard::class.java)
+    private val balanceHiddenManager: IBalanceHiddenManager by inject(IBalanceHiddenManager::class.java)
+
+    val otherPremiumBalanceHidden: Boolean
+        get() = tokenIn.isOtherPremiumBalanceHidden(balanceHiddenManager)
 
     var completedMultiSwapId by mutableStateOf<String?>(null)
         private set
@@ -164,9 +175,9 @@ class SwapConfirmViewModel(
     private var fetchJob: Job? = null
     // Started with each final quote, so its network reads do not eat the quote lifetime at Send.
     @Volatile
-    private var premiumCheck: Deferred<PremiumLossSheetState?>? = null
+    private var premiumCheck: StartedPremiumCheck? = null
     // The check behind the loss sheet on screen: "send anyway" sends only the quote it was computed for.
-    private var shownPremiumCheck: Deferred<PremiumLossSheetState?>? = null
+    private var shownPremiumCheck: StartedPremiumCheck? = null
     // The timer tracks quote freshness, so it starts once per new quote, not on fee/balance re-emissions.
     private val quoteAwaitingTimer = AtomicBoolean(false)
     private var amountInShrinkCount = 0
@@ -428,6 +439,7 @@ class SwapConfirmViewModel(
 
     private fun fetchFinalQuote() {
         fetchJob?.cancel()
+        premiumCheck?.deferred?.cancel()
         premiumCheck = null
         swapRecipientAddress = null
         fetchingFinalQuote = true
@@ -481,23 +493,46 @@ class SwapConfirmViewModel(
         }
     }
 
-    private fun CoroutineScope.startPremiumCheck(): Deferred<PremiumLossSheetState?>? {
+    private fun CoroutineScope.startPremiumCheck(): StartedPremiumCheck? {
         if (tokenIn.premiumCoin() == null) return null
         val amount = amountInMax ?: amountIn
         // Off-chain, nothing comes back to this address on BSC.
         val returned = amountOutMin.takeUnless { swapProvider.isOffChain }
-        val recipient = SwapSettingRecipient(swapSettings, tokenOut).value?.hex
-        return async {
+        val recipient = swapQuote.activeRecipientHex()
+        val deferred = async {
             premiumSpendGuard.swapLossSheet(wallet.account, tokenIn, amount, tokenOut, returned, recipient)
         }
+        return StartedPremiumCheck(deferred, timeSource.markNow())
     }
 
-    /** The loss sheet for the final quote on screen; waits only while its check still runs. */
+    /** The loss sheet for the final quote on screen; retries stale off-chain or previously failed checks. */
     suspend fun premiumLossSheet(): PremiumLossSheetState? {
-        val check = premiumCheck
+        var check = premiumCheck
+        if (check == null) {
+            shownPremiumCheck = null
+            return null
+        }
+        if (check.shouldRetry()) {
+            val refreshed = viewModelScope.startPremiumCheck()
+            if (premiumCheck === check) {
+                premiumCheck = refreshed
+            }
+            check = refreshed ?: return null
+        }
         shownPremiumCheck = check
+        val sheet = check.deferred.await() ?: return null
         val accepted = request.acceptedPremiumLoss
-        return check?.await()?.takeUnless { accepted != null && it.amount <= accepted }
+        val recipient = swapQuote.activeRecipientHex()
+        return sheet.takeUnless { accepted?.covers(it, tokenOut.tokenQuery.id, recipient) == true }
+    }
+
+    private suspend fun StartedPremiumCheck.shouldRetry(): Boolean {
+        if (!deferred.isCompleted) return false
+        val previous = deferred.await()
+        if (previous?.kind == PremiumLossKind.UNVERIFIED || previous?.kind == PremiumLossKind.UNKNOWN_PRICE) {
+            return true
+        }
+        return swapProvider.isOffChain && startedAt.elapsedNow() > OFF_CHAIN_CHECK_STALE_AFTER
     }
 
     /** The quote can be replaced, expire or turn invalid during the Premium check or its sheet. */
@@ -746,6 +781,7 @@ class SwapConfirmViewModel(
     }
 
     companion object {
+        private val OFF_CHAIN_CHECK_STALE_AFTER = 60.seconds
 
         fun provideFactory(
             quote: SwapProviderQuote,
@@ -755,7 +791,7 @@ class SwapConfirmViewModel(
             direction: SwapAmountDirection = SwapAmountDirection.In,
             requestedAmountOut: BigDecimal? = null,
             multiSwapLegInfo: MultiSwapLegInfo? = null,
-            acceptedPremiumLoss: BigDecimal? = null,
+            acceptedPremiumLoss: AcceptedPremiumLoss? = null,
         ) = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(
@@ -793,6 +829,7 @@ class SwapConfirmViewModel(
                     wallet = wallet ?: activeWallets.first(),
                     adapterManager = getKoinInstance<IAdapterManager>(),
                     dispatcherProvider = dispatcherProvider,
+                    timeSource = getKoinInstance(),
                 ) as T
             }
         }
@@ -850,8 +887,13 @@ data class SwapConfirmRequest(
     val direction: SwapAmountDirection = SwapAmountDirection.In,
     val requestedAmountOut: BigDecimal? = null,
     val multiSwapLegInfo: MultiSwapLegInfo? = null,
-    /** The amount whose Premium loss the user already accepted on the swap form: not asked again up to it. */
-    val acceptedPremiumLoss: BigDecimal? = null,
+    /** The terms whose Premium loss the user already accepted on the swap form: not asked again up to it. */
+    val acceptedPremiumLoss: AcceptedPremiumLoss? = null,
+)
+
+private class StartedPremiumCheck(
+    val deferred: Deferred<PremiumLossSheetState?>,
+    val startedAt: TimeMark,
 )
 
 data class SwapConfirmFiatServices(

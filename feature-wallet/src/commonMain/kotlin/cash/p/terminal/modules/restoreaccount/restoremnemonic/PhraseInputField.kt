@@ -67,6 +67,7 @@ fun PhraseInputField(
     onFocusChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     backgroundColor: Color = ComposeAppTheme.colors.surfacePrimary,
+    hint: String = stringResource(Res.string.Restore_PhraseHint),
     header: @Composable ColumnScope.() -> Unit = {},
 ) {
     val borderColor = if (isError) ComposeAppTheme.colors.statusError50 else ComposeAppTheme.colors.borderDefault
@@ -78,7 +79,7 @@ fun PhraseInputField(
             .background(backgroundColor),
     ) {
         header()
-        PhraseTextField(textState, invalidWordRanges, onValueChange, onFocusChange)
+        PhraseTextField(textState, invalidWordRanges, hint, onValueChange, onFocusChange)
         PhraseInputActions(textState.text.isEmpty(), onTextReplace, onScanClick)
         Spacer(modifier = Modifier.height(4.dp))
     }
@@ -88,6 +89,7 @@ fun PhraseInputField(
 private fun PhraseTextField(
     textState: TextFieldValue,
     invalidWordRanges: List<IntRange>,
+    hint: String,
     onValueChange: (TextFieldValue) -> Unit,
     onFocusChange: (Boolean) -> Unit,
 ) {
@@ -133,7 +135,7 @@ private fun PhraseTextField(
         decorationBox = { innerTextField ->
             if (textState.text.isEmpty()) {
                 body_disabled(
-                    stringResource(Res.string.Restore_PhraseHint),
+                    hint,
                     overflow = TextOverflow.Ellipsis,
                 )
             }

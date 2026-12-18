@@ -22,6 +22,7 @@ import java.math.BigDecimal
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import cash.p.terminal.wallet.MnemonicScheme
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ConnectMiniAppWalletUseCaseTest {
@@ -47,7 +48,7 @@ class ConnectMiniAppWalletUseCaseTest {
     private val account = Account(
         id = "account-1",
         name = "Wallet",
-        type = AccountType.Mnemonic(words = listOf("a", "b"), passphrase = ""),
+        type = AccountType.Mnemonic(words = listOf("a", "b"), passphrase = "", scheme = MnemonicScheme.Standard),
         origin = AccountOrigin.Created,
         level = 0
     )

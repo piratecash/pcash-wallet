@@ -9,6 +9,7 @@ import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountOrigin
 import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.IWalletManager
+import cash.p.terminal.wallet.MnemonicScheme
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.wallet.WalletFactory
@@ -442,7 +443,7 @@ class HistoryRescanManagerTest {
         fun account(id: String) = Account(
             id = id,
             name = id,
-            type = AccountType.Mnemonic(emptyList(), ""),
+            type = AccountType.Mnemonic(emptyList(), "", MnemonicScheme.Standard),
             origin = AccountOrigin.Created,
             level = 0,
         )

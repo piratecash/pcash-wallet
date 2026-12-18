@@ -2,6 +2,7 @@ package cash.p.terminal.core.adapters
 
 import cash.p.dogecoinkit.DogecoinKit
 import cash.p.terminal.wallet.AccountType
+import cash.p.terminal.wallet.MnemonicScheme
 import io.horizontalsystems.bitcoincore.AbstractKit
 import io.horizontalsystems.bitcoincore.core.IConnectionManager
 import io.horizontalsystems.cosantakit.CosantaKit
@@ -22,7 +23,11 @@ class Bip44FirstAddressKitDesktopTest {
     @get:Rule
     val folder = TemporaryFolder()
 
-    private val account = AccountType.Mnemonic(Mnemonic().generate(Mnemonic.EntropyStrength.VeryHigh), "")
+    private val account = AccountType.Mnemonic(
+        Mnemonic().generate(Mnemonic.EntropyStrength.VeryHigh),
+        "",
+        MnemonicScheme.Standard,
+    )
     private val connectionManager = mockk<IConnectionManager>(relaxed = true)
     private val databaseKey = ByteArray(32) { 3 }
     private val walletId = "wallet"

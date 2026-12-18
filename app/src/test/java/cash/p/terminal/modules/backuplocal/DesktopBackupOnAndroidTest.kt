@@ -36,6 +36,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
+import cash.p.terminal.wallet.MnemonicScheme
 
 /** Backups written by the desktop app (every setting but the app icon, no contacts) restore through the Android provider. */
 internal class DesktopBackupOnAndroidTest : BackupProviderRestoreTestFixture() {
@@ -90,7 +91,7 @@ internal class DesktopBackupOnAndroidTest : BackupProviderRestoreTestFixture() {
     private val desktopAccount = Account(
         id = "desktop-account-id",
         name = "Desktop Wallet",
-        type = AccountType.Mnemonic(List(11) { "abandon" } + "about", ""),
+        type = AccountType.Mnemonic(List(11) { "abandon" } + "about", "", MnemonicScheme.Standard),
         origin = AccountOrigin.Created,
         level = 0,
         isBackedUp = true,

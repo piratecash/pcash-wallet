@@ -42,6 +42,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import cash.p.terminal.wallet.MnemonicScheme
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class WalletUseCaseTest {
@@ -518,7 +519,7 @@ class WalletUseCaseTest {
     private fun softwareAccount(id: String = UUID.randomUUID().toString()) = Account(
         id = id,
         name = "Account-$id",
-        type = AccountType.Mnemonic(List(12) { "word$it" }, ""),
+        type = AccountType.Mnemonic(List(12) { "word$it" }, "", MnemonicScheme.Standard),
         origin = AccountOrigin.Created,
         level = 0
     )

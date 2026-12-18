@@ -53,6 +53,7 @@ import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkAll
 import io.mockk.verify
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Test
@@ -62,13 +63,14 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
+import cash.p.terminal.wallet.MnemonicScheme
 
 class TonTransactionConverterTest {
 
     private val account = Account(
         id = "account-id",
         name = "Account",
-        type = AccountType.Mnemonic(listOf("word"), ""),
+        type = AccountType.Mnemonic(listOf("word"), "", MnemonicScheme.Standard),
         origin = AccountOrigin.Created,
         level = 0,
     )
@@ -270,6 +272,8 @@ class TonTransactionConverterTest {
         }
         val localStorage = mockk<TransactionSettingsStorage> {
             every { addressPoisoningViewMode } returns AddressPoisoningViewMode.COMPACT
+            every { smartMiddleEnabled } returns true
+            every { smartMiddleEnabledFlow } returns MutableStateFlow(true)
         }
         val poisonAddressManager = mockk<PoisonAddressManager> {
             coEvery { getPoisonStatus(any<TransactionRecord>()) } returns PoisonStatus.BLOCKCHAIN

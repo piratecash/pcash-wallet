@@ -35,7 +35,9 @@ import androidx.compose.ui.Modifier
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import cash.p.terminal.core.TransactionDeliveryInfo
 import cash.p.terminal.core.managers.AmlStatusManager
 import cash.p.terminal.modules.settings.addresschecker.AddressCheckPage
 import cash.p.terminal.modules.transactions.AmlCheckInfoBottomSheet
@@ -58,6 +60,7 @@ import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import cash.p.terminal.strings.helpers.TranslatableString
 import cash.p.terminal.ui.compose.components.DescriptionCell
+import cash.p.terminal.ui.compose.components.MoneroConfirmationHintCell
 import cash.p.terminal.ui.compose.components.PriceWithToggleCell
 import cash.p.terminal.ui.compose.components.SectionTitleCell
 import cash.p.terminal.ui.compose.components.TransactionAmountCell
@@ -79,6 +82,7 @@ import cash.p.terminal.ui.compose.components.TransactionInfoStatusCell
 import cash.p.terminal.ui.compose.components.TransactionInfoTransactionHashCell
 import cash.p.terminal.ui.compose.components.TransactionNftAmountCell
 import cash.p.terminal.modules.transactions.poison_status.AddressPoisoningInfoDialog
+import cash.p.terminal.modules.transactions.poison_status.SmartMiddleInfoSheet
 import cash.p.terminal.ui.compose.components.PoisonWarningCell
 import cash.p.terminal.ui.compose.components.WarningMessageCell
 import cash.p.terminal.ui.compose.BalanceHideOnFlipHandling
@@ -146,6 +150,8 @@ class TransactionInfoPage : HSPage() {
             }
         }
 
+        val smartMiddleEnabled by viewModel.smartMiddleEnabled.collectAsStateWithLifecycle()
+
         TransactionInfoScreen(
             state = TransactionInfoScreenState(
                 viewItems = viewModel.viewItems,
@@ -154,6 +160,7 @@ class TransactionInfoPage : HSPage() {
                 transactionHash = viewModel.transactionRecord.transactionHash,
                 rebroadcastInProgress = viewModel.rebroadcastInProgress,
                 lastRebroadcast = viewModel.lastRebroadcast(),
+                smartMiddleEnabled = smartMiddleEnabled,
             ),
             actions = TransactionInfoScreenActions(
                 onClose = navigation::navigateUpSafely,
@@ -198,6 +205,17 @@ private class RebroadcastActions(val inProgress: Boolean, val onRebroadcast: () 
 
 private val LocalRebroadcastActions = staticCompositionLocalOf { RebroadcastActions(false) {} }
 
+private class SmartMiddleActions(val enabled: Boolean, val onClick: (() -> Unit)?)
+
+private val LocalSmartMiddleActions = staticCompositionLocalOf { SmartMiddleActions(false, null) }
+
+private class TransactionInfoSheetState {
+    var showAmlInfo by mutableStateOf(false)
+    var amlAddressSelection by mutableStateOf<AmlAddressSelectionData?>(null)
+    var showDelivery by mutableStateOf(false)
+    var showSmartMiddleInfo by mutableStateOf(false)
+}
+
 private fun TransactionInfoViewModel.lastRebroadcast(): LastRebroadcast? {
     val outcome = lastRebroadcastOutcome ?: return null
     return lastRebroadcastAt?.let { LastRebroadcast(outcome, it) }
@@ -210,6 +228,7 @@ private data class TransactionInfoScreenState(
     val transactionHash: String,
     val rebroadcastInProgress: Boolean,
     val lastRebroadcast: LastRebroadcast?,
+    val smartMiddleEnabled: Boolean = false,
 )
 
 private class TransactionInfoScreenActions(
@@ -231,34 +250,54 @@ private fun TransactionInfoScreen(
     navigation: HSNavigation,
     amlStatusManager: AmlStatusManager = koinInject()
 ) {
-    var showAmlInfoSheet by remember { mutableStateOf(false) }
-    var amlAddressSelectionData by remember { mutableStateOf<AmlAddressSelectionData?>(null) }
-    var showDeliverySheet by remember { mutableStateOf(false) }
+    val sheetState = remember { TransactionInfoSheetState() }
     val delivery = state.viewItems.flatten().firstNotNullOfOrNull { (it as? TransactionInfoViewItem.Status)?.delivery }
     val onPendingStatusTap = rememberPendingStatusTap(
         isPending = state.isPending,
         onDeletePendingTransaction = actions.onDeletePendingTransaction,
         onNavigateUp = navigation::navigateUp,
-    ) ?: delivery?.let { { showDeliverySheet = true } }
+    ) ?: delivery?.let { { sheetState.showDelivery = true } }
 
     TransactionInfoContent(
         state = state,
         actions = actions,
         navigation = navigation,
-        onAmlInfoClick = { showAmlInfoSheet = true },
+        onAmlInfoClick = { sheetState.showAmlInfo = true },
         onPendingStatusTap = onPendingStatusTap,
+        onSmartMiddleClick = { sheetState.showSmartMiddleInfo = true },
         onAmlRiskClick = { addresses, status ->
             openAmlDetails(
                 addresses = addresses,
                 status = status,
                 navigation = navigation,
                 amlStatusManager = amlStatusManager,
-                onMultipleAddresses = { amlAddressSelectionData = it },
+                onMultipleAddresses = { sheetState.amlAddressSelection = it },
             )
         },
     )
 
-    if (showDeliverySheet && delivery != null) {
+    TransactionInfoSheets(
+        state = state,
+        actions = actions,
+        navigation = navigation,
+        delivery = delivery,
+        sheetState = sheetState,
+    )
+}
+
+@Composable
+private fun TransactionInfoSheets(
+    state: TransactionInfoScreenState,
+    actions: TransactionInfoScreenActions,
+    navigation: HSNavigation,
+    delivery: TransactionDeliveryInfo?,
+    sheetState: TransactionInfoSheetState,
+) {
+    if (sheetState.showSmartMiddleInfo) {
+        SmartMiddleInfoSheet(onDismiss = { sheetState.showSmartMiddleInfo = false })
+    }
+
+    if (sheetState.showDelivery && delivery != null) {
         TransactionDeliverySheet(
             transactionHash = state.transactionHash,
             delivery = delivery,
@@ -266,30 +305,30 @@ private fun TransactionInfoScreen(
             hideSensitiveInfo = state.hideSensitiveInfo,
             onShow = actions.onDeliverySheetShow,
             onHide = actions.onDeliverySheetHide,
-            onDismiss = { showDeliverySheet = false },
+            onDismiss = { sheetState.showDelivery = false },
         )
     }
 
-    if (showAmlInfoSheet) {
+    if (sheetState.showAmlInfo) {
         AmlCheckInfoBottomSheet(
             onPremiumSettingsClick = {
-                showAmlInfoSheet = false
+                sheetState.showAmlInfo = false
                 navigation.slideFromRight(PremiumSettingsPage())
             },
-            onLaterClick = { showAmlInfoSheet = false },
-            onDismiss = { showAmlInfoSheet = false }
+            onLaterClick = { sheetState.showAmlInfo = false },
+            onDismiss = { sheetState.showAmlInfo = false }
         )
     }
 
-    amlAddressSelectionData?.let { data ->
+    sheetState.amlAddressSelection?.let { data ->
         AmlAddressSelectionBottomSheet(
             addresses = data.addresses,
             onAddressSelected = { address ->
-                amlAddressSelectionData = null
+                sheetState.amlAddressSelection = null
                 navigation.slideFromRight(AddressCheckPage(AddressCheckPage.Input(address)))
             },
-            onLaterClick = { amlAddressSelectionData = null },
-            onDismiss = { amlAddressSelectionData = null }
+            onLaterClick = { sheetState.amlAddressSelection = null },
+            onDismiss = { sheetState.amlAddressSelection = null }
         )
     }
 }
@@ -301,6 +340,7 @@ private fun TransactionInfoContent(
     navigation: HSNavigation,
     onAmlInfoClick: () -> Unit,
     onPendingStatusTap: (() -> Unit)?,
+    onSmartMiddleClick: () -> Unit,
     onAmlRiskClick: (List<String>, AmlStatus) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -322,6 +362,7 @@ private fun TransactionInfoContent(
                 navigation = navigation,
                 onAmlInfoClick = onAmlInfoClick,
                 onPendingStatusTap = onPendingStatusTap,
+                onSmartMiddleClick = onSmartMiddleClick,
                 onAmlRiskClick = onAmlRiskClick,
             )
             ConnectionStatusView(
@@ -387,6 +428,7 @@ private fun TransactionInfo(
     navigation: HSNavigation,
     onAmlInfoClick: () -> Unit = {},
     onPendingStatusTap: (() -> Unit)? = null,
+    onSmartMiddleClick: (() -> Unit)? = null,
     onAmlRiskClick: (List<String>, AmlStatus) -> Unit = { _, _ -> },
 ) {
     val hud = rememberHudMessenger()
@@ -399,7 +441,13 @@ private fun TransactionInfo(
     val rebroadcast = remember(state.rebroadcastInProgress, actions.onRebroadcast) {
         RebroadcastActions(state.rebroadcastInProgress, actions.onRebroadcast)
     }
-    CompositionLocalProvider(LocalRebroadcastActions provides rebroadcast) {
+    val smartMiddle = remember(state.smartMiddleEnabled, onSmartMiddleClick) {
+        SmartMiddleActions(state.smartMiddleEnabled, onSmartMiddleClick)
+    }
+    CompositionLocalProvider(
+        LocalRebroadcastActions provides rebroadcast,
+        LocalSmartMiddleActions provides smartMiddle,
+    ) {
         LazyColumn(
             modifier = Modifier.navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -515,6 +563,7 @@ fun TransactionInfoSection(
     onRescanClick: () -> Unit = {},
 ) {
     val rebroadcast = LocalRebroadcastActions.current
+    val smartMiddle = LocalSmartMiddleActions.current
     //items without background
     if (section.size == 1) {
         when (val item = section[0]) {
@@ -537,6 +586,11 @@ fun TransactionInfoSection(
                 return
             }
 
+            is TransactionInfoViewItem.MoneroConfirmationHint -> {
+                MoneroConfirmationHintCell(incoming = item.incoming, minutesLeft = item.minutesLeft)
+                return
+            }
+
             else -> {
                 //do nothing
             }
@@ -552,7 +606,11 @@ fun TransactionInfoSection(
                             SectionTitleCell(
                                 title = viewItem.leftValue,
                                 value = viewItem.rightValue,
-                                iconResId = viewItem.icon
+                                iconResId = viewItem.icon,
+                                rawAddress = viewItem.rawAddress,
+                                smartMiddleEnabled = smartMiddle.enabled && !hideSensitiveInfo,
+                                onSmartMiddleClick = smartMiddle.onClick?.takeIf { !hideSensitiveInfo },
+                                hidden = hideSensitiveInfo,
                             )
                         }
                     }
@@ -656,6 +714,8 @@ fun TransactionInfoSection(
                                 showCopyWarning = viewItem.showCopyWarning,
                                 collapseAddress = viewItem.collapseAddress,
                                 hidden = hideSensitiveInfo,
+                                smartMiddleEnabled = smartMiddle.enabled && !hideSensitiveInfo,
+                                onSmartMiddleClick = smartMiddle.onClick?.takeIf { !hideSensitiveInfo },
                             )
                         }
                     }

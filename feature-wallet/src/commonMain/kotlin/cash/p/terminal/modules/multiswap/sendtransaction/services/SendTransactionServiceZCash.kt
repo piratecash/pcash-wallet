@@ -25,6 +25,7 @@ import cash.p.terminal.modules.send.SendModule
 import cash.p.terminal.modules.send.SendResult
 import cash.p.terminal.modules.send.zcash.SendZCashAddressService
 import cash.p.terminal.modules.send.zcash.ZcashSendFeeQuote
+import cash.p.terminal.modules.send.zcash.updateAvailableBalance
 import cash.p.terminal.modules.send.zcash.zcashPendingDraft
 import cash.p.terminal.modules.xrate.XRateService
 import cash.p.terminal.wallet.Token
@@ -50,7 +51,7 @@ class SendTransactionServiceZCash(
         XRateService(getKoinInstance<MarketKitWrapper>(), getKoinInstance<CurrencyManager>().baseCurrency)
     private val feeQuote = ZcashSendFeeQuote(adapter)
     private val availableToSend: BigDecimal
-        get() = feeQuote.availableBalance.value
+        get() = feeQuote.maxSendable.value.amount
 
     private val amountService = SendAmountService(
         amountValidator = AmountValidator(),
@@ -83,8 +84,8 @@ class SendTransactionServiceZCash(
             handleUpdatedAddressState(it)
         }
         feeQuote.start(coroutineScope)
-        feeQuote.availableBalance.collectWith(coroutineScope) {
-            updateAvailableBalance()
+        feeQuote.maxSendable.collectWith(coroutineScope) {
+            amountService.updateAvailableBalance(it)
             emitState()
         }
         feeQuote.quote.collectWith(coroutineScope) {
@@ -173,10 +174,6 @@ class SendTransactionServiceZCash(
         val quote = feeQuote.quote.value
         sendable = amountState.canBeSend && addressState.canBeSend && quote.isCurrent && quote.planCaution == null
         emitState()
-    }
-
-    private fun updateAvailableBalance() {
-        amountService.updateAvailableBalance(availableToSend)
     }
 
     override suspend fun sendTransaction(mevProtectionEnabled: Boolean): SendTransactionResult {

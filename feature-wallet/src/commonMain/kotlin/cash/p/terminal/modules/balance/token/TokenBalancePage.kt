@@ -99,10 +99,11 @@ class TokenBalancePage(val input: Wallet) : HSPage() {
         OfflineModeErrorEffect(offlineModeToggleViewModel)
         HistoryRescanCompletedEffect(viewModel.uiState.historyRescan, viewModel::onRescanResultShown)
 
-        ResumeEffects(viewModel, nftViewModel, navigation)
+        ResumeEffects(viewModel, transactionsViewModel, nftViewModel, navigation)
 
         BalanceHideOnFlipHandling()
         viewModel.refreshTransactionDisplaySettings()
+        transactionsViewModel.refreshTransactionDisplaySettings()
         TokenBalanceScreen(
             viewModel = viewModel,
             transactionsViewModel = transactionsViewModel,
@@ -155,6 +156,7 @@ class TokenBalancePage(val input: Wallet) : HSPage() {
     @Composable
     private fun ResumeEffects(
         viewModel: TokenBalanceViewModel,
+        transactionsViewModel: TransactionsViewModel,
         nftViewModel: NftCollectionsViewModel?,
         navigation: HSNavigation,
     ) {
@@ -162,6 +164,8 @@ class TokenBalancePage(val input: Wallet) : HSPage() {
             onResume = {
                 viewModel.startStatusChecker()
                 viewModel.onResume()
+                viewModel.refreshTransactionDisplaySettings()
+                transactionsViewModel.refreshTransactionDisplaySettings()
                 nftViewModel?.onResume()
             },
             onPause = {
@@ -358,6 +362,7 @@ class AddressPoisoningViewPage(val wallet: Wallet) : HSPage() {
         AddressPoisoningViewScreen(
             uiState = addressPoisoningViewModel.uiState,
             onSelect = addressPoisoningViewModel::onSelect,
+            onToggleSmartMiddle = addressPoisoningViewModel::onToggleSmartMiddle,
             onClose = navigation::navigateUpSafely,
         )
     }

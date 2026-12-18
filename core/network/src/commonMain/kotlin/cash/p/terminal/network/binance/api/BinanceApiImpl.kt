@@ -64,10 +64,25 @@ internal class BinanceApiImpl(
         parse = { it.toLongQuantity() },
     )
 
+    override suspend fun isTransactionMined(txHash: String, from: String, nonce: Long): Boolean =
+        firstValidAnswer(
+            call = { url -> ethereumRpcApi.transactionByHash(url, txHash) },
+            parse = { tx ->
+                if (!tx.found || tx.blockNumberHex == null) {
+                    false
+                } else {
+                    tx.blockNumberHex.toLongQuantity()
+                    val txFrom = requireNotNull(tx.from)
+                    val txNonce = requireNotNull(tx.nonceHex).toLongQuantity()
+                    txFrom.equals(from, ignoreCase = true) && txNonce == nonce
+                }
+            },
+        ) ?: false
+
     // An answer that does not parse counts as a node failure and falls over to the next node.
-    private suspend fun <T> firstValidAnswer(
-        call: suspend (String) -> String?,
-        parse: (String) -> T,
+    private suspend fun <R, T> firstValidAnswer(
+        call: suspend (String) -> R?,
+        parse: (R) -> T,
     ): T? {
         for (url in BINANCE_BSC_URL_LIST) {
             try {

@@ -134,6 +134,14 @@ class EmergencyTransferRetentionTest {
     }
 
     @Test
+    fun canTransferRest_tooManyCoinsLeftAfterConfirmedSend_trueAndKept() {
+        val record = record(skipReason = SkipReason.TooManyCoins.name, attempts = listOf(attempt(state = "Confirmed")))
+
+        assertTrue(record.canTransferRest(setOf("source", "dest")))
+        assertFalse(record.shouldDelete(NOW))
+    }
+
+    @Test
     fun canTransferRest_finalSkipInLastRun_false() {
         val record = record(skipReason = "BelowFee", plannedAt = null, attempts = emptyList())
 

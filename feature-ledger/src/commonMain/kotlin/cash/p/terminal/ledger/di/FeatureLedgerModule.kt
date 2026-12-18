@@ -64,7 +64,7 @@ val featureLedgerModule = module {
     singleOf(::LedgerSolanaClearSigning)
 
     single { LedgerSession(get<LedgerConnector>()) }
-    single { LedgerTaprootSafety(get(LEDGER_TOKEN_DESCRIPTORS)) }
+    single { LedgerTaprootSafety(get(LEDGER_TOKEN_DESCRIPTORS), get<LedgerConnector>()) }
     singleOf(::LedgerUserOperations)
     singleOf(::LedgerKeyReader)
     singleOf(::LedgerAppAccess)

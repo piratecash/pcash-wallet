@@ -7,6 +7,7 @@ import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountOrigin
 import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.IWalletStorage
+import cash.p.terminal.wallet.MnemonicScheme
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.WalletFactory
 import cash.p.terminal.wallet.entities.Coin
@@ -37,7 +38,7 @@ class DestinationAddressResolverZcashDesktopTest {
     private val account = Account(
         id = "zcash",
         name = "Account",
-        type = AccountType.Mnemonic(ECC_PHRASE.split(" "), ""),
+        type = AccountType.Mnemonic(ECC_PHRASE.split(" "), "", MnemonicScheme.Standard),
         origin = AccountOrigin.Created,
         level = 0,
     )

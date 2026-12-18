@@ -15,6 +15,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import cash.p.terminal.wallet.MnemonicScheme
 
 class RestoreSettingsManagerTest {
 
@@ -132,7 +133,9 @@ class RestoreSettingsManagerTest {
         val settings = RestoreSettings().apply {
             birthdayHeight = MONERO_HEIGHT
         }
-        val account = ACCOUNT.copy(type = AccountType.Mnemonic(words = listOf("word"), passphrase = ""))
+        val account = ACCOUNT.copy(
+            type = AccountType.Mnemonic(words = listOf("word"), passphrase = "", scheme = MnemonicScheme.Standard)
+        )
 
         manager.save(settings, account, BlockchainType.Monero)
 
@@ -350,7 +353,10 @@ class RestoreSettingsManagerTest {
 
     @Test
     fun backfillTrezorMoneroRestoreHeights_softwareAccount_readsNoSettings() {
-        val software = ACCOUNT.copy(id = "software", type = AccountType.Mnemonic(listOf("word"), ""))
+        val software = ACCOUNT.copy(
+            id = "software",
+            type = AccountType.Mnemonic(listOf("word"), "", MnemonicScheme.Standard),
+        )
 
         createManager().backfillTrezorMoneroRestoreHeights(listOf(software))
 

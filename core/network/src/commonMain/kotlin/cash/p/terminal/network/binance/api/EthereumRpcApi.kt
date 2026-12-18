@@ -1,5 +1,12 @@
 package cash.p.terminal.network.binance.api
 
+data class RpcTransaction(
+    val found: Boolean,
+    val from: String? = null,
+    val nonceHex: String? = null,
+    val blockNumberHex: String? = null,
+)
+
 interface EthereumRpcApi {
     suspend fun getTokenBalance(
         rpcUrl: String,
@@ -25,4 +32,6 @@ interface EthereumRpcApi {
     suspend fun blockTimestamp(rpcUrl: String, block: Long): String?
 
     suspend fun transactionCount(rpcUrl: String, address: String, blockTag: String): String?
+
+    suspend fun transactionByHash(rpcUrl: String, txHash: String): RpcTransaction?
 }

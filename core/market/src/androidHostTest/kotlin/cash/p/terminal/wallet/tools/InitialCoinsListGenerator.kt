@@ -211,6 +211,10 @@ class InitialCoinsListGenerator {
             it.coinUid == "zcash" && it.blockchainUid == "zcash" &&
                     it.type == "address_spec_type" && it.decimals == 8 && it.reference == "Shielded"
         }
+        assertTokenAnchor(tokens, "zcash PostQuantum") {
+            it.coinUid == "zcash" && it.blockchainUid == "zcash" &&
+                    it.type == "address_spec_type" && it.decimals == 8 && it.reference == "PostQuantum"
+        }
         assertTokenAnchor(tokens, "tether on binance-smart-chain") {
             it.coinUid == "tether" && it.blockchainUid == "binance-smart-chain"
         }

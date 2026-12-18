@@ -16,6 +16,7 @@ import cash.p.zcash.MempoolEvent
 import cash.p.zcash.MempoolNote
 import cash.p.zcash.Pool
 import cash.p.zcash.PoolBalance
+import cash.p.zcash.PoolSet
 import cash.p.zcash.PreparedTransaction
 import cash.p.zcash.SendSummary
 import cash.p.zcash.SyncStage
@@ -435,6 +436,18 @@ class ZcashSessionTest {
 
         val transaction = session.state.value.transactions.single()
         assertEquals(MINED_HEIGHT, transaction.height)
+    }
+
+    @Test
+    fun refresh_postQuantumWallet_publishesItsOwnMaximum() = runTest {
+        val session = session()
+        advanceUntilIdle()
+        coEvery { wallet.maxSpendable(DB_ACCOUNT_ID, PoolSet.of(Pool.POST_QUANTUM), any()) } returns 380_000
+
+        session.refresh()
+        runCurrent()
+
+        assertEquals(380_000L, session.state.value.maxSpendable[PoolSet.of(Pool.POST_QUANTUM)])
     }
 
     @Test

@@ -4,6 +4,7 @@ import androidx.annotation.VisibleForTesting
 import cash.p.terminal.core.toFixedSize
 import cash.p.terminal.core.toRawHexString
 import cash.p.terminal.wallet.AccountType
+import cash.p.terminal.wallet.MnemonicScheme
 import cash.p.terminal.wallet.MnemonicSeed
 import cash.p.terminal.wallet.SeedAccountType
 import com.m2049r.xmrwallet.util.ledger.Monero
@@ -45,16 +46,22 @@ object MoneroWalletSeedConverter {
         words: List<String>,
         passphrase: String = "",
         accountIndex: Int = 0
-    ): List<String> {
-        val seed = MnemonicSeed.derive(words, passphrase)
-        val bip32Seed = derivePath(seed, "m/44'/128'/$accountIndex'/0/0")
-        return legacySeedOf(bip32Seed.privKeyBytes)
-    }
+    ): List<String> = legacySeedOf(bip39PrivateKey(words, passphrase, accountIndex))
 
     /** The 25-word seed a seed account restores its Monero wallet from. */
     fun getLegacySeed(accountType: SeedAccountType): List<String> = when (accountType) {
-        is AccountType.Mnemonic -> getLegacySeedFromBip39(accountType.words, accountType.passphrase)
+        is AccountType.Mnemonic -> when (accountType.scheme) {
+            MnemonicScheme.Standard -> getLegacySeedFromBip39(accountType.words, accountType.passphrase)
+            // Ledger's Monero app hashes the BIP-44 key before reducing it to the spend key.
+            MnemonicScheme.Ledger ->
+                legacySeedOf(keccak256(bip39PrivateKey(accountType.words, accountType.passphrase, 0)))
+        }
         is AccountType.Slip39 -> getLegacySeedFromSeed(accountType.seed)
+    }
+
+    private fun bip39PrivateKey(words: List<String>, passphrase: String, accountIndex: Int): ByteArray {
+        val seed = MnemonicSeed.derive(words, passphrase)
+        return derivePath(seed, "m/44'/128'/$accountIndex'/0/0").privKeyBytes.toFixedSize(32)
     }
 
     /** Trezor's scheme for a raw BIP-32 seed: SLIP-10 ed25519 key at m/44'/128'/account'. */
@@ -87,7 +94,7 @@ object MoneroWalletSeedConverter {
         require(words.last() == checksumWord(payload)) { "Invalid Monero mnemonic checksum" }
 
         val spendKey = reduceECKey(decodeSpendKey(wordIndexes))
-        val viewKey = reduceECKey(Keccak.Digest256().digest(spendKey))
+        val viewKey = reduceECKey(keccak256(spendKey))
 
         return MoneroSecretKeys(
             spendKey = spendKey.toRawHexString(),
@@ -105,6 +112,8 @@ object MoneroWalletSeedConverter {
 
         return words[(crc32.value % PAYLOAD_WORD_COUNT).toInt()]
     }
+
+    private fun keccak256(bytes: ByteArray): ByteArray = Keccak.Digest256().digest(bytes)
 
     private fun derivePath(seed: ByteArray, path: String): DeterministicKey {
         val masterKey = HDKeyDerivation.createMasterPrivateKey(seed)

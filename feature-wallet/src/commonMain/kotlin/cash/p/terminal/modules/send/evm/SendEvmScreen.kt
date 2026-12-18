@@ -2,6 +2,8 @@ package cash.p.terminal.modules.send.evm
 
 import cash.p.terminal.modules.premium.PremiumAmountHint
 import cash.p.terminal.modules.premium.rememberPremiumLossCheck
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -14,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.tooling.preview.Preview
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
 import cash.p.terminal.modules.address.AddressParserViewModel
@@ -111,17 +114,22 @@ private fun SendEvmScreen(
         var percentageAmountUnique by remember { mutableStateOf<AmountUnique?>(null) }
         var coinAmount by remember { mutableStateOf<BigDecimal?>(null) }
         val maxAmount = viewModel.spendableForMax(availableBalance)
-        val premiumLossCheck = navigation.rememberPremiumLossCheck { free ->
-            percentageAmountUnique = AmountUnique(free)
-            coinAmount = free
-            viewModel.onEnterAmount(free)
-        }
+        val premiumLossCheck = navigation.rememberPremiumLossCheck(
+            onSendFree = { _, free ->
+                percentageAmountUnique = AmountUnique(free)
+                coinAmount = free
+                viewModel.onEnterAmount(free)
+            },
+        )
         // The check and the confirmation must see one draft: an edit while the check runs drops the proceed.
         fun checkedProceed(proceed: (recipient: String?) -> Unit) {
             val draft = viewModel.premiumDraft()
-            premiumLossCheck.run({ viewModel.premiumLossSheet(draft) }, viewModel.balanceHidden) {
-                if (viewModel.isCurrent(draft)) proceed(draft.recipient)
-            }
+            premiumLossCheck.run(
+                lossSheet = { viewModel.premiumLossSheet(draft) },
+                balanceHidden = viewModel.balanceHidden,
+                proceed = { if (viewModel.canProceed(draft)) proceed(draft.recipient) },
+                otherBalanceHidden = viewModel.otherPremiumBalanceHidden,
+            )
         }
         val onProceed = {
             checkedProceed { recipient ->
@@ -150,11 +158,16 @@ private fun SendEvmScreen(
 
         PageResumeEffect(onResume = viewModel::onAmountScreenResumed, onPause = {})
 
-        SendScreen(
+        SendEvmScaffold(
             title = title,
             proceedEnabled = proceedEnabled,
-            onCloseClick = { navigation.navigateUpSafely() },
-            onSendClick = onProceed,
+            checking = premiumLossCheck.checking,
+            offlineSignSupported = viewModel.offlineSignSupported,
+            actions = SendEvmScaffoldActions(
+                onClose = { navigation.navigateUpSafely() },
+                onProceed = onProceed,
+                onOfflineSign = { checkedProceed { actions.onOfflineSignClick() } },
+            ),
             bottomOverlay = {
                 SendSuggestionsBar(
                     availableBalance = maxAmount,
@@ -248,22 +261,76 @@ private fun SendEvmScreen(
                 riskAccepted = uiState.riskAccepted,
                 onRiskAcceptedChange = { viewModel.onRiskAcceptedChange(it) },
             )
-
-            OfflineSignActionCell(
-                supported = viewModel.offlineSignSupported,
-                enabled = proceedEnabled,
-                onClick = { checkedProceed { actions.onOfflineSignClick() } },
-            )
-
-            ButtonPrimaryYellow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 24.dp),
-                title = stringResource(Res.string.Send_DialogProceed),
-                onClick = onProceed,
-                enabled = proceedEnabled && !premiumLossCheck.checking,
-                loadingIndicator = premiumLossCheck.checking,
-            )
         }
+    }
+}
+
+internal data class SendEvmScaffoldActions(
+    val onClose: () -> Unit,
+    val onProceed: () -> Unit,
+    val onOfflineSign: () -> Unit,
+)
+
+@Composable
+internal fun SendEvmScaffold(
+    title: String,
+    proceedEnabled: Boolean,
+    checking: Boolean,
+    offlineSignSupported: Boolean,
+    actions: SendEvmScaffoldActions,
+    bottomOverlay: @Composable (BoxScope.() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val actionsEnabled = proceedEnabled && !checking
+    SendScreen(
+        title = title,
+        proceedEnabled = actionsEnabled,
+        onCloseClick = actions.onClose,
+        onSendClick = actions.onProceed,
+        bottomOverlay = bottomOverlay,
+    ) {
+        content()
+        OfflineSignActionCell(
+            supported = offlineSignSupported,
+            enabled = actionsEnabled,
+            onClick = actions.onOfflineSign,
+        )
+        ButtonPrimaryYellow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 24.dp),
+            title = stringResource(Res.string.Send_DialogProceed),
+            onClick = actions.onProceed,
+            enabled = actionsEnabled,
+            loadingIndicator = checking,
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun SendEvmScaffoldPreview() {
+    ComposeAppTheme {
+        SendEvmScaffold(
+            title = "Send PIRATE",
+            proceedEnabled = true,
+            checking = false,
+            offlineSignSupported = true,
+            actions = SendEvmScaffoldActions(onClose = {}, onProceed = {}, onOfflineSign = {}),
+        ) {}
+    }
+}
+
+@Preview
+@Composable
+private fun SendEvmScaffoldCheckingPreview() {
+    ComposeAppTheme {
+        SendEvmScaffold(
+            title = "Send PIRATE",
+            proceedEnabled = true,
+            checking = true,
+            offlineSignSupported = true,
+            actions = SendEvmScaffoldActions(onClose = {}, onProceed = {}, onOfflineSign = {}),
+        ) {}
     }
 }

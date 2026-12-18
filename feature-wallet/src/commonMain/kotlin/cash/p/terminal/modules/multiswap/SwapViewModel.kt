@@ -10,7 +10,6 @@ import cash.p.terminal.core.HSCaution
 import cash.p.terminal.modules.multiswap.action.ISwapProviderAction
 import cash.p.terminal.modules.multiswap.action.ActionCreate
 import cash.p.terminal.modules.multiswap.providers.IMultiSwapProvider
-import cash.p.terminal.modules.multiswap.providers.isOffChain
 import cash.p.terminal.modules.multiswap.providers.ZcashRefundAddressReservation
 import cash.p.terminal.modules.multiswap.providers.ZcashRefundAddressUnavailable
 import cash.p.terminal.modules.multiswap.settings.SwapSettingRecipient
@@ -35,11 +34,15 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import cash.p.terminal.modules.premium.AcceptedPremiumLoss
 import cash.p.terminal.modules.premium.PremiumAmountHintState
 import cash.p.terminal.modules.premium.PremiumLossSheetState
 import cash.p.terminal.modules.premium.PremiumReserve
 import cash.p.terminal.modules.premium.PremiumSpendGuard
+import cash.p.terminal.modules.premium.isOtherPremiumBalanceHidden
+import cash.p.terminal.modules.premium.isSameAmount
 import cash.p.terminal.modules.premium.premiumCoin
+import cash.p.terminal.premium.domain.rule.PremiumCoin
 import cash.p.terminal.wallet.IAccountManager
 import kotlinx.coroutines.launch
 import org.koin.java.KoinJavaComponent.inject
@@ -47,6 +50,7 @@ import io.horizontalsystems.tronkit.models.AccountResources
 import java.math.BigDecimal
 import java.math.RoundingMode
 import cash.p.terminal.core.getKoinInstance
+import cash.p.terminal.modules.balance.monero.MoneroAwaitingInfo
 import cash.p.terminal.manager.IConnectivityManager
 import kotlin.reflect.KClass
 import androidx.lifecycle.viewmodel.CreationExtras
@@ -98,10 +102,10 @@ class SwapViewModel(
     private val premiumSpendGuard: PremiumSpendGuard by inject(PremiumSpendGuard::class.java)
     private val accountManager: IAccountManager by inject(IAccountManager::class.java)
     private var premiumReserve: PremiumReserve? = null
-    private var shownPremiumLoss: BigDecimal? = null
+    private var shownPremiumLoss: AcceptedPremiumLoss? = null
 
-    /** The amount whose Premium loss the user accepted on Next; the confirm screen does not ask again up to it. */
-    var acceptedPremiumLoss: BigDecimal? = null
+    /** The loss terms the user accepted on Next; confirm does not ask again for matching terms up to that amount. */
+    var acceptedPremiumLoss: AcceptedPremiumLoss? = null
         private set
     private val refundAddressReservation: ZcashRefundAddressReservation by inject(
         ZcashRefundAddressReservation::class.java
@@ -238,6 +242,7 @@ class SwapViewModel(
             feeCoinBalance = balanceState.feeCoinBalance,
             insufficientFeeBalance = balanceState.insufficientFeeBalance,
             feeBalanceRequired = balanceState.feeBalanceRequired,
+            moneroAwaiting = balanceState.moneroAwaiting,
             balanceHidden = quoteState.tokenIn?.let {
                 balanceHiddenManager.isWalletBalanceHidden(it.tokenQuery.id)
             } ?: balanceHiddenManager.balanceHidden,
@@ -265,7 +270,21 @@ class SwapViewModel(
             tronResources = balanceState.tronResources,
             addressHint = quoteState.addressHint.takeIf { networkState.error == null },
             searchingOtherOptions = searchingOtherOptions,
-            premiumHint = premiumReserve?.hint(quoteState.amountIn),
+            premiumHint = currentPremiumHint(),
+        )
+    }
+
+    private fun currentPremiumHint(): PremiumAmountHintState? {
+        val activeQuote = quoteState.quote?.takeIf { !quoteState.quoting }
+        val hintAmount = when (quoteState.direction) {
+            SwapAmountDirection.In -> quoteState.amountIn
+            SwapAmountDirection.Out -> activeQuote?.amountInMax ?: activeQuote?.amountIn
+        }
+        return premiumReserve?.hint(
+            amount = hintAmount,
+            returnedCoin = activeQuote?.tokenOut?.premiumCoin(),
+            returnedAmount = activeQuote?.minimumReturnedOut(),
+            recipient = activeQuote?.swapQuote?.activeRecipientHex(),
         )
     }
 
@@ -404,6 +423,8 @@ class SwapViewModel(
         ) {
             return
         }
+        acceptedPremiumLoss = null
+        shownPremiumLoss = null
         multiSwapRouteRefreshState = MultiSwapRouteRefreshState.Refreshing
         reQuote()
     }
@@ -526,17 +547,59 @@ class SwapViewModel(
 
     fun getCurrentQuote() = quoteState.quote
 
+    fun onEnterFreeAmount(coin: PremiumCoin, amount: BigDecimal) {
+        if (quoteState.tokenIn?.premiumCoin() != coin) return
+        onEnterAmount(amount)
+    }
+
+    fun isOtherPremiumBalanceHidden(tokenIn: Token? = quoteState.tokenIn): Boolean =
+        tokenIn.isOtherPremiumBalanceHidden(balanceHiddenManager)
+
+    fun premiumDraft(): SwapPremiumDraft = SwapPremiumDraft(
+        quote = quoteState.quote,
+        tokenIn = quoteState.tokenIn,
+        tokenOut = quoteState.tokenOut,
+        direction = quoteState.direction,
+        amountIn = quoteState.amountIn,
+        requestedAmountOut = quoteState.requestedAmountOut,
+        multiSwapRoute = quoteState.multiSwapRoute,
+        recipient = quoteState.quote?.swapQuote?.activeRecipientHex(),
+    )
+
+    fun isCurrent(draft: SwapPremiumDraft): Boolean {
+        val current = quoteService.stateFlow.value
+        return !current.quoting &&
+            !quoteState.quoting &&
+            current.quote === draft.quote &&
+            current.tokenIn == draft.tokenIn &&
+            current.tokenOut == draft.tokenOut &&
+            current.direction == draft.direction &&
+            current.amountIn.isSameAmount(draft.amountIn) &&
+            current.requestedAmountOut.isSameAmount(draft.requestedAmountOut) &&
+            current.multiSwapRoute === draft.multiSwapRoute &&
+            current.quote?.swapQuote?.activeRecipientHex() == draft.recipient
+    }
+
     /** Checked on the quote shown; the confirm screen checks the final quote again. */
-    suspend fun premiumLossSheet(): PremiumLossSheetState? {
-        val quote = quoteState.quote
+    suspend fun premiumLossSheet(draft: SwapPremiumDraft = premiumDraft()): PremiumLossSheetState? {
+        val quote = draft.quote
         val account = accountManager.activeAccount
         shownPremiumLoss = null
-        if (quote == null || account == null) return null
-        val returned = quote.amountOut.takeUnless { quote.provider.isOffChain }
-        val recipient = SwapSettingRecipient(quoteService.swapSettings, quote.tokenOut).value?.hex
+        if (quote == null || account == null || !isCurrent(draft)) return null
+        val returned = quote.minimumReturnedOut()
+        val recipient = quote.swapQuote.activeRecipientHex()
         val amountIn = quote.amountInMax ?: quote.amountIn
         return premiumSpendGuard.swapLossSheet(account, quote.tokenIn, amountIn, quote.tokenOut, returned, recipient)
-            .also { shownPremiumLoss = it?.amount }
+            ?.takeIf { isCurrent(draft) }
+            ?.also {
+                shownPremiumLoss = AcceptedPremiumLoss(
+                    kind = it.kind,
+                    coin = it.coin,
+                    amount = it.amount,
+                    tokenOutId = quote.tokenOut.tokenQuery.id,
+                    recipient = recipient,
+                )
+            }
     }
 
     fun onPremiumChecked() {
@@ -724,6 +787,7 @@ data class SwapUiState(
     val addressHint: SwapAddressHint? = null,
     val searchingOtherOptions: Boolean = false,
     val premiumHint: PremiumAmountHintState? = null,
+    val moneroAwaiting: MoneroAwaitingInfo? = null,
 ) {
     private val requestedAmount: BigDecimal?
         get() = when (direction) {
@@ -773,3 +837,14 @@ enum class InputType {
     TokenOut,
     Amount
 }
+
+data class SwapPremiumDraft(
+    val quote: SwapProviderQuote?,
+    val tokenIn: Token?,
+    val tokenOut: Token?,
+    val direction: SwapAmountDirection,
+    val amountIn: BigDecimal?,
+    val requestedAmountOut: BigDecimal?,
+    val multiSwapRoute: MultiSwapRoute?,
+    val recipient: String?,
+)

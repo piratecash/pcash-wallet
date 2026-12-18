@@ -7,6 +7,7 @@ class SwapProvidersRegistry(
     changeNowProvider: ChangeNowProvider,
     quickexProvider: QuickexProvider,
     exolixProvider: ExolixProvider,
+    baltexProvider: BaltexProvider,
     // Hidden until YiFi gets a feature flag; restore together with the list entry below
     // and LetsExchange in UnstoppableProvider.EXCLUDED.
     // yiFiProvider: YiFiProvider,
@@ -25,6 +26,7 @@ class SwapProvidersRegistry(
         changeNowProvider,
         quickexProvider,
         exolixProvider,
+        baltexProvider,
         // yiFiProvider,
         ThorChainProvider,
         MayaProvider,

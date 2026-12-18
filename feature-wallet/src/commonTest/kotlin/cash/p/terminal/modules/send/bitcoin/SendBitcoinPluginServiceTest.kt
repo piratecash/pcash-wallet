@@ -8,6 +8,7 @@ import io.mockk.mockk
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import cash.p.terminal.wallet.MnemonicScheme
 
 class SendBitcoinPluginServiceTest {
 
@@ -33,7 +34,7 @@ class SendBitcoinPluginServiceTest {
         assertFalse(service(BlockchainType.Litecoin, mnemonic()).isLockTimeEnabled)
     }
 
-    private fun mnemonic() = AccountType.Mnemonic(List(12) { "word$it" }, "")
+    private fun mnemonic() = AccountType.Mnemonic(List(12) { "word$it" }, "", MnemonicScheme.Standard)
 
     private fun service(blockchainType: BlockchainType, accountType: AccountType) =
         SendBitcoinPluginService(

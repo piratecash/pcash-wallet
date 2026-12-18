@@ -86,6 +86,7 @@ import cash.p.terminal.resources.offline_broadcast_invalid_input
 import cash.p.terminal.resources.offline_broadcast_no_wallet
 import cash.p.terminal.resources.offline_broadcast_watch_only_unavailable
 import cash.p.terminal.resources.offline_mode_operation_blocked
+import cash.p.terminal.resources.zcash_error_raw_tx_too_large
 import org.jetbrains.compose.resources.StringResource
 
 class OfflineBroadcastViewModel(
@@ -187,11 +188,11 @@ class OfflineBroadcastViewModel(
         val zcashGeneration = ++zcashValidationGeneration
         val candidateHex = rawHex
         zcashValidationJob = viewModelScope.launch {
-            val valid = validateZcashRawHex(candidateHex, dispatcherProvider)
+            val rejection = zcashRawHexRejection(candidateHex, dispatcherProvider)
             currentCoroutineContext().ensureActive()
             if (generation != selectionGeneration || zcashGeneration != zcashValidationGeneration) return@launch
-            if (!valid) {
-                dismissWithError(Res.string.offline_broadcast_invalid_input)
+            if (rejection != null) {
+                dismissWithError(rejection)
                 return@launch
             }
             applySelectedBlockchain(blockchain)
@@ -545,11 +546,11 @@ class OfflineBroadcastViewModel(
         val generation = ++selectionGeneration
         val zcashGeneration = ++zcashValidationGeneration
         zcashValidationJob = viewModelScope.launch {
-            val valid = validateZcashRawHex(decoded.rawHex, dispatcherProvider)
+            val rejection = zcashRawHexRejection(decoded.rawHex, dispatcherProvider)
             currentCoroutineContext().ensureActive()
             if (generation != selectionGeneration || zcashGeneration != zcashValidationGeneration) return@launch
-            if (!valid) {
-                dismissWithError(Res.string.offline_broadcast_invalid_input)
+            if (rejection != null) {
+                dismissWithError(rejection)
                 return@launch
             }
             finishDecodedPreparation(this, blockchain, decoded, payload)
@@ -781,19 +782,24 @@ class OfflineBroadcastViewModel(
     }
 }
 
-private suspend fun validateZcashRawHex(
+/** Why [rawHex] cannot be relayed as a Zcash transaction; null when it can. */
+private suspend fun zcashRawHexRejection(
     rawHex: String,
     dispatcherProvider: DispatcherProvider,
-): Boolean = withContext(dispatcherProvider.io) {
+): StringResource? = withContext(dispatcherProvider.io) {
     val normalized = rawHex.trim()
-    if (!RawTransactionHex.isValid(normalized)) return@withContext false
-    try {
-        ZcashSdk.transactionId(normalized.hexToByteArray()).isNotBlank()
+    if (!RawTransactionHex.isValid(normalized)) return@withContext Res.string.offline_broadcast_invalid_input
+    val bytes = normalized.hexToByteArray()
+    // A node would drop it after the broadcast, so it must not look sent.
+    if (bytes.size > ZcashSdk.MAX_RELAY_TX_SIZE) return@withContext Res.string.zcash_error_raw_tx_too_large
+    val parsed = try {
+        ZcashSdk.transactionId(bytes).isNotBlank()
     } catch (e: CancellationException) {
         throw e
     } catch (_: Throwable) {
         false
     }
+    if (parsed) null else Res.string.offline_broadcast_invalid_input
 }
 
 private suspend fun relayBeam(

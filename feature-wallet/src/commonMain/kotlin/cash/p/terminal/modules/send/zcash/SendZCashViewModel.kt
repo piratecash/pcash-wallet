@@ -127,7 +127,7 @@ class SendZCashViewModel(
             handleUpdatedMemoState(it)
         }
         feeQuote.start(viewModelScope)
-        feeQuote.availableBalance.collectWith(viewModelScope) {
+        feeQuote.maxSendable.collectWith(viewModelScope) {
             amountService.updateAvailableBalance(it)
         }
         feeQuote.quote.collectWith(viewModelScope) {
@@ -172,6 +172,7 @@ class SendZCashViewModel(
             address = addressState.address,
             isPoisonAddress = poison,
             riskAccepted = riskAccepted,
+            postQuantumRecipientUnseen = addressState.postQuantumUnseen,
         )
     }
 
@@ -335,4 +336,5 @@ data class SendZCashUiState(
     val address: Address?,
     val isPoisonAddress: Boolean = false,
     val riskAccepted: Boolean = false,
+    val postQuantumRecipientUnseen: Boolean = false,
 )

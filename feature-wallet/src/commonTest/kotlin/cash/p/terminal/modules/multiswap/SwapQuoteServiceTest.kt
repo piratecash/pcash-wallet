@@ -22,6 +22,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -177,6 +178,43 @@ class SwapQuoteServiceTest : SwapQuoteServiceTestFixture() {
 
         coVerify(exactly = 1) { failingProvider.start() }
         coVerify(exactly = 1) { healthyProvider.start() }
+    }
+
+    @Test
+    fun start_slowProvider_doesNotDelayOthers() = runTest {
+        var fastStartedAt: Long? = null
+        val slowProvider = mockk<IMultiSwapProvider>(relaxed = true) {
+            every { id } returns "slow"
+            coEvery { start() } coAnswers { delay(10_000) }
+        }
+        val fastProvider = mockk<IMultiSwapProvider>(relaxed = true) {
+            every { id } returns "fast"
+            coEvery { start() } coAnswers { fastStartedAt = testScheduler.currentTime }
+        }
+
+        createService(listOf(slowProvider, fastProvider), testScheduler).start()
+
+        assertEquals(0L, fastStartedAt)
+    }
+
+    @Test
+    fun start_providerExceedsLimit_isCancelledAndStartReturnsAt15s() = runTest {
+        val stuckCancelled = CompletableDeferred<Unit>()
+        val stuckProvider = mockk<IMultiSwapProvider>(relaxed = true) {
+            every { id } returns "stuck"
+            coEvery { start() } coAnswers {
+                try {
+                    awaitCancellation()
+                } finally {
+                    stuckCancelled.complete(Unit)
+                }
+            }
+        }
+
+        createService(listOf(stuckProvider), testScheduler).start()
+
+        assertEquals(15_000L, testScheduler.currentTime)
+        assertTrue(stuckCancelled.isCompleted)
     }
 
     @Test
@@ -1306,6 +1344,20 @@ class SwapQuoteServiceAddressHintTest : SwapQuoteServiceTestFixture() {
     }
 
     @Test
+    fun cexMinimumError_hintRequestedWithoutCex() = runTest {
+        hintAfter(1_000)
+        coEvery { cexMinimumAmount.belowMinimum(any(), any()) } returns BigDecimal.TEN
+        val cex = cexProvider("cex")
+        val service = createService(listOf(unsupportedDirectProvider(), cex), testScheduler)
+        service.enter(BigDecimal.ONE)
+        advanceUntilIdle()
+
+        assertEquals(hint, service.stateFlow.value.addressHint)
+        coVerify { addressHintResolver.resolve(match { cex !in it }, any(), tokenOut, any(), any(), any()) }
+        coVerify(exactly = 0) { cex.fetchQuote(any(), any(), any(), any()) }
+    }
+
+    @Test
     fun disabledIdsChange_lastExactOutProviderDisabled_showsHint() = runTest {
         hintAfter(1_000)
         val disabledIds = MutableStateFlow(emptySet<String>())
@@ -1410,6 +1462,123 @@ class SwapQuoteServiceAddressHintTest : SwapQuoteServiceTestFixture() {
         service.enter(BigDecimal.ONE, SwapAmountDirection.Out)
         advanceUntilIdle()
         return service
+    }
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class SwapQuoteServiceCexMinimumTest : SwapQuoteServiceTestFixture() {
+    private val dex = mockProvider("dex", quoteAmountOut = BigDecimal("2"))
+    private val cex = cexProvider("cex", quoteAmountOut = BigDecimal("3"))
+
+    private fun cexMinimumIs(minimum: BigDecimal) {
+        coEvery { cexMinimumAmount.belowMinimum(any(), any()) } answers {
+            minimum.takeIf { secondArg<BigDecimal>() < it }
+        }
+    }
+
+    private fun SwapQuoteService.cexMinimumError(): SwapDepositTooSmall? =
+        (stateFlow.value.error as? SwapDepositTooSmall)?.takeIf { it.belowCexThreshold }
+
+    @Test
+    fun setAmount_belowCexMinimum_cexNotQuoted() = runTest {
+        cexMinimumIs(BigDecimal.TEN)
+        val service = createService(listOf(dex, cex), testScheduler)
+        service.enter(BigDecimal.ONE)
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) { cex.fetchQuote(any(), any(), any(), any()) }
+        assertSame(dex, service.stateFlow.value.quote?.provider)
+    }
+
+    @Test
+    fun setAmount_notBelowCexMinimum_cexQuoted() = runTest {
+        cexMinimumIs(BigDecimal.ONE)
+        val service = createService(listOf(dex, cex), testScheduler)
+        service.enter(BigDecimal.ONE)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { cex.fetchQuote(any(), any(), any(), any()) }
+        assertSame(cex, service.stateFlow.value.quote?.provider)
+    }
+
+    @Test
+    fun setAmount_amountDroppedBelowCexMinimumThenRequoted_noNewCexRequest() = runTest {
+        cexMinimumIs(BigDecimal.ONE)
+        val service = createService(listOf(dex, cex), testScheduler)
+        service.enter(BigDecimal.ONE)
+        advanceUntilIdle()
+
+        service.setAmount(BigDecimal("0.99"), SwapAmountDirection.In)
+        advanceUntilIdle()
+        service.reQuote()
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { cex.fetchQuote(any(), any(), any(), any()) }
+        coVerify(exactly = 2) { dex.fetchQuote(tokenIn, tokenOut, BigDecimal("0.99"), any()) }
+    }
+
+    @Test
+    fun setAmount_belowCexMinimumNoDirectQuote_routeSearchedWithoutCex() = runTest {
+        cexMinimumIs(BigDecimal.TEN)
+        val dexWithoutPair = mockProvider("dex", supports = false)
+        val routeResolver = mockk<MultiSwapRouteResolver> {
+            coEvery { findRoute(any(), any(), any(), any(), any(), any()) } returns null
+        }
+        val service = createService(listOf(dexWithoutPair, cex), testScheduler, routeResolver = routeResolver)
+        service.enter(BigDecimal.ONE)
+        advanceUntilIdle()
+
+        coVerify { routeResolver.findRoute(listOf(dexWithoutPair), tokenIn, tokenOut, BigDecimal.ONE, any(), any()) }
+    }
+
+    @Test
+    fun setAmount_onlyCexSupportsPairBelowMinimum_showsCexMinimum() = runTest {
+        cexMinimumIs(BigDecimal.TEN)
+        val service = createService(listOf(mockProvider("dex", supports = false), cex), testScheduler)
+        service.enter(BigDecimal.ONE)
+        advanceUntilIdle()
+
+        assertEquals(BigDecimal.TEN, service.cexMinimumError()?.minValue)
+    }
+
+    @Test
+    fun setAmount_supportingDexFailsBelowCexMinimum_showsCexMinimum() = runTest {
+        cexMinimumIs(BigDecimal.TEN)
+        coEvery { dex.fetchQuote(any(), any(), any(), any()) } throws RuntimeException("timeout")
+        val service = createService(listOf(dex, cex), testScheduler)
+        service.enter(BigDecimal.ONE)
+        advanceUntilIdle()
+
+        assertEquals(BigDecimal.TEN, service.cexMinimumError()?.minValue)
+    }
+
+    @Test
+    fun setAmount_belowCexMinimumNoCexSupportsPair_keepsNoProviderError() = runTest {
+        cexMinimumIs(BigDecimal.TEN)
+        val cexWithoutPair = mockProvider("cex", supports = false).also { every { it.isCex } returns true }
+        val service = createService(listOf(mockProvider("dex", supports = false), cexWithoutPair), testScheduler)
+        service.enter(BigDecimal.ONE)
+        advanceUntilIdle()
+
+        assertTrue(service.stateFlow.value.error is NoSupportedSwapProvider)
+    }
+
+    @Test
+    fun setAmountOut_belowCexMinimum_measuresTokenOutAndShowsMinimum() = runTest {
+        cexMinimumIs(BigDecimal.TEN)
+        val fetch = mockk<FetchSwapQuotesUseCase> {
+            coEvery { this@mockk(any(), any(), any(), any(), any(), any(), any()) } returns emptyList()
+            coEvery { findSupportedProviders(any(), any(), any(), any()) } answers {
+                firstArg<List<IMultiSwapProvider>>().map { FetchSwapQuotesUseCase.SupportedProvider(it, false) }
+            }
+        }
+        val service = createService(listOf(dex, cex), testScheduler, fetchSwapQuotesUseCase = fetch)
+        service.enter(BigDecimal.ONE, SwapAmountDirection.Out)
+        advanceUntilIdle()
+
+        coVerify { cexMinimumAmount.belowMinimum(tokenOut, BigDecimal.ONE) }
+        coVerify { fetch(listOf(dex), tokenIn, tokenOut, BigDecimal.ONE, SwapAmountDirection.Out, any(), any()) }
+        assertEquals(BigDecimal.TEN, service.cexMinimumError()?.minValue)
     }
 }
 
@@ -1530,6 +1699,13 @@ abstract class SwapQuoteServiceTestFixture {
         coEvery { resolve(any(), any(), any(), any(), any(), any()) } returns null
     }
 
+    protected val cexMinimumAmount = mockk<CexMinimumAmount> {
+        coEvery { belowMinimum(any(), any()) } returns null
+    }
+
+    protected fun cexProvider(providerId: String, quoteAmountOut: BigDecimal = BigDecimal.ONE): IMultiSwapProvider =
+        mockProvider(providerId, quoteAmountOut).also { every { it.isCex } returns true }
+
     protected fun createService(
         providers: List<IMultiSwapProvider>,
         scheduler: TestCoroutineScheduler,
@@ -1577,6 +1753,7 @@ abstract class SwapQuoteServiceTestFixture {
             TestDispatcherProvider(dispatcher, CoroutineScope(dispatcher)),
             stellarTrustlineActionResolver,
             addressHintResolver,
+            cexMinimumAmount,
         )
     }
 }

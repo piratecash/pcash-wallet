@@ -26,15 +26,16 @@ fun TermsList(
             items = terms,
             showFrame = true
         ) { item ->
+            val hasDescription = item.description != null
             RowUniversal(
                 modifier = Modifier.padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.Top,
+                verticalAlignment = if (hasDescription) Alignment.Top else Alignment.CenterVertically,
                 onClick = { onItemClicked(item.id) }
             ) {
                 HsCheckbox(
                     checked = item.checked,
                     enabled = true,
-                    modifier = Modifier.padding(top = 8.dp),
+                    modifier = if (hasDescription) Modifier.padding(top = 8.dp) else Modifier,
                     onCheckedChange = { checked ->
                         onItemClicked(item.id)
                     },

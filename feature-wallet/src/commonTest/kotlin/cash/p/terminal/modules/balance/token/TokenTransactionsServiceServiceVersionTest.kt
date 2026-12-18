@@ -1,6 +1,7 @@
 package cash.p.terminal.modules.balance.token
 
 import cash.p.terminal.core.ITransactionsAdapter
+import cash.p.terminal.core.TestDispatcherProvider
 import cash.p.terminal.core.managers.SpamManager
 import cash.p.terminal.core.managers.TransactionAdapterManager
 import cash.p.terminal.entities.TransactionValue
@@ -21,12 +22,16 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.unmockkAll
 import io.mockk.verify
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.ExperimentalForInheritanceCoroutinesApi
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -283,8 +288,9 @@ class TokenTransactionsServiceServiceVersionTest : KoinTest {
         service.clear()
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     @Test
-    fun publishRecords_coinOrAmountChanged_recalculatesCurrencyValue() = runBlocking {
+    fun publishRecords_coinOrAmountChanged_recalculatesCurrencyValue() = runTest {
         val scenario = RecordValueScenario(rateRepository)
         // A hidden row in the page must not keep the corrected one from being shown.
         val hiddenRecord = mockRecord("hidden", mockk(relaxed = true))
@@ -295,12 +301,12 @@ class TokenTransactionsServiceServiceVersionTest : KoinTest {
             transactionSyncStateRepository = syncStateRepository,
             transactionAdapterManager = adapterManager,
             spamManager = spamManager,
-            dispatcherProvider = DefaultDispatcherProvider(),
+            dispatcherProvider = TestDispatcherProvider(StandardTestDispatcher(testScheduler), backgroundScope),
         )
         service.start()
-        waitUntil { repositoryItemsFlow.subscriptionCount.value >= 1 }
+        advanceUntilIdle()
 
-        scenario.verify(service.transactionItemsFlow) {
+        scenario.verify(this, service.transactionItemsFlow) {
             repositoryItemsFlow.emit(RecordsBatch(listOf(it, hiddenRecord)))
         }
 

@@ -4,7 +4,6 @@ import cash.p.terminal.modules.pin.core.UptimeProvider
 import cash.p.terminal.network.binance.api.BinanceApi
 import cash.p.terminal.network.binance.data.TokenBalance
 import cash.p.terminal.network.pirate.domain.enity.TrialPremiumResult
-import cash.p.terminal.network.pirate.domain.repository.PiratePlaceRepository
 import cash.p.terminal.premium.data.config.PremiumConfig
 import cash.p.terminal.premium.data.dao.AccountPremiumCacheDao
 import cash.p.terminal.premium.data.dao.DemoPremiumUserDao
@@ -55,9 +54,11 @@ import org.junit.Before
 import org.junit.Test
 import java.math.BigDecimal
 import kotlin.test.assertEquals
+import cash.p.terminal.wallet.MnemonicScheme
 import kotlin.test.assertFalse
 
 private const val MAIN_ACCOUNT_ID = "main-account"
+private const val DURESS_ACCOUNT_ID = "duress-account"
 
 class CheckPremiumUseCaseTest {
 
@@ -69,9 +70,6 @@ class CheckPremiumUseCaseTest {
 
     @MockK
     private lateinit var binanceApi: BinanceApi
-
-    @MockK
-    private lateinit var piratePlaceRepository: PiratePlaceRepository
 
     @MockK
     private lateinit var accountManager: IAccountManager
@@ -159,13 +157,6 @@ class CheckPremiumUseCaseTest {
             binanceApi.getTokenBalance(PremiumConfig.COSANTA_CONTRACT_ADDRESS, "0xcosanta")
         } returns TokenBalance(PremiumConfig.MIN_PREMIUM_AMOUNT_COSANTA.toBigDecimal() + BigDecimal.ONE)
 
-        coEvery {
-            piratePlaceRepository.getInvestmentData(
-                any(),
-                any()
-            )
-        } throws IllegalStateException("Unexpected fallback")
-
         coEvery { demoPremiumUserDao.hasActiveTrialPremium() } returns false
 
         useCase = CheckPremiumUseCaseImpl(
@@ -220,12 +211,6 @@ class CheckPremiumUseCaseTest {
         coEvery { getBnbAddressUseCase.deleteBnbAddress(any()) } returns Unit
 
         coEvery { binanceApi.getTokenBalance(any(), any()) } returns TokenBalance(BigDecimal.ZERO)
-        coEvery {
-            piratePlaceRepository.getInvestmentData(
-                any(),
-                any()
-            )
-        } throws IllegalStateException("Unexpected pirate call")
 
         useCase = createUseCase()
 
@@ -243,14 +228,6 @@ class CheckPremiumUseCaseTest {
         val cosantaWallet = wallet(account, PremiumConfig.COSANTA_CONTRACT_ADDRESS)
 
         stubActiveAccount(account)
-
-        coEvery { premiumUserRepository.getByLevel(1) } returns null
-        coEvery { premiumUserRepository.getByLevel(0) } returns null
-        coEvery { premiumUserRepository.insert(any()) } returns Unit
-        coEvery { premiumUserRepository.deleteByAccount(any()) } returns Unit
-
-        coEvery { checkTrialPremiumUseCase.checkTrialPremiumStatus(account) } returns TrialPremiumResult.NeedPremium
-        coEvery { activateTrialPremiumUseCase.activateTrialPremium(any()) } returns TrialPremiumResult.DemoNotFound
 
         coEvery { premiumUserRepository.getByLevel(1) } returns null
         coEvery { premiumUserRepository.getByLevel(0) } returns null
@@ -280,12 +257,6 @@ class CheckPremiumUseCaseTest {
         coEvery { getBnbAddressUseCase.deleteBnbAddress(any()) } returns Unit
 
         coEvery { binanceApi.getTokenBalance(any(), any()) } returns TokenBalance(BigDecimal.ZERO)
-        coEvery {
-            piratePlaceRepository.getInvestmentData(
-                any(),
-                any()
-            )
-        } throws IllegalStateException("Unexpected pirate call")
 
         useCase = createUseCase()
 
@@ -325,12 +296,6 @@ class CheckPremiumUseCaseTest {
         coEvery { getBnbAddressUseCase.deleteBnbAddress(any()) } returns Unit
 
         coEvery { binanceApi.getTokenBalance(any(), any()) } returns TokenBalance(BigDecimal.ZERO)
-        coEvery {
-            piratePlaceRepository.getInvestmentData(
-                any(),
-                any()
-            )
-        } throws IllegalStateException("Unexpected pirate call")
 
         useCase = createUseCase()
 
@@ -374,12 +339,6 @@ class CheckPremiumUseCaseTest {
                     any()
                 )
             } returns TokenBalance(BigDecimal.ZERO)
-            coEvery {
-                piratePlaceRepository.getInvestmentData(
-                    any(),
-                    any()
-                )
-            } throws IllegalStateException("Unexpected")
 
             useCase = createUseCase()
             advanceUntilIdle()
@@ -423,12 +382,6 @@ class CheckPremiumUseCaseTest {
                     any()
                 )
             } returns TokenBalance(BigDecimal.ZERO)
-            coEvery {
-                piratePlaceRepository.getInvestmentData(
-                    any(),
-                    any()
-                )
-            } throws IllegalStateException("Unexpected")
 
             useCase = createUseCase(sessionRootLevel = 1)
             advanceUntilIdle()
@@ -470,12 +423,6 @@ class CheckPremiumUseCaseTest {
         coEvery { getBnbAddressUseCase.deleteExcludeAccountIds(any()) } returns Unit
         coEvery { getBnbAddressUseCase.getAddress(any<Account>()) } returns "0xaddress"
         coEvery { binanceApi.getTokenBalance(any(), any()) } returns TokenBalance(BigDecimal.ZERO)
-        coEvery {
-            piratePlaceRepository.getInvestmentData(
-                any(),
-                any()
-            )
-        } throws IllegalStateException("Unexpected")
 
         useCase = createUseCase(sessionRootLevel = 1)
         advanceUntilIdle()
@@ -519,12 +466,6 @@ class CheckPremiumUseCaseTest {
         coEvery { getBnbAddressUseCase.deleteExcludeAccountIds(any()) } returns Unit
         coEvery { getBnbAddressUseCase.getAddress(any<Account>()) } returns "0xaddress"
         coEvery { binanceApi.getTokenBalance(any(), any()) } returns TokenBalance(BigDecimal.ZERO)
-        coEvery {
-            piratePlaceRepository.getInvestmentData(
-                any(),
-                any()
-            )
-        } throws IllegalStateException("Unexpected")
 
         useCase = createUseCase(sessionRootLevel = 1)
         advanceUntilIdle()
@@ -553,12 +494,6 @@ class CheckPremiumUseCaseTest {
         coEvery { getBnbAddressUseCase.deleteExcludeAccountIds(any()) } returns Unit
         coEvery { getBnbAddressUseCase.getAddress(any<Account>()) } returns "0xaddress"
         coEvery { binanceApi.getTokenBalance(any(), any()) } returns TokenBalance(BigDecimal.ZERO)
-        coEvery {
-            piratePlaceRepository.getInvestmentData(
-                any(),
-                any()
-            )
-        } throws IllegalStateException("Unexpected")
 
         useCase = createUseCase(sessionRootLevel = 1)
         advanceUntilIdle()
@@ -625,12 +560,6 @@ class CheckPremiumUseCaseTest {
                     any()
                 )
             } returns TokenBalance(BigDecimal.ZERO)
-            coEvery {
-                piratePlaceRepository.getInvestmentData(
-                    any(),
-                    any()
-                )
-            } throws IllegalStateException("Unexpected")
 
             useCase = createUseCase()
             advanceUntilIdle()
@@ -673,12 +602,6 @@ class CheckPremiumUseCaseTest {
                     any()
                 )
             } returns TokenBalance(BigDecimal.ZERO)
-            coEvery {
-                piratePlaceRepository.getInvestmentData(
-                    any(),
-                    any()
-                )
-            } throws IllegalStateException("Unexpected")
 
             useCase = createUseCase()
             advanceUntilIdle()
@@ -709,12 +632,6 @@ class CheckPremiumUseCaseTest {
                     any()
                 )
             } returns TokenBalance(BigDecimal.ZERO)
-            coEvery {
-                piratePlaceRepository.getInvestmentData(
-                    any(),
-                    any()
-                )
-            } throws IllegalStateException("Unexpected")
 
             // Trial premium IS active in the database
             coEvery { demoPremiumUserDao.hasActiveTrialPremium() } returns true
@@ -755,12 +672,6 @@ class CheckPremiumUseCaseTest {
         coEvery { getBnbAddressUseCase.deleteExcludeAccountIds(any()) } returns Unit
         coEvery { getBnbAddressUseCase.getAddress(any<Account>()) } returns "0xaddress"
         coEvery { binanceApi.getTokenBalance(any(), any()) } returns TokenBalance(BigDecimal.ZERO)
-        coEvery {
-            piratePlaceRepository.getInvestmentData(
-                any(),
-                any()
-            )
-        } throws IllegalStateException("Unexpected")
 
         // No trial premium either
         coEvery { demoPremiumUserDao.hasActiveTrialPremium() } returns false
@@ -768,9 +679,11 @@ class CheckPremiumUseCaseTest {
         useCase = createUseCase()
         advanceUntilIdle()
 
-        val result = useCase.getParentPremiumType(userLevel = 0)
+        val result = useCase.isPremiumWithParentInCache(userLevel = 1)
 
-        assertEquals(PremiumType.NONE, result)
+        assertFalse(result)
+        assertEquals(PremiumType.NONE, useCase.getParentPremiumType(0))
+        assertEquals(PremiumType.NONE, useCase.getParentPremiumType(1))
     }
 
     @Test
@@ -798,12 +711,6 @@ class CheckPremiumUseCaseTest {
         coEvery { getBnbAddressUseCase.deleteExcludeAccountIds(any()) } returns Unit
         coEvery { getBnbAddressUseCase.getAddress(any<Account>()) } returns "0xcached"
         coEvery { binanceApi.getTokenBalance(any(), any()) } returns TokenBalance(BigDecimal.ZERO)
-        coEvery {
-            piratePlaceRepository.getInvestmentData(
-                any(),
-                any()
-            )
-        } throws IllegalStateException("Unexpected")
 
         // No trial premium
         coEvery { demoPremiumUserDao.hasActiveTrialPremium() } returns false
@@ -811,9 +718,11 @@ class CheckPremiumUseCaseTest {
         useCase = createUseCase()
         advanceUntilIdle()
 
-        val result = useCase.getParentPremiumType(userLevel = 0)
+        val result = useCase.isPremiumWithParentInCache(userLevel = 1)
 
-        assertEquals(PremiumType.NONE, result)
+        assertFalse(result)
+        assertEquals(PremiumType.NONE, useCase.getParentPremiumType(0))
+        assertEquals(PremiumType.NONE, useCase.getParentPremiumType(1))
     }
 
     @Test
@@ -845,12 +754,6 @@ class CheckPremiumUseCaseTest {
 
         // Simulate offline: both balance providers fail to deliver a value.
         coEvery { binanceApi.getTokenBalance(any(), any()) } returns null
-        coEvery {
-            piratePlaceRepository.getInvestmentData(
-                any(),
-                any()
-            )
-        } throws IllegalStateException("Offline")
 
         coEvery { demoPremiumUserDao.hasActiveTrialPremium() } returns false
 
@@ -886,12 +789,6 @@ class CheckPremiumUseCaseTest {
         coEvery { getBnbAddressUseCase.getAddress(account) } returns "0xaddress"
 
         coEvery { binanceApi.getTokenBalance(any(), any()) } returns null
-        coEvery {
-            piratePlaceRepository.getInvestmentData(
-                any(),
-                any()
-            )
-        } throws IllegalStateException("Offline")
 
         coEvery { demoPremiumUserDao.hasActiveTrialPremium() } returns true
 
@@ -921,12 +818,6 @@ class CheckPremiumUseCaseTest {
         coEvery { getBnbAddressUseCase.deleteExcludeAccountIds(any()) } returns Unit
         coEvery { getBnbAddressUseCase.getAddress(account) } returns "0xaddress"
         coEvery { binanceApi.getTokenBalance(any(), any()) } returns TokenBalance(BigDecimal.ZERO)
-        coEvery {
-            piratePlaceRepository.getInvestmentData(
-                any(),
-                any()
-            )
-        } throws IllegalStateException("Unexpected")
 
         useCase = createUseCase()
         advanceUntilIdle()
@@ -1070,12 +961,6 @@ class CheckPremiumUseCaseTest {
             coEvery { getBnbAddressUseCase.getAddress(account) } returns "0xout1"
             // Outage: neither provider returns a balance -> indeterminate NONE, must NOT be cached.
             coEvery { binanceApi.getTokenBalance(any(), "0xout1") } returns null
-            coEvery {
-                piratePlaceRepository.getInvestmentData(
-                    any(),
-                    "0xout1"
-                )
-            } throws IllegalStateException("outage")
 
             useCase = createUseCase()
             advanceUntilIdle()
@@ -1160,12 +1045,6 @@ class CheckPremiumUseCaseTest {
         coEvery { getBnbAddressUseCase.getAddress(account) } returns "0xtx1"
         coEvery { getBnbAddressUseCase.deleteExcludeAccountIds(any()) } returns Unit
         coEvery { binanceApi.getTokenBalance(any(), "0xtx1") } returns TokenBalance(BigDecimal.ZERO)
-        coEvery {
-            piratePlaceRepository.getInvestmentData(
-                any(),
-                "0xtx1"
-            )
-        } throws IllegalStateException("Unexpected")
 
         // Trial is active -> the background update records it as the single trial source.
         coEvery {
@@ -1211,12 +1090,6 @@ class CheckPremiumUseCaseTest {
         coEvery { getBnbAddressUseCase.deleteExcludeAccountIds(any()) } returns Unit
         coEvery { getBnbAddressUseCase.getAddress(account) } returns "0xcached"
         coEvery { binanceApi.getTokenBalance(any(), any()) } returns TokenBalance(BigDecimal.ZERO)
-        coEvery {
-            piratePlaceRepository.getInvestmentData(
-                any(),
-                any()
-            )
-        } throws IllegalStateException("Unexpected")
 
         // Trial is active alongside the token premium; trial takes display precedence.
         coEvery {
@@ -1374,12 +1247,6 @@ class CheckPremiumUseCaseTest {
         } returns TrialPremiumResult.DemoActive(daysLeft = 5)
         coEvery { getBnbAddressUseCase.getAddress(account) } returns "0xat1"
         coEvery { binanceApi.getTokenBalance(any(), "0xat1") } returns TokenBalance(BigDecimal.ZERO)
-        coEvery {
-            piratePlaceRepository.getInvestmentData(
-                any(),
-                "0xat1"
-            )
-        } throws IllegalStateException("x")
 
         useCase = createUseCase()
         advanceUntilIdle()
@@ -1507,12 +1374,6 @@ class CheckPremiumUseCaseTest {
         every { accountManager.account("o1") } returns account
         coEvery { getBnbAddressUseCase.getAddress(account) } returns "0xo1"
         coEvery { binanceApi.getTokenBalance(any(), "0xo1") } returns null
-        coEvery {
-            piratePlaceRepository.getInvestmentData(
-                any(),
-                "0xo1"
-            )
-        } throws IllegalStateException("outage")
 
         useCase = createUseCase()
         advanceUntilIdle()
@@ -1564,12 +1425,6 @@ class CheckPremiumUseCaseTest {
                 "0xkeep"
             )
         } returns TokenBalance(BigDecimal.ZERO)
-        coEvery {
-            piratePlaceRepository.getInvestmentData(
-                any(),
-                "0xkeep"
-            )
-        } throws IllegalStateException("x")
         coEvery {
             activateTrialPremiumUseCase.activateTrialPremium("keep")
         } returns TrialPremiumResult.DemoActive(daysLeft = 1)
@@ -1713,11 +1568,20 @@ class CheckPremiumUseCaseTest {
 
     @Test
     fun update_duressLevel_keepsAnotherLevelsBnbAddress() = runTest(dispatcher) {
-        val rows = duressVisitFixture(online = true)
+        val rows = duressVisitFixture(
+            online = true,
+            allStoredAccountIds = listOf(MAIN_ACCOUNT_ID, DURESS_ACCOUNT_ID),
+        )
+        clearRecordedCalls(getBnbAddressUseCase)
 
         rows.levelFlow.value = 1
         advanceUntilIdle()
 
+        coVerify(exactly = 1) {
+            getBnbAddressUseCase.deleteExcludeAccountIds(
+                match { MAIN_ACCOUNT_ID in it && DURESS_ACCOUNT_ID in it },
+            )
+        }
         coVerify(exactly = 0) { getBnbAddressUseCase.deleteExcludeAccountIds(match { MAIN_ACCOUNT_ID !in it }) }
     }
 
@@ -2215,7 +2079,6 @@ class CheckPremiumUseCaseTest {
         coEvery { getBnbAddressUseCase.deleteExcludeAccountIds(any()) } returns Unit
         coEvery { getBnbAddressUseCase.getAddress(any<Account>()) } returns "0xaddress"
         coEvery { binanceApi.getTokenBalance(any(), any()) } returns TokenBalance(BigDecimal.ZERO)
-        coEvery { piratePlaceRepository.getInvestmentData(any(), any()) } throws IllegalStateException("offline")
 
         useCase = createUseCase()
         advanceUntilIdle()
@@ -2225,9 +2088,12 @@ class CheckPremiumUseCaseTest {
     private class StoredRows(val levelFlow: MutableStateFlow<Int>, val stored: MutableMap<Int, PremiumUser>)
 
     /** Main account visible only at level 0, a Duress account at levels 0 and 1, a fresh PIRATE row at level 0. */
-    private fun TestScope.duressVisitFixture(online: Boolean): StoredRows {
+    private fun TestScope.duressVisitFixture(
+        online: Boolean,
+        allStoredAccountIds: List<String> = emptyList(),
+    ): StoredRows {
         val main = mnemonicAccount(id = MAIN_ACCOUNT_ID, level = 0)
-        val duress = mnemonicAccount(id = "duress-account", level = 1)
+        val duress = mnemonicAccount(id = DURESS_ACCOUNT_ID, level = 1)
         val levelFlow = MutableStateFlow(0)
         val visible = { if (levelFlow.value == 0) listOf(main, duress) else listOf(duress) }
         every { userManager.currentUserLevelFlow } returns levelFlow
@@ -2265,9 +2131,8 @@ class CheckPremiumUseCaseTest {
         coEvery { getBnbAddressUseCase.getAddress(any<Account>()) } returns "0xaddress"
         coEvery { binanceApi.getTokenBalance(any(), any()) } returns
             if (online) TokenBalance(BigDecimal.ZERO) else null
-        coEvery { piratePlaceRepository.getInvestmentData(any(), any()) } throws IllegalStateException("offline")
 
-        useCase = createUseCase()
+        useCase = createUseCase(allStoredAccountIds = allStoredAccountIds)
         advanceUntilIdle()
         return StoredRows(levelFlow, stored)
     }
@@ -2354,11 +2219,20 @@ class CheckPremiumUseCaseTest {
         every { accountManager.activeAccount } returns null
     }
 
-    private fun tokenPremium() =
-        tokenPremiumSourceOf(getBnbAddressUseCase, checkAdapterPremiumBalanceUseCase, binanceApi)
+    private fun tokenPremium(allStoredAccountIds: List<String> = emptyList()) =
+        tokenPremiumSourceOf(
+            getBnbAddressUseCase = getBnbAddressUseCase,
+            checkAdapterPremiumBalanceUseCase = checkAdapterPremiumBalanceUseCase,
+            binanceApi = binanceApi,
+            allStoredAccountIds = allStoredAccountIds,
+        )
 
     /** [sessionRootLevel] above 0 is a desktop session narrowed to a Duress safe. */
-    private fun createUseCase(sessionRootLevel: Int = 0, warmUp: Boolean = true): CheckPremiumUseCaseImpl {
+    private fun createUseCase(
+        sessionRootLevel: Int = 0,
+        allStoredAccountIds: List<String> = emptyList(),
+        warmUp: Boolean = true,
+    ): CheckPremiumUseCaseImpl {
         coEvery { demoPremiumUserDao.hasActiveTrialPremium() } returns false
         val router = premiumDatabaseRouterOf(demoPremiumUserDao, accountPremiumCacheDao)
         return CheckPremiumUseCaseImpl(
@@ -2367,7 +2241,7 @@ class CheckPremiumUseCaseTest {
                 override val rootLevel = sessionRootLevel
             },
             accountManager = accountManager,
-            tokenPremium = tokenPremium(),
+            tokenPremium = tokenPremium(allStoredAccountIds),
             checkTrialPremiumUseCase = checkTrialPremiumUseCase,
             activateTrialPremiumUseCase = activateTrialPremiumUseCase,
             userManager = userManager,
@@ -2407,7 +2281,8 @@ class CheckPremiumUseCaseTest {
         name = "Account",
         type = AccountType.Mnemonic(
             words = List(12) { "abandon" },
-            passphrase = ""
+            passphrase = "",
+            scheme = MnemonicScheme.Standard
         ),
         origin = AccountOrigin.Created,
         level = level,

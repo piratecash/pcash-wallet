@@ -6,6 +6,7 @@ import cash.p.terminal.core.ILastKnownBalanceAdapter
 import cash.p.terminal.core.ISendMoneroAdapter
 import cash.p.terminal.core.IMoneroReceiveAdapter
 import cash.p.terminal.core.MoneroSpendReadiness
+import cash.p.terminal.core.MoneroUnlockProgress
 import cash.p.terminal.core.OfflineBroadcastMetadata
 import cash.p.terminal.core.OfflineMoneroSignRequest
 import cash.p.terminal.core.OfflineSignRequest
@@ -19,11 +20,13 @@ import cash.p.terminal.core.managers.RawTransactionHex
 import cash.p.terminal.core.providers.SharedAppConfig
 import cash.p.terminal.core.toRawHexString
 import cash.p.terminal.core.tryOrNull
+import cash.p.terminal.entities.transactionrecords.monero.moneroConfirmations
 import cash.p.terminal.wallet.AdapterState
 import cash.p.terminal.wallet.IAdapter
 import cash.p.terminal.wallet.IBalanceAdapter
 import cash.p.terminal.wallet.entities.BalanceData
 import com.m2049r.xmrwallet.model.PendingTransaction
+import com.m2049r.xmrwallet.model.TransactionInfo
 import com.m2049r.xmrwallet.model.Wallet
 import com.m2049r.xmrwallet.offline.RawMoneroBroadcastResult
 import io.horizontalsystems.core.entities.BlockchainType
@@ -58,7 +61,7 @@ class MoneroAdapter(
     )
 
     val unlockedBalance: BigDecimal
-        get() = balanceInBigDecimal(moneroKitWrapper.getUnlockedBalance(), decimal)
+        get() = lastKnownBalanceData?.available ?: BigDecimal.ZERO
 
     override val debugInfo: String
         get() = "Monero wallet: ${moneroKitWrapper.statusInfo()}"
@@ -143,13 +146,31 @@ class MoneroAdapter(
         get() = walletStateUpdatedFlow
 
     override val lastKnownBalanceData: BalanceData?
-        get() = moneroKitWrapper.getBalance()?.let { BalanceData(balanceInBigDecimal(it, decimal)) }
+        get() = moneroKitWrapper.getBalances()?.let { balances ->
+            // Two native reads, not one snapshot: unlocked can briefly exceed the total.
+            val unlocked = minOf(balances.unlocked, balances.total)
+            BalanceData(
+                available = balanceInBigDecimal(unlocked, decimal),
+                timeLocked = balanceInBigDecimal(balances.total - unlocked, decimal),
+            )
+        }
 
     override val balanceData: BalanceData
         get() = lastKnownBalanceData ?: BalanceData(BigDecimal.ZERO)
 
     override val balanceUpdatedFlow: Flow<Unit>
         get() = walletStateUpdatedFlow
+
+    override fun unlockProgress(): MoneroUnlockProgress? {
+        if (lastKnownBalanceData?.timeLocked?.signum() != 1) return null
+        val chainHeight = moneroKitWrapper.lastBlockInfoFlow.value?.height
+        val fewestConfirmations = moneroKitWrapper.getTransactions()
+            .filterNot { it.isFailed }
+            .minOfOrNull { moneroConfirmations(it.minedBlockHeight, it.confirmations, chainHeight) }
+            ?.takeIf { it < TransactionInfo.CONFIRMATION }
+            ?: return null
+        return MoneroUnlockProgress(fewestConfirmations.toInt(), TransactionInfo.CONFIRMATION)
+    }
 
     override fun sendAllowed(): Boolean =
         balanceState !is AdapterState.NotSynced &&

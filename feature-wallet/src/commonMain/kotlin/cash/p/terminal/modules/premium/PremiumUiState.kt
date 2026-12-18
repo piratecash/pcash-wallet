@@ -170,8 +170,27 @@ data class PremiumLossSheetState(
     val otherCoinSufficient: Boolean = false,
     val snapshotDate: Instant? = null,
     val balanceHidden: Boolean = false,
+    val otherBalanceHidden: Boolean = balanceHidden,
+    val canChangeAmount: Boolean = true,
 ) {
     val canSendFree: Boolean get() = free != null && free.signum() > 0
+}
+
+/** Loss warning accepted on the swap form: confirm skips asking again only for the same terms and up to [amount]. */
+data class AcceptedPremiumLoss(
+    val kind: PremiumLossKind,
+    val coin: PremiumCoin,
+    val amount: BigDecimal,
+    val tokenOutId: String,
+    val recipient: String?,
+) {
+    fun covers(sheet: PremiumLossSheetState, tokenOutId: String, recipient: String?): Boolean =
+        sheet.kind == kind &&
+            sheet.coin == coin &&
+            sheet.amount <= amount &&
+            tokenOutId == this.tokenOutId &&
+            recipient?.takeIf(String::isNotBlank)
+                .equals(this.recipient?.takeIf(String::isNotBlank), ignoreCase = true)
 }
 
 data class PremiumAmountHintState(

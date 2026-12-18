@@ -1,5 +1,6 @@
 package cash.p.terminal.modules.multiswap
 
+import cash.p.terminal.core.ZcashMaxSendable
 import cash.p.terminal.core.ISendZcashAdapter
 import cash.p.terminal.core.ZcashFeeEstimate
 import cash.p.terminal.core.adapters.zcash.ZcashAdapter
@@ -47,7 +48,7 @@ class SwapConfirmViewModelZcashSendableTest : SwapConfirmViewModelTestBase() {
         every { balanceUpdatedFlow } returns balanceUpdates
         every { saplingPoolClosedFlow } returns MutableStateFlow(false)
         coEvery { validate(any()) } returns ZcashAdapter.ZCashAddressType.Transparent
-        coEvery { maxSendable(any(), any()) } returns BigDecimal("100")
+        coEvery { maxSendable(any(), any()) } returns ZcashMaxSendable(BigDecimal("100"), limitedBySize = false)
     }
 
     @Before

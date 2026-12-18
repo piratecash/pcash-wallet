@@ -1,3 +1,59 @@
+## 🚀 Version 2.3.268 Update
+_Release date: December 18, 2026_
+
+### ✨ New Features
+
+- **Added post-quantum Zcash addresses (ZEC PQ)**
+  Software wallets with a recovery phrase can receive and spend ZEC using a PQ address. These payments are public. You can shield funds from your PQ address to your own ZEC Unified address. ZEC PQ sync requires a compatible server, and the feature is not yet available on Ledger or Trezor.
+
+- **Added emergency fund transfers**
+  From wallet settings, you can move available assets to another wallet in P.CASH. The report shows which transfers succeeded, which are waiting for confirmation, and which assets couldn't be moved and why.
+
+- **Added Ledger recovery phrase import without the device**
+  Choose “Ledger recovery phrase” in the advanced restore settings to recreate the same Monero, Solana, and TON addresses in a software wallet.
+
+- **Added wallet creation from your own random inputs or a password**
+  Advanced settings let you generate a BIP-39 phrase from coin flips, dice rolls, card draws, or a password. Automatic wallet creation is still recommended for most users.
+
+- **Added an option to exclude an asset from the portfolio total**
+  The asset and its balance stay visible. You can include it in the total again at any time.
+
+- **Added Baltex as a swap provider**
+
+### ⚙️ Improvements
+
+- **Added Smart Middle address highlighting**
+  Transaction lists and details highlight the same middle segment for each address. This helps you compare addresses, but doesn't replace checking the full address. You can turn it off in the address poisoning protection settings.
+
+- **Monero now shows available funds separately from funds awaiting confirmation**
+  Transaction details show confirmation progress. Only funds you can already spend count towards the send or swap amount.
+
+- **Alternative swap address suggestions now cover more than Zcash**
+  For BTC, LTC, BCH, and TON, the app can suggest a different address type on the same network if it finds a quote for your amount. The address type changes only if you choose it.
+
+- **Centralized swap providers are no longer checked for amounts below $1**
+  Decentralized swap (DEX) rules are unchanged.
+
+- **Improved Bitcoin and Litecoin address validation**
+  When you enter a P2MR address, the app recognizes it and explains that sending to this address type isn't supported yet.
+
+### 🐛 Fixes
+
+- **Fixed incorrect Premium loss warnings**
+  Token approvals no longer count as spending when the app checks whether a transaction would affect Premium.
+
+- **Corrected the Bitcoin Taproot warning for Ledger**
+  The warning now checks both the device model and its Bitcoin app version: 2.2.10 or later for Nano S, and 2.6.0 or later for other supported models.
+
+- **Fixed Tangem rescanning issues**
+  The NFC session now closes properly when you cancel a scan, put the app in the background, or move the card away from the phone.
+
+- **Fixed TON tokens added by contract address**
+  Tokens added with an address in `0:…` format stay visible after a restart. Adding the same address in another format won't create a duplicate, and unfinished two-step swaps retain the correct token.
+
+- **Fixed a startup crash on Android devices without USB host support**
+  The app now opens on devices without USB host support, including some virtual devices.
+
 ## 🚀 Version 2.2.267 Update
 _Release date: December 14, 2026_
 

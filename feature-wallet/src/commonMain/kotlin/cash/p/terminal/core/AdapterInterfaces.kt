@@ -62,14 +62,21 @@ interface ISendZcashAdapter : IBalanceAdapter, OfflineTransactionAdapter<SignedO
     fun addressShownOnDevice(address: String): String
     /** A payment to [address] is two transactions (ZIP 320): no generic fee quote covers it. */
     fun paysInTwoSteps(address: String): Boolean
+    /** Post-quantum inputs weigh kilobytes each, so no generic fee quote covers a payment from them either. */
+    val spendsPostQuantum: Boolean
     /** Returns the txid of the broadcast transaction. */
     suspend fun send(amount: BigDecimal, address: String, memo: String): String
     /** What [send] would charge. */
     suspend fun estimateFee(amount: BigDecimal, address: String, memo: String): ZcashFeeEstimate
     /** What [address] receives from the whole balance; null when it cannot be planned right now. */
-    suspend fun maxSendable(address: String, memo: String): BigDecimal?
+    suspend fun maxSendable(address: String, memo: String): ZcashMaxSendable?
     suspend fun getOwnAddresses(): List<String>
+    /** [address] is this account's post-quantum address and the server refused its history, so a payment there goes unseen. */
+    suspend fun isUnseenOwnPostQuantum(address: String): Boolean
 }
+
+/** [limitedBySize]: the transaction size, not the balance, caps [amount]; more needs several sends. */
+data class ZcashMaxSendable(val amount: BigDecimal, val limitedBySize: Boolean)
 
 sealed interface ZcashFeeEstimate {
     data class Planned(val fee: BigDecimal) : ZcashFeeEstimate
@@ -444,6 +451,19 @@ interface ISendMoneroAdapter :
 
     suspend fun send(amount: BigDecimal, address: String, memo: String?): String
     suspend fun estimateFee(amount: BigDecimal, address: String, memo: String?): BigDecimal
+
+    /** Reads wallet history: call off the main thread. Null when nothing awaits confirmations. */
+    fun unlockProgress(): MoneroUnlockProgress?
+}
+
+/** Progress of the awaiting funds that unlock last. */
+data class MoneroUnlockProgress(val confirmations: Int, val requiredConfirmations: Int) {
+    val remainingBlocks: Int get() = requiredConfirmations - confirmations
+    val minutesLeft: Int get() = remainingBlocks * MONERO_BLOCK_MINUTES
+
+    private companion object {
+        const val MONERO_BLOCK_MINUTES = 2
+    }
 }
 
 interface IMoneroReceiveAdapter : IReceiveAdapter, IMoneroHardwareWalletAdapter {

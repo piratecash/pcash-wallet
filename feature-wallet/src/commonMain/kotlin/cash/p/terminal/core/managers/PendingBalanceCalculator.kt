@@ -76,7 +76,9 @@ class PendingBalanceCalculator(
         wallet: Wallet,
         rawBalance: BalanceData,
     ): BalanceData {
-        if (wallet.token.blockchainType == BlockchainType.Zcash) return rawBalance
+        // Both kits deduct a send at commit, and Monero's change returns as locked, not available.
+        val blockchainType = wallet.token.blockchainType
+        if (blockchainType == BlockchainType.Zcash || blockchainType == BlockchainType.Monero) return rawBalance
         val pendingList = pendingCache[wallet.account.id] ?: return rawBalance
         val adjustedAvailable =
             calculateAdjustedAvailable(pendingList, wallet, rawBalance.available)

@@ -22,6 +22,7 @@ import org.junit.After
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import cash.p.terminal.wallet.MnemonicScheme
 
 class ZcashAddressSpecsTest {
 
@@ -104,6 +105,16 @@ class ZcashAddressSpecsTest {
     }
 
     @Test
+    fun zcashAddressSpecs_ledger_ownsNoPostQuantum() {
+        val accountType = AccountType.LedgerDevice("id", "model", "key")
+
+        assertEquals(
+            setOf(AddressSpecType.Transparent, AddressSpecType.Unified),
+            accountType.zcashAddressSpecs()
+        )
+    }
+
+    @Test
     fun zcashAddressSpecs_ufvkTheSdkRejects_ownsNothing() {
         mockkStatic(ZCASH_SDK_EXTENSIONS)
         every { ZcashSdk.keyPools(any(), any()) } throws IllegalArgumentException("not a key")
@@ -153,7 +164,8 @@ class ZcashAddressSpecsTest {
         every { this@mockk.type } returns tokenType
     }
 
-    private val mnemonic = AccountType.Mnemonic(List(12) { "abandon" }, passphrase = "")
+    private val mnemonic =
+        AccountType.Mnemonic(List(12) { "abandon" }, passphrase = "", scheme = MnemonicScheme.Standard)
 
     private companion object {
         const val ZCASH_SDK_EXTENSIONS = "cash.p.zcash.ZcashSdkKt"

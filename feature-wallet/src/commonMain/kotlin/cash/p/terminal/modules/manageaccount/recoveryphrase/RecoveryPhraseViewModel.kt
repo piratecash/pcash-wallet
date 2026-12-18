@@ -12,6 +12,7 @@ import cash.p.terminal.core.utils.Bip39LanguageDetector
 import cash.p.terminal.core.utils.MoneroWalletSeedConverter
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountType
+import cash.p.terminal.wallet.isLedgerMnemonic
 import cash.p.terminal.wallet.SeedAccountType
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.hdwalletkit.Language
@@ -64,7 +65,8 @@ class RecoveryPhraseViewModel(
             is AccountType.Mnemonic -> PhraseContent(
                 words = type.words,
                 passphrase = type.passphrase,
-                languageHint = Bip39LanguageDetector.detectSingle(type.words)
+                languageHint = Bip39LanguageDetector.detectSingle(type.words),
+                kind = SeedPhraseQrCrypto.KIND_LEDGER.takeIf { type.isLedgerMnemonic }
             )
 
             is AccountType.Slip39 -> PhraseContent(

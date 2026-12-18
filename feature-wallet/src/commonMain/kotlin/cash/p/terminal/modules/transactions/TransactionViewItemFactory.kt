@@ -27,11 +27,14 @@ import cash.p.terminal.entities.UnstoppableProviderTitles
 import cash.p.terminal.entities.swapProviderDisplayTitle
 import cash.p.terminal.entities.toStatusUrl
 import cash.p.terminal.modules.paycore.PayCoreAssetResolver
+import cash.p.terminal.modules.transactionInfo.moneroConfirmationState
+import com.m2049r.xmrwallet.model.TransactionInfo
 import cash.p.terminal.network.changenow.domain.entity.TransactionStatusEnum
 import cash.p.terminal.network.changenow.domain.entity.toStatus
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.coin_placeholder
 import cash.p.terminal.resources.icon_24_nft_placeholder
+import cash.p.terminal.resources.monero_awaiting_confirmations_progress
 import io.horizontalsystems.core.Translator
 import cash.p.terminal.strings.helpers.shorten
 import cash.p.terminal.ui_compose.ColorName
@@ -47,6 +50,8 @@ import io.horizontalsystems.core.helpers.DateHelper
 import java.math.BigDecimal
 import java.util.Date
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.concurrent.Volatile
+import kotlinx.coroutines.flow.StateFlow
 import org.koin.java.KoinJavaComponent.inject
 import org.jetbrains.compose.resources.DrawableResource
 import cash.p.terminal.resources.Transaction_Unlimited_CoinCode
@@ -76,6 +81,11 @@ class TransactionViewItemFactory(
         val matchedSwapStatus: String?,
     )
 
+    private data class SubtitleResult(
+        val text: String,
+        val addressSubtitle: TransactionAddressSubtitle? = null,
+    )
+
     private val swapProviderRecordResolver = SwapProviderRecordResolver(
         swapProviderTransactionsStorage,
         swapTransactionMatcher
@@ -83,19 +93,56 @@ class TransactionViewItemFactory(
     private val relinkSwapToReplacement: RelinkSwapToReplacementUseCase
             by inject(RelinkSwapToReplacementUseCase::class.java)
 
+    val smartMiddleEnabledFlow: StateFlow<Boolean>
+        get() = localStorage.smartMiddleEnabledFlow
+
+    @Volatile
     private var showAmount = !balanceHiddenManager.balanceHidden
+
+    @Volatile
     private var addressPoisoningViewMode = localStorage.addressPoisoningViewMode
+
+    @Volatile
+    private var smartMiddleEnabled = localStorage.smartMiddleEnabled
     private val cache = ConcurrentHashMap<String, Map<CacheKey, TransactionViewItem>>()
+
+    fun hasStaleDisplaySettings(): Boolean =
+        localStorage.addressPoisoningViewMode != addressPoisoningViewMode ||
+            localStorage.smartMiddleEnabled != smartMiddleEnabled
 
     fun updateCache() {
         showAmount = !balanceHiddenManager.balanceHidden
         addressPoisoningViewMode = localStorage.addressPoisoningViewMode
+        smartMiddleEnabled = localStorage.smartMiddleEnabled
+        updateCachedItems { uid, viewItem ->
+            viewItem.copy(
+                showAmount = !balanceHiddenManager.isTransactionInfoHidden(uid),
+                addressPoisoningViewMode = addressPoisoningViewMode,
+                smartMiddleEnabled = smartMiddleEnabled,
+            )
+        }
+    }
+
+    fun updateBalanceHidden() {
+        showAmount = !balanceHiddenManager.balanceHidden
+        updateCachedItems { uid, viewItem ->
+            viewItem.copy(showAmount = !balanceHiddenManager.isTransactionInfoHidden(uid))
+        }
+    }
+
+    fun updateSmartMiddle() {
+        smartMiddleEnabled = localStorage.smartMiddleEnabled
+        updateCachedItems { _, viewItem ->
+            viewItem.copy(smartMiddleEnabled = smartMiddleEnabled)
+        }
+    }
+
+    private inline fun updateCachedItems(
+        crossinline transform: (String, TransactionViewItem) -> TransactionViewItem,
+    ) {
         for (uid in cache.keys) {
             cache.computeIfPresent(uid) { _, map ->
-                val perItemShowAmount = !balanceHiddenManager.isTransactionInfoHidden(uid)
-                map.mapValues { (_, viewItem) ->
-                    viewItem.copy(showAmount = perItemShowAmount, addressPoisoningViewMode = addressPoisoningViewMode)
-                }
+                map.mapValues { (_, viewItem) -> transform(uid, viewItem) }
             }
         }
     }
@@ -104,6 +151,13 @@ class TransactionViewItemFactory(
         cache.clear()
     }
 
+    private fun isRowAmountVisible(recordUid: String, walletUid: String?): Boolean =
+        if (walletUid != null) {
+            !balanceHiddenManager.isTransactionInfoHiddenForWallet(recordUid, walletUid)
+        } else {
+            !balanceHiddenManager.isTransactionInfoHidden(recordUid)
+        }
+
     suspend fun convertToViewItemCached(
         transactionItem: TransactionItem,
         walletUid: String? = null,
@@ -111,14 +165,7 @@ class TransactionViewItemFactory(
     ): TransactionViewItem {
         val swap = (transactionItem.record as? BitcoinTransactionRecord)
             ?.let { relinkReplacementChainSwap(it) } ?: matchedSwap
-        val perItemShowAmount = if (walletUid != null) {
-            !balanceHiddenManager.isTransactionInfoHiddenForWallet(
-                transactionItem.record.uid,
-                walletUid
-            )
-        } else {
-            !balanceHiddenManager.isTransactionInfoHidden(transactionItem.record.uid)
-        }
+        val perItemShowAmount = isRowAmountVisible(transactionItem.record.uid, walletUid)
 
         val cacheKey = CacheKey(
             transactionItemVersion = transactionItem.cacheVersion,
@@ -126,11 +173,15 @@ class TransactionViewItemFactory(
         )
 
         cache[transactionItem.record.uid]?.get(cacheKey)?.let { cached ->
-            return if (cached.showAmount != perItemShowAmount || cached.addressPoisoningViewMode !=
-                addressPoisoningViewMode) {
+            return if (
+                cached.showAmount != perItemShowAmount ||
+                cached.addressPoisoningViewMode != addressPoisoningViewMode ||
+                cached.smartMiddleEnabled != smartMiddleEnabled
+            ) {
                 cached.copy(
                     showAmount = perItemShowAmount,
                     addressPoisoningViewMode = addressPoisoningViewMode,
+                    smartMiddleEnabled = smartMiddleEnabled,
                 ).also {
                     cache[transactionItem.record.uid] = mapOf(cacheKey to it)
                 }
@@ -140,11 +191,15 @@ class TransactionViewItemFactory(
         }
 
         val convertedViewItem = convertToViewItem(transactionItem, swap)
+        val isSwap = transactionItem.record.isSwap() || convertedViewItem.changeNowTransactionId != null
+        val poisonStatus = poisonAddressManager.getPoisonStatus(transactionItem.record)
         val transactionViewItem = convertedViewItem.copy(
-            showAmount = perItemShowAmount,
+            showAmount = isRowAmountVisible(transactionItem.record.uid, walletUid),
             addressPoisoningViewMode = addressPoisoningViewMode,
-            poisonStatus = poisonAddressManager.getPoisonStatus(transactionItem.record),
-            isSwap = transactionItem.record.isSwap() || convertedViewItem.changeNowTransactionId != null,
+            smartMiddleEnabled = smartMiddleEnabled,
+            subtitleAddress = if (isSwap) null else convertedViewItem.subtitleAddress,
+            poisonStatus = poisonStatus,
+            isSwap = isSwap,
         )
         cache[transactionItem.record.uid] = mapOf(cacheKey to transactionViewItem)
 
@@ -414,7 +469,7 @@ class TransactionViewItemFactory(
 
         val lastBlockTimestamp = transactionItem.lastBlockInfo?.timestamp
 
-        return userSwapProviderViewItem(transactionItem, matchedSwap, progress) ?: when (record) {
+        val viewItem = userSwapProviderViewItem(transactionItem, matchedSwap, progress) ?: when (record) {
             is EvmTransactionRecord -> createViewItemFromEvmTransactionRecord(
                 record = record,
                 transactionItem = transactionItem,
@@ -491,6 +546,26 @@ class TransactionViewItemFactory(
 
             else -> throw IllegalArgumentException("Undefined record type ${record.javaClass.name}")
         }
+        return viewItem.withMoneroConfirmations(transactionItem)
+    }
+
+    private fun TransactionViewItem.withMoneroConfirmations(transactionItem: TransactionItem): TransactionViewItem {
+        val state = moneroConfirmationState(
+            record = transactionItem.record,
+            lastBlockHeight = transactionItem.lastBlockInfo?.height,
+            offlineSigned = transactionItem.offlineStatus != null,
+        )
+        if (state == null || !state.awaiting || statusValue != null) return this
+        return copy(
+            statusValue = ColoredValue(
+                Translator.getString(
+                    Res.string.monero_awaiting_confirmations_progress,
+                    state.confirmations,
+                    TransactionInfo.CONFIRMATION,
+                ),
+                ColorName.Brand,
+            )
+        )
     }
 
     private fun createViewItemFromBeamTransactionRecord(
@@ -504,22 +579,25 @@ class TransactionViewItemFactory(
             BeamTransactionDirection.Outgoing -> ColorName.Lucian
             BeamTransactionDirection.Self -> ColorName.Primary
         }
+        val subtitleResult = record.counterparty?.let {
+            mappedSubtitle(
+                address = it,
+                blockchainType = record.blockchainType,
+                format = if (record.direction == BeamTransactionDirection.Incoming) {
+                    Res.string.Transactions_From
+                } else {
+                    Res.string.Transactions_To
+                },
+            )
+        } ?: SubtitleResult("---")
         return TransactionViewItem(
             uid = record.uid,
             progress = progress,
             title = record.listTitle(),
             // The status is already carried by the progress ring, so the subtitle names the other
-            // party instead; mapped() resolves a contact or label and otherwise shortens the token.
-            subtitle = record.counterparty?.let {
-                Translator.getString(
-                    if (record.direction == BeamTransactionDirection.Incoming) {
-                        Res.string.Transactions_From
-                    } else {
-                        Res.string.Transactions_To
-                    },
-                    mapped(it, record.blockchainType),
-                )
-            } ?: "---",
+            // party instead; mappedSubtitle() resolves a contact or label and otherwise shortens the token.
+            subtitle = subtitleResult.text,
+            subtitleAddress = subtitleResult.addressSubtitle,
             // Every other chain hides the sign when a transfer goes to the user's own wallet:
             // the balance does not move, so a minus would be a lie.
             primaryValue = getColoredValue(
@@ -575,18 +653,16 @@ class TransactionViewItemFactory(
             getColoredValue(it, ColorName.Secondary)
         }
 
-        val subtitle = record.from?.let { from ->
-            Translator.getString(
-                Res.string.Transactions_From,
-                mapped(from, record.blockchainType)
-            )
-        } ?: record.subaddressLabel ?: "---"
+        val subtitleResult = record.from?.let { from ->
+            mappedSubtitle(from, record.blockchainType, Res.string.Transactions_From)
+        } ?: SubtitleResult(record.subaddressLabel ?: "---")
 
         return TransactionViewItem(
             uid = record.uid,
             progress = progress,
             title = record.listTitle(),
-            subtitle = subtitle,
+            subtitle = subtitleResult.text,
+            subtitleAddress = subtitleResult.addressSubtitle,
             primaryValue = primaryValue,
             secondaryValue = secondaryValue,
             showAmount = showAmount,
@@ -613,18 +689,16 @@ class TransactionViewItemFactory(
             getColoredValue(it, ColorName.Secondary)
         }
 
-        val subtitle = record.to?.let { to ->
-            Translator.getString(
-                Res.string.Transactions_To,
-                mapped(to.first(), record.blockchainType)
-            )
-        } ?: record.subaddressLabel ?: "---"
+        val subtitleResult = record.to?.let { to ->
+            mappedSubtitle(to.first(), record.blockchainType, Res.string.Transactions_To)
+        } ?: SubtitleResult(record.subaddressLabel ?: "---")
 
         return TransactionViewItem(
             uid = record.uid,
             progress = progress,
             title = record.listTitle(),
-            subtitle = subtitle,
+            subtitle = subtitleResult.text,
+            subtitleAddress = subtitleResult.addressSubtitle,
             primaryValue = primaryValue,
             secondaryValue = secondaryValue,
             showAmount = showAmount,
@@ -669,7 +743,7 @@ class TransactionViewItemFactory(
             return createTonLiquidityViewItem(icon, record, currencyValue, progress)
         }
 
-        val subtitle: String?
+        val subtitleResult: SubtitleResult
         val primaryValue: ColoredValue?
         var secondaryValue = currencyValue?.let {
             getColoredValue(it, ColorName.Secondary)
@@ -683,9 +757,10 @@ class TransactionViewItemFactory(
         if (action != null) {
             when (val actionType = action.type) {
                 is TonTransactionRecord.Action.Type.Send -> {
-                    subtitle = Translator.getString(
+                    subtitleResult = mappedSubtitle(
+                        actionType.to,
+                        record.blockchainType,
                         Res.string.Transactions_To,
-                        mapped(actionType.to, record.blockchainType)
                     )
 
                     primaryValue = tonTransferColoredValue(actionType.value, ColorName.Lucian)
@@ -696,9 +771,10 @@ class TransactionViewItemFactory(
                 }
 
                 is TonTransactionRecord.Action.Type.Receive -> {
-                    subtitle = Translator.getString(
+                    subtitleResult = mappedSubtitle(
+                        actionType.from,
+                        record.blockchainType,
                         Res.string.Transactions_From,
-                        mapped(actionType.from, record.blockchainType)
                     )
 
                     primaryValue = tonTransferColoredValue(actionType.value, ColorName.Remus)
@@ -706,7 +782,7 @@ class TransactionViewItemFactory(
                 }
 
                 is TonTransactionRecord.Action.Type.Unsupported -> {
-                    subtitle = actionType.type
+                    subtitleResult = SubtitleResult(actionType.type)
                     primaryValue = null
                     secondaryValue = null
 
@@ -715,7 +791,7 @@ class TransactionViewItemFactory(
                 }
 
                 is TonTransactionRecord.Action.Type.LiquidityDeposit -> {
-                    subtitle = actionType.protocol.orEmpty()
+                    subtitleResult = SubtitleResult(actionType.protocol.orEmpty())
                     primaryValue = null
                     secondaryValue = null
                     iconX = TransactionViewItem.Icon.Platform.fromBlockchainType(record.blockchainType)
@@ -723,38 +799,38 @@ class TransactionViewItemFactory(
 
                 is TonTransactionRecord.Action.Type.Burn -> {
                     iconX = singleValueIconType(actionType.value)
-                    subtitle = actionType.value.fullName
+                    subtitleResult = SubtitleResult(actionType.value.fullName)
                     primaryValue = getColoredValue(actionType.value, ColorName.Lucian)
                 }
 
                 is TonTransactionRecord.Action.Type.ContractCall -> {
                     iconX = TransactionViewItem.Icon.Platform.fromBlockchainType(record.blockchainType)
-                    subtitle = actionType.address.shorten()
+                    subtitleResult = rawAddressSubtitle(actionType.address)
                     primaryValue = getColoredValue(actionType.value, ColorName.Lucian)
                 }
 
                 is TonTransactionRecord.Action.Type.ContractDeploy -> {
                     iconX = TransactionViewItem.Icon.Platform.fromBlockchainType(record.blockchainType)
-                    subtitle = actionType.interfaces.joinToString()
+                    subtitleResult = SubtitleResult(actionType.interfaces.joinToString())
                     primaryValue = null
                 }
 
                 is TonTransactionRecord.Action.Type.Mint -> {
                     iconX = singleValueIconType(actionType.value)
-                    subtitle = actionType.value.fullName
+                    subtitleResult = SubtitleResult(actionType.value.fullName)
                     primaryValue = getColoredValue(actionType.value, ColorName.Remus)
                 }
 
                 is TonTransactionRecord.Action.Type.Swap -> {
                     iconX = doubleValueIconType(actionType.valueOut, actionType.valueIn)
-                    subtitle = actionType.routerName ?: actionType.routerAddress.shorten()
+                    subtitleResult = SubtitleResult(actionType.routerName ?: actionType.routerAddress.shorten())
                     primaryValue = getColoredValue(actionType.valueOut, ColorName.Remus)
                     secondaryValue = getColoredValue(actionType.valueIn, ColorName.Lucian)
                 }
             }
         } else {
             iconX = TransactionViewItem.Icon.Platform.fromBlockchainType(record.blockchainType)
-            subtitle = Translator.getString(Res.string.Transactions_Multiple)
+            subtitleResult = SubtitleResult(Translator.getString(Res.string.Transactions_Multiple))
             primaryValue = null
         }
 
@@ -762,7 +838,8 @@ class TransactionViewItemFactory(
             uid = record.uid,
             progress = null,
             title = record.listTitle(),
-            subtitle = subtitle,
+            subtitle = subtitleResult.text,
+            subtitleAddress = subtitleResult.addressSubtitle,
             primaryValue = primaryValue,
             secondaryValue = secondaryValue,
             showAmount = showAmount,
@@ -780,7 +857,7 @@ class TransactionViewItemFactory(
     ): TransactionViewItem {
 
         val iconX: TransactionViewItem.Icon
-        val subtitle: String
+        val subtitleResult: SubtitleResult
         val primaryValue: ColoredValue?
         var secondaryValue = currencyValue?.let {
             getColoredValue(it, ColorName.Secondary)
@@ -789,9 +866,9 @@ class TransactionViewItemFactory(
 
         when (val recordType = record.type) {
             is StellarTransactionRecord.Type.Send -> {
-                subtitle = recordType.to?.let {
-                    Translator.getString(Res.string.Transactions_To, mapped(it, record.blockchainType))
-                } ?: "---"
+                subtitleResult = recordType.to?.let {
+                    mappedSubtitle(it, record.blockchainType, Res.string.Transactions_To)
+                } ?: SubtitleResult("---")
 
                 sentToSelf = recordType.sentToSelf
 
@@ -806,22 +883,22 @@ class TransactionViewItemFactory(
             }
 
             is StellarTransactionRecord.Type.Receive -> {
-                subtitle = recordType.from?.let {
-                    Translator.getString(Res.string.Transactions_From, mapped(it, record.blockchainType))
-                } ?: "---"
+                subtitleResult = recordType.from?.let {
+                    mappedSubtitle(it, record.blockchainType, Res.string.Transactions_From)
+                } ?: SubtitleResult("---")
 
                 primaryValue = getColoredValue(recordType.value, ColorName.Remus)
                 iconX = singleValueIconType(recordType.value)
             }
 
             is StellarTransactionRecord.Type.ChangeTrust -> {
-                subtitle = recordType.trustee.shorten()
+                subtitleResult = rawAddressSubtitle(recordType.trustee)
                 primaryValue = getColoredValue(recordType.value, ColorName.Primary, true)
                 iconX = singleValueIconType(recordType.value)
             }
 
             is StellarTransactionRecord.Type.Swap -> {
-                subtitle = ""
+                subtitleResult = SubtitleResult("")
                 primaryValue = getColoredValue(recordType.valueOut, ColorName.Remus)
                 secondaryValue = getColoredValue(recordType.valueIn, ColorName.Lucian)
                 iconX = doubleValueIconType(recordType.valueOut, recordType.valueIn)
@@ -829,7 +906,7 @@ class TransactionViewItemFactory(
 
             is StellarTransactionRecord.Type.Unsupported -> {
                 iconX = TransactionViewItem.Icon.Platform.fromBlockchainType(record.blockchainType)
-                subtitle = recordType.type
+                subtitleResult = SubtitleResult(recordType.type)
                 primaryValue = null
                 secondaryValue = null
             }
@@ -839,7 +916,8 @@ class TransactionViewItemFactory(
             uid = record.uid,
             progress = null,
             title = record.listTitle(),
-            subtitle = subtitle,
+            subtitle = subtitleResult.text,
+            subtitleAddress = subtitleResult.addressSubtitle,
             primaryValue = primaryValue,
             secondaryValue = secondaryValue,
             showAmount = showAmount,
@@ -856,20 +934,20 @@ class TransactionViewItemFactory(
         progress: Float?,
         icon: TransactionViewItem.Icon?
     ): TransactionViewItem {
-        val subtitle: String
+        val subtitleResult: SubtitleResult
         val primaryValue: ColoredValue
         when (val type = record.type) {
             is ThorchainTransactionRecord.Type.Incoming -> {
-                subtitle = type.from?.let {
-                    Translator.getString(Res.string.Transactions_From, mapped(it, record.blockchainType))
-                } ?: "---"
+                subtitleResult = type.from?.let {
+                    mappedSubtitle(it, record.blockchainType, Res.string.Transactions_From)
+                } ?: SubtitleResult("---")
                 primaryValue = getColoredValue(type.value, ColorName.Remus)
             }
 
             is ThorchainTransactionRecord.Type.Outgoing -> {
-                subtitle = type.to?.let {
-                    Translator.getString(Res.string.Transactions_To, mapped(it, record.blockchainType))
-                } ?: "---"
+                subtitleResult = type.to?.let {
+                    mappedSubtitle(it, record.blockchainType, Res.string.Transactions_To)
+                } ?: SubtitleResult("---")
                 primaryValue = if (type.sentToSelf) {
                     ColoredValue(getCoinString(type.value, true), ColorName.Secondary)
                 } else {
@@ -882,7 +960,8 @@ class TransactionViewItemFactory(
             uid = record.uid,
             progress = progress,
             title = record.listTitle(),
-            subtitle = subtitle,
+            subtitle = subtitleResult.text,
+            subtitleAddress = subtitleResult.addressSubtitle,
             primaryValue = primaryValue,
             secondaryValue = currencyValue?.let { getColoredValue(it, ColorName.Secondary) },
             showAmount = showAmount,
@@ -941,16 +1020,16 @@ class TransactionViewItemFactory(
         val secondaryValue =
             singleValueSecondaryValue(record.mainValue!!, currencyValue)
 
+        val subtitleResult = record.to?.let { to ->
+            mappedSubtitle(to.first(), record.blockchainType, Res.string.Transactions_To)
+        } ?: SubtitleResult("")
+
         return TransactionViewItem(
             uid = record.uid,
             progress = progress,
             title = record.listTitle(),
-            subtitle = record.to?.let { to ->
-                Translator.getString(
-                    Res.string.Transactions_To,
-                    mapped(to.first(), record.blockchainType)
-                )
-            } ?: "",
+            subtitle = subtitleResult.text,
+            subtitleAddress = subtitleResult.addressSubtitle,
             primaryValue = primaryValue,
             secondaryValue = secondaryValue,
             showAmount = showAmount,
@@ -1007,16 +1086,16 @@ class TransactionViewItemFactory(
         val secondaryValue =
             singleValueSecondaryValue(record.mainValue!!, currencyValue)
 
+        val subtitleResult = record.from?.let { from ->
+            mappedSubtitle(from, record.blockchainType, Res.string.Transactions_From)
+        } ?: SubtitleResult("")
+
         return TransactionViewItem(
             uid = record.uid,
             progress = progress,
             title = record.listTitle(),
-            subtitle = record.from?.let { from ->
-                Translator.getString(
-                    Res.string.Transactions_From,
-                    mapped(from, record.blockchainType)
-                )
-            } ?: "",
+            subtitle = subtitleResult.text,
+            subtitleAddress = subtitleResult.addressSubtitle,
             primaryValue = primaryValue,
             secondaryValue = secondaryValue,
             showAmount = showAmount,
@@ -1030,6 +1109,35 @@ class TransactionViewItemFactory(
     private fun mapped(address: String, blockchainType: BlockchainType): String {
         return addressMetadataManager.mapped(blockchainType, address)
     }
+
+    private fun mappedSubtitle(
+        address: String,
+        blockchainType: BlockchainType,
+        format: StringResource? = null,
+    ): SubtitleResult {
+        val metadata = addressMetadataManager.get(blockchainType, address)
+        val mappedValue = metadata.contact?.name ?: metadata.label
+        val isRawAddress = mappedValue == null
+        val displayValue = mappedValue ?: address.shorten()
+        if (format == null) {
+            return SubtitleResult(
+                text = displayValue,
+                addressSubtitle = if (isRawAddress) TransactionAddressSubtitle(rawAddress = address) else null,
+            )
+        }
+        val text = Translator.getString(format, displayValue)
+        val addressSubtitle = if (isRawAddress) {
+            formatLocalizedAddressSubtitle(format, address)
+        } else {
+            null
+        }
+        return SubtitleResult(text = text, addressSubtitle = addressSubtitle)
+    }
+
+    private fun rawAddressSubtitle(address: String): SubtitleResult = SubtitleResult(
+        text = address.shorten(),
+        addressSubtitle = TransactionAddressSubtitle(rawAddress = address),
+    )
 
     private fun createViewItemFromSwapTransactionRecord(
         record: EvmTransactionRecord,
@@ -1141,11 +1249,14 @@ class TransactionViewItemFactory(
 
         val secondaryValue = singleValueSecondaryValue(value, transactionItem.currencyValue)
 
+        val subtitleResult = mappedSubtitle(to, record.blockchainType, Res.string.Transactions_To)
+
         return TransactionViewItem(
             uid = record.uid,
             progress = progress,
             title = record.listTitle(),
-            subtitle = Translator.getString(Res.string.Transactions_To, mapped(to, record.blockchainType)),
+            subtitle = subtitleResult.text,
+            subtitleAddress = subtitleResult.addressSubtitle,
             primaryValue = primaryValue,
             secondaryValue = secondaryValue,
             showAmount = showAmount,
@@ -1199,14 +1310,14 @@ class TransactionViewItemFactory(
             getColoredValue(it, ColorName.Secondary)
         }
 
+        val subtitleResult = mappedSubtitle(from, record.blockchainType, Res.string.Transactions_From)
+
         return TransactionViewItem(
             uid = record.uid,
             progress = progress,
             title = record.listTitle(),
-            subtitle = Translator.getString(
-                Res.string.Transactions_From,
-                mapped(from, record.blockchainType)
-            ),
+            subtitle = subtitleResult.text,
+            subtitleAddress = subtitleResult.addressSubtitle,
             primaryValue = primaryValue,
             secondaryValue = secondaryValue,
             showAmount = showAmount,
@@ -1243,14 +1354,15 @@ class TransactionViewItemFactory(
     ): TransactionViewItem {
         val delegatedTo = checkNotNull(record.delegatedTo)
 
-        val subtitle: String
+        val subtitleResult: SubtitleResult
         var statusValue: ColoredValue? = null
         if (record.delegationRevoked) {
-            subtitle = "---"
+            subtitleResult = SubtitleResult("---")
         } else {
-            subtitle = Translator.getString(
+            subtitleResult = mappedSubtitle(
+                delegatedTo,
+                record.blockchainType,
                 Res.string.transactions_account_delegated_to,
-                mapped(delegatedTo, record.blockchainType)
             )
             if (record.delegationActive) {
                 statusValue = ColoredValue(
@@ -1264,7 +1376,8 @@ class TransactionViewItemFactory(
             uid = record.uid,
             progress = progress,
             title = record.listTitle(),
-            subtitle = subtitle,
+            subtitle = subtitleResult.text,
+            subtitleAddress = subtitleResult.addressSubtitle,
             primaryValue = null,
             secondaryValue = null,
             date = Date(record.timestamp * 1000),
@@ -1289,11 +1402,13 @@ class TransactionViewItemFactory(
             outgoingValues,
             transactionItem.currencyValue
         )
+        val subtitleResult = mappedSubtitle(contractAddress, record.blockchainType)
         return TransactionViewItem(
             uid = record.uid,
             progress = progress,
             title = record.listTitle(),
-            subtitle = mapped(contractAddress, record.blockchainType),
+            subtitle = subtitleResult.text,
+            subtitleAddress = subtitleResult.addressSubtitle,
             primaryValue = primaryValue,
             secondaryValue = secondaryValue,
             showAmount = showAmount,
@@ -1308,12 +1423,12 @@ class TransactionViewItemFactory(
         events: List<TransferEvent>,
         format: StringResource,
         blockchainType: BlockchainType
-    ): String {
+    ): SubtitleResult {
         val addresses = events.mapNotNull { it.address }.toSet()
         return if (addresses.size == 1) {
-            Translator.getString(format, mapped(addresses.first(), blockchainType))
+            mappedSubtitle(addresses.first(), blockchainType, format)
         } else {
-            Translator.getString(Res.string.Transactions_Multiple)
+            SubtitleResult(Translator.getString(Res.string.Transactions_Multiple))
         }
     }
 
@@ -1335,21 +1450,22 @@ class TransactionViewItemFactory(
             transactionItem.currencyValue
         )
 
-        val subTitle = when {
+        val subtitleResult = when {
             outgoingValues.isEmpty() ->
                 counterpartySubtitle(incomingEvents, Res.string.Transactions_From, blockchainType)
 
             incomingValues.isEmpty() ->
                 counterpartySubtitle(outgoingEvents, Res.string.Transactions_To, blockchainType)
 
-            else -> "---"
+            else -> SubtitleResult("---")
         }
 
         return TransactionViewItem(
             uid = record.uid,
             progress = progress,
             title = record.listTitle(),
-            subtitle = subTitle,
+            subtitle = subtitleResult.text,
+            subtitleAddress = subtitleResult.addressSubtitle,
             primaryValue = primaryValue,
             secondaryValue = secondaryValue,
             showAmount = showAmount,
@@ -1405,18 +1521,18 @@ class TransactionViewItemFactory(
         icon: TransactionViewItem.Icon?
     ): TransactionViewItem {
         val recipient = record.to?.firstOrNull()
-        val subtitle = when {
+        val subtitleResult = when {
             record.isIronwoodMigration ->
-                Translator.getString(Res.string.transactions_migrate_to_ironwood)
+                SubtitleResult(Translator.getString(Res.string.transactions_migrate_to_ironwood))
 
-            recipient != null -> Translator.getString(
-                Res.string.Transactions_To,
-                mapped(recipient, record.blockchainType)
-            )
+            recipient != null ->
+                mappedSubtitle(recipient, record.blockchainType, Res.string.Transactions_To)
 
-            record.sentToSelf -> Translator.getString(Res.string.transactions_to_self)
+            record.sentToSelf ->
+                SubtitleResult(Translator.getString(Res.string.transactions_to_self))
 
-            else -> "---"
+            else ->
+                SubtitleResult("---")
         }
 
         val primaryValue = if (record.sentToSelf || record.isIronwoodMigration) {
@@ -1440,7 +1556,8 @@ class TransactionViewItemFactory(
             uid = record.uid,
             progress = progress,
             title = record.listTitle(),
-            subtitle = subtitle,
+            subtitle = subtitleResult.text,
+            subtitleAddress = subtitleResult.addressSubtitle,
             primaryValue = primaryValue,
             secondaryValue = secondaryValue,
             showAmount = showAmount,
@@ -1465,12 +1582,9 @@ class TransactionViewItemFactory(
         lastBlockTimestamp: Long?,
         icon: TransactionViewItem.Icon?
     ): TransactionViewItem {
-        val subtitle = record.from?.let {
-            Translator.getString(
-                Res.string.Transactions_From,
-                mapped(it, record.blockchainType)
-            )
-        } ?: "---"
+        val subtitleResult = record.from?.let {
+            mappedSubtitle(it, record.blockchainType, Res.string.Transactions_From)
+        } ?: SubtitleResult("---")
 
         val primaryValue = getColoredValue(record.mainValue, ColorName.Remus)
         val secondaryValue = currencyValue?.let {
@@ -1488,7 +1602,8 @@ class TransactionViewItemFactory(
             uid = record.uid,
             progress = progress,
             title = record.listTitle(),
-            subtitle = subtitle,
+            subtitle = subtitleResult.text,
+            subtitleAddress = subtitleResult.addressSubtitle,
             primaryValue = primaryValue,
             secondaryValue = secondaryValue,
             showAmount = showAmount,
@@ -1727,11 +1842,13 @@ class TransactionViewItemFactory(
         val primaryValue = ColoredValue(primaryValueText, ColorName.Primary)
         val secondaryValue = secondaryValueText?.let { ColoredValue(it, ColorName.Secondary) }
 
+        val subtitleResult = mappedSubtitle(spender, record.blockchainType)
         return TransactionViewItem(
             uid = record.uid,
             progress = progress,
             title = record.listTitle(),
-            subtitle = mapped(spender, record.blockchainType),
+            subtitle = subtitleResult.text,
+            subtitleAddress = subtitleResult.addressSubtitle,
             primaryValue = primaryValue,
             secondaryValue = secondaryValue,
             showAmount = showAmount,
@@ -1890,12 +2007,12 @@ class TransactionViewItemFactory(
         currencyValue: CurrencyValue?,
     ): TransactionViewItem {
         val isExpired = record.isExpired
-        val subtitle = if (record.isIronwoodMigration) {
-            Translator.getString(Res.string.transactions_migrate_to_ironwood)
+        val subtitleResult = if (record.isIronwoodMigration) {
+            SubtitleResult(Translator.getString(Res.string.transactions_migrate_to_ironwood))
         } else {
             record.to?.firstOrNull()?.takeIf { it.isNotBlank() }?.let {
-                Translator.getString(Res.string.Transactions_To, mapped(it, record.blockchainType))
-            } ?: "---"
+                mappedSubtitle(it, record.blockchainType, Res.string.Transactions_To)
+            } ?: SubtitleResult("---")
         }
 
         val secondaryValue = currencyValue?.let {
@@ -1910,7 +2027,8 @@ class TransactionViewItemFactory(
             uid = record.uid,
             progress = 0.15f,
             title = record.listTitle(),
-            subtitle = subtitle,
+            subtitle = subtitleResult.text,
+            subtitleAddress = subtitleResult.addressSubtitle,
             primaryValue = getColoredValue(
                 record.mainValue,
                 amountColor,
@@ -1930,5 +2048,25 @@ class TransactionViewItemFactory(
             spam = false,
             showAmount = showAmount
         )
+    }
+
+}
+
+private const val PLACEHOLDER_SENTINEL = "__SMART_MIDDLE_ADDR__"
+
+internal fun formatLocalizedAddressSubtitle(
+    format: StringResource,
+    rawAddress: String,
+): TransactionAddressSubtitle {
+    val template = Translator.getString(format, PLACEHOLDER_SENTINEL)
+    val sentinelIndex = template.indexOf(PLACEHOLDER_SENTINEL)
+    return if (sentinelIndex >= 0) {
+        TransactionAddressSubtitle(
+            rawAddress = rawAddress,
+            prefix = template.substring(0, sentinelIndex),
+            suffix = template.substring(sentinelIndex + PLACEHOLDER_SENTINEL.length),
+        )
+    } else {
+        TransactionAddressSubtitle(rawAddress = rawAddress)
     }
 }

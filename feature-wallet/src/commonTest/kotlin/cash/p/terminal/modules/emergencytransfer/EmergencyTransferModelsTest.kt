@@ -27,6 +27,12 @@ class EmergencyTransferModelsTest {
     }
 
     @Test
+    fun manualAction_tooManyCoins_transferRestOrSendManually() {
+        assertEquals(ManualAction.TransferRest, SkipReason.TooManyCoins.manualAction(canRetry = true))
+        assertEquals(ManualAction.SendManually, SkipReason.TooManyCoins.manualAction(canRetry = false))
+    }
+
+    @Test
     fun manualAction_networkReserve_noAction() {
         assertEquals(listOf(null, null), listOf(true, false).map(SkipReason.NetworkReserve::manualAction))
     }

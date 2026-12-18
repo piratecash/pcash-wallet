@@ -11,6 +11,7 @@ import cash.p.terminal.entities.transactionrecords.PendingTransactionRecord
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountOrigin
 import cash.p.terminal.wallet.AccountType
+import cash.p.terminal.wallet.MnemonicScheme
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.entities.Coin
 import cash.p.terminal.wallet.entities.TokenType
@@ -57,7 +58,7 @@ class TransactionRescanAdaptersTest {
     private val account = Account(
         id = "account-1",
         name = "Main",
-        type = AccountType.Mnemonic(emptyList(), ""),
+        type = AccountType.Mnemonic(emptyList(), "", MnemonicScheme.Standard),
         origin = AccountOrigin.Created,
         level = 0,
     )

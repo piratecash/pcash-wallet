@@ -1,6 +1,8 @@
 package cash.p.terminal.network.di
 
 import SolanaRpcApiImpl
+import cash.p.terminal.network.baltex.data.repository.BaltexRepository
+import cash.p.terminal.network.baltex.di.networkBaltexModule
 import cash.p.terminal.network.backendswap.data.repository.BackendSwapRepository
 import cash.p.terminal.network.backendswap.di.networkBackendSwapModule
 import cash.p.terminal.network.binance.api.BinanceApi
@@ -65,6 +67,9 @@ private val commonNetworkModule = module {
     single<SwapProviderTransactionStatusRepository>(named(SwapProvider.EXOLIX)) {
         get<ExolixRepositoryImpl>()
     }
+    single<SwapProviderTransactionStatusRepository>(named(SwapProvider.BALTEX)) {
+        get<BaltexRepository>()
+    }
     single<SwapProviderTransactionStatusRepository>(named(SwapProvider.UNSTOPPABLE)) {
         get<UnstoppableRepositoryImpl>()
     }
@@ -80,6 +85,7 @@ private val commonNetworkModule = module {
         networkChangeNowModule,
         networkQuickexModule,
         networkExolixModule,
+        networkBaltexModule,
         networkUnstoppableModule,
         networkYiFiModule,
         networkBackendSwapModule,

@@ -24,6 +24,7 @@ import org.junit.Test
 import java.io.IOException
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
+import cash.p.terminal.wallet.MnemonicScheme
 
 class ZcashAddressSearchTest {
 
@@ -247,6 +248,6 @@ class ZcashAddressSearchTest {
         const val DEEP_GAP = 500
         const val CURSOR = 4 + 1 + DEEP_GAP
         const val FOUND_INDEX = CURSOR + 42
-        val MNEMONIC = AccountType.Mnemonic(List(11) { "abandon" } + "about", "")
+        val MNEMONIC = AccountType.Mnemonic(List(11) { "abandon" } + "about", "", MnemonicScheme.Standard)
     }
 }

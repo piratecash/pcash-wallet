@@ -1,5 +1,10 @@
 package cash.p.terminal.core.adapters.zcash
 
+import cash.p.terminal.resources.Res
+import cash.p.terminal.wallet.AccountType
+import cash.p.terminal.wallet.MnemonicScheme
+import cash.p.terminal.wallet.entities.TokenType.AddressSpecType
+import cash.p.terminal.resources.zcash_duress_post_quantum_recipient
 import cash.p.zcash.AddressReceivers
 import cash.p.zcash.Addresses
 import cash.p.zcash.ZcashAddressKind
@@ -149,8 +154,31 @@ class ZcashAddressDeriverTest {
         assertTrue(isSaplingOnlyZcashRecipient("u1saplingtransparent"))
         assertFalse(isSaplingOnlyZcashRecipient("u1orchardsapling"))
         assertFalse(isSaplingOnlyZcashRecipient("tu1pq"))
-        assertFalse(isValidZcashAddress(" tu1pq "))
+        assertTrue(isValidZcashAddress(" tu1pq "))
         assertEquals(ZcashAddressKind.POST_QUANTUM, zcashAddressKind(" tu1pq "))
+    }
+
+    @Test
+    fun zcashDuressRecipientErrorRes_postQuantumAddress_explainsThatMessagesAreImpossible() {
+        every { ZcashSdk.addressKind("tu1pq", ZcashNetwork.MAIN) } returns ZcashAddressKind.POST_QUANTUM
+
+        assertEquals(
+            Res.string.zcash_duress_post_quantum_recipient,
+            zcashDuressRecipientErrorRes("tu1pq", ownAddresses = null)
+        )
+    }
+
+    @Test
+    fun selectZcashReceiver_postQuantumSpec_isThePostQuantumAddress() {
+        val addresses = FULL_ADDRESSES.copy(postQuantum = "tu1pq")
+
+        assertEquals(
+            "tu1pq",
+            AddressSpecType.PostQuantum.selectZcashReceiver(
+                addresses,
+                AccountType.Mnemonic(emptyList(), "", MnemonicScheme.Standard),
+            ),
+        )
     }
 
     private companion object {

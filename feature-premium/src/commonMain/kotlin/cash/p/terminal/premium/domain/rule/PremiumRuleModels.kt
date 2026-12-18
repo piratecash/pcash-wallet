@@ -13,7 +13,8 @@ enum class PremiumCoin(legacyMinimumCoins: Int, val contract: String) {
     val legacyMinimumUnits: BigInteger = legacyMinimumCoins.toBigInteger() * UNITS_PER_COIN
 
     /** Units still to buy for this coin's old threshold, which alone grants Premium before the snapshot. */
-    fun legacyShortfallUnits(heldUnits: BigInteger): BigInteger = (legacyMinimumUnits - heldUnits).max(BigInteger.ZERO)
+    fun legacyShortfallUnits(heldUnits: BigInteger): BigInteger =
+        (legacyMinimumUnits - heldUnits.max(BigInteger.ZERO)).max(BigInteger.ZERO)
 }
 
 enum class PremiumRuleStatus { LEGACY, ACTIVE, NONE }
@@ -30,6 +31,12 @@ data class Holdings(val pirate: BigInteger, val cosa: BigInteger) {
     operator fun minus(other: Holdings) = Holdings(pirate - other.pirate, cosa - other.cosa)
 
     fun meetsLegacy(coin: PremiumCoin): Boolean = this[coin] >= coin.legacyMinimumUnits
+
+    fun meetsLegacy(): Boolean = PremiumCoin.entries.any { meetsLegacy(it) }
+
+    fun bothPositive(): Boolean = pirate.signum() > 0 && cosa.signum() > 0
+
+    fun hasDecrease(): Boolean = pirate.signum() < 0 || cosa.signum() < 0
 
     companion object {
         val ZERO = Holdings(BigInteger.ZERO, BigInteger.ZERO)

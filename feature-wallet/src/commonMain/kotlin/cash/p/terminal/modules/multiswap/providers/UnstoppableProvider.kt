@@ -32,6 +32,7 @@ enum class UnstoppableProvider(
     val icon: DrawableResource,
     val riskType: ProviderRiskType,
     val isEvm: Boolean,
+    val isCex: Boolean,
 ) {
     Near(
         apiId = "NEAR",
@@ -39,6 +40,7 @@ enum class UnstoppableProvider(
         icon = Res.drawable.ic_unstoppable_near,
         riskType = ProviderRiskType.Auto,
         isEvm = false,
+        isCex = false,
     ),
     QuickEx(
         apiId = "QUICKEX",
@@ -46,6 +48,7 @@ enum class UnstoppableProvider(
         icon = Res.drawable.ic_quickex,
         riskType = ProviderRiskType.PreCheck,
         isEvm = false,
+        isCex = true,
     ),
     LetsExchange(
         apiId = "LETSEXCHANGE",
@@ -53,6 +56,7 @@ enum class UnstoppableProvider(
         icon = Res.drawable.ic_unstoppable_letsexchange,
         riskType = ProviderRiskType.Controlled,
         isEvm = false,
+        isCex = true,
     ),
     StealthEx(
         apiId = "STEALTHEX",
@@ -60,6 +64,7 @@ enum class UnstoppableProvider(
         icon = Res.drawable.ic_unstoppable_stealthex,
         riskType = ProviderRiskType.Controlled,
         isEvm = false,
+        isCex = true,
     ),
     Exolix(
         apiId = "EXOLIX",
@@ -67,6 +72,7 @@ enum class UnstoppableProvider(
         icon = Res.drawable.ic_exolix,
         riskType = ProviderRiskType.Controlled,
         isEvm = false,
+        isCex = true,
     ),
     Cce(
         apiId = "CCE",
@@ -74,6 +80,7 @@ enum class UnstoppableProvider(
         icon = Res.drawable.ic_unstoppable_cce,
         riskType = ProviderRiskType.Controlled,
         isEvm = false,
+        isCex = true,
     ),
     Swapuz(
         apiId = "SWAPUZ",
@@ -81,6 +88,7 @@ enum class UnstoppableProvider(
         icon = Res.drawable.ic_unstoppable_swapuz,
         riskType = ProviderRiskType.Flexible,
         isEvm = false,
+        isCex = true,
     ),
     Barter(
         apiId = "BARTER",
@@ -88,6 +96,7 @@ enum class UnstoppableProvider(
         icon = Res.drawable.ic_unstoppable_barter,
         riskType = ProviderRiskType.Auto,
         isEvm = true,
+        isCex = false,
     ),
     Circle(
         apiId = "CIRCLE",
@@ -95,6 +104,7 @@ enum class UnstoppableProvider(
         icon = Res.drawable.ic_unstoppable_circle,
         riskType = ProviderRiskType.Auto,
         isEvm = true,
+        isCex = false,
     ),
     Pegasus(
         apiId = "PEGASUS",
@@ -102,6 +112,7 @@ enum class UnstoppableProvider(
         icon = Res.drawable.ic_unstoppable_pegasus,
         riskType = ProviderRiskType.Controlled,
         isEvm = false,
+        isCex = true,
     );
 
     val id: String get() = "u_" + apiId.lowercase()

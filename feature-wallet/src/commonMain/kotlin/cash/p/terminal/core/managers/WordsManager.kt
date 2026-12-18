@@ -30,4 +30,11 @@ class WordsManager(
         val strength = Mnemonic.EntropyStrength.fromWordCount(count)
         return mnemonic.generate(strength, language)
     }
+
+    override fun generateWords(entropy: ByteArray, language: Language): List<String> {
+        require(entropy.size in setOf(16, 20, 24, 28, 32)) {
+            "Unsupported BIP-39 entropy byte length: ${entropy.size}"
+        }
+        return mnemonic.toMnemonic(entropy, language)
+    }
 }

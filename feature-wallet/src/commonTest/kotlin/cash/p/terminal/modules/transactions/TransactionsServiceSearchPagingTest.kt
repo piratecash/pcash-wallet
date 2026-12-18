@@ -1,18 +1,22 @@
 package cash.p.terminal.modules.transactions
 
+import cash.p.terminal.core.TestDispatcherProvider
 import cash.p.terminal.core.managers.SpamManager
 import cash.p.terminal.entities.transactionrecords.TransactionRecord
 import cash.p.terminal.modules.balance.token.RecordValueScenario
 import cash.p.terminal.modules.balance.token.mockRecord
-import cash.p.terminal.modules.balance.token.waitUntil
 import cash.p.terminal.wallet.transaction.TransactionSource
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.unmockkAll
 import io.mockk.verify
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -28,6 +32,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.concurrent.atomic.AtomicInteger
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class TransactionsServiceSearchPagingTest : KoinTest {
 
     private val repository = mockk<ITransactionRecordRepository>(relaxed = true)
@@ -36,6 +41,8 @@ class TransactionsServiceSearchPagingTest : KoinTest {
     private val spamManager = mockk<SpamManager>(relaxed = true)
     private val source = mockk<TransactionSource>(relaxed = true)
     private val loadNextCount = AtomicInteger(0)
+    private val dispatcher = StandardTestDispatcher()
+    private val dispatcherProvider = TestDispatcherProvider(dispatcher, TestScope(dispatcher))
     private lateinit var repositoryItemsFlow: MutableSharedFlow<RecordsBatch>
 
     @get:Rule
@@ -63,11 +70,11 @@ class TransactionsServiceSearchPagingTest : KoinTest {
     }
 
     @Test
-    fun handleUpdatedRecords_emptySearchBatchNotExhausted_loadsNextAndKeepsScanning() = runBlocking {
+    fun handleUpdatedRecords_emptySearchBatchNotExhausted_loadsNextAndKeepsScanning() = runTest(dispatcher) {
         val service = searchingService()
 
         repositoryItemsFlow.emit(RecordsBatch(emptyList(), searchCompleted = true, searchExhausted = false))
-        waitUntil { loadNextCount.get() >= 1 }
+        advanceUntilIdle()
 
         assertEquals(1, loadNextCount.get())
         assertEquals(SearchScanState.Scanning, service.searchScanStateFlow.value)
@@ -76,11 +83,11 @@ class TransactionsServiceSearchPagingTest : KoinTest {
     }
 
     @Test
-    fun handleUpdatedRecords_emptySearchBatchExhausted_finishesEmpty() = runBlocking {
+    fun handleUpdatedRecords_emptySearchBatchExhausted_finishesEmpty() = runTest(dispatcher) {
         val service = searchingService()
 
         repositoryItemsFlow.emit(RecordsBatch(emptyList(), searchCompleted = true, searchExhausted = true))
-        waitUntil { service.searchScanStateFlow.value == SearchScanState.Finished }
+        advanceUntilIdle()
 
         assertEquals(SearchScanState.Finished, service.searchScanStateFlow.value)
         assertTrue(service.transactionItemsFlow.value.isEmpty())
@@ -89,12 +96,12 @@ class TransactionsServiceSearchPagingTest : KoinTest {
     }
 
     @Test
-    fun handleUpdatedRecords_repeatedEmptySearchBatches_eachLoadsNext() = runBlocking {
+    fun handleUpdatedRecords_repeatedEmptySearchBatches_eachLoadsNext() = runTest(dispatcher) {
         val service = searchingService()
 
-        repeat(3) { page ->
+        repeat(3) {
             repositoryItemsFlow.emit(RecordsBatch(emptyList(), searchCompleted = true, searchExhausted = false))
-            waitUntil { loadNextCount.get() > page }
+            advanceUntilIdle()
         }
 
         assertEquals(3, loadNextCount.get())
@@ -103,14 +110,14 @@ class TransactionsServiceSearchPagingTest : KoinTest {
     }
 
     @Test
-    fun handleUpdatedRecords_searchBatchWithoutNewRecord_loadsNextAndKeepsShownRecords() = runBlocking {
+    fun handleUpdatedRecords_searchBatchWithoutNewRecord_loadsNextAndKeepsShownRecords() = runTest(dispatcher) {
         val service = searchingService()
         val match = mockRecord("match-1", mockk<TransactionSource>(relaxed = true))
 
         repositoryItemsFlow.emit(RecordsBatch(listOf(match), searchCompleted = true, searchExhausted = false))
-        waitUntil { service.searchScanStateFlow.value == SearchScanState.Finished }
+        advanceUntilIdle()
         repositoryItemsFlow.emit(RecordsBatch(listOf(match), searchCompleted = true, searchExhausted = false))
-        waitUntil { loadNextCount.get() >= 1 }
+        advanceUntilIdle()
 
         assertEquals(1, loadNextCount.get())
         assertEquals(listOf("match-1"), service.transactionItemsFlow.value.map { it.record.uid })
@@ -118,14 +125,15 @@ class TransactionsServiceSearchPagingTest : KoinTest {
     }
 
     @Test
-    fun handleUpdatedRecords_noResultPastAutoScanLimit_pausesAndStopsReading() = runBlocking {
+    fun handleUpdatedRecords_noResultPastAutoScanLimit_pausesAndStopsReading() = runTest(dispatcher) {
         val service = searchingService()
 
         repositoryItemsFlow.emit(searchPage(scannedCount = WINDOW / 2))
-        waitUntil { loadNextCount.get() >= 1 }
+        advanceUntilIdle()
         repositoryItemsFlow.emit(searchPage(scannedCount = WINDOW))
-        waitUntil { service.searchScanStateFlow.value is SearchScanState.Paused }
+        advanceUntilIdle()
         service.loadNext()
+        advanceUntilIdle()
 
         assertEquals(SearchScanState.Paused(WINDOW), service.searchScanStateFlow.value)
         assertEquals(1, loadNextCount.get())
@@ -133,11 +141,11 @@ class TransactionsServiceSearchPagingTest : KoinTest {
     }
 
     @Test
-    fun handleUpdatedRecords_firstFullPageWithoutResult_pauses() = runBlocking {
+    fun handleUpdatedRecords_firstFullPageWithoutResult_pauses() = runTest(dispatcher) {
         val service = searchingService()
 
         repositoryItemsFlow.emit(searchPage(scannedCount = 5_000))
-        waitUntil { service.searchScanStateFlow.value is SearchScanState.Paused }
+        advanceUntilIdle()
 
         assertEquals(SearchScanState.Paused(5_000), service.searchScanStateFlow.value)
         assertEquals(0, loadNextCount.get())
@@ -145,18 +153,18 @@ class TransactionsServiceSearchPagingTest : KoinTest {
     }
 
     @Test
-    fun searchFurther_afterPause_scansNextWindow() = runBlocking {
+    fun searchFurther_afterPause_scansNextWindow() = runTest(dispatcher) {
         val service = searchingService()
         repositoryItemsFlow.emit(searchPage(scannedCount = WINDOW))
-        waitUntil { service.searchScanStateFlow.value is SearchScanState.Paused }
+        advanceUntilIdle()
 
         service.searchFurther()
         assertEquals(SearchScanState.Scanning, service.searchScanStateFlow.value)
-        waitUntil { loadNextCount.get() >= 1 }
+        advanceUntilIdle()
         repositoryItemsFlow.emit(searchPage(scannedCount = WINDOW + WINDOW / 2))
-        waitUntil { loadNextCount.get() >= 2 }
+        advanceUntilIdle()
         repositoryItemsFlow.emit(searchPage(scannedCount = 2 * WINDOW))
-        waitUntil { service.searchScanStateFlow.value is SearchScanState.Paused }
+        advanceUntilIdle()
 
         assertEquals(SearchScanState.Paused(2 * WINDOW), service.searchScanStateFlow.value)
         assertEquals(2, loadNextCount.get())
@@ -164,16 +172,16 @@ class TransactionsServiceSearchPagingTest : KoinTest {
     }
 
     @Test
-    fun handleUpdatedRecords_resultInsideWindow_restartsWindow() = runBlocking {
+    fun handleUpdatedRecords_resultInsideWindow_restartsWindow() = runTest(dispatcher) {
         val service = searchingService()
         val match = listOf(mockRecord("match-1", mockk<TransactionSource>(relaxed = true)))
 
         repositoryItemsFlow.emit(searchPage(scannedCount = FOUND_AT, records = match))
-        waitUntil { service.searchScanStateFlow.value == SearchScanState.Finished }
+        advanceUntilIdle()
         repositoryItemsFlow.emit(searchPage(scannedCount = FOUND_AT + WINDOW / 2, records = match))
-        waitUntil { loadNextCount.get() >= 1 }
+        advanceUntilIdle()
         repositoryItemsFlow.emit(searchPage(scannedCount = FOUND_AT + WINDOW, records = match))
-        waitUntil { service.searchScanStateFlow.value is SearchScanState.Paused }
+        advanceUntilIdle()
 
         val paused = service.searchScanStateFlow.value as SearchScanState.Paused
         assertEquals(FOUND_AT + WINDOW, paused.scannedCount)
@@ -182,11 +190,11 @@ class TransactionsServiceSearchPagingTest : KoinTest {
     }
 
     @Test
-    fun handleUpdatedRecords_exhaustedBeforeAutoScanLimit_finishes() = runBlocking {
+    fun handleUpdatedRecords_exhaustedBeforeAutoScanLimit_finishes() = runTest(dispatcher) {
         val service = searchingService()
 
         repositoryItemsFlow.emit(searchPage(scannedCount = WINDOW / 2, exhausted = true))
-        waitUntil { service.searchScanStateFlow.value == SearchScanState.Finished }
+        advanceUntilIdle()
 
         assertEquals(SearchScanState.Finished, service.searchScanStateFlow.value)
         assertEquals(0, loadNextCount.get())
@@ -194,13 +202,13 @@ class TransactionsServiceSearchPagingTest : KoinTest {
     }
 
     @Test
-    fun handleUpdatedRecords_refreshedBatchDropsMatch_removesRowAndPauses() = runBlocking {
+    fun handleUpdatedRecords_refreshedBatchDropsMatch_removesRowAndPauses() = runTest(dispatcher) {
         val service = searchingService()
         repositoryItemsFlow.emit(searchPage(scannedCount = WINDOW / 2, records = listOf(mockRecord("match-1", source))))
-        waitUntil { service.searchScanStateFlow.value == SearchScanState.Finished }
+        advanceUntilIdle()
 
         repositoryItemsFlow.emit(searchPage(scannedCount = WINDOW / 2 + WINDOW))
-        waitUntil { service.searchScanStateFlow.value is SearchScanState.Paused }
+        advanceUntilIdle()
 
         assertEquals(SearchScanState.Paused(WINDOW / 2 + WINDOW), service.searchScanStateFlow.value)
         assertTrue(service.transactionItemsFlow.value.isEmpty())
@@ -209,13 +217,13 @@ class TransactionsServiceSearchPagingTest : KoinTest {
     }
 
     @Test
-    fun handleUpdatedRecords_refreshedBatchDropsMatchInsideWindow_removesRowAndScansOn() = runBlocking {
+    fun handleUpdatedRecords_refreshedBatchDropsMatchInsideWindow_removesRowAndScansOn() = runTest(dispatcher) {
         val service = searchingService()
         repositoryItemsFlow.emit(searchPage(scannedCount = WINDOW / 2, records = listOf(mockRecord("match-1", source))))
-        waitUntil { service.searchScanStateFlow.value == SearchScanState.Finished }
+        advanceUntilIdle()
 
         repositoryItemsFlow.emit(searchPage(scannedCount = WINDOW))
-        waitUntil { loadNextCount.get() >= 1 }
+        advanceUntilIdle()
 
         assertEquals(SearchScanState.Scanning, service.searchScanStateFlow.value)
         assertTrue(service.transactionItemsFlow.value.isEmpty())
@@ -223,19 +231,19 @@ class TransactionsServiceSearchPagingTest : KoinTest {
     }
 
     @Test
-    fun reload_whilePaused_scansFreshWindow() = runBlocking {
+    fun reload_whilePaused_scansFreshWindow() = runTest(dispatcher) {
         val service = searchingService()
         repositoryItemsFlow.emit(searchPage(scannedCount = WINDOW))
-        waitUntil { service.searchScanStateFlow.value is SearchScanState.Paused }
+        advanceUntilIdle()
         service.searchFurther()
         repositoryItemsFlow.emit(searchPage(scannedCount = 2 * WINDOW))
-        waitUntil { service.searchScanStateFlow.value == SearchScanState.Paused(2 * WINDOW) }
+        advanceUntilIdle()
 
         service.reload()
         repositoryItemsFlow.emit(searchPage(scannedCount = WINDOW / 2, sessionId = 2))
-        waitUntil { loadNextCount.get() >= 2 }
+        advanceUntilIdle()
         repositoryItemsFlow.emit(searchPage(scannedCount = WINDOW, sessionId = 2))
-        waitUntil { service.searchScanStateFlow.value == SearchScanState.Paused(WINDOW) }
+        advanceUntilIdle()
 
         assertEquals(2, loadNextCount.get())
         assertEquals(SearchScanState.Paused(WINDOW), service.searchScanStateFlow.value)
@@ -243,33 +251,34 @@ class TransactionsServiceSearchPagingTest : KoinTest {
     }
 
     @Test
-    fun handleUpdatedRecords_pageAddsOnlyHiddenRows_keepsRowsMissingFromIt() = runBlocking {
+    fun handleUpdatedRecords_pageAddsOnlyHiddenRows_keepsRowsMissingFromIt() = runTest(dispatcher) {
         val shownRecord = mockRecord("shown", mockk(relaxed = true))
         val hiddenRecord = mockRecord("hidden", mockk(relaxed = true))
         every { spamManager.shouldHide(hiddenRecord) } returns true
-        val service = TransactionsService(rateRepository, syncStateRepository, spamManager)
+        val service = TransactionsService(rateRepository, syncStateRepository, spamManager, dispatcherProvider)
         service.start()
-        waitUntil { repositoryItemsFlow.subscriptionCount.value >= 1 }
+        advanceUntilIdle()
 
         repositoryItemsFlow.emit(RecordsBatch(listOf(shownRecord)))
         repositoryItemsFlow.emit(RecordsBatch(listOf(hiddenRecord)))
-        verify(timeout = 5_000) { repository.loadNext() }
+        advanceUntilIdle()
+        verify { repository.loadNext() }
 
         assertEquals(listOf("shown"), service.transactionItemsFlow.value.map { it.record.uid })
         service.clear()
     }
 
     @Test
-    fun publishRecords_coinOrAmountChanged_recalculatesCurrencyValue() = runBlocking {
+    fun publishRecords_coinOrAmountChanged_recalculatesCurrencyValue() = runTest(dispatcher) {
         val scenario = RecordValueScenario(rateRepository)
         // A hidden row in the page must not keep the corrected one from being shown.
         val hiddenRecord = mockRecord("hidden", mockk(relaxed = true))
         every { spamManager.shouldHide(hiddenRecord) } returns true
-        val service = TransactionsService(rateRepository, syncStateRepository, spamManager)
+        val service = TransactionsService(rateRepository, syncStateRepository, spamManager, dispatcherProvider)
         service.start()
-        waitUntil { repositoryItemsFlow.subscriptionCount.value >= 1 }
+        advanceUntilIdle()
 
-        scenario.verify(service.transactionItemsFlow) {
+        scenario.verify(this, service.transactionItemsFlow) {
             repositoryItemsFlow.emit(RecordsBatch(listOf(it, hiddenRecord)))
         }
 
@@ -284,10 +293,10 @@ class TransactionsServiceSearchPagingTest : KoinTest {
     ) = RecordsBatch(records, true, exhausted, searchScannedCount = scannedCount, searchSessionId = sessionId)
 
     @Test
-    fun set_period_passesDayBoundsOfSystemZoneAndReloads() = runBlocking {
+    fun set_period_passesDayBoundsOfSystemZoneAndReloads() = runTest(dispatcher) {
         every { repository.set(any(), any(), any(), any(), any(), any(), any()) } returns true
         val period = TransactionPeriod(LocalDate.of(2024, 3, 10), LocalDate.of(2024, 3, 12))
-        val service = TransactionsService(rateRepository, syncStateRepository, spamManager)
+        val service = TransactionsService(rateRepository, syncStateRepository, spamManager, dispatcherProvider)
 
         service.set(emptyList(), null, FilterTransactionType.All, null, null, period = period)
 
@@ -297,13 +306,13 @@ class TransactionsServiceSearchPagingTest : KoinTest {
     }
 
     @Test
-    fun handleUpdatedRecords_historyExhaustedBatch_exposesFlagUntilNextReload() = runBlocking {
-        val service = TransactionsService(rateRepository, syncStateRepository, spamManager)
+    fun handleUpdatedRecords_historyExhaustedBatch_exposesFlagUntilNextReload() = runTest(dispatcher) {
+        val service = TransactionsService(rateRepository, syncStateRepository, spamManager, dispatcherProvider)
         service.start()
-        waitUntil { repositoryItemsFlow.subscriptionCount.value >= 1 }
+        advanceUntilIdle()
 
         repositoryItemsFlow.emit(RecordsBatch(listOf(mockRecord("r1", source)), historyExhausted = true))
-        waitUntil { service.historyExhaustedFlow.value }
+        advanceUntilIdle()
         val exhaustedAfterBatch = service.historyExhaustedFlow.value
         service.set(emptyList(), null, FilterTransactionType.Incoming, null, null)
 
@@ -312,10 +321,10 @@ class TransactionsServiceSearchPagingTest : KoinTest {
         service.clear()
     }
 
-    private fun searchingService(): TransactionsService {
-        val service = TransactionsService(rateRepository, syncStateRepository, spamManager)
+    private fun TestScope.searchingService(): TransactionsService {
+        val service = TransactionsService(rateRepository, syncStateRepository, spamManager, dispatcherProvider)
         service.start()
-        waitUntil { repositoryItemsFlow.subscriptionCount.value >= 1 }
+        advanceUntilIdle()
         service.set(emptyList(), null, FilterTransactionType.All, null, null, searchQuery = "needle")
         assertEquals(SearchScanState.Scanning, service.searchScanStateFlow.value)
         return service

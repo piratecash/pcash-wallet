@@ -24,6 +24,7 @@ import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.IEnabledWalletStorage
 import cash.p.terminal.wallet.IWalletManager
 import cash.p.terminal.wallet.MarketKitWrapper
+import cash.p.terminal.wallet.MnemonicScheme
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.entities.Coin
 import cash.p.terminal.wallet.entities.EnabledWallet
@@ -103,7 +104,7 @@ class DuplicateWalletViewModelTest {
     private val accountToCopy = Account(
         id = "source-account-id",
         name = "Main",
-        type = AccountType.Mnemonic(sourceWords, ""),
+        type = AccountType.Mnemonic(sourceWords, "", MnemonicScheme.Standard),
         origin = AccountOrigin.Restored,
         level = 0
     )
@@ -488,6 +489,23 @@ class DuplicateWalletViewModelTest {
     }
 
     @Test
+    fun createAccount_ledgerMnemonicWithNewPassphrase_keepsLedgerScheme() {
+        sourceWallets()
+        val saved = captureSavedWallets()
+
+        createViewModel(sourceType = AccountType.Mnemonic(sourceWords, "", MnemonicScheme.Ledger)).apply {
+            onTogglePassphrase(true)
+            enterPassphrase(NEW_PASSPHRASE)
+            createAccount()
+        }
+        awaitSaved(saved)
+
+        val created = slot<Account>()
+        verify { accountManager.save(capture(created), any()) }
+        assertEquals(AccountType.Mnemonic(sourceWords, NEW_PASSPHRASE, MnemonicScheme.Ledger), created.captured.type)
+    }
+
+    @Test
     fun createAccount_slip39WithNewPassphrase_keepsShareAndDerivesDifferentSeed() {
         sourceWallets()
         val saved = captureSavedWallets()
@@ -614,7 +632,7 @@ class DuplicateWalletViewModelTest {
         sourcePassphrase: String = "",
         sourceOrigin: AccountOrigin = accountToCopy.origin,
         settingsManager: RestoreSettingsManager = restoreSettingsManager,
-        sourceType: AccountType = AccountType.Mnemonic(sourceWords, sourcePassphrase),
+        sourceType: AccountType = AccountType.Mnemonic(sourceWords, sourcePassphrase, MnemonicScheme.Standard),
     ) = DuplicateWalletViewModel(
         accountToCopy = accountToCopy.copy(
             type = sourceType,

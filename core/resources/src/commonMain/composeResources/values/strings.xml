@@ -56,9 +56,7 @@
     <string name="ledger_identity_mismatch">Another Ledger or passphrase is connected</string>
     <string name="ledger_update_app">Update the %1$s app via Ledger Live</string>
     <string name="ledger_taproot_title">Ledger Bitcoin app vulnerability</string>
-    <string name="ledger_taproot_description">The Bitcoin app for Ledger older than 2.6.0 has a vulnerability: according to researchers, after about 50 signatures from one Taproot address (bc1p…) its key can be recovered and the money stolen. Check the version in Ledger Live: if it is older than 2.6.0, update the Ledger firmware, then the Bitcoin app.</string>
-    <string name="ledger_nano_s_taproot_title">Ledger Nano S vulnerability</string>
-    <string name="ledger_nano_s_taproot_description">The Bitcoin app for Ledger Nano S has a vulnerability: according to researchers, after about 50 signatures from one Taproot address (bc1p…) its key can be recovered and the money stolen. There is no fix for Nano S. It is safer to move all BTC from Taproot to a SegWit address (bc1q…).</string>
+    <string name="ledger_taproot_description">First, update the Bitcoin app on your Ledger to version %1$s or later. If you previously sent BTC from a Taproot account (bc1p…) using a vulnerable version, move the remaining BTC to a different Bitcoin account or your own Native SegWit address (bc1q…) only after updating. Updating does not remove the risk from past signatures. A new address in the same Taproot account will not protect your funds.</string>
     <string name="ledger_install_app">Install the %1$s app via Ledger Live</string>
     <string name="ledger_install_identity_app">To confirm this is the same Ledger, install any of these apps via Ledger Live: %1$s</string>
     <string name="ledger_not_found">Ledger not found. Connect it with a USB cable and unlock it.</string>
@@ -192,7 +190,7 @@
     <string name="rescan_history_updated">History updated</string>
     <string name="rescan_history_failed">Couldn\u0027t rescan</string>
     <string name="rescan_history_awaiting_sync">Available after synchronization is complete.</string>
-    <string name="create_wallet_n_words_monero">%s words (Monero only)</string>
+    <string name="create_wallet_n_words_monero">%1$s words (Monero only)</string>
     <string name="CreateWallet_Error_EmptyPassphrase">Passphrase cannot be empty</string>
     <string name="CreateWallet_Error_PassphraseForbiddenSymbols">Please use only supported symbols: <![CDATA[A-Z a-z 0-9 \u0027 " ` & / ? ! : ; . , ~ * $ = + - [ ](){} <> \\ _ # @ | % ]]></string>
     <string name="CreateWallet_Error_InvalidConfirmation">Passphrase confirmation does not match</string>
@@ -233,6 +231,16 @@
     <string name="Restore_By">Import By</string>
     <string name="Restore_RestoreBy">Import By</string>
     <string name="Restore_RecoveryPhrase">Recovery Phrase</string>
+    <string name="restore_ledger_recovery_phrase">Ledger Recovery Phrase</string>
+    <string name="restore_ledger_warning">Solana, TON and Monero addresses will match your Ledger device. Always restore this phrase the same way, otherwise these networks will show a zero balance.</string>
+    <string name="restore_ledger_phrase_hint">Enter the 12, 18 or 24 words from your Ledger</string>
+    <string name="ledger_phrase_info_text">Choose this if the phrase comes from a Ledger device and you want to open its wallet without the device.\n\nSolana, TON and Monero addresses will be the same as on Ledger. With a regular recovery phrase these networks have different addresses. All other networks are the same.\n\nRemember how you restored the wallet. If you choose the regular recovery phrase next time, Solana, TON and Monero will show a zero balance.</string>
+    <string name="manage_account_n_words_ledger">%1$d words (Ledger)</string>
+    <string name="manage_account_n_words_ledger_with_passphrase">%1$d words (Ledger) with passphrase</string>
+    <string name="manage_account_ledger_note">Restored from a Ledger recovery phrase. Solana, TON and Monero addresses match Ledger.</string>
+    <string name="recovery_phrase_ledger_warning">When importing, choose: Advanced → Import By → Ledger Recovery Phrase. Otherwise Solana, TON and Monero will show a zero balance.</string>
+    <string name="restore_error_ledger_phrase">This is a Ledger wallet phrase. Choose Advanced → Import By → Ledger Recovery Phrase.</string>
+    <string name="restore_error_standard_phrase">This is a regular wallet phrase. Choose Import By → Recovery Phrase.</string>
     <string name="Restore_PrivateKey">Private Key</string>
     <string name="Restore_PrivateKeyHint">Enter EVM Private Key, BIP32 Root Key, Stellar Secret Key, Account Extended Private Key or ZCash Sapling Spending Key</string>
     <string name="Restore_PhraseHint">Enter Recovery Phrase</string>
@@ -650,6 +658,7 @@ Proceed only if you\u0027re sure.</string>
     <string name="image_decode_failed">Could not read a QR code from the selected image</string>
 
     <string name="Send_Error_UnsupportedAddress">Time locking works only when sending to payment addresses starting with 1... (aka BIP44 addresses)</string>
+    <string name="send_error_p2mr_not_supported_yet">This network does not support P2MR addresses yet</string>
     <string name="Send_Error_MinimumAmount">Min. amount %s</string>
     <string name="Send_Error_MaximumAmount">Max. amount %s</string>
     <string name="Send_Error_SendToSelf">Sending %s to your own address is not allowed. Please enter a different recipient address.</string>
@@ -1263,6 +1272,12 @@ Proceed only if you\u0027re sure.</string>
     <string name="address_poisoning_view_suspicious">suspicious transaction</string>
     <string name="address_poisoning_view_address_book">address is in the address book</string>
     <string name="address_poisoning_view_blockchain">received from the blockchain</string>
+    <string name="smart_middle_toggle_title">Highlight address fragment</string>
+    <string name="smart_middle_toggle_description">Instead of the exact middle of an address, we show and highlight its most memorable fragment. This makes a spoofed address easier to spot.</string>
+    <string name="smart_middle_info_title">Highlighted fragment</string>
+    <string name="smart_middle_info_paragraph_1">Instead of the exact middle of an address, P.CASH shows its most memorable fragment — %1$s. It is chosen by an algorithm and is always the same for a given address.</string>
+    <string name="smart_middle_info_paragraph_2">Scammers craft addresses with the same first and last characters. A spoofed address will almost certainly show a different fragment — verify it together with the beginning and end.</string>
+    <string name="smart_middle_info_paragraph_3">If no memorable fragment is found, we show the regular middle without highlighting.</string>
 
     <string name="offline_mode_title">Offline Mode</string>
     <string name="offline_mode_settings_description">Stop blockchain synchronization. This affects the entire %1$s network — %2$s</string>
@@ -1275,7 +1290,7 @@ Proceed only if you\u0027re sure.</string>
     <string name="offline_mode_info_no_send">Sending is unavailable in Offline mode</string>
     <string name="offline_mode_confirm_title">Offline affects the entire network</string>
     <string name="offline_mode_confirm_description">%1$s is synchronized as a whole. All assets on the network will go offline:</string>
-    <string name="offline_mode_confirm_description_zcash">Zcash uses three addresses within a single wallet — transparent, unified, and shielded. They share the same synchronization, so offline mode turns on for all of them at once:</string>
+    <string name="offline_mode_confirm_description_zcash">Zcash uses several addresses within a single wallet. They share the same synchronization, so offline mode turns on for all of them at once:</string>
     <string name="offline_mode_confirm_button">Take the entire network offline</string>
     <string name="offline_mode_go_online_failed">Failed to go online. Please try again.</string>
     <string name="offline_mode_go_offline_failed">Failed to go offline. Please try again.</string>
@@ -1924,8 +1939,8 @@ Proceed only if you\u0027re sure.</string>
     <string name="ManageAccount_Delete_ConfirmationLose">Make sure you have saved your recovery phrase or private key. Without them, you may permanently lose access to your wallet and funds.</string>
     <string name="ManageAccount_MigrationRequired_Title">Migration Required</string>
     <string name="ManageAccount_BirthdayHeight">%s Birthday Height</string>
-    <string name="ManageAccount_NWords">%s words</string>
-    <string name="ManageAccount_NWordsWithPassphrase">%s words with passphrase</string>
+    <string name="ManageAccount_NWords">%1$s words</string>
+    <string name="ManageAccount_NWordsWithPassphrase">%1$s words with passphrase</string>
     <string name="ManageAccount_NWordsShamir">%1$d words (Shamir)</string>
     <string name="ManageAccount_NWordsShamirWithPassphrase">%1$d words (Shamir) with passphrase</string>
     <string name="ManageAccount_SwitchWallet_Title">Switch Wallet</string>
@@ -2119,6 +2134,7 @@ Proceed only if you\u0027re sure.</string>
     <string name="zcash_transparent_description">Fully traceable transactions</string>
     <string name="zcash_shielded_description">Private protected transactions</string>
     <string name="zcash_unified_description">Combined transparent and private transactions</string>
+    <string name="zcash_post_quantum_description">Quantum-safe, fully traceable transactions</string>
     <string name="token_type_litecoin_mweb">Private Litecoin</string>
 
     <!-- Tor -->
@@ -2800,7 +2816,19 @@ Proceed only if you\u0027re sure.</string>
     <string name="send_zcash_tex_not_supported">A wallet imported from a Sapling key cannot send to TEX addresses.</string>
     <string name="send_zcash_tex_offline_not_supported">A payment to a TEX address from shielded funds cannot be signed offline. Send it online.</string>
     <string name="send_zcash_tex_too_many_pending">Too many payments to TEX addresses are waiting for confirmation. Try again when one is confirmed.</string>
-    <string name="send_zcash_pq_not_supported">Post-quantum Zcash addresses are not supported yet.</string>
+    <string name="zcash_error_signing_failed">Couldn\u0027t sign the transaction. Try again.</string>
+    <string name="zcash_receive_shielded_sapling_only">After the NU8 network upgrade, this address only receives transfers from other Sapling addresses. Transfers from exchanges, transparent and Unified addresses will not go through. Use ZEC Unified to receive.</string>
+    <string name="zcash_duress_post_quantum_recipient">A message cannot be sent to a post-quantum address. Enter a shielded address.</string>
+    <string name="zcash_error_ledger_post_quantum">Ledger does not sign transfers to post-quantum addresses</string>
+    <string name="zcash_error_trezor_post_quantum">Trezor does not sign transfers to post-quantum addresses</string>
+    <string name="zcash_error_post_quantum_to_tex">You cannot send from a post-quantum address to a TEX address. Shield the funds first.</string>
+    <string name="zcash_error_tx_too_large">Too many coins for one transaction. Reduce the amount.</string>
+    <string name="zcash_error_post_quantum_dust">The amount is too small for a post-quantum address.</string>
+    <string name="zcash_error_dust_change">Change the amount: the remaining change is too small.</string>
+    <string name="zcash_error_raw_tx_too_large">The transaction is larger than 320,000 bytes — the network will not accept it</string>
+    <string name="zcash_shield_post_quantum_fee_hint">Fee ≈ 0.0001 ZEC per coin</string>
+    <string name="zcash_shield_confirm_text">%1$s will move to your Unified address.\nCoins: %2$d\nFee: %3$s\nYou will receive: %4$s</string>
+    <string name="zcash_receive_post_quantum_server_unsupported">The server does not support post-quantum addresses — incoming payments will appear after switching to a server that supports them.</string>
     <string name="send_zcash_sapling_pool_closed">Sapling pool no longer accepts new deposits after the NU8 upgrade. Use a Unified or Transparent address, or send from a Sapling wallet.</string>
     <string name="send_failed_offline_prompt_title">Transaction not sent</string>
     <string name="send_failed_offline_prompt_message">Sign the transaction offline and send it later?</string>
@@ -3483,7 +3511,7 @@ Proceed only if you\u0027re sure.</string>
     <string name="premium_loss_title_risk">Premium may turn off</string>
     <string name="premium_loss_off_body_other_ok">%1$s will be left on the balance with a minimum of %2$s (%3$s). You hold enough %4$s, but to get Premium back you will need to buy %5$s again.</string>
     <string name="premium_loss_off_body">%1$s will be left on the balance with a minimum of %2$s (%3$s). To get Premium back you will need to buy %5$s again.</string>
-    <string name="premium_loss_legacy_body">%1$s will drop below %2$s, and you have no %3$s. Early terms cannot be restored even if you buy the coins back: Premium will cost %4$s, %5$s in PIRATE and %5$s in COSA.</string>
+    <string name="premium_loss_legacy_body">%1$s will drop below %2$s, and %3$s is also below the threshold. Early terms cannot be restored even if you buy the coins back: Premium will cost %4$s, %5$s in PIRATE and %5$s in COSA.</string>
     <string name="premium_loss_snapshot_body">Early terms are decided by your balance when the promo ends (≈ %1$s). After this operation %2$s will be left, below the %3$s threshold. To keep them, buy %4$s before then.</string>
     <string name="premium_loss_promo_off_body">%1$s will be left on the balance with a minimum of %2$s. To get Premium back you will need to buy %3$s again. Do it before ≈ %4$s: after that date Premium will cost %5$s.</string>
     <string name="premium_loss_unknown_price_body">Could not check the rate: this operation may turn Premium off.</string>
@@ -3527,6 +3555,199 @@ Proceed only if you\u0027re sure.</string>
     <string name="transaction_delivery_not_pending">The transaction is no longer waiting to be sent</string>
     <string name="transaction_delivery_raw_unavailable">The transaction is no longer available</string>
     <string name="send_queued_button">Queued</string>
+
+    <!-- Human Entropy -->
+    <string name="create_wallet_summary_bip39">%1$s · %2$s</string>
+    <string name="create_wallet_advanced">Advanced</string>
+    <string name="create_wallet_auto_title">Create automatically</string>
+    <string name="create_wallet_auto_explanation_bip39_android">Uses the reliable Android generator by default — it suits almost everyone.</string>
+    <string name="create_wallet_auto_explanation_bip39_desktop">Uses the reliable system generator by default — it suits almost everyone.</string>
+    <string name="create_wallet_auto_explanation_shamir">The wallet will create a secret for Shamir (SLIP-39) backup.</string>
+    <string name="create_wallet_auto_explanation_monero">The wallet will create a 25-word Monero recovery phrase.</string>
+    <string name="create_wallet_auto_button">Create wallet automatically</string>
+    <string name="create_wallet_for_advanced_users">For advanced users</string>
+    <string name="create_wallet_custom_entropy_title">Your own data for seed phrase</string>
+    <string name="create_wallet_custom_entropy_subtitle">Results of physical events or your password.</string>
+    <string name="create_wallet_custom_entropy_bip39_only">To enter your own data, select a BIP-39 phrase of 12 to 24 words.</string>
+
+    <string name="human_entropy_gate_title">Advanced users only</string>
+    <string name="human_entropy_gate_warning">If someone guesses your source data, they will be able to restore your wallet and take your funds.</string>
+    <string name="human_entropy_gate_safer_alternatives">Safer alternatives</string>
+    <string name="human_entropy_gate_generator_title_android">Android generator</string>
+    <string name="human_entropy_gate_generator_title_desktop">System generator</string>
+    <string name="human_entropy_gate_generator_description_android">The seed phrase is created from the device\u0027s system randomness source without manual entry.</string>
+    <string name="human_entropy_gate_generator_description_desktop">The seed phrase is created from the computer\u0027s system randomness source without manual entry.</string>
+    <string name="human_entropy_gate_hardware_title">Hardware wallet</string>
+    <string name="human_entropy_gate_hardware_description">A separate device with a secure chip. P.CASH supports Tangem, Trezor, and Ledger.</string>
+    <string name="human_entropy_gate_before_continue">Before continuing</string>
+    <string name="human_entropy_gate_checkbox">I understand the risk of losing funds and know how to obtain sufficiently random and unpredictable data for the key.</string>
+    <string name="human_entropy_gate_return_generator_android">Return to Android generator</string>
+    <string name="human_entropy_gate_return_generator_desktop">Return to system generator</string>
+    <string name="human_entropy_gate_proceed">Proceed to manual entry</string>
+
+    <string name="human_entropy_mode_title">Custom seed phrase data</string>
+    <string name="human_entropy_mode_header">Creation method</string>
+    <string name="human_entropy_mode_physical_title">External randomness source</string>
+    <string name="human_entropy_mode_physical_subtitle">Record results of coin flips, dice rolls, or card draws.</string>
+    <string name="human_entropy_mode_password_title">Seed phrase from password</string>
+    <string name="human_entropy_mode_password_subtitle">Enter a password from which the seed phrase will be derived.</string>
+    <string name="human_entropy_mode_return_auto">Return to automatic creation</string>
+
+    <string name="human_entropy_terms_intro">Check every item to continue.</string>
+    <string name="human_entropy_terms_physical_1">I use a physical source with equally likely outcomes.</string>
+    <string name="human_entropy_terms_physical_2">I will record every result in the exact order it occurred, including repeats.</string>
+    <string name="human_entropy_terms_physical_3">I will keep the entry history secret. My seed phrase can be reproduced from it.</string>
+    <string name="human_entropy_terms_password_1">I understand that a familiar word, date, or short number makes the wallet key easy to guess.</string>
+    <string name="human_entropy_terms_password_2">I understand that the same password, salt, word list, and phrase length always produce the same seed phrase.</string>
+    <string name="human_entropy_terms_password_3">I will back up the recovery phrase. To derive it again, I will need the exact password and the same parameters.</string>
+    <string name="human_entropy_terms_physical_continue">Accept terms and choose source</string>
+    <string name="human_entropy_terms_password_continue">Accept terms and enter password</string>
+
+    <string name="human_entropy_source_header">Randomness source</string>
+    <string name="human_entropy_source_coin_title">Coin</string>
+    <string name="human_entropy_source_coin_subtitle">Heads or tails</string>
+    <string name="human_entropy_source_dice_title">Dice</string>
+    <string name="human_entropy_source_dice_subtitle">D6, D16, or custom number of sides</string>
+    <string name="human_entropy_source_cards_title">Playing cards</string>
+    <string name="human_entropy_source_cards_subtitle">36- or 52-card deck</string>
+    <string name="human_entropy_source_other_title">Other source</string>
+    <string name="human_entropy_source_other_subtitle">Codes of equally likely outcomes</string>
+    <string name="human_entropy_source_parameters_header">Parameters</string>
+    <string name="human_entropy_source_die_type_label">Die type</string>
+    <string name="human_entropy_source_die_d6_title">D6</string>
+    <string name="human_entropy_source_die_d6_short">D6 · 6 sides</string>
+    <string name="human_entropy_source_die_d6_subtitle">6 sides, 1 to 6</string>
+    <string name="human_entropy_source_die_d16_title">D16</string>
+    <string name="human_entropy_source_die_d16_short">D16 · 16 sides</string>
+    <string name="human_entropy_source_die_d16_subtitle">16 sides, 0 to F</string>
+    <string name="human_entropy_source_die_custom_title">Custom die</string>
+    <string name="human_entropy_source_die_custom_subtitle">Specify number of sides</string>
+    <string name="human_entropy_source_die_custom_named">Die D%1$d</string>
+    <string name="human_entropy_source_die_d6_named">Die D6</string>
+    <string name="human_entropy_source_die_d16_named">Die D16</string>
+    <string name="human_entropy_source_sides_label">Number of sides</string>
+    <string name="human_entropy_source_outcomes_label">Number of outcomes</string>
+    <string name="human_entropy_source_radix_range_hint">2–1000</string>
+    <string name="human_entropy_source_radix_range_error">Enter an integer from 2 to 1000.</string>
+    <string name="human_entropy_source_deck_size_label">Cards in deck</string>
+    <string name="human_entropy_source_deck_36_title">36 cards</string>
+    <string name="human_entropy_source_deck_36_subtitle">From 6 to Ace</string>
+    <string name="human_entropy_source_deck_52_title">52 cards</string>
+    <string name="human_entropy_source_deck_52_subtitle">From 2 to Ace</string>
+    <string name="human_entropy_source_replacement_label">After drawing</string>
+    <string name="human_entropy_source_with_replacement_title">With replacement</string>
+    <string name="human_entropy_source_with_replacement_subtitle">Return the card and shuffle the deck</string>
+    <string name="human_entropy_source_without_replacement_title">Without replacement</string>
+    <string name="human_entropy_source_without_replacement_subtitle">Set the drawn card aside</string>
+    <string name="human_entropy_source_note_coin">Flip the coin and record each result in order.</string>
+    <string name="human_entropy_source_note_d6">Roll the die and record each face in order.</string>
+    <string name="human_entropy_source_note_d16">Record the symbol on the top face after each roll.</string>
+    <string name="human_entropy_source_note_custom_die">Record the face number after each roll.</string>
+    <string name="human_entropy_source_note_cards_with_replacement">Return the card and thoroughly shuffle the deck after each draw.</string>
+    <string name="human_entropy_source_note_cards_without_replacement">Thoroughly shuffle the deck once. Set aside each recorded card.</string>
+    <string name="human_entropy_source_note_other">Assign a code in advance to each equally likely physical outcome.</string>
+    <string name="human_entropy_source_unreachable_note">Change the source parameters for the selected phrase length.</string>
+    <string name="human_entropy_source_start">Start entry</string>
+    <string name="human_entropy_accepted_terms_count">Accepted terms · %1$d</string>
+
+    <string name="human_entropy_collect_title">Record outcomes</string>
+    <string name="human_entropy_collect_target_header">%1$s · %2$s</string>
+    <string name="human_entropy_collect_cards_header">Deck %1$d · %2$s · %3$s</string>
+    <plurals name="human_entropy_collect_target_exact">
+        <item quantity="one">of %1$d outcome</item>
+        <item quantity="other">of %1$d outcomes</item>
+    </plurals>
+    <plurals name="human_entropy_collect_target_min">
+        <item quantity="one">min %1$d outcome</item>
+        <item quantity="other">min %1$d outcomes</item>
+    </plurals>
+    <string name="human_entropy_collect_status_ready">Enough for the recovery phrase.</string>
+    <string name="human_entropy_collect_status_extra_outcome">This sequence fell just short — add another outcome.</string>
+    <string name="human_entropy_collect_status_in_progress">Record each result in order.</string>
+    <string name="human_entropy_collect_status_deck_exhausted">The deck is exhausted. Shuffle it and start over.</string>
+    <string name="human_entropy_collect_status_cards_first">Shuffle the deck and draw the first card.</string>
+    <string name="human_entropy_collect_status_cards_next_replace">Recorded %1$s. Return the card, shuffle, and draw the next one.</string>
+    <string name="human_entropy_collect_status_cards_next_no_replace">Recorded %1$s. Set the card aside and draw the next one.</string>
+    <string name="human_entropy_collect_prompt_coin">How did the coin land?</string>
+    <string name="human_entropy_collect_prompt_card_rank">Select card rank</string>
+    <string name="human_entropy_collect_prompt_card_suit">Then tap the suit to record the card</string>
+    <string name="human_entropy_collect_prompt_card_suit_for_rank">Record card · %1$s</string>
+    <string name="human_entropy_collect_prompt_numeric_range">Enter a number from %1$d to %2$d</string>
+    <string name="human_entropy_collect_prompt_default">What was the outcome?</string>
+    <string name="human_entropy_coin_heads">Heads</string>
+    <string name="human_entropy_coin_tails">Tails</string>
+    <string name="human_entropy_coin_heads_short">H</string>
+    <string name="human_entropy_coin_tails_short">T</string>
+    <string name="human_entropy_card_suit_spades">Spades</string>
+    <string name="human_entropy_card_suit_hearts">Hearts</string>
+    <string name="human_entropy_card_suit_diamonds">Diamonds</string>
+    <string name="human_entropy_card_suit_clubs">Clubs</string>
+    <string name="human_entropy_card_rank_ace">Ace</string>
+    <string name="human_entropy_card_rank_jack">Jack</string>
+    <string name="human_entropy_card_rank_queen">Queen</string>
+    <string name="human_entropy_card_rank_king">King</string>
+    <string name="human_entropy_collect_numeric_range_hint">%1$d–%2$d</string>
+    <string name="human_entropy_collect_add_number">Add number</string>
+    <string name="human_entropy_collect_add_value">Add %1$s</string>
+    <string name="human_entropy_collect_restart">Start over</string>
+    <string name="human_entropy_collect_check">Check</string>
+    <string name="human_entropy_collect_history_header">Recorded outcomes · %1$d</string>
+    <string name="human_entropy_collect_history_empty">No entries yet</string>
+    <string name="human_entropy_collect_undo">Undo last</string>
+    <string name="human_entropy_collect_reset_title">Change source?</string>
+    <string name="human_entropy_collect_reset_message">To start a new entry, the current sequence needs to be cleared.</string>
+    <string name="human_entropy_collect_reset_keep">Continue entry</string>
+    <string name="human_entropy_collect_reset_confirm">Clear and change</string>
+
+    <string name="human_entropy_password_label">Password</string>
+    <string name="human_entropy_password_placeholder">Enter password</string>
+    <string name="human_entropy_salt_label">Salt · optional</string>
+    <string name="human_entropy_salt_placeholder">Enter salt (optional)</string>
+    <string name="human_entropy_weak_password_title">Weak protection</string>
+    <string name="human_entropy_weak_reason_blank_only">The password contains only spaces.</string>
+    <string name="human_entropy_weak_reason_repeated_pattern">The same character or short fragment repeats.</string>
+    <string name="human_entropy_weak_reason_short_digits_only">A short combination of digits is easy to brute-force.</string>
+    <string name="human_entropy_weak_reason_common_pattern">The password contains a common word or keyboard pattern.</string>
+    <string name="human_entropy_weak_reason_too_short">The password is short. Increase its length and use randomly chosen words.</string>
+    <string name="human_entropy_password_note">Use a unique randomly generated phrase. Quotes, dates, and familiar words are easy to guess.</string>
+    <string name="human_entropy_salt_note">If you add a salt, deriving the phrase again will require its exact value and the same password.</string>
+    <string name="human_entropy_pbkdf2_formula">PBKDF2-HMAC-SHA-256 · 20,480,000 iterations</string>
+
+    <string name="human_entropy_review_screen_title">Review</string>
+    <string name="human_entropy_review_title">Entry complete</string>
+    <string name="human_entropy_review_parameters_header">Wallet parameters</string>
+    <string name="human_entropy_review_wallet">Wallet</string>
+    <string name="human_entropy_review_method">Method</string>
+    <string name="human_entropy_review_recorded_outcomes">Recorded outcomes</string>
+    <string name="human_entropy_review_salt">Salt</string>
+    <string name="human_entropy_review_salt_present">Provided</string>
+    <string name="human_entropy_review_salt_absent">Not provided</string>
+    <string name="human_entropy_review_phrase">Recovery phrase</string>
+    <string name="human_entropy_review_history_header">Outcomes in entry order</string>
+    <string name="human_entropy_review_info_note">Back up your recovery phrase after creating the wallet.</string>
+    <string name="human_entropy_review_continue">Proceed to confirmation</string>
+    <string name="human_entropy_method_cards_summary">Deck %1$d · %2$s</string>
+    <string name="human_entropy_method_other_summary">Other source (%1$d)</string>
+
+    <string name="human_entropy_confirm_title">Before creation</string>
+    <string name="human_entropy_confirm_mode_physical">%1$s · %2$s</string>
+    <string name="human_entropy_confirm_warning">Review how the seed phrase was derived. Anyone who can reproduce it will gain access to the funds.</string>
+    <string name="human_entropy_confirm_edit_weak_password">Change password before creation</string>
+    <string name="human_entropy_confirm_items_header">Confirm each item</string>
+    <string name="human_entropy_confirm_term_physical_coin_dice">I used a physical coin or die with equally likely outcomes.</string>
+    <string name="human_entropy_confirm_term_physical_cards_with_replacement">I return the card and thoroughly shuffle the deck before each draw.</string>
+    <string name="human_entropy_confirm_term_physical_cards_without_replacement">I thoroughly shuffle the deck once and set each drawn card aside.</string>
+    <string name="human_entropy_confirm_term_physical_other">I assign codes in advance to independent equally likely outcomes.</string>
+    <string name="human_entropy_confirm_term_physical_record_all">I record every result in order, including repeats, without skips or substitutions.</string>
+    <string name="human_entropy_confirm_term_physical_record_cards_no_replace">I record every drawn card in order, without skips or substitutions.</string>
+    <string name="human_entropy_confirm_term_password_dedicated">I used a dedicated password for this wallet.</string>
+    <string name="human_entropy_confirm_term_password_with_salt">To derive the phrase again, I will keep the exact password, salt, and selected phrase length.</string>
+    <string name="human_entropy_confirm_term_password_without_salt">To derive the phrase again, I will keep the exact password and selected phrase length.</string>
+    <string name="human_entropy_confirm_term_weak_password">I understand that my password is easy to guess. Anyone who reproduces my seed phrase will be able to spend the funds.</string>
+    <string name="human_entropy_confirm_term_non_english_wordlist">To restore, I will choose an app that supports the \u0022%1$s\u0022 word list.</string>
+    <string name="human_entropy_confirm_counter">Confirmed %1$d of %2$d</string>
+    <string name="human_entropy_confirm_create_button">Accept and create wallet</string>
+    <string name="human_entropy_error_derivation_failed">Could not derive seed phrase from the entered data. Check your inputs and try again.</string>
     <string name="emergency_transfer_destination_title">Where to transfer</string>
     <string name="emergency_transfer_terms_title">Terms</string>
     <string name="emergency_transfer_progress_title">Transfer</string>
@@ -3576,6 +3797,7 @@ Proceed only if you\u0027re sure.</string>
     <string name="emergency_transfer_reason_address_check_failed">Could not verify the address</string>
     <string name="emergency_transfer_reason_locked">Funds are locked</string>
     <string name="emergency_transfer_reason_reserve">Network minimum reserve</string>
+    <string name="emergency_transfer_reason_too_many_coins">Too many coins for one transaction</string>
     <string name="emergency_transfer_tx_not_found">Transaction not found in history</string>
     <string name="emergency_transfer_reason_offline">No connection</string>
     <string name="emergency_transfer_reason_error">Sending error</string>
@@ -3594,6 +3816,7 @@ Proceed only if you\u0027re sure.</string>
     <string name="emergency_transfer_leave">Leave</string>
     <string name="emergency_transfer_manual_title">Transfer manually</string>
     <string name="emergency_transfer_hint_retry">%1$s: %2$s. When this changes, tap “Transfer the rest”.</string>
+    <string name="emergency_transfer_hint_transfer_rest">%1$s: %2$s. Once the transaction confirms, tap “Transfer the rest”.</string>
     <string name="emergency_transfer_hint_manual">%1$s: %2$s. Send it to %3$s manually.</string>
     <string name="emergency_transfer_keep_source_title">Do not delete %1$s</string>
     <string name="emergency_transfer_keep_source_text">Transfers are not confirmed yet. Do not delete %1$s until they are confirmed.</string>
@@ -3626,4 +3849,30 @@ Proceed only if you\u0027re sure.</string>
     <string name="balance_not_in_total">Not in total balance</string>
     <string name="balance_include_back">Restore</string>
     <string name="balance_excluded_info_body">This asset is excluded from the total portfolio balance. You can include it again in settings.</string>
+
+    <!-- Monero: available / awaiting confirmations -->
+    <string name="monero_available">Available</string>
+    <string name="monero_awaiting_confirmations">Awaiting confirmations</string>
+    <string name="monero_awaiting_confirmations_table">Awaiting confirmations</string>
+    <string name="monero_send_awaiting_confirmation">Awaiting confirmation</string>
+    <string name="monero_confirmations">Confirmations</string>
+    <string name="monero_confirmations_of">%1$d of %2$d</string>
+    <string name="monero_awaiting_confirmations_progress">Awaiting confirmations · %1$d of %2$d</string>
+    <string name="monero_send_need_more">%1$d of %2$d more needed · ≈ %3$d min</string>
+    <string name="monero_available_in">≈ in %1$d min</string>
+    <string name="monero_total_balance">Total balance</string>
+    <string name="monero_becomes_available">Become available</string>
+    <string name="monero_awaiting_sheet_intro">Your balance is %1$s: %2$s can be sent now, %3$s is still awaiting network confirmations.</string>
+    <string name="monero_awaiting_sheet_rule">Monero lets you spend received funds only after 10 confirmations — about 20 minutes. This cannot be sped up.</string>
+    <string name="monero_awaiting_sheet_change">Change from your sends also goes through 10 confirmations before it becomes available again.</string>
+    <string name="monero_awaiting_sheet_footer">Nothing to do — the funds will become available on their own.</string>
+    <string name="monero_send_insufficient_awaiting">Available: %1$s. Another %2$s is awaiting confirmations.</string>
+    <plurals name="monero_incoming_confirmation_hint">
+        <item quantity="one">The funds are already in your wallet. You can send them after 10 confirmations — in about %1$d minute.</item>
+        <item quantity="other">The funds are already in your wallet. You can send them after 10 confirmations — in about %1$d minutes.</item>
+    </plurals>
+    <plurals name="monero_outgoing_confirmation_hint">
+        <item quantity="one">The transfer is sent and awaiting 10 confirmations — about %1$d minute. Change, if any, becomes available after them.</item>
+        <item quantity="other">The transfer is sent and awaiting 10 confirmations — about %1$d minutes. Change, if any, becomes available after them.</item>
+    </plurals>
 </resources>

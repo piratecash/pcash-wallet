@@ -5,6 +5,9 @@ import cash.p.terminal.wallet.policy.PlatformOperation
 import cash.p.terminal.wallet.policy.PlatformOperationSupport
 import cash.p.beam.BeamTransactionDirection
 import cash.p.beam.BeamTransactionStatus
+import cash.p.terminal.resources.monero_confirmations
+import cash.p.terminal.resources.monero_confirmations_of
+import com.m2049r.xmrwallet.model.TransactionInfo
 import cash.p.terminal.core.managers.EvmKitWrapper
 import cash.p.terminal.entities.transactionrecords.TransactionRecord
 import cash.p.terminal.entities.transactionrecords.beam.BeamTransactionRecord
@@ -900,11 +903,21 @@ class TransactionInfoViewItemFactory(
             blockchainType = blockchainType,
             hideSensitiveInfo = transactionItem.hideAmount,
         )
+        val moneroState = moneroConfirmationState(
+            record = transaction,
+            lastBlockHeight = transactionItem.lastBlockInfo?.height,
+            offlineSigned = transactionItem.offlineStatus != null,
+        )
         itemSections.add(
             statusItems
                 .withOfflineStatus(transactionItem.offlineStatus)
                 .withDelivery(transactionItem)
+                .withMoneroConfirmations(moneroState)
         )
+        // Without a chain height the record left history or the wallet is not connected: promise no time.
+        moneroState?.takeIf { it.awaiting && transactionItem.lastBlockInfo != null }?.let {
+            itemSections.add(listOf(TransactionInfoViewItem.MoneroConfirmationHint(it.incoming, it.minutesLeft)))
+        }
 
         val canResend = (
             transaction is EvmTransactionRecord && evmKitWrapper != null && !transaction.foreignTransaction &&
@@ -1149,6 +1162,23 @@ private fun List<TransactionInfoViewItem>.withDelivery(
     return map { item ->
         if (item is TransactionInfoViewItem.Status) TransactionInfoViewItem.Status(item.status, delivery) else item
     }
+}
+
+private fun List<TransactionInfoViewItem>.withMoneroConfirmations(
+    state: MoneroConfirmationState?,
+): List<TransactionInfoViewItem> {
+    if (state == null) return this
+    val title = Translator.getString(Res.string.monero_confirmations)
+    val row = if (state.awaiting) {
+        TransactionInfoViewItem.ValueColored(
+            title,
+            Translator.getString(Res.string.monero_confirmations_of, state.confirmations, TransactionInfo.CONFIRMATION),
+            ColorName.Brand,
+        )
+    } else {
+        TransactionInfoViewItem.Value(title, state.confirmations.toString())
+    }
+    return flatMap { item -> if (item is TransactionInfoViewItem.Status) listOf(item, row) else listOf(item) }
 }
 
 private const val UNKNOWN_VALUE = "---"

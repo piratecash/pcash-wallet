@@ -2,6 +2,7 @@ package cash.p.terminal.modules.multiswap
 
 import cash.p.terminal.modules.premium.PremiumAmountHint
 import cash.p.terminal.modules.premium.rememberPremiumLossCheck
+import cash.p.terminal.premium.domain.rule.PremiumCoin
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.Image
@@ -145,6 +146,8 @@ import cash.p.terminal.resources.SwapInfo_PriceImpactTitle
 import cash.p.terminal.resources.Swap_EnterAmount
 import cash.p.terminal.resources.Swap_ErrorHighPriceImpact
 import cash.p.terminal.resources.Swap_ErrorInsufficientBalance
+import cash.p.terminal.modules.balance.monero.MoneroAwaitingBalance
+import cash.p.terminal.modules.balance.monero.formatAmounts
 import cash.p.terminal.resources.Swap_ErrorNoProviders
 import cash.p.terminal.resources.Swap_ErrorNoQuote
 import cash.p.terminal.resources.Swap_ErrorWalletNotSynced
@@ -280,7 +283,7 @@ private class SwapSelectProviderPage :
     }
 }
 
-private class SwapRouteInfoPage : HSPage() {
+internal class SwapRouteInfoPage : HSPage() {
     @Composable
     override fun GetContent(navigation: HSNavigation) {
         val viewModel = navigation.swapViewModel()
@@ -342,7 +345,7 @@ private class SwapSelectLeg2ProviderPage :
     }
 }
 
-private class SwapConfirmPage : HSPage() {
+internal class SwapConfirmPage : HSPage() {
     @Composable
     override fun GetContent(navigation: HSNavigation) {
         val viewModel = navigation.swapViewModel()
@@ -369,6 +372,7 @@ private class SwapConfirmPage : HSPage() {
                 balanceHidden = viewModel.uiState.balanceHidden,
                 feeToken = viewModel.uiState.feeToken,
                 feeCoinBalance = viewModel.uiState.feeCoinBalance,
+                otherBalanceHidden = viewModel.isOtherPremiumBalanceHidden(quote.tokenIn),
             ),
             onToggleHideBalance = {
                 hud.vibrate()
@@ -380,12 +384,28 @@ private class SwapConfirmPage : HSPage() {
             onOpenSettings = {
                 navigation.slideFromRight(SwapTransactionSettingsPage(SwapConfirmPage::class))
             },
-            onSendFree = { free ->
-                viewModel.onEnterAmount(free)
-                navigation.navigateUpFrom(this@SwapConfirmPage)
+            onSendFree = { coin, free ->
+                applySwapConfirmFreeAmount(viewModel, navigation, coin, free)
+            },
+            onChangeAmount = {
+                returnSwapConfirmToForm(navigation)
             },
         )
     }
+}
+
+internal fun returnSwapConfirmToForm(navigation: HSNavigation) {
+    navigation.removeLastUntil(SwapPage::class, inclusive = false)
+}
+
+internal fun applySwapConfirmFreeAmount(
+    viewModel: SwapViewModel,
+    navigation: HSNavigation,
+    coin: PremiumCoin,
+    free: BigDecimal,
+) {
+    viewModel.onEnterFreeAmount(coin, free)
+    returnSwapConfirmToForm(navigation)
 }
 
 private class SwapSettingsPage : HSPage() {
@@ -491,7 +511,7 @@ private fun SwapMainScreen(
     val actionLauncher = navigation.rememberResultLauncher<Any, ISwapProviderAction> { result, action ->
         if (action.isCompleted(result)) viewModel.onActionCompleted()
     }
-    val premiumLossCheck = navigation.rememberPremiumLossCheck(viewModel::onEnterAmount)
+    val premiumLossCheck = navigation.rememberPremiumLossCheck(onSendFree = viewModel::onEnterFreeAmount)
     val controller = remember(viewModel, navigation, manageWalletsViewModel, hud, actionLauncher, premiumLossCheck) {
         SwapScreenController(
             input = SwapInputController(
@@ -515,10 +535,18 @@ private fun SwapMainScreen(
                 refreshQuote = viewModel::reQuote,
                 retryRefundAddress = viewModel::onRetryRefundAddress,
                 proceed = {
-                    premiumLossCheck.run(viewModel::premiumLossSheet, viewModel.uiState.balanceHidden) {
-                        viewModel.onPremiumChecked()
-                        navigation.slideFromRight(buildNextPage(viewModel.uiState))
-                    }
+                    val draft = viewModel.premiumDraft()
+                    premiumLossCheck.run(
+                        lossSheet = { viewModel.premiumLossSheet(draft) },
+                        balanceHidden = viewModel.uiState.balanceHidden,
+                        proceed = {
+                            if (viewModel.isCurrent(draft)) {
+                                viewModel.onPremiumChecked()
+                                navigation.slideFromRight(buildNextPage(viewModel.uiState))
+                            }
+                        },
+                        otherBalanceHidden = viewModel.isOtherPremiumBalanceHidden(),
+                    )
                 },
                 premiumChecking = { premiumLossCheck.checking },
                 toggleBalance = {
@@ -801,26 +829,35 @@ private fun SwapFeeInfo(uiState: SwapUiState, controller: SwapScreenController) 
     val feeToken = uiState.feeToken
     val networkFee = uiState.networkFee
     TronResourcesSection(uiState.tronResources, uiState.balanceHidden)
-    FeeInfoSection(
-        tokenIn = uiState.tokenIn,
-        displayBalance = uiState.displayBalance,
-        balanceHidden = uiState.balanceHidden,
-        feeToken = feeToken,
-        feeCoinBalance = uiState.feeCoinBalance,
-        feePrimary = if (feeToken != null && networkFee != null) {
-            CoinValue(feeToken, networkFee).getFormattedFull()
-        } else {
-            "---"
-        },
-        feeSecondary = uiState.networkFeeFiatAmount?.let {
-            getKoinInstance<IAppNumberFormatter>().formatFiatFull(it, uiState.currency.symbol)
-        }.orEmpty(),
-        insufficientFeeBalance = uiState.insufficientFeeBalance,
-        onBalanceClicked = controller::toggleBalance,
-        feeTitle = stringResource(Res.string.estimated_fee),
-        feeLoading = uiState.networkFeeLoading,
-        warningText = feeBalanceMayBeShortText(feeToken, uiState.feeBalanceRequired, uiState.balanceHidden),
-    )
+    val awaiting = uiState.moneroAwaiting
+    val tokenIn = uiState.tokenIn
+    val awaitingAmounts = remember(awaiting, tokenIn) {
+        if (awaiting == null || tokenIn == null) return@remember null
+        awaiting.formatAmounts(getKoinInstance(), tokenIn.coin.code, tokenIn.decimals)
+    }
+    MoneroAwaitingBalance(awaiting, awaitingAmounts, uiState.balanceHidden) { awaitingRow ->
+        FeeInfoSection(
+            tokenIn = uiState.tokenIn,
+            displayBalance = uiState.displayBalance,
+            balanceHidden = uiState.balanceHidden,
+            feeToken = feeToken,
+            feeCoinBalance = uiState.feeCoinBalance,
+            feePrimary = if (feeToken != null && networkFee != null) {
+                CoinValue(feeToken, networkFee).getFormattedFull()
+            } else {
+                "---"
+            },
+            feeSecondary = uiState.networkFeeFiatAmount?.let {
+                getKoinInstance<IAppNumberFormatter>().formatFiatFull(it, uiState.currency.symbol)
+            }.orEmpty(),
+            insufficientFeeBalance = uiState.insufficientFeeBalance,
+            onBalanceClicked = controller::toggleBalance,
+            feeTitle = stringResource(Res.string.estimated_fee),
+            feeLoading = uiState.networkFeeLoading,
+            warningText = feeBalanceMayBeShortText(feeToken, uiState.feeBalanceRequired, uiState.balanceHidden),
+            awaitingBalance = awaitingRow,
+        )
+    }
 }
 
 @Composable

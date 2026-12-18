@@ -2,6 +2,7 @@ package cash.p.terminal.core.utils
 
 import cash.p.terminal.core.TestDispatcherProvider
 import cash.p.terminal.wallet.AccountType
+import cash.p.terminal.wallet.MnemonicScheme
 import cash.p.terminal.wallet.slip39.Slip39AccountTypeFactory
 import cash.p.terminal.wallet.slip39.Slip39SecretSize
 import com.m2049r.xmrwallet.model.WalletManager
@@ -30,7 +31,11 @@ class MoneroAddressDeriverNativeDesktopTest {
     @Test
     fun address_generatedMnemonics_equalNativeWalletAddress() {
         listOf("", "passphrase").forEachIndexed { index, passphrase ->
-            val account = AccountType.Mnemonic(Mnemonic().generate(Mnemonic.EntropyStrength.VeryHigh), passphrase)
+            val account = AccountType.Mnemonic(
+                Mnemonic().generate(Mnemonic.EntropyStrength.VeryHigh),
+                passphrase,
+                MnemonicScheme.Standard,
+            )
 
             val nativeAddress = nativeAddress(MoneroWalletSeedConverter.getLegacySeed(account), "wallet-$index")
 

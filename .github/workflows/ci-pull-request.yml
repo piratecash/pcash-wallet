@@ -84,6 +84,15 @@ jobs:
         env:
           TASKS: ${{ matrix.tasks }}
         run: ./gradlew $TASKS --parallel --no-daemon --build-cache
+      # The console shows only the failing test; a leaked coroutine exception's stack is only in the XML.
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-results-${{ matrix.group }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: '**/build/test-results/**/*.xml'
+          if-no-files-found: ignore
+          retention-days: 14
   trezor-emulator:
     runs-on: ubuntu-latest
     steps:

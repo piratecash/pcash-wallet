@@ -42,7 +42,7 @@ class MoneroEmergencySender(
         priority: PendingTransaction.Priority,
     ): Quote {
         val unlocked = adapter.unlockedBalance
-        val locked = (adapter.balanceData.available - unlocked).max(BigDecimal.ZERO)
+        val locked = (adapter.balanceData.total - unlocked).max(BigDecimal.ZERO)
         if (unlocked.signum() <= 0) return nothingToSend(BigDecimal.ZERO, locked)
         val fee = adapter.estimateSweepFee(address, priority)
         val amount = unlocked - fee

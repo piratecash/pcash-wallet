@@ -29,7 +29,7 @@ private val logger = Logger.withTag("MarketDatabase")
         GlobalMarketInfo::class,
         SyncerState::class,
     ],
-    version = 17,
+    version = 18,
     exportSchema = false
 )
 @TypeConverters(DatabaseTypeConverters::class)

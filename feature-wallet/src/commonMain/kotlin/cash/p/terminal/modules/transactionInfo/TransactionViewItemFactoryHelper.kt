@@ -4,6 +4,7 @@ import cash.p.beam.BeamTransactionDirection
 import cash.p.terminal.entities.transactionrecords.beam.BeamTransactionRecord
 import cash.p.terminal.modules.transactions.failureReasonText
 import cash.p.terminal.modules.transactions.statusTitle
+import cash.p.terminal.core.MoneroUnlockProgress
 import cash.p.terminal.core.getKoinInstance
 import cash.p.terminal.core.isCustom
 import cash.p.terminal.core.managers.AddressMetadataManager
@@ -12,6 +13,7 @@ import cash.p.terminal.core.orHide
 import cash.p.terminal.core.tryOrNull
 import cash.p.terminal.entities.LastBlockInfo
 import cash.p.terminal.entities.TransactionValue
+import cash.p.terminal.entities.transactionrecords.PendingTransactionRecord
 import cash.p.terminal.entities.transactionrecords.TransactionRecord
 import cash.p.terminal.entities.transactionrecords.TransactionRecordType
 import cash.p.terminal.entities.transactionrecords.bitcoin.BitcoinTransactionRecord
@@ -31,6 +33,7 @@ import cash.p.terminal.modules.transactions.isIncomingForAmlCheck
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.icon_24_nft_placeholder
 import io.horizontalsystems.core.Translator
+import cash.p.terminal.strings.helpers.shorten
 import cash.p.terminal.ui_compose.ColorName
 import cash.p.terminal.ui_compose.ColoredValue
 import cash.p.terminal.ui_compose.amountColor
@@ -38,6 +41,7 @@ import io.horizontalsystems.core.IAppNumberFormatter
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.core.entities.CurrencyValue
 import io.horizontalsystems.core.helpers.DateHelper
+import com.m2049r.xmrwallet.model.TransactionInfo
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.util.Date
@@ -79,6 +83,30 @@ import cash.p.terminal.resources.ic_unlock_20
 import cash.p.terminal.resources.transaction_info_executed_amount
 import cash.p.terminal.resources.transaction_info_initiator
 import cash.p.terminal.resources.transaction_info_sync_source
+
+data class MoneroConfirmationState(val confirmations: Long, val incoming: Boolean) {
+    val awaiting: Boolean get() = confirmations < TransactionInfo.CONFIRMATION
+    val minutesLeft: Int
+        get() = MoneroUnlockProgress(confirmations.toInt(), TransactionInfo.CONFIRMATION).minutesLeft
+}
+
+/** A broadcast Monero send is not in the native history yet: it has 0 confirmations. A draft has no hash. */
+fun moneroConfirmationState(
+    record: TransactionRecord,
+    lastBlockHeight: Int?,
+    offlineSigned: Boolean,
+): MoneroConfirmationState? = when {
+    record is MoneroTransactionRecord && !record.failed -> MoneroConfirmationState(
+        confirmations = record.confirmations(lastBlockHeight),
+        incoming = record.transactionRecordType == TransactionRecordType.MONERO_INCOMING,
+    )
+
+    record is PendingTransactionRecord && record.blockchainType == BlockchainType.Monero &&
+        !offlineSigned && record.transactionHash.isNotBlank() ->
+        MoneroConfirmationState(confirmations = 0, incoming = false)
+
+    else -> null
+}
 
 object TransactionViewItemFactoryHelper {
     val zeroAddress = "0x0000000000000000000000000000000000000000"
@@ -609,14 +637,19 @@ object TransactionViewItemFactoryHelper {
         method: String?,
         contractAddress: String,
         blockchainType: BlockchainType,
-    ) = listOf(
-        TransactionInfoViewItem.Transaction(
-            method?.let(::localizedEvmMethodLabel)
-                ?: Translator.getString(Res.string.Transactions_ContractCall),
-            addressMetadataManager.mapped(blockchainType, contractAddress),
-            TransactionViewItem.Icon.Platform.fromBlockchainType(blockchainType).iconRes
+    ): List<TransactionInfoViewItem> {
+        val metadata = addressMetadataManager.get(blockchainType, contractAddress)
+        val displayValue = metadata.contact?.name ?: metadata.label ?: contractAddress.shorten()
+        return listOf(
+            TransactionInfoViewItem.Transaction(
+                leftValue = method?.let(::localizedEvmMethodLabel)
+                    ?: Translator.getString(Res.string.Transactions_ContractCall),
+                rightValue = displayValue,
+                icon = TransactionViewItem.Icon.Platform.fromBlockchainType(blockchainType).iconRes,
+                rawAddress = contractAddress.takeIf { metadata.contact == null && metadata.label == null },
+            )
         )
-    )
+    }
 
     fun getBitcoinSectionItems(
         transaction: BitcoinTransactionRecord,
