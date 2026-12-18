@@ -16,8 +16,11 @@ import io.horizontalsystems.core.entities.CurrencyValue
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import java.math.BigDecimal
@@ -35,6 +38,7 @@ internal fun mockRecord(uid: String, source: TransactionSource) =
     }
 
 /** Both list services keep a row's currency value only while its coin, amount and date are unchanged. */
+@OptIn(ExperimentalCoroutinesApi::class)
 internal class RecordValueScenario(private val rateRepository: TransactionsRateRepository) {
     private val source = mockk<TransactionSource>(relaxed = true)
     private val rateFlow = MutableSharedFlow<Pair<HistoricalRateKey, CurrencyValue>>()
@@ -47,35 +51,39 @@ internal class RecordValueScenario(private val rateRepository: TransactionsRateR
         every { rateRepository.getHistoricalRate(btcRate) } returns usd("100")
     }
 
-    suspend fun verify(items: StateFlow<List<TransactionItem>>, emit: suspend (TransactionRecord) -> Unit) {
-        waitUntil { rateFlow.subscriptionCount.value >= 1 }
-        assertEquals(usd("100"), items.valueAfter(emit, record("bitcoin", "1")))
+    suspend fun verify(
+        scope: TestScope,
+        items: StateFlow<List<TransactionItem>>,
+        emit: suspend (TransactionRecord) -> Unit,
+    ) {
+        assertEquals(usd("100"), items.valueAfter(scope, emit, record("bitcoin", "1")))
 
         every { rateRepository.getHistoricalRate(btcRate) } returns null
-        assertEquals(usd("100"), items.valueAfter(emit, record("bitcoin", "1")))
+        assertEquals(usd("100"), items.valueAfter(scope, emit, record("bitcoin", "1")))
 
         every { rateRepository.getHistoricalRate(btcRate) } returns usd("100")
-        assertEquals(usd("200"), items.valueAfter(emit, record("bitcoin", "2")))
+        assertEquals(usd("200"), items.valueAfter(scope, emit, record("bitcoin", "2")))
 
-        assertNull(items.valueAfter(emit, record("ethereum", "2")))
-        verify(timeout = 5_000, exactly = 1) { rateRepository.fetchHistoricalRate(ethRate) }
+        assertNull(items.valueAfter(scope, emit, record("ethereum", "2")))
+        verify(exactly = 1) { rateRepository.fetchHistoricalRate(ethRate) }
 
         rateFlow.emit(ethRate to usd("10"))
-        waitUntil { items.value.single().currencyValue != null }
+        scope.advanceUntilIdle()
         assertEquals(usd("20"), items.value.single().currencyValue)
         verify(exactly = 0) { rateRepository.fetchHistoricalRate(btcRate) }
 
         val correctedRate = ethRate.copy(timestamp = TIMESTAMP + 1)
-        assertNull(items.valueAfter(emit, record("ethereum", "2", correctedRate.timestamp)))
-        verify(timeout = 5_000, exactly = 1) { rateRepository.fetchHistoricalRate(correctedRate) }
+        assertNull(items.valueAfter(scope, emit, record("ethereum", "2", correctedRate.timestamp)))
+        verify(exactly = 1) { rateRepository.fetchHistoricalRate(correctedRate) }
     }
 
     private suspend fun StateFlow<List<TransactionItem>>.valueAfter(
+        scope: TestScope,
         emit: suspend (TransactionRecord) -> Unit,
         record: TransactionRecord,
     ): CurrencyValue? {
         emit(record)
-        waitUntil { value.singleOrNull()?.record === record }
+        scope.advanceUntilIdle()
         return value.single().also { assertEquals(true, it.record === record) }.currencyValue
     }
 

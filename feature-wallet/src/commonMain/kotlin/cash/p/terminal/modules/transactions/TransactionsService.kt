@@ -6,11 +6,11 @@ import cash.p.terminal.entities.transactionrecords.TransactionRecord
 import cash.p.terminal.modules.contacts.model.Contact
 import cash.p.terminal.wallet.Clearable
 import cash.p.terminal.wallet.transaction.TransactionSource
+import io.horizontalsystems.core.DispatcherProvider
 import io.horizontalsystems.core.IAppNumberFormatter
 import io.horizontalsystems.core.entities.Blockchain
 import io.horizontalsystems.core.entities.CurrencyValue
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -53,7 +53,8 @@ fun SearchScanState.pausedCountText(numberFormatter: IAppNumberFormatter): Strin
 class TransactionsService(
     private val rateRepository: TransactionsRateRepository,
     private val transactionSyncStateRepository: TransactionSyncStateRepository,
-    private val spamManager: SpamManager
+    private val spamManager: SpamManager,
+    dispatcherProvider: DispatcherProvider,
 ) : Clearable {
 
     private val transactionRecordRepository: ITransactionRecordRepository by inject(
@@ -76,7 +77,7 @@ class TransactionsService(
     private val searchPaging = SearchPaging()
 
     private val job = SupervisorJob()
-    private val coroutineScope = CoroutineScope(Dispatchers.IO + job)
+    private val coroutineScope = CoroutineScope(dispatcherProvider.io + job)
 
     fun start() {
         coroutineScope.launch {
