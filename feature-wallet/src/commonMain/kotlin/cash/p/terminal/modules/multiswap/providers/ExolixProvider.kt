@@ -44,6 +44,7 @@ class ExolixProvider(
     override val title = "Exolix"
     override val icon = Res.drawable.ic_exolix
     override val riskType = ProviderRiskType.Controlled
+    override val isCex = true
 
     override val mevProtectionAvailable: Boolean = false
     private val currencyNetworksCache = mutableMapOf<String, List<ExolixNetwork>>()

@@ -48,6 +48,7 @@ class YiFiProvider(
     override val title = "YiFi"
     override val icon = Res.drawable.ic_yifi
     override val riskType = ProviderRiskType.Controlled
+    override val isCex = true
 
     override val mevProtectionAvailable: Boolean = false
 
