@@ -65,9 +65,7 @@
     <string name="ledger_identity_mismatch">다른 Ledger 또는 다른 패스프레이즈가 연결되어 있습니다</string>
     <string name="ledger_update_app">Ledger Live에서 %1$s 앱을 업데이트하세요</string>
     <string name="ledger_taproot_title">Ledger Bitcoin 앱 취약점</string>
-    <string name="ledger_taproot_description">2.6.0 이전 버전의 Ledger용 Bitcoin 앱에 취약점이 있습니다. 연구자들에 따르면 하나의 Taproot 주소(bc1p…)에서 약 50회 서명하면 키가 복구되어 자금을 도난당할 수 있습니다. Ledger Live에서 버전을 확인하고, 2.6.0보다 낮으면 Ledger 펌웨어를 업데이트한 다음 Bitcoin 앱을 업데이트하세요.</string>
-    <string name="ledger_nano_s_taproot_title">Ledger Nano S 취약점</string>
-    <string name="ledger_nano_s_taproot_description">Ledger Nano S용 Bitcoin 앱에 취약점이 있습니다. 연구자들에 따르면 하나의 Taproot 주소(bc1p…)에서 약 50회 서명하면 키가 복구되어 자금을 도난당할 수 있습니다. Nano S용 수정 버전은 없습니다. 모든 BTC를 Taproot에서 SegWit 주소(bc1q…)로 옮기는 것이 더 안전합니다.</string>
+    <string name="ledger_taproot_description">먼저 Ledger의 Bitcoin 앱을 %1$s 이상 버전으로 업데이트하세요. 취약한 버전으로 Taproot 계정(bc1p…)에서 BTC를 보낸 적이 있다면, 업데이트한 후에만 남은 BTC를 다른 Bitcoin 계정이나 본인의 Native SegWit 주소(bc1q…)로 옮기세요. 업데이트해도 과거 서명으로 인한 위험은 사라지지 않습니다. 같은 Taproot 계정의 새 주소로는 자금을 보호할 수 없습니다.</string>
     <string name="ledger_install_app">Ledger Live에서 %1$s 앱을 설치하세요</string>
     <string name="ledger_install_identity_app">같은 Ledger인지 확인하려면 Ledger Live에서 다음 앱 중 하나를 설치하세요: %1$s</string>
     <string name="ledger_not_found">Ledger를 찾을 수 없습니다. USB 케이블로 연결하고 잠금을 해제하세요.</string>

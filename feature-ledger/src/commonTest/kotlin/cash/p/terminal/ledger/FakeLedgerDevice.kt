@@ -2,15 +2,18 @@ package cash.p.terminal.ledger
 
 import cash.p.terminal.ledger.bitcoin.LedgerTaprootSafety
 import cash.p.terminal.ledger.domain.LedgerAppKeyFetcher
+import cash.p.terminal.ledger.domain.LedgerConnector
 import cash.p.terminal.ledger.domain.LedgerKey
 import cash.p.terminal.ledger.ethereum.InMemoryPreferences
 import cash.p.terminal.ledgerkit.apdu.LedgerException
 import cash.p.terminal.ledgerkit.apdu.StatusWord
+import cash.p.terminal.ledgerkit.device.LedgerModel
 import cash.p.terminal.ledgerkit.transport.LedgerTransport
 import cash.p.terminal.ledgerkit.transport.LedgerTransportProvider
 import cash.p.terminal.wallet.entities.TokenQuery
 import cash.p.terminal.wallet.hardware.HardwarePublicKeySpecs
 import cash.p.terminal.wallet.hardware.HardwareVendor
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /** Speaks the dashboard protocol; every app switch needs a fresh transport, as after USB re-enumeration. */
 class FakeLedgerDevice(
@@ -20,6 +23,7 @@ class FakeLedgerDevice(
     private val openedInstead: String? = null,
     private val keyPrefix: String = "",
     private val messageSignature: ByteArray = ByteArray(0),
+    val model: LedgerModel = LedgerModel.NanoX,
 ) {
     var currentApp = DASHBOARD
         private set
@@ -32,6 +36,13 @@ class FakeLedgerDevice(
     val sent = mutableListOf<ByteArray>()
 
     val provider = LedgerTransportProvider { Transport().also { opens++ } }
+
+    val connector: LedgerConnector = object : LedgerConnector {
+        override val awaitingPermission = MutableStateFlow(false)
+        override val isDevicePresent = true
+        override val model: LedgerModel get() = this@FakeLedgerDevice.model
+        override suspend fun open(): LedgerTransport = provider.open()
+    }
 
     private inner class Transport : LedgerTransport {
         override suspend fun exchange(apdu: ByteArray): ByteArray {
@@ -86,4 +97,5 @@ class FakeKeyFetcher(
     }
 }
 
-fun taprootSafety() = LedgerTaprootSafety(InMemoryPreferences())
+fun taprootSafety(connector: LedgerConnector = FakeLedgerDevice(emptyMap()).connector) =
+    LedgerTaprootSafety(InMemoryPreferences(), connector)
