@@ -14,6 +14,7 @@ import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.MarketKitWrapper
 import io.horizontalsystems.core.IAppNumberFormatter
 import io.horizontalsystems.core.Translator
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
@@ -61,13 +62,7 @@ class MultiSwapExchangesViewModelTest {
 
     @Test
     fun uiState_providerTransactionStatusChangesWithoutPendingChange_refreshesStatusText() {
-        val viewModel = MultiSwapExchangesViewModel(
-            pendingMultiSwapStorage = pendingStorage,
-            marketKit = mockk<MarketKitWrapper>(relaxed = true),
-            numberFormatter = mockk<IAppNumberFormatter>(relaxed = true),
-            swapProviderTransactionsStorage = providerStorage,
-            accountManager = mockk<IAccountManager>(relaxed = true),
-        )
+        val viewModel = createViewModel()
         assertEquals("waiting", viewModel.uiState.items.single().statusText)
 
         providerTransaction = providerTransaction(TransactionStatusEnum.EXCHANGING)
@@ -75,6 +70,24 @@ class MultiSwapExchangesViewModelTest {
 
         assertEquals("exchanging", viewModel.uiState.items.single().statusText)
     }
+
+    @Test
+    fun uiState_outgoingUidRelinkedAway_statusFoundByProviderTransactionId() {
+        pendingFlow.value = listOf(executingSwap().copy(leg1ProviderTransactionId = PROVIDER_TX_ID))
+        every { providerStorage.getByOutgoingRecordUid(TX_ID) } returns null
+        coEvery { providerStorage.getTransaction(PROVIDER_TX_ID) } returns
+            providerTransaction(TransactionStatusEnum.EXCHANGING)
+
+        assertEquals("exchanging", createViewModel().uiState.items.single().statusText)
+    }
+
+    private fun createViewModel() = MultiSwapExchangesViewModel(
+        pendingMultiSwapStorage = pendingStorage,
+        marketKit = mockk<MarketKitWrapper>(relaxed = true),
+        numberFormatter = mockk<IAppNumberFormatter>(relaxed = true),
+        swapProviderTransactionsStorage = providerStorage,
+        accountManager = mockk<IAccountManager>(relaxed = true),
+    )
 
     private fun providerTransaction(status: TransactionStatusEnum) =
         buildSwapProviderTransaction(SwapProvider.CHANGENOW, TX_ID).copy(status = status.name.lowercase())
@@ -105,5 +118,6 @@ class MultiSwapExchangesViewModelTest {
 
     private companion object {
         const val TX_ID = "outgoing-1"
+        const val PROVIDER_TX_ID = "provider-1"
     }
 }

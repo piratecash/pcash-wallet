@@ -36,6 +36,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlin.concurrent.Volatile
 import java.math.BigDecimal
 
 class QuickexProvider(
@@ -50,7 +51,8 @@ class QuickexProvider(
     override val riskType = ProviderRiskType.PreCheck
 
     override val mevProtectionAvailable: Boolean = false
-    private val currencies = mutableListOf<QuickexInstrument>()
+    @Volatile
+    private var currencies: List<QuickexInstrument> = emptyList()
     private val coroutineExceptionHandler = CoroutineExceptionHandler { _, throwable ->
         throwable.printStackTrace()
     }
@@ -75,8 +77,7 @@ class QuickexProvider(
     }
 
     override suspend fun start() {
-        currencies.clear()
-        currencies.addAll(quickexRepository.getAvailablePairs())
+        currencies = quickexRepository.getAvailablePairs()
     }
 
     override suspend fun supports(tokenFrom: Token, tokenTo: Token): Boolean {

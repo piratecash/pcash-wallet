@@ -25,10 +25,16 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+import org.junit.Assert.assertTrue
 import org.ton.block.AddrStd
 import org.ton.cell.Cell
 import org.ton.cell.CellSlice
 import java.math.BigDecimal
+import kotlin.test.assertFailsWith
 
 internal fun buildTestAccount(id: String) = Account(
     id = id,
@@ -200,3 +206,21 @@ private const val DEADLINE_BITS = 64
 private const val COINS_LENGTH_BITS = 4
 private const val ADDRESS_TAG_BITS = 2
 private const val ADDRESS_BITS = 256
+
+/** Returns [first] on the first call; later calls hang like a catalog refresh still in flight. */
+internal fun <T> firstThenHang(first: T): suspend () -> T {
+    var calls = 0
+    return { if (calls++ == 0) first else awaitCancellation() }
+}
+
+internal suspend fun TestScope.assertSupportedWhileRefreshing(provider: IMultiSwapProvider, token: Token) {
+    val refresh = launch { provider.start() }
+    runCurrent()
+    assertTrue(provider.supports(token))
+    refresh.cancel()
+}
+
+internal suspend fun assertSupportedAfterFailedRefresh(provider: IMultiSwapProvider, token: Token) {
+    assertFailsWith<RuntimeException> { provider.start() }
+    assertTrue(provider.supports(token))
+}
