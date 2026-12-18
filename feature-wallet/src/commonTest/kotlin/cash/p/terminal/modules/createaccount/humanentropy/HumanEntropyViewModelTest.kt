@@ -1,5 +1,6 @@
 package cash.p.terminal.modules.createaccount.humanentropy
 
+import androidx.lifecycle.viewModelScope
 import cash.p.terminal.core.TestDispatcherProvider
 import cash.p.terminal.wallet.managers.UserManager
 import io.horizontalsystems.core.DefaultDispatcherProvider
@@ -14,8 +15,10 @@ import io.mockk.unmockkObject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -331,12 +334,7 @@ class HumanEntropyViewModelTest {
     }
 
     @Test
-    fun submitCreation_cancelMidPbkdf2_abortsBeforePersistence() = runBlocking {
-        Dispatchers.setMain(Dispatchers.Default.limitedParallelism(1))
-        val viewModel = HumanEntropyViewModel(
-            HumanEntropyPasswordDeriver(DefaultDispatcherProvider()),
-            userManager,
-        )
+    fun submitCreation_cancelMidPbkdf2_abortsBeforePersistence() = withRealPbkdf2 { viewModel ->
         preparePasswordSubmission(viewModel, salt = "salt")
 
         var createAccountCalled = false
@@ -363,12 +361,7 @@ class HumanEntropyViewModelTest {
     }
 
     @Test
-    fun userLevelChange_duringInFlightPbkdf2_cancelsWipesStateAndSkipsPersistence() = runBlocking {
-        Dispatchers.setMain(Dispatchers.Default.limitedParallelism(1))
-        val viewModel = HumanEntropyViewModel(
-            HumanEntropyPasswordDeriver(DefaultDispatcherProvider()),
-            userManager,
-        )
+    fun userLevelChange_duringInFlightPbkdf2_cancelsWipesStateAndSkipsPersistence() = withRealPbkdf2 { viewModel ->
         preparePasswordSubmission(viewModel, salt = "salt-secret")
 
         var createAccountCalled = false
@@ -508,12 +501,7 @@ class HumanEntropyViewModelTest {
     }
 
     @Test
-    fun toggleFinalTerm_whileDeriving_isIgnored() = runBlocking {
-        Dispatchers.setMain(Dispatchers.Default.limitedParallelism(1))
-        val viewModel = HumanEntropyViewModel(
-            HumanEntropyPasswordDeriver(DefaultDispatcherProvider()),
-            userManager,
-        )
+    fun toggleFinalTerm_whileDeriving_isIgnored() = withRealPbkdf2 { viewModel ->
         preparePasswordSubmission(viewModel, salt = "")
 
         viewModel.submitCreation(Mnemonic.EntropyStrength.Default) { true }
@@ -543,6 +531,20 @@ class HumanEntropyViewModelTest {
         )
         viewModel.toggleFinalTerm(0)
         viewModel.toggleFinalTerm(1)
+    }
+
+    // The cancelled derivation resumes on Main later: join it while Main is still set.
+    private fun withRealPbkdf2(block: suspend (HumanEntropyViewModel) -> Unit) = runBlocking {
+        Dispatchers.setMain(Dispatchers.Default.limitedParallelism(1))
+        val viewModel = HumanEntropyViewModel(
+            HumanEntropyPasswordDeriver(DefaultDispatcherProvider()),
+            userManager,
+        )
+        try {
+            block(viewModel)
+        } finally {
+            viewModel.viewModelScope.coroutineContext.job.cancelAndJoin()
+        }
     }
 
     private fun createViewModel() = HumanEntropyViewModel(
