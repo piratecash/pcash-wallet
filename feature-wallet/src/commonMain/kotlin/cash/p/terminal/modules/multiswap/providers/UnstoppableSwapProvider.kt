@@ -205,6 +205,7 @@ class UnstoppableSwapProvider(
     override val title = descriptor.title
     override val icon = descriptor.icon
     override val riskType = descriptor.riskType
+    override val isCex = descriptor.isCex
     override val mevProtectionAvailable: Boolean = false
 
     private val tokenResolver = UnstoppableTokenResolver(descriptor, repository, marketKit)

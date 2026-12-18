@@ -62,6 +62,7 @@ class BackendSwapProvider(
 
     // The provider may put a swap on AML/KYC hold.
     override val riskType = ProviderRiskType.Controlled
+    override val isCex = true
     override val mevProtectionAvailable = false
     override val signsOrderWithAccountKey = true
     override val createsOrderThroughPcashServer = true
