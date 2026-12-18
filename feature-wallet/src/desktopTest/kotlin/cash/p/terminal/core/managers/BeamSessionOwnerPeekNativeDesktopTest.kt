@@ -7,6 +7,7 @@ import cash.p.terminal.core.TestDispatcherProvider
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountOrigin
 import cash.p.terminal.wallet.AccountType
+import cash.p.terminal.wallet.MnemonicScheme
 import io.horizontalsystems.hdwalletkit.Mnemonic
 import io.mockk.every
 import io.mockk.mockk
@@ -92,7 +93,11 @@ class BeamSessionOwnerPeekNativeDesktopTest {
     private fun account(id: String) = Account(
         id = id,
         name = id,
-        type = AccountType.Mnemonic(Mnemonic().generate(Mnemonic.EntropyStrength.VeryHigh), ""),
+        type = AccountType.Mnemonic(
+            Mnemonic().generate(Mnemonic.EntropyStrength.VeryHigh),
+            "",
+            MnemonicScheme.Standard,
+        ),
         origin = AccountOrigin.Created,
         level = 0,
     )

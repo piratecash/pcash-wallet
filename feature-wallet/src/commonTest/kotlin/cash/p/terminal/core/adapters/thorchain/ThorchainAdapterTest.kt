@@ -35,6 +35,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.math.BigDecimal
 import java.math.BigInteger
+import cash.p.terminal.wallet.MnemonicScheme
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ThorchainAdapterTest {
@@ -337,7 +338,7 @@ class ThorchainAdapterTest {
         val ACCOUNT = Account(
             id = "account-id",
             name = "Account",
-            type = AccountType.Mnemonic(List(11) { "abandon" } + "about", ""),
+            type = AccountType.Mnemonic(List(11) { "abandon" } + "about", "", MnemonicScheme.Standard),
             origin = AccountOrigin.Created,
             level = 0,
         )

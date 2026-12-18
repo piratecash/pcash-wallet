@@ -18,6 +18,7 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import cash.p.terminal.wallet.MnemonicScheme
 
 class CreateRequiredTokensUseCaseImplTest {
 
@@ -76,7 +77,7 @@ class CreateRequiredTokensUseCaseImplTest {
 
     @Test
     fun invoke_mnemonicAccount_activatesEveryQueryWithoutScan() = runTest {
-        val account = account(AccountType.Mnemonic(listOf("word"), ""))
+        val account = account(AccountType.Mnemonic(listOf("word"), "", MnemonicScheme.Standard))
 
         useCase.invoke(account, listOf(bitcoinQuery, moneroQuery))
 

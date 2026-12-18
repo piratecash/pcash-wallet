@@ -23,6 +23,7 @@ import cash.p.terminal.wallet.AccountOrigin
 import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.IAdapterManager
 import cash.p.terminal.wallet.MarketKitWrapper
+import cash.p.terminal.wallet.MnemonicScheme
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.WalletFactory
 import cash.p.terminal.wallet.entities.Coin
@@ -90,7 +91,7 @@ class SendTonViewModelEncryptCommentTest {
     private val account = Account(
         id = "account-id",
         name = "Account",
-        type = AccountType.Mnemonic(List(12) { "word$it" }, ""),
+        type = AccountType.Mnemonic(List(12) { "word$it" }, "", MnemonicScheme.Standard),
         origin = AccountOrigin.Created,
         level = 0,
         isBackedUp = true,

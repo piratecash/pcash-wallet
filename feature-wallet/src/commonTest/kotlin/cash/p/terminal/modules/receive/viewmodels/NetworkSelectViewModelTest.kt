@@ -3,6 +3,7 @@ package cash.p.terminal.modules.receive.viewmodels
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.IAdapterManager
+import cash.p.terminal.wallet.MnemonicScheme
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.entities.Coin
 import cash.p.terminal.wallet.entities.FullCoin
@@ -35,7 +36,7 @@ class NetworkSelectViewModelTest {
         every { getWallet(any<Token>()) } returns null
     }
     private val account = mockk<Account>(relaxed = true) {
-        every { type } returns AccountType.Mnemonic(listOf("word"), "")
+        every { type } returns AccountType.Mnemonic(listOf("word"), "", MnemonicScheme.Standard)
     }
     private val coin = Coin(uid = "ethereum", name = "Ethereum", code = "ETH")
     private val token = Token(

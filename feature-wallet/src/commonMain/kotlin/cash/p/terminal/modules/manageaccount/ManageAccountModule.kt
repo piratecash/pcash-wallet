@@ -14,6 +14,7 @@ object ManageAccountModule {
         val backupActions: List<BackupItem>,
         val signedHashes: Int?,
         val canBeDuplicated: Boolean,
+        val isLedgerMnemonic: Boolean = false,
         val canEmergencyTransfer: Boolean = false,
     )
 

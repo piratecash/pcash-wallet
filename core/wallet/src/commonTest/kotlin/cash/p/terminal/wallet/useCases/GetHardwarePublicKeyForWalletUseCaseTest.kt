@@ -17,6 +17,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import cash.p.terminal.wallet.MnemonicScheme
 
 class GetHardwarePublicKeyForWalletUseCaseTest {
 
@@ -95,7 +96,7 @@ class GetHardwarePublicKeyForWalletUseCaseTest {
         val softwareAccount = Account(
             id = "software",
             name = "Software",
-            type = AccountType.Mnemonic(List(12) { "word$it" }, ""),
+            type = AccountType.Mnemonic(List(12) { "word$it" }, "", MnemonicScheme.Standard),
             origin = AccountOrigin.Created,
             level = 0
         )

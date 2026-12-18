@@ -3,6 +3,7 @@ package cash.p.terminal.modules.manageaccounts
 import cash.p.terminal.core.tryOrNull
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.premium.domain.usecase.PremiumType
+import cash.p.terminal.wallet.MnemonicScheme
 import io.horizontalsystems.core.common.CommonParcelable
 import io.horizontalsystems.core.common.CommonParcelize
 import io.horizontalsystems.hdwalletkit.Language
@@ -20,7 +21,8 @@ object ManageAccountsModule {
         val prefillWords: List<String>? = null,
         val prefillPassphrase: String? = null,
         val prefillMoneroHeight: Long? = null,
-        val prefillMnemonicLanguageName: String? = null
+        val prefillMnemonicLanguageName: String? = null,
+        val prefillScheme: MnemonicScheme? = null
     ) {
         val prefillMnemonicLanguage: Language?
             get() = prefillMnemonicLanguageName?.let { tryOrNull { Language.valueOf(it) } }

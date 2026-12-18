@@ -14,6 +14,7 @@ import cash.p.terminal.wallet.AccountOrigin
 import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.IHardwarePublicKeyStorage
 import cash.p.terminal.wallet.IWalletStorage
+import cash.p.terminal.wallet.MnemonicScheme
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.WalletFactory
 import cash.p.terminal.wallet.entities.Coin
@@ -122,8 +123,16 @@ class DestinationAddressResolverVectorsTest {
         beamSessionOwner = mockk(),
         dispatcherProvider = dispatcherProvider,
     )
-    private val abandon = account(AccountType.Mnemonic(AddressVectors.ABANDON_ABOUT.split(" "), ""))
-    private val speculos = account(AccountType.Mnemonic(AddressVectors.SPECULOS.split(" "), ""))
+    private val abandon = account(AccountType.Mnemonic(
+        AddressVectors.ABANDON_ABOUT.split(" "),
+        "",
+        MnemonicScheme.Standard,
+    ))
+    private val speculos = account(AccountType.Mnemonic(
+        AddressVectors.SPECULOS.split(" "),
+        "",
+        MnemonicScheme.Standard,
+    ))
 
     @Test
     fun resolve_bitcoinEachPurpose_matchesBip39Vectors() = runTest(dispatcher) {
@@ -192,7 +201,7 @@ class DestinationAddressResolverVectorsTest {
 
     @Test
     fun resolve_solana_matchesSlip10Ed25519Derivation() = runTest(dispatcher) {
-        val seed = AccountType.Mnemonic(AddressVectors.ABANDON_ABOUT.split(" "), "").seed
+        val seed = AccountType.Mnemonic(AddressVectors.ABANDON_ABOUT.split(" "), "", MnemonicScheme.Standard).seed
         val publicKey = Ed25519PrivateKeyParameters(slip10Ed25519(seed, SOLANA_PATH)).generatePublicKey().encoded
 
         assertEquals(Base58.encode(publicKey), resolve(abandon, BlockchainType.Solana, TokenType.Native))
@@ -213,7 +222,7 @@ class DestinationAddressResolverVectorsTest {
 
     @Test
     fun resolve_tronMnemonic_matchesTronKitVector() = runTest(dispatcher) {
-        val account = account(AccountType.Mnemonic(TRON_VECTOR_WORDS, ""))
+        val account = account(AccountType.Mnemonic(TRON_VECTOR_WORDS, "", MnemonicScheme.Standard))
 
         assertEquals(TRON_VECTOR_ADDRESS, resolve(account, BlockchainType.Tron, TokenType.Native))
     }
@@ -222,7 +231,7 @@ class DestinationAddressResolverVectorsTest {
     fun resolve_tronHardwareCard_returnsAddressOfStoredXpub() = runTest(dispatcher) {
         val card = account(AccountType.HardwareCard("card", 0, "wallet-public-key", 0))
         // The card stores the xpub of the Tron vector's m/44'/195'/0'/0/0 key.
-        val xpub = HDKeychain(AccountType.Mnemonic(TRON_VECTOR_WORDS, "").seed)
+        val xpub = HDKeychain(AccountType.Mnemonic(TRON_VECTOR_WORDS, "", MnemonicScheme.Standard).seed)
             .getKeyByPath("m/44'/195'/0'/0/0")
             .serializePublic(HDExtendedKeyVersion.xpub.value)
         storeTronKey(card, xpub)

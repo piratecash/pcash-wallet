@@ -29,6 +29,7 @@ import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 import java.math.BigInteger
+import cash.p.terminal.wallet.MnemonicScheme
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PublicKeysViewModelTest {
@@ -54,7 +55,7 @@ class PublicKeysViewModelTest {
 
     @Test
     fun init_mnemonicAccount_showsTheKeyDerivedFromItsOwnPhrase() {
-        val accountType = AccountType.Mnemonic(ENGLISH_WORDS, "")
+        val accountType = AccountType.Mnemonic(ENGLISH_WORDS, "", MnemonicScheme.Standard)
         coEvery { zcashKeyExporter.viewingKey(accountType) } returns OWN_UFVK
 
         val viewModel = createViewModel(accountType)

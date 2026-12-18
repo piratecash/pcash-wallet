@@ -17,6 +17,7 @@ import io.horizontalsystems.core.Translator
 import cash.p.terminal.wallet.AccountOrigin
 import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.IAccountManager
+import cash.p.terminal.wallet.MnemonicScheme
 import cash.p.terminal.wallet.entities.TokenQuery
 import cash.p.terminal.wallet.entities.TokenType
 import cash.p.terminal.wallet.normalizeNFKD
@@ -37,6 +38,8 @@ import cash.p.terminal.resources.Restore_Error_MnemonicWordCount_monero
 import cash.p.terminal.resources.Restore_InvalidChecksum
 import cash.p.terminal.resources.invalid_height_format
 import cash.p.terminal.resources.monero_restore_error
+import cash.p.terminal.resources.restore_error_ledger_phrase
+import cash.p.terminal.resources.restore_error_standard_phrase
 
 class RestoreMnemonicViewModel(
     private val validateMoneroMnemonicUseCase: ValidateMoneroMnemonicUseCase,
@@ -46,7 +49,8 @@ class RestoreMnemonicViewModel(
     private val walletActivator: WalletActivator,
     private val seedPhraseQrCrypto: SeedPhraseQrCrypto,
     private val accountFactory: IAccountFactory,
-    thirdKeyboardStorage: IThirdKeyboard
+    thirdKeyboardStorage: IThirdKeyboard,
+    private val qrSchemeTag: QrSchemeTag
 ) : ViewModelUiState<UiState>(), IThirdKeyboard by thirdKeyboardStorage {
 
     val mnemonicLanguages = mnemonicLanguagesOrdered
@@ -63,6 +67,7 @@ class RestoreMnemonicViewModel(
     private var language = Language.English
     private var text = ""
     private var cursorPosition = 0
+    private var hasPhraseInput = false
     private var normalMnemonicWordList = WordList.wordListStrict(language)
     private var mnemonicMoneroWordList = MnemonicWordList(Monero.ENGLISH_WORDS.toList(), false)
 
@@ -127,6 +132,7 @@ class RestoreMnemonicViewModel(
 
     fun onEnterMnemonicPhrase(text: String, cursorPosition: Int) {
         error = null
+        hasPhraseInput = true
         this.text = text
         this.cursorPosition = cursorPosition
         processText()
@@ -164,12 +170,17 @@ class RestoreMnemonicViewModel(
         emitState()
     }
 
-    fun onProceed() = viewModelScope.launch {
+    fun onProceed(scheme: MnemonicScheme) = viewModelScope.launch {
+        // A Ledger phrase is BIP39 only, whatever Monero flag another option left behind.
+        if (scheme == MnemonicScheme.Ledger && isMoneroMnemonic) onToggleMoneroMnemonic(false)
         val wordItems = phraseInput.wordItems
+        val qrSchemeError = qrSchemeError(scheme)
         when {
             phraseInput.invalidWordItems.isNotEmpty() -> {
                 phraseInput = phraseInput.copy(invalidWordRanges = phraseInput.invalidWordItems.map { it.range })
             }
+
+            qrSchemeError != null -> error = qrSchemeError
 
             isMoneroMnemonic && wordItems.size != MoneroConfig.WORD_COUNT -> {
                 error = Translator.getString(
@@ -191,36 +202,49 @@ class RestoreMnemonicViewModel(
                 passphraseError = Translator.getString(Res.string.Restore_Error_EmptyPassphrase)
             }
 
-            else -> {
-                try {
-                    val words = wordItems.map { it.word.normalizeNFKD() }
-                    validateMoneroMnemonicUseCase(words, isMoneroMnemonic)
-
-                    accountType = if (isMoneroMnemonic) {
-                        moneroWalletUseCase.restore(
-                            words = words,
-                            height = validateMoneroHeightUseCase(height)
-                        )
-                    } else {
-                        AccountType.Mnemonic(words, passphrase.normalizeNFKD())
-                    }
-                    error = if (accountType == null) {
-                        Translator.getString(Res.string.monero_restore_error)
-                    } else {
-                        null
-                    }
-                    errorHeight = null
-
-                    if (accountType is AccountType.MnemonicMonero) {
-                        finishRestoringMoneroAccount()
-                    }
-                } catch (_: Exception) {
-                    error = Translator.getString(Res.string.Restore_InvalidChecksum)
-                }
-            }
+            else -> restoreAccount(scheme)
         }
 
         emitState()
+    }
+
+    private suspend fun restoreAccount(scheme: MnemonicScheme) {
+        try {
+            val words = submittedWords()
+            validateMoneroMnemonicUseCase(words, isMoneroMnemonic)
+
+            accountType = if (isMoneroMnemonic) {
+                moneroWalletUseCase.restore(
+                    words = words,
+                    height = validateMoneroHeightUseCase(height)
+                )
+            } else {
+                AccountType.Mnemonic(words, passphrase.normalizeNFKD(), scheme)
+            }
+            error = if (accountType == null) {
+                Translator.getString(Res.string.monero_restore_error)
+            } else {
+                null
+            }
+            errorHeight = null
+
+            if (accountType is AccountType.MnemonicMonero) {
+                finishRestoringMoneroAccount()
+            }
+        } catch (_: Exception) {
+            error = Translator.getString(Res.string.Restore_InvalidChecksum)
+        }
+    }
+
+    private fun submittedWords(): List<String> = phraseInput.wordItems.map { it.word.normalizeNFKD() }
+
+    private fun qrSchemeError(scheme: MnemonicScheme): String? {
+        val qrScheme = qrSchemeTag.conflictingScheme(submittedWords(), scheme) ?: return null
+        val message = when (qrScheme) {
+            MnemonicScheme.Ledger -> Res.string.restore_error_ledger_phrase
+            MnemonicScheme.Standard -> Res.string.restore_error_standard_phrase
+        }
+        return Translator.getString(message)
     }
 
     private suspend fun finishRestoringMoneroAccount() {
@@ -260,7 +284,8 @@ class RestoreMnemonicViewModel(
                         words = decrypted.words,
                         passphrase = decrypted.passphrase,
                         moneroHeight = decrypted.height,
-                        language = decrypted.language
+                        language = decrypted.language,
+                        scheme = decrypted.scheme
                     )
             },
             onFailure = { error ->
@@ -271,11 +296,31 @@ class RestoreMnemonicViewModel(
         )
     }
 
+    /** Phrase the field shows on (re-)entry: the ViewModel's own once it has any, else [prefill]. */
+    fun displayedPhrase(prefill: String): String = if (hasPhraseInput) text else prefill
+
+    /**
+     * Navigation prefill is applied once and never re-tags words a scan already tagged: it is older
+     * than any scan, and re-entering or reopening a page must not overwrite later input.
+     */
+    fun applyPrefill(
+        words: List<String>,
+        passphrase: String,
+        moneroHeight: Long?,
+        language: Language?,
+        scheme: MnemonicScheme?
+    ) {
+        if (hasPhraseInput) return
+        applyMnemonicPhrase(words, passphrase, moneroHeight, language, scheme = null)
+        scheme?.let { qrSchemeTag.tagIfAbsent(submittedWords(), it) }
+    }
+
     fun applyMnemonicPhrase(
         words: List<String>,
         passphrase: String,
         moneroHeight: Long?,
-        language: Language?
+        language: Language?,
+        scheme: MnemonicScheme?
     ) {
         val wordsText = words.joinToString(" ")
 
@@ -292,9 +337,11 @@ class RestoreMnemonicViewModel(
             this.passphrase = passphrase
         }
 
+        hasPhraseInput = true
         text = wordsText
         cursorPosition = wordsText.length
         processText()
+        scheme?.let { qrSchemeTag.tag(submittedWords(), it) }
 
         emitState()
     }
@@ -327,4 +374,20 @@ class RestoreMnemonicViewModel(
         // "abandon" prefixes match many wordlists) — only autodetect on multi-word input.
         private const val MIN_WORDS_FOR_AUTODETECT = 2
     }
+}
+
+/** Words taken from P.CASH QRs in one restore flow, each restored only with the scheme its latest QR declares. */
+class QrSchemeTag {
+    private val schemes = mutableMapOf<List<String>, MnemonicScheme>()
+
+    fun tag(words: List<String>, scheme: MnemonicScheme) {
+        schemes[words] = scheme
+    }
+
+    fun tagIfAbsent(words: List<String>, scheme: MnemonicScheme) {
+        schemes.getOrPut(words) { scheme }
+    }
+
+    fun conflictingScheme(words: List<String>, requested: MnemonicScheme): MnemonicScheme? =
+        schemes[words]?.takeIf { it != requested }
 }

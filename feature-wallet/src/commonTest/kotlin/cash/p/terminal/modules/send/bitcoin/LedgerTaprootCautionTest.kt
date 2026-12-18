@@ -4,6 +4,7 @@ import cash.p.terminal.ledger.bitcoin.LedgerTaprootSafety
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountOrigin
 import cash.p.terminal.wallet.AccountType
+import cash.p.terminal.wallet.MnemonicScheme
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.wallet.WalletFactory
@@ -67,7 +68,7 @@ class LedgerTaprootCautionTest {
 
     @Test
     fun ledgerTaprootCaution_mnemonicTaproot_noWarning() = runTest {
-        val mnemonic = AccountType.Mnemonic(List(12) { "word$it" }, "")
+        val mnemonic = AccountType.Mnemonic(List(12) { "word$it" }, "", MnemonicScheme.Standard)
 
         assertNull(bitcoinWallet(mnemonic, TokenType.Derivation.Bip86).ledgerTaprootCaution().firstOrNull())
     }

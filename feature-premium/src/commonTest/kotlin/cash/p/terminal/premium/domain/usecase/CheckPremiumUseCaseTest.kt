@@ -54,6 +54,7 @@ import org.junit.Before
 import org.junit.Test
 import java.math.BigDecimal
 import kotlin.test.assertEquals
+import cash.p.terminal.wallet.MnemonicScheme
 import kotlin.test.assertFalse
 
 private const val MAIN_ACCOUNT_ID = "main-account"
@@ -2331,7 +2332,8 @@ class CheckPremiumUseCaseTest {
         name = "Account",
         type = AccountType.Mnemonic(
             words = List(12) { "abandon" },
-            passphrase = ""
+            passphrase = "",
+            scheme = MnemonicScheme.Standard
         ),
         origin = AccountOrigin.Created,
         level = level,

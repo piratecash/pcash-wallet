@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -20,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import cash.p.terminal.feature.wallet.FaqTopic
 import cash.p.terminal.feature.wallet.openFaq
 import cash.p.terminal.ui_compose.components.ButtonsGroupWithShade
+import cash.p.terminal.modules.manageaccount.ui.LedgerPhraseWarning
 import cash.p.terminal.modules.manageaccount.ui.PassphraseCell
 import cash.p.terminal.modules.manageaccount.ui.SeedPhraseList
 import cash.p.terminal.modules.manageaccount.backupconfirmkey.BackupConfirmKeyPage
@@ -37,6 +40,7 @@ import cash.p.terminal.ui_compose.components.ButtonPrimaryYellow
 import cash.p.terminal.ui_compose.components.InfoText
 import cash.p.terminal.ui_compose.components.MenuItem
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
+import cash.p.terminal.wallet.isLedgerMnemonic
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import cash.p.terminal.navigation.navigateUpSafely
@@ -98,19 +102,28 @@ fun RecoveryPhraseScreen(
         Column(modifier = Modifier.padding(it)) {
             var hidden by remember { mutableStateOf(true) }
 
-            InfoText(text = stringResource(Res.string.RecoveryPhrase_Description))
-            Spacer(Modifier.height(12.dp))
-            SeedPhraseList(
-                wordsNumbered = viewModel.wordsNumbered,
-                hidden = hidden
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
             ) {
-                hidden = !hidden
+                InfoText(text = stringResource(Res.string.RecoveryPhrase_Description))
+                Spacer(Modifier.height(12.dp))
+                if (account.type.isLedgerMnemonic) {
+                    LedgerPhraseWarning(Modifier.padding(horizontal = 16.dp))
+                    Spacer(Modifier.height(16.dp))
+                }
+                SeedPhraseList(
+                    wordsNumbered = viewModel.wordsNumbered,
+                    hidden = hidden
+                ) {
+                    hidden = !hidden
+                }
+                if (viewModel.showPassphraseBlock) {
+                    Spacer(Modifier.height(24.dp))
+                    PassphraseCell(viewModel.passphrase, hidden)
+                }
             }
-            if (viewModel.showPassphraseBlock) {
-                Spacer(Modifier.height(24.dp))
-                PassphraseCell(viewModel.passphrase, hidden)
-            }
-            Spacer(modifier = Modifier.weight(1f))
             ButtonsGroupWithShade {
                 ButtonPrimaryYellow(
                     modifier = Modifier

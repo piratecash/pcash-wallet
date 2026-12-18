@@ -30,6 +30,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import cash.p.terminal.wallet.MnemonicScheme
 
 /**
  * [OfflineNetworkController] is the family table: per blockchain family it must call exactly one
@@ -61,7 +62,7 @@ class OfflineNetworkControllerTest {
     private val account = Account(
         id = ACCOUNT_ID,
         name = "Zcash Account",
-        type = AccountType.Mnemonic(List(12) { "word$it" }, ""),
+        type = AccountType.Mnemonic(List(12) { "word$it" }, "", MnemonicScheme.Standard),
         origin = AccountOrigin.Created,
         level = 0,
         isBackedUp = true,

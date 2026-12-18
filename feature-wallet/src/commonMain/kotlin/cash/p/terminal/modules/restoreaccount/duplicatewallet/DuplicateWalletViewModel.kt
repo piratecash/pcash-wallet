@@ -198,7 +198,7 @@ class DuplicateWalletViewModel(
             val newPassphrase = if (uiState.passphraseEnabled) passphrase else ""
             val typeToCopy = accountToCopy.type
             val type = when (typeToCopy) {
-                is Mnemonic -> Mnemonic(words = typeToCopy.words, passphrase = newPassphrase)
+                is Mnemonic -> typeToCopy.copy(passphrase = newPassphrase)
                 is Slip39 -> slip39AccountTypeFactory.create(typeToCopy.words, newPassphrase)
 
                 is MnemonicMonero -> {
