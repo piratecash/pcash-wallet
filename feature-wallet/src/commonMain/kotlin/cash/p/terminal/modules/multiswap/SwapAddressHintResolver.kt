@@ -12,6 +12,7 @@ import cash.p.terminal.wallet.badge
 import cash.p.terminal.wallet.entities.TokenQuery
 import cash.p.terminal.wallet.entities.TokenType
 import cash.p.terminal.wallet.entities.TokenType.AddressSpecType
+import cash.p.terminal.wallet.zCashCoinType
 import io.horizontalsystems.core.entities.BlockchainType
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -107,6 +108,7 @@ private val ZCASH_DISPLAY_ORDER = listOf(
     AddressSpecType.Transparent,
     AddressSpecType.Unified,
     AddressSpecType.Shielded,
+    AddressSpecType.PostQuantum,
 )
 
 // TODO: add Dash, PirateCash, and Cosanta once they support multiple address types.
@@ -125,7 +127,7 @@ internal val Token.hasAlternativeAddressTypes: Boolean
 
 internal val Token.addressTypeLabel: String
     get() = when (val tokenType = type) {
-        is TokenType.AddressSpecTyped -> tokenType.type.name
+        is TokenType.AddressSpecTyped -> tokenType.type.zCashCoinType.title
         else -> badge.orEmpty()
     }
 

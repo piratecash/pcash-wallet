@@ -55,6 +55,8 @@ import cash.p.terminal.modules.transactions.TransactionViewItemFactory
 import cash.p.terminal.premium.domain.PremiumSettings
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.trezor_connect_failed
+import cash.p.terminal.resources.typical_fee
+import cash.p.terminal.resources.zcash_shield_post_quantum_fee_hint
 import cash.p.terminal.resources.hardware_connect_device_to_sync
 import cash.p.terminal.resources.trezor_not_initialized_description
 import cash.p.terminal.manager.IConnectivityManager
@@ -83,9 +85,11 @@ import cash.p.terminal.wallet.MarketKitWrapper
 import cash.p.terminal.wallet.PirateContracts
 import cash.p.terminal.wallet.WalletFactory
 import cash.p.terminal.wallet.tokenQueryId
+import cash.p.terminal.wallet.zcashMnemonicAccount
 import cash.p.terminal.wallet.zcashTransparentWallet
 import cash.p.zcash.Pool
 import cash.p.zcash.PoolSet
+import cash.p.zcash.PreparedTransaction
 import cash.p.zcash.ZcashSdk
 import cash.p.zcash.keyPools
 import io.horizontalsystems.hdwalletkit.Curve
@@ -132,6 +136,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -796,6 +801,64 @@ class TokenBalanceViewModelTest : KoinTest {
         assertShieldFundsOffer(AccountType.ZCashUfvKey(UFVK), expected = false)
     }
 
+    @Test
+    fun isShowShieldFunds_postQuantumWalletWithShieldableCoins_showsShieldFundsWithPerCoinFee() = runTest(dispatcher) {
+        val viewModel = postQuantumShieldViewModel(shieldable = true)
+
+        assertEquals(true, viewModel.uiState.isShowShieldFunds)
+        assertEquals(Res.string.zcash_shield_post_quantum_fee_hint, testWallet.shieldFeeHint)
+    }
+
+    @Test
+    fun isShowShieldFunds_postQuantumWalletNothingToShield_hidesShieldFunds() = runTest(dispatcher) {
+        val viewModel = postQuantumShieldViewModel(shieldable = false)
+
+        assertEquals(false, viewModel.uiState.isShowShieldFunds)
+    }
+
+    @Test
+    fun isShowShieldFunds_postQuantumFlagResolvedWithoutBalanceChange_showsShieldFunds() = runTest(dispatcher) {
+        val viewModel = postQuantumShieldViewModel(shieldable = false)
+
+        postQuantumShieldableFlow.value = true
+        advanceUntilIdle()
+
+        assertEquals(true, viewModel.uiState.isShowShieldFunds)
+    }
+
+    private val postQuantumShieldableFlow = MutableStateFlow(false)
+
+    // Post-quantum coins count as available, so only the adapter knows whether a Shield moves anything.
+    private fun TestScope.postQuantumShieldViewModel(shieldable: Boolean): TokenBalanceViewModel {
+        testWallet = createTestWallet(
+            coin = Coin(uid = "zcash", name = "Zcash", code = "ZEC"),
+            blockchainType = BlockchainType.Zcash,
+            blockchainName = "Zcash",
+            tokenType = TokenType.AddressSpecTyped(TokenType.AddressSpecType.PostQuantum),
+            account = zcashMnemonicAccount(),
+        )
+        postQuantumShieldableFlow.value = shieldable
+        every { adapterManager.getAdapterForWallet<ZcashAdapter>(testWallet) } returns mockk(relaxed = true) {
+            every { postQuantumShieldable } answers { postQuantumShieldableFlow.value }
+            every { postQuantumShieldableFlow } returns this@TokenBalanceViewModelTest.postQuantumShieldableFlow
+            every { ironwoodMigrationRequiredBalance } returns null
+        }
+        balanceItemFlow.value = createBalanceItem(
+            wallet = testWallet,
+            balanceData = BalanceData(available = BigDecimal.ONE, pending = BigDecimal.ZERO)
+        )
+        every { balanceService.balanceItem } answers { balanceItemFlow.value }
+        every {
+            balanceViewItemFactory.viewItem(
+                any(), any(), any(), any(), any(), any(), any()
+            )
+        } returns createBalanceViewItem()
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        return viewModel
+    }
+
     /** A transparent ZEC wallet with enough to shield — only the account type varies. */
     private fun TestScope.assertShieldFundsOffer(accountType: AccountType, expected: Boolean) {
         testWallet = zcashTransparentWallet(
@@ -826,6 +889,7 @@ class TokenBalanceViewModelTest : KoinTest {
         advanceUntilIdle()
 
         assertEquals(expected, viewModel.uiState.isShowShieldFunds)
+        assertEquals(Res.string.typical_fee, testWallet.shieldFeeHint)
     }
 
     // endregion
@@ -1327,7 +1391,7 @@ class TokenBalanceViewModelTest : KoinTest {
     }
 
     @Test
-    fun proposeShielding_success_registersPendingRowForShieldedTarget() = runTest(dispatcher) {
+    fun onShieldClick_success_registersPendingRowForShieldedTarget() = runTest(dispatcher) {
         val target = SHIELDING_TARGET
         val zcashAdapter = shieldingZcashAdapter()
         coEvery { zcashAdapter.proposeShielding(target) } returns SHIELDING_TX_HASH
@@ -1336,7 +1400,7 @@ class TokenBalanceViewModelTest : KoinTest {
 
         val viewModel = createViewModel()
 
-        viewModel.proposeShielding()
+        viewModel.onShieldClick()
         advanceUntilIdle()
 
         assertEquals(target.address, draft.captured.toAddress)
@@ -1346,14 +1410,14 @@ class TokenBalanceViewModelTest : KoinTest {
     }
 
     @Test
-    fun proposeShielding_calledTwiceWhileShielding_proposesOnce() = runTest(dispatcher) {
+    fun onShieldClick_calledTwiceWhileShielding_proposesOnce() = runTest(dispatcher) {
         val zcashAdapter = shieldingZcashAdapter()
         val broadcast = CompletableDeferred<String>()
         coEvery { zcashAdapter.proposeShielding(SHIELDING_TARGET) } coAnswers { broadcast.await() }
         val viewModel = createViewModel()
 
-        viewModel.proposeShielding()
-        viewModel.proposeShielding()
+        viewModel.onShieldClick()
+        viewModel.onShieldClick()
         broadcast.complete(SHIELDING_TX_HASH)
         advanceUntilIdle()
 
@@ -1361,7 +1425,7 @@ class TokenBalanceViewModelTest : KoinTest {
     }
 
     @Test
-    fun proposeShielding_retryWithinResetDelay_keepsRetrySending() = runTest(dispatcher) {
+    fun onShieldClick_retryWithinResetDelay_keepsRetrySending() = runTest(dispatcher) {
         val zcashAdapter = shieldingZcashAdapter()
         val retryBroadcast = CompletableDeferred<String>()
         var attempts = 0
@@ -1370,10 +1434,10 @@ class TokenBalanceViewModelTest : KoinTest {
             retryBroadcast.await()
         }
         val viewModel = createViewModel()
-        viewModel.proposeShielding()
+        viewModel.onShieldClick()
         assertIs<SendResult.Failed>(viewModel.sendResult)
 
-        viewModel.proposeShielding()
+        viewModel.onShieldClick()
         advanceTimeBy(1_001)
 
         assertEquals(SendResult.Sending, viewModel.sendResult)
@@ -1381,15 +1445,89 @@ class TokenBalanceViewModelTest : KoinTest {
         advanceUntilIdle()
     }
 
-    private fun shieldingZcashAdapter(): ZcashAdapter {
+    @Test
+    fun onShieldClick_transparentWallet_broadcastsWithoutConfirmation() = runTest(dispatcher) {
+        val zcashAdapter = shieldingZcashAdapter(TokenType.AddressSpecType.Transparent)
+        coEvery { zcashAdapter.proposeShielding(SHIELDING_TARGET) } returns SHIELDING_TX_HASH
+        val viewModel = createViewModel()
+
+        viewModel.onShieldClick()
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { zcashAdapter.proposeShielding(SHIELDING_TARGET) }
+        coVerify(exactly = 0) { zcashAdapter.shieldingQuote(any()) }
+        assertNull(viewModel.shieldingConfirmation)
+    }
+
+    @Test
+    fun onShieldClick_postQuantumWallet_showsQuoteWithoutBroadcasting() = runTest(dispatcher) {
+        val zcashAdapter = postQuantumShieldingAdapter()
+        val viewModel = createViewModel()
+
+        viewModel.onShieldClick()
+        advanceUntilIdle()
+
+        assertEquals(
+            ShieldingConfirmation(amount = "0.001", coins = 3, fee = "0.0003", receives = "0.0007"),
+            viewModel.shieldingConfirmation,
+        )
+        coVerify(exactly = 0) { zcashAdapter.shield(any()) }
+        coVerify(exactly = 0) { zcashAdapter.proposeShielding(any()) }
+    }
+
+    @Test
+    fun confirmShielding_shownQuote_broadcastsThatQuote() = runTest(dispatcher) {
+        val zcashAdapter = postQuantumShieldingAdapter()
+        coEvery { zcashAdapter.shield(SHIELDING_QUOTE) } returns SHIELDING_TX_HASH
+        val viewModel = createViewModel()
+        viewModel.onShieldClick()
+        advanceUntilIdle()
+
+        viewModel.confirmShielding()
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { zcashAdapter.shield(SHIELDING_QUOTE) }
+        coVerify(exactly = 0) { zcashAdapter.proposeShielding(any()) }
+        assertNull(viewModel.shieldingConfirmation)
+    }
+
+    @Test
+    fun dismissShielding_shownQuote_broadcastsNothing() = runTest(dispatcher) {
+        val zcashAdapter = postQuantumShieldingAdapter()
+        val viewModel = createViewModel()
+        viewModel.onShieldClick()
+        advanceUntilIdle()
+
+        viewModel.dismissShielding()
+        viewModel.confirmShielding()
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) { zcashAdapter.shield(any()) }
+        coVerify(exactly = 0) { zcashAdapter.proposeShielding(any()) }
+        assertNull(viewModel.shieldingConfirmation)
+    }
+
+    private fun postQuantumShieldingAdapter(): ZcashAdapter {
+        val zcashAdapter = shieldingZcashAdapter(TokenType.AddressSpecType.PostQuantum)
+        coEvery { zcashAdapter.shieldingQuote(SHIELDING_TARGET) } returns SHIELDING_QUOTE
+        every { numberFormatter.formatCoinNotRounded(any(), any(), any()) } answers {
+            firstArg<BigDecimal>().stripTrailingZeros().toPlainString()
+        }
+        return zcashAdapter
+    }
+
+    private fun shieldingZcashAdapter(
+        spec: TokenType.AddressSpecType = TokenType.AddressSpecType.Shielded,
+    ): ZcashAdapter {
         testWallet = createTestWallet(
             coin = Coin(uid = "zcash", name = "Zcash", code = "ZEC"),
             blockchainType = BlockchainType.Zcash,
             blockchainName = "Zcash",
-            tokenType = TokenType.AddressSpecTyped(TokenType.AddressSpecType.Shielded),
+            tokenType = TokenType.AddressSpecTyped(spec),
         )
         val zcashAdapter = mockk<ZcashAdapter> {
             coEvery { shieldingTarget() } returns SHIELDING_TARGET
+            every { postQuantumShieldableFlow } returns this@TokenBalanceViewModelTest.postQuantumShieldableFlow
             every { ironwoodMigrationRequiredBalance } returns null
         }
         every { adapterManager.getAdapterForWallet<ZcashAdapter>(testWallet) } returns zcashAdapter
@@ -2974,6 +3112,12 @@ class TokenBalanceViewModelTest : KoinTest {
         const val OFFLINE_SINCE = 1_700_000_000_000L
         const val SHIELDING_TX_HASH = "a1b2c3"
         val SHIELDING_TARGET = ZcashAdapter.ShieldingTarget(address = "zs1shielded", amount = 100_000L)
+        val SHIELDING_QUOTE = ZcashAdapter.ShieldingQuote(
+            target = SHIELDING_TARGET,
+            fee = 30_000L,
+            coins = 3,
+            prepared = PreparedTransaction(byteArrayOf(1)),
+        )
         const val ZCASH_SDK_EXTENSIONS = "cash.p.zcash.ZcashSdkKt"
         const val UFVK = "uview1qunifiedviewingkey"
 

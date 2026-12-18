@@ -136,6 +136,8 @@ class ZcashSession internal constructor(
     private val deepSweepRequired: Boolean,
     internal val discovery: ZcashDiscoveryState,
     private val diagnostics: ZcashSessionDiagnostics,
+    /** Why the post-quantum key is not in the database; the other pools sync without it. */
+    val postQuantumKeyError: Throwable? = null,
 ) {
     private enum class Phase { ACTIVE, DRAINING, CLOSED }
 

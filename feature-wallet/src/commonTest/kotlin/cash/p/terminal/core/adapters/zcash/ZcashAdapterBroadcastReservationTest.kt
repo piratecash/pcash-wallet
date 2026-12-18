@@ -124,6 +124,31 @@ class ZcashAdapterBroadcastReservationTest : ZcashAdapterTestFixture() {
         coVerify(exactly = 1) { registrar.deleteFailed(DRAFT_ID) }
     }
 
+    @Test
+    fun send_tooLargeAtTheReservation_failsWithTransactionTooLarge() = runTest(dispatcher) {
+        startSendingAdapter()
+        coEvery { session.broadcastReserved(any()) } throws
+            NotBroadcastException(ZcashException("[tx-too-large] 400000"))
+
+        val failure = assertFailsWith<NotBroadcastException> { adapter.send(AMOUNT, RECIPIENT, memo = "") }
+
+        assertEquals(ZcashAdapter.ZcashError.TransactionTooLarge, failure.cause)
+    }
+
+    @Test
+    fun broadcastRawTransaction_tooLargeAtTheReservation_failsWithRawTransactionTooLarge() = runTest(dispatcher) {
+        stubDerivedTransactionId()
+        startAdapter()
+        coEvery { session.broadcastReserved(any()) } throws
+            NotBroadcastException(ZcashException("[tx-too-large] 400000"))
+
+        val failure = assertFailsWith<NotBroadcastException> {
+            adapter.broadcastRawTransaction(RAW_HEX, metadata = null)
+        }
+
+        assertEquals(ZcashAdapter.ZcashError.RawTransactionTooLarge, failure.cause)
+    }
+
     private val registrar = mockk<PendingTransactionRegistrar>(relaxed = true) {
         coEvery { register(any()) } returns DRAFT_ID
     }

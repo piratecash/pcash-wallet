@@ -7,6 +7,7 @@ import cash.p.terminal.wallet.IAdapterManager
 import cash.p.terminal.wallet.IReceiveAdapter
 import cash.p.terminal.wallet.ReceiveAccountStatus
 import cash.p.terminal.wallet.entities.UsedAddress
+import cash.p.terminal.core.adapters.zcash.ZcashAdapter
 import cash.p.terminal.core.factories.uriScheme
 import cash.p.terminal.core.paymentUriTokenUid
 import cash.p.terminal.core.title
@@ -42,6 +43,9 @@ import java.math.BigDecimal
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.beam_receive_regular_alert
 import cash.p.terminal.resources.tron_controlled_by_others_warning
+import cash.p.terminal.resources.zcash_receive_post_quantum_server_unsupported
+import cash.p.terminal.resources.zcash_receive_shielded_sapling_only
+import kotlin.concurrent.Volatile
 
 private val logger = Logger.withTag("ReceiveAddressViewModel")
 
@@ -72,6 +76,10 @@ class ReceiveAddressViewModel internal constructor(
 
     @Volatile
     private var shown = Shown()
+
+    /** A server without post-quantum lookups never reports payments to this wallet's address. */
+    @Volatile
+    private var postQuantumUnseen = false
 
     /** Confined to the collector below: it is the only writer, so a plain field is enough. */
     private var freshAddressJob: Job? = null
@@ -131,7 +139,7 @@ class ReceiveAddressViewModel internal constructor(
             watchAccount = watchAccount,
             additionalItems = getAdditionalData(shown.accountStatus),
             amount = amount,
-            alertText = shown.alertText ?: accountStatusAlert(shown.accountStatus),
+            alertText = shown.alertText ?: accountStatusAlert(shown.accountStatus) ?: zcashAlert(),
         mainNet = mainNet,
             blockchainName = blockchainName,
             addressFormat = addressFormat,
@@ -170,6 +178,18 @@ class ReceiveAddressViewModel internal constructor(
             null
         }
 
+    private val zcashAddressSpec: TokenType.AddressSpecType?
+        get() = (wallet.token.type as? TokenType.AddressSpecTyped)?.type
+
+    private fun zcashAlert(): ReceiveModule.AlertText? = when (zcashAddressSpec) {
+        TokenType.AddressSpecType.Shielded ->
+            ReceiveModule.AlertText.Normal(Translator.getString(Res.string.zcash_receive_shielded_sapling_only))
+        TokenType.AddressSpecType.PostQuantum -> ReceiveModule.AlertText
+            .Normal(Translator.getString(Res.string.zcash_receive_post_quantum_server_unsupported))
+            .takeIf { postQuantumUnseen }
+        else -> null
+    }
+
     private fun getBeamAlertText(type: BeamAddressType): ReceiveModule.AlertText? =
         if (type == BeamAddressType.Regular) {
             ReceiveModule.AlertText.Normal(Translator.getString(Res.string.beam_receive_regular_alert))
@@ -195,6 +215,9 @@ class ReceiveAddressViewModel internal constructor(
     private suspend fun setDataOrThrow(): IReceiveAdapter? {
         val adapter = adapterManager.getReceiveAdapterForWallet(wallet)
         if (adapter != null) {
+            if (zcashAddressSpec == TokenType.AddressSpecType.PostQuantum) {
+                postQuantumUnseen = (adapter as? ZcashAdapter)?.postQuantumHistoryAvailable() == false
+            }
             usedAddresses = adapter.usedAddresses(false)
             usedChangeAddresses = adapter.usedAddresses(true)
             isAddressHistorySupported = adapter.isAddressHistorySupported

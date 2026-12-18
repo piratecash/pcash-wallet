@@ -253,7 +253,7 @@ class SendSmsNotificationViewModelTest {
 
         viewModel.onAddressChanged(PQ_ADDRESS)
 
-        assertEquals("send_zcash_pq_not_supported", viewModel.uiState.addressError?.message)
+        assertEquals("zcash_duress_post_quantum_recipient", viewModel.uiState.addressError?.message)
         assertFalse(viewModel.uiState.isSaveEnabled)
         assertEquals(OperationAvailability.Unavailable, viewModel.uiState.testAvailability)
     }

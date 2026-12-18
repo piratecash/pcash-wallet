@@ -39,6 +39,7 @@ import cash.p.terminal.ui_compose.components.ButtonPrimaryYellow
 import cash.p.terminal.ui_compose.components.InfoText
 import cash.p.terminal.ui_compose.components.SectionUniversalLawrence
 import cash.p.terminal.ui_compose.components.SwitchWithText
+import cash.p.terminal.ui_compose.components.TextImportantWarning
 import cash.p.terminal.ui_compose.components.VSpacer
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import java.math.BigDecimal
@@ -46,6 +47,7 @@ import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.Send_DialogProceed
 import cash.p.terminal.resources.send_encrypt_comment_private
 import cash.p.terminal.resources.SettingsAddressChecker_RecipientCheck
+import cash.p.terminal.resources.zcash_receive_post_quantum_server_unsupported
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import cash.p.terminal.modules.send.rememberBalanceToggle
@@ -147,6 +149,14 @@ private fun SendZCashScreen(
                     navigation = navigation,
                     isPoisonAddress = uiState.isPoisonAddress,
                     onValueChange = { viewModel.onEnterAddress(it) },
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+            }
+
+            if (uiState.postQuantumRecipientUnseen) {
+                TextImportantWarning(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    text = stringResource(Res.string.zcash_receive_post_quantum_server_unsupported),
                 )
                 Spacer(modifier = Modifier.height(12.dp))
             }

@@ -1036,7 +1036,7 @@
     <string name="offline_mode_info_no_send">ارسال در حالت آفلاین در دسترس نیست</string>
     <string name="offline_mode_confirm_title">حالت آفلاین بر کل شبکه اثر می‌گذارد</string>
     <string name="offline_mode_confirm_description">%1$s به‌صورت یکپارچه همگام‌سازی می‌شود. همه دارایی‌های شبکه آفلاین می‌شوند:</string>
-    <string name="offline_mode_confirm_description_zcash">Zcash در یک کیف پول از سه آدرس استفاده می‌کند — transparent، unified و shielded. همگام‌سازی آن‌ها مشترک است، بنابراین حالت آفلاین برای همه به‌طور همزمان فعال می‌شود:</string>
+    <string name="offline_mode_confirm_description_zcash">Zcash در یک کیف پول از چند آدرس استفاده می‌کند. همگام‌سازی آن‌ها مشترک است، بنابراین حالت آفلاین برای همه به‌طور همزمان فعال می‌شود:</string>
     <string name="offline_mode_confirm_button">کل شبکه را آفلاین کن</string>
     <string name="offline_mode_go_online_failed">آنلاین شدن ناموفق بود. دوباره تلاش کنید.</string>
     <string name="offline_mode_go_offline_failed">آفلاین شدن ناموفق بود. دوباره تلاش کنید.</string>
@@ -1684,6 +1684,7 @@
     <string name="zcash_transparent_description">Fully traceable transactions</string>
     <string name="zcash_shielded_description">Private protected transactions</string>
     <string name="zcash_unified_description">Combined transparent and private transactions</string>
+    <string name="zcash_post_quantum_description">تراکنش‌های محافظت‌شده در برابر رایانه‌های کوانتومی و کاملاً قابل ردیابی</string>
     <string name="token_type_litecoin_mweb">لایت‌کوین خصوصی</string>
     <!-- Tor -->
     <string name="Tor_Connection_Enable">فعال کردن Tor</string>
@@ -2383,7 +2384,19 @@
     <string name="send_zcash_tex_not_supported">کیف پولی که از کلید Sapling وارد شده است نمی‌تواند به آدرس‌های TEX ارسال کند.</string>
     <string name="send_zcash_tex_offline_not_supported">پرداخت به آدرس TEX از وجوه محافظت‌شده را نمی‌توان آفلاین امضا کرد. آن را آنلاین ارسال کنید.</string>
     <string name="send_zcash_tex_too_many_pending">پرداخت‌های زیادی به آدرس‌های TEX در انتظار تأیید هستند. پس از تأیید یکی از آن‌ها دوباره تلاش کنید.</string>
-    <string name="send_zcash_pq_not_supported">آدرس‌های پساکوانتومی Zcash هنوز پشتیبانی نمی‌شوند.</string>
+    <string name="zcash_error_signing_failed">امضای تراکنش ممکن نشد. دوباره تلاش کنید.</string>
+    <string name="zcash_receive_shielded_sapling_only">پس از ارتقای شبکه NU8، این آدرس فقط انتقال‌ها از آدرس‌های Sapling دیگر را دریافت می‌کند. انتقال از صرافی‌ها و آدرس‌های شفاف و Unified انجام نمی‌شود. برای دریافت از ZEC Unified استفاده کنید.</string>
+    <string name="zcash_duress_post_quantum_recipient">به نشانی پساکوانتومی نمی‌توان پیام فرستاد. یک نشانی محافظت‌شده وارد کنید.</string>
+    <string name="zcash_error_ledger_post_quantum">Ledger انتقال به نشانی‌های پساکوانتومی را امضا نمی‌کند</string>
+    <string name="zcash_error_trezor_post_quantum">Trezor انتقال به نشانی‌های پساکوانتومی را امضا نمی‌کند</string>
+    <string name="zcash_error_post_quantum_to_tex">از نشانی پساکوانتومی نمی‌توان به نشانی TEX ارسال کرد. ابتدا دارایی را محافظت‌شده کنید.</string>
+    <string name="zcash_error_tx_too_large">تعداد سکه‌ها برای یک تراکنش بسیار زیاد است. مبلغ را کاهش دهید.</string>
+    <string name="zcash_error_post_quantum_dust">مبلغ برای نشانی پساکوانتومی بسیار کم است.</string>
+    <string name="zcash_error_dust_change">مبلغ را تغییر دهید: باقی‌ماندهٔ پول بسیار کم است.</string>
+    <string name="zcash_error_raw_tx_too_large">تراکنش بزرگ‌تر از ۳۲۰٬۰۰۰ بایت است — شبکه آن را نمی‌پذیرد</string>
+    <string name="zcash_shield_post_quantum_fee_hint">کارمزد ≈ 0.0001 ZEC برای هر سکه</string>
+    <string name="zcash_shield_confirm_text">%1$s به آدرس Unified شما منتقل می‌شود.\nتعداد سکه‌ها: %2$d\nکارمزد: %3$s\nدریافتی شما: %4$s</string>
+    <string name="zcash_receive_post_quantum_server_unsupported">سرور از نشانی‌های پساکوانتومی پشتیبانی نمی‌کند — پرداخت‌های ورودی پس از تغییر به سروری که از آن‌ها پشتیبانی می‌کند نمایش داده می‌شوند.</string>
     <string name="send_zcash_sapling_pool_closed">استخر Sapling پس از ارتقای NU8 دیگر واریز جدید نمی‌پذیرد. از یک آدرس یکپارچه یا شفاف استفاده کنید یا از یک کیف پول Sapling ارسال کنید.</string>
     <string name="send_failed_offline_prompt_title">تراکنش ارسال نشد</string>
     <string name="send_failed_offline_prompt_message">تراکنش را آفلاین امضا کرده و بعداً ارسال کنید؟</string>

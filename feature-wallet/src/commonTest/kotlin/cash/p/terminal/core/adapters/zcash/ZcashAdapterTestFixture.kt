@@ -257,6 +257,7 @@ abstract class ZcashAdapterTestFixture {
             every { accountId } returns ACCOUNT_ID
             every { dbAccountId } returns DB_ACCOUNT_ID
             every { state } returns sessionStateFlow
+            every { postQuantumKeyError } returns null
             coEvery { withOperation(any<suspend (ZcashWallet) -> Any?>()) } coAnswers {
                 ZcashSessionResult.Success(firstArg<suspend (ZcashWallet) -> Any?>()(zcashWallet))
             }

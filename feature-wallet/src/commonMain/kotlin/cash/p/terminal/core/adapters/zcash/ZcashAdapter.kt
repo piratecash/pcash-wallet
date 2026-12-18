@@ -11,6 +11,7 @@ import cash.p.terminal.core.OfflineZcashSignRequest
 import cash.p.terminal.core.SignedOfflineZcashTransaction
 import cash.p.terminal.core.UnsupportedAccountException
 import cash.p.terminal.core.ZcashFeeEstimate
+import cash.p.terminal.core.ZcashMaxSendable
 import cash.p.terminal.core.adapters.zcash.server.ZcashServerSelector
 import cash.p.terminal.core.adapters.zcash.session.ZcashDiscoveryState
 import cash.p.terminal.core.adapters.zcash.session.ZcashOutgoing
@@ -52,7 +53,6 @@ import cash.p.terminal.resources.send_trezor_zcash_firmware_required
 import cash.p.terminal.resources.send_trezor_zcash_memo_not_supported
 import cash.p.terminal.resources.send_trezor_zcash_transparent_only
 import cash.p.terminal.resources.send_trezor_zcash_unified_no_transparent_receiver
-import cash.p.terminal.resources.send_zcash_pq_not_supported
 import cash.p.terminal.resources.send_zcash_sapling_pool_closed
 import cash.p.terminal.resources.zcash_migration_error_nothing_to_migrate
 import cash.p.terminal.resources.send_ledger_zcash_sapling_not_supported
@@ -62,6 +62,14 @@ import cash.p.terminal.resources.send_confirmation_syncing_warning
 import cash.p.terminal.resources.send_zcash_tex_not_supported
 import cash.p.terminal.resources.send_zcash_tex_offline_not_supported
 import cash.p.terminal.resources.send_zcash_tex_too_many_pending
+import cash.p.terminal.resources.zcash_error_dust_change
+import cash.p.terminal.resources.zcash_error_ledger_post_quantum
+import cash.p.terminal.resources.zcash_error_post_quantum_dust
+import cash.p.terminal.resources.zcash_error_post_quantum_to_tex
+import cash.p.terminal.resources.zcash_error_raw_tx_too_large
+import cash.p.terminal.resources.zcash_error_signing_failed
+import cash.p.terminal.resources.zcash_error_trezor_post_quantum
+import cash.p.terminal.resources.zcash_error_tx_too_large
 import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.AdapterState
 import cash.p.terminal.wallet.AdapterStoppedException
@@ -122,6 +130,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -133,6 +142,7 @@ import org.koin.java.KoinJavaComponent.inject
 import java.math.BigDecimal
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
+import kotlin.concurrent.Volatile
 
 class ZcashAdapter(
     private val wallet: Wallet,
@@ -266,6 +276,10 @@ class ZcashAdapter(
 
     private fun sessionOrThrow(): ZcashSession = session ?: error("Zcash wallet session is unavailable")
 
+    /** Only this wallet needs the key the session failed to register; the others sync as usual. */
+    private val postQuantumKeyError: Throwable?
+        get() = session?.postQuantumKeyError?.takeIf { addressSpecTyped == AddressSpecType.PostQuantum }
+
     private val discoveryState: ZcashDiscoveryState
         get() = sessionManager.discoveryState(wallet)
 
@@ -312,15 +326,21 @@ class ZcashAdapter(
         externalPcztSigning = isLedgerAccount,
     )
 
+    /** Post-quantum coins are shielded from their own pool; every other wallet shields transparent funds. */
+    private val shieldingSource: Pool =
+        if (addressSpecTyped == AddressSpecType.PostQuantum) Pool.POST_QUANTUM else Pool.TRANSPARENT
+
     private val shieldingOptions = PaymentOptions(
-        sourcePools = PoolSet.of(Pool.TRANSPARENT),
+        sourcePools = PoolSet.of(shieldingSource),
         confirmations = SHIELDING_CONFIRMATIONS,
         hardwareSigning = isTrezorAccount,
         externalPcztSigning = isLedgerAccount,
     )
 
     /** ZIP 320: a TEX address is paid from transparent inputs, so shielded funds go through an ephemeral one. */
-    private val spendsShielded = !(sourcePools - Pool.TRANSPARENT).isEmpty
+    private val spendsShielded = PoolSet.SHIELDED.toList().any { it in sourcePools }
+
+    override val spendsPostQuantum: Boolean = Pool.POST_QUANTUM in sourcePools
 
     // A Trezor account can only sign a transparent bundle, so a UA recipient must be paid
     // into its transparent receiver rather than a shielded one.
@@ -461,6 +481,7 @@ class ZcashAdapter(
         appliedSessionState = null
         launch { session.state.collect(::onSessionState) }
         launch { recalculateFeeOnChange(session) }
+        if (addressSpecTyped == AddressSpecType.PostQuantum) launch { followPostQuantumShieldable(session) }
 
         accountBirthday = session.accountBirthHeight()
         // A session may never sync — offline, or an account the scheduler is skipping — so the
@@ -505,6 +526,8 @@ class ZcashAdapter(
         ironwoodMigrationAmount = resolveIronwoodMigrationAmount(state)
         val previous = appliedSessionState
         if (previous?.balance != state.balance || previous.maxSpendable != state.maxSpendable) {
+            // A quote stuck in a native call cannot be cancelled; nothing spendable needs no quote.
+            if ((state.maxSpendable[sourcePools] ?: 0L) <= 0L) _postQuantumShieldable.value = false
             onLocalState(state)
         }
         if (previous?.transactions != state.transactions) {
@@ -529,12 +552,15 @@ class ZcashAdapter(
         if (next(previous) != previous) adapterStateUpdatedSubject.onNext(Unit)
     }
 
-    private fun SyncState.toAdapterState(): AdapterState = when {
-        isSynced() -> AdapterState.Synced
-        this is SyncState.Failed -> AdapterState.NotSynced(error)
-        this is SyncState.Syncing -> syncingState(this)
-        // In this SDK `Stopped` only means no sync pass has run yet, not a failure.
-        else -> AdapterState.Connecting
+    private fun SyncState.toAdapterState(): AdapterState {
+        postQuantumKeyError?.let { return AdapterState.NotSynced(it) }
+        return when {
+            isSynced() -> AdapterState.Synced
+            this is SyncState.Failed -> AdapterState.NotSynced(error)
+            this is SyncState.Syncing -> syncingState(this)
+            // In this SDK `Stopped` only means no sync pass has run yet, not a failure.
+            else -> AdapterState.Connecting
+        }
     }
 
     private fun SyncState.isCaughtUpPoll(): Boolean =
@@ -771,14 +797,24 @@ class ZcashAdapter(
     override suspend fun validate(address: String): ZCashAddressType {
         val trimmed = address.trim()
         val kind = zcashAddressKind(trimmed) ?: throw ZcashError.InvalidAddress
-        if (isOwnReceiveAddress(trimmed, kind)) throw ZcashError.SendToSelfNotAllowed
-        if (kind == ZcashAddressKind.POST_QUANTUM) throw ZcashError.PostQuantumNotSupported
-        if (isTrezorAccount) validateTrezorRecipient(kind, trimmed)
-        if (isLedgerAccount) validateLedgerRecipient(kind, trimmed)
-        requireTexPayable(kind)
-        if (isClosedSaplingRecipient(trimmed, kind)) throw ZcashError.SaplingPoolClosed
+        recipientRefusal(kind, trimmed)?.let { throw it }
         return kind.toZCashAddressType()
     }
+
+    /** Why this wallet would refuse to pay [address], as [validate] reports it; null when it would pay. */
+    fun recipientRefusal(address: String): ZcashError? {
+        val trimmed = address.trim()
+        val kind = zcashAddressKind(trimmed) ?: return ZcashError.InvalidAddress
+        return recipientRefusal(kind, trimmed)
+    }
+
+    private fun recipientRefusal(kind: ZcashAddressKind, trimmed: String): ZcashError? = when {
+        isOwnReceiveAddress(trimmed, kind) -> ZcashError.SendToSelfNotAllowed
+        isTrezorAccount -> trezorRecipientRefusal(kind, trimmed)
+        isLedgerAccount -> ledgerRecipientRefusal(kind, trimmed)
+        else -> null
+    } ?: texRefusal()?.takeIf { kind == ZcashAddressKind.TEX }
+        ?: ZcashError.SaplingPoolClosed.takeIf { isClosedSaplingRecipient(trimmed, kind) }
 
     private fun isOwnReceiveAddress(trimmed: String, kind: ZcashAddressKind): Boolean =
         if (kind == ZcashAddressKind.TRANSPARENT) trimmed == receiveAddress
@@ -794,22 +830,22 @@ class ZcashAdapter(
         ZcashAddressKind.TRANSPARENT -> ZCashAddressType.Transparent
         ZcashAddressKind.SAPLING, ZcashAddressKind.TEX -> ZCashAddressType.Shielded
         ZcashAddressKind.UNIFIED -> ZCashAddressType.Unified
-        ZcashAddressKind.POST_QUANTUM -> error("POST_QUANTUM rejected above")
+        ZcashAddressKind.POST_QUANTUM -> ZCashAddressType.PostQuantum
     }
 
     /** Ledger shows a shielded recipient as its Orchard receiver, so one without it is refused. */
-    private fun validateLedgerRecipient(kind: ZcashAddressKind, address: String) {
-        val refused = when (kind) {
-            ZcashAddressKind.SAPLING, ZcashAddressKind.POST_QUANTUM -> true
-            ZcashAddressKind.UNIFIED -> ZcashSdk.orchardOnlyAddress(address, ZcashNetwork.MAIN) == null
-            ZcashAddressKind.TRANSPARENT, ZcashAddressKind.TEX -> false
-        }
-        if (refused) throw ZcashError.LedgerSaplingRecipient
+    private fun ledgerRecipientRefusal(kind: ZcashAddressKind, address: String): ZcashError? = when (kind) {
+        ZcashAddressKind.POST_QUANTUM -> ZcashError.LedgerPostQuantumRecipient
+        ZcashAddressKind.SAPLING -> ZcashError.LedgerSaplingRecipient
+        ZcashAddressKind.UNIFIED -> ZcashError.LedgerSaplingRecipient
+            .takeIf { ZcashSdk.orchardOnlyAddress(address, ZcashNetwork.MAIN) == null }
+        ZcashAddressKind.TRANSPARENT, ZcashAddressKind.TEX -> null
     }
 
     private fun texRefusal(): ZcashError? = when {
         isSaplingKeyAccount -> ZcashError.TexNotSupported
         isLedgerAccount && spendsShielded -> ZcashError.LedgerTexFromShielded
+        spendsPostQuantum -> ZcashError.PostQuantumToTex
         else -> null
     }
 
@@ -817,11 +853,6 @@ class ZcashAdapter(
     private fun requireTexPayable(address: String) {
         val refusal = texRefusal() ?: return
         if (zcashAddressKind(address) == ZcashAddressKind.TEX) throw refusal
-    }
-
-    private fun requireTexPayable(kind: ZcashAddressKind?) {
-        val refusal = texRefusal() ?: return
-        if (kind == ZcashAddressKind.TEX) throw refusal
     }
 
     override fun paysInTwoSteps(address: String): Boolean =
@@ -836,22 +867,20 @@ class ZcashAdapter(
     }
 
     /** Trezor can only sign a transparent bundle - refuse anything that could route around it. */
-    private fun validateTrezorRecipient(kind: ZcashAddressKind, address: String) {
-        when (kind) {
-            ZcashAddressKind.SAPLING, ZcashAddressKind.TEX -> throw ZcashError.TrezorTransparentOnly
-            ZcashAddressKind.UNIFIED -> validateTrezorUnifiedRecipient(address)
-            ZcashAddressKind.TRANSPARENT -> Unit
-            ZcashAddressKind.POST_QUANTUM -> throw ZcashError.PostQuantumNotSupported
-        }
+    private fun trezorRecipientRefusal(kind: ZcashAddressKind, address: String): ZcashError? = when (kind) {
+        ZcashAddressKind.SAPLING, ZcashAddressKind.TEX -> ZcashError.TrezorTransparentOnly
+        ZcashAddressKind.UNIFIED -> trezorUnifiedRecipientRefusal(address)
+        ZcashAddressKind.TRANSPARENT -> null
+        ZcashAddressKind.POST_QUANTUM -> ZcashError.TrezorPostQuantumRecipient
     }
 
-    private fun validateTrezorUnifiedRecipient(address: String) {
+    private fun trezorUnifiedRecipientRefusal(address: String): ZcashError? {
         if (zcashAddressReceivers(address)?.hasTransparent != true) {
-            throw ZcashError.TrezorUnifiedAddressNoTransparentReceiver
+            return ZcashError.TrezorUnifiedAddressNoTransparentReceiver
         }
         val trezorDevice = accountManager.account(wallet.account.id)?.type as? AccountType.TrezorDevice
         val supported = trezorDevice != null && HardwareWalletSupport.supportsZcashUnifiedAddress(trezorDevice)
-        if (!supported) throw ZcashError.TrezorFirmwareRequired(trezorDevice?.model)
+        return if (supported) null else ZcashError.TrezorFirmwareRequired(trezorDevice?.model)
     }
 
     override suspend fun send(
@@ -882,16 +911,14 @@ class ZcashAdapter(
         ZcashFeeEstimate.Unavailable
     }
 
-    override suspend fun maxSendable(address: String, memo: String): BigDecimal? = walletOrNull { zcash, id ->
+    override suspend fun maxSendable(address: String, memo: String): ZcashMaxSendable? = walletOrNull { zcash, id ->
         val trimmed = address.trim()
         try {
-            zcash.maxSendable(id, trimmed, memo.takeIf { it.isNotBlank() }, sendOptions, recipientPools)
-                .amount
-                .convertZatoshiToZec()
+            val max = zcash.maxSendable(id, trimmed, memo.takeIf { it.isNotBlank() }, sendOptions, recipientPools)
+            ZcashMaxSendable(max.amount.convertZatoshiToZec(), max.limitedBySize)
         } catch (e: ZcashException) {
             zcashLogger.d { "Max sendable failed error=${e.zcashErrorName}" }
-            if (e.saplingPoolClosed) throw ZcashError.SaplingPoolClosed
-            if (e.postQuantumAddress) throw ZcashError.PostQuantumNotSupported
+            if (e.saplingPoolClosed || e.postQuantumAddress) throw checkNotNull(e.toZcashError())
             null
         }
     }
@@ -942,10 +969,12 @@ class ZcashAdapter(
             requireWallet { zcash, id ->
                 val prepared = prepare(zcash, id)
                 val plan = zcash.plan(prepared)
-                signer.sign(zcash, id, prepared) to plan
+                sign(zcash, id, prepared) to plan
             }
         }
-        val result = broadcastThroughSession { it.broadcastReserved(ZcashOutgoing.Signed(signed, plan, summary)) }
+        val result = broadcastThroughSession(ZcashError.TransactionTooLarge) {
+            it.broadcastReserved(ZcashOutgoing.Signed(signed, plan, summary))
+        }
         if (result.accepted) return result.message
         throw result.rejection(IllegalStateException("Broadcast rejected (${result.errorCode}): ${result.message}"))
     }
@@ -968,9 +997,26 @@ class ZcashAdapter(
         if (e.message?.contains(NO_FEASIBLE_SELECTION) == true) {
             throw LocalizedException(Res.string.Swap_ErrorInsufficientBalance)
         }
-        if (e.saplingPoolClosed) throw ZcashError.SaplingPoolClosed
-        if (e.postQuantumAddress) throw ZcashError.PostQuantumNotSupported
-        throw e.externalSigningRefusal?.toZcashError() ?: e.texRefusal?.toZcashError() ?: e
+        throw e.toZcashError() ?: e.externalSigningRefusal?.toZcashError() ?: e.texRefusal?.toZcashError() ?: e
+    }
+
+    private suspend fun sign(zcash: ZcashWallet, account: Int, prepared: PreparedTransaction): PreparedTransaction =
+        try {
+            signer.sign(zcash, account, prepared)
+        } catch (e: ZcashException) {
+            throw e.toZcashError() ?: e
+        }
+
+    /** The SDK's refusals the user can act on; null leaves the failure as it is. */
+    private fun ZcashException.toZcashError(): ZcashError? = when {
+        saplingPoolClosed -> ZcashError.SaplingPoolClosed
+        postQuantumAddress && isLedgerAccount -> ZcashError.LedgerPostQuantumRecipient
+        postQuantumAddress -> ZcashError.TrezorPostQuantumRecipient
+        transactionTooLarge -> ZcashError.TransactionTooLarge
+        dustOutput -> ZcashError.PostQuantumDust
+        dustChange -> ZcashError.DustChange
+        postQuantumKeyRequired -> ZcashError.SigningFailed
+        else -> null
     }
 
     private suspend fun <T> beforeBroadcast(block: suspend () -> T): T = try {
@@ -986,12 +1032,16 @@ class ZcashAdapter(
      * payment's address taken by another one is shown like the not-ready refusal: preparing again cures both.
      */
     private suspend fun broadcastThroughSession(
+        tooLarge: ZcashError,
         broadcast: suspend (ZcashSession) -> ZcashSessionResult<BroadcastResult>,
     ): BroadcastResult {
         val result = try {
             session?.let { broadcast(it) }
         } catch (e: NotBroadcastException) {
-            throw (e.cause as? ZcashException)?.texRefusal?.toZcashError()?.let(::NotBroadcastException) ?: e
+            val refusal = (e.cause as? ZcashException)?.let { cause ->
+                if (cause.transactionTooLarge) tooLarge else cause.texRefusal?.toZcashError()
+            }
+            throw refusal?.let(::NotBroadcastException) ?: e
         }
         return (result as? ZcashSessionResult.Success)?.value
             ?: throw NotBroadcastException(IllegalStateException("Zcash wallet session is unavailable"))
@@ -1004,7 +1054,7 @@ class ZcashAdapter(
             val prepared = zcash.preparePayment(id, request.amount, trimmedAddress, request.memo)
             val plan = zcash.plan(prepared)
             if (plan.steps > 1) throw ZcashError.TexOfflineNotSupported
-            val raw = zcash.extract(signer.sign(zcash, id, prepared))
+            val raw = zcash.extract(sign(zcash, id, prepared))
             SignedOfflineZcashTransaction(
                 rawHex = raw.toRawHexString(),
                 txHash = ZcashSdk.transactionId(raw).canonicalTransactionHash(),
@@ -1027,7 +1077,7 @@ class ZcashAdapter(
                 ?: ZcashSdk.transactionId(rawBytes)
             Triple(hash, rawBytes, requireWallet { zcash, _ -> zcash.latestHeight() })
         }
-        return broadcastThroughSession {
+        return broadcastThroughSession(tooLarge = ZcashError.RawTransactionTooLarge) {
             it.broadcastReserved(ZcashOutgoing.Raw(raw, height, requireOwnInputs = false))
         }.toBroadcastResult(txHash)
     }
@@ -1054,31 +1104,111 @@ class ZcashAdapter(
         walletOrNull { zcash, id -> zcash.transparentAddressIndex(id, address) }
             ?.let { HardwareAddressPosition(change = false, index = it) }
 
-    /**
-     * Resolved before the pending row is registered, so the caller knows what is about to move.
-     * Released TEX funds may not be spent with the rest, so beside them only the largest group moves.
-     */
+    /** Resolved before the pending row is registered, so the caller knows what is about to move. */
     suspend fun shieldingTarget(): ShieldingTarget = requireWallet { zcash, id ->
-        val shielded = requireNotNull(ownAddresses?.unified ?: ownAddresses?.orchard) {
-            "No shielded receiver to shield into"
-        }
-        val transparent = zcash.balance(id, SHIELDING_CONFIRMATIONS)[Pool.TRANSPARENT]
-        val amount = if (transparent.transparentGroups > 1) {
-            zcash.maxSendable(id, shielded, options = shieldingOptions).let { it.amount + it.fee }
-        } else {
-            transparent.available
-        }
+        val shielded = requireNotNull(shieldingAddress) { "No shielded receiver to shield into" }
+        val amount = zcash.shieldingAmount(id, shieldingSource, shielded, shieldingOptions)
         if (amount <= 0) throw LocalizedException(Res.string.Swap_ErrorInsufficientBalance)
         ShieldingTarget(address = shielded, amount = amount)
     }
 
+    private val shieldingAddress: String?
+        get() = ownAddresses?.unified ?: ownAddresses?.orchard
+
+    /** False once the server refused post-quantum lookups, so incoming payments to that address go unseen. */
+    suspend fun postQuantumHistoryAvailable(): Boolean =
+        walletOrNull { zcash, _ -> zcash.postQuantumHistoryAvailable() } ?: true
+
+    /** Only a hint: a failed lookup must not turn a valid recipient into an address error. */
+    override suspend fun isUnseenOwnPostQuantum(address: String): Boolean {
+        if (ownAddresses?.postQuantum?.equals(address.trim(), ignoreCase = true) != true) return false
+        return try {
+            !postQuantumHistoryAvailable()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private val _postQuantumShieldable = MutableStateFlow(false)
+
+    /** Whether Shield Funds has anything to move from this post-quantum wallet; false for any other one. */
+    val postQuantumShieldableFlow: StateFlow<Boolean> = _postQuantumShieldable.asStateFlow()
+
+    val postQuantumShieldable: Boolean
+        get() = _postQuantumShieldable.value
+
+    private var postQuantumShieldableUnknown = false
+
+    /**
+     * Apart from the balance collector: the quote needs the network, and waiting for it would hold back
+     * this wallet's debit while another pool already shows the incoming side of the same send.
+     */
+    private suspend fun followPostQuantumShieldable(session: ZcashSession) {
+        var quoted: ZcashSessionState? = null
+        var lastSyncState: SyncState? = null
+        var retryOnSynced = false
+        session.state.collectLatest { state ->
+            if (lastSyncState != state.syncState && state.syncState == SyncState.Synced) retryOnSynced = true
+            lastSyncState = state.syncState
+            val changed = quoted?.balance != state.balance || quoted?.maxSpendable != state.maxSpendable
+            if (!changed && !(retryOnSynced && postQuantumShieldableUnknown)) return@collectLatest
+            refreshPostQuantumShieldable(state)
+            quoted = state
+            retryOnSynced = false
+        }
+    }
+
+    private suspend fun refreshPostQuantumShieldable(state: ZcashSessionState) {
+        val resolved = resolvePostQuantumShieldable(state)
+        postQuantumShieldableUnknown = resolved == null
+        if (resolved != null) _postQuantumShieldable.value = resolved
+    }
+
+    /** Null when unknown: the quote needs the network, so offline or failed it proves nothing. */
+    private suspend fun resolvePostQuantumShieldable(state: ZcashSessionState): Boolean? {
+        if (addressSpecTyped != AddressSpecType.PostQuantum) return false
+        if ((state.maxSpendable[sourcePools] ?: 0L) <= 0L) return false
+        val shielded = shieldingAddress ?: return false
+        if (isNetworkPaused) return null
+        return try {
+            walletOrNull { zcash, id ->
+                zcash.shieldingAmount(id, shieldingSource, shielded, shieldingOptions)
+            }?.let { it > 0 }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            zcashLogger.w { "Shielding amount failed error=${e.zcashErrorName}" }
+            null
+        }
+    }
+
     suspend fun proposeShielding(target: ShieldingTarget): String = broadcastSigned(summary = null) { zcash, id ->
-        zcash.prepareOrInsufficient(
-            id,
+        zcash.prepareShielding(id, target)
+    }
+
+    /** Prepared once: confirming it broadcasts exactly what the user saw, whatever a later sync selects. */
+    suspend fun shieldingQuote(target: ShieldingTarget): ShieldingQuote = requireWallet { zcash, id ->
+        val prepared = zcash.prepareShielding(id, target)
+        val plan = zcash.plan(prepared)
+        ShieldingQuote(
+            target = target,
+            fee = plan.fee,
+            // Ironwood actions add zero-value padding inputs; only real source coins count.
+            coins = plan.inputs.count { it.pool == shieldingSource && (it.amount ?: 0L) > 0L },
+            prepared = prepared,
+        )
+    }
+
+    suspend fun shield(quote: ShieldingQuote): String = broadcastSigned(summary = null) { _, _ -> quote.prepared }
+
+    private suspend fun ZcashWallet.prepareShielding(account: Int, target: ShieldingTarget): PreparedTransaction =
+        prepareOrInsufficient(
+            account,
             recipients = listOf(Recipient(address = target.address, amount = target.amount)),
             options = shieldingOptions.copy(recipientPaysFee = true),
         )
-    }
 
     override suspend fun generateOneTimeAddress(): String? = try {
         // Rows recreated after a restore must exist first, or the SDK would hand out an issued index again.
@@ -1195,8 +1325,15 @@ class ZcashAdapter(
 
     data class IronwoodMigrationProposal(val amount: BigDecimal, val fee: BigDecimal)
 
-    /** The whole transparent balance moves; the recipient pays the fee out of it. */
+    /** The shielded source moves as one transaction; the recipient pays the fee out of it. */
     data class ShieldingTarget(val address: String, val amount: Long)
+
+    class ShieldingQuote(
+        val target: ShieldingTarget,
+        val fee: Long,
+        val coins: Int,
+        internal val prepared: PreparedTransaction,
+    )
 
     // endregion
 
@@ -1303,7 +1440,7 @@ class ZcashAdapter(
     // endregion
 
     enum class ZCashAddressType {
-        Shielded, Transparent, Unified
+        Shielded, Transparent, Unified, PostQuantum
     }
 
     sealed class ZcashError : Exception() {
@@ -1317,9 +1454,44 @@ class ZcashAdapter(
                 get() = Translator.getString(Res.string.Send_Error_SendToSelf, "ZEC")
         }
 
-        object PostQuantumNotSupported : ZcashError() {
+        object TrezorPostQuantumRecipient : ZcashError() {
             override val message: String
-                get() = Translator.getString(Res.string.send_zcash_pq_not_supported)
+                get() = Translator.getString(Res.string.zcash_error_trezor_post_quantum)
+        }
+
+        object LedgerPostQuantumRecipient : ZcashError() {
+            override val message: String
+                get() = Translator.getString(Res.string.zcash_error_ledger_post_quantum)
+        }
+
+        object PostQuantumToTex : ZcashError() {
+            override val message: String
+                get() = Translator.getString(Res.string.zcash_error_post_quantum_to_tex)
+        }
+
+        object TransactionTooLarge : ZcashError() {
+            override val message: String
+                get() = Translator.getString(Res.string.zcash_error_tx_too_large)
+        }
+
+        object RawTransactionTooLarge : ZcashError() {
+            override val message: String
+                get() = Translator.getString(Res.string.zcash_error_raw_tx_too_large)
+        }
+
+        object PostQuantumDust : ZcashError() {
+            override val message: String
+                get() = Translator.getString(Res.string.zcash_error_post_quantum_dust)
+        }
+
+        object DustChange : ZcashError() {
+            override val message: String
+                get() = Translator.getString(Res.string.zcash_error_dust_change)
+        }
+
+        object SigningFailed : ZcashError() {
+            override val message: String
+                get() = Translator.getString(Res.string.zcash_error_signing_failed)
         }
 
         object SaplingPoolClosed : ZcashError() {
@@ -1438,6 +1610,7 @@ internal fun AddressSpecType?.pools(): PoolSet = when (this) {
     null, AddressSpecType.Shielded -> PoolSet.of(Pool.SAPLING)
     AddressSpecType.Transparent -> PoolSet.of(Pool.TRANSPARENT)
     AddressSpecType.Unified -> PoolSet.of(Pool.ORCHARD, Pool.IRONWOOD)
+    AddressSpecType.PostQuantum -> PoolSet.of(Pool.POST_QUANTUM)
 }
 
 internal fun PoolBalance.forSpec(spec: AddressSpecType?): Balance =

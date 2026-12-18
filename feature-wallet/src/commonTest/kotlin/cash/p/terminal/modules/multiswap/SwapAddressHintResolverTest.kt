@@ -362,4 +362,13 @@ class SwapAddressHintResolverTest {
         type = TokenType.AddressTyped(type),
         decimals = 8,
     )
+
+    @Test
+    fun addressTypeLabel_zcashSpecs_isTheShortTitleWithPqForPostQuantum() {
+        assertEquals(
+            listOf("Shielded", "Transparent", "Unified", "PQ"),
+            AddressSpecType.entries.map { testZec(it).addressTypeLabel },
+        )
+    }
+
 }

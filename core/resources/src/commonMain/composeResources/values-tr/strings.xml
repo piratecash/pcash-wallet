@@ -1036,7 +1036,7 @@
     <string name="offline_mode_info_no_send">Çevrimdışı modda gönderim kullanılamaz</string>
     <string name="offline_mode_confirm_title">Çevrimdışı mod tüm ağı etkiler</string>
     <string name="offline_mode_confirm_description">%1$s bir bütün olarak senkronize edilir. Ağdaki tüm varlıklar çevrimdışı olacak:</string>
-    <string name="offline_mode_confirm_description_zcash">Zcash tek bir cüzdan içinde üç adres kullanır — transparent, unified ve shielded. Senkronizasyonları ortaktır, bu yüzden çevrimdışı mod hepsi için aynı anda açılır:</string>
+    <string name="offline_mode_confirm_description_zcash">Zcash tek bir cüzdan içinde birden fazla adres kullanır. Senkronizasyonları ortaktır, bu yüzden çevrimdışı mod hepsi için aynı anda açılır:</string>
     <string name="offline_mode_confirm_button">Tüm ağı çevrimdışına al</string>
     <string name="offline_mode_go_online_failed">Çevrimiçi olunamadı. Lütfen tekrar deneyin.</string>
     <string name="offline_mode_go_offline_failed">Çevrimdışı olunamadı. Lütfen tekrar deneyin.</string>
@@ -1682,6 +1682,7 @@ Uygulama, kolaylık sağlaması için basit bir şifreyle yedek oluşturmanıza 
     <string name="zcash_transparent_description">Fully traceable transactions</string>
     <string name="zcash_shielded_description">Private protected transactions</string>
     <string name="zcash_unified_description">Combined transparent and private transactions</string>
+    <string name="zcash_post_quantum_description">Kuantum bilgisayarlara karşı korunan, tamamen izlenebilir işlemler</string>
     <string name="token_type_litecoin_mweb">Gizli Litecoin</string>
     <!-- Tor -->
     <string name="Tor_Connection_Enable">Tor\u0027u etkinleştir</string>
@@ -2380,7 +2381,19 @@ Uygulama, kolaylık sağlaması için basit bir şifreyle yedek oluşturmanıza 
     <string name="send_zcash_tex_not_supported">Sapling anahtarından içe aktarılan bir cüzdan TEX adreslerine gönderim yapamaz.</string>
     <string name="send_zcash_tex_offline_not_supported">Korumalı bakiyeden bir TEX adresine yapılan ödeme çevrimdışı imzalanamaz. Çevrimiçi gönderin.</string>
     <string name="send_zcash_tex_too_many_pending">TEX adreslerine yapılan çok fazla ödeme onay bekliyor. Biri onaylandığında tekrar deneyin.</string>
-    <string name="send_zcash_pq_not_supported">Kuantum sonrası Zcash adresleri henüz desteklenmiyor.</string>
+    <string name="zcash_error_signing_failed">İşlem imzalanamadı. Tekrar deneyin.</string>
+    <string name="zcash_receive_shielded_sapling_only">NU8 ağ yükseltmesinden sonra bu adres yalnızca diğer Sapling adreslerinden gelen transferleri alır. Borsalardan, şeffaf ve Unified adreslerden gelen transferler ulaşmaz. Almak için ZEC Unified kullanın.</string>
+    <string name="zcash_duress_post_quantum_recipient">Kuantum sonrası bir adrese mesaj gönderilemez. Korumalı bir adres girin.</string>
+    <string name="zcash_error_ledger_post_quantum">Ledger, kuantum sonrası adreslere yapılan transferleri imzalamaz</string>
+    <string name="zcash_error_trezor_post_quantum">Trezor, kuantum sonrası adreslere yapılan transferleri imzalamaz</string>
+    <string name="zcash_error_post_quantum_to_tex">Kuantum sonrası bir adresten TEX adresine gönderim yapılamaz. Önce fonları koruma altına alın.</string>
+    <string name="zcash_error_tx_too_large">Tek bir işlem için çok fazla coin var. Tutarı azaltın.</string>
+    <string name="zcash_error_post_quantum_dust">Tutar, kuantum sonrası bir adres için çok küçük.</string>
+    <string name="zcash_error_dust_change">Tutarı değiştirin: kalan para üstü çok küçük.</string>
+    <string name="zcash_error_raw_tx_too_large">İşlem 320.000 bayttan büyük — ağ kabul etmeyecek</string>
+    <string name="zcash_shield_post_quantum_fee_hint">Ücret ≈ coin başına 0.0001 ZEC</string>
+    <string name="zcash_shield_confirm_text">%1$s Unified adresinize taşınacak.\nCoin sayısı: %2$d\nÜcret: %3$s\nAlacağınız: %4$s</string>
+    <string name="zcash_receive_post_quantum_server_unsupported">Sunucu kuantum sonrası adresleri desteklemiyor — gelen ödemeler, destekleyen bir sunucuya geçtikten sonra görünecek.</string>
     <string name="send_zcash_sapling_pool_closed">Sapling havuzu NU8 yükseltmesinden sonra artık yeni yatırmaları kabul etmiyor. Bir unified adres veya şeffaf adres kullanın ya da bir Sapling cüzdanından gönderin.</string>
     <string name="send_failed_offline_prompt_title">İşlem gönderilmedi</string>
     <string name="send_failed_offline_prompt_message">İşlemi çevrimdışı imzalayıp daha sonra göndermek ister misiniz?</string>

@@ -2,6 +2,7 @@ package cash.p.terminal.modules.multiswap.providers
 
 import cash.p.terminal.core.storage.SwapProviderTransactionsStorage
 import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionResult
+import cash.p.terminal.network.changenow.data.entity.request.NewTransactionRequest
 import cash.p.terminal.network.changenow.domain.entity.NewTransactionResponse
 import cash.p.terminal.network.changenow.domain.repository.ChangeNowRepository
 import cash.p.terminal.network.pirate.domain.useCase.GetChangeNowAssociatedCoinTickerUseCase
@@ -9,13 +10,16 @@ import cash.p.terminal.network.swaprepository.SwapProvider
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.MarketKitWrapper
 import cash.p.terminal.wallet.Token
+import cash.p.terminal.wallet.entities.Coin
 import cash.p.terminal.wallet.entities.TokenType
 import cash.p.terminal.wallet.useCases.WalletUseCase
+import io.horizontalsystems.core.entities.Blockchain
 import io.horizontalsystems.core.entities.BlockchainType
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.slot
 import io.mockk.unmockkAll
 import io.mockk.verify
 import kotlinx.coroutines.test.runTest
@@ -113,6 +117,31 @@ class ChangeNowProviderTest {
 
         val cached = provider.temporaryRefundAddress(zcashUnifiedToken, anyToken)
         assertEquals("addr-cached", cached)
+    }
+
+    @Test
+    fun temporaryRefundAddress_zecPostQuantumTokenIn_returnsTransparentAddress() = runTest {
+        val transparentToken = mockZcashToken(TokenType.AddressSpecType.Transparent)
+        marketKit.stubZcashTransparentToken(transparentToken)
+        coEvery { walletUseCase.getOneTimeReceiveAddress(transparentToken) } returns "t-refund"
+        val postQuantumToken = Token(
+            coin = Coin(uid = "zcash", name = "Zcash", code = "ZEC"),
+            blockchain = Blockchain(BlockchainType.Zcash, "Zcash", null),
+            type = TokenType.AddressSpecTyped(TokenType.AddressSpecType.PostQuantum),
+            decimals = 8,
+        )
+
+        coEvery { walletUseCase.getReceiveAddress(postQuantumToken) } returns "tu1pq"
+        coEvery { getTickerUseCase(any(), any()) } returns "zec"
+        val request = slot<NewTransactionRequest>()
+        coEvery { changeNowRepository.createTransaction(capture(request)) } returns newTransactionResponse()
+        val provider = createProvider()
+
+        val address = provider.temporaryRefundAddress(postQuantumToken, mockk(relaxed = true))
+        provider.fetchFinalQuote(postQuantumToken, tokenOut, BigDecimal.ONE, emptyMap(), null, mockk(relaxed = true))
+
+        assertEquals("t-refund", address)
+        assertEquals("t-refund", request.captured.refundAddress)
     }
 
     @Test

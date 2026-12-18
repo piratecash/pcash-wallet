@@ -102,6 +102,7 @@ class ZcashSessionManager(
             diagnostics = ZcashSessionDiagnostics(
                 zcashAppLogger(accountId), networkErrorTracker, accountId, opened.serverUrl, failureReporter
             ),
+            postQuantumKeyError = opened.postQuantumKeyError,
         ).also { session -> mutex.withLock { sessions[accountId] = Entry(session, 1) } }
     }
 

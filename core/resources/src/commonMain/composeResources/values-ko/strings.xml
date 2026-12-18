@@ -1034,7 +1034,7 @@
     <string name="offline_mode_info_no_send">오프라인에서는 전송할 수 없습니다</string>
     <string name="offline_mode_confirm_title">오프라인은 네트워크 전체에 적용됩니다</string>
     <string name="offline_mode_confirm_description">%1$s는 전체가 함께 동기화됩니다. 네트워크의 모든 자산이 오프라인으로 전환됩니다:</string>
-    <string name="offline_mode_confirm_description_zcash">Zcash는 하나의 지갑에서 transparent, unified, shielded 세 가지 주소를 사용합니다. 동기화를 공유하므로 오프라인 모드가 세 주소 모두에 동시에 적용됩니다:</string>
+    <string name="offline_mode_confirm_description_zcash">Zcash는 하나의 지갑에서 여러 주소를 사용합니다. 동기화를 공유하므로 오프라인 모드가 모든 주소에 동시에 적용됩니다:</string>
     <string name="offline_mode_confirm_button">네트워크 전체를 오프라인으로 전환</string>
     <string name="offline_mode_go_online_failed">온라인으로 전환하지 못했습니다. 다시 시도해 주세요.</string>
     <string name="offline_mode_go_offline_failed">오프라인으로 전환하지 못했습니다. 다시 시도해 주세요.</string>
@@ -1683,6 +1683,7 @@
     <string name="zcash_transparent_description">Fully traceable transactions</string>
     <string name="zcash_shielded_description">Private protected transactions</string>
     <string name="zcash_unified_description">Combined transparent and private transactions</string>
+    <string name="zcash_post_quantum_description">양자 컴퓨터로부터 보호되며 완전히 추적 가능한 거래</string>
     <string name="token_type_litecoin_mweb">비공개 라이트코인</string>
     <!-- Tor -->
     <string name="Tor_Connection_Enable">토르 활성화</string>
@@ -2376,7 +2377,19 @@
     <string name="send_zcash_tex_not_supported">Sapling 키로 가져온 지갑은 TEX 주소로 보낼 수 없습니다.</string>
     <string name="send_zcash_tex_offline_not_supported">차폐 자금으로 TEX 주소에 보내는 결제는 오프라인으로 서명할 수 없습니다. 온라인으로 보내세요.</string>
     <string name="send_zcash_tex_too_many_pending">TEX 주소로 보내는 결제가 너무 많이 확인을 기다리고 있습니다. 그중 하나가 확인된 후 다시 시도하세요.</string>
-    <string name="send_zcash_pq_not_supported">양자 내성(Post-quantum) Zcash 주소는 아직 지원되지 않습니다.</string>
+    <string name="zcash_error_signing_failed">거래에 서명하지 못했습니다. 다시 시도하세요.</string>
+    <string name="zcash_receive_shielded_sapling_only">NU8 네트워크 업그레이드 이후 이 주소는 다른 Sapling 주소에서 보낸 송금만 받습니다. 거래소, 투명 주소, Unified 주소에서 보낸 송금은 도착하지 않습니다. 받으려면 ZEC Unified를 사용하세요.</string>
+    <string name="zcash_duress_post_quantum_recipient">양자 내성 주소로는 메시지를 보낼 수 없습니다. 차폐 주소를 입력하세요.</string>
+    <string name="zcash_error_ledger_post_quantum">Ledger는 양자 내성 주소로의 송금에 서명하지 않습니다</string>
+    <string name="zcash_error_trezor_post_quantum">Trezor는 양자 내성 주소로의 송금에 서명하지 않습니다</string>
+    <string name="zcash_error_post_quantum_to_tex">양자 내성 주소에서는 TEX 주소로 보낼 수 없습니다. 먼저 자금을 차폐하세요.</string>
+    <string name="zcash_error_tx_too_large">한 거래에 담기에는 코인이 너무 많습니다. 금액을 줄이세요.</string>
+    <string name="zcash_error_post_quantum_dust">양자 내성 주소로 보내기에는 금액이 너무 적습니다.</string>
+    <string name="zcash_error_dust_change">금액을 변경하세요. 남는 거스름돈이 너무 적습니다.</string>
+    <string name="zcash_error_raw_tx_too_large">거래 크기가 320,000바이트를 초과하여 네트워크에서 받아들이지 않습니다</string>
+    <string name="zcash_shield_post_quantum_fee_hint">수수료 ≈ 코인당 0.0001 ZEC</string>
+    <string name="zcash_shield_confirm_text">%1$s이(가) Unified 주소로 이동됩니다.\n코인: %2$d개\n수수료: %3$s\n받을 금액: %4$s</string>
+    <string name="zcash_receive_post_quantum_server_unsupported">서버가 양자 내성 주소를 지원하지 않습니다. 지원하는 서버로 전환하면 수신 결제가 표시됩니다.</string>
     <string name="send_zcash_sapling_pool_closed">NU8 업그레이드 이후 Sapling 풀은 더 이상 새로운 입금을 받지 않습니다. 유니파이드(Unified) 주소나 투명 주소를 사용하거나 Sapling 지갑에서 보내세요.</string>
     <string name="send_failed_offline_prompt_title">거래가 전송되지 않음</string>
     <string name="send_failed_offline_prompt_message">거래를 오프라인으로 서명하고 나중에 전송하시겠습니까?</string>

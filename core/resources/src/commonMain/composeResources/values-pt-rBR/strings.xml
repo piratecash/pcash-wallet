@@ -1035,7 +1035,7 @@
     <string name="offline_mode_info_no_send">O envio não está disponível no modo offline</string>
     <string name="offline_mode_confirm_title">O modo offline afeta toda a rede</string>
     <string name="offline_mode_confirm_description">A %1$s é sincronizada por inteiro. Todos os ativos da rede ficarão offline:</string>
-    <string name="offline_mode_confirm_description_zcash">A Zcash usa três endereços dentro da mesma carteira — transparent, unified e shielded. A sincronização é compartilhada, por isso o modo offline é ativado para todos ao mesmo tempo:</string>
+    <string name="offline_mode_confirm_description_zcash">A Zcash usa vários endereços dentro da mesma carteira. A sincronização é compartilhada, por isso o modo offline é ativado para todos ao mesmo tempo:</string>
     <string name="offline_mode_confirm_button">Colocar toda a rede offline</string>
     <string name="offline_mode_go_online_failed">Não foi possível ficar online. Tente novamente.</string>
     <string name="offline_mode_go_offline_failed">Não foi possível ficar offline. Tente novamente.</string>
@@ -1680,6 +1680,7 @@ O aplicativo permite que você crie um backup com uma senha simples para sua con
     <string name="zcash_transparent_description">Fully traceable transactions</string>
     <string name="zcash_shielded_description">Private protected transactions</string>
     <string name="zcash_unified_description">Combined transparent and private transactions</string>
+    <string name="zcash_post_quantum_description">Transações protegidas contra computadores quânticos e totalmente rastreáveis</string>
     <string name="token_type_litecoin_mweb">Litecoin privado</string>
     <!-- Tor -->
     <string name="Tor_Connection_Enable">Ativar Tor</string>
@@ -2379,7 +2380,19 @@ O aplicativo permite que você crie um backup com uma senha simples para sua con
     <string name="send_zcash_tex_not_supported">Uma carteira importada de uma chave Sapling não pode enviar para endereços TEX.</string>
     <string name="send_zcash_tex_offline_not_supported">Um pagamento para um endereço TEX com fundos protegidos não pode ser assinado offline. Envie-o online.</string>
     <string name="send_zcash_tex_too_many_pending">Há muitos pagamentos para endereços TEX aguardando confirmação. Tente novamente quando um deles for confirmado.</string>
-    <string name="send_zcash_pq_not_supported">Endereços Zcash pós-quânticos ainda não são suportados.</string>
+    <string name="zcash_error_signing_failed">Não foi possível assinar a transação. Tente novamente.</string>
+    <string name="zcash_receive_shielded_sapling_only">Após a atualização de rede NU8, este endereço só recebe transferências de outros endereços Sapling. Transferências de exchanges e de endereços transparentes e Unified não vão chegar. Para receber, use ZEC Unified.</string>
+    <string name="zcash_duress_post_quantum_recipient">Não é possível enviar uma mensagem para um endereço pós-quântico. Informe um endereço blindado.</string>
+    <string name="zcash_error_ledger_post_quantum">A Ledger não assina transferências para endereços pós-quânticos</string>
+    <string name="zcash_error_trezor_post_quantum">A Trezor não assina transferências para endereços pós-quânticos</string>
+    <string name="zcash_error_post_quantum_to_tex">Não é possível enviar de um endereço pós-quântico para um endereço TEX. Primeiro blinde os fundos.</string>
+    <string name="zcash_error_tx_too_large">Moedas demais para uma única transação. Reduza o valor.</string>
+    <string name="zcash_error_post_quantum_dust">O valor é pequeno demais para um endereço pós-quântico.</string>
+    <string name="zcash_error_dust_change">Altere o valor: o troco restante é pequeno demais.</string>
+    <string name="zcash_error_raw_tx_too_large">A transação tem mais de 320.000 bytes — a rede não a aceitará</string>
+    <string name="zcash_shield_post_quantum_fee_hint">Taxa ≈ 0.0001 ZEC por moeda</string>
+    <string name="zcash_shield_confirm_text">%1$s será movido para o seu endereço Unified.\nMoedas: %2$d\nTaxa: %3$s\nVocê receberá: %4$s</string>
+    <string name="zcash_receive_post_quantum_server_unsupported">O servidor não é compatível com endereços pós-quânticos — os pagamentos recebidos aparecerão depois de trocar para um servidor compatível.</string>
     <string name="send_zcash_sapling_pool_closed">O pool Sapling não aceita mais novos depósitos após a atualização NU8. Use um endereço unificado ou transparente, ou envie a partir de uma carteira Sapling.</string>
     <string name="send_failed_offline_prompt_title">Transação não enviada</string>
     <string name="send_failed_offline_prompt_message">Assinar a transação off-line e enviá-la mais tarde?</string>

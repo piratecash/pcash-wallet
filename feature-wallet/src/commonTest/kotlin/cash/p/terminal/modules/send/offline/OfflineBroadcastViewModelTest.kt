@@ -179,6 +179,9 @@ class OfflineBroadcastViewModelTest {
         }
         mockkStatic("cash.p.zcash.ZcashSdkKt")
         coEvery { ZcashSdk.transactionId(any()) } returns ZCASH_TX_HASH
+        // The real limit loads the native library, which the Android host does not have.
+        mockkObject(ZcashSdk)
+        every { ZcashSdk.MAX_RELAY_TX_SIZE } returns 320_000
     }
 
     private fun setActiveWallets(wallets: List<Wallet>) {
@@ -704,6 +707,39 @@ class OfflineBroadcastViewModelTest {
             coVerify(exactly = 0) { walletUseCase.createWallets(any()) }
             verify { repository wasNot Called }
         }
+
+    @Test
+    fun prefillAndAdvance_zcashEnvelopeAboveTheRelayLimit_rejectsItAsTooLarge() = runTest(dispatcher) {
+        val envelope = decoded(blockchainUid = "zcash", txHash = ZCASH_TX_HASH)
+        every { payloadEncoder.decode(any()) } returns envelope
+        every { marketKit.blockchain("zcash") } returns zcash
+        every { tokenResolver.resolveTokenToEnable(BlockchainType.Zcash, account) } returns zcashToken
+        every { ZcashSdk.MAX_RELAY_TX_SIZE } returns envelope.rawHex.length / 2 - 1
+        setActiveWallets(listOf(zcashWallet))
+        val viewModel = createViewModel()
+
+        viewModel.prefillAndAdvance("pcash:tx:v1:zcash:payload")
+        advanceUntilIdle()
+
+        assertEquals("zcash_error_raw_tx_too_large", viewModel.uiState.dismissError)
+        assertNull(viewModel.uiState.confirm)
+    }
+
+    @Test
+    fun prefillAndAdvance_zcashEnvelopeAtTheRelayLimit_isAccepted() = runTest(dispatcher) {
+        val envelope = decoded(blockchainUid = "zcash", txHash = ZCASH_TX_HASH)
+        every { payloadEncoder.decode(any()) } returns envelope
+        every { marketKit.blockchain("zcash") } returns zcash
+        every { tokenResolver.resolveTokenToEnable(BlockchainType.Zcash, account) } returns zcashToken
+        every { ZcashSdk.MAX_RELAY_TX_SIZE } returns envelope.rawHex.length / 2
+        setActiveWallets(listOf(zcashWallet))
+        val viewModel = createViewModel()
+
+        viewModel.prefillAndAdvance("pcash:tx:v1:zcash:payload")
+        advanceUntilIdle()
+
+        assertNull(viewModel.uiState.dismissError)
+    }
 
     @Test
     fun prefillAndAdvance_zcashEnvelopeOpaqueOrMalformed_rejectsBeforeConfirmEnableOrSave() = runTest(dispatcher) {

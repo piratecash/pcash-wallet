@@ -3,8 +3,12 @@ package cash.p.terminal.modules.send.zcash
 import cash.p.terminal.core.HSCaution
 import cash.p.terminal.core.ISendZcashAdapter
 import cash.p.terminal.core.ZcashFeeEstimate
+import cash.p.terminal.core.ZcashMaxSendable
 import cash.p.terminal.core.adapters.zcash.ZcashAdapter
 import cash.p.terminal.modules.amount.SendAmountService
+import cash.p.terminal.resources.Res
+import cash.p.terminal.resources.zcash_error_tx_too_large
+import cash.p.terminal.strings.helpers.TranslatableString
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -37,10 +41,10 @@ class ZcashSendFeeQuote(private val adapter: ISendZcashAdapter) {
 
     private val request = MutableStateFlow(Request(amount = null, address = null, memo = ""))
     private val _quote = MutableStateFlow(Quote(adapter.fee.value, isCurrent = true))
-    private val _availableBalance = MutableStateFlow(adapter.maxSpendableBalance)
+    private val _maxSendable = MutableStateFlow(balanceMax())
 
     val quote = _quote.asStateFlow()
-    val availableBalance = _availableBalance.asStateFlow()
+    val maxSendable = _maxSendable.asStateFlow()
 
     // The flow is hot: a change published before the subscription would be lost.
     private val balanceChanges: Flow<Unit>
@@ -81,8 +85,10 @@ class ZcashSendFeeQuote(private val adapter: ISendZcashAdapter) {
                 _quote.update { it.copy(isCurrent = false) }
                 delay(DEBOUNCE_MS)
                 publishUntilAvailable(
-                    // The generic fee is far below a two-step payment's, so it must not enable Send.
-                    fallback = { Quote(adapterFee, isCurrent = !adapter.paysInTwoSteps(address)) },
+                    // The generic fee is far below a two-step or post-quantum payment's, so it must not enable Send.
+                    fallback = {
+                        Quote(adapterFee, isCurrent = !adapter.paysInTwoSteps(address) && !adapter.spendsPostQuantum)
+                    },
                     publish = { if (request.value == current) _quote.value = it },
                     // Sync can finish without changing any input, so only asking again lifts it.
                     isFinal = { it.refusal != ZcashAdapter.ZcashError.TexNotReady },
@@ -103,28 +109,29 @@ class ZcashSendFeeQuote(private val adapter: ISendZcashAdapter) {
         combine(recipient, adapter.fee, balanceChanges, saplingClosedChanges) { current, _, _, _ -> current }
             .collectLatest { (address, memo) ->
                 if (address == null) {
-                    _availableBalance.value = adapter.maxSpendableBalance
+                    _maxSendable.value = balanceMax()
                     return@collectLatest
                 }
                 delay(DEBOUNCE_MS)
                 publishUntilAvailable(
-                    fallback = { AvailableQuote.Value(adapter.maxSpendableBalance) },
-                    publish = { if (it is AvailableQuote.Value) _availableBalance.value = it.amount },
+                    fallback = { AvailableQuote.Value(balanceMax()) },
+                    publish = { if (it is AvailableQuote.Value) _maxSendable.value = it.max },
                     isFinal = { true },
                 ) {
                     try {
                         adapter.maxSendable(address, memo)?.let(AvailableQuote::Value)
-                    } catch (_: ZcashAdapter.ZcashError.SaplingPoolClosed) {
-                        AvailableQuote.TerminalRefusal
-                    } catch (_: ZcashAdapter.ZcashError.PostQuantumNotSupported) {
+                    } catch (_: ZcashAdapter.ZcashError) {
+                        // validate() reports the same refusal; the last maximum stays on screen.
                         AvailableQuote.TerminalRefusal
                     }
                 }
             }
     }
 
+    private fun balanceMax() = ZcashMaxSendable(adapter.maxSpendableBalance, limitedBySize = false)
+
     private sealed interface AvailableQuote {
-        data class Value(val amount: BigDecimal) : AvailableQuote
+        data class Value(val max: ZcashMaxSendable) : AvailableQuote
         data object TerminalRefusal : AvailableQuote
     }
 
@@ -148,3 +155,10 @@ class ZcashSendFeeQuote(private val adapter: ISendZcashAdapter) {
         const val RETRY_MS = 15_000L
     }
 }
+
+/** Publishes [max] as the amount limit, explaining a size cap instead of calling it a balance shortfall. */
+fun SendAmountService.updateAvailableBalance(max: ZcashMaxSendable) = updateAvailableBalance(
+    newBalance = max.amount,
+    overBalanceCaution = HSCaution(TranslatableString.ResString(Res.string.zcash_error_tx_too_large))
+        .takeIf { max.limitedBySize },
+)

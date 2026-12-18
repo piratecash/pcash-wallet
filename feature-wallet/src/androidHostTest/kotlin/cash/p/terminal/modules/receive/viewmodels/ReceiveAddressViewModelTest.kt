@@ -1,5 +1,6 @@
 package cash.p.terminal.modules.receive.viewmodels
 
+import cash.p.terminal.core.adapters.zcash.ZcashAdapter
 import androidx.lifecycle.ViewModelStore
 import cash.p.beam.BeamAddress
 import cash.p.beam.BeamAddressType
@@ -60,6 +61,8 @@ import java.util.concurrent.TimeUnit
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.beam_receive_regular_alert
 import cash.p.terminal.resources.tron_controlled_by_others_warning
+import cash.p.terminal.resources.zcash_receive_post_quantum_server_unsupported
+import cash.p.terminal.resources.zcash_receive_shielded_sapling_only
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ReceiveAddressViewModelTest {
@@ -198,6 +201,52 @@ class ReceiveAddressViewModelTest {
         assertEquals(true, viewModel.uiState.showTronAlert)
         assertEquals(listOf(ReceiveModule.AdditionalData.AccountNotActive), viewModel.uiState.additionalItems)
         assertEquals(null, viewModel.uiState.alertText)
+    }
+
+    @Test
+    fun setData_zcashShieldedWallet_warnsThatOnlySaplingTransfersArrive() = runTest(dispatcher) {
+        every { token.type } returns TokenType.AddressSpecTyped(TokenType.AddressSpecType.Shielded)
+        coEvery { adapterManager.getReceiveAddressForWallet(wallet) } returns FALLBACK_ADDRESS
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val alertText = viewModel.uiState.alertText as? ReceiveModule.AlertText.Normal
+        assertEquals(Translator.getString(Res.string.zcash_receive_shielded_sapling_only), alertText?.content)
+    }
+
+    @Test
+    fun setData_zcashPostQuantumOnServerWithoutPostQuantum_warnsThatPaymentsStayUnseen() = runTest(dispatcher) {
+        val viewModel = postQuantumReceive(historyAvailable = false)
+
+        val alertText = viewModel.uiState.alertText as? ReceiveModule.AlertText.Normal
+        assertEquals(
+            Translator.getString(Res.string.zcash_receive_post_quantum_server_unsupported),
+            alertText?.content,
+        )
+    }
+
+    @Test
+    fun setData_zcashPostQuantumOnServerWithPostQuantum_showsNoAlert() = runTest(dispatcher) {
+        val viewModel = postQuantumReceive(historyAvailable = true)
+
+        assertNull(viewModel.uiState.alertText)
+    }
+
+    private fun TestScope.postQuantumReceive(historyAvailable: Boolean): ReceiveAddressViewModel {
+        every { token.type } returns TokenType.AddressSpecTyped(TokenType.AddressSpecType.PostQuantum)
+        val zcashAdapter = mockk<ZcashAdapter>(relaxed = true) {
+            every { receiveAddress } returns ADAPTER_ADDRESS
+            every { freshReceiveAddressChanges } returns flowOf(Unit)
+            coEvery { freshReceiveAddress() } returns ADAPTER_ADDRESS
+            coEvery { accountStatus(any()) } returns ReceiveAccountStatus.Active
+            coEvery { postQuantumHistoryAvailable() } returns historyAvailable
+        }
+        every { adapterManager.getReceiveAdapterForWallet(wallet) } returns zcashAdapter
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        return viewModel
     }
 
     @Test

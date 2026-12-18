@@ -1024,7 +1024,7 @@
     <string name="offline_mode_info_no_send">Отправка недоступна в Offline</string>
     <string name="offline_mode_confirm_title">Offline влияет на всю сеть</string>
     <string name="offline_mode_confirm_description">%1$s синхронизируется целиком. В офлайн перейдут все активы сети:</string>
-    <string name="offline_mode_confirm_description_zcash">Zcash использует три адреса в рамках одного кошелька — transparent, unified и shielded. Синхронизация у них общая, поэтому офлайн-режим включится сразу для всех:</string>
+    <string name="offline_mode_confirm_description_zcash">Zcash использует несколько адресов в рамках одного кошелька. Синхронизация у них общая, поэтому офлайн-режим включится сразу для всех:</string>
     <string name="offline_mode_confirm_button">Перевести всю сеть в офлайн</string>
     <string name="offline_mode_go_online_failed">Не удалось включить онлайн. Попробуйте ещё раз.</string>
     <string name="offline_mode_go_offline_failed">Не удалось включить офлайн. Попробуйте ещё раз.</string>
@@ -1694,6 +1694,7 @@
     <string name="zcash_transparent_description">Полностью отслеживаемые транзакции</string>
     <string name="zcash_shielded_description">Частные защищённые транзакции</string>
     <string name="zcash_unified_description">Комбинированные прозрачные и приватные транзакции</string>
+    <string name="zcash_post_quantum_description">Защищённые от квантовых компьютеров, полностью отслеживаемые транзакции</string>
     <string name="token_type_litecoin_mweb">Приватный Litecoin</string>
     <!-- Tor -->
     <string name="Tor_Connection_Enable">Включить Tor</string>
@@ -2556,7 +2557,19 @@
     <string name="send_zcash_tex_not_supported">Кошелёк, импортированный из ключа Sapling, не может отправлять на TEX-адреса.</string>
     <string name="send_zcash_tex_offline_not_supported">Платёж на TEX-адрес из защищённых средств нельзя подписать офлайн. Отправьте его онлайн.</string>
     <string name="send_zcash_tex_too_many_pending">Слишком много платежей на TEX-адреса ждут подтверждения. Повторите, когда один из них подтвердится.</string>
-    <string name="send_zcash_pq_not_supported">Постквантовые адреса Zcash пока не поддерживаются.</string>
+    <string name="zcash_error_signing_failed">Не удалось подписать транзакцию. Попробуйте ещё раз.</string>
+    <string name="zcash_receive_shielded_sapling_only">После обновления сети NU8 на этот адрес приходят только переводы с других Sapling-адресов. Переводы с бирж, прозрачных и Unified-адресов не пройдут. Для приёма используйте ZEC Unified.</string>
+    <string name="zcash_duress_post_quantum_recipient">На постквантовый адрес нельзя отправить сообщение. Укажите защищённый адрес.</string>
+    <string name="zcash_error_ledger_post_quantum">Ledger не подписывает переводы на постквантовые адреса</string>
+    <string name="zcash_error_trezor_post_quantum">Trezor не подписывает переводы на постквантовые адреса</string>
+    <string name="zcash_error_post_quantum_to_tex">С постквантового адреса нельзя отправить на TEX-адрес. Сначала экранируйте средства.</string>
+    <string name="zcash_error_tx_too_large">Слишком много монет для одной транзакции. Уменьшите сумму.</string>
+    <string name="zcash_error_post_quantum_dust">Сумма слишком мала для постквантового адреса.</string>
+    <string name="zcash_error_dust_change">Измените сумму: остаётся слишком маленькая сдача.</string>
+    <string name="zcash_error_raw_tx_too_large">Транзакция больше 320 000 байт — сеть её не примет</string>
+    <string name="zcash_shield_post_quantum_fee_hint">Комиссия ≈ 0.0001 ZEC за каждую монету</string>
+    <string name="zcash_shield_confirm_text">%1$s переместится на ваш Unified-адрес.\nМонет: %2$d\nКомиссия: %3$s\nПоступит: %4$s</string>
+    <string name="zcash_receive_post_quantum_server_unsupported">Сервер не поддерживает постквантовые адреса — входящие платежи появятся после переключения на сервер с поддержкой.</string>
     <string name="send_zcash_sapling_pool_closed">Пул Sapling больше не принимает новые пополнения после обновления NU8. Используйте unified-адрес или прозрачный адрес, либо отправьте из кошелька Sapling.</string>
     <string name="send_failed_offline_prompt_title">Транзакция не отправлена</string>
     <string name="send_failed_offline_prompt_message">Подписать транзакцию офлайн и отправить позже?</string>

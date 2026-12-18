@@ -1,5 +1,6 @@
 package cash.p.terminal.modules.send.zcash
 
+import cash.p.terminal.core.ZcashMaxSendable
 import cash.p.terminal.core.ISendZcashAdapter
 import cash.p.terminal.core.OfflineZcashSignRequest
 import cash.p.terminal.core.SignedOfflineZcashTransaction
@@ -152,7 +153,9 @@ class SendZCashViewModelTest : KoinTest {
         every { adapter.balanceState } returns AdapterState.Synced
         // runTest drains the scheduler at the end: a plan unavailable forever would keep it from ever finishing.
         coEvery { adapter.estimateFee(any(), any(), any()) } coAnswers { ZcashFeeEstimate.Planned(feeFlow.value) }
-        coEvery { adapter.maxSendable(any(), any()) } coAnswers { adapter.maxSpendableBalance }
+        coEvery { adapter.maxSendable(any(), any()) } coAnswers {
+            ZcashMaxSendable(adapter.maxSpendableBalance, limitedBySize = false)
+        }
         coEvery { adapter.validate(any()) } returns ZcashAdapter.ZCashAddressType.Shielded
         coEvery { adapter.signOffline(any()) } returns signedTransaction()
         every { contactsRepository.getContactsFiltered(any(), any()) } returns emptyList()
@@ -240,7 +243,8 @@ class SendZCashViewModelTest : KoinTest {
     @Test
     fun availableBalance_threeNotesRecipientKnown_lets0_00055Through() = runTest(dispatcher) {
         every { adapter.maxSpendableBalance } returns BigDecimal("0.00045")
-        coEvery { adapter.maxSendable(ZCASH_ADDRESS, "") } returns BigDecimal("0.00065")
+        coEvery { adapter.maxSendable(ZCASH_ADDRESS, "") } returns
+            ZcashMaxSendable(BigDecimal("0.00065"), limitedBySize = false)
         val viewModel = createViewModel(seededAvailableBalance = BigDecimal("0.00045"))
 
         viewModel.onEnterAmount(BigDecimal("0.00055"))
@@ -352,7 +356,8 @@ class SendZCashViewModelTest : KoinTest {
     @Test
     fun availableBalance_planningFailedThenRecovered_unblocksTheAmount() = runTest(dispatcher) {
         every { adapter.maxSpendableBalance } returns BigDecimal("0.00045")
-        coEvery { adapter.maxSendable(any(), any()) } returnsMany listOf(null, BigDecimal("0.00065"))
+        coEvery { adapter.maxSendable(any(), any()) } returnsMany
+            listOf(null, ZcashMaxSendable(BigDecimal("0.00065"), limitedBySize = false))
         val viewModel = createViewModel(seededAvailableBalance = BigDecimal("0.00045")).apply {
             onEnterAddress(address)
             onEnterAmount(BigDecimal("0.00055"))
@@ -581,13 +586,13 @@ class SendZCashViewModelTest : KoinTest {
     }
 
     @Test
-    fun addressError_postQuantum_setsConfirmationCautionAndHidesMemo() = runTest(dispatcher) {
+    fun addressError_postQuantumRefusedByTheDevice_setsConfirmationCautionAndHidesMemo() = runTest(dispatcher) {
         mockkObject(Translator)
         every { Translator.getString(any(), *anyVararg()) } answers { firstArg<StringResource>().key }
         mockkStatic("cash.p.zcash.ZcashSdkKt")
         every { ZcashSdk.addressKind("tu1pqaddress", any()) } returns ZcashAddressKind.POST_QUANTUM
         every { adapter.maxSpendableBalance } returns BigDecimal.TEN
-        coEvery { adapter.validate(any()) } throws ZcashAdapter.ZcashError.PostQuantumNotSupported
+        coEvery { adapter.validate(any()) } throws ZcashAdapter.ZcashError.TrezorPostQuantumRecipient
         val viewModel = createViewModel()
         viewModel.onEnterAddress(Address("tu1pqaddress"))
         viewModel.onEnterAmount(amount)
@@ -598,9 +603,29 @@ class SendZCashViewModelTest : KoinTest {
         assertFalse(viewModel.canSignOffline)
         assertFalse(viewModel.offlineSignSupported)
         assertEquals(
-            "send_zcash_pq_not_supported",
+            "zcash_error_trezor_post_quantum",
             (viewModel.confirmationCaution?.s as? TranslatableString.PlainString)?.text,
         )
+    }
+
+    @Test
+    fun onEnterAddress_ownPostQuantumUnseenByServer_warnsWithoutBlockingSend() = runTest(dispatcher) {
+        every { adapter.maxSpendableBalance } returns BigDecimal.TEN
+        coEvery { adapter.isUnseenOwnPostQuantum(ZCASH_ADDRESS) } returns true
+        val viewModel = createViewModel()
+
+        viewModel.onEnterAddress(Address(ZCASH_ADDRESS))
+        viewModel.onEnterAmount(amount)
+        settle()
+
+        assertTrue(viewModel.uiState.postQuantumRecipientUnseen)
+        assertTrue(viewModel.uiState.canBeSend)
+
+        coEvery { adapter.isUnseenOwnPostQuantum(ZCASH_ADDRESS) } returns false
+        viewModel.onEnterAddress(Address(ZCASH_ADDRESS))
+        settle()
+
+        assertFalse(viewModel.uiState.postQuantumRecipientUnseen)
     }
 
     @Test

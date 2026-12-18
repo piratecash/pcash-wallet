@@ -12,6 +12,7 @@ import cash.p.terminal.network.swaprepository.SwapProvider
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.MarketKitWrapper
 import cash.p.terminal.wallet.Token
+import cash.p.terminal.wallet.entities.TokenType
 import cash.p.terminal.wallet.useCases.WalletUseCase
 import io.horizontalsystems.core.entities.BlockchainType
 import io.mockk.coEvery
@@ -27,6 +28,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -78,6 +80,17 @@ class ExolixProviderTest {
 
         assertTrue(provider.supports(rune, tokenOut))
         assertTrue(provider.supports(tokenIn, rune))
+    }
+
+    @Test
+    fun supports_zecPostQuantum_refusedAsReceiverAllowedAsSender() = runTest(dispatcher) {
+        coEvery { exolixRepository.getCurrencyNetworks("ZEC") } returns listOf(exolixNetwork("ZEC"))
+        val postQuantum = zcashTestToken(TokenType.AddressSpecType.PostQuantum)
+        val transparent = zcashTestToken(TokenType.AddressSpecType.Transparent)
+        val provider = createProvider()
+
+        assertTrue(provider.supports(postQuantum, transparent))
+        assertFalse(provider.supports(transparent, postQuantum))
     }
 
     @Test

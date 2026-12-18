@@ -2,9 +2,15 @@ package cash.p.terminal.modules.send.zcash
 
 import cash.p.terminal.core.ISendZcashAdapter
 import cash.p.terminal.core.ZcashFeeEstimate
+import cash.p.terminal.core.ZcashMaxSendable
 import cash.p.terminal.core.adapters.zcash.ZcashAdapter
 import cash.p.terminal.entities.Address
+import cash.p.terminal.modules.amount.AmountValidator
 import cash.p.terminal.modules.amount.SendAmountService
+import cash.p.terminal.modules.send.SendErrorInsufficientBalance
+import cash.p.terminal.resources.Res
+import cash.p.terminal.resources.zcash_error_tx_too_large
+import cash.p.terminal.strings.helpers.TranslatableString
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -37,7 +43,7 @@ class ZcashSendFeeQuoteTest {
         every { saplingPoolClosedFlow } returns saplingPoolClosed
         every { maxSpendableBalance } returns LOWER_ESTIMATE
         coEvery { estimateFee(any(), any(), any()) } returns ZcashFeeEstimate.Planned(ESTIMATE)
-        coEvery { maxSendable(any(), any()) } returns MAX_SENDABLE
+        coEvery { maxSendable(any(), any()) } returns max(MAX_SENDABLE)
     }
 
     @Test
@@ -227,7 +233,7 @@ class ZcashSendFeeQuoteTest {
         val quote = startedQuote()
         settle()
 
-        assertEquals(LOWER_ESTIMATE, quote.availableBalance.value)
+        assertEquals(LOWER_ESTIMATE, quote.maxSendable.value.amount)
         coVerify(exactly = 0) { adapter.maxSendable(any(), any()) }
     }
 
@@ -238,7 +244,7 @@ class ZcashSendFeeQuoteTest {
         quote.send(amount = null, address = ADDRESS, memo = "memo")
         settle()
 
-        assertEquals(MAX_SENDABLE, quote.availableBalance.value)
+        assertEquals(MAX_SENDABLE, quote.maxSendable.value.amount)
         coVerify(exactly = 1) { adapter.maxSendable(ADDRESS, "memo") }
     }
 
@@ -250,7 +256,7 @@ class ZcashSendFeeQuoteTest {
         quote.send(amount = null, address = ADDRESS)
         settle()
 
-        assertEquals(LOWER_ESTIMATE, quote.availableBalance.value)
+        assertEquals(LOWER_ESTIMATE, quote.maxSendable.value.amount)
     }
 
     @Test
@@ -270,12 +276,12 @@ class ZcashSendFeeQuoteTest {
         val quote = startedQuote()
         quote.send(amount = null, address = ADDRESS)
         settle()
-        coEvery { adapter.maxSendable(any(), any()) } returns OTHER_AMOUNT
+        coEvery { adapter.maxSendable(any(), any()) } returns max(OTHER_AMOUNT)
 
         balanceUpdates.emit(Unit)
         settle()
 
-        assertEquals(OTHER_AMOUNT, quote.availableBalance.value)
+        assertEquals(OTHER_AMOUNT, quote.maxSendable.value.amount)
     }
 
     @Test
@@ -283,12 +289,12 @@ class ZcashSendFeeQuoteTest {
         val quote = startedQuote()
         quote.send(amount = null, address = ADDRESS)
         settle()
-        coEvery { adapter.maxSendable(any(), any()) } returns OTHER_AMOUNT
+        coEvery { adapter.maxSendable(any(), any()) } returns max(OTHER_AMOUNT)
 
         adapterFee.value = OTHER_ESTIMATE
         settle()
 
-        assertEquals(OTHER_AMOUNT, quote.availableBalance.value)
+        assertEquals(OTHER_AMOUNT, quote.maxSendable.value.amount)
     }
 
     @Test
@@ -414,15 +420,15 @@ class ZcashSendFeeQuoteTest {
         val quote = startedQuote()
         quote.send(amount = null, address = ADDRESS)
         settle()
-        coEvery { adapter.maxSendable(any(), any()) } returns MAX_SENDABLE
+        coEvery { adapter.maxSendable(any(), any()) } returns max(MAX_SENDABLE)
 
         advanceTimeBy(BELOW_RETRY_MS)
         runCurrent()
-        assertEquals(LOWER_ESTIMATE, quote.availableBalance.value)
+        assertEquals(LOWER_ESTIMATE, quote.maxSendable.value.amount)
 
         advanceTimeBy(RETRY_MS)
         runCurrent()
-        assertEquals(MAX_SENDABLE, quote.availableBalance.value)
+        assertEquals(MAX_SENDABLE, quote.maxSendable.value.amount)
     }
 
     @Test
@@ -437,7 +443,7 @@ class ZcashSendFeeQuoteTest {
         advanceTimeBy(2 * RETRY_MS)
         runCurrent()
 
-        assertEquals(MAX_SENDABLE, quote.availableBalance.value)
+        assertEquals(MAX_SENDABLE, quote.maxSendable.value.amount)
         coVerify(exactly = 1) { adapter.maxSendable(ADDRESS, any()) }
         coVerify(exactly = 1) { adapter.maxSendable(OTHER_ADDRESS, any()) }
     }
@@ -472,12 +478,12 @@ class ZcashSendFeeQuoteTest {
         val quote = startedQuote()
         quote.send(amount = null, address = ADDRESS)
         settle()
-        coEvery { adapter.maxSendable(any(), any()) } returns OTHER_AMOUNT
+        coEvery { adapter.maxSendable(any(), any()) } returns max(OTHER_AMOUNT)
 
         saplingPoolClosed.value = true
         settle()
 
-        assertEquals(OTHER_AMOUNT, quote.availableBalance.value)
+        assertEquals(OTHER_AMOUNT, quote.maxSendable.value.amount)
     }
 
     @Test
@@ -503,7 +509,7 @@ class ZcashSendFeeQuoteTest {
         val quote = startedQuote()
         quote.send(amount = null, address = ADDRESS)
         settle()
-        assertEquals(MAX_SENDABLE, quote.availableBalance.value)
+        assertEquals(MAX_SENDABLE, quote.maxSendable.value.amount)
 
         coEvery { adapter.maxSendable(OTHER_ADDRESS, any()) } throws ZcashAdapter.ZcashError.SaplingPoolClosed
         quote.send(amount = null, address = OTHER_ADDRESS)
@@ -511,9 +517,57 @@ class ZcashSendFeeQuoteTest {
         advanceTimeBy(2 * RETRY_MS)
         runCurrent()
 
-        assertEquals(MAX_SENDABLE, quote.availableBalance.value)
+        assertEquals(MAX_SENDABLE, quote.maxSendable.value.amount)
         coVerify(exactly = 1) { adapter.maxSendable(OTHER_ADDRESS, any()) }
     }
+
+    @Test
+    fun maxSendable_sizeCapped_carriesTheLimit() = runTest(dispatcher) {
+        coEvery { adapter.maxSendable(any(), any()) } returns ZcashMaxSendable(MAX_SENDABLE, limitedBySize = true)
+        val quote = startedQuote()
+
+        quote.send(amount = null, address = ADDRESS)
+        settle()
+
+        assertEquals(ZcashMaxSendable(MAX_SENDABLE, limitedBySize = true), quote.maxSendable.value)
+    }
+
+    @Test
+    fun updateAvailableBalance_amountAboveASizeCappedMax_explainsTheSizeLimit() {
+        val amountService = SendAmountService(AmountValidator(), coinCode = "ZEC", availableBalance = BigDecimal.TEN)
+        amountService.setAmount(OTHER_AMOUNT)
+
+        amountService.updateAvailableBalance(ZcashMaxSendable(AMOUNT, limitedBySize = true))
+
+        assertEquals(
+            Res.string.zcash_error_tx_too_large,
+            (amountService.stateFlow.value.amountCaution?.s as? TranslatableString.ResString)?.id,
+        )
+    }
+
+    @Test
+    fun updateAvailableBalance_amountAboveABalanceMax_isInsufficientBalance() {
+        val amountService = SendAmountService(AmountValidator(), coinCode = "ZEC", availableBalance = BigDecimal.TEN)
+        amountService.setAmount(OTHER_AMOUNT)
+
+        amountService.updateAvailableBalance(ZcashMaxSendable(AMOUNT, limitedBySize = false))
+
+        assertTrue(amountService.stateFlow.value.amountCaution is SendErrorInsufficientBalance)
+    }
+
+    @Test
+    fun quote_planningFailsFromAPostQuantumWallet_isTheAdapterFeeButNotCurrent() = runTest(dispatcher) {
+        coEvery { adapter.estimateFee(any(), any(), any()) } returns ZcashFeeEstimate.Unavailable
+        every { adapter.spendsPostQuantum } returns true
+        val quote = startedQuote()
+
+        quote.send(AMOUNT, ADDRESS)
+        settle()
+
+        assertQuote(quote, ADAPTER_FEE, isCurrent = false)
+    }
+
+    private fun max(amount: BigDecimal) = ZcashMaxSendable(amount, limitedBySize = false)
 
     private fun TestScope.startedQuote() = ZcashSendFeeQuote(adapter).also {
         it.start(backgroundScope)

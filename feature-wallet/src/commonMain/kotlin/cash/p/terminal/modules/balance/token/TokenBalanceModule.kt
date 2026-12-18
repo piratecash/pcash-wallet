@@ -11,9 +11,21 @@ import cash.p.terminal.modules.transactions.Filter
 import cash.p.terminal.modules.transactions.FilterTransactionType
 import cash.p.terminal.modules.transactions.TransactionPeriodUiState
 import cash.p.terminal.modules.transactions.TransactionViewItem
+import cash.p.terminal.resources.Res
+import cash.p.terminal.resources.typical_fee
+import cash.p.terminal.resources.zcash_shield_post_quantum_fee_hint
 import cash.p.terminal.wallet.Wallet
+import cash.p.terminal.wallet.entities.TokenType
 import org.jetbrains.compose.resources.StringResource
 import org.koin.core.scope.Scope
+
+/** Post-quantum coins are shielded one by one, each paying its own fee. */
+val Wallet.shieldFeeHint: StringResource
+    get() = if (token.type == TokenType.AddressSpecTyped(TokenType.AddressSpecType.PostQuantum)) {
+        Res.string.zcash_shield_post_quantum_fee_hint
+    } else {
+        Res.string.typical_fee
+    }
 
 fun Scope.tokenBalanceViewModel(wallet: Wallet) = TokenBalanceViewModel(
     totalBalance = get(),
