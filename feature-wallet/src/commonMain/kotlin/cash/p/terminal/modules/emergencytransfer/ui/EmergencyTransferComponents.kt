@@ -43,6 +43,7 @@ import cash.p.terminal.resources.emergency_transfer_reason_offline
 import cash.p.terminal.resources.emergency_transfer_reason_same_address
 import cash.p.terminal.resources.emergency_transfer_reason_stale_sequence
 import cash.p.terminal.resources.emergency_transfer_reason_syncing
+import cash.p.terminal.resources.emergency_transfer_reason_too_many_coins
 import cash.p.terminal.resources.emergency_transfer_reason_unsupported
 import cash.p.terminal.resources.emergency_transfer_status_confirmed
 import cash.p.terminal.resources.emergency_transfer_status_failed
@@ -235,6 +236,7 @@ internal val REASON_TEXTS: Map<SkipReason, StringResource> = mapOf(
     SkipReason.NothingLeft to Res.string.emergency_transfer_reason_nothing_left,
     SkipReason.NoResponse to Res.string.emergency_transfer_reason_no_response,
     SkipReason.NetworkReserve to Res.string.emergency_transfer_reason_reserve,
+    SkipReason.TooManyCoins to Res.string.emergency_transfer_reason_too_many_coins,
 )
 
 internal object EmergencyPreviewData {

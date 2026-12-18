@@ -3183,6 +3183,7 @@
     <string name="emergency_transfer_reason_address_check_failed">تأیید آدرس ممکن نشد</string>
     <string name="emergency_transfer_reason_locked">دارایی قفل است</string>
     <string name="emergency_transfer_reason_reserve">ذخیره حداقلی شبکه</string>
+    <string name="emergency_transfer_reason_too_many_coins">سکه‌ها برای یک تراکنش بیش از حد زیاد است</string>
     <string name="emergency_transfer_tx_not_found">تراکنش در تاریخچه پیدا نشد</string>
     <string name="emergency_transfer_reason_offline">اتصال برقرار نیست</string>
     <string name="emergency_transfer_reason_error">خطای ارسال</string>
@@ -3201,6 +3202,7 @@
     <string name="emergency_transfer_leave">خروج</string>
     <string name="emergency_transfer_manual_title">دستی منتقل کنید</string>
     <string name="emergency_transfer_hint_retry">%1$s: %2$s. وقتی این وضعیت تغییر کرد، «انتقال باقی‌مانده» را بزنید.</string>
+    <string name="emergency_transfer_hint_transfer_rest">%1$s: %2$s. پس از تأیید تراکنش، «انتقال باقی‌مانده» را بزنید.</string>
     <string name="emergency_transfer_hint_manual">%1$s: %2$s. آن را دستی به %3$s ارسال کنید.</string>
     <string name="emergency_transfer_keep_source_title">%1$s را حذف نکنید</string>
     <string name="emergency_transfer_keep_source_text">انتقال‌ها هنوز تأیید نشده‌اند. تا زمان تأیید آن‌ها %1$s را حذف نکنید.</string>

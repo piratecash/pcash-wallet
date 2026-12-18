@@ -3179,6 +3179,7 @@ Uygulama, kolaylık sağlaması için basit bir şifreyle yedek oluşturmanıza 
     <string name="emergency_transfer_reason_address_check_failed">Adres doğrulanamadı</string>
     <string name="emergency_transfer_reason_locked">Varlıklar kilitli</string>
     <string name="emergency_transfer_reason_reserve">Ağın asgari rezervi</string>
+    <string name="emergency_transfer_reason_too_many_coins">Tek bir işlem için çok fazla coin var</string>
     <string name="emergency_transfer_tx_not_found">İşlem geçmişte bulunamadı</string>
     <string name="emergency_transfer_reason_offline">Bağlantı yok</string>
     <string name="emergency_transfer_reason_error">Gönderim hatası</string>
@@ -3197,6 +3198,7 @@ Uygulama, kolaylık sağlaması için basit bir şifreyle yedek oluşturmanıza 
     <string name="emergency_transfer_leave">Çık</string>
     <string name="emergency_transfer_manual_title">Elle aktarın</string>
     <string name="emergency_transfer_hint_retry">%1$s: %2$s. Bu durum değiştiğinde “Kalanı aktar” düğmesine dokunun.</string>
+    <string name="emergency_transfer_hint_transfer_rest">%1$s: %2$s. İşlem onaylandığında “Kalanı aktar” düğmesine dokunun.</string>
     <string name="emergency_transfer_hint_manual">%1$s: %2$s. %3$s cüzdanına elle gönderin.</string>
     <string name="emergency_transfer_keep_source_title">%1$s cüzdanını silmeyin</string>
     <string name="emergency_transfer_keep_source_text">Aktarımlar henüz onaylanmadı. Onaylanana kadar %1$s cüzdanını silmeyin.</string>

@@ -3150,6 +3150,7 @@
     <string name="emergency_transfer_reason_address_check_failed">无法验证地址</string>
     <string name="emergency_transfer_reason_locked">资金已锁定</string>
     <string name="emergency_transfer_reason_reserve">网络最低储备</string>
+    <string name="emergency_transfer_reason_too_many_coins">单笔交易包含的币太多</string>
     <string name="emergency_transfer_tx_not_found">在历史记录中未找到交易</string>
     <string name="emergency_transfer_reason_offline">无网络连接</string>
     <string name="emergency_transfer_reason_error">发送错误</string>
@@ -3168,6 +3169,7 @@
     <string name="emergency_transfer_leave">离开</string>
     <string name="emergency_transfer_manual_title">请手动转移</string>
     <string name="emergency_transfer_hint_retry">%1$s：%2$s。情况变化后，请点击“转移剩余资产”。</string>
+    <string name="emergency_transfer_hint_transfer_rest">%1$s：%2$s。交易确认后，请点击“转移剩余资产”。</string>
     <string name="emergency_transfer_hint_manual">%1$s：%2$s。请手动发送到 %3$s。</string>
     <string name="emergency_transfer_keep_source_title">请勿删除 %1$s</string>
     <string name="emergency_transfer_keep_source_text">转账尚未确认。确认之前请勿删除 %1$s。</string>

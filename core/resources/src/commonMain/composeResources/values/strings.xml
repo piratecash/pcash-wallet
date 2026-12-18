@@ -3597,6 +3597,7 @@ Proceed only if you\u0027re sure.</string>
     <string name="emergency_transfer_reason_address_check_failed">Could not verify the address</string>
     <string name="emergency_transfer_reason_locked">Funds are locked</string>
     <string name="emergency_transfer_reason_reserve">Network minimum reserve</string>
+    <string name="emergency_transfer_reason_too_many_coins">Too many coins for one transaction</string>
     <string name="emergency_transfer_tx_not_found">Transaction not found in history</string>
     <string name="emergency_transfer_reason_offline">No connection</string>
     <string name="emergency_transfer_reason_error">Sending error</string>
@@ -3615,6 +3616,7 @@ Proceed only if you\u0027re sure.</string>
     <string name="emergency_transfer_leave">Leave</string>
     <string name="emergency_transfer_manual_title">Transfer manually</string>
     <string name="emergency_transfer_hint_retry">%1$s: %2$s. When this changes, tap “Transfer the rest”.</string>
+    <string name="emergency_transfer_hint_transfer_rest">%1$s: %2$s. Once the transaction confirms, tap “Transfer the rest”.</string>
     <string name="emergency_transfer_hint_manual">%1$s: %2$s. Send it to %3$s manually.</string>
     <string name="emergency_transfer_keep_source_title">Do not delete %1$s</string>
     <string name="emergency_transfer_keep_source_text">Transfers are not confirmed yet. Do not delete %1$s until they are confirmed.</string>

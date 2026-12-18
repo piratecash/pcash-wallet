@@ -3176,6 +3176,7 @@ Die App ermöglicht es Ihnen, aus Bequemlichkeit ein Backup mit einem einfachen 
     <string name="emergency_transfer_reason_address_check_failed">Adresse konnte nicht geprüft werden</string>
     <string name="emergency_transfer_reason_locked">Guthaben gesperrt</string>
     <string name="emergency_transfer_reason_reserve">Mindestreserve des Netzwerks</string>
+    <string name="emergency_transfer_reason_too_many_coins">Zu viele Münzen für eine Transaktion</string>
     <string name="emergency_transfer_tx_not_found">Transaktion nicht im Verlauf gefunden</string>
     <string name="emergency_transfer_reason_offline">Keine Verbindung</string>
     <string name="emergency_transfer_reason_error">Sendefehler</string>
@@ -3194,6 +3195,7 @@ Die App ermöglicht es Ihnen, aus Bequemlichkeit ein Backup mit einem einfachen 
     <string name="emergency_transfer_leave">Verlassen</string>
     <string name="emergency_transfer_manual_title">Manuell übertragen</string>
     <string name="emergency_transfer_hint_retry">%1$s: %2$s. Sobald sich das ändert, tippen Sie auf „Rest übertragen“.</string>
+    <string name="emergency_transfer_hint_transfer_rest">%1$s: %2$s. Sobald die Transaktion bestätigt ist, tippen Sie auf „Rest übertragen“.</string>
     <string name="emergency_transfer_hint_manual">%1$s: %2$s. Senden Sie es manuell an %3$s.</string>
     <string name="emergency_transfer_keep_source_title">%1$s nicht löschen</string>
     <string name="emergency_transfer_keep_source_text">Die Überweisungen sind noch nicht bestätigt. Löschen Sie %1$s erst, wenn sie bestätigt sind.</string>

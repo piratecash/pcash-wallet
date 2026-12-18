@@ -45,12 +45,14 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
+import kotlin.time.Duration.Companion.seconds
 import java.math.BigDecimal
 import org.junit.After
 import org.junit.Before
@@ -217,37 +219,69 @@ class ReceiveAddressViewModelTest {
     }
 
     @Test
-    fun setData_zcashPostQuantumOnServerWithoutPostQuantum_warnsThatPaymentsStayUnseen() = runTest(dispatcher) {
-        val viewModel = postQuantumReceive(historyAvailable = false)
-
-        val alertText = viewModel.uiState.alertText as? ReceiveModule.AlertText.Normal
-        assertEquals(
-            Translator.getString(Res.string.zcash_receive_post_quantum_server_unsupported),
-            alertText?.content,
-        )
-    }
+    fun setData_zcashPostQuantumOnServerWithoutPostQuantum_warnsThatPaymentsStayUnseen() =
+        postQuantumTest({ false }) { viewModel ->
+            assertEquals(postQuantumUnsupportedText, viewModel.normalAlert)
+        }
 
     @Test
-    fun setData_zcashPostQuantumOnServerWithPostQuantum_showsNoAlert() = runTest(dispatcher) {
-        val viewModel = postQuantumReceive(historyAvailable = true)
-
+    fun setData_zcashPostQuantumOnServerWithPostQuantum_showsNoAlert() = postQuantumTest({ true }) { viewModel ->
         assertNull(viewModel.uiState.alertText)
     }
 
-    private fun TestScope.postQuantumReceive(historyAvailable: Boolean): ReceiveAddressViewModel {
+    @Test
+    fun pollPostQuantumHistory_serverRefusesAfterOpen_warningAppears() {
+        var historyAvailable = true
+        postQuantumTest({ historyAvailable }) { viewModel ->
+            assertNull(viewModel.uiState.alertText)
+
+            historyAvailable = false
+            advanceTimeBy(10.seconds)
+            runCurrent()
+
+            assertEquals(postQuantumUnsupportedText, viewModel.normalAlert)
+        }
+    }
+
+    @Test
+    fun pollPostQuantumHistory_sessionReleasedAfterWarning_warningStays() {
+        var historyAvailable = false
+        postQuantumTest({ historyAvailable }) { viewModel ->
+            historyAvailable = true
+            advanceTimeBy(10.seconds)
+            runCurrent()
+
+            assertEquals(postQuantumUnsupportedText, viewModel.normalAlert)
+        }
+    }
+
+    private val ReceiveAddressViewModel.normalAlert: String?
+        get() = (uiState.alertText as? ReceiveModule.AlertText.Normal)?.content
+
+    private val postQuantumUnsupportedText: String
+        get() = Translator.getString(Res.string.zcash_receive_post_quantum_server_unsupported)
+
+    // The history check polls forever: the view model is cleared inside runTest, or its cleanup never ends.
+    private fun postQuantumTest(
+        historyAvailable: () -> Boolean,
+        block: suspend TestScope.(ReceiveAddressViewModel) -> Unit,
+    ) = runTest(dispatcher) {
         every { token.type } returns TokenType.AddressSpecTyped(TokenType.AddressSpecType.PostQuantum)
         val zcashAdapter = mockk<ZcashAdapter>(relaxed = true) {
             every { receiveAddress } returns ADAPTER_ADDRESS
             every { freshReceiveAddressChanges } returns flowOf(Unit)
             coEvery { freshReceiveAddress() } returns ADAPTER_ADDRESS
             coEvery { accountStatus(any()) } returns ReceiveAccountStatus.Active
-            coEvery { postQuantumHistoryAvailable() } returns historyAvailable
+            coEvery { postQuantumHistoryAvailable() } answers { historyAvailable() }
         }
         every { adapterManager.getReceiveAdapterForWallet(wallet) } returns zcashAdapter
-
-        val viewModel = createViewModel()
-        advanceUntilIdle()
-        return viewModel
+        try {
+            val viewModel = createViewModel()
+            runCurrent()
+            block(viewModel)
+        } finally {
+            viewModelStore.clear()
+        }
     }
 
     @Test

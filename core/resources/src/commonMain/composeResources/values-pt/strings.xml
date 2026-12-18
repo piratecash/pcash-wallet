@@ -3193,6 +3193,7 @@
     <string name="emergency_transfer_reason_address_check_failed">Não foi possível verificar o endereço</string>
     <string name="emergency_transfer_reason_locked">Fundos bloqueados</string>
     <string name="emergency_transfer_reason_reserve">Reserva mínima da rede</string>
+    <string name="emergency_transfer_reason_too_many_coins">Demasiadas moedas para uma transação</string>
     <string name="emergency_transfer_tx_not_found">Transação não encontrada no histórico</string>
     <string name="emergency_transfer_reason_offline">Sem ligação</string>
     <string name="emergency_transfer_reason_error">Erro de envio</string>
@@ -3211,6 +3212,7 @@
     <string name="emergency_transfer_leave">Sair</string>
     <string name="emergency_transfer_manual_title">Transfira manualmente</string>
     <string name="emergency_transfer_hint_retry">%1$s: %2$s. Quando isto mudar, toque em «Transferir o restante».</string>
+    <string name="emergency_transfer_hint_transfer_rest">%1$s: %2$s. Quando a transação for confirmada, toque em «Transferir o restante».</string>
     <string name="emergency_transfer_hint_manual">%1$s: %2$s. Envie manualmente para %3$s.</string>
     <string name="emergency_transfer_keep_source_title">Não elimine %1$s</string>
     <string name="emergency_transfer_keep_source_text">As transferências ainda não foram confirmadas. Não elimine %1$s até serem confirmadas.</string>

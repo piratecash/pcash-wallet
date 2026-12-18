@@ -285,8 +285,9 @@ class EmergencyTransferEngine(
 
     // The send-time quote decides what stays locked: the planned marker may be stale by now.
     private suspend fun keepLockedPart(run: Run, asset: PlannedAsset, ready: Quote.Ready) {
-        if ((ready.lockedAmount.signum() > 0) == (asset.lockedAmount.signum() > 0)) return
-        storage.upsertAsset(run.plan.destination.id, asset.copy(lockedAmount = ready.lockedAmount).toEntity(run))
+        val sent = asset.copy(lockedAmount = ready.lockedAmount, heldReason = ready.heldReason)
+        if (sent.holdsPart == asset.holdsPart && sent.heldReason == asset.heldReason) return
+        storage.upsertAsset(run.plan.destination.id, sent.toEntity(run))
     }
 
     // A new destination's BEAM wallet exists only once the account is saved: its address is read and kept now.
@@ -420,7 +421,7 @@ class EmergencyTransferEngine(
         sourceAddress = sourceAddress,
         skipReason = when (state) {
             is AssetState.Skipped -> EmergencyTransferMapper.skipColumn(state)
-            else -> lockedReason.name.takeIf { lockedAmount.signum() > 0 }
+            else -> lockedReason.name.takeIf { holdsPart }
         },
         destinationTokenQueryId = destinationTokenQueryId,
         plannedAt = runStartedAt.takeIf { state is AssetState.Planned },

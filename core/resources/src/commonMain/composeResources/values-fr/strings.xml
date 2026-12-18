@@ -3191,6 +3191,7 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <string name="emergency_transfer_reason_address_check_failed">Impossible de vérifier l’adresse</string>
     <string name="emergency_transfer_reason_locked">Fonds bloqués</string>
     <string name="emergency_transfer_reason_reserve">Réserve minimale du réseau</string>
+    <string name="emergency_transfer_reason_too_many_coins">Trop de pièces pour une seule transaction</string>
     <string name="emergency_transfer_tx_not_found">Transaction introuvable dans l’historique</string>
     <string name="emergency_transfer_reason_offline">Pas de connexion</string>
     <string name="emergency_transfer_reason_error">Erreur d’envoi</string>
@@ -3209,6 +3210,7 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <string name="emergency_transfer_leave">Quitter</string>
     <string name="emergency_transfer_manual_title">Transférez manuellement</string>
     <string name="emergency_transfer_hint_retry">%1$s : %2$s. Lorsque cela change, appuyez sur « Transférer le reste ».</string>
+    <string name="emergency_transfer_hint_transfer_rest">%1$s : %2$s. Une fois la transaction confirmée, appuyez sur « Transférer le reste ».</string>
     <string name="emergency_transfer_hint_manual">%1$s : %2$s. Envoyez-le manuellement vers %3$s.</string>
     <string name="emergency_transfer_keep_source_title">Ne supprimez pas %1$s</string>
     <string name="emergency_transfer_keep_source_text">Les transferts ne sont pas encore confirmés. Ne supprimez pas %1$s avant leur confirmation.</string>

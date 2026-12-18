@@ -3364,6 +3364,7 @@
     <string name="emergency_transfer_reason_address_check_failed">Не вдалося перевірити адресу</string>
     <string name="emergency_transfer_reason_locked">Кошти заблоковано</string>
     <string name="emergency_transfer_reason_reserve">Незнижуваний резерв мережі</string>
+    <string name="emergency_transfer_reason_too_many_coins">Забагато монет для однієї транзакції</string>
     <string name="emergency_transfer_tx_not_found">Транзакцію не знайдено в історії</string>
     <string name="emergency_transfer_reason_offline">Немає підключення</string>
     <string name="emergency_transfer_reason_error">Помилка надсилання</string>
@@ -3382,6 +3383,7 @@
     <string name="emergency_transfer_leave">Вийти</string>
     <string name="emergency_transfer_manual_title">Перенесіть вручну</string>
     <string name="emergency_transfer_hint_retry">%1$s: %2$s. Коли це зміниться, натисніть «Перенести решту».</string>
+    <string name="emergency_transfer_hint_transfer_rest">%1$s: %2$s. Коли транзакцію буде підтверджено, натисніть «Перенести решту».</string>
     <string name="emergency_transfer_hint_manual">%1$s: %2$s. Надішліть вручну на %3$s.</string>
     <string name="emergency_transfer_keep_source_title">Не видаляйте %1$s</string>
     <string name="emergency_transfer_keep_source_text">Перекази ще не підтверджено. Не видаляйте %1$s, доки їх не буде підтверджено.</string>
