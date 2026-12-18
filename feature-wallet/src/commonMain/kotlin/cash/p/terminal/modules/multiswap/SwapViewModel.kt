@@ -226,8 +226,8 @@ class SwapViewModel(
 
     override fun createState(): SwapUiState = baseState().let { state ->
         state.copy(
-            topInput = inputSideState(state, SwapAmountDirection.In),
-            bottomInput = inputSideState(state, SwapAmountDirection.Out),
+            topInput = amountInput.sideState(state, SwapAmountDirection.In, price(SwapAmountDirection.In)),
+            bottomInput = amountInput.sideState(state, SwapAmountDirection.Out, price(SwapAmountDirection.Out)),
         )
     }
 
@@ -280,50 +280,13 @@ class SwapViewModel(
             tronResources = balanceState.tronResources,
             addressHint = quoteState.addressHint.takeIf { networkState.error == null },
             searchingOtherOptions = searchingOtherOptions,
-            premiumHint = currentPremiumHint(),
+            premiumHint = quoteState.premiumHint(premiumReserve),
             formatError = amountInput.formatError,
             quoteMatchesInput = quoteState.quoteMatchesInput,
             calculatingVisible = calculatingVisible,
             hasDisabledProviders = quoteState.hasDisabledProviders,
             networkAvailable = networkState.networkAvailable,
             maxSpendAmount = maxSpendAmount(),
-        )
-    }
-
-    private fun inputSideState(state: SwapUiState, side: SwapAmountDirection): SwapInputSideState {
-        val calculated = side != (amountInput.source?.direction ?: state.direction)
-        val pending = calculated && state.calculating
-        val unavailable = calculated && state.quoteUnavailable
-        val hidden = pending || unavailable || (calculated && state.requestedAmount?.signum() != 1)
-        val isIn = side == SwapAmountDirection.In
-        val coinValue = if (isIn) state.amountIn else state.displayAmountOut
-        val fiatValue = if (isIn) state.fiatAmountIn else state.fiatAmountOut
-        val price = price(side)
-        val fiatHidden = hidden || price == null
-        return SwapInputSideState(
-            coinText = amountInput.displayText(side, SwapInputMode.Token, coinValue.takeUnless { hidden }),
-            fiatText = amountInput.displayText(side, SwapInputMode.Fiat, fiatValue.takeUnless { fiatHidden }),
-            source = amountInput.source?.takeIf { it.direction == side }?.mode,
-            fiatEditable = price != null,
-            price = price,
-            formatError = state.formatError?.direction == side,
-            highlight = state.amountHighlighted(side),
-            pending = pending,
-            unavailable = unavailable,
-        )
-    }
-
-    private fun currentPremiumHint(): PremiumAmountHintState? {
-        val activeQuote = quoteState.quote?.takeIf { !quoteState.quoting }
-        val hintAmount = when (quoteState.direction) {
-            SwapAmountDirection.In -> quoteState.amountIn
-            SwapAmountDirection.Out -> activeQuote?.amountInMax ?: activeQuote?.amountIn
-        }
-        return premiumReserve?.hint(
-            amount = hintAmount,
-            returnedCoin = activeQuote?.tokenOut?.premiumCoin(),
-            returnedAmount = activeQuote?.minimumReturnedOut(),
-            recipient = activeQuote?.swapQuote?.activeRecipientHex(),
         )
     }
 
@@ -701,29 +664,11 @@ class SwapViewModel(
     fun isOtherPremiumBalanceHidden(tokenIn: Token? = quoteState.tokenIn): Boolean =
         tokenIn.isOtherPremiumBalanceHidden(balanceHiddenManager)
 
-    fun premiumDraft(): SwapPremiumDraft = SwapPremiumDraft(
-        quote = quoteState.quote,
-        tokenIn = quoteState.tokenIn,
-        tokenOut = quoteState.tokenOut,
-        direction = quoteState.direction,
-        amountIn = quoteState.amountIn,
-        requestedAmountOut = quoteState.requestedAmountOut,
-        multiSwapRoute = quoteState.multiSwapRoute,
-        recipient = quoteState.quote?.swapQuote?.activeRecipientHex(),
-    )
+    fun premiumDraft(): SwapPremiumDraft = quoteState.premiumDraft()
 
     fun isCurrent(draft: SwapPremiumDraft): Boolean {
         val current = quoteService.stateFlow.value
-        return !current.quoting &&
-            !quoteState.quoting &&
-            current.quote === draft.quote &&
-            current.tokenIn == draft.tokenIn &&
-            current.tokenOut == draft.tokenOut &&
-            current.direction == draft.direction &&
-            current.amountIn.isSameAmount(draft.amountIn) &&
-            current.requestedAmountOut.isSameAmount(draft.requestedAmountOut) &&
-            current.multiSwapRoute === draft.multiSwapRoute &&
-            current.quote?.swapQuote?.activeRecipientHex() == draft.recipient
+        return !current.quoting && !quoteState.quoting && draft.matches(current)
     }
 
     /** Checked on the quote shown; the confirm screen checks the final quote again. */
@@ -738,13 +683,7 @@ class SwapViewModel(
         return premiumSpendGuard.swapLossSheet(account, quote.tokenIn, amountIn, quote.tokenOut, returned, recipient)
             ?.takeIf { isCurrent(draft) }
             ?.also {
-                shownPremiumLoss = AcceptedPremiumLoss(
-                    kind = it.kind,
-                    coin = it.coin,
-                    amount = it.amount,
-                    tokenOutId = quote.tokenOut.tokenQuery.id,
-                    recipient = recipient,
-                )
+                shownPremiumLoss = it.accepted(quote.tokenOut, recipient)
             }
     }
 
@@ -1002,4 +941,73 @@ data class SwapPremiumDraft(
     val requestedAmountOut: BigDecimal?,
     val multiSwapRoute: MultiSwapRoute?,
     val recipient: String?,
+)
+
+private fun SwapQuoteService.State.premiumDraft() = SwapPremiumDraft(
+    quote = quote,
+    tokenIn = tokenIn,
+    tokenOut = tokenOut,
+    direction = direction,
+    amountIn = amountIn,
+    requestedAmountOut = requestedAmountOut,
+    multiSwapRoute = multiSwapRoute,
+    recipient = quote?.swapQuote?.activeRecipientHex(),
+)
+
+private fun SwapPremiumDraft.matches(current: SwapQuoteService.State): Boolean =
+    current.quote === quote &&
+        current.tokenIn == tokenIn &&
+        current.tokenOut == tokenOut &&
+        current.direction == direction &&
+        current.amountIn.isSameAmount(amountIn) &&
+        current.requestedAmountOut.isSameAmount(requestedAmountOut) &&
+        current.multiSwapRoute === multiSwapRoute &&
+        current.quote?.swapQuote?.activeRecipientHex() == recipient
+
+private fun SwapAmountInput.sideState(
+    state: SwapUiState,
+    side: SwapAmountDirection,
+    price: BigDecimal?,
+): SwapInputSideState {
+    val calculated = side != (source?.direction ?: state.direction)
+    val pending = calculated && state.calculating
+    val unavailable = calculated && state.quoteUnavailable
+    val hidden = pending || unavailable || (calculated && state.requestedAmount?.signum() != 1)
+    val isIn = side == SwapAmountDirection.In
+    val coinValue = if (isIn) state.amountIn else state.displayAmountOut
+    val fiatValue = if (isIn) state.fiatAmountIn else state.fiatAmountOut
+    val fiatHidden = hidden || price == null
+    return SwapInputSideState(
+        coinText = displayText(side, SwapInputMode.Token, coinValue.takeUnless { hidden }),
+        fiatText = displayText(side, SwapInputMode.Fiat, fiatValue.takeUnless { fiatHidden }),
+        source = source?.takeIf { it.direction == side }?.mode,
+        fiatEditable = price != null,
+        price = price,
+        formatError = state.formatError?.direction == side,
+        highlight = state.amountHighlighted(side),
+        pending = pending,
+        unavailable = unavailable,
+    )
+}
+
+private fun SwapQuoteService.State.premiumHint(reserve: PremiumReserve?): PremiumAmountHintState? {
+    val activeQuote = quote?.takeIf { !quoting }
+    val hintAmount = when (direction) {
+        SwapAmountDirection.In -> amountIn
+        SwapAmountDirection.Out -> activeQuote?.amountInMax ?: activeQuote?.amountIn
+    }
+    return reserve?.hint(
+        amount = hintAmount,
+        returnedCoin = activeQuote?.tokenOut?.premiumCoin(),
+        returnedAmount = activeQuote?.minimumReturnedOut(),
+        recipient = activeQuote?.swapQuote?.activeRecipientHex(),
+    )
+}
+
+private fun PremiumLossSheetState.accepted(tokenOut: Token, recipient: String?) = AcceptedPremiumLoss(
+    kind = kind,
+    coin = coin,
+    amount = amount,
+    tokenOutId = tokenOut.tokenQuery.id,
+    recipient = recipient,
 )
