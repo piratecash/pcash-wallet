@@ -127,7 +127,7 @@ class SendZecOnDuressUseCaseNu8Test : SendZecOnDuressUseCaseTestFixture() {
 
         every { ZcashSdk.addressKind(PQ_RECIPIENT, any()) } returns ZcashAddressKind.POST_QUANTUM
         assertEquals(
-            SendZecResult.ValidationFailed("send_zcash_pq_not_supported"),
+            SendZecResult.ValidationFailed("zcash_duress_post_quantum_recipient"),
             useCase.sendTestTransaction(wallet, PQ_RECIPIENT, "memo"),
         )
 

@@ -54,7 +54,7 @@ class OffChainSwapProviderSupport(
         val tokenZCashToCreate = if (
             tokenIn != null &&
             useTransparentZcashRefundAddress &&
-            requiresTransparentRefundAddress(tokenIn)
+            tokenIn.isZcashNonTransparent
         ) {
             refundAddressReservation.transparentToken()
         } else {
@@ -260,10 +260,5 @@ class OffChainSwapProviderSupport(
     private fun Token.isNativeBeam() = blockchainType == BlockchainType.Beam && type == TokenType.Native
 
     private fun usesTemporaryRefundAddress(tokenIn: Token, useTransparentZcashRefundAddress: Boolean) =
-        useTransparentZcashRefundAddress && requiresTransparentRefundAddress(tokenIn)
-
-    private fun requiresTransparentRefundAddress(tokenIn: Token): Boolean =
-        tokenIn.blockchainType == BlockchainType.Zcash &&
-                (tokenIn.type == TokenType.AddressSpecTyped(TokenType.AddressSpecType.Unified) ||
-                        tokenIn.type == TokenType.AddressSpecTyped(TokenType.AddressSpecType.Shielded))
+        useTransparentZcashRefundAddress && tokenIn.isZcashNonTransparent
 }

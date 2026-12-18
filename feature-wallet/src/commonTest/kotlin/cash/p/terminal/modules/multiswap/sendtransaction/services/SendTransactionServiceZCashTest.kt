@@ -1,5 +1,6 @@
 package cash.p.terminal.modules.multiswap.sendtransaction.services
 
+import cash.p.terminal.core.ZcashMaxSendable
 import cash.p.terminal.core.ISendZcashAdapter
 import cash.p.terminal.core.TestDispatcherProvider
 import cash.p.terminal.core.ZcashFeeEstimate
@@ -174,7 +175,8 @@ class SendTransactionServiceZCashTest : KoinTest {
     @Test
     fun availableBalance_addressKnown_isTheMaximumForIt() = runTest(dispatcher) {
         coEvery { adapter.validate(any()) } returns ZcashAdapter.ZCashAddressType.Transparent
-        coEvery { adapter.maxSendable("t1valid", "") } returns BigDecimal("150")
+        coEvery { adapter.maxSendable("t1valid", "") } returns
+            ZcashMaxSendable(BigDecimal("150"), limitedBySize = false)
 
         val service = startedService(address = "t1valid")
 

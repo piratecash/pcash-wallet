@@ -5,6 +5,8 @@ import cash.p.terminal.core.UnsupportedAccountException
 import cash.p.terminal.core.adapters.zcash.ZcashKey
 import cash.p.terminal.core.adapters.zcash.isZcashDatabaseFailure
 import cash.p.terminal.core.adapters.zcash.isZcashDatabaseUnreadable
+import cash.p.terminal.core.adapters.zcash.withSeed
+import cash.p.terminal.core.adapters.zcash.zcashErrorName
 import cash.p.terminal.core.adapters.zcash.zcashAppLogger
 import cash.p.terminal.core.adapters.zcash.zcashKey
 import cash.p.terminal.core.managers.RestoreSettingsManager
@@ -23,6 +25,7 @@ import cash.p.zcash.ZcashSdk
 import cash.p.zcash.ZcashWallet
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.core.logger.AppLogger
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -86,7 +89,32 @@ class ZcashWalletOpenerImpl(
         )
         // After the open, which may erase the mark. A vault locked meanwhile must not strand the opened wallet.
         val deepSweepRequired = tryOrNull { databaseFiles.isPristine(accountId) } != true
-        return OpenedZcashWallet(zcashWallet, dbAccountId, deepSweepRequired, server.url)
+        val postQuantumKeyError = registerPostQuantumKey(zcashWallet, dbAccountId, wallet, logger)
+        return OpenedZcashWallet(zcashWallet, dbAccountId, deepSweepRequired, server.url, postQuantumKeyError)
+    }
+
+    /** A database restored before the SDK knew the pool lacks the key; ZEC stays usable without it. */
+    private suspend fun registerPostQuantumKey(
+        zcashWallet: ZcashWallet,
+        dbAccountId: Int,
+        wallet: Wallet,
+        logger: AppLogger,
+    ): Throwable? {
+        val phrase = wallet.zcashKey() as? ZcashKey.Phrase ?: return null
+        return try {
+            if (zcashWallet.addresses(dbAccountId).postQuantum == null) {
+                phrase.withSeed { seed -> zcashWallet.registerPostQuantumKey(dbAccountId, seed) }
+                logger.info("open: post-quantum key registered")
+            }
+            null
+        } catch (e: CancellationException) {
+            // Nothing owns the wallet yet, so a cancelled open must close it here.
+            withContext(NonCancellable) { closeAfterFailedOpen(zcashWallet, e) }
+            throw e
+        } catch (e: Exception) {
+            logger.warning("open: post-quantum key not registered error=${e.zcashErrorName}")
+            e
+        }
     }
 
     private fun dirState(): String = when {

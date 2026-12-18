@@ -388,6 +388,7 @@ class EmergencyTransferPlanner(
             state = quote.toPlanState(),
             lockedAmount = (quote as? Quote.Ready)?.lockedAmount ?: BigDecimal.ZERO,
             confirmedParams = (quote as? Quote.Ready)?.params,
+            heldReason = (quote as? Quote.Ready)?.heldReason,
         )
     }
 

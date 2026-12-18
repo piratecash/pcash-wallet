@@ -42,10 +42,13 @@ enum class SkipReason(val retriable: Boolean) {
 
     /** The network keeps this part on the account for as long as the account exists. */
     NetworkReserve(false),
+
+    /** The rest does not fit one transaction; the next run sends it. */
+    TooManyCoins(true),
 }
 
 /** What the report asks the user to do with an asset left on the source. */
-enum class ManualAction { RetryLater, SendManually, AvoidDestination }
+enum class ManualAction { RetryLater, TransferRest, SendManually, AvoidDestination }
 
 /**
  * Where the destination itself is the problem, sending there by hand must never be suggested.
@@ -56,6 +59,9 @@ fun SkipReason.manualAction(canRetry: Boolean): ManualAction? = when (this) {
     SkipReason.Error, SkipReason.Interrupted, SkipReason.Busy, SkipReason.InsufficientFunds,
     SkipReason.StaleSequence, SkipReason.FeeIncreased, SkipReason.NoResponse,
         -> if (canRetry) ManualAction.RetryLater else ManualAction.SendManually
+
+    // Nothing to wait for but the sent part's confirmation.
+    SkipReason.TooManyCoins -> if (canRetry) ManualAction.TransferRest else ManualAction.SendManually
 
     SkipReason.BelowFee, SkipReason.NothingLeft -> ManualAction.SendManually
 
@@ -109,6 +115,7 @@ sealed interface Quote {
     /**
      * [amount] may be lowered by the engine before sending; [params] belong to the sender that quoted.
      * [nativeCost]: what the send takes from [feeToken]'s balance, a jetton's forward amount included.
+     * [heldReason]: why [lockedAmount] stays; null derives it from the chain.
      */
     data class Ready(
         val wallet: Wallet,
@@ -119,6 +126,7 @@ sealed interface Quote {
         val lockedAmount: BigDecimal,
         val params: SendParams,
         val nativeCost: BigDecimal = fee,
+        val heldReason: SkipReason? = null,
     ) : Quote
 }
 
@@ -151,13 +159,18 @@ data class PlannedAsset(
     val state: AssetState,
     val lockedAmount: BigDecimal,
     val confirmedParams: SendParams? = null,
+    val heldReason: SkipReason? = null,
 ) {
     /** Only Stellar holds a part back for good: its account reserve. */
     val lockedReason: SkipReason
-        get() = when (wallet.token.blockchainType) {
+        get() = heldReason ?: when (wallet.token.blockchainType) {
             BlockchainType.Stellar -> SkipReason.NetworkReserve
             else -> SkipReason.Locked
         }
+
+    /** A size-capped send holds a part back even when its amount could not be computed. */
+    val holdsPart: Boolean
+        get() = lockedAmount.signum() > 0 || heldReason != null
 
     /** The asset pays its fee in itself: the native coin of its group. */
     val paysOwnFee: Boolean

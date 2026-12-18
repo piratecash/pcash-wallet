@@ -19,6 +19,7 @@ fun AddressSpecType?.selectZcashReceiver(addresses: Addresses, accountType: Acco
     AddressSpecType.Shielded, null -> addresses.sapling
     AddressSpecType.Transparent -> addresses.transparent
     AddressSpecType.Unified -> if (accountType is AccountType.LedgerDevice) addresses.orchard else addresses.unified
+    AddressSpecType.PostQuantum -> addresses.postQuantum
 }
 
 /** Whether [address] delivers into any receiver belonging to this account (used for Duress self-send blocking). */

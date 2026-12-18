@@ -64,6 +64,20 @@ class ZcashAdapterPoolHistoryTest : ZcashAdapterTestFixture() {
         }
 
     @Test
+    fun getTransactions_transparentToOwnPostQuantum_showsSentInTransparentAndReceivedInPostQuantum() =
+        runTest(dispatcher) {
+            val transfer = transaction(mapOf(Pool.TRANSPARENT to -(MOVED + FEE), Pool.POST_QUANTUM to MOVED))
+
+            val sent = records(AddressSpecType.Transparent, transfer).single()
+            val received = records(AddressSpecType.PostQuantum, transfer).single()
+
+            assertEquals(MOVED.convertZatoshiToZec().negate(), sent.mainValue.decimalValue)
+            assertTrue(sent.sentToSelf)
+            assertEquals(TransactionRecordType.BITCOIN_INCOMING, received.transactionRecordType)
+            assertEquals(MOVED.convertZatoshiToZec(), received.mainValue.decimalValue)
+        }
+
+    @Test
     fun getTransactions_transactionOutsideWalletPools_isHidden() = runTest(dispatcher) {
         assertTrue(records(AddressSpecType.Shielded, shielding()).isEmpty())
     }

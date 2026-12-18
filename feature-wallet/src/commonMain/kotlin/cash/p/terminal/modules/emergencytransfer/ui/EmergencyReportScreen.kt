@@ -22,6 +22,7 @@ import cash.p.terminal.resources.emergency_transfer_dont_remind
 import cash.p.terminal.resources.emergency_transfer_hint_avoid
 import cash.p.terminal.resources.emergency_transfer_hint_manual
 import cash.p.terminal.resources.emergency_transfer_hint_retry
+import cash.p.terminal.resources.emergency_transfer_hint_transfer_rest
 import cash.p.terminal.resources.emergency_transfer_keep_source_text
 import cash.p.terminal.resources.emergency_transfer_keep_source_title
 import cash.p.terminal.resources.emergency_transfer_manual_title
@@ -114,6 +115,9 @@ private fun hintText(hint: ManualTransferHint, destinationName: String): String 
     val reason = reasonText(hint.reason, hint.detail)
     return when (hint.action) {
         ManualAction.RetryLater -> stringResource(Res.string.emergency_transfer_hint_retry, hint.token.label(), reason)
+        ManualAction.TransferRest ->
+            stringResource(Res.string.emergency_transfer_hint_transfer_rest, hint.token.label(), reason)
+
         ManualAction.SendManually ->
             stringResource(Res.string.emergency_transfer_hint_manual, hint.token.label(), reason, destinationName)
 

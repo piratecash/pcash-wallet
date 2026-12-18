@@ -9,6 +9,7 @@ import cash.p.terminal.wallet.Wallet
 import cash.p.zcash.BroadcastResult
 import cash.p.zcash.BroadcastStatus
 import io.horizontalsystems.core.entities.BlockchainType
+import java.math.BigDecimal
 
 /** Every pool the wallet spends, swept like the send screen's max: the fixed ZIP 317 fee, no fee levels. */
 class ZcashEmergencySender(
@@ -23,11 +24,19 @@ class ZcashEmergencySender(
             ?: return AssetState.Skipped(SkipReason.Syncing)
         adapter.balanceState.skipReason()?.let { return AssetState.Skipped(it) }
         val balance = adapter.balanceData
-        val amount = adapter.maxSendable(address, memo = "") ?: return AssetState.Skipped(SkipReason.Syncing)
+        val max = adapter.maxSendable(address, memo = "") ?: return AssetState.Skipped(SkipReason.Syncing)
+        val amount = max.amount
         if (amount.signum() <= 0) return nothingToSend(balance.available, balance.lockedAmount)
         return when (val estimate = adapter.estimateFee(amount, address, memo = "")) {
-            is ZcashFeeEstimate.Planned ->
-                Quote.Ready(wallet, address, amount, estimate.fee, wallet.token, balance.lockedAmount, NoSendParams)
+            is ZcashFeeEstimate.Planned -> {
+                val capped = max.limitedBySize
+                val left = (balance.available - amount - estimate.fee).takeIf { capped }?.max(BigDecimal.ZERO)
+                    ?: BigDecimal.ZERO
+                Quote.Ready(
+                    wallet, address, amount, estimate.fee, wallet.token, balance.lockedAmount + left, NoSendParams,
+                    heldReason = SkipReason.TooManyCoins.takeIf { capped },
+                )
+            }
             ZcashFeeEstimate.InsufficientBalance -> AssetState.Skipped(SkipReason.BelowFee)
             is ZcashFeeEstimate.Refused -> AssetState.Skipped(SkipReason.Error)
             ZcashFeeEstimate.Unavailable -> AssetState.Skipped(SkipReason.Syncing)

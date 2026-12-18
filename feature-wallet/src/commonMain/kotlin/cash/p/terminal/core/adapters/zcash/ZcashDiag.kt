@@ -137,5 +137,6 @@ internal fun poolLabel(spec: AddressSpecType?): String = when (spec) {
     AddressSpecType.Shielded -> "Shielded"
     AddressSpecType.Transparent -> "Transparent"
     AddressSpecType.Unified -> "Unified"
+    AddressSpecType.PostQuantum -> "PostQuantum"
     null -> "Sapling"
 }

@@ -76,6 +76,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import cash.p.terminal.core.Caution
 import cash.p.terminal.core.MoneroSpendReadiness
 import cash.p.terminal.core.rememberPremiumToggle
 import cash.p.terminal.featureStacking.ui.staking.StackingType
@@ -96,6 +97,7 @@ import cash.p.terminal.modules.balance.ui.HideBalanceToggle
 import cash.p.terminal.modules.blockchainstatus.BlockchainStatusButton
 import cash.p.terminal.modules.blockchainstatus.BlockchainStatusPage
 import cash.p.terminal.modules.coin.CoinPage
+import cash.p.terminal.modules.contacts.screen.ConfirmationBottomSheet
 import cash.p.terminal.modules.displayoptions.DisplayDiffOptionType
 import cash.p.terminal.modules.manageaccount.dialogs.showBackupRequiredDialog
 import cash.p.terminal.modules.offline.rememberOfflineGatedAction
@@ -135,6 +137,7 @@ import cash.p.terminal.resources.Balance_Address
 import cash.p.terminal.resources.Balance_Receive
 import cash.p.terminal.resources.Balance_Send
 import cash.p.terminal.resources.Button_Cancel
+import cash.p.terminal.resources.Button_Confirm
 import cash.p.terminal.resources.Button_Retry
 import cash.p.terminal.resources.Button_Search
 import cash.p.terminal.resources.CoinPage_Favorite
@@ -168,6 +171,7 @@ import cash.p.terminal.resources.ic_manage_2_24
 import cash.p.terminal.resources.ic_outgoingraw
 import cash.p.terminal.resources.ic_refresh_20
 import cash.p.terminal.resources.ic_search
+import cash.p.terminal.resources.ic_shield_24
 import cash.p.terminal.resources.ic_star_20
 import cash.p.terminal.resources.ic_star_filled_20
 import cash.p.terminal.resources.ic_swap_24
@@ -200,7 +204,7 @@ import cash.p.terminal.resources.staking_unpaid_info_title
 import cash.p.terminal.resources.token_not_synced_description
 import cash.p.terminal.resources.token_not_synced_retry
 import cash.p.terminal.resources.token_not_synced_title
-import cash.p.terminal.resources.typical_fee
+import cash.p.terminal.resources.zcash_shield_confirm_text
 import cash.p.terminal.strings.helpers.TranslatableString
 import cash.p.terminal.ui.compose.components.Badge
 import cash.p.terminal.ui.compose.components.BadgeText
@@ -359,7 +363,7 @@ fun TokenBalanceScreen(
                 val token = viewModel.uiState.balanceViewItem?.wallet?.token ?: return@swapClick
                 onSwapClicked(viewModel, navigation, pages.swapFrom(token), hud)
             },
-            onShieldClick = viewModel::proposeShielding,
+            onShieldClick = viewModel::onShieldClick,
             onSyncErrorClick = { onSyncErrorClicked(it, viewModel, navigation, hud) },
             onStackingClicked = onStackingClicked,
             onShowAllTransactionsClicked = onShowAllTransactionsClicked,
@@ -377,6 +381,15 @@ fun TokenBalanceScreen(
         isLocked = isLocked,
         nftSection = nftSection,
     )
+
+    val shieldingConfirmation = viewModel.shieldingConfirmation
+    if (shieldingConfirmation != null && !isLocked) {
+        ShieldingConfirmationSheet(
+            confirmation = shieldingConfirmation,
+            onConfirm = viewModel::confirmShielding,
+            onDismiss = viewModel::dismissShielding,
+        )
+    }
 
     if (showMoneroSendPreparation) {
         val ledgerWallet = viewModel.uiState.moneroLedgerWallet
@@ -2047,6 +2060,50 @@ private fun onSwapClicked(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+private fun ShieldingConfirmationSheet(
+    confirmation: ShieldingConfirmation,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    TransparentModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+    ) {
+        ConfirmationBottomSheet(
+            title = stringResource(Res.string.shield_funds),
+            text = stringResource(
+                Res.string.zcash_shield_confirm_text,
+                confirmation.amount,
+                confirmation.coins,
+                confirmation.fee,
+                confirmation.receives,
+            ),
+            iconPainter = painterResource(Res.drawable.ic_shield_24),
+            iconTint = ColorFilter.tint(ComposeAppTheme.colors.statusWarning),
+            confirmText = stringResource(Res.string.Button_Confirm),
+            cautionType = Caution.Type.Warning,
+            cancelText = stringResource(Res.string.Button_Cancel),
+            onConfirm = {
+                scope.launch {
+                    sheetState.hide()
+                    onConfirm()
+                }
+            },
+            onClose = {
+                scope.launch {
+                    sheetState.hide()
+                    onDismiss()
+                }
+            },
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
 fun MoneroSendPreparationBottomSheet(
     ledgerWallet: Boolean,
     syncInProgress: Boolean,
@@ -2254,7 +2311,7 @@ private fun ButtonsRow(
                 enabled = isShieldEnabled,
             )
             body_grey(
-                text = stringResource(Res.string.typical_fee),
+                text = stringResource(viewItem.wallet.shieldFeeHint),
                 modifier = Modifier.padding(top = 4.dp)
             )
         }
@@ -2396,5 +2453,22 @@ private fun TokenExcludedFromTotalSectionPreview() {
                 onIncludeInTotalClick = {},
             )
         }
+    }
+}
+
+@Preview
+@Composable
+private fun ShieldingConfirmationSheetPreview() {
+    ComposeAppTheme {
+        ShieldingConfirmationSheet(
+            confirmation = ShieldingConfirmation(
+                amount = "0.0038 ZEC",
+                coins = 3,
+                fee = "0.0003 ZEC",
+                receives = "0.0035 ZEC",
+            ),
+            onConfirm = {},
+            onDismiss = {},
+        )
     }
 }

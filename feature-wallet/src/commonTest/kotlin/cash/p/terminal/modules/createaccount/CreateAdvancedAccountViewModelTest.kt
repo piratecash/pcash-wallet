@@ -18,7 +18,9 @@ import cash.p.terminal.wallet.slip39.Slip39SecretSize
 import io.horizontalsystems.core.Translator
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.hdwalletkit.Language
+import io.horizontalsystems.hdwalletkit.Mnemonic
 import io.mockk.Runs
+import io.mockk.andThenJust
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.coVerifyOrder
@@ -39,6 +41,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
@@ -62,6 +65,7 @@ class CreateAdvancedAccountViewModelTest {
     private val localStorage = mockk<WalletOnboardingStorage>()
     private val slip39AccountTypeFactory = mockk<Slip39AccountTypeFactory>()
     private val slip39Type = AccountType.Slip39(List(20) { "academic" }, PASSPHRASE, ByteArray(16))
+    private var createdAccounts = 0
 
     @Before
     fun setUp() {
@@ -195,7 +199,7 @@ class CreateAdvancedAccountViewModelTest {
         verify(exactly = 1) {
             accountFactory.account(any(), slip39Type, AccountOrigin.Created, backedUp = false, fileBackedUp = false)
         }
-        verify(exactly = 1) { accountManager.save(any()) }
+        verify(exactly = 1) { accountManager.save(any(), any()) }
         assertSame(slip39Type, viewModel.success)
     }
 
@@ -243,7 +247,7 @@ class CreateAdvancedAccountViewModelTest {
         viewModel.createMnemonicAccount()
         advanceUntilIdle()
 
-        verify(exactly = 0) { accountManager.save(any()) }
+        verify(exactly = 0) { accountManager.save(any(), any()) }
         assertNull(viewModel.success)
         assertEquals("translated", viewModel.error)
         assertFalse(viewModel.loading)
@@ -282,7 +286,7 @@ class CreateAdvancedAccountViewModelTest {
 
         assertNotNull(viewModel.passphraseState)
         coVerify(exactly = 0) { slip39AccountTypeFactory.createNew(any(), any()) }
-        verify(exactly = 0) { accountManager.save(any()) }
+        verify(exactly = 0) { accountManager.save(any(), any()) }
         assertNull(viewModel.success)
     }
 
@@ -301,7 +305,7 @@ class CreateAdvancedAccountViewModelTest {
         advanceUntilIdle()
 
         assertNull(viewModel.passphraseState)
-        verify(exactly = 1) { accountManager.save(any()) }
+        verify(exactly = 1) { accountManager.save(any(), any()) }
         assertNotNull(viewModel.success)
     }
 
@@ -333,6 +337,185 @@ class CreateAdvancedAccountViewModelTest {
         assertEquals("", assertIs<AccountType.Mnemonic>(viewModel.success).passphrase)
     }
 
+    @Test
+    fun advancedDraft_beginMutateAndCommit_updatesCommittedStateAndClearsDraft() {
+        val viewModel = createViewModel()
+
+        viewModel.onAdvancedAction(AdvancedDraftAction.Begin)
+        viewModel.onAdvancedAction(AdvancedDraftAction.SetName("Entropy Wallet"))
+        viewModel.onAdvancedAction(AdvancedDraftAction.SetKind(WalletKind.Mnemonic(MnemonicKind.Mnemonic24)))
+        viewModel.onAdvancedAction(AdvancedDraftAction.SetLanguage(Language.Spanish))
+        viewModel.onAdvancedAction(AdvancedDraftAction.SetPassphraseEnabled(true))
+        viewModel.onAdvancedAction(AdvancedDraftAction.SetPassphrase(PASSPHRASE))
+        viewModel.onAdvancedAction(AdvancedDraftAction.SetPassphraseConfirmation(PASSPHRASE))
+
+        assertEquals("Wallet 1", viewModel.accountName)
+        assertEquals(WalletKind.Mnemonic(MnemonicKind.Mnemonic12), viewModel.selectedKind)
+        assertEquals(Language.English, viewModel.selectedLanguage)
+        assertFalse(viewModel.passphraseEnabled)
+        assertEquals(Mnemonic.EntropyStrength.Default, viewModel.entropyStrength)
+        assertTrue(assertNotNull(viewModel.advancedDraft).canEnterHumanEntropy)
+
+        assertTrue(viewModel.commitAdvancedDraft())
+        assertNull(viewModel.advancedDraft)
+        assertEquals("Entropy Wallet", viewModel.accountName)
+        assertEquals(WalletKind.Mnemonic(MnemonicKind.Mnemonic24), viewModel.selectedKind)
+        assertEquals(Language.Spanish, viewModel.selectedLanguage)
+        assertTrue(viewModel.passphraseEnabled)
+        assertEquals(Mnemonic.EntropyStrength.VeryHigh, viewModel.entropyStrength)
+
+        viewModel.onAdvancedAction(AdvancedDraftAction.Begin)
+        val reopened = assertNotNull(viewModel.advancedDraft)
+        assertEquals(PASSPHRASE, reopened.passphrase)
+        assertEquals(PASSPHRASE, reopened.passphraseConfirmation)
+        assertTrue(reopened.isPassphraseValid)
+    }
+
+    @Test
+    fun advancedDraft_passphraseTermsAcceptedThenDiscard_leavesCommittedUnchanged() {
+        val viewModel = createViewModel()
+
+        viewModel.onAdvancedAction(AdvancedDraftAction.Begin)
+        viewModel.onAdvancedAction(AdvancedDraftAction.SetName("Unsaved"))
+        viewModel.onAdvancedAction(AdvancedDraftAction.SetPassphraseEnabled(true))
+        viewModel.onAdvancedAction(AdvancedDraftAction.SetPassphrase(PASSPHRASE))
+        viewModel.onAdvancedAction(AdvancedDraftAction.SetPassphraseConfirmation(PASSPHRASE))
+        viewModel.onAdvancedAction(AdvancedDraftAction.Discard)
+
+        assertNull(viewModel.advancedDraft)
+        assertEquals("Wallet 1", viewModel.accountName)
+        assertFalse(viewModel.passphraseEnabled)
+    }
+
+    @Test
+    fun advancedDraft_switchBip39ToShamir_updatesDraftAndValidatesPassphraseRules() {
+        val viewModel = createViewModel()
+
+        viewModel.onAdvancedAction(AdvancedDraftAction.Begin)
+        viewModel.onAdvancedAction(AdvancedDraftAction.SetPassphraseEnabled(true))
+        assertFalse(assertNotNull(viewModel.advancedDraft).isPassphraseValid)
+        assertNotNull(assertNotNull(viewModel.advancedDraft).passphraseState)
+
+        viewModel.onAdvancedAction(AdvancedDraftAction.SetPassphrase(DOTLESS_I))
+        viewModel.onAdvancedAction(AdvancedDraftAction.SetPassphraseConfirmation("other"))
+        assertNotNull(assertNotNull(viewModel.advancedDraft).passphraseConfirmState)
+        assertFalse(viewModel.commitAdvancedDraft())
+
+        viewModel.onAdvancedAction(AdvancedDraftAction.SetPassphraseConfirmation(DOTLESS_I))
+        assertTrue(assertNotNull(viewModel.advancedDraft).isPassphraseValid)
+
+        viewModel.onAdvancedAction(AdvancedDraftAction.SetKind(SHAMIR_20))
+        val shamirDraft = assertNotNull(viewModel.advancedDraft)
+        assertTrue(shamirDraft.isShamir)
+        assertFalse(shamirDraft.isBip39)
+        assertFalse(shamirDraft.canEnterHumanEntropy)
+        assertFalse(shamirDraft.isPassphraseValid)
+        assertNotNull(shamirDraft.passphraseState)
+        assertFalse(viewModel.isShamir)
+
+        viewModel.onAdvancedAction(AdvancedDraftAction.SetKind(MONERO))
+        val moneroDraft = assertNotNull(viewModel.advancedDraft)
+        assertFalse(moneroDraft.isBip39)
+        assertFalse(moneroDraft.showPassphraseBlock)
+        assertFalse(moneroDraft.canEnterHumanEntropy)
+        assertTrue(moneroDraft.isPassphraseValid)
+    }
+
+    @Test
+    fun createAccountFromEntropy_validEntropy_createsAccountPreparesSettingsAndZeroesBuffer() =
+        runTest(dispatcher) {
+            val expectedWords = List(12) { "palabra$it" }
+            val capturedEntropy = ByteArray(16)
+            every { wordsManager.generateWords(any<ByteArray>(), Language.Spanish) } answers {
+                firstArg<ByteArray>().copyInto(capturedEntropy)
+                expectedWords
+            }
+            val viewModel = createViewModel()
+            viewModel.onAdvancedAction(AdvancedDraftAction.Begin)
+            viewModel.onAdvancedAction(AdvancedDraftAction.SetLanguage(Language.Spanish))
+            viewModel.onAdvancedAction(AdvancedDraftAction.SetPassphraseEnabled(true))
+            viewModel.onAdvancedAction(AdvancedDraftAction.SetPassphrase(PASSPHRASE))
+            viewModel.onAdvancedAction(AdvancedDraftAction.SetPassphraseConfirmation(PASSPHRASE))
+            assertTrue(viewModel.commitAdvancedDraft())
+
+            val entropy = ByteArray(16) { (it + 1).toByte() }
+            val created = viewModel.createAccountFromEntropy(entropy)
+
+            assertTrue(created)
+            assertContentEquals(ByteArray(16) { (it + 1).toByte() }, capturedEntropy)
+            assertTrue(entropy.all { it == 0.toByte() })
+            val mnemonic = assertIs<AccountType.Mnemonic>(viewModel.success)
+            assertEquals(expectedWords, mnemonic.words)
+            assertEquals(PASSPHRASE, mnemonic.passphrase)
+            coVerifyOrder {
+                accountManager.save(any(), any())
+                predefinedBlockchainSettingsProvider.prepareNew(any(), BlockchainType.Zcash)
+                predefinedBlockchainSettingsProvider.prepareNew(any(), BlockchainType.Monero)
+                walletActivator.activateWalletsSuspended(any(), TokenQuery.defaultTokenQueries)
+                accountManager.setActiveAccountId("account-1")
+            }
+
+            val secondEntropy = ByteArray(16) { 0x5A }
+            assertFalse(viewModel.createAccountFromEntropy(secondEntropy))
+            assertTrue(secondEntropy.all { it == 0.toByte() })
+        }
+
+    @Test
+    fun createAccountFromEntropy_persistenceThrows_resetsLoadingSetsErrorAndReturnsFalse() =
+        runTest(dispatcher) {
+            every { wordsManager.generateWords(any<ByteArray>(), Language.English) } returns List(12) { "word" }
+            coEvery { walletActivator.activateWalletsSuspended(any(), any()) } throws IllegalStateException("db")
+            val viewModel = createViewModel()
+            val entropy = ByteArray(16) { 0x7F }
+
+            val created = viewModel.createAccountFromEntropy(entropy)
+
+            assertFalse(created)
+            assertFalse(viewModel.loading)
+            assertNull(viewModel.success)
+            assertEquals("translated", viewModel.error)
+            assertTrue(entropy.all { it == 0.toByte() })
+
+            every { accountManager.save(any(), any()) } throws IllegalStateException("save")
+            viewModel.onErrorShown()
+            assertFalse(viewModel.createAccountFromEntropy(ByteArray(16) { 0x11 }))
+            assertFalse(viewModel.loading)
+            assertEquals("translated", viewModel.error)
+        }
+
+    @Test
+    fun createAccountFromEntropy_activationThrowsThenRetry_rollsBackFirstAccountAndCreatesOne() =
+        runTest(dispatcher) {
+            every { wordsManager.generateWords(any<ByteArray>(), Language.English) } returns List(12) { "word" }
+            coEvery { walletActivator.activateWalletsSuspended(any(), any()) } throws
+                IllegalStateException("db") andThenJust Runs
+            val viewModel = createViewModel()
+
+            assertFalse(viewModel.createAccountFromEntropy(ByteArray(16) { 0x7F }))
+            coVerify(exactly = 1) { accountManager.delete("account-1") }
+
+            viewModel.onErrorShown()
+            assertTrue(viewModel.createAccountFromEntropy(ByteArray(16) { 0x7F }))
+            verify(exactly = 2) { accountManager.save(any(), false) }
+            coVerify(exactly = 1) { accountManager.delete(any()) }
+            verify(exactly = 0) { accountManager.setActiveAccountId("account-1") }
+            verify(exactly = 1) { accountManager.setActiveAccountId("account-2") }
+            assertNotNull(viewModel.success)
+        }
+
+    @Test
+    fun onChangeAccountName_clearingCustomName_keepsEmptyInputAndFallsBackAccountName() {
+        val viewModel = createViewModel()
+
+        viewModel.onChangeAccountName("Savings")
+        assertEquals("Savings", viewModel.accountNameInput)
+        assertEquals("Savings", viewModel.accountName)
+
+        viewModel.onChangeAccountName("")
+        assertEquals("", viewModel.accountNameInput)
+        assertEquals("Wallet 1", viewModel.accountName)
+    }
+
     private fun createShamirViewModel(): CreateAdvancedAccountViewModel {
         coEvery { slip39AccountTypeFactory.createNew(Slip39SecretSize.Bits128, any()) } returns slip39Type
         return createViewModel().apply { setKind(SHAMIR_20) }
@@ -359,6 +542,7 @@ class CreateAdvancedAccountViewModelTest {
             predefinedBlockchainSettingsProvider = predefinedBlockchainSettingsProvider,
             restoreSettingsManager = restoreSettingsManager,
         ),
+        accountManager = accountManager,
         walletActivator = walletActivator,
         passphraseValidator = passphraseValidator,
         localStorage = localStorage,
@@ -366,8 +550,10 @@ class CreateAdvancedAccountViewModelTest {
     )
 
     private fun account(type: AccountType): Account {
+        val id = "account-${++createdAccounts}"
         return mockk {
             every { this@mockk.type } returns type
+            every { this@mockk.id } returns id
         }
     }
 

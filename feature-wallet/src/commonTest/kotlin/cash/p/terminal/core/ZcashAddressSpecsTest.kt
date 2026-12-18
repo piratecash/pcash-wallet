@@ -105,6 +105,16 @@ class ZcashAddressSpecsTest {
     }
 
     @Test
+    fun zcashAddressSpecs_ledger_ownsNoPostQuantum() {
+        val accountType = AccountType.LedgerDevice("id", "model", "key")
+
+        assertEquals(
+            setOf(AddressSpecType.Transparent, AddressSpecType.Unified),
+            accountType.zcashAddressSpecs()
+        )
+    }
+
+    @Test
     fun zcashAddressSpecs_ufvkTheSdkRejects_ownsNothing() {
         mockkStatic(ZCASH_SDK_EXTENSIONS)
         every { ZcashSdk.keyPools(any(), any()) } throws IllegalArgumentException("not a key")

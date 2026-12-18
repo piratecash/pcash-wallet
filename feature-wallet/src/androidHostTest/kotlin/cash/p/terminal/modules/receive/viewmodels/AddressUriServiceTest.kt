@@ -7,6 +7,7 @@ import io.horizontalsystems.core.entities.Blockchain
 import io.horizontalsystems.core.entities.BlockchainType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -57,4 +58,16 @@ class AddressUriServiceTest {
         type = type,
         decimals = 9,
     )
+
+    @Test
+    fun refreshUri_zcashAddressSpecs_omitTokenUidButKeepAmountAndBlockchain() {
+        listOf(TokenType.AddressSpecType.PostQuantum, TokenType.AddressSpecType.Unified).forEach { spec ->
+            val uri = uri(token(BlockchainType.Zcash, TokenType.AddressSpecTyped(spec)))
+
+            assertFalse(uri, uri.contains("token_uid"))
+            assertTrue(uri, uri.contains("amount=1"))
+            assertTrue(uri, uri.contains("blockchain_uid=zcash"))
+        }
+    }
+
 }

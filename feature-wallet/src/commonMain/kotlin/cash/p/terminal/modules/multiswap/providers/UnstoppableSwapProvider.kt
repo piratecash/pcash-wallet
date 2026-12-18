@@ -228,7 +228,7 @@ class UnstoppableSwapProvider(
     )
 
     override suspend fun supports(tokenFrom: Token, tokenTo: Token) =
-        supports(tokenFrom) && supports(tokenTo)
+        !tokenTo.isZcashPostQuantum && supports(tokenFrom) && supports(tokenTo)
 
     override suspend fun supports(token: Token): Boolean {
         if (token.isZcashShielded) return false

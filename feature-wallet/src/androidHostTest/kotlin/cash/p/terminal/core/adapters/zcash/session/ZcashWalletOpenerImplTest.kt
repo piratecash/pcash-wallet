@@ -16,20 +16,24 @@ import cash.p.terminal.wallet.AccountOrigin
 import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.Wallet
 import cash.p.zcash.AccountInfo
+import cash.p.zcash.Addresses
 import cash.p.zcash.ServerConfig
 import cash.p.zcash.Transport
 import cash.p.zcash.ZcashException
 import cash.p.zcash.ZcashSdk
 import cash.p.zcash.ZcashWallet
+import cash.p.zcash.deriveSeed
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
+import io.mockk.mockkStatic
 import io.mockk.spyk
 import io.mockk.unmockkAll
 import io.mockk.verify
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
@@ -37,6 +41,8 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -74,6 +80,7 @@ class ZcashWalletOpenerImplTest {
         failureReporter = ZcashDatabaseFailureReporter(databaseFiles, mockk<NonFatalReporter>(relaxed = true))
 
         mockkObject(ZcashSdk)
+        mockkStatic("cash.p.zcash.ZcashSdkKt")
         mockkObject(ZcashWallet.Companion)
         coEvery { ZcashSdk.initialize(any(), any()) } returns Unit
         coEvery { ZcashWallet.open(any(), any(), any(), any()) } returns zcashWallet
@@ -405,6 +412,68 @@ class ZcashWalletOpenerImplTest {
     fun open_selectedServer_reportsItsUrl() = runTest {
         assertEquals("https://zec.rocks:443", opener().open(wallet()).serverUrl)
     }
+
+    @Test
+    fun open_databaseWithoutThePostQuantumKey_registersItAndWipesTheSeed() = runTest {
+        val seed = ByteArray(64) { 5 }
+        coEvery { ZcashSdk.deriveSeed("one two three", "pass") } returns seed
+        coEvery { zcashWallet.addresses(DB_ACCOUNT_ID) } returns addresses(postQuantum = null)
+        var seedAtRegistration: ByteArray? = null
+        coEvery { zcashWallet.registerPostQuantumKey(DB_ACCOUNT_ID, any()) } coAnswers {
+            seedAtRegistration = secondArg<ByteArray>().copyOf()
+            "tu1pq"
+        }
+
+        val opened = opener().open(wallet(passphrase = "pass"))
+
+        assertArrayEquals(ByteArray(64) { 5 }, seedAtRegistration)
+        assertArrayEquals(ByteArray(64), seed)
+        assertNull(opened.postQuantumKeyError)
+    }
+
+    @Test
+    fun open_postQuantumKeyAlreadyStored_skipsTheSeed() = runTest {
+        coEvery { zcashWallet.addresses(DB_ACCOUNT_ID) } returns addresses(postQuantum = "tu1pq")
+
+        opener().open(wallet())
+
+        coVerify(exactly = 0) { ZcashSdk.deriveSeed(any(), any()) }
+        coVerify(exactly = 0) { zcashWallet.registerPostQuantumKey(any(), any()) }
+    }
+
+    @Test
+    fun open_postQuantumRegistrationFails_opensTheWalletWithTheError() = runTest {
+        val failure = ZcashException("[seed-mismatch] another wallet")
+        coEvery { ZcashSdk.deriveSeed(any(), any()) } returns ByteArray(64)
+        coEvery { zcashWallet.addresses(DB_ACCOUNT_ID) } returns addresses(postQuantum = null)
+        coEvery { zcashWallet.registerPostQuantumKey(any(), any()) } throws failure
+
+        val opened = opener().open(wallet())
+
+        assertEquals(zcashWallet, opened.wallet)
+        assertEquals(failure, opened.postQuantumKeyError)
+        coVerify(exactly = 0) { zcashWallet.close() }
+    }
+
+    @Test
+    fun open_cancelledDuringPostQuantumRegistration_closesTheOpenedWallet() = runTest {
+        coEvery { ZcashSdk.deriveSeed(any(), any()) } returns ByteArray(64)
+        coEvery { zcashWallet.addresses(DB_ACCOUNT_ID) } returns addresses(postQuantum = null)
+        coEvery { zcashWallet.registerPostQuantumKey(any(), any()) } throws CancellationException("left Receive")
+
+        assertFailsWith<CancellationException> { opener().open(wallet()) }
+
+        coVerify(exactly = 1) { zcashWallet.close() }
+    }
+
+    private fun addresses(postQuantum: String?) = Addresses(
+        unified = "u1test",
+        sapling = "zs1test",
+        orchard = "u1orchard",
+        transparent = "t1test",
+        diversifierIndex = 0,
+        postQuantum = postQuantum,
+    )
 
     private fun opener(failureReporter: ZcashDatabaseFailureReporter = this.failureReporter) = ZcashWalletOpenerImpl(
         databaseFiles = databaseFiles,

@@ -94,6 +94,19 @@ internal class EmergencyTransferPlannerTest : EmergencyTransferPlannerTestBase()
     }
 
     @Test
+    fun plan_readyQuoteHeldBySize_lockedReasonTooManyCoins() = runTest(dispatcher) {
+        balance("1", AdapterState.Synced)
+        coEvery { sender.quote(btcWallet, DEST_ADDRESS, FeeLevel.High, null) } returns Quote.Ready(
+            btcWallet, DEST_ADDRESS, BigDecimal("0.5"), BigDecimal("0.1"), btcWallet.token, BigDecimal("0.4"),
+            object : SendParams {}, heldReason = SkipReason.TooManyCoins,
+        )
+
+        val asset = planner().planAll(source, destination, FeeLevel.High).single()
+
+        assertEquals(SkipReason.TooManyCoins, asset.lockedReason)
+    }
+
+    @Test
     fun plan_storedAsset_quotesToStoredAddress() = runTest(dispatcher) {
         balance("1", AdapterState.Synced)
         val stored = EmergencyTransferAsset("t1", btcWallet.tokenQueryId, "stored-address", SOURCE_ADDRESS, null)
