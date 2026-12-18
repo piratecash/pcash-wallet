@@ -8,6 +8,7 @@ import cash.p.terminal.core.providers.FeeRates
 import cash.p.terminal.core.usecase.RecordBitcoinReplacementUseCase
 import cash.p.terminal.entities.TransactionValue
 import cash.p.terminal.entities.transactionrecords.bitcoin.BitcoinTransactionRecord
+import cash.p.terminal.ledger.bitcoin.LedgerTaprootSafety
 import cash.p.terminal.ledger.domain.LedgerIdentityMismatchException
 import cash.p.terminal.modules.contacts.ContactsRepository
 import cash.p.terminal.modules.offline.OfflineOperationGate
@@ -36,6 +37,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -89,6 +91,12 @@ class ResendBitcoinViewModelTest {
             modules(module {
                 single<DispatcherProvider> {
                     TestDispatcherProvider(mainDispatcher, CoroutineScope(mainDispatcher), io = ioDispatcher)
+                }
+                single<LedgerTaprootSafety> {
+                    mockk {
+                        every { requiredVersion(any(), any()) } returns flowOf("2.2.10")
+                        every { minFixedVersion(any()) } returns "2.2.10"
+                    }
                 }
             })
         }
