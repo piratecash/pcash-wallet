@@ -33,6 +33,7 @@ import cash.p.terminal.modules.transactions.isIncomingForAmlCheck
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.icon_24_nft_placeholder
 import io.horizontalsystems.core.Translator
+import cash.p.terminal.strings.helpers.shorten
 import cash.p.terminal.ui_compose.ColorName
 import cash.p.terminal.ui_compose.ColoredValue
 import cash.p.terminal.ui_compose.amountColor
@@ -636,14 +637,19 @@ object TransactionViewItemFactoryHelper {
         method: String?,
         contractAddress: String,
         blockchainType: BlockchainType,
-    ) = listOf(
-        TransactionInfoViewItem.Transaction(
-            method?.let(::localizedEvmMethodLabel)
-                ?: Translator.getString(Res.string.Transactions_ContractCall),
-            addressMetadataManager.mapped(blockchainType, contractAddress),
-            TransactionViewItem.Icon.Platform.fromBlockchainType(blockchainType).iconRes
+    ): List<TransactionInfoViewItem> {
+        val metadata = addressMetadataManager.get(blockchainType, contractAddress)
+        val displayValue = metadata.contact?.name ?: metadata.label ?: contractAddress.shorten()
+        return listOf(
+            TransactionInfoViewItem.Transaction(
+                leftValue = method?.let(::localizedEvmMethodLabel)
+                    ?: Translator.getString(Res.string.Transactions_ContractCall),
+                rightValue = displayValue,
+                icon = TransactionViewItem.Icon.Platform.fromBlockchainType(blockchainType).iconRes,
+                rawAddress = contractAddress.takeIf { metadata.contact == null && metadata.label == null },
+            )
         )
-    )
+    }
 
     fun getBitcoinSectionItems(
         transaction: BitcoinTransactionRecord,

@@ -38,6 +38,8 @@ class DesktopWalletSettingsStorageTest {
         assertFalse(storage.utxoExpertModeEnabledFlow.value)
         assertFalse(storage.swapMevProtectionEnabled)
         assertFalse(storage.transferPasscodeEnabled)
+        assertTrue(storage.smartMiddleEnabled)
+        assertTrue(storage.smartMiddleEnabledFlow.value)
     }
 
     @Test
@@ -47,6 +49,7 @@ class DesktopWalletSettingsStorageTest {
         storage.utxoExpertModeEnabled = true
         storage.swapMevProtectionEnabled = true
         storage.transferPasscodeEnabled = true
+        storage.smartMiddleEnabled = false
 
         assertEquals(AmountInputType.CURRENCY, storage.amountInputType)
         assertFalse(storage.rbfEnabled)
@@ -54,6 +57,8 @@ class DesktopWalletSettingsStorageTest {
         assertTrue(storage.utxoExpertModeEnabledFlow.value)
         assertTrue(storage.swapMevProtectionEnabled)
         assertTrue(storage.transferPasscodeEnabled)
+        assertFalse(storage.smartMiddleEnabled)
+        assertFalse(storage.smartMiddleEnabledFlow.value)
 
         storage.amountInputType = null
         assertNull(storage.amountInputType)

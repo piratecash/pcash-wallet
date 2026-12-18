@@ -28,6 +28,7 @@ import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkAll
 import io.mockk.verify
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -55,6 +56,8 @@ class TransactionViewItemFactorySwapReplacementTest {
     private var storedLinks = emptySet<String>()
     private val settingsStorage = mockk<TransactionSettingsStorage> {
         every { addressPoisoningViewMode } returns AddressPoisoningViewMode.COMPACT
+        every { smartMiddleEnabled } returns true
+        every { smartMiddleEnabledFlow } returns MutableStateFlow(true)
         every { bitcoinReplacementLinks } answers { storedLinks }
         every { bitcoinReplacementLinks = any() } answers { storedLinks = firstArg() }
     }

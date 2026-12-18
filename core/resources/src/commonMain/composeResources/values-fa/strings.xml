@@ -1033,6 +1033,12 @@
     <string name="address_poisoning_view_suspicious">تراکنش مشکوک</string>
     <string name="address_poisoning_view_address_book">آدرس در دفترچه آدرس است</string>
     <string name="address_poisoning_view_blockchain">دریافت شده از بلاکچین</string>
+    <string name="smart_middle_toggle_title">برجسته‌سازی بخش آدرس</string>
+    <string name="smart_middle_toggle_description">به‌جای وسط دقیق آدرس، به‌یادماندنی‌ترین بخش آن را نمایش داده و برجسته می‌کنیم. این کار تشخیص آدرس جعلی را آسان‌تر می‌کند.</string>
+    <string name="smart_middle_info_title">بخش برجسته‌شده</string>
+    <string name="smart_middle_info_paragraph_1">به‌جای وسط دقیق آدرس، P.CASH به‌یادماندنی‌ترین بخش آن را نشان می‌دهد — %1$s. این بخش توسط یک الگوریتم انتخاب می‌شود و برای یک آدرس مشخص همواره ثابت است.</string>
+    <string name="smart_middle_info_paragraph_2">کلاهبرداران آدرس‌هایی با همان کاراکترهای اول و آخر می‌سازند. آدرس جعلی تقریباً به‌طور حتم بخش متفاوتی را نشان خواهد داد — آن را به همراه ابتدا و انتهای آدرس بررسی کنید.</string>
+    <string name="smart_middle_info_paragraph_3">اگر بخش به‌یادماندنی یافت نشود، وسط معمولی را بدون برجسته‌سازی نمایش می‌دهیم.</string>
 
     <string name="offline_mode_title">حالت آفلاین</string>
     <string name="offline_mode_settings_description">توقف همگام‌سازی بلاکچین. کل شبکه %1$s را تحت تأثیر قرار می‌دهد — %2$s</string>

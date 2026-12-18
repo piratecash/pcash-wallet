@@ -54,6 +54,7 @@ import io.mockk.mockkObject
 import io.mockk.slot
 import io.mockk.unmockkAll
 import io.mockk.verify
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -133,6 +134,8 @@ class TransactionViewItemFactoryCacheTest {
         every { balanceHiddenManager.isTransactionInfoHidden(any()) } returns false
         every { balanceHiddenManager.isTransactionInfoHiddenForWallet(any(), any()) } returns false
         every { localStorage.addressPoisoningViewMode } returns AddressPoisoningViewMode.COMPACT
+        every { localStorage.smartMiddleEnabled } returns true
+        every { localStorage.smartMiddleEnabledFlow } returns MutableStateFlow(true)
         every { swapTransactionMatcher.findMatchingSwap(any()) } returns null
         coEvery { poisonAddressManager.getPoisonStatus(any<TransactionRecord>()) } returns PoisonStatus.BLOCKCHAIN
 

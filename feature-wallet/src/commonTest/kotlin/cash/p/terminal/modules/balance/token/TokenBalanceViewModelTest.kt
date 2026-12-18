@@ -14,6 +14,8 @@ import cash.p.terminal.core.adapters.zcash.session.ZcashAddressSearchState
 import cash.p.terminal.core.adapters.zcash.session.ZcashSyncScheduler
 import cash.p.terminal.core.managers.AmlStatusManager
 import cash.p.terminal.core.managers.AddressLabelManager
+import cash.p.terminal.core.managers.AddressMetadataManager
+import cash.p.terminal.core.managers.BalanceHiddenManager
 import cash.p.terminal.core.managers.EvmBlockchainManager
 import cash.p.terminal.core.managers.HistoryRescanManager
 import cash.p.terminal.core.managers.HistoryRescanState
@@ -40,7 +42,10 @@ import cash.p.terminal.core.storage.ExcludedFromTotalWalletStorage
 import cash.p.terminal.core.storage.SwapProviderTransactionsStorage
 import cash.p.terminal.entities.OfflineBlockchain
 import cash.p.terminal.entities.PendingTransactionDraft
+import cash.p.terminal.entities.transactionrecords.PendingTransactionRecord
 import cash.p.terminal.entities.transactionrecords.TransactionRecord
+import cash.p.terminal.modules.multiswap.providers.AndroidUnstoppableProviderTitles
+import cash.p.terminal.modules.transactions.poison_status.PoisonStatus
 import cash.p.terminal.modules.balance.BalanceViewItem
 import cash.p.terminal.modules.balance.BalanceViewItemFactory
 import cash.p.terminal.modules.balance.SyncingProgress
@@ -102,6 +107,7 @@ import com.piratecash.monero.signer.HardwareWalletOperationException
 import io.horizontalsystems.core.entities.Blockchain
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.core.Translator
+import io.horizontalsystems.core.helpers.DateHelper
 import org.jetbrains.compose.resources.StringResource
 import io.mockk.clearMocks
 import io.mockk.coEvery
@@ -224,6 +230,7 @@ class TokenBalanceViewModelTest : KoinTest {
     private lateinit var recordsLoadFailedFlow: MutableStateFlow<Boolean>
     private lateinit var searchScanStateFlow: MutableStateFlow<SearchScanState>
     private lateinit var nativeBalanceUpdatedFlow: MutableSharedFlow<Unit>
+    private lateinit var smartMiddleEnabledFlow: MutableStateFlow<Boolean>
     private val accountsFlow = MutableSharedFlow<List<Account>>(extraBufferCapacity = 1)
     private var nativeBalanceData = BalanceData(available = BigDecimal.ZERO)
 
@@ -268,6 +275,7 @@ class TokenBalanceViewModelTest : KoinTest {
         amlStatusUpdates = MutableSharedFlow()
         amlEnabledStateFlow = MutableStateFlow(false)
         nativeBalanceUpdatedFlow = MutableSharedFlow()
+        smartMiddleEnabledFlow = MutableStateFlow(true)
         nativeBalanceData = BalanceData(available = BigDecimal.ZERO)
 
         testWallet = createTestWallet()
@@ -296,6 +304,17 @@ class TokenBalanceViewModelTest : KoinTest {
         every { balanceHiddenManager.isWalletBalanceHidden(any()) } returns false
         every { balanceHiddenManager.anyTransactionVisibilityChangedFlow } returns anyTransactionVisibilityChangedFlow
         every { contactsRepository.contactsFlow } returns MutableStateFlow(emptyList())
+        stubAmlAndDisplayDefaults()
+        coEvery { transactionViewItemFactory.convertToViewItemCached(any(), any(), any()) } answers {
+            createMockTransactionViewItem(firstArg<TransactionItem>().record.uid)
+        }
+        coEvery { adapterManager.awaitAdapterForWallet<IReceiveAdapter>(any(), any()) } returns null
+        // The relaxed mock would return a bare Object, which fails the caller's unchecked cast.
+        every { adapterManager.getAdapterForWallet<Any>(any()) } returns null
+        every { evmBlockchainManager.getBlockchain(any<Token>()) } returns null
+    }
+
+    private fun stubAmlAndDisplayDefaults() {
         every { amlStatusManager.statusUpdates } returns amlStatusUpdates
         every { amlStatusManager.enabledStateFlow } returns amlEnabledStateFlow
         every { amlStatusManager.isEnabled } returns false
@@ -311,13 +330,8 @@ class TokenBalanceViewModelTest : KoinTest {
         every { localStorage.displayDiffPricePeriod } returns DisplayPricePeriod.ONE_DAY
         every { localStorage.displayDiffOptionType } returns DisplayDiffOptionType.BOTH
         every { localStorage.isRoundingAmountMainPage } returns false
-        coEvery { transactionViewItemFactory.convertToViewItemCached(any(), any(), any()) } answers {
-            createMockTransactionViewItem(firstArg<TransactionItem>().record.uid)
-        }
-        coEvery { adapterManager.awaitAdapterForWallet<IReceiveAdapter>(any(), any()) } returns null
-        // The relaxed mock would return a bare Object, which fails the caller's unchecked cast.
-        every { adapterManager.getAdapterForWallet<Any>(any()) } returns null
-        every { evmBlockchainManager.getBlockchain(any<Token>()) } returns null
+        every { localStorage.smartMiddleEnabled } answers { smartMiddleEnabledFlow.value }
+        every { localStorage.smartMiddleEnabledFlow } returns smartMiddleEnabledFlow
     }
 
     private fun resetExclusionMocks() {
@@ -1682,6 +1696,179 @@ class TokenBalanceViewModelTest : KoinTest {
         assertEquals(2, viewModel.uiState.transactions?.values?.flatten()?.size)
     }
 
+    private fun createRealTransactionViewItemFactory(): TransactionViewItemFactory {
+        mockkObject(DateHelper)
+        mockkObject(Translator)
+        every { DateHelper.getOnlyTime(any()) } returns "12:00"
+        every { DateHelper.shortDate(any(), any(), any()) } returns "Apr 6"
+        every { Translator.getString(any()) } returns "Sent"
+        every { Translator.getString(any(), *anyVararg()) } answers {
+            secondArg<Array<Any>>().firstOrNull()?.toString() ?: "To"
+        }
+        every { numberFormatter.formatCoinShort(any(), any(), any()) } returns "1 BTC"
+        every { numberFormatter.formatFiatShort(any(), any(), any()) } returns "$10"
+
+        val realBalanceHidden = mockk<BalanceHiddenManager>(relaxed = true) {
+            every { balanceHidden } returns false
+            every { isTransactionInfoHidden(any()) } returns false
+            every { isTransactionInfoHiddenForWallet(any(), any()) } returns false
+        }
+        val realPoisonManager = mockk<PoisonAddressManager>(relaxed = true) {
+            coEvery { getPoisonStatus(any<TransactionRecord>()) } returns PoisonStatus.BLOCKCHAIN
+        }
+        return TransactionViewItemFactory(
+            addressMetadataManager = AddressMetadataManager(contactsRepository, addressLabelManager),
+            balanceHiddenManager = realBalanceHidden,
+            swapProviderTransactionsStorage = mockk(relaxed = true),
+            swapTransactionMatcher = mockk(relaxed = true),
+            numberFormatter = numberFormatter,
+            marketKit = mockk(relaxed = true),
+            localStorage = localStorage,
+            poisonAddressManager = realPoisonManager,
+            unstoppableProviderTitles = AndroidUnstoppableProviderTitles(),
+        )
+    }
+
+    private fun createPendingTransactionItem(uid: String) = TransactionItem(
+        record = PendingTransactionRecord(
+            uid = uid,
+            transactionHash = "hash-$uid",
+            timestamp = 1_700_000_000L,
+            source = testWallet.transactionSource,
+            token = testWallet.token,
+            amount = BigDecimal("1"),
+            toAddress = "0x7a3B9c41De0f5c0ffee29d8b3a6e17f4E7c2d9A0",
+            fromAddress = "0x1111111111111111111111111111111111111111",
+            expiresAt = Long.MAX_VALUE,
+            memo = null,
+        ),
+        currencyValue = null,
+        lastBlockInfo = null,
+    )
+
+    @Test
+    fun smartMiddleEnabledFlowEmits_updatesAlreadyLoadedAndSubsequentRows() = runTest(dispatcher) {
+        every { localStorage.addressPoisoningViewMode } returns AddressPoisoningViewMode.COMPACT
+        val realFactory = createRealTransactionViewItemFactory()
+
+        transactionItemsFlow.value = listOf(createPendingTransactionItem("tx-1"))
+        val viewModel = createViewModel(factory = realFactory)
+        advanceUntilIdle()
+
+        val initialRows = viewModel.uiState.transactions?.values?.flatten().orEmpty()
+        assertEquals(listOf(true), initialRows.map { it.smartMiddleEnabled })
+
+        smartMiddleEnabledFlow.value = false
+        advanceUntilIdle()
+
+        val updatedRows = viewModel.uiState.transactions?.values?.flatten().orEmpty()
+        assertEquals(listOf(false), updatedRows.map { it.smartMiddleEnabled })
+
+        transactionItemsFlow.value = listOf(
+            createPendingTransactionItem("tx-1"),
+            createPendingTransactionItem("tx-2"),
+        )
+        advanceUntilIdle()
+
+        val subsequentRows = viewModel.uiState.transactions?.values?.flatten().orEmpty()
+        assertEquals(listOf("tx-1", "tx-2"), subsequentRows.map { it.uid })
+        assertEquals(listOf(false, false), subsequentRows.map { it.smartMiddleEnabled })
+    }
+
+    @Test
+    fun refreshTransactionDisplaySettings_modeSwitchedAroundSmartMiddleToggle_updatesToStandard() =
+        runTest(dispatcher) {
+            var currentMode = AddressPoisoningViewMode.STANDARD
+            every { localStorage.addressPoisoningViewMode } answers { currentMode }
+            val realFactory = createRealTransactionViewItemFactory()
+
+            transactionItemsFlow.value = listOf(createPendingTransactionItem("tx-1"))
+            val viewModel = createViewModel(factory = realFactory)
+            advanceUntilIdle()
+
+            val initialRows = viewModel.uiState.transactions?.values?.flatten().orEmpty()
+            assertEquals(listOf(AddressPoisoningViewMode.STANDARD), initialRows.map { it.addressPoisoningViewMode })
+            assertEquals(listOf(true), initialRows.map { it.smartMiddleEnabled })
+
+            currentMode = AddressPoisoningViewMode.COMPACT
+            smartMiddleEnabledFlow.value = false
+            advanceUntilIdle()
+
+            val afterSmartMiddleToggle = viewModel.uiState.transactions?.values?.flatten().orEmpty()
+            assertEquals(
+                listOf(AddressPoisoningViewMode.STANDARD),
+                afterSmartMiddleToggle.map { it.addressPoisoningViewMode },
+            )
+            assertEquals(listOf(false), afterSmartMiddleToggle.map { it.smartMiddleEnabled })
+
+            currentMode = AddressPoisoningViewMode.STANDARD
+            viewModel.refreshTransactionDisplaySettings()
+            advanceUntilIdle()
+
+            val refreshedRows = viewModel.uiState.transactions?.values?.flatten().orEmpty()
+            assertEquals(listOf(AddressPoisoningViewMode.STANDARD), refreshedRows.map { it.addressPoisoningViewMode })
+            assertEquals(listOf(false), refreshedRows.map { it.smartMiddleEnabled })
+
+            transactionItemsFlow.value = listOf(
+                createPendingTransactionItem("tx-1"),
+                createPendingTransactionItem("tx-2"),
+            )
+            advanceUntilIdle()
+
+            val subsequentRows = viewModel.uiState.transactions?.values?.flatten().orEmpty()
+            assertEquals(listOf("tx-1", "tx-2"), subsequentRows.map { it.uid })
+            assertEquals(
+                listOf(AddressPoisoningViewMode.STANDARD, AddressPoisoningViewMode.STANDARD),
+                subsequentRows.map { it.addressPoisoningViewMode },
+            )
+            assertEquals(listOf(false, false), subsequentRows.map { it.smartMiddleEnabled })
+        }
+
+    @Test
+    fun refreshTransactionDisplaySettings_autoHideDuringIntermediateMode_keepsModeConsistent() =
+        runTest(dispatcher) {
+            var currentMode = AddressPoisoningViewMode.COMPACT
+            smartMiddleEnabledFlow.value = false
+            every { localStorage.addressPoisoningViewMode } answers { currentMode }
+            every { balanceService.balanceItem } returns createBalanceItem()
+            every { balanceViewItemFactory.viewItem(any(), any(), any(), any(), any(), any(), any()) } returns
+                createBalanceViewItem()
+            val realFactory = createRealTransactionViewItemFactory()
+
+            transactionItemsFlow.value = listOf(createPendingTransactionItem("tx-1"))
+            val viewModel = createViewModel(factory = realFactory)
+            advanceUntilIdle()
+
+            currentMode = AddressPoisoningViewMode.STANDARD
+            walletBalanceHiddenFlow.value = true
+            advanceUntilIdle()
+
+            currentMode = AddressPoisoningViewMode.COMPACT
+            viewModel.refreshTransactionDisplaySettings()
+            transactionItemsFlow.value = listOf(
+                createPendingTransactionItem("tx-1"),
+                createPendingTransactionItem("tx-2"),
+            )
+            advanceUntilIdle()
+
+            val rowsAfterReturnToCompact = viewModel.uiState.transactions?.values?.flatten().orEmpty()
+            assertEquals(listOf("tx-1", "tx-2"), rowsAfterReturnToCompact.map { it.uid })
+            assertEquals(
+                listOf(AddressPoisoningViewMode.COMPACT, AddressPoisoningViewMode.COMPACT),
+                rowsAfterReturnToCompact.map { it.addressPoisoningViewMode },
+            )
+
+            currentMode = AddressPoisoningViewMode.STANDARD
+            viewModel.refreshTransactionDisplaySettings()
+            advanceUntilIdle()
+
+            val rowsAfterSwitchToStandard = viewModel.uiState.transactions?.values?.flatten().orEmpty()
+            assertEquals(
+                listOf(AddressPoisoningViewMode.STANDARD, AddressPoisoningViewMode.STANDARD),
+                rowsAfterSwitchToStandard.map { it.addressPoisoningViewMode },
+            )
+        }
+
     // endregion
 
     // region Transaction Filter Tests
@@ -2951,13 +3138,15 @@ class TokenBalanceViewModelTest : KoinTest {
         return OfflineKey(testWallet.account.id, BlockchainType.Stellar)
     }
 
-    private fun createViewModel(): TokenBalanceViewModel = TokenBalanceViewModel(
+    private fun createViewModel(
+        factory: TransactionViewItemFactory = transactionViewItemFactory,
+    ): TokenBalanceViewModel = TokenBalanceViewModel(
         totalBalance = totalBalance,
         wallet = testWallet,
         balanceService = balanceService,
         balanceViewItemFactory = balanceViewItemFactory,
         transactionsService = transactionsService,
-        transactionViewItem2Factory = transactionViewItemFactory,
+        transactionViewItem2Factory = factory,
         balanceHiddenManager = balanceHiddenManager,
         connectivityManager = connectivityManager,
         accountManager = accountManager,

@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cash.p.terminal.core.RebroadcastOutcome
+import cash.p.terminal.core.TransactionSettingsStorage
 import cash.p.terminal.core.managers.AddressLabelManager
 import cash.p.terminal.core.managers.BeamSendCoordinator.Reason
 import cash.p.terminal.core.managers.BeamSendCoordinator.SendException
@@ -45,8 +46,11 @@ class TransactionInfoViewModel(
     private val poisonAddressManager: PoisonAddressManager,
     private val addressLabelManager: AddressLabelManager,
     private val offlineOperationGate: OfflineOperationGate,
-    private val wallet: Wallet?,
+    private val transactionSettings: TransactionSettingsStorage,
+    private val wallet: Wallet? = null,
 ) : ViewModel() {
+
+    val smartMiddleEnabled: StateFlow<Boolean> = transactionSettings.smartMiddleEnabledFlow
 
     val balanceHidden: Boolean
         get() = balanceHiddenManager.isTransactionInfoHidden(service.transactionRecord.uid, service.walletUid)

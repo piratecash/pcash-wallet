@@ -1028,6 +1028,12 @@
     <string name="address_poisoning_view_suspicious">transacción sospechosa</string>
     <string name="address_poisoning_view_address_book">la dirección está en la libreta</string>
     <string name="address_poisoning_view_blockchain">recibida de la blockchain</string>
+    <string name="smart_middle_toggle_title">Resaltar fragmento de dirección</string>
+    <string name="smart_middle_toggle_description">En lugar del centro exacto de una dirección, mostramos y resaltamos su fragmento más memorable. Esto facilita detectar una dirección falsa.</string>
+    <string name="smart_middle_info_title">Fragmento resaltado</string>
+    <string name="smart_middle_info_paragraph_1">En lugar del centro exacto de una dirección, P.CASH muestra su fragmento más memorable — %1$s. Lo elige un algoritmo y siempre es el mismo para una dirección dada.</string>
+    <string name="smart_middle_info_paragraph_2">Los estafadores crean direcciones con los mismos primeros y últimos caracteres. Una dirección falsificada casi seguro mostrará un fragmento diferente — verifíquelo junto con el principio y el final.</string>
+    <string name="smart_middle_info_paragraph_3">Si no se encuentra ningún fragmento memorable, mostramos el centro normal sin resaltado.</string>
 
     <string name="offline_mode_title">Modo sin conexión</string>
     <string name="offline_mode_settings_description">Detener la sincronización de la blockchain. Afecta a toda la red %1$s — %2$s</string>

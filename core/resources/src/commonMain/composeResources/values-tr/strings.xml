@@ -1033,6 +1033,12 @@
     <string name="address_poisoning_view_suspicious">şüpheli işlem</string>
     <string name="address_poisoning_view_address_book">adres, adres defterinde mevcut</string>
     <string name="address_poisoning_view_blockchain">blok zincirinden alındı</string>
+    <string name="smart_middle_toggle_title">Adres parçasını vurgula</string>
+    <string name="smart_middle_toggle_description">Bir adresin tam ortasını göstermek yerine, en akılda kalıcı parçasını gösterip vurguluyoruz. Bu, sahte bir adresi fark etmeyi kolaylaştırır.</string>
+    <string name="smart_middle_info_title">Vurgulanan parça</string>
+    <string name="smart_middle_info_paragraph_1">Bir adresin tam ortası yerine P.CASH, en akılda kalıcı parçasını gösterir — %1$s. Bir algoritma tarafından seçilir ve belirli bir adres için her zaman aynıdır.</string>
+    <string name="smart_middle_info_paragraph_2">Dolandırıcılar aynı ilk ve son karakterlere sahip adresler üretir. Sahte bir adres neredeyse kesinlikle farklı bir parça gösterecektir — başlangıç ve bitiş ile birlikte bunu kontrol edin.</string>
+    <string name="smart_middle_info_paragraph_3">Akılda kalıcı bir parça bulunamazsa, vurgulama olmadan normal orta kısmı gösteririz.</string>
 
     <string name="offline_mode_title">Çevrimdışı Mod</string>
     <string name="offline_mode_settings_description">Blok zinciri senkronizasyonunu durdur. Tüm %1$s ağını etkiler — %2$s</string>

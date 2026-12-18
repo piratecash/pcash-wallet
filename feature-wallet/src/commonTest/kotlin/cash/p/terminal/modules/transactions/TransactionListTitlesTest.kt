@@ -43,6 +43,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkAll
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.jetbrains.compose.resources.StringResource
 import org.junit.After
@@ -82,6 +83,8 @@ class TransactionListTitlesTest {
 
         val localStorage = mockk<TransactionSettingsStorage> {
             every { addressPoisoningViewMode } returns AddressPoisoningViewMode.COMPACT
+            every { smartMiddleEnabled } returns true
+            every { smartMiddleEnabledFlow } returns MutableStateFlow(true)
         }
         factory = TransactionViewItemFactory(
             addressMetadataManager = mockk(relaxed = true),

@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -50,7 +51,10 @@ import cash.p.terminal.resources.coin_placeholder
 import cash.p.terminal.modules.balance.token.addresspoisoning.AddressPoisoningViewMode
 import cash.p.terminal.modules.transactions.poison_status.PoisonStatus
 import cash.p.terminal.modules.transactions.poison_status.PoisonStatusBadge
+import cash.p.terminal.modules.transactions.poison_status.SmartMiddleAddressText
+import cash.p.terminal.modules.transactions.poison_status.SmartMiddleInfoSheet
 import cash.p.terminal.modules.transactions.poison_status.TransactionStatusesInfoSheet
+import cash.p.terminal.strings.helpers.SmartMiddleFinder
 import cash.p.terminal.ui_compose.components.ButtonPrimaryYellow
 import cash.p.terminal.ui_compose.components.ColumnUniversal
 import cash.p.terminal.ui_compose.components.HSCircularProgressIndicator
@@ -207,126 +211,274 @@ private fun getBottomReachedUid(transactionsMap: Map<String, List<TransactionVie
     return txList.getOrNull(index)?.uid
 }
 
+private enum class TransactionCellDialog { Statuses, SmartMiddle }
+
+private class TransactionCardCallbacks(
+    val onValueClick: () -> Unit,
+    val onPreviewClick: () -> Unit,
+    val onShowStatusesInfo: () -> Unit,
+    val onShowSmartMiddleInfo: () -> Unit,
+)
+
 @Composable
 fun TransactionCell(
     item: TransactionViewItem,
     position: SectionItemPosition,
     showAmount: Boolean = item.showAmount,
     onValueClick: () -> Unit,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    previewMode: Boolean = false,
 ) {
-    var showStatusesInfo by remember { mutableStateOf(false) }
+    var activeDialog by remember { mutableStateOf<TransactionCellDialog?>(null) }
 
-    if (showStatusesInfo) {
-        TransactionStatusesInfoSheet(onDismiss = { showStatusesInfo = false })
+    if (!previewMode) {
+        TransactionCellDialogs(activeDialog = activeDialog, onDismiss = { activeDialog = null })
     }
     val divider = position == SectionItemPosition.Middle || position == SectionItemPosition.Last
-    SectionUniversalItem(
-        borderTop = divider,
-    ) {
-        val clipModifier = when (position) {
-            SectionItemPosition.First -> {
-                Modifier.clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp))
-            }
-
-            SectionItemPosition.Last -> {
-                Modifier.clip(RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp))
-            }
-
-            SectionItemPosition.Single -> {
-                Modifier.clip(RoundedCornerShape(12.dp))
-            }
-
-            SectionItemPosition.Middle -> {
-                Modifier.clipToBounds()
-            }
-        }
-
-        val borderModifier = if (position != SectionItemPosition.Single) {
-            Modifier.sectionItemBorder(1.dp, ComposeAppTheme.colors.borderDefault, 12.dp, position)
-        } else {
-            Modifier.border(1.dp, ComposeAppTheme.colors.borderDefault, RoundedCornerShape(12.dp))
-        }
-
+    SectionUniversalItem(borderTop = divider) {
         Box(
             modifier = Modifier
-                .fillMaxSize()
-                .then(clipModifier)
-                .then(borderModifier)
+                .transactionCardModifier(position, ComposeAppTheme.colors.borderDefault)
                 .clickable(onClick = onClick)
         ) {
-            // AML status stripe on left edge
-            item.amlStatus?.let { status ->
-                AmlStatusStripe(status)
-            }
-
-            // Loading indicator in top-left corner
+            item.amlStatus?.let { AmlStatusStripe(it) }
             if (item.amlStatus == AmlStatus.Loading) {
                 AmlLoadingIndicator()
             }
-
-            val isScam = item.poisonStatus == PoisonStatus.SUSPICIOUS
-            val blurModifier = if (isScam && supportsBlur) {
-                Modifier.blur(3.dp)
-            } else if (isScam) {
-                Modifier.alpha(0.15f)
-            } else {
-                Modifier
-            }
-
-            ColumnUniversal(
-                modifier = Modifier.fillMaxSize()
-            ) {
-                Row {
-                    TransactionIconBox(item)
-                    TransactionContentRow(
-                        item = item,
-                        showAmount = showAmount,
-                        onValueClick = onValueClick,
-                        modifier = blurModifier,
-                    )
-                }
-                if (item.addressPoisoningViewMode == AddressPoisoningViewMode.STANDARD) {
-                    VSpacer(6.dp)
-                    body_leah(
-                        text = if (showAmount) item.subtitle else "*****",
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .then(blurModifier)
-                            .padding(horizontal = 12.dp),
-                        maxLines = 1,
-                    )
-                    VSpacer(11.dp)
-                    HorizontalDivider(
-                        thickness = 1.dp,
-                        color = ComposeAppTheme.colors.borderDivider,
-                        modifier = Modifier.padding(horizontal = 12.dp)
-                    )
-                    TransactionFooter(
-                        item = item,
-                        showAmount = showAmount,
-                        modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 5.dp),
-                        onInfoClick = { showStatusesInfo = true },
-                    )
-                } else {
-                    VSpacer(11.dp)
-                    HorizontalDivider(
-                        thickness = 1.dp,
-                        color = ComposeAppTheme.colors.borderDivider,
-                        modifier = Modifier.padding(horizontal = 12.dp)
-                    )
-                    VSpacer(6.dp)
-                    TransactionFooter(
-                        item = item,
-                        showAmount = showAmount,
-                        poisonText = if (showAmount) item.subtitle else "*****",
-                        modifier = Modifier.padding(horizontal = 12.dp),
-                        onInfoClick = { showStatusesInfo = true },
-                    )
-                }
-            }
+            TransactionCardBody(
+                item = item,
+                showAmount = showAmount,
+                previewMode = previewMode,
+                callbacks = TransactionCardCallbacks(
+                    onValueClick = onValueClick,
+                    onPreviewClick = onClick,
+                    onShowStatusesInfo = { activeDialog = TransactionCellDialog.Statuses },
+                    onShowSmartMiddleInfo = { activeDialog = TransactionCellDialog.SmartMiddle },
+                ),
+            )
         }
     }
+}
+
+@Composable
+private fun TransactionCellDialogs(
+    activeDialog: TransactionCellDialog?,
+    onDismiss: () -> Unit,
+) {
+    when (activeDialog) {
+        TransactionCellDialog.Statuses -> TransactionStatusesInfoSheet(onDismiss = onDismiss)
+        TransactionCellDialog.SmartMiddle -> SmartMiddleInfoSheet(onDismiss = onDismiss)
+        null -> Unit
+    }
+}
+
+private fun Modifier.transactionCardModifier(
+    position: SectionItemPosition,
+    borderColor: Color,
+): Modifier {
+    val clipModifier = when (position) {
+        SectionItemPosition.First -> Modifier.clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp))
+        SectionItemPosition.Last -> Modifier.clip(RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp))
+        SectionItemPosition.Single -> Modifier.clip(RoundedCornerShape(12.dp))
+        SectionItemPosition.Middle -> Modifier.clipToBounds()
+    }
+    val borderModifier = if (position != SectionItemPosition.Single) {
+        Modifier.sectionItemBorder(1.dp, borderColor, 12.dp, position)
+    } else {
+        Modifier.border(1.dp, borderColor, RoundedCornerShape(12.dp))
+    }
+    return fillMaxSize().then(clipModifier).then(borderModifier)
+}
+
+private fun transactionScamBlurModifier(isScam: Boolean): Modifier = when {
+    isScam && supportsBlur -> Modifier.blur(3.dp)
+    isScam -> Modifier.alpha(0.15f)
+    else -> Modifier
+}
+
+@Composable
+private fun TransactionCardBody(
+    item: TransactionViewItem,
+    showAmount: Boolean,
+    previewMode: Boolean,
+    callbacks: TransactionCardCallbacks,
+) {
+    val isScam = item.poisonStatus == PoisonStatus.SUSPICIOUS
+    val blurModifier = transactionScamBlurModifier(isScam)
+    val smartMiddleActive = item.smartMiddleEnabled && !isScam
+    val onHighlightClick: (() -> Unit)? = if (!previewMode && !isScam) callbacks.onShowSmartMiddleInfo else null
+    val onInfoClick: () -> Unit = { if (previewMode) callbacks.onPreviewClick() else callbacks.onShowStatusesInfo() }
+
+    ColumnUniversal(modifier = Modifier.fillMaxSize()) {
+        Row {
+            TransactionIconBox(item)
+            TransactionContentRow(
+                item = item,
+                showAmount = showAmount,
+                onValueClick = callbacks.onValueClick,
+                modifier = blurModifier,
+            )
+        }
+        if (item.addressPoisoningViewMode == AddressPoisoningViewMode.STANDARD) {
+            TransactionStandardSection(
+                item = item,
+                showAmount = showAmount,
+                smartMiddleEnabled = smartMiddleActive,
+                isScam = isScam,
+                onHighlightClick = onHighlightClick,
+                onInfoClick = onInfoClick,
+            )
+        } else {
+            VSpacer(11.dp)
+            TransactionCardDivider()
+            VSpacer(6.dp)
+            TransactionCompactFooter(
+                item = item,
+                showAmount = showAmount,
+                smartMiddleEnabled = smartMiddleActive,
+                onInfoClick = onInfoClick,
+                onHighlightClick = onHighlightClick,
+            )
+        }
+    }
+}
+
+@Composable
+private fun TransactionCardDivider() {
+    HorizontalDivider(
+        thickness = 1.dp,
+        color = ComposeAppTheme.colors.borderDivider,
+        modifier = Modifier.padding(horizontal = 12.dp),
+    )
+}
+
+@Composable
+private fun TransactionStandardSection(
+    item: TransactionViewItem,
+    showAmount: Boolean,
+    smartMiddleEnabled: Boolean,
+    isScam: Boolean,
+    onHighlightClick: (() -> Unit)?,
+    onInfoClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        VSpacer(6.dp)
+        TransactionStandardSubtitle(
+            item = item,
+            showAmount = showAmount,
+            smartMiddleEnabled = smartMiddleEnabled,
+            onHighlightClick = onHighlightClick,
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(transactionScamBlurModifier(isScam))
+                .padding(horizontal = 12.dp),
+        )
+        VSpacer(11.dp)
+        TransactionCardDivider()
+        TransactionFooter(
+            item = item,
+            showAmount = showAmount,
+            modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 5.dp),
+            onInfoClick = onInfoClick,
+        )
+    }
+}
+
+@Composable
+private fun SmartMiddleSubtitleText(
+    addressSubtitle: TransactionAddressSubtitle,
+    smartMiddleEnabled: Boolean,
+    compact: Boolean,
+    style: TextStyle,
+    color: Color,
+    onHighlightClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    maxLines: Int = Int.MAX_VALUE,
+    overflow: TextOverflow = TextOverflow.Clip,
+) {
+    val parts = remember(addressSubtitle.rawAddress, smartMiddleEnabled, compact) {
+        SmartMiddleFinder.formatShortened(
+            address = addressSubtitle.rawAddress,
+            smartMiddleEnabled = smartMiddleEnabled,
+            compact = compact,
+        )
+    }
+    SmartMiddleAddressText(
+        parts = parts,
+        style = style,
+        color = color,
+        prefix = addressSubtitle.prefix,
+        suffix = addressSubtitle.suffix,
+        compact = compact,
+        maxLines = maxLines,
+        overflow = overflow,
+        onHighlightClick = onHighlightClick,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun TransactionStandardSubtitle(
+    item: TransactionViewItem,
+    showAmount: Boolean,
+    smartMiddleEnabled: Boolean,
+    onHighlightClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val addressSubtitle = item.subtitleAddress
+    if (showAmount && addressSubtitle != null) {
+        SmartMiddleSubtitleText(
+            addressSubtitle = addressSubtitle,
+            smartMiddleEnabled = smartMiddleEnabled,
+            compact = false,
+            style = ComposeAppTheme.typography.body,
+            color = ComposeAppTheme.colors.textPrimary,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            onHighlightClick = onHighlightClick,
+            modifier = modifier,
+        )
+    } else {
+        body_leah(
+            text = if (showAmount) item.subtitle else "*****",
+            modifier = modifier,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun TransactionCompactFooter(
+    item: TransactionViewItem,
+    showAmount: Boolean,
+    smartMiddleEnabled: Boolean,
+    onInfoClick: () -> Unit,
+    onHighlightClick: (() -> Unit)?,
+) {
+    val addressSubtitle = item.subtitleAddress
+    val smartMiddleContent: (@Composable () -> Unit)? = if (showAmount && addressSubtitle != null) {
+        {
+            SmartMiddleSubtitleText(
+                addressSubtitle = addressSubtitle,
+                smartMiddleEnabled = smartMiddleEnabled,
+                compact = true,
+                style = ComposeAppTheme.typography.subhead2,
+                color = ComposeAppTheme.colors.textSecondary,
+                onHighlightClick = onHighlightClick,
+            )
+        }
+    } else {
+        null
+    }
+    TransactionFooter(
+        item = item,
+        showAmount = showAmount,
+        poisonText = if (showAmount) item.subtitle else "*****",
+        modifier = Modifier.padding(horizontal = 12.dp),
+        onInfoClick = onInfoClick,
+        smartMiddleContent = smartMiddleContent,
+    )
 }
 
 @Composable
@@ -336,6 +488,7 @@ private fun TransactionFooter(
     onInfoClick: () -> Unit,
     modifier: Modifier = Modifier,
     poisonText: String? = null,
+    smartMiddleContent: (@Composable () -> Unit)? = null,
 ) {
     val statusValue = item.statusValue
     if (statusValue != null) {
@@ -355,6 +508,7 @@ private fun TransactionFooter(
         text = poisonText,
         modifier = modifier,
         onInfoClick = onInfoClick,
+        textContent = smartMiddleContent,
     )
 }
 

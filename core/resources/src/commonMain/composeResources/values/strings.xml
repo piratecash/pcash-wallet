@@ -1269,6 +1269,12 @@ Proceed only if you\u0027re sure.</string>
     <string name="address_poisoning_view_suspicious">suspicious transaction</string>
     <string name="address_poisoning_view_address_book">address is in the address book</string>
     <string name="address_poisoning_view_blockchain">received from the blockchain</string>
+    <string name="smart_middle_toggle_title">Highlight address fragment</string>
+    <string name="smart_middle_toggle_description">Instead of the exact middle of an address, we show and highlight its most memorable fragment. This makes a spoofed address easier to spot.</string>
+    <string name="smart_middle_info_title">Highlighted fragment</string>
+    <string name="smart_middle_info_paragraph_1">Instead of the exact middle of an address, P.CASH shows its most memorable fragment — %1$s. It is chosen by an algorithm and is always the same for a given address.</string>
+    <string name="smart_middle_info_paragraph_2">Scammers craft addresses with the same first and last characters. A spoofed address will almost certainly show a different fragment — verify it together with the beginning and end.</string>
+    <string name="smart_middle_info_paragraph_3">If no memorable fragment is found, we show the regular middle without highlighting.</string>
 
     <string name="offline_mode_title">Offline Mode</string>
     <string name="offline_mode_settings_description">Stop blockchain synchronization. This affects the entire %1$s network — %2$s</string>
