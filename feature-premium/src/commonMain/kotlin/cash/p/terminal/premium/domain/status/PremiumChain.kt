@@ -7,6 +7,8 @@ import cash.p.terminal.premium.data.database.PremiumDatabaseRouter
 import cash.p.terminal.premium.data.database.sessionDatabase
 import cash.p.terminal.premium.data.model.PremiumChainMeta
 import cash.p.terminal.premium.domain.rule.ChainMoment
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlin.concurrent.Volatile
 
 /** Where the chain stands against the snapshot. */
@@ -52,10 +54,15 @@ internal class PremiumChain(
     }
 
     /** The countdown is (snapshot − head) blocks of the average time of the last [AVERAGE_WINDOW] blocks. */
-    suspend fun countdown(promo: ChainPhase.Promo): PromoCountdownInputs? {
-        val headTimestamp = binanceApi.blockTimestamp(promo.head) ?: return null
-        val oldest = binanceApi.blockTimestamp(promo.head - AVERAGE_WINDOW) ?: return null
-        return PromoCountdownInputs(
+    suspend fun countdown(promo: ChainPhase.Promo): PromoCountdownInputs? = coroutineScope {
+        val headDeferred = async { binanceApi.blockTimestamp(promo.head) }
+        val oldestDeferred = async { binanceApi.blockTimestamp(promo.head - AVERAGE_WINDOW) }
+        val headTimestamp = headDeferred.await() ?: run {
+            oldestDeferred.cancel()
+            return@coroutineScope null
+        }
+        val oldest = oldestDeferred.await() ?: return@coroutineScope null
+        PromoCountdownInputs(
             snapshotBlock = SNAPSHOT_BLOCK,
             headBlock = promo.head,
             finalizedBlock = promo.finalizedBlock,

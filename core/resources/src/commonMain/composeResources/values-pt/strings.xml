@@ -3097,7 +3097,7 @@
     <string name="premium_loss_title_risk">O Premium pode ser desativado</string>
     <string name="premium_loss_off_body_other_ok">No saldo ficarão %1$s com um mínimo de %2$s (%3$s). Tem %4$s suficiente, mas para recuperar o Premium terá de voltar a comprar %5$s.</string>
     <string name="premium_loss_off_body">No saldo ficarão %1$s com um mínimo de %2$s (%3$s). Para recuperar o Premium terá de voltar a comprar %5$s.</string>
-    <string name="premium_loss_legacy_body">%1$s ficará abaixo de %2$s e não tem %3$s. As condições antecipadas não voltam, mesmo recomprando: o Premium custará %4$s, %5$s em PIRATE e %5$s em COSA.</string>
+    <string name="premium_loss_legacy_body">%1$s ficará abaixo de %2$s e %3$s também está abaixo do limite. As condições antecipadas não voltam, mesmo recomprando: o Premium custará %4$s, %5$s em PIRATE e %5$s em COSA.</string>
     <string name="premium_loss_snapshot_body">As condições antecipadas dependem do seu saldo no fim da promoção (≈ %1$s). Após esta operação ficarão %2$s, abaixo do limite de %3$s. Para mantê-las, compre %4$s até essa data.</string>
     <string name="premium_loss_promo_off_body">Ficarão %1$s no saldo, com mínimo de %2$s. Para recuperar o Premium, terá de comprar %3$s de novo. Faça-o antes de ≈ %4$s: depois disso o Premium custará %5$s.</string>
     <string name="premium_loss_unknown_price_body">Não foi possível verificar a cotação: esta operação pode desativar o Premium.</string>

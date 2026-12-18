@@ -61,4 +61,47 @@ class EthereumRpcApiImplTest {
 
         assertNull(api.blockNumber("https://rpc"))
     }
+
+    @Test
+    fun transactionByHash_nullResult_returnsNotFound() = runTest {
+        answer = """{"jsonrpc":"2.0","id":1,"result":null}"""
+
+        assertEquals(RpcTransaction(found = false), api.transactionByHash("https://rpc", "0xhash"))
+        assertTrue(bodies.single().contains(""""method":"eth_getTransactionByHash""""))
+        assertTrue(bodies.single().contains(""""params":["0xhash"]"""))
+    }
+
+    @Test
+    fun transactionByHash_errorResponse_returnsNull() = runTest {
+        answer = """{"jsonrpc":"2.0","id":1,"error":{"code":-32000,"message":"boom"}}"""
+
+        assertNull(api.transactionByHash("https://rpc", "0xhash"))
+    }
+
+    @Test
+    fun transactionByHash_pendingTransaction_returnsFoundWithoutBlockNumber() = runTest {
+        answer = """{"jsonrpc":"2.0","id":1,"result":{"from":"0xAb","nonce":"0x5","blockNumber":null}}"""
+
+        assertEquals(
+            RpcTransaction(found = true, from = "0xAb", nonceHex = "0x5", blockNumberHex = null),
+            api.transactionByHash("https://rpc", "0xhash"),
+        )
+    }
+
+    @Test
+    fun transactionByHash_minedTransaction_returnsFields() = runTest {
+        answer = """{"jsonrpc":"2.0","id":1,"result":{"from":"0xAb","nonce":"0x5","blockNumber":"0x10"}}"""
+
+        assertEquals(
+            RpcTransaction(found = true, from = "0xAb", nonceHex = "0x5", blockNumberHex = "0x10"),
+            api.transactionByHash("https://rpc", "0xhash"),
+        )
+    }
+
+    @Test
+    fun transactionByHash_malformedNonObjectResult_returnsNull() = runTest {
+        answer = """{"jsonrpc":"2.0","id":1,"result":"unexpected"}"""
+
+        assertNull(api.transactionByHash("https://rpc", "0xhash"))
+    }
 }

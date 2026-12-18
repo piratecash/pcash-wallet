@@ -3081,7 +3081,7 @@ Die App ermöglicht es Ihnen, aus Bequemlichkeit ein Backup mit einem einfachen 
     <string name="premium_loss_title_risk">Premium könnte abgeschaltet werden</string>
     <string name="premium_loss_off_body_other_ok">Im Guthaben bleiben %1$s bei einem Minimum von %2$s (%3$s). %4$s haben Sie genug, aber um Premium zurückzuholen, müssen Sie wieder %5$s kaufen.</string>
     <string name="premium_loss_off_body">Im Guthaben bleiben %1$s bei einem Minimum von %2$s (%3$s). Um Premium zurückzuholen, müssen Sie wieder %5$s kaufen.</string>
-    <string name="premium_loss_legacy_body">%1$s fällt unter %2$s, und Sie haben kein %3$s. Die frühen Bedingungen lassen sich auch durch Nachkauf nicht zurückholen: Premium kostet dann %4$s, %5$s in PIRATE und %5$s in COSA.</string>
+    <string name="premium_loss_legacy_body">%1$s fällt unter %2$s, und %3$s liegt ebenfalls unter dem Schwellenwert. Die frühen Bedingungen lassen sich auch durch Nachkauf nicht zurückholen: Premium kostet dann %4$s, %5$s in PIRATE und %5$s in COSA.</string>
     <string name="premium_loss_snapshot_body">Die frühen Bedingungen richten sich nach Ihrem Guthaben zum Ende der Aktion (≈ %1$s). Nach dieser Operation bleiben %2$s, unter der Schwelle von %3$s. Um sie zu behalten, kaufen Sie bis dahin %4$s nach.</string>
     <string name="premium_loss_promo_off_body">Auf dem Guthaben bleiben %1$s bei einem Minimum von %2$s. Um Premium zurückzubekommen, müssen Sie erneut %3$s kaufen. Tun Sie das vor ≈ %4$s: danach kostet Premium %5$s.</string>
     <string name="premium_loss_unknown_price_body">Der Kurs konnte nicht geprüft werden: Diese Operation kann Premium abschalten.</string>

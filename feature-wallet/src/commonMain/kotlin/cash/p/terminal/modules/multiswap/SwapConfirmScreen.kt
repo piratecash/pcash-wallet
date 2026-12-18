@@ -1,6 +1,9 @@
 package cash.p.terminal.modules.multiswap
 
+import cash.p.terminal.modules.premium.AcceptedPremiumLoss
+import cash.p.terminal.modules.premium.PremiumLossCheck
 import cash.p.terminal.modules.premium.rememberPremiumLossCheck
+import cash.p.terminal.premium.domain.rule.PremiumCoin
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -105,7 +108,7 @@ data class SwapConfirmQuoteParams(
     val direction: SwapAmountDirection,
     val requestedAmountOut: BigDecimal?,
     val multiSwapLegInfo: MultiSwapLegInfo?,
-    val acceptedPremiumLoss: BigDecimal? = null,
+    val acceptedPremiumLoss: AcceptedPremiumLoss? = null,
 )
 
 data class SwapConfirmBalanceParams(
@@ -114,6 +117,7 @@ data class SwapConfirmBalanceParams(
     val balanceHidden: Boolean,
     val feeToken: Token?,
     val feeCoinBalance: BigDecimal?,
+    val otherBalanceHidden: Boolean? = null,
 )
 
 @Composable
@@ -123,31 +127,20 @@ fun SwapConfirmScreen(
     balanceParams: SwapConfirmBalanceParams,
     onToggleHideBalance: () -> Unit,
     onReapprove: () -> Unit,
+    changeAmountSupported: Boolean = true,
     onOpenSettings: (() -> Unit)? = null,
-    onSendFree: ((BigDecimal) -> Unit)? = null,
+    onSendFree: ((PremiumCoin, BigDecimal) -> Unit)? = null,
+    onChangeAmount: (() -> Unit)? = null,
 ) {
     val viewModel = swapConfirmViewModel(navigation, quoteParams)
-    val premiumLossCheck = navigation.navigation.rememberPremiumLossCheck(onSendFree)
+    val premiumLossCheck = navigation.navigation.rememberPremiumLossCheck(
+        changeAmountSupported = changeAmountSupported,
+        onSendFree = onSendFree,
+        onChangeAmount = onChangeAmount,
+    )
     val uiState = viewModel.uiState
-    val hasInsufficientFeeBalance = hasInsufficientFeeTokenBalance(
-        token = uiState.tokenIn,
-        fee = uiState.networkFee?.primary?.value,
-        feeTokenBalance = balanceParams.feeCoinBalance,
-    ) || viewModel.isInsufficientFeeBalance(uiState.networkFee?.primary?.value)
-    val hasFeeProblem = hasSwapConfirmFeeProblem(
-        hasInsufficientFeeBalance = hasInsufficientFeeBalance,
-        hasFeeCaution = uiState.feeCaution != null,
-    )
-    val actions = SwapConfirmActions(
-        refresh = viewModel::refresh,
-        reapprove = onReapprove,
-        retryAdapter = viewModel::retryAdapterSync,
-        send = {
-            premiumLossCheck.run(viewModel::premiumLossSheet, balanceParams.balanceHidden, viewModel::sendIfQuoteFresh)
-        },
-        retryMoneroPreparation = viewModel::retryMoneroPreparation,
-        toggleMevProtection = viewModel::toggleMevProtection,
-    )
+    val hasFeeProblem = swapConfirmHasFeeProblem(viewModel, balanceParams, uiState)
+    val actions = rememberSwapConfirmActions(viewModel, balanceParams, premiumLossCheck, onReapprove)
     val runtime = SwapConfirmRuntime(
         isSynced = viewModel.isSynced,
         hasAdapterError = viewModel.hasAdapterError,
@@ -160,11 +153,7 @@ fun SwapConfirmScreen(
 
     ConfirmTransactionScreen(
         onClickBack = navigation.navigation::navigateUpSafely,
-        onClickSettings = if (uiState.isAdvancedSettingsAvailable && onOpenSettings != null) {
-            { onOpenSettings.invoke() }
-        } else {
-            null
-        },
+        onClickSettings = onOpenSettings.takeIf { uiState.isAdvancedSettingsAvailable },
         onClickClose = null,
         buttonsSlot = {
             SwapConfirmButtons(uiState, runtime, actions, hasFeeProblem)
@@ -187,6 +176,43 @@ fun SwapConfirmScreen(
         onCancel = viewModel::onFeeWarningCancelled,
     )
 }
+
+private fun swapConfirmHasFeeProblem(
+    viewModel: SwapConfirmViewModel,
+    balanceParams: SwapConfirmBalanceParams,
+    uiState: SwapConfirmUiState,
+): Boolean {
+    val hasInsufficientFeeBalance = hasInsufficientFeeTokenBalance(
+        token = uiState.tokenIn,
+        fee = uiState.networkFee?.primary?.value,
+        feeTokenBalance = balanceParams.feeCoinBalance,
+    ) || viewModel.isInsufficientFeeBalance(uiState.networkFee?.primary?.value)
+    return hasSwapConfirmFeeProblem(
+        hasInsufficientFeeBalance = hasInsufficientFeeBalance,
+        hasFeeCaution = uiState.feeCaution != null,
+    )
+}
+
+private fun rememberSwapConfirmActions(
+    viewModel: SwapConfirmViewModel,
+    balanceParams: SwapConfirmBalanceParams,
+    premiumLossCheck: PremiumLossCheck,
+    onReapprove: () -> Unit,
+) = SwapConfirmActions(
+    refresh = viewModel::refresh,
+    reapprove = onReapprove,
+    retryAdapter = viewModel::retryAdapterSync,
+    send = {
+        premiumLossCheck.run(
+            lossSheet = viewModel::premiumLossSheet,
+            balanceHidden = balanceParams.balanceHidden,
+            proceed = viewModel::sendIfQuoteFresh,
+            otherBalanceHidden = balanceParams.otherBalanceHidden ?: viewModel.otherPremiumBalanceHidden,
+        )
+    },
+    retryMoneroPreparation = viewModel::retryMoneroPreparation,
+    toggleMevProtection = viewModel::toggleMevProtection,
+)
 
 @Composable
 private fun swapConfirmViewModel(

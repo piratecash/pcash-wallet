@@ -3094,7 +3094,7 @@ La aplicación le permite crear una copia de seguridad con una contraseña senci
     <string name="premium_loss_title_risk">Premium podría desactivarse</string>
     <string name="premium_loss_off_body_other_ok">En el saldo quedarán %1$s con un mínimo de %2$s (%3$s). Tienes suficiente %4$s, pero para recuperar Premium tendrás que volver a comprar %5$s.</string>
     <string name="premium_loss_off_body">En el saldo quedarán %1$s con un mínimo de %2$s (%3$s). Para recuperar Premium tendrás que volver a comprar %5$s.</string>
-    <string name="premium_loss_legacy_body">%1$s bajará de %2$s y no tienes %3$s. Las condiciones tempranas no se recuperan ni recomprando: Premium costará %4$s, %5$s en PIRATE y %5$s en COSA.</string>
+    <string name="premium_loss_legacy_body">%1$s bajará de %2$s y %3$s también está por debajo del umbral. Las condiciones tempranas no se recuperan ni recomprando: Premium costará %4$s, %5$s en PIRATE y %5$s en COSA.</string>
     <string name="premium_loss_snapshot_body">Las condiciones tempranas se deciden por tu saldo al terminar la promoción (≈ %1$s). Tras esta operación quedarán %2$s, por debajo del umbral de %3$s. Para conservarlas, compra %4$s antes de esa fecha.</string>
     <string name="premium_loss_promo_off_body">En el saldo quedarán %1$s con un mínimo de %2$s. Para recuperar Premium tendrás que volver a comprar %3$s. Hazlo antes del ≈ %4$s: después Premium costará %5$s.</string>
     <string name="premium_loss_unknown_price_body">No se pudo comprobar la cotización: esta operación podría desactivar Premium.</string>

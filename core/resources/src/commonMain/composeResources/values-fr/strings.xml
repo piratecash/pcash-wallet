@@ -3095,7 +3095,7 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <string name="premium_loss_title_risk">Premium pourrait être désactivé</string>
     <string name="premium_loss_off_body_other_ok">Il restera %1$s sur le solde pour un minimum de %2$s (%3$s). Vous avez assez de %4$s, mais pour retrouver Premium il faudra racheter %5$s.</string>
     <string name="premium_loss_off_body">Il restera %1$s sur le solde pour un minimum de %2$s (%3$s). Pour retrouver Premium il faudra racheter %5$s.</string>
-    <string name="premium_loss_legacy_body">%1$s passera sous %2$s et vous n’avez pas de %3$s. Les conditions anticipées ne reviennent pas, même en rachetant : Premium coûtera %4$s, soit %5$s en PIRATE et %5$s en COSA.</string>
+    <string name="premium_loss_legacy_body">%1$s passera sous %2$s et %3$s est également sous le seuil. Les conditions anticipées ne reviennent pas, même en rachetant : Premium coûtera %4$s, soit %5$s en PIRATE et %5$s en COSA.</string>
     <string name="premium_loss_snapshot_body">Les conditions anticipées dépendent de votre solde à la fin de l\u0027offre (≈ %1$s). Après cette opération il restera %2$s, sous le seuil de %3$s. Pour les conserver, rachetez %4$s d\u0027ici là.</string>
     <string name="premium_loss_promo_off_body">Il restera %1$s sur le solde pour un minimum de %2$s. Pour récupérer Premium, il faudra racheter %3$s. Faites-le avant le ≈ %4$s : ensuite Premium coûtera %5$s.</string>
     <string name="premium_loss_unknown_price_body">Impossible de vérifier le cours : cette opération peut désactiver Premium.</string>

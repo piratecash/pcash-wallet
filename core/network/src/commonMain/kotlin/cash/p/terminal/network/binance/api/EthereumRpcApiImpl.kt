@@ -9,6 +9,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
@@ -62,18 +63,36 @@ internal class EthereumRpcApiImpl(
     override suspend fun transactionCount(rpcUrl: String, address: String, blockTag: String): String? =
         rpc(rpcUrl, "eth_getTransactionCount", buildJsonArray { add(address); add(blockTag) }).asText()
 
-    private suspend fun rpc(rpcUrl: String, method: String, params: JsonArray): JsonElement? {
+    override suspend fun transactionByHash(rpcUrl: String, txHash: String): RpcTransaction? {
+        val response = rpcResponse(rpcUrl, "eth_getTransactionByHash", buildJsonArray { add(txHash) })
+        if (response.error != null) return null
+        val result = response.result
+        if (result == null || result is JsonNull) return RpcTransaction(found = false)
+        val tx = result as? JsonObject ?: return null
+        return RpcTransaction(
+            found = true,
+            from = tx["from"].asText(),
+            nonceHex = tx["nonce"].asText(),
+            blockNumberHex = tx["blockNumber"].asText(),
+        )
+    }
+
+    private suspend fun rpc(rpcUrl: String, method: String, params: JsonArray): JsonElement? =
+        rpcResponse(rpcUrl, method, params).let { response ->
+            response.result.takeIf { response.error == null }
+        }
+
+    private suspend fun rpcResponse(rpcUrl: String, method: String, params: JsonArray): JsonRpcResponse {
         val request = buildJsonObject {
             put("jsonrpc", "2.0")
             put("method", method)
             put("params", params)
             put("id", 1)
         }
-        val response: JsonRpcResponse = httpClient.post(rpcUrl) {
+        return httpClient.post(rpcUrl) {
             contentType(ContentType.Application.Json)
             setBody(request.toString())
         }.body()
-        return response.result.takeIf { response.error == null }
     }
 
     private fun JsonElement?.asText(): String? =

@@ -21,4 +21,6 @@ interface BinanceApi{
     suspend fun blockTimestamp(block: Long): Long?
 
     suspend fun transactionCount(address: String, blockTag: String): Long?
+
+    suspend fun isTransactionMined(txHash: String, from: String, nonce: Long): Boolean
 }

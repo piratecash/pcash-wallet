@@ -25,14 +25,19 @@ internal fun tokenPremiumSourceOf(
     networkGate: PremiumNetworkGate = mockk { every { isBscPaused(any()) } returns false },
     statusEvaluator: PremiumStatusEvaluator = StubbedBalanceEvaluator(binanceApi),
     chain: PremiumChain = mockk(relaxed = true),
-) = TokenPremiumSource(
-    getBnbAddressUseCase = getBnbAddressUseCase,
-    checkAdapterPremiumBalanceUseCase = checkAdapterPremiumBalanceUseCase,
-    statusEvaluator = statusEvaluator,
-    networkGate = networkGate,
-    chain = chain,
-    accountsStorage = mockk<IAccountsStorage> { every { allStoredAccountIds } returns emptyList() },
-)
+    allStoredAccountIds: List<String> = emptyList(),
+): TokenPremiumSource {
+    val accountsStorage = mockk<IAccountsStorage>()
+    every { accountsStorage.allStoredAccountIds } returns allStoredAccountIds
+    return TokenPremiumSource(
+        getBnbAddressUseCase = getBnbAddressUseCase,
+        checkAdapterPremiumBalanceUseCase = checkAdapterPremiumBalanceUseCase,
+        statusEvaluator = statusEvaluator,
+        networkGate = networkGate,
+        chain = chain,
+        accountsStorage = accountsStorage,
+    )
+}
 
 /** PIRATE first, as the chain status reads both; a failed balance is unknown unless the other coin decides. */
 private class StubbedBalanceEvaluator(private val binanceApi: BinanceApi) : PremiumStatusEvaluator {

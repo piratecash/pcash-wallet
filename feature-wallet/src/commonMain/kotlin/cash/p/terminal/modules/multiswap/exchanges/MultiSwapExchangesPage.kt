@@ -159,6 +159,7 @@ private class MultiSwapLeg2ConfirmPage(
             ),
             onToggleHideBalance = viewModel::toggleLeg2BalanceHidden,
             onReapprove = {},
+            changeAmountSupported = false,
             onOpenSettings = {
                 navigation.slideFromRight(SwapTransactionSettingsPage(MultiSwapLeg2ConfirmPage::class))
             },

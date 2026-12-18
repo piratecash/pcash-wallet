@@ -3085,7 +3085,7 @@ Uygulama, kolaylık sağlaması için basit bir şifreyle yedek oluşturmanıza 
     <string name="premium_loss_title_risk">Premium kapanabilir</string>
     <string name="premium_loss_off_body_other_ok">Bakiyede %1$s kalacak, asgari %2$s (%3$s). %4$s yeterli, ancak Premium\u0027u geri almak için yeniden %5$s almanız gerekecek.</string>
     <string name="premium_loss_off_body">Bakiyede %1$s kalacak, asgari %2$s (%3$s). Premium\u0027u geri almak için yeniden %5$s almanız gerekecek.</string>
-    <string name="premium_loss_legacy_body">%1$s, %2$s altına düşecek ve hiç %3$s yok. Coinleri geri alsanız bile erken koşullar geri gelmez: Premium %4$s olacak, PIRATE\u0027te %5$s ve COSA\u0027da %5$s.</string>
+    <string name="premium_loss_legacy_body">%1$s, %2$s altına düşecek ve %3$s de eşik değerin altında. Coinleri geri alsanız bile erken koşullar geri gelmez: Premium %4$s olacak, PIRATE\u0027te %5$s ve COSA\u0027da %5$s.</string>
     <string name="premium_loss_snapshot_body">Erken koşullar, kampanya bittiğindeki bakiyenize göre belirlenir (≈ %1$s). Bu işlemden sonra %2$s kalır, bu da %3$s eşiğinin altında. Korumak için o tarihe kadar %4$s alın.</string>
     <string name="premium_loss_promo_off_body">Bakiyede %1$s kalacak, asgari tutar %2$s. Premium\u0027u geri almak için yeniden %3$s almanız gerekecek. Bunu ≈ %4$s tarihinden önce yapın: sonrasında Premium %5$s olacak.</string>
     <string name="premium_loss_unknown_price_body">Kur doğrulanamadı: bu işlem Premium\u0027u kapatabilir.</string>

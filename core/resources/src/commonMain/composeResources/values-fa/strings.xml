@@ -3088,7 +3088,7 @@
     <string name="premium_loss_title_risk">پریمیوم ممکن است غیرفعال شود</string>
     <string name="premium_loss_off_body_other_ok">%1$s در موجودی می‌ماند، در حالی که حداقل %2$s (%3$s) لازم است. %4$s کافی دارید، اما برای بازگرداندن پریمیوم باید دوباره %5$s بخرید.</string>
     <string name="premium_loss_off_body">%1$s در موجودی می‌ماند، در حالی که حداقل %2$s (%3$s) لازم است. برای بازگرداندن پریمیوم باید دوباره %5$s بخرید.</string>
-    <string name="premium_loss_legacy_body">%1$s زیر %2$s می‌رود و %3$s ندارید. حتی با خرید دوباره شرایط اولیه برنمی‌گردد: پریمیوم %4$s خواهد بود، %5$s PIRATE و %5$s COSA.</string>
+    <string name="premium_loss_legacy_body">%1$s زیر %2$s می‌رود و %3$s نیز زیر آستانه است. حتی با خرید دوباره شرایط اولیه برنمی‌گردد: پریمیوم %4$s خواهد بود، %5$s PIRATE و %5$s COSA.</string>
     <string name="premium_loss_snapshot_body">شرایط اولیه بر اساس موجودی شما در پایان تخفیف (≈ %1$s) تعیین می‌شود. پس از این عملیات %2$s می‌ماند که زیر آستانه %3$s است. برای حفظ آن‌ها تا آن زمان %4$s بخرید.</string>
     <string name="premium_loss_promo_off_body">روی موجودی %1$s باقی می‌ماند، در حالی که حداقل %2$s است. برای بازگرداندن پریمیوم باید دوباره %3$s بخرید. تا ≈ %4$s این کار را انجام دهید: پس از آن پریمیوم %5$s خواهد بود.</string>
     <string name="premium_loss_unknown_price_body">بررسی نرخ ممکن نشد: این عملیات ممکن است پریمیوم را غیرفعال کند.</string>

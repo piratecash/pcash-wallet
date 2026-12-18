@@ -3502,7 +3502,7 @@ Proceed only if you\u0027re sure.</string>
     <string name="premium_loss_title_risk">Premium may turn off</string>
     <string name="premium_loss_off_body_other_ok">%1$s will be left on the balance with a minimum of %2$s (%3$s). You hold enough %4$s, but to get Premium back you will need to buy %5$s again.</string>
     <string name="premium_loss_off_body">%1$s will be left on the balance with a minimum of %2$s (%3$s). To get Premium back you will need to buy %5$s again.</string>
-    <string name="premium_loss_legacy_body">%1$s will drop below %2$s, and you have no %3$s. Early terms cannot be restored even if you buy the coins back: Premium will cost %4$s, %5$s in PIRATE and %5$s in COSA.</string>
+    <string name="premium_loss_legacy_body">%1$s will drop below %2$s, and %3$s is also below the threshold. Early terms cannot be restored even if you buy the coins back: Premium will cost %4$s, %5$s in PIRATE and %5$s in COSA.</string>
     <string name="premium_loss_snapshot_body">Early terms are decided by your balance when the promo ends (≈ %1$s). After this operation %2$s will be left, below the %3$s threshold. To keep them, buy %4$s before then.</string>
     <string name="premium_loss_promo_off_body">%1$s will be left on the balance with a minimum of %2$s. To get Premium back you will need to buy %3$s again. Do it before ≈ %4$s: after that date Premium will cost %5$s.</string>
     <string name="premium_loss_unknown_price_body">Could not check the rate: this operation may turn Premium off.</string>

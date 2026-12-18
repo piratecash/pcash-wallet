@@ -3058,7 +3058,7 @@
     <string name="premium_loss_title_risk">高级版可能关闭</string>
     <string name="premium_loss_off_body_other_ok">余额将剩 %1$s，最低要求 %2$s（%3$s）。您的 %4$s 足够，但要恢复高级版，需要重新购买 %5$s。</string>
     <string name="premium_loss_off_body">余额将剩 %1$s，最低要求 %2$s（%3$s）。要恢复高级版，需要重新购买 %5$s。</string>
-    <string name="premium_loss_legacy_body">%1$s 将低于 %2$s，而您没有 %3$s。即使补仓也无法恢复早期条件：高级版将需要 %4$s，即 PIRATE %5$s 和 COSA %5$s。</string>
+    <string name="premium_loss_legacy_body">%1$s 将低于 %2$s，且 %3$s 也低于阈值。即使补仓也无法恢复早期条件：高级版将需要 %4$s，即 PIRATE %5$s 和 COSA %5$s。</string>
     <string name="premium_loss_snapshot_body">早期条件按活动结束时（≈ %1$s）的余额判定。此操作后将剩 %2$s，低于 %3$s 的门槛。如需保留，请在此之前补仓 %4$s。</string>
     <string name="premium_loss_promo_off_body">余额将剩 %1$s，最低需要 %2$s。要恢复高级版，需要再次购买 %3$s。请在 ≈ %4$s 之前完成：此后高级版将需要 %5$s。</string>
     <string name="premium_loss_unknown_price_body">无法核对价格：此操作可能使高级版关闭。</string>

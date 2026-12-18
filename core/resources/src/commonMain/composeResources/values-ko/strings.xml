@@ -3067,7 +3067,7 @@
     <string name="premium_loss_title_risk">프리미엄이 꺼질 수 있습니다</string>
     <string name="premium_loss_off_body_other_ok">잔액에는 %1$s이(가) 남으며 최소 기준은 %2$s (%3$s)입니다. %4$s은(는) 충분하지만 프리미엄을 되찾으려면 %5$s을(를) 다시 사야 합니다.</string>
     <string name="premium_loss_off_body">잔액에는 %1$s이(가) 남으며 최소 기준은 %2$s (%3$s)입니다. 프리미엄을 되찾으려면 %5$s을(를) 다시 사야 합니다.</string>
-    <string name="premium_loss_legacy_body">%1$s이(가) %2$s 미만이 되고 %3$s은(는) 없습니다. 코인을 다시 사도 초기 조건은 복구되지 않습니다. 프리미엄 비용은 %4$s(PIRATE %5$s, COSA %5$s)입니다.</string>
+    <string name="premium_loss_legacy_body">%1$s이(가) %2$s 미만이 되고 %3$s도 임계값 미만입니다. 코인을 다시 사도 초기 조건은 복구되지 않습니다. 프리미엄 비용은 %4$s(PIRATE %5$s, COSA %5$s)입니다.</string>
     <string name="premium_loss_snapshot_body">초기 조건은 프로모션 종료 시점(≈ %1$s)의 잔액으로 결정됩니다. 이 작업 후 %2$s이(가) 남아 기준 %3$s 미만이 됩니다. 유지하려면 그때까지 %4$s을(를) 구매하세요.</string>
     <string name="premium_loss_promo_off_body">잔액에 %1$s이(가) 남으며 최소 기준은 %2$s입니다. 프리미엄을 되찾으려면 %3$s을(를) 다시 구매해야 합니다. ≈ %4$s 전에 구매하세요. 그 이후에는 프리미엄 비용이 %5$s입니다.</string>
     <string name="premium_loss_unknown_price_body">시세를 확인하지 못했습니다. 이 작업으로 프리미엄이 꺼질 수 있습니다.</string>
