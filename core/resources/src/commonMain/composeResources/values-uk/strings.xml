@@ -405,6 +405,9 @@
     <string name="Balance_Sort_PopupTitle">Сортувати</string>
     <string name="Balance_Sort_Az">За назвою</string>
     <string name="Balance_Sort_24hPriceChange">За зміною ціни (%)</string>
+    <string name="balance_sort_manual">Вручну</string>
+    <string name="balance_reorder_hint">Перетягніть активи за %1$s у потрібному порядку</string>
+    <string name="balance_reorder_drop_hint">Відпустіть, щоб поставити актив сюди</string>
     <string name="Balance_NoCoinsAlert">Ви ще не додали токени до цього гаманця.</string>
     <string name="Balance_NoAssetsToSend">У вас немає активів для надсилання.</string>
     <string name="Balance_Network">Мережа</string>

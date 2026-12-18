@@ -443,6 +443,9 @@
     <string name="Balance_Sort_PopupTitle">Trier par</string>
     <string name="Balance_Sort_Az">Nom</string>
     <string name="Balance_Sort_24hPriceChange">Variation de prix</string>
+    <string name="balance_sort_manual">Manuel</string>
+    <string name="balance_reorder_hint">Faites glisser les actifs par %1$s dans l’ordre souhaité</string>
+    <string name="balance_reorder_drop_hint">Relâchez pour placer l’actif ici</string>
     <string name="Balance_NoCoinsAlert">Vous n\u0027avez ajouté aucune pièce à ce portefeuille.</string>
     <string name="Balance_NoAssetsToSend">Vous n\u0027avez pas d\u0027actifs à envoyer.</string>
     <string name="Balance_Network">Réseau</string>

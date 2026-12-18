@@ -2,10 +2,14 @@ package cash.p.terminal.premium.domain.usecase
 
 import cash.p.terminal.network.pirate.domain.enity.TrialPremiumResult
 import cash.p.terminal.wallet.Account
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
 interface CheckPremiumUseCase {
     fun getPremiumType(): PremiumType
+
+    /** Premium of the current level as cached in memory, with no live check: a NONE may still be Premium for [getPremiumType]. */
+    val cachedPremiumTypeFlow: Flow<PremiumType>
     fun getParentPremiumType(userLevel: Int): PremiumType
     suspend fun isPremiumWithParentInCache(userLevel: Int): Boolean
 
