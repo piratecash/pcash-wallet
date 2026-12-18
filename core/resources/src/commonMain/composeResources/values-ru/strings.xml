@@ -3428,4 +3428,34 @@
     <string name="balance_not_in_total">Не в общем балансе</string>
     <string name="balance_include_back">Вернуть</string>
     <string name="balance_excluded_info_body">Этот актив исключён из общего баланса портфеля. Вы можете включить его в настройках.</string>
+
+    <!-- Monero: available / awaiting confirmations -->
+    <string name="monero_available">Доступно</string>
+    <string name="monero_awaiting_confirmations">Ожидает подтверждений</string>
+    <string name="monero_awaiting_confirmations_table">Ожидают подтверждений</string>
+    <string name="monero_send_awaiting_confirmation">Ожидают подтверждения</string>
+    <string name="monero_confirmations">Подтверждения</string>
+    <string name="monero_confirmations_of">%1$d из %2$d</string>
+    <string name="monero_awaiting_confirmations_progress">Ожидает подтверждений · %1$d из %2$d</string>
+    <string name="monero_send_need_more">Нужно ещё %1$d из %2$d · ≈ %3$d мин</string>
+    <string name="monero_available_in">≈ через %1$d мин</string>
+    <string name="monero_total_balance">Всего на балансе</string>
+    <string name="monero_becomes_available">Станут доступны</string>
+    <string name="monero_awaiting_sheet_intro">На балансе %1$s: %2$s можно отправить сейчас, %3$s ещё ждут подтверждений сети.</string>
+    <string name="monero_awaiting_sheet_rule">Monero разрешает тратить полученные средства только после 10 подтверждений — это примерно 20 минут. Ускорить это нельзя.</string>
+    <string name="monero_awaiting_sheet_change">Сдача после вашей отправки тоже проходит 10 подтверждений, прежде чем снова станет доступна.</string>
+    <string name="monero_awaiting_sheet_footer">Ничего делать не нужно — средства станут доступны сами.</string>
+    <string name="monero_send_insufficient_awaiting">Доступно %1$s. Ещё %2$s ожидают подтверждений.</string>
+    <plurals name="monero_incoming_confirmation_hint">
+        <item quantity="one">Средства уже в кошельке. Отправить их можно будет после 10 подтверждений — примерно через %1$d минуту.</item>
+        <item quantity="few">Средства уже в кошельке. Отправить их можно будет после 10 подтверждений — примерно через %1$d минуты.</item>
+        <item quantity="many">Средства уже в кошельке. Отправить их можно будет после 10 подтверждений — примерно через %1$d минут.</item>
+        <item quantity="other">Средства уже в кошельке. Отправить их можно будет после 10 подтверждений — примерно через %1$d минуты.</item>
+    </plurals>
+    <plurals name="monero_outgoing_confirmation_hint">
+        <item quantity="one">Перевод отправлен и ждёт 10 подтверждений — примерно %1$d минута. Сдача, если она есть, станет доступна после них.</item>
+        <item quantity="few">Перевод отправлен и ждёт 10 подтверждений — примерно %1$d минуты. Сдача, если она есть, станет доступна после них.</item>
+        <item quantity="many">Перевод отправлен и ждёт 10 подтверждений — примерно %1$d минут. Сдача, если она есть, станет доступна после них.</item>
+        <item quantity="other">Перевод отправлен и ждёт 10 подтверждений — примерно %1$d минуты. Сдача, если она есть, станет доступна после них.</item>
+    </plurals>
 </resources>

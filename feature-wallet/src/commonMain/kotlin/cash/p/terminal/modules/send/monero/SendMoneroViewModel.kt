@@ -3,6 +3,7 @@ package cash.p.terminal.modules.send.monero
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.viewModelScope
 import cash.p.terminal.core.EvmError
 import cash.p.terminal.core.HSCaution
@@ -13,6 +14,7 @@ import cash.p.terminal.core.OfflineTransactionAdapter
 import cash.p.terminal.core.SignedOfflineMoneroTransaction
 import cash.p.terminal.core.ethereum.CautionViewItem
 import cash.p.terminal.core.ethereum.toCautionViewItem
+import cash.p.terminal.core.orHide
 import cash.p.terminal.ledger.ui.ledgerErrorMessageOrNull
 import cash.p.terminal.manager.IConnectivityManager
 import cash.p.terminal.core.managers.OfflineSignedTransactionRepository
@@ -21,6 +23,10 @@ import cash.p.terminal.core.providers.SharedAppConfig
 import cash.p.terminal.entities.Address
 import cash.p.terminal.entities.OfflineSignedTransactionDraft
 import cash.p.terminal.modules.amount.SendAmountService
+import cash.p.terminal.modules.balance.monero.MoneroAwaitingAmounts
+import cash.p.terminal.modules.balance.monero.MoneroAwaitingInfo
+import cash.p.terminal.modules.balance.monero.formatAmounts
+import cash.p.terminal.modules.balance.monero.awaitingInfo
 import cash.p.terminal.modules.contacts.ContactsRepository
 import cash.p.terminal.modules.send.BaseSendViewModel
 import cash.p.terminal.modules.send.SendConfirmationData
@@ -36,6 +42,7 @@ import cash.p.terminal.modules.xrate.XRateService
 import cash.p.terminal.resources.Hud_Text_NoInternet
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.offline_broadcast_unsupported_blockchain
+import cash.p.terminal.resources.monero_send_insufficient_awaiting
 import cash.p.terminal.resources.offline_transaction_anchor_required
 import cash.p.terminal.resources.send_error_address_unavailable
 import cash.p.terminal.resources.send_error_amount_unavailable
@@ -49,11 +56,15 @@ import cash.p.terminal.wallet.getMaxSendableBalance
 import io.horizontalsystems.core.collectWith
 import com.piratecash.monero.signer.HardwareWalletOperationException
 import io.horizontalsystems.core.DispatcherProvider
+import io.horizontalsystems.core.IAppNumberFormatter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
 import java.net.UnknownHostException
@@ -74,6 +85,7 @@ class SendMoneroViewModel(
     private val dispatcherProvider: DispatcherProvider,
     private val offlineTransactionPayloadEncoder: OfflineTransactionPayloadEncoder,
     private val offlineSignedTransactionRepository: OfflineSignedTransactionRepository,
+    private val numberFormatter: IAppNumberFormatter,
 ) : BaseSendViewModel<SendUiState>(wallet, adapterManager), OfflineSignCapableViewModel {
     data class OfflineSignResult(
         val signedTransaction: SignedOfflineMoneroTransaction,
@@ -123,6 +135,12 @@ class SendMoneroViewModel(
     var cautions by mutableStateOf<List<CautionViewItem>>(emptyList())
         private set
 
+    var moneroAwaiting by mutableStateOf<MoneroAwaitingInfo?>(null)
+        private set
+
+    val moneroAwaitingAmounts: MoneroAwaitingAmounts?
+        get() = moneroAwaiting?.formatAmounts(numberFormatter, wallet.coin.code, coinMaxAllowedDecimals)
+
     private val decimalAmount: BigDecimal
         get() = amountState.amount ?: throw LocalizedException(Res.string.send_error_amount_unavailable)
 
@@ -145,6 +163,13 @@ class SendMoneroViewModel(
         }
         adapter.balanceUpdatedFlow.collectWith(viewModelScope) {
             updateAvailableBalance()
+        }
+        viewModelScope.launch {
+            adapter.balanceUpdatedFlow.onStart { emit(Unit) }.collectLatest { refreshMoneroAwaiting() }
+        }
+        // The base class updates balanceHidden without re-emitting, so a caution built before hiding stays unmasked.
+        viewModelScope.launch {
+            snapshotFlow { balanceHidden }.drop(1).collect { emitState() }
         }
         xRateService.getRateFlow(sendToken.coin.uid).collectWith(viewModelScope) {
             coinRate = it
@@ -171,7 +196,7 @@ class SendMoneroViewModel(
         return SendUiState(
             availableBalance = amountState.availableBalance,
             addressError = addressState.addressError,
-            amountCaution = amountState.amountCaution,
+            amountCaution = amountCaution(),
             canBeSend = amountState.canBeSend && addressState.canBeSend && (!poison || riskAccepted),
             showAddressInput = showAddressInput,
             address = addressState.address,
@@ -179,6 +204,29 @@ class SendMoneroViewModel(
             isPoisonAddress = poison,
             riskAccepted = riskAccepted,
         )
+    }
+
+    private fun amountCaution(): HSCaution? {
+        val caution = amountState.amountCaution
+        if (caution !is SendErrorInsufficientBalance) return caution
+        val awaiting = moneroAwaiting ?: return caution
+        val amount = amountState.amount ?: return caution
+        if (amount <= awaiting.available) return caution
+
+        val amounts = awaiting.formatAmounts(numberFormatter, wallet.coin.code, coinMaxAllowedDecimals)
+        return HSCaution(
+            TranslatableString.ResString(
+                Res.string.monero_send_insufficient_awaiting,
+                amounts.available.orHide(balanceHidden),
+                amounts.awaiting.orHide(balanceHidden),
+            )
+        )
+    }
+
+    private suspend fun refreshMoneroAwaiting() {
+        val balanceData = adapterManager.getAdjustedBalanceDataForToken(wallet.token)
+        moneroAwaiting = balanceData?.let { adapter.awaitingInfo(it, dispatcherProvider.io) }
+        emitState()
     }
 
     fun onEnterAmount(amount: BigDecimal?) {

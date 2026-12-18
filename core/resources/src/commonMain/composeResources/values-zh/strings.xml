@@ -3186,4 +3186,28 @@
     <string name="balance_not_in_total">未计入总余额</string>
     <string name="balance_include_back">恢复</string>
     <string name="balance_excluded_info_body">此资产已从投资组合总余额中排除。您可以在设置中重新将其计入。</string>
+
+    <!-- Monero: available / awaiting confirmations -->
+    <string name="monero_available">可用</string>
+    <string name="monero_awaiting_confirmations">等待确认</string>
+    <string name="monero_awaiting_confirmations_table">等待确认</string>
+    <string name="monero_send_awaiting_confirmation">等待确认</string>
+    <string name="monero_confirmations">确认数</string>
+    <string name="monero_confirmations_of">%1$d / %2$d</string>
+    <string name="monero_awaiting_confirmations_progress">等待确认 · %1$d / %2$d</string>
+    <string name="monero_send_need_more">还需 %1$d / %2$d · ≈ %3$d 分钟</string>
+    <string name="monero_available_in">≈ %1$d 分钟后</string>
+    <string name="monero_total_balance">总余额</string>
+    <string name="monero_becomes_available">可用时间</string>
+    <string name="monero_awaiting_sheet_intro">余额为 %1$s：%2$s 现在可以发送，%3$s 仍在等待网络确认。</string>
+    <string name="monero_awaiting_sheet_rule">Monero 只允许在 10 次确认后花费收到的资金，大约需要 20 分钟，无法加快。</string>
+    <string name="monero_awaiting_sheet_change">您发送后找回的零钱同样需要 10 次确认才能再次使用。</string>
+    <string name="monero_awaiting_sheet_footer">无需任何操作——资金会自动变为可用。</string>
+    <string name="monero_send_insufficient_awaiting">可用：%1$s。另有 %2$s 正在等待确认。</string>
+    <plurals name="monero_incoming_confirmation_hint">
+        <item quantity="other">资金已在钱包中。10 次确认后即可发送，大约还需 %1$d 分钟。</item>
+    </plurals>
+    <plurals name="monero_outgoing_confirmation_hint">
+        <item quantity="other">转账已发送，正在等待 10 次确认，大约需要 %1$d 分钟。如有找零，确认后即可使用。</item>
+    </plurals>
 </resources>

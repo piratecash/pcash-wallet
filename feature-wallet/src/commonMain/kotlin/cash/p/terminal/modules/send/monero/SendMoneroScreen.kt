@@ -31,6 +31,9 @@ import cash.p.terminal.modules.amount.AmountInputModeViewModel
 import cash.p.terminal.modules.amount.AmountInputType
 import cash.p.terminal.modules.amount.HSAmountInput
 import cash.p.terminal.modules.evmfee.Cautions
+import cash.p.terminal.modules.balance.monero.MoneroAwaitingAmounts
+import cash.p.terminal.modules.balance.monero.MoneroAwaitingBalance
+import cash.p.terminal.modules.balance.monero.MoneroAwaitingInfo
 import cash.p.terminal.modules.fee.FeeInfoSection
 import cash.p.terminal.modules.memo.HSMemoInput
 import cash.p.terminal.modules.balance.token.MoneroSendPreparationBottomSheet
@@ -110,6 +113,8 @@ fun SendMoneroPageContent(
             offlineSignSupported = viewModel.offlineSignSupported,
             spendReadiness = spendReadiness,
             adapter = viewModel.adapter,
+            moneroAwaiting = viewModel.moneroAwaiting,
+            moneroAwaitingAmounts = viewModel.moneroAwaitingAmounts,
         ),
         callbacks = SendMoneroScreenCallbacks(
             onOfflineSignClick = { navigation.slideFromRight(OfflineSignPage(SendMoneroViewModel::class)) },
@@ -230,6 +235,8 @@ private data class SendMoneroScreenState(
     val offlineSignSupported: Boolean,
     val spendReadiness: MoneroSpendReadiness,
     val adapter: ISendMoneroAdapter,
+    val moneroAwaiting: MoneroAwaitingInfo?,
+    val moneroAwaitingAmounts: MoneroAwaitingAmounts?,
 )
 
 private data class SendMoneroScreenCallbacks(
@@ -325,17 +332,20 @@ private fun MoneroFeeAndRiskSections(
     onRiskAcceptedChange: (Boolean) -> Unit,
 ) {
     Column {
-        FeeInfoSection(
-            tokenIn = state.wallet.token,
-            displayBalance = state.displayBalance,
-            balanceHidden = state.balanceHidden,
-            feeToken = state.feeToken,
-            feeCoinBalance = state.feeCoinBalance,
-            feePrimary = state.feePrimary,
-            feeSecondary = state.feeSecondary,
-            insufficientFeeBalance = state.insufficientFeeBalance,
-            onBalanceClicked = onBalanceClick,
-        )
+        MoneroAwaitingBalance(state.moneroAwaiting, state.moneroAwaitingAmounts, state.balanceHidden) { awaitingRow ->
+            FeeInfoSection(
+                tokenIn = state.wallet.token,
+                displayBalance = state.displayBalance,
+                balanceHidden = state.balanceHidden,
+                feeToken = state.feeToken,
+                feeCoinBalance = state.feeCoinBalance,
+                feePrimary = state.feePrimary,
+                feeSecondary = state.feeSecondary,
+                insufficientFeeBalance = state.insufficientFeeBalance,
+                onBalanceClicked = onBalanceClick,
+                awaitingBalance = awaitingRow,
+            )
+        }
 
         Spacer(modifier = Modifier.height(12.dp))
         SectionUniversalLawrence {

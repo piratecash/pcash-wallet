@@ -27,11 +27,14 @@ import cash.p.terminal.entities.UnstoppableProviderTitles
 import cash.p.terminal.entities.swapProviderDisplayTitle
 import cash.p.terminal.entities.toStatusUrl
 import cash.p.terminal.modules.paycore.PayCoreAssetResolver
+import cash.p.terminal.modules.transactionInfo.moneroConfirmationState
+import com.m2049r.xmrwallet.model.TransactionInfo
 import cash.p.terminal.network.changenow.domain.entity.TransactionStatusEnum
 import cash.p.terminal.network.changenow.domain.entity.toStatus
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.coin_placeholder
 import cash.p.terminal.resources.icon_24_nft_placeholder
+import cash.p.terminal.resources.monero_awaiting_confirmations_progress
 import io.horizontalsystems.core.Translator
 import cash.p.terminal.strings.helpers.shorten
 import cash.p.terminal.ui_compose.ColorName
@@ -414,7 +417,7 @@ class TransactionViewItemFactory(
 
         val lastBlockTimestamp = transactionItem.lastBlockInfo?.timestamp
 
-        return userSwapProviderViewItem(transactionItem, matchedSwap, progress) ?: when (record) {
+        val viewItem = userSwapProviderViewItem(transactionItem, matchedSwap, progress) ?: when (record) {
             is EvmTransactionRecord -> createViewItemFromEvmTransactionRecord(
                 record = record,
                 transactionItem = transactionItem,
@@ -491,6 +494,26 @@ class TransactionViewItemFactory(
 
             else -> throw IllegalArgumentException("Undefined record type ${record.javaClass.name}")
         }
+        return viewItem.withMoneroConfirmations(transactionItem)
+    }
+
+    private fun TransactionViewItem.withMoneroConfirmations(transactionItem: TransactionItem): TransactionViewItem {
+        val state = moneroConfirmationState(
+            record = transactionItem.record,
+            lastBlockHeight = transactionItem.lastBlockInfo?.height,
+            offlineSigned = transactionItem.offlineStatus != null,
+        )
+        if (state == null || !state.awaiting || statusValue != null) return this
+        return copy(
+            statusValue = ColoredValue(
+                Translator.getString(
+                    Res.string.monero_awaiting_confirmations_progress,
+                    state.confirmations,
+                    TransactionInfo.CONFIRMATION,
+                ),
+                ColorName.Brand,
+            )
+        )
     }
 
     private fun createViewItemFromBeamTransactionRecord(

@@ -3230,4 +3230,30 @@
     <string name="balance_not_in_total">Fora do saldo total</string>
     <string name="balance_include_back">Restaurar</string>
     <string name="balance_excluded_info_body">Este ativo foi excluído do saldo total da carteira. Pode incluí-lo novamente nas definições.</string>
+
+    <!-- Monero: available / awaiting confirmations -->
+    <string name="monero_available">Disponível</string>
+    <string name="monero_awaiting_confirmations">A aguardar confirmações</string>
+    <string name="monero_awaiting_confirmations_table">A aguardar confirmações</string>
+    <string name="monero_send_awaiting_confirmation">A aguardar confirmação</string>
+    <string name="monero_confirmations">Confirmações</string>
+    <string name="monero_confirmations_of">%1$d de %2$d</string>
+    <string name="monero_awaiting_confirmations_progress">A aguardar confirmações · %1$d de %2$d</string>
+    <string name="monero_send_need_more">Faltam %1$d de %2$d · ≈ %3$d min</string>
+    <string name="monero_available_in">≈ dentro de %1$d min</string>
+    <string name="monero_total_balance">Saldo total</string>
+    <string name="monero_becomes_available">Ficam disponíveis</string>
+    <string name="monero_awaiting_sheet_intro">O seu saldo é %1$s: pode enviar %2$s agora, %3$s ainda aguardam confirmações da rede.</string>
+    <string name="monero_awaiting_sheet_rule">O Monero só permite gastar fundos recebidos após 10 confirmações — cerca de 20 minutos. Não é possível acelerar.</string>
+    <string name="monero_awaiting_sheet_change">O troco dos seus envios também passa por 10 confirmações antes de voltar a ficar disponível.</string>
+    <string name="monero_awaiting_sheet_footer">Não precisa de fazer nada — os fundos ficam disponíveis sozinhos.</string>
+    <string name="monero_send_insufficient_awaiting">Disponível: %1$s. Mais %2$s aguardam confirmações.</string>
+    <plurals name="monero_incoming_confirmation_hint">
+        <item quantity="one">Os fundos já estão na sua carteira. Poderá enviá-los após 10 confirmações — dentro de cerca de %1$d minuto.</item>
+        <item quantity="other">Os fundos já estão na sua carteira. Poderá enviá-los após 10 confirmações — dentro de cerca de %1$d minutos.</item>
+    </plurals>
+    <plurals name="monero_outgoing_confirmation_hint">
+        <item quantity="one">A transferência foi enviada e aguarda 10 confirmações — cerca de %1$d minuto. O troco, se existir, fica disponível depois.</item>
+        <item quantity="other">A transferência foi enviada e aguarda 10 confirmações — cerca de %1$d minutos. O troco, se existir, fica disponível depois.</item>
+    </plurals>
 </resources>

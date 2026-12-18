@@ -3634,4 +3634,30 @@ Proceed only if you\u0027re sure.</string>
     <string name="balance_not_in_total">Not in total balance</string>
     <string name="balance_include_back">Restore</string>
     <string name="balance_excluded_info_body">This asset is excluded from the total portfolio balance. You can include it again in settings.</string>
+
+    <!-- Monero: available / awaiting confirmations -->
+    <string name="monero_available">Available</string>
+    <string name="monero_awaiting_confirmations">Awaiting confirmations</string>
+    <string name="monero_awaiting_confirmations_table">Awaiting confirmations</string>
+    <string name="monero_send_awaiting_confirmation">Awaiting confirmation</string>
+    <string name="monero_confirmations">Confirmations</string>
+    <string name="monero_confirmations_of">%1$d of %2$d</string>
+    <string name="monero_awaiting_confirmations_progress">Awaiting confirmations · %1$d of %2$d</string>
+    <string name="monero_send_need_more">%1$d of %2$d more needed · ≈ %3$d min</string>
+    <string name="monero_available_in">≈ in %1$d min</string>
+    <string name="monero_total_balance">Total balance</string>
+    <string name="monero_becomes_available">Become available</string>
+    <string name="monero_awaiting_sheet_intro">Your balance is %1$s: %2$s can be sent now, %3$s is still awaiting network confirmations.</string>
+    <string name="monero_awaiting_sheet_rule">Monero lets you spend received funds only after 10 confirmations — about 20 minutes. This cannot be sped up.</string>
+    <string name="monero_awaiting_sheet_change">Change from your sends also goes through 10 confirmations before it becomes available again.</string>
+    <string name="monero_awaiting_sheet_footer">Nothing to do — the funds will become available on their own.</string>
+    <string name="monero_send_insufficient_awaiting">Available: %1$s. Another %2$s is awaiting confirmations.</string>
+    <plurals name="monero_incoming_confirmation_hint">
+        <item quantity="one">The funds are already in your wallet. You can send them after 10 confirmations — in about %1$d minute.</item>
+        <item quantity="other">The funds are already in your wallet. You can send them after 10 confirmations — in about %1$d minutes.</item>
+    </plurals>
+    <plurals name="monero_outgoing_confirmation_hint">
+        <item quantity="one">The transfer is sent and awaiting 10 confirmations — about %1$d minute. Change, if any, becomes available after them.</item>
+        <item quantity="other">The transfer is sent and awaiting 10 confirmations — about %1$d minutes. Change, if any, becomes available after them.</item>
+    </plurals>
 </resources>

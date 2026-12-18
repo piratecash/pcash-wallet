@@ -49,5 +49,6 @@ internal fun Scope.sendMoneroViewModel(
         dispatcherProvider = get(),
         offlineTransactionPayloadEncoder = get(),
         offlineSignedTransactionRepository = get(),
+        numberFormatter = get(),
     )
 }
