@@ -32,6 +32,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
+import cash.p.terminal.wallet.MnemonicScheme
 
 /** Shared fixtures of the "Signed offline" list ViewModel tests. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -49,7 +50,7 @@ abstract class OfflineSignedTransactionsTestBase {
     protected val account = Account(
         id = "account-id",
         name = "Account",
-        type = AccountType.Mnemonic(List(12) { "word$it" }, ""),
+        type = AccountType.Mnemonic(List(12) { "word$it" }, "", MnemonicScheme.Standard),
         origin = AccountOrigin.Created,
         level = 0,
         isBackedUp = true,

@@ -174,6 +174,16 @@
     <string name="Restore_By">Через</string>
     <string name="Restore_RestoreBy">Через</string>
     <string name="Restore_RecoveryPhrase">Фраза відновлення</string>
+    <string name="restore_ledger_recovery_phrase">Фраза відновлення Ledger</string>
+    <string name="restore_ledger_warning">Адреси Solana, TON і Monero будуть такими ж, як на пристрої Ledger. Завжди відновлюйте цю фразу так само, інакше ці мережі покажуть нульовий баланс.</string>
+    <string name="restore_ledger_phrase_hint">Введіть 12, 18 або 24 слова від Ledger</string>
+    <string name="ledger_phrase_info_text">Виберіть, якщо це фраза від пристрою Ledger і ви хочете відкрити його гаманець без самого пристрою.\n\nАдреси Solana, TON і Monero будуть такими самими, як на Ledger. За звичайної фрази відновлення в цих мереж інші адреси. Решта мереж однакові.\n\nЗапам’ятайте, як ви відновили гаманець. Якщо наступного разу вибрати звичайну фразу відновлення, Solana, TON і Monero покажуть нульовий баланс.</string>
+    <string name="manage_account_n_words_ledger">%1$d слів (Ledger)</string>
+    <string name="manage_account_n_words_ledger_with_passphrase">%1$d слів (Ledger) з кодовою фразою</string>
+    <string name="manage_account_ledger_note">Гаманець відновлено за фразою відновлення Ledger. Адреси Solana, TON і Monero такі, як на Ledger.</string>
+    <string name="recovery_phrase_ledger_warning">Під час імпорту виберіть: Дод. налаштування → Через → Фраза відновлення Ledger. Інакше Solana, TON і Monero покажуть нульовий баланс.</string>
+    <string name="restore_error_ledger_phrase">Це фраза гаманця Ledger. Виберіть Дод. налаштування → Через → Фраза відновлення Ledger.</string>
+    <string name="restore_error_standard_phrase">Це фраза звичайного гаманця. Виберіть Через → Фраза відновлення.</string>
     <string name="Restore_PrivateKey">Приватний ключ</string>
     <string name="Restore_PrivateKeyHint">Введіть приватний ключ EVM, BIP32 Root Key, Account Extended Private Key або ZCash Sapling Spending Key</string>
     <string name="Restore_PhraseHint">Введіть фразу відновлення</string>
@@ -503,6 +513,7 @@
     <string name="choose_from_photos">Вибрати з фото</string>
     <string name="image_decode_failed">Не вдалося зчитати QR-код із вибраного зображення</string>
     <string name="Send_Error_UnsupportedAddress">TimeLock працює тільки при надсиланні на платіжні адреси, що починаються з 1... (також відомих як BIP44 адреси)</string>
+    <string name="send_error_p2mr_not_supported_yet">Мережа поки не підтримує адреси P2MR</string>
     <string name="Send_Error_MinimumAmount">Мін. сума %s</string>
     <string name="Send_Error_MaximumAmount">Макс. сума %s</string>
     <string name="Send_Error_SendToSelf">Надсилання самому собі неможливе</string>
@@ -3589,4 +3600,34 @@
     <string name="balance_not_in_total">Не в загальному балансі</string>
     <string name="balance_include_back">Повернути</string>
     <string name="balance_excluded_info_body">Цей актив виключено із загального балансу портфеля. Ви можете знову увімкнути його в налаштуваннях.</string>
+
+    <!-- Monero: available / awaiting confirmations -->
+    <string name="monero_available">Доступно</string>
+    <string name="monero_awaiting_confirmations">Очікує підтверджень</string>
+    <string name="monero_awaiting_confirmations_table">Очікують підтверджень</string>
+    <string name="monero_send_awaiting_confirmation">Очікують підтвердження</string>
+    <string name="monero_confirmations">Підтвердження</string>
+    <string name="monero_confirmations_of">%1$d з %2$d</string>
+    <string name="monero_awaiting_confirmations_progress">Очікує підтверджень · %1$d з %2$d</string>
+    <string name="monero_send_need_more">Потрібно ще %1$d з %2$d · ≈ %3$d хв</string>
+    <string name="monero_available_in">≈ за %1$d хв</string>
+    <string name="monero_total_balance">Усього на балансі</string>
+    <string name="monero_becomes_available">Стануть доступні</string>
+    <string name="monero_awaiting_sheet_intro">На балансі %1$s: %2$s можна надіслати зараз, %3$s ще чекають підтверджень мережі.</string>
+    <string name="monero_awaiting_sheet_rule">Monero дозволяє витрачати отримані кошти лише після 10 підтверджень — це приблизно 20 хвилин. Пришвидшити це неможливо.</string>
+    <string name="monero_awaiting_sheet_change">Решта після вашого надсилання теж проходить 10 підтверджень, перш ніж знову стане доступною.</string>
+    <string name="monero_awaiting_sheet_footer">Нічого робити не потрібно — кошти стануть доступні самі.</string>
+    <string name="monero_send_insufficient_awaiting">Доступно %1$s. Ще %2$s очікують підтверджень.</string>
+    <plurals name="monero_incoming_confirmation_hint">
+        <item quantity="one">Кошти вже в гаманці. Надіслати їх можна буде після 10 підтверджень — приблизно через %1$d хвилину.</item>
+        <item quantity="few">Кошти вже в гаманці. Надіслати їх можна буде після 10 підтверджень — приблизно через %1$d хвилини.</item>
+        <item quantity="many">Кошти вже в гаманці. Надіслати їх можна буде після 10 підтверджень — приблизно через %1$d хвилин.</item>
+        <item quantity="other">Кошти вже в гаманці. Надіслати їх можна буде після 10 підтверджень — приблизно через %1$d хвилини.</item>
+    </plurals>
+    <plurals name="monero_outgoing_confirmation_hint">
+        <item quantity="one">Переказ надіслано, він чекає 10 підтверджень — приблизно %1$d хвилина. Решта, якщо вона є, стане доступною після них.</item>
+        <item quantity="few">Переказ надіслано, він чекає 10 підтверджень — приблизно %1$d хвилини. Решта, якщо вона є, стане доступною після них.</item>
+        <item quantity="many">Переказ надіслано, він чекає 10 підтверджень — приблизно %1$d хвилин. Решта, якщо вона є, стане доступною після них.</item>
+        <item quantity="other">Переказ надіслано, він чекає 10 підтверджень — приблизно %1$d хвилини. Решта, якщо вона є, стане доступною після них.</item>
+    </plurals>
 </resources>

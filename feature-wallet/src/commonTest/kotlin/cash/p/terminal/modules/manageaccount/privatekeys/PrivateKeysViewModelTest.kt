@@ -25,6 +25,7 @@ import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 import java.math.BigInteger
+import cash.p.terminal.wallet.MnemonicScheme
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PrivateKeysViewModelTest {
@@ -99,7 +100,7 @@ class PrivateKeysViewModelTest {
     }
 
     private fun createViewModel(words: List<String>) =
-        createViewModel(AccountType.Mnemonic(words, ""))
+        createViewModel(AccountType.Mnemonic(words, "", MnemonicScheme.Standard))
 
     private fun createViewModel(type: AccountType) = PrivateKeysViewModel(
         account = Account(

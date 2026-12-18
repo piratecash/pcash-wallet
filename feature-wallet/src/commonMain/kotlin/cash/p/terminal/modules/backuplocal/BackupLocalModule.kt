@@ -3,11 +3,13 @@ package cash.p.terminal.modules.backuplocal
 import androidx.annotation.Keep
 import cash.p.terminal.core.getKoinInstance
 import cash.p.terminal.core.managers.RestoreSettingType
+import cash.p.terminal.core.managers.WordsManager
 import cash.p.terminal.core.toPrivateKeyBytes
 import cash.p.terminal.core.tryOrNull
 import cash.p.terminal.core.usecase.MoneroWalletUseCase
 import cash.p.terminal.modules.address.AddressHandlerThorchain
 import cash.p.terminal.wallet.AccountType
+import cash.p.terminal.wallet.MnemonicScheme
 import cash.p.terminal.wallet.slip39.Slip39AccountTypeFactory
 import cash.p.terminal.wallet.slip39.Slip39Shamir
 import com.google.gson.annotations.SerializedName
@@ -89,6 +91,7 @@ object BackupLocalModule {
     }
 
     private const val MNEMONIC = "mnemonic"
+    private const val MNEMONIC_LEDGER = "mnemonic_ledger"
 
     /** Written by v0.60.0 only; read as a plain mnemonic, never written again. */
     private const val MNEMONIC_BIP39 = "mnemonic_bip39"
@@ -165,7 +168,10 @@ object BackupLocalModule {
     )
 
     fun getAccountTypeString(accountType: AccountType): String = when (accountType) {
-        is AccountType.Mnemonic -> MNEMONIC
+        is AccountType.Mnemonic -> when (accountType.scheme) {
+            MnemonicScheme.Standard -> MNEMONIC
+            MnemonicScheme.Ledger -> MNEMONIC_LEDGER
+        }
         is AccountType.MnemonicMonero -> MNEMONIC_MONERO
         is AccountType.Slip39 -> SLIP39
         is AccountType.EvmPrivateKey -> PRIVATE_KEY
@@ -194,8 +200,10 @@ object BackupLocalModule {
                 //check for nonstandard mnemonic from iOs app
                 if (phrase.split("&").size > 1)
                     throw IllegalStateException("Non standard mnemonic")
-                AccountType.Mnemonic(phrase.split(" "), passphrase)
+                AccountType.Mnemonic(phrase.split(" "), passphrase, MnemonicScheme.Standard)
             }
+
+            MNEMONIC_LEDGER -> ledgerMnemonicOrNull(data)
 
             SLIP39 -> slip39AccountType(data)
 
@@ -246,6 +254,15 @@ object BackupLocalModule {
     private fun phraseAndPassphrase(data: ByteArray): Pair<String, String> {
         val parts = String(data, Charsets.UTF_8).split("@", limit = 2)
         return parts[0] to parts.getOrElse(1) { "" }
+    }
+
+    /** Null, not a throw: only a strict BIP39 phrase is ever written under this type. */
+    private fun ledgerMnemonicOrNull(data: ByteArray): AccountType.Mnemonic? {
+        val (phrase, passphrase) = phraseAndPassphrase(data)
+        val words = phrase.split(" ")
+        val wordsManager: WordsManager = getKoinInstance()
+        tryOrNull { wordsManager.validateChecksumStrict(words) } ?: return null
+        return AccountType.Mnemonic(words, passphrase, MnemonicScheme.Ledger)
     }
 
     /** Null for anything but a valid 1-of-1 share: only that form is ever written. */

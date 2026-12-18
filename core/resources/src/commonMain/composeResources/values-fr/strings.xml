@@ -212,6 +212,16 @@
     <string name="Restore_By">Par</string>
     <string name="Restore_RestoreBy">Restaurer par</string>
     <string name="Restore_RecoveryPhrase">Phrase de récupération</string>
+    <string name="restore_ledger_recovery_phrase">Phrase de récupération Ledger</string>
+    <string name="restore_ledger_warning">Les adresses Solana, TON et Monero correspondront à celles de votre appareil Ledger. Restaurez toujours cette phrase de la même manière, sinon ces réseaux afficheront un solde nul.</string>
+    <string name="restore_ledger_phrase_hint">Entrez les 12, 18 ou 24 mots de votre Ledger</string>
+    <string name="ledger_phrase_info_text">Choisissez cette option si la phrase provient d\u0027un appareil Ledger et que vous souhaitez ouvrir son portefeuille sans l\u0027appareil.\n\nLes adresses Solana, TON et Monero seront les mêmes que sur Ledger. Avec une phrase de récupération ordinaire, ces réseaux ont des adresses différentes. Tous les autres réseaux sont identiques.\n\nSouvenez-vous de la façon dont vous avez restauré le portefeuille. Si vous choisissez la phrase de récupération ordinaire la prochaine fois, Solana, TON et Monero afficheront un solde nul.</string>
+    <string name="manage_account_n_words_ledger">%1$d mots (Ledger)</string>
+    <string name="manage_account_n_words_ledger_with_passphrase">%1$d mots (Ledger) avec phrase d\u0027authentification</string>
+    <string name="manage_account_ledger_note">Restauré à partir d\u0027une phrase de récupération Ledger. Les adresses Solana, TON et Monero correspondent à celles de Ledger.</string>
+    <string name="recovery_phrase_ledger_warning">Lors de l\u0027importation, choisissez : Avancé → Par → Phrase de récupération Ledger. Sinon, Solana, TON et Monero afficheront un solde nul.</string>
+    <string name="restore_error_ledger_phrase">Il s\u0027agit de la phrase d\u0027un portefeuille Ledger. Choisissez Avancé → Par → Phrase de récupération Ledger.</string>
+    <string name="restore_error_standard_phrase">Il s\u0027agit de la phrase d\u0027un portefeuille ordinaire. Choisissez Par → Phrase de récupération.</string>
     <string name="Restore_PrivateKey">Clé privée</string>
     <string name="Restore_PrivateKeyHint">Entrez clé privée EVM, BIP32 Root Key, Account Extended Private Key ou ZCash Sapling Spending Key</string>
     <string name="Restore_PhraseHint">Entrez 12, 15, 18, 21 ou 24 mots</string>
@@ -539,6 +549,7 @@
     <string name="choose_from_photos">Choisir depuis les photos</string>
     <string name="image_decode_failed">Impossible de lire un code QR à partir de l\u0027image sélectionnée</string>
     <string name="Send_Error_UnsupportedAddress">Time lock ne fonctionne qu\u0027avec les adresses P2PKH (commençant par 1)</string>
+    <string name="send_error_p2mr_not_supported_yet">Ce réseau ne prend pas encore en charge les adresses P2MR</string>
     <string name="Send_Error_MinimumAmount">Montant minimum %s</string>
     <string name="Send_Error_MaximumAmount">Montant maximum %s</string>
     <string name="Send_Error_SendToSelf">L\u0027envoi à soi-même n\u0027est pas pris en charge</string>
@@ -3410,4 +3421,30 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <string name="balance_not_in_total">Hors du solde total</string>
     <string name="balance_include_back">Restaurer</string>
     <string name="balance_excluded_info_body">Cet actif est exclu du solde total du portefeuille. Vous pouvez l\u0027inclure à nouveau dans les paramètres.</string>
+
+    <!-- Monero: available / awaiting confirmations -->
+    <string name="monero_available">Disponible</string>
+    <string name="monero_awaiting_confirmations">En attente de confirmations</string>
+    <string name="monero_awaiting_confirmations_table">En attente de confirmations</string>
+    <string name="monero_send_awaiting_confirmation">En attente de confirmation</string>
+    <string name="monero_confirmations">Confirmations</string>
+    <string name="monero_confirmations_of">%1$d sur %2$d</string>
+    <string name="monero_awaiting_confirmations_progress">En attente de confirmations · %1$d sur %2$d</string>
+    <string name="monero_send_need_more">Encore %1$d sur %2$d · ≈ %3$d min</string>
+    <string name="monero_available_in">≈ dans %1$d min</string>
+    <string name="monero_total_balance">Solde total</string>
+    <string name="monero_becomes_available">Disponibles dans</string>
+    <string name="monero_awaiting_sheet_intro">Votre solde est de %1$s : %2$s peuvent être envoyés maintenant, %3$s attendent encore les confirmations du réseau.</string>
+    <string name="monero_awaiting_sheet_rule">Monero ne permet de dépenser les fonds reçus qu’après 10 confirmations, soit environ 20 minutes. Impossible d’accélérer.</string>
+    <string name="monero_awaiting_sheet_change">La monnaie de vos envois passe aussi par 10 confirmations avant d’être de nouveau disponible.</string>
+    <string name="monero_awaiting_sheet_footer">Rien à faire : les fonds deviendront disponibles d’eux-mêmes.</string>
+    <string name="monero_send_insufficient_awaiting">Disponible : %1$s. Encore %2$s en attente de confirmations.</string>
+    <plurals name="monero_incoming_confirmation_hint">
+        <item quantity="one">Les fonds sont déjà dans votre portefeuille. Vous pourrez les envoyer après 10 confirmations, dans environ %1$d minute.</item>
+        <item quantity="other">Les fonds sont déjà dans votre portefeuille. Vous pourrez les envoyer après 10 confirmations, dans environ %1$d minutes.</item>
+    </plurals>
+    <plurals name="monero_outgoing_confirmation_hint">
+        <item quantity="one">Le transfert est envoyé et attend 10 confirmations, environ %1$d minute. La monnaie éventuelle sera disponible ensuite.</item>
+        <item quantity="other">Le transfert est envoyé et attend 10 confirmations, environ %1$d minutes. La monnaie éventuelle sera disponible ensuite.</item>
+    </plurals>
 </resources>

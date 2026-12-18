@@ -29,13 +29,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import cash.p.terminal.wallet.MnemonicScheme
 
 class AdapterFactoryTonVersionTest {
 
     private val account = Account(
         id = "account-id",
         name = "Account",
-        type = AccountType.Mnemonic(List(12) { "abandon" }, ""),
+        type = AccountType.Mnemonic(List(12) { "abandon" }, "", MnemonicScheme.Standard),
         origin = AccountOrigin.Created,
         level = 0,
     )

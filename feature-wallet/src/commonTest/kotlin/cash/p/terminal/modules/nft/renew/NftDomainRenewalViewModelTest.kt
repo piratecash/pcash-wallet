@@ -29,6 +29,7 @@ import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import cash.p.terminal.wallet.MnemonicScheme
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class NftDomainRenewalViewModelTest {
@@ -37,10 +38,10 @@ class NftDomainRenewalViewModelTest {
     private val owner = NftOwner("account", BlockchainType.Ton, "owner")
     private val otherOwner = NftOwner("other-account", BlockchainType.Ton, "other-owner")
 
-    private val wallet = wallet(AccountType.Mnemonic(listOf("word"), ""))
-    private val otherWallet = wallet(AccountType.Mnemonic(listOf("other"), ""))
+    private val wallet = wallet(AccountType.Mnemonic(listOf("word"), "", MnemonicScheme.Standard))
+    private val otherWallet = wallet(AccountType.Mnemonic(listOf("other"), "", MnemonicScheme.Standard))
     private val watchWallet = wallet(AccountType.TonAddress("watched"))
-    private val jettonWallet = wallet(AccountType.Mnemonic(listOf("jetton"), ""))
+    private val jettonWallet = wallet(AccountType.Mnemonic(listOf("jetton"), "", MnemonicScheme.Standard))
     private val walletsFlow = MutableStateFlow(listOf(wallet))
     private val triggers = MutableSharedFlow<Unit>(extraBufferCapacity = 8)
     private val showNft = MutableStateFlow(true)

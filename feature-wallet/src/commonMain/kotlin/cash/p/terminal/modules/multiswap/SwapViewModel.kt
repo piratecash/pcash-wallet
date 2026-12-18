@@ -47,6 +47,7 @@ import io.horizontalsystems.tronkit.models.AccountResources
 import java.math.BigDecimal
 import java.math.RoundingMode
 import cash.p.terminal.core.getKoinInstance
+import cash.p.terminal.modules.balance.monero.MoneroAwaitingInfo
 import cash.p.terminal.manager.IConnectivityManager
 import kotlin.reflect.KClass
 import androidx.lifecycle.viewmodel.CreationExtras
@@ -238,6 +239,7 @@ class SwapViewModel(
             feeCoinBalance = balanceState.feeCoinBalance,
             insufficientFeeBalance = balanceState.insufficientFeeBalance,
             feeBalanceRequired = balanceState.feeBalanceRequired,
+            moneroAwaiting = balanceState.moneroAwaiting,
             balanceHidden = quoteState.tokenIn?.let {
                 balanceHiddenManager.isWalletBalanceHidden(it.tokenQuery.id)
             } ?: balanceHiddenManager.balanceHidden,
@@ -724,6 +726,7 @@ data class SwapUiState(
     val addressHint: SwapAddressHint? = null,
     val searchingOtherOptions: Boolean = false,
     val premiumHint: PremiumAmountHintState? = null,
+    val moneroAwaiting: MoneroAwaitingInfo? = null,
 ) {
     private val requestedAmount: BigDecimal?
         get() = when (direction) {

@@ -21,6 +21,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.math.BigInteger
+import cash.p.terminal.wallet.MnemonicScheme
 
 class BlockchainTypeSupportTest {
 
@@ -46,7 +47,8 @@ class BlockchainTypeSupportTest {
 
     private fun mnemonicAccount() = AccountType.Mnemonic(
         words = List(12) { "abandon" },
-        passphrase = ""
+        passphrase = "",
+        scheme = MnemonicScheme.Standard
     )
 
     private fun hardwareCardAccount() = AccountType.HardwareCard(

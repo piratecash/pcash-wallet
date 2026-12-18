@@ -211,6 +211,16 @@
     <string name="Restore_By">Von</string>
     <string name="Restore_RestoreBy">Wiederherstellen von</string>
     <string name="Restore_RecoveryPhrase">Wiederherstellungsphrase</string>
+    <string name="restore_ledger_recovery_phrase">Ledger-Wiederherstellungsphrase</string>
+    <string name="restore_ledger_warning">Die Adressen für Solana, TON und Monero stimmen mit denen Ihres Ledger-Geräts überein. Stellen Sie diese Phrase immer auf dieselbe Weise wieder her, sonst zeigen diese Netzwerke ein Guthaben von null an.</string>
+    <string name="restore_ledger_phrase_hint">Geben Sie die 12, 18 oder 24 Wörter Ihres Ledger ein</string>
+    <string name="ledger_phrase_info_text">Wählen Sie diese Option, wenn die Phrase von einem Ledger-Gerät stammt und Sie dessen Wallet ohne das Gerät öffnen möchten.\n\nDie Adressen für Solana, TON und Monero sind dieselben wie auf dem Ledger. Mit einer gewöhnlichen Wiederherstellungsphrase haben diese Netzwerke andere Adressen. Alle anderen Netzwerke sind gleich.\n\nMerken Sie sich, wie Sie die Wallet wiederhergestellt haben. Wenn Sie beim nächsten Mal die gewöhnliche Wiederherstellungsphrase wählen, zeigen Solana, TON und Monero ein Guthaben von null an.</string>
+    <string name="manage_account_n_words_ledger">%1$d Wörter (Ledger)</string>
+    <string name="manage_account_n_words_ledger_with_passphrase">%1$d Wörter (Ledger) mit Passphrase</string>
+    <string name="manage_account_ledger_note">Aus einer Ledger-Wiederherstellungsphrase wiederhergestellt. Die Adressen für Solana, TON und Monero stimmen mit Ledger überein.</string>
+    <string name="recovery_phrase_ledger_warning">Wählen Sie beim Importieren: Erweitert → Von → Ledger-Wiederherstellungsphrase. Andernfalls zeigen Solana, TON und Monero ein Guthaben von null an.</string>
+    <string name="restore_error_ledger_phrase">Dies ist die Phrase einer Ledger-Wallet. Wählen Sie Erweitert → Von → Ledger-Wiederherstellungsphrase.</string>
+    <string name="restore_error_standard_phrase">Dies ist die Phrase einer gewöhnlichen Wallet. Wählen Sie Von → Wiederherstellungsphrase.</string>
     <string name="Restore_PrivateKey">Privater Schlüssel</string>
     <string name="Restore_PrivateKeyHint">Geben Sie EVM privaten Schlüssel, BIP32 Root-Schlüssel, Account Extended Private Key oder ZCash Sapling Spending Key ein</string>
     <string name="Restore_PhraseHint">12, 15, 18, 21 oder 24 Wörter eingeben</string>
@@ -537,6 +547,7 @@
     <string name="choose_from_photos">Aus Fotos auswählen</string>
     <string name="image_decode_failed">Der QR-Code im ausgewählten Bild konnte nicht gelesen werden</string>
     <string name="Send_Error_UnsupportedAddress">Zeitsperre funktioniert nur mit P2PKH-Adressen (beginnend mit 1) </string>
+    <string name="send_error_p2mr_not_supported_yet">Dieses Netzwerk unterstützt P2MR-Adressen noch nicht</string>
     <string name="Send_Error_MinimumAmount">Minimaler Betrag %s</string>
     <string name="Send_Error_MaximumAmount">Maximaler Betrag %s</string>
     <string name="Send_Error_SendToSelf">Sich selbst zu senden wird nicht unterstützt</string>
@@ -3395,4 +3406,30 @@ Die App ermöglicht es Ihnen, aus Bequemlichkeit ein Backup mit einem einfachen 
     <string name="balance_not_in_total">Nicht im Gesamtsaldo</string>
     <string name="balance_include_back">Wiederherstellen</string>
     <string name="balance_excluded_info_body">Dieser Vermögenswert ist vom Gesamtsaldo des Portfolios ausgeschlossen. Sie können ihn in den Einstellungen wieder hinzufügen.</string>
+
+    <!-- Monero: available / awaiting confirmations -->
+    <string name="monero_available">Verfügbar</string>
+    <string name="monero_awaiting_confirmations">Wartet auf Bestätigungen</string>
+    <string name="monero_awaiting_confirmations_table">Warten auf Bestätigungen</string>
+    <string name="monero_send_awaiting_confirmation">Warten auf Bestätigung</string>
+    <string name="monero_confirmations">Bestätigungen</string>
+    <string name="monero_confirmations_of">%1$d von %2$d</string>
+    <string name="monero_awaiting_confirmations_progress">Wartet auf Bestätigungen · %1$d von %2$d</string>
+    <string name="monero_send_need_more">Noch %1$d von %2$d nötig · ≈ %3$d Min.</string>
+    <string name="monero_available_in">≈ in %1$d Min.</string>
+    <string name="monero_total_balance">Gesamtguthaben</string>
+    <string name="monero_becomes_available">Verfügbar ab</string>
+    <string name="monero_awaiting_sheet_intro">Dein Guthaben beträgt %1$s: %2$s kannst du jetzt senden, %3$s warten noch auf Netzwerkbestätigungen.</string>
+    <string name="monero_awaiting_sheet_rule">Monero erlaubt das Ausgeben empfangener Mittel erst nach 10 Bestätigungen — etwa 20 Minuten. Das lässt sich nicht beschleunigen.</string>
+    <string name="monero_awaiting_sheet_change">Wechselgeld aus deinen Sendungen durchläuft ebenfalls 10 Bestätigungen, bevor es wieder verfügbar ist.</string>
+    <string name="monero_awaiting_sheet_footer">Du musst nichts tun — die Mittel werden von selbst verfügbar.</string>
+    <string name="monero_send_insufficient_awaiting">Verfügbar: %1$s. Weitere %2$s warten auf Bestätigungen.</string>
+    <plurals name="monero_incoming_confirmation_hint">
+        <item quantity="one">Die Mittel sind bereits in deiner Wallet. Senden kannst du sie nach 10 Bestätigungen — in etwa %1$d Minute.</item>
+        <item quantity="other">Die Mittel sind bereits in deiner Wallet. Senden kannst du sie nach 10 Bestätigungen — in etwa %1$d Minuten.</item>
+    </plurals>
+    <plurals name="monero_outgoing_confirmation_hint">
+        <item quantity="one">Die Überweisung ist gesendet und wartet auf 10 Bestätigungen — etwa %1$d Minute. Wechselgeld, falls vorhanden, wird danach verfügbar.</item>
+        <item quantity="other">Die Überweisung ist gesendet und wartet auf 10 Bestätigungen — etwa %1$d Minuten. Wechselgeld, falls vorhanden, wird danach verfügbar.</item>
+    </plurals>
 </resources>

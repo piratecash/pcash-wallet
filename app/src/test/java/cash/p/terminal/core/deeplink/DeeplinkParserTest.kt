@@ -22,6 +22,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import cash.p.terminal.wallet.MnemonicScheme
 
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE)
@@ -48,7 +49,8 @@ class DeeplinkParserTest {
 
     @Test
     fun parse_swapToPirate_opensSwapPageWithTokenOutFromRight() {
-        every { accountManager.activeAccount } returns account(AccountType.Mnemonic(List(12) { "abandon" }, ""))
+        every { accountManager.activeAccount } returns
+            account(AccountType.Mnemonic(List(12) { "abandon" }, "", MnemonicScheme.Standard))
         val token = mockk<Token>()
         every { coinManager.getToken(TokenQuery.PirateCashBnb) } returns token
 

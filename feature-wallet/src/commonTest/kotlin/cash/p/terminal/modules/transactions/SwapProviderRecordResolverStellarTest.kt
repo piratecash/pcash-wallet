@@ -5,6 +5,7 @@ import cash.p.terminal.core.utils.IncomingTransaction
 import cash.p.terminal.core.utils.SwapTransactionMatcher
 import cash.p.terminal.entities.TransactionValue
 import cash.p.terminal.entities.transactionrecords.stellar.StellarTransactionRecord
+import cash.p.terminal.network.changenow.domain.entity.TransactionStatusEnum
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.entities.Coin
 import cash.p.terminal.wallet.entities.TokenType
@@ -12,13 +13,17 @@ import cash.p.terminal.wallet.transaction.TransactionSource
 import io.horizontalsystems.core.entities.Blockchain
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.stellarkit.room.Operation
+import io.mockk.Runs
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
-import org.junit.Assert.assertEquals
-import org.junit.Test
 import java.math.BigDecimal
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
 
 class SwapProviderRecordResolverStellarTest {
 
@@ -60,6 +65,51 @@ class SwapProviderRecordResolverStellarTest {
 
         verify(exactly = 0) { storage.getByTokenIn(any(), any(), any()) }
     }
+
+    @Test
+    fun findAndLink_sendWhoseHashIsStored_matchesAndRelinksToOperationId() {
+        val swap = testProviderSwap(TransactionStatusEnum.WAITING, outgoingRecordUid = "hash")
+        every { storage.getByOutgoingRecordUid("hash") } returns swap
+        every { storage.setOutgoingRecordUid(any(), any()) } just Runs
+
+        val resolved = resolver.findAndLink(record(xlmSend()), matchedSwap = null)
+
+        assertEquals(swap, resolved?.swap)
+        verify { storage.setOutgoingRecordUid(swap.date, "1") }
+        verify(exactly = 0) { storage.getByTokenIn(any(), any(), any()) }
+    }
+
+    @Test
+    fun isExtraSwapRecord_stellarSendWithStoredHash_true() {
+        every { storage.getByOutgoingRecordUid("hash") } returns
+            testProviderSwap(TransactionStatusEnum.WAITING, outgoingRecordUid = "hash")
+
+        assertTrue(testSearchVisibility(storage).isExtraSwapRecord(record(xlmSend())))
+    }
+
+    @Test
+    fun isExtraSwapRecord_stellarReceiveWithStoredHash_false() {
+        every { storage.getByOutgoingRecordUid("hash") } returns
+            testProviderSwap(TransactionStatusEnum.WAITING, outgoingRecordUid = "hash")
+        val receive = StellarTransactionRecord.Type.Receive(coin(xlm, "30"), "GFROM", "GSELF", null, false)
+
+        assertFalse(testSearchVisibility(storage).isExtraSwapRecord(record(receive)))
+    }
+
+    @Test
+    fun isExtraSwapRecord_unknownAssetSendWithStoredHash_false() {
+        every { storage.getByOutgoingRecordUid("hash") } returns
+            testProviderSwap(TransactionStatusEnum.WAITING, outgoingRecordUid = "hash")
+        val unknown = TransactionValue.TokenValue("AQUA", "AQUA", 7, BigDecimal("-5"), null)
+
+        assertFalse(
+            testSearchVisibility(storage).isExtraSwapRecord(
+                record(StellarTransactionRecord.Type.Send(unknown, "GTO", false, null, false))
+            )
+        )
+    }
+
+    private fun xlmSend() = StellarTransactionRecord.Type.Send(coin(xlm, "-30"), "GTO", false, null, false)
 
     private fun coin(token: Token, amount: String) = TransactionValue.CoinValue(token, BigDecimal(amount))
 

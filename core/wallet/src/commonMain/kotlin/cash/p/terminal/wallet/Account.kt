@@ -6,6 +6,8 @@ import cash.p.terminal.resources.ManageAccount_NWordsShamir
 import cash.p.terminal.resources.ManageAccount_NWordsShamirWithPassphrase
 import cash.p.terminal.resources.ManageAccount_NWordsWithPassphrase
 import cash.p.terminal.resources.Res
+import cash.p.terminal.resources.manage_account_n_words_ledger
+import cash.p.terminal.resources.manage_account_n_words_ledger_with_passphrase
 import io.horizontalsystems.core.Translator
 import cash.p.terminal.strings.helpers.shorten
 import cash.p.terminal.wallet.data.MnemonicKind
@@ -129,6 +131,16 @@ fun Account.premiumEligibility(): PremiumAccountEligibility {
     }
 }
 
+/** Derivation paths of a BIP39 phrase; [Ledger] differs from [Standard] only for Solana, TON and Monero. */
+@CommonParcelize
+enum class MnemonicScheme : CommonParcelable {
+    Standard,
+    Ledger,
+}
+
+val AccountType.isLedgerMnemonic: Boolean
+    get() = this is AccountType.Mnemonic && scheme == MnemonicScheme.Ledger
+
 /** An account backed by a BIP-32 seed. */
 sealed interface SeedAccountType {
     val seed: ByteArray
@@ -180,7 +192,11 @@ sealed class AccountType : CommonParcelable {
     }
 
     @CommonParcelize
-    data class Mnemonic(val words: List<String>, val passphrase: String) : AccountType(), SeedAccountType {
+    data class Mnemonic(
+        val words: List<String>,
+        val passphrase: String,
+        val scheme: MnemonicScheme,
+    ) : AccountType(), SeedAccountType {
         @CommonIgnoredOnParcel
         override val seed by lazy { MnemonicSeed.derive(words, passphrase) }
 
@@ -191,14 +207,15 @@ sealed class AccountType : CommonParcelable {
             return other is Mnemonic
                     && words.toTypedArray().contentEquals(other.words.toTypedArray())
                     && passphrase == other.passphrase
+                    && scheme == other.scheme
         }
 
         override fun hashCode(): Int {
-            return words.toTypedArray().contentHashCode() + passphrase.hashCode()
+            return words.toTypedArray().contentHashCode() + passphrase.hashCode() + scheme.hashCode()
         }
 
         override fun toString(): String {
-            return "Mnemonic(words=(${words.toMasked()}), passphrase='${passphrase.toMasked()}')"
+            return "Mnemonic(words=(${words.toMasked()}), passphrase='${passphrase.toMasked()}', scheme=$scheme)"
         }
     }
 
@@ -400,12 +417,21 @@ sealed class AccountType : CommonParcelable {
 
     val description: String
         get() = when (this) {
-            is Mnemonic -> wordsDescription(
-                count = words.size,
-                passphrase = passphrase,
-                plain = Res.string.ManageAccount_NWords,
-                withPassphrase = Res.string.ManageAccount_NWordsWithPassphrase
-            )
+            is Mnemonic -> when (scheme) {
+                MnemonicScheme.Standard -> wordsDescription(
+                    count = words.size,
+                    passphrase = passphrase,
+                    plain = Res.string.ManageAccount_NWords,
+                    withPassphrase = Res.string.ManageAccount_NWordsWithPassphrase
+                )
+
+                MnemonicScheme.Ledger -> wordsDescription(
+                    count = words.size,
+                    passphrase = passphrase,
+                    plain = Res.string.manage_account_n_words_ledger,
+                    withPassphrase = Res.string.manage_account_n_words_ledger_with_passphrase
+                )
+            }
 
             is Slip39 -> wordsDescription(
                 count = words.size,

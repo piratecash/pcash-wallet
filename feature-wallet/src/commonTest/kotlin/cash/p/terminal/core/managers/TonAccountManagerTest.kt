@@ -50,6 +50,7 @@ import org.junit.Test
 import java.math.BigInteger
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.assertEquals
+import cash.p.terminal.wallet.MnemonicScheme
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TonAccountManagerTest {
@@ -59,7 +60,7 @@ class TonAccountManagerTest {
     private val account = Account(
         id = "account-id",
         name = "Account",
-        type = AccountType.Mnemonic(emptyList(), ""),
+        type = AccountType.Mnemonic(emptyList(), "", MnemonicScheme.Standard),
         origin = AccountOrigin.Created,
         level = 0,
         isBackedUp = true,

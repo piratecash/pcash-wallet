@@ -233,6 +233,16 @@
     <string name="Restore_By">Import By</string>
     <string name="Restore_RestoreBy">Import By</string>
     <string name="Restore_RecoveryPhrase">Recovery Phrase</string>
+    <string name="restore_ledger_recovery_phrase">Ledger Recovery Phrase</string>
+    <string name="restore_ledger_warning">Solana, TON and Monero addresses will match your Ledger device. Always restore this phrase the same way, otherwise these networks will show a zero balance.</string>
+    <string name="restore_ledger_phrase_hint">Enter the 12, 18 or 24 words from your Ledger</string>
+    <string name="ledger_phrase_info_text">Choose this if the phrase comes from a Ledger device and you want to open its wallet without the device.\n\nSolana, TON and Monero addresses will be the same as on Ledger. With a regular recovery phrase these networks have different addresses. All other networks are the same.\n\nRemember how you restored the wallet. If you choose the regular recovery phrase next time, Solana, TON and Monero will show a zero balance.</string>
+    <string name="manage_account_n_words_ledger">%1$d words (Ledger)</string>
+    <string name="manage_account_n_words_ledger_with_passphrase">%1$d words (Ledger) with passphrase</string>
+    <string name="manage_account_ledger_note">Restored from a Ledger recovery phrase. Solana, TON and Monero addresses match Ledger.</string>
+    <string name="recovery_phrase_ledger_warning">When importing, choose: Advanced → Import By → Ledger Recovery Phrase. Otherwise Solana, TON and Monero will show a zero balance.</string>
+    <string name="restore_error_ledger_phrase">This is a Ledger wallet phrase. Choose Advanced → Import By → Ledger Recovery Phrase.</string>
+    <string name="restore_error_standard_phrase">This is a regular wallet phrase. Choose Import By → Recovery Phrase.</string>
     <string name="Restore_PrivateKey">Private Key</string>
     <string name="Restore_PrivateKeyHint">Enter EVM Private Key, BIP32 Root Key, Stellar Secret Key, Account Extended Private Key or ZCash Sapling Spending Key</string>
     <string name="Restore_PhraseHint">Enter Recovery Phrase</string>
@@ -647,6 +657,7 @@ Proceed only if you\u0027re sure.</string>
     <string name="image_decode_failed">Could not read a QR code from the selected image</string>
 
     <string name="Send_Error_UnsupportedAddress">Time locking works only when sending to payment addresses starting with 1... (aka BIP44 addresses)</string>
+    <string name="send_error_p2mr_not_supported_yet">This network does not support P2MR addresses yet</string>
     <string name="Send_Error_MinimumAmount">Min. amount %s</string>
     <string name="Send_Error_MaximumAmount">Max. amount %s</string>
     <string name="Send_Error_SendToSelf">Sending %s to your own address is not allowed. Please enter a different recipient address.</string>
@@ -3816,4 +3827,30 @@ Proceed only if you\u0027re sure.</string>
     <string name="balance_not_in_total">Not in total balance</string>
     <string name="balance_include_back">Restore</string>
     <string name="balance_excluded_info_body">This asset is excluded from the total portfolio balance. You can include it again in settings.</string>
+
+    <!-- Monero: available / awaiting confirmations -->
+    <string name="monero_available">Available</string>
+    <string name="monero_awaiting_confirmations">Awaiting confirmations</string>
+    <string name="monero_awaiting_confirmations_table">Awaiting confirmations</string>
+    <string name="monero_send_awaiting_confirmation">Awaiting confirmation</string>
+    <string name="monero_confirmations">Confirmations</string>
+    <string name="monero_confirmations_of">%1$d of %2$d</string>
+    <string name="monero_awaiting_confirmations_progress">Awaiting confirmations · %1$d of %2$d</string>
+    <string name="monero_send_need_more">%1$d of %2$d more needed · ≈ %3$d min</string>
+    <string name="monero_available_in">≈ in %1$d min</string>
+    <string name="monero_total_balance">Total balance</string>
+    <string name="monero_becomes_available">Become available</string>
+    <string name="monero_awaiting_sheet_intro">Your balance is %1$s: %2$s can be sent now, %3$s is still awaiting network confirmations.</string>
+    <string name="monero_awaiting_sheet_rule">Monero lets you spend received funds only after 10 confirmations — about 20 minutes. This cannot be sped up.</string>
+    <string name="monero_awaiting_sheet_change">Change from your sends also goes through 10 confirmations before it becomes available again.</string>
+    <string name="monero_awaiting_sheet_footer">Nothing to do — the funds will become available on their own.</string>
+    <string name="monero_send_insufficient_awaiting">Available: %1$s. Another %2$s is awaiting confirmations.</string>
+    <plurals name="monero_incoming_confirmation_hint">
+        <item quantity="one">The funds are already in your wallet. You can send them after 10 confirmations — in about %1$d minute.</item>
+        <item quantity="other">The funds are already in your wallet. You can send them after 10 confirmations — in about %1$d minutes.</item>
+    </plurals>
+    <plurals name="monero_outgoing_confirmation_hint">
+        <item quantity="one">The transfer is sent and awaiting 10 confirmations — about %1$d minute. Change, if any, becomes available after them.</item>
+        <item quantity="other">The transfer is sent and awaiting 10 confirmations — about %1$d minutes. Change, if any, becomes available after them.</item>
+    </plurals>
 </resources>

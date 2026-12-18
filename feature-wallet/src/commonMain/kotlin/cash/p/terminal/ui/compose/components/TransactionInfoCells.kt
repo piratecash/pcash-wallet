@@ -41,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.tooling.preview.Preview
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -108,6 +109,9 @@ import cash.p.terminal.wallet.Wallet
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.core.helpers.DateHelper
 import cash.p.terminal.resources.Res
+import cash.p.terminal.resources.monero_incoming_confirmation_hint
+import cash.p.terminal.resources.monero_outgoing_confirmation_hint
+import org.jetbrains.compose.resources.pluralStringResource
 import cash.p.terminal.resources.ic_attention_24
 import cash.p.terminal.resources.CoinPlatforms_Native
 import cash.p.terminal.resources.Contacts_AddAddress
@@ -247,6 +251,29 @@ fun DescriptionCell(text: String) {
         modifier = Modifier.padding(start = 32.dp, end = 32.dp, bottom = 12.dp),
         text = text
     )
+}
+
+@Composable
+fun MoneroConfirmationHintCell(incoming: Boolean, minutesLeft: Int) {
+    val hint = if (incoming) {
+        Res.plurals.monero_incoming_confirmation_hint
+    } else {
+        Res.plurals.monero_outgoing_confirmation_hint
+    }
+    DescriptionCell(
+        text = pluralStringResource(hint, minutesLeft, minutesLeft)
+    )
+}
+
+@Preview
+@Composable
+private fun MoneroConfirmationHintCellPreview() {
+    ComposeAppTheme {
+        Column {
+            MoneroConfirmationHintCell(incoming = true, minutesLeft = 14)
+            MoneroConfirmationHintCell(incoming = false, minutesLeft = 2)
+        }
+    }
 }
 
 @Composable
@@ -680,15 +707,28 @@ fun TransactionInfoStatusCell(
 
             TransactionStatus.Pending -> {
                 Box(modifier = pendingTapModifier) {
-                    HSCircularProgressIndicator(progress = 0.15f, size = 20.dp)
+                    TransactionStatusProgress(progress = 0.15f)
                 }
             }
 
             is TransactionStatus.Processing -> {
-                HSCircularProgressIndicator(progress = status.progress, size = 20.dp)
+                TransactionStatusProgress(progress = status.progress)
             }
         }
     }
+}
+
+@Composable
+private fun TransactionStatusProgress(progress: Float) {
+    HSCircularProgressIndicator(
+        // A stale chain height gives zero or negative progress: keep the arc visible so the ring reads as spinning.
+        progress = progress.coerceAtLeast(0.15f),
+        size = 20.dp,
+        color = ComposeAppTheme.colors.brandDefault,
+        trackColor = ComposeAppTheme.colors.controlActionBorder,
+        strokeWidth = 3.dp,
+        strokeCap = StrokeCap.Butt,
+    )
 }
 
 @Composable

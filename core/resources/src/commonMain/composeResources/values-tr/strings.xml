@@ -212,6 +212,16 @@
     <string name="Restore_By">İçerik</string>
     <string name="Restore_RestoreBy">Geri Yükle</string>
     <string name="Restore_RecoveryPhrase">Kurtarma cümlesi</string>
+    <string name="restore_ledger_recovery_phrase">Ledger kurtarma cümlesi</string>
+    <string name="restore_ledger_warning">Solana, TON ve Monero adresleri Ledger cihazınızdakilerle aynı olacaktır. Bu cümleyi her zaman aynı şekilde geri yükleyin, aksi takdirde bu ağlar sıfır bakiye gösterir.</string>
+    <string name="restore_ledger_phrase_hint">Ledger cihazınızdaki 12, 18 veya 24 kelimeyi girin</string>
+    <string name="ledger_phrase_info_text">Cümle bir Ledger cihazından geliyorsa ve cihaz olmadan o cüzdanı açmak istiyorsanız bunu seçin.\n\nSolana, TON ve Monero adresleri Ledger\u0027dakilerle aynı olacaktır. Normal bir kurtarma cümlesiyle bu ağların adresleri farklıdır. Diğer tüm ağlar aynıdır.\n\nCüzdanı nasıl geri yüklediğinizi unutmayın. Bir dahaki sefere normal kurtarma cümlesini seçerseniz Solana, TON ve Monero sıfır bakiye gösterir.</string>
+    <string name="manage_account_n_words_ledger">%1$d kelime (Ledger)</string>
+    <string name="manage_account_n_words_ledger_with_passphrase">%1$d parolalı kelime (Ledger)</string>
+    <string name="manage_account_ledger_note">Ledger kurtarma cümlesinden geri yüklendi. Solana, TON ve Monero adresleri Ledger ile aynıdır.</string>
+    <string name="recovery_phrase_ledger_warning">İçe aktarırken şunu seçin: İleri düzey → İçerik → Ledger kurtarma cümlesi. Aksi takdirde Solana, TON ve Monero sıfır bakiye gösterir.</string>
+    <string name="restore_error_ledger_phrase">Bu bir Ledger cüzdanı cümlesidir. İleri düzey → İçerik → Ledger kurtarma cümlesi seçeneğini seçin.</string>
+    <string name="restore_error_standard_phrase">Bu normal bir cüzdan cümlesidir. İçerik → Kurtarma cümlesi seçeneğini seçin.</string>
     <string name="Restore_PrivateKey">Gizli Anahtar</string>
     <string name="Restore_PrivateKeyHint">EVM Özel Anahtarını, BIP32 Root Key, Account Extended Private Key veya ZCash Sapling Spending Key girin</string>
     <string name="Restore_PhraseHint">12, 15, 18, 21 veya 24 kelime girin</string>
@@ -539,6 +549,7 @@
     <string name="choose_from_photos">Fotoğraflardan seç</string>
     <string name="image_decode_failed">Seçilen görüntüden bir QR kodu okunamadı</string>
     <string name="Send_Error_UnsupportedAddress">Zaman kilitleme sadece BIP44 (1 ile başlayan) adresleriyle çalışır</string>
+    <string name="send_error_p2mr_not_supported_yet">Bu ağ henüz P2MR adreslerini desteklemiyor</string>
     <string name="Send_Error_MinimumAmount">Minimum miktar %s</string>
     <string name="Send_Error_MaximumAmount">Maksimum miktar %s</string>
     <string name="Send_Error_SendToSelf">Kendine gönderme desteklenmiyor</string>
@@ -3396,4 +3407,28 @@ Uygulama, kolaylık sağlaması için basit bir şifreyle yedek oluşturmanıza 
     <string name="balance_not_in_total">Toplam bakiye dışı</string>
     <string name="balance_include_back">Geri Yükle</string>
     <string name="balance_excluded_info_body">Bu varlık toplam portföy bakiyesinden hariç tutuldu. Ayarlardan tekrar dahil edebilirsiniz.</string>
+
+    <!-- Monero: available / awaiting confirmations -->
+    <string name="monero_available">Kullanılabilir</string>
+    <string name="monero_awaiting_confirmations">Onay bekleniyor</string>
+    <string name="monero_awaiting_confirmations_table">Onay bekleyen</string>
+    <string name="monero_send_awaiting_confirmation">Onay bekleyen</string>
+    <string name="monero_confirmations">Onaylar</string>
+    <string name="monero_confirmations_of">%1$d / %2$d</string>
+    <string name="monero_awaiting_confirmations_progress">Onay bekleniyor · %1$d / %2$d</string>
+    <string name="monero_send_need_more">%2$d onaydan %1$d tane daha gerekli · ≈ %3$d dk</string>
+    <string name="monero_available_in">≈ %1$d dk içinde</string>
+    <string name="monero_total_balance">Toplam bakiye</string>
+    <string name="monero_becomes_available">Kullanılabilir olacak</string>
+    <string name="monero_awaiting_sheet_intro">Bakiyeniz %1$s: %2$s şimdi gönderilebilir, %3$s hâlâ ağ onaylarını bekliyor.</string>
+    <string name="monero_awaiting_sheet_rule">Monero, alınan fonların yalnızca 10 onaydan sonra harcanmasına izin verir — yaklaşık 20 dakika. Bu hızlandırılamaz.</string>
+    <string name="monero_awaiting_sheet_change">Gönderimlerinizden kalan para üstü de yeniden kullanılabilir olmadan önce 10 onaydan geçer.</string>
+    <string name="monero_awaiting_sheet_footer">Bir şey yapmanıza gerek yok — fonlar kendiliğinden kullanılabilir olacak.</string>
+    <string name="monero_send_insufficient_awaiting">Kullanılabilir: %1$s. %2$s daha onay bekliyor.</string>
+    <plurals name="monero_incoming_confirmation_hint">
+        <item quantity="other">Fonlar zaten cüzdanınızda. 10 onaydan sonra gönderebilirsiniz — yaklaşık %1$d dakika içinde.</item>
+    </plurals>
+    <plurals name="monero_outgoing_confirmation_hint">
+        <item quantity="other">Transfer gönderildi ve 10 onay bekliyor — yaklaşık %1$d dakika. Varsa para üstü bunlardan sonra kullanılabilir olur.</item>
+    </plurals>
 </resources>

@@ -38,6 +38,7 @@ class MoneroTransactionsAdapterSyncStateTest {
             meta = null,
         ),
         offlineModeManager = offlineModeManager,
+        nativeToken = mockk(relaxed = true),
     )
 
     @Test

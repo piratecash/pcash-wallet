@@ -148,7 +148,7 @@ class AccountCapabilitiesTest {
         isFileBackedUp = isFileBackedUp,
     )
 
-    private fun mnemonicType() = Mnemonic(validMnemonicWords, passphrase = "")
+    private fun mnemonicType() = Mnemonic(validMnemonicWords, passphrase = "", scheme = MnemonicScheme.Standard)
 
     private fun moneroMnemonicType() = MnemonicMonero(
         words = validMnemonicWords,

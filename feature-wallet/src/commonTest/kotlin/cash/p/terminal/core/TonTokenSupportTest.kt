@@ -9,6 +9,7 @@ import io.horizontalsystems.core.entities.BlockchainType
 import org.junit.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import cash.p.terminal.wallet.MnemonicScheme
 
 class TonTokenSupportTest {
 
@@ -24,7 +25,7 @@ class TonTokenSupportTest {
 
     @Test
     fun supports_mnemonic_tonW5Tokens() {
-        val mnemonic = AccountType.Mnemonic(listOf("word"), "")
+        val mnemonic = AccountType.Mnemonic(listOf("word"), "", MnemonicScheme.Standard)
 
         assertTrue(ton(TokenType.TonW5Native).supports(mnemonic))
         assertTrue(ton(TokenType.TonW5Jetton("master")).supports(mnemonic))

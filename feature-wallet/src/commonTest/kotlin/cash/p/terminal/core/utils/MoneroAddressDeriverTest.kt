@@ -3,6 +3,7 @@ package cash.p.terminal.core.utils
 import cash.p.terminal.core.hexToByteArray
 import cash.p.terminal.core.toRawHexString
 import cash.p.terminal.wallet.AccountType
+import cash.p.terminal.wallet.MnemonicScheme
 import io.horizontalsystems.hdwalletkit.Mnemonic
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -37,7 +38,11 @@ class MoneroAddressDeriverTest {
 
     @Test
     fun address_moneroPhraseOfMnemonicAccount_equalsMnemonicAccountAddress() {
-        val mnemonic = AccountType.Mnemonic(Mnemonic().generate(Mnemonic.EntropyStrength.VeryHigh), "")
+        val mnemonic = AccountType.Mnemonic(
+            Mnemonic().generate(Mnemonic.EntropyStrength.VeryHigh),
+            "",
+            MnemonicScheme.Standard,
+        )
         val moneroOnly = AccountType.MnemonicMonero(
             words = MoneroWalletSeedConverter.getLegacySeed(mnemonic),
             password = "",
@@ -53,8 +58,8 @@ class MoneroAddressDeriverTest {
         val words = Mnemonic().generate(Mnemonic.EntropyStrength.VeryHigh)
 
         assertNotEquals(
-            MoneroAddressDeriver.address(AccountType.Mnemonic(words, "")),
-            MoneroAddressDeriver.address(AccountType.Mnemonic(words, "other")),
+            MoneroAddressDeriver.address(AccountType.Mnemonic(words, "", MnemonicScheme.Standard)),
+            MoneroAddressDeriver.address(AccountType.Mnemonic(words, "other", MnemonicScheme.Standard)),
         )
     }
 

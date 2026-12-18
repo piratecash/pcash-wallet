@@ -91,6 +91,7 @@ import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 import org.koin.test.KoinTest
 import org.koin.test.KoinTestRule
+import cash.p.terminal.wallet.MnemonicScheme
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SendZCashViewModelTest : KoinTest {
@@ -121,7 +122,7 @@ class SendZCashViewModelTest : KoinTest {
         type = TokenType.AddressSpecTyped(TokenType.AddressSpecType.Shielded),
         decimals = 8,
     )
-    private val account = account(AccountType.Mnemonic(List(12) { "word$it" }, ""))
+    private val account = account(AccountType.Mnemonic(List(12) { "word$it" }, "", MnemonicScheme.Standard))
     private val wallet = createWallet(zcashToken, account)
     private val amount = BigDecimal("1.2")
     private val address = Address(ZCASH_ADDRESS)

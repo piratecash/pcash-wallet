@@ -44,6 +44,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.StringResource
+import cash.p.terminal.wallet.MnemonicScheme
 
 /** What the create screen generates; BIP-39 lengths stay in [MnemonicKind], which also classifies restores. */
 sealed interface WalletKind {
@@ -115,7 +116,7 @@ class CreateMnemonicAccountUseCase(
         mnemonic(wordsManager.generateWords(entropy, language), passphrase)
 
     private fun mnemonic(words: List<String>, passphrase: String) =
-        AccountType.Mnemonic(words.map { it.normalizeNFKD() }, passphrase.normalizeNFKD())
+        AccountType.Mnemonic(words.map { it.normalizeNFKD() }, passphrase.normalizeNFKD(), MnemonicScheme.Standard)
 
     fun account(name: String, type: AccountType): Account = accountFactory.account(
         name = name,

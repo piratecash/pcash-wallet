@@ -58,6 +58,7 @@ import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import cash.p.terminal.strings.helpers.TranslatableString
 import cash.p.terminal.ui.compose.components.DescriptionCell
+import cash.p.terminal.ui.compose.components.MoneroConfirmationHintCell
 import cash.p.terminal.ui.compose.components.PriceWithToggleCell
 import cash.p.terminal.ui.compose.components.SectionTitleCell
 import cash.p.terminal.ui.compose.components.TransactionAmountCell
@@ -534,6 +535,11 @@ fun TransactionInfoSection(
 
             is TransactionInfoViewItem.Description -> {
                 DescriptionCell(text = item.text)
+                return
+            }
+
+            is TransactionInfoViewItem.MoneroConfirmationHint -> {
+                MoneroConfirmationHintCell(incoming = item.incoming, minutesLeft = item.minutesLeft)
                 return
             }
 

@@ -25,6 +25,7 @@ import cash.p.terminal.entities.transactionrecords.TransactionRecordType
 import cash.p.terminal.entities.transactionrecords.bitcoin.BitcoinTransactionRecord
 import cash.p.terminal.entities.transactionrecords.evm.EvmTransactionRecord
 import cash.p.terminal.entities.transactionrecords.beam.BeamTransactionRecord
+import cash.p.terminal.entities.LastBlockInfo
 import cash.p.terminal.entities.transactionrecords.monero.MoneroTransactionRecord
 import cash.p.terminal.entities.transactionrecords.solana.SolanaTransactionRecord
 import cash.p.terminal.entities.transactionrecords.stellar.StellarTransactionRecord
@@ -45,18 +46,22 @@ import cash.p.terminal.ui_compose.ColoredValue
 import cash.p.terminal.wallet.MarketKitWrapper
 import cash.p.terminal.wallet.transaction.TransactionSource
 import io.horizontalsystems.core.CurrencyManager
+import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.core.entities.CurrencyValue
 import io.horizontalsystems.core.DispatcherProvider
 import co.touchlab.kermit.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.reactive.asFlow
 import kotlinx.coroutines.sync.Mutex
@@ -101,6 +106,12 @@ class TransactionInfoService(
     @Volatile
     private var _transactionRecord = initialTransactionRecord
     val transactionRecord: TransactionRecord get() = _transactionRecord
+
+    private val recordUid = MutableStateFlow(initialTransactionRecord.uid)
+
+    // A Monero payment dropped from history (reorg) must keep its stored confirmations, not advance with the chain.
+    @Volatile
+    private var recordListed = true
 
     val transactionHash: String get() = transactionRecord.transactionHash
     val source: TransactionSource get() = transactionRecord.source
@@ -408,6 +419,7 @@ class TransactionInfoService(
         }
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     suspend fun start() = withContext(dispatcherProvider.io) {
         detailsScope = this
         requestMissingDetails(transactionRecord)
@@ -456,14 +468,7 @@ class TransactionInfoService(
             }
         }
 
-        launch {
-            balanceHiddenManager.transactionInfoHiddenFlow(transactionRecord.uid, walletUid)
-                .collect {
-                    mutex.withLock {
-                        transactionInfoItem = transactionInfoItem.copy(hideAmount = it)
-                    }
-                }
-        }
+        launchHiddenUpdates()
 
         launch {
             offlineModeManager.effectiveFlow.collect {
@@ -483,10 +488,24 @@ class TransactionInfoService(
         fetchAmlStatus()
     }
 
+    // Follows the record uid: a pending record is replaced by the matched real one.
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun CoroutineScope.launchHiddenUpdates() {
+        launch {
+            recordUid.flatMapLatest { balanceHiddenManager.transactionInfoHiddenFlow(it, walletUid) }
+                .collect {
+                    mutex.withLock {
+                        transactionInfoItem = transactionInfoItem.copy(hideAmount = it)
+                    }
+                }
+        }
+    }
+
     private fun CoroutineScope.launchRecordUpdates(adapter: ITransactionsAdapter) {
         launch {
             adapter.getTransactionRecordsFlow(null, FilterTransactionType.All, null)
-                .collect { transactionRecords ->
+                .collect { page ->
+                    val transactionRecords = adapter.coveringAwaitingMonero(page)
                     val record = transactionRecords.find { it == transactionRecord }
 
                     if (record != null) {
@@ -503,6 +522,7 @@ class TransactionInfoService(
                             updateRecord(matchedReal)
                         }
                     }
+                    updateRecordListed(transactionRecords.contains(transactionRecord))
                     refreshDelivery()
                 }
         }
@@ -534,6 +554,10 @@ class TransactionInfoService(
         pending: PendingTransactionRecord,
         allRecords: List<TransactionRecord>
     ): TransactionRecord? {
+        // A known Monero hash is decisive: the fuzzy match could take another payment of the same amount.
+        if (pending.blockchainType == BlockchainType.Monero && pending.transactionHash.isNotEmpty()) {
+            return allRecords.firstOrNull { it.transactionHash.equals(pending.transactionHash, ignoreCase = true) }
+        }
         return allRecords.firstOrNull { real ->
             pendingTransactionMatcher.isMatchingRealRecord(pending, real)
         }
@@ -589,10 +613,37 @@ class TransactionInfoService(
         }
     }
 
+    private suspend fun updateRecordListed(listed: Boolean) {
+        if (listed == recordListed) return
+        recordListed = listed
+        updateItem { it.copy(lastBlockInfo = currentLastBlockInfo()) }
+    }
+
+    // The refreshed page holds only the newest records; a busy wallet can push an awaiting one past it.
+    private suspend fun ITransactionsAdapter.coveringAwaitingMonero(
+        page: List<TransactionRecord>,
+    ): List<TransactionRecord> {
+        val record = transactionRecord
+        val covered = if (record is PendingTransactionRecord && record.blockchainType == BlockchainType.Monero) {
+            page.any { it.transactionHash.equals(record.transactionHash, ignoreCase = true) }
+        } else {
+            !record.isAwaitingMonero() || record in page
+        }
+        if (covered) return page
+        return getTransactions(null, null, Int.MAX_VALUE, FilterTransactionType.All, null)
+    }
+
+    // Only an awaiting record can drop out of history; the chain height is not withheld for the rest.
+    private fun currentLastBlockInfo(): LastBlockInfo? =
+        adapter?.lastBlockInfo?.takeUnless { !recordListed && transactionRecord.isAwaitingMonero() }
+
+    private fun TransactionRecord.isAwaitingMonero() =
+        this is MoneroTransactionRecord && confirmations < confirmationsThreshold
+
     private suspend fun handleLastBlockUpdate(externalStatus: TransactionStatus?) {
         mutex.withLock {
             transactionInfoItem = transactionInfoItem.copy(
-                lastBlockInfo = adapter?.lastBlockInfo,
+                lastBlockInfo = currentLastBlockInfo(),
                 externalStatus = externalStatus
             )
         }
@@ -602,11 +653,16 @@ class TransactionInfoService(
         val poisonStatus = computePoisonStatus(transactionRecord)
         mutex.withLock {
             _transactionRecord = transactionRecord
+            recordUid.value = transactionRecord.uid
             transactionInfoItem = transactionInfoItem.copy(
                 record = transactionRecord,
                 recordRevision = transactionInfoItem.recordRevision + 1,
+                hideAmount = balanceHiddenManager.isTransactionInfoHidden(transactionRecord.uid, walletUid),
                 poisonStatus = poisonStatus,
                 rescanState = rescanStateOf(transactionRecord),
+                // An offline-signed status describes the pending record, not the Monero one that replaced it.
+                offlineStatus = transactionInfoItem.offlineStatus
+                    .takeUnless { transactionRecord is MoneroTransactionRecord },
             )
         }
         requestMissingDetails(transactionRecord)

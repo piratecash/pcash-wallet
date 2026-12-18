@@ -12,6 +12,7 @@ import cash.p.terminal.entities.Address
 import cash.p.terminal.entities.OfflineSignedTransactionDraft
 import cash.p.terminal.manager.IConnectivityManager
 import cash.p.terminal.modules.amount.SendAmountService
+import cash.p.terminal.modules.send.SendErrorInsufficientBalance
 import cash.p.terminal.modules.contacts.ContactsRepository
 import cash.p.terminal.modules.pin.core.UptimeProvider
 import cash.p.terminal.modules.send.SendResult
@@ -20,6 +21,7 @@ import cash.p.terminal.modules.send.offline.OfflineSignState
 import cash.p.terminal.modules.send.offline.OfflineTransactionFormat
 import cash.p.terminal.modules.xrate.XRateService
 import cash.p.terminal.resources.Res
+import cash.p.terminal.resources.monero_send_insufficient_awaiting
 import cash.p.terminal.resources.trezor_usb_claimed_by_other_app
 import cash.p.terminal.strings.helpers.TranslatableString
 import cash.p.terminal.wallet.Account
@@ -39,6 +41,9 @@ import cash.p.terminal.wallet.managers.IBalanceHiddenManager
 import cash.p.terminal.wallet.policy.HardwareWalletTokenPolicy
 import com.piratecash.monero.signer.HardwareWalletErrorCode
 import com.piratecash.monero.signer.HardwareWalletOperationException
+import androidx.compose.runtime.snapshots.Snapshot
+import cash.p.terminal.core.MoneroUnlockProgress
+import io.horizontalsystems.core.IAppNumberFormatter
 import io.horizontalsystems.core.Translator
 import io.horizontalsystems.core.entities.Blockchain
 import io.horizontalsystems.core.entities.BlockchainType
@@ -78,6 +83,7 @@ import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 import org.koin.test.KoinTest
 import org.koin.test.KoinTestRule
+import cash.p.terminal.wallet.MnemonicScheme
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SendMoneroViewModelTest : KoinTest {
@@ -94,6 +100,7 @@ class SendMoneroViewModelTest : KoinTest {
     private val offlineSignedTransactionRepository = mockk<OfflineSignedTransactionRepository>(relaxed = true)
     private val balanceHiddenManager = mockk<IBalanceHiddenManager>(relaxed = true)
     private val marketKit = mockk<MarketKitWrapper>(relaxed = true)
+    private val numberFormatter = mockk<IAppNumberFormatter>()
     private val poisonAddressManager = mockk<PoisonAddressManager>(relaxed = true)
     private val locallyCreatedTransactionRepository = mockk<LocallyCreatedTransactionRepository>(relaxed = true)
 
@@ -110,7 +117,7 @@ class SendMoneroViewModelTest : KoinTest {
     private val account = Account(
         id = "account-id",
         name = "Account",
-        type = AccountType.Mnemonic(List(12) { "word$it" }, ""),
+        type = AccountType.Mnemonic(List(12) { "word$it" }, "", MnemonicScheme.Standard),
         origin = AccountOrigin.Created,
         level = 0,
         isBackedUp = true,
@@ -162,6 +169,11 @@ class SendMoneroViewModelTest : KoinTest {
         every { adapter.balanceUpdatedFlow } returns balanceUpdatedFlow
         every { adapter.maxSpendableBalance } returns BigDecimal.TEN
         every { adapterManager.getAdjustedBalanceData(any()) } returns null
+        every { adapterManager.getAdjustedBalanceDataForToken(any()) } returns BalanceData(BigDecimal.TEN)
+        every { adapter.unlockProgress() } returns null
+        every { numberFormatter.formatCoinFull(any(), any(), any()) } answers {
+            "${firstArg<BigDecimal>().stripTrailingZeros().toPlainString()} ${secondArg<String?>()}"
+        }
         every { payloadEncoder.encode(any()) } returns "payload"
         coEvery { offlineSignedTransactionRepository.save(any(), any()) } returns Unit
         coEvery { adapter.estimateFee(any(), any(), any()) } returns FEE
@@ -249,6 +261,80 @@ class SendMoneroViewModelTest : KoinTest {
         advanceUntilIdle()
 
         assertEquals(BigDecimal("4"), viewModel.uiState.availableBalance)
+    }
+
+    @Test
+    fun uiState_amountAboveUnlockedWithAwaiting_explainsAwaitingFunds() = runTest(dispatcher) {
+        givenUnlockedAndAwaiting(unlocked = "70", awaiting = "30")
+        val viewModel = createViewModel()
+
+        enterInsufficientBalanceAmount("90")
+
+        assertAwaitingCaution(viewModel, "70 XMR", "30 XMR")
+    }
+
+    @Test
+    fun uiState_amountAboveUnlockedWithAwaitingAndHiddenBalances_masksAmounts() = runTest(dispatcher) {
+        givenUnlockedAndAwaiting(unlocked = "70", awaiting = "30")
+        every { balanceHiddenManager.isWalletBalanceHidden(any()) } returns true
+        val viewModel = createViewModel()
+
+        enterInsufficientBalanceAmount("90")
+
+        assertAwaitingCaution(viewModel, HIDDEN, HIDDEN)
+    }
+
+    @Test
+    fun uiState_balanceHiddenAfterErrorShown_reEmitsMaskedCaution() = runTest(dispatcher) {
+        givenUnlockedAndAwaiting(unlocked = "70", awaiting = "30")
+        val visibilityChanged = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+        every { balanceHiddenManager.anyWalletVisibilityChangedFlow } returns visibilityChanged
+        val viewModel = createViewModel()
+        enterInsufficientBalanceAmount("90")
+        assertAwaitingCaution(viewModel, "70 XMR", "30 XMR")
+
+        every { balanceHiddenManager.isWalletBalanceHidden(any()) } returns true
+        visibilityChanged.emit(Unit)
+        Snapshot.sendApplyNotifications()
+        advanceUntilIdle()
+
+        assertAwaitingCaution(viewModel, HIDDEN, HIDDEN)
+    }
+
+    @Test
+    fun uiState_amountWithinUnlockedButBelowFee_keepsGenericError() = runTest(dispatcher) {
+        givenUnlockedAndAwaiting(unlocked = "70", awaiting = "30")
+        val viewModel = createViewModel()
+
+        enterInsufficientBalanceAmount("70")
+
+        assertTrue(viewModel.uiState.amountCaution is SendErrorInsufficientBalance)
+    }
+
+    @Test
+    fun uiState_amountAboveUnlockedWithoutAwaiting_keepsGenericError() = runTest(dispatcher) {
+        givenUnlockedAndAwaiting(unlocked = "70", awaiting = "0")
+        val viewModel = createViewModel()
+
+        enterInsufficientBalanceAmount("90")
+
+        assertTrue(viewModel.uiState.amountCaution is SendErrorInsufficientBalance)
+    }
+
+    @Test
+    fun moneroAwaiting_balanceUpdated_carriesUnlockProgress() = runTest(dispatcher) {
+        givenUnlockedAndAwaiting(unlocked = "70", awaiting = "30")
+        every { adapter.unlockProgress() } returns MoneroUnlockProgress(3, 10)
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        assertEquals(7, viewModel.moneroAwaiting?.progress?.remainingBlocks)
+        every { adapter.unlockProgress() } returns MoneroUnlockProgress(6, 10)
+
+        balanceUpdatedFlow.emit(Unit)
+        advanceUntilIdle()
+
+        assertEquals(4, viewModel.moneroAwaiting?.progress?.remainingBlocks)
+        assertEquals(BigDecimal("30"), viewModel.moneroAwaiting?.awaiting)
     }
 
     @Test
@@ -447,6 +533,26 @@ class SendMoneroViewModelTest : KoinTest {
         advanceUntilIdle()
     }
 
+    private fun givenUnlockedAndAwaiting(unlocked: String, awaiting: String) {
+        every { adapterManager.getAdjustedBalanceDataForToken(any()) } returns
+            BalanceData(available = BigDecimal(unlocked), timeLocked = BigDecimal(awaiting))
+    }
+
+    private fun enterInsufficientBalanceAmount(value: String) {
+        amountStateFlow.value = SendAmountService.State(
+            amount = BigDecimal(value),
+            amountCaution = SendErrorInsufficientBalance("XMR", "70"),
+            availableBalance = BigDecimal("70"),
+            canBeSend = false,
+        )
+    }
+
+    private fun assertAwaitingCaution(viewModel: SendMoneroViewModel, available: String, awaiting: String) {
+        val caution = viewModel.uiState.amountCaution?.s as? TranslatableString.ResString
+        assertEquals(Res.string.monero_send_insufficient_awaiting, caution?.id)
+        assertEquals(listOf<Any>(available, awaiting), caution?.formatArgs?.toList())
+    }
+
     private fun signedTransaction() = SignedOfflineMoneroTransaction(
         rawHex = "deadbeef",
         txHash = MONERO_TX_HASH,
@@ -469,6 +575,7 @@ class SendMoneroViewModelTest : KoinTest {
         dispatcherProvider = TestDispatcherProvider(dispatcher, CoroutineScope(dispatcher)),
         offlineTransactionPayloadEncoder = payloadEncoder,
         offlineSignedTransactionRepository = offlineSignedTransactionRepository,
+        numberFormatter = numberFormatter,
     )
 
     private fun assertSigned(viewModel: SendMoneroViewModel) {
@@ -515,6 +622,7 @@ class SendMoneroViewModelTest : KoinTest {
         const val MONERO_ADDRESS =
             "84jsRecipienT111111111111111111111111111111111111111111111111111111111111111"
         const val MONERO_TX_HASH = "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+        const val HIDDEN = "*****"
         const val BUILD_ERROR = "not enough outputs"
         val FEE: BigDecimal = BigDecimal("0.000123456789")
 

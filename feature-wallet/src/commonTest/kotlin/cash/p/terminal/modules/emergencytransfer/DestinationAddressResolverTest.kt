@@ -18,6 +18,7 @@ import cash.p.terminal.wallet.AccountOrigin
 import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.FallbackAddressProvider
 import cash.p.terminal.wallet.IWalletStorage
+import cash.p.terminal.wallet.MnemonicScheme
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.wallet.WalletFactory
@@ -52,7 +53,7 @@ class DestinationAddressResolverTest {
     private val fallbackAddressProvider = mockk<FallbackAddressProvider>()
     private val beamSessionOwner = mockk<BeamSessionOwner> { every { current } returns null }
     private val resolver = resolver(TestDispatcherProvider(dispatcher, TestScope(dispatcher)))
-    private val mnemonic = AccountType.Mnemonic(AddressVectors.ABANDON_ABOUT.split(" "), "")
+    private val mnemonic = AccountType.Mnemonic(AddressVectors.ABANDON_ABOUT.split(" "), "", MnemonicScheme.Standard)
     private val account = account(mnemonic)
 
     @Test
@@ -128,7 +129,7 @@ class DestinationAddressResolverTest {
 
     @Test
     fun resolve_litecoinWithMwebEnabled_keepsTransparentDerivation() = runTest(dispatcher) {
-        val speculos = account(AccountType.Mnemonic(AddressVectors.SPECULOS.split(" "), ""))
+        val speculos = account(AccountType.Mnemonic(AddressVectors.SPECULOS.split(" "), "", MnemonicScheme.Standard))
         enable(speculos, litecoin(TokenType.Mweb))
 
         val resolved = resolver.resolve(speculos, litecoin(TokenType.Derived(TokenType.Derivation.Bip84)))
@@ -143,7 +144,7 @@ class DestinationAddressResolverTest {
 
     @Test
     fun resolve_otherPassphrase_givesOtherAddress() = runTest(dispatcher) {
-        val other = account(AccountType.Mnemonic(mnemonic.words, "other"))
+        val other = account(AccountType.Mnemonic(mnemonic.words, "other", MnemonicScheme.Standard))
         val bip84 = bitcoin(TokenType.Derivation.Bip84)
 
         assertNotEquals(resolver.resolve(account, bip84), resolver.resolve(other, bip84))
