@@ -39,6 +39,8 @@ interface TransactionSettingsStorage {
     var transactionFiltersEnabled: Boolean
     var hideSuspiciousTransactions: Boolean
     var addressPoisoningViewMode: AddressPoisoningViewMode
+    var smartMiddleEnabled: Boolean
+    val smartMiddleEnabledFlow: StateFlow<Boolean>
     var recipientAddressBaseCheckEnabled: Boolean
     var recipientAddressContractCheckEnabled: Boolean
     var amountInputType: AmountInputType?

@@ -1031,6 +1031,12 @@
     <string name="address_poisoning_view_suspicious">transaction suspecte</string>
     <string name="address_poisoning_view_address_book">l\u0027adresse est dans le carnet</string>
     <string name="address_poisoning_view_blockchain">reçue de la blockchain</string>
+    <string name="smart_middle_toggle_title">Mettre en surbrillance le fragment d\u0027adresse</string>
+    <string name="smart_middle_toggle_description">Au lieu du milieu exact d\u0027une adresse, nous affichons et mettons en surbrillance son fragment le plus mémorable. Cela permet de repérer plus facilement une fausse adresse.</string>
+    <string name="smart_middle_info_title">Fragment mis en surbrillance</string>
+    <string name="smart_middle_info_paragraph_1">Au lieu du milieu exact d\u0027une adresse, P.CASH affiche son fragment le plus mémorable — %1$s. Il est choisi par un algorithme et est toujours le même pour une adresse donnée.</string>
+    <string name="smart_middle_info_paragraph_2">Les escrocs créent des adresses avec les mêmes premiers et derniers caractères. Une adresse falsifiée affichera presque certainement un fragment différent — vérifiez-le avec le début et la fin.</string>
+    <string name="smart_middle_info_paragraph_3">Si aucun fragment mémorable n\u0027est trouvé, nous affichons le milieu normal sans mise en surbrillance.</string>
 
     <string name="offline_mode_title">Mode hors ligne</string>
     <string name="offline_mode_settings_description">Arrêter la synchronisation de la blockchain. Cela affecte tout le réseau %1$s — %2$s</string>

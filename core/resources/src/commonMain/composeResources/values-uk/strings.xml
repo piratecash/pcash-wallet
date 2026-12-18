@@ -1002,6 +1002,12 @@
     <string name="address_poisoning_view_suspicious">підозріла транзакція</string>
     <string name="address_poisoning_view_address_book">адреса є в адресній книзі</string>
     <string name="address_poisoning_view_blockchain">отримано з блокчейну</string>
+    <string name="smart_middle_toggle_title">Виділяти фрагмент адреси</string>
+    <string name="smart_middle_toggle_description">Замість точної середини адреси показуємо найбільш запам’ятовуваний фрагмент із неї та виділяємо його. Так піддельну адресу легше помітити.</string>
+    <string name="smart_middle_info_title">Виділений фрагмент</string>
+    <string name="smart_middle_info_paragraph_1">Замість точної середини адреси P.CASH показує найбільш запам’ятовуваний фрагмент із неї — %1$s. Його вибирає алгоритм, для однієї адреси він завжди однаковий.</string>
+    <string name="smart_middle_info_paragraph_2">Шахраї підбирають адреси з тими самими першими та останніми символами. Підроблена адреса майже напевно покаже інший фрагмент — звіряйте його разом із початком і кінцем.</string>
+    <string name="smart_middle_info_paragraph_3">Якщо запам’ятовуваного фрагмента немає, показуємо звичайну середину без виділення.</string>
 
     <string name="offline_mode_title">Режим офлайн</string>
     <string name="offline_mode_settings_description">Зупинити синхронізацію блокчейну. Вплине на всю мережу %1$s — %2$s</string>

@@ -10,6 +10,7 @@ import cash.p.terminal.wallet.AdapterState
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountOrigin
 import cash.p.terminal.wallet.AccountType
+import cash.p.terminal.wallet.MnemonicScheme
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.wallet.WalletFactory
@@ -178,7 +179,7 @@ class BalanceViewItemFactoryMoneroTest {
         val account = Account(
             id = "account-$name",
             name = name,
-            type = AccountType.Mnemonic(emptyList(), ""),
+            type = AccountType.Mnemonic(emptyList(), "", MnemonicScheme.Standard),
             origin = AccountOrigin.Created,
             level = 0,
         )

@@ -132,6 +132,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -210,6 +211,7 @@ class TokenBalanceViewModel(
     // keystroke, since a search transiently empties the transaction list while scanning.
     private var walletHasTransactions = false
     private var lastAddressPoisoningViewMode = transactionSettings.addressPoisoningViewMode
+    private var lastSmartMiddleEnabled = transactionSettings.smartMiddleEnabled
 
     // Maps transaction record UID to SwapProviderTransaction for reactive updates
     private var swapStatusMap = emptyMap<String, SwapProviderTransaction>()
@@ -347,7 +349,7 @@ class TokenBalanceViewModel(
                         balanceItem = it,
                         isSwappable = isSwappable()
                     )
-                    transactionViewItem2Factory.updateCache()
+                    transactionViewItem2Factory.updateBalanceHidden()
                     transactionsService.refreshList()
                 }
             }
@@ -461,6 +463,14 @@ class TokenBalanceViewModel(
 
         viewModelScope.launch {
             balanceHiddenManager.anyTransactionVisibilityChangedFlow.collect {
+                refreshTransactionsFromCache()
+            }
+        }
+
+        viewModelScope.launch {
+            transactionSettings.smartMiddleEnabledFlow.drop(1).collect {
+                lastSmartMiddleEnabled = transactionSettings.smartMiddleEnabled
+                transactionViewItem2Factory.updateSmartMiddle()
                 refreshTransactionsFromCache()
             }
         }
@@ -598,13 +608,20 @@ class TokenBalanceViewModel(
         }
     }
 
+    private suspend fun applyDisplaySettingsUpdate() {
+        lastAddressPoisoningViewMode = transactionSettings.addressPoisoningViewMode
+        lastSmartMiddleEnabled = transactionSettings.smartMiddleEnabled
+        transactionViewItem2Factory.updateCache()
+        refreshTransactionsFromCache()
+    }
+
     fun refreshTransactionDisplaySettings() {
-        val current = transactionSettings.addressPoisoningViewMode
-        if (current != lastAddressPoisoningViewMode) {
-            lastAddressPoisoningViewMode = current
-            transactionViewItem2Factory.updateCache()
+        if (
+            transactionSettings.addressPoisoningViewMode != lastAddressPoisoningViewMode ||
+            transactionSettings.smartMiddleEnabled != lastSmartMiddleEnabled
+        ) {
             viewModelScope.launch {
-                refreshTransactionsFromCache()
+                applyDisplaySettingsUpdate()
             }
         }
     }

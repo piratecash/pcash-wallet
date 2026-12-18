@@ -1,6 +1,7 @@
 package cash.p.terminal.modules.transactionInfo
 
 import cash.p.terminal.core.RebroadcastOutcome
+import cash.p.terminal.core.TransactionSettingsStorage
 import cash.p.terminal.core.managers.AddressLabelManager
 import cash.p.terminal.core.managers.BeamSendCoordinator.Reason
 import cash.p.terminal.core.managers.BeamSendCoordinator.SendException
@@ -54,6 +55,7 @@ class TransactionInfoViewModelTest {
     private val poisonAddressManager = mockk<PoisonAddressManager>(relaxed = true)
     private val addressLabelManager = mockk<AddressLabelManager>(relaxed = true)
     private val offlineOperationGate = mockk<OfflineOperationGate>(relaxed = true)
+    private val transactionSettings = mockk<TransactionSettingsStorage>(relaxed = true)
     private val wallet = mockk<Wallet>(relaxed = true)
 
     @Before
@@ -65,6 +67,7 @@ class TransactionInfoViewModelTest {
         every { poisonAddressManager.poisonDbChangedFlow } returns emptyFlow()
         every { addressLabelManager.labelsChangedFlow } returns emptyFlow()
         every { offlineOperationGate.blockedFlow(wallet) } returns flowOf(false)
+        every { transactionSettings.smartMiddleEnabledFlow } returns MutableStateFlow(true)
     }
 
     @After
@@ -294,6 +297,7 @@ class TransactionInfoViewModelTest {
         poisonAddressManager = poisonAddressManager,
         addressLabelManager = addressLabelManager,
         offlineOperationGate = offlineOperationGate,
+        transactionSettings = transactionSettings,
         wallet = wallet,
     )
 

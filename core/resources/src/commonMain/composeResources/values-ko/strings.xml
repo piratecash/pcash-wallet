@@ -1033,6 +1033,12 @@
     <string name="address_poisoning_view_suspicious">의심스러운 거래</string>
     <string name="address_poisoning_view_address_book">주소록에 있는 주소</string>
     <string name="address_poisoning_view_blockchain">블록체인에서 수신됨</string>
+    <string name="smart_middle_toggle_title">주소 조각 강조 표시</string>
+    <string name="smart_middle_toggle_description">주소의 정확한 중간 부분 대신 가장 기억하기 쉬운 조각을 표시하고 강조합니다. 이를 통해 위조된 주소를 더 쉽게 발견할 수 있습니다.</string>
+    <string name="smart_middle_info_title">강조된 조각</string>
+    <string name="smart_middle_info_paragraph_1">주소의 정확한 중간 대신 P.CASH는 가장 기억하기 쉬운 조각인 %1$s을(를) 표시합니다. 알고리즘에 의해 선택되며 특정 주소에 대해 항상 동일합니다.</string>
+    <string name="smart_middle_info_paragraph_2">사기꾼들은 처음과 마지막 문자가 동일한 주소를 만듭니다. 위조된 주소는 거의 확실히 다른 조각을 보여줄 것이므로 시작과 끝을 함께 확인하세요.</string>
+    <string name="smart_middle_info_paragraph_3">기억하기 쉬운 조각이 없으면 강조 없이 일반적인 중간 부분을 표시합니다.</string>
 
     <string name="offline_mode_title">오프라인 모드</string>
     <string name="offline_mode_settings_description">블록체인 동기화를 중지합니다. %1$s 네트워크 전체에 적용됩니다 — %2$s</string>

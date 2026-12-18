@@ -40,6 +40,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkAll
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.jetbrains.compose.resources.StringResource
 import org.junit.After
@@ -78,6 +79,8 @@ class TransactionViewItemFactoryLiquidityTest {
         every { balanceHiddenManager.isTransactionInfoHidden(any()) } returns false
         every { balanceHiddenManager.isTransactionInfoHiddenForWallet(any(), any()) } returns false
         every { localStorage.addressPoisoningViewMode } returns AddressPoisoningViewMode.COMPACT
+        every { localStorage.smartMiddleEnabled } returns true
+        every { localStorage.smartMiddleEnabledFlow } returns MutableStateFlow(true)
         every { swapTransactionMatcher.findMatchingSwap(any()) } returns null
         every { swapProviderTransactionsStorage.getByOutgoingRecordUid(any()) } returns null
         every { swapProviderTransactionsStorage.getByTokenIn(any(), any(), any()) } returns null

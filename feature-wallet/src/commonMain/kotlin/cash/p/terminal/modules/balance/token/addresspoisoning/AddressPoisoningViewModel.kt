@@ -2,12 +2,15 @@ package cash.p.terminal.modules.balance.token.addresspoisoning
 
 import cash.p.terminal.core.TransactionSettingsStorage
 import cash.p.terminal.core.providers.SharedAppConfig
+import cash.p.terminal.modules.transactions.TransactionAddressSubtitle
 import cash.p.terminal.modules.transactions.TransactionViewItem
+import cash.p.terminal.modules.transactions.formatLocalizedAddressSubtitle
 import cash.p.terminal.modules.transactions.poison_status.PoisonStatus
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.TransactionInfo_Sent
 import cash.p.terminal.resources.Transactions_To
 import cash.p.terminal.resources.coin_placeholder
+import cash.p.terminal.strings.helpers.SmartMiddleFinder
 import cash.p.terminal.strings.helpers.shorten
 import cash.p.terminal.ui_compose.ColorName
 import cash.p.terminal.ui_compose.ColoredValue
@@ -33,8 +36,11 @@ class AddressPoisoningViewModel(
 
     private val coin = marketKit.coin(coinUid)
     private val amount = if (isPirate) BigDecimal(150) else BigDecimal.ONE
-    private val displayAddress = SharedAppConfig.donateAddresses[blockchainType]?.shorten() ?: MOCK_ADDRESS_FALLBACK
+    private val previewRawAddress = SharedAppConfig.donateAddresses[blockchainType]
+        ?.takeIf { SmartMiddleFinder.find(it) != null }
+        ?: PREVIEW_SAMPLE_ADDRESS
     private var selectedMode = localStorage.addressPoisoningViewMode
+    private var smartMiddleEnabled = localStorage.smartMiddleEnabled
 
     override fun createState(): AddressPoisoningViewUiState {
         val currency = currencyManager.baseCurrency
@@ -44,37 +50,22 @@ class AddressPoisoningViewModel(
         } ?: "---"
 
         val amountFormatted = "-${numberFormatter.formatCoinFull(amount, coin?.code, 0)}"
-        val subtitle = Translator.getString(Res.string.Transactions_To, displayAddress)
+        val addressSubtitle = formatLocalizedAddressSubtitle(Res.string.Transactions_To, previewRawAddress)
 
-        return AddressPoisoningViewUiState(
+        return buildAddressPoisoningUiState(
             selectedMode = selectedMode,
-            standardItem = buildMockItem(amountFormatted, fiatValue, subtitle, AddressPoisoningViewMode.STANDARD),
-            compactItem = buildMockItem(amountFormatted, fiatValue, subtitle, AddressPoisoningViewMode.COMPACT),
+            smartMiddleEnabled = smartMiddleEnabled,
+            title = Translator.getString(Res.string.TransactionInfo_Sent),
+            amount = amountFormatted,
+            fiatValue = fiatValue,
+            addressSubtitle = addressSubtitle,
+            icon = TransactionViewItem.Icon.Regular(
+                url = coinImageUrl(coinUid),
+                alternativeUrl = coin?.image,
+                placeholder = Res.drawable.coin_placeholder,
+            ),
         )
     }
-
-    private fun buildMockItem(
-        amount: String,
-        fiatValue: String,
-        subtitle: String,
-        mode: AddressPoisoningViewMode,
-    ) = TransactionViewItem(
-        uid = "preview_${mode.name}",
-        progress = null,
-        title = Translator.getString(Res.string.TransactionInfo_Sent),
-        subtitle = subtitle,
-        primaryValue = ColoredValue(amount, ColorName.Lucian),
-        secondaryValue = ColoredValue(fiatValue, ColorName.Secondary),
-        date = Date(),
-        formattedTime = "14:30",
-        icon = TransactionViewItem.Icon.Regular(
-            url = coinImageUrl(coinUid),
-            alternativeUrl = coin?.image,
-            placeholder = Res.drawable.coin_placeholder,
-        ),
-        poisonStatus = PoisonStatus.CREATED,
-        addressPoisoningViewMode = mode,
-    )
 
     fun onSelect(mode: AddressPoisoningViewMode) {
         selectedMode = mode
@@ -82,13 +73,64 @@ class AddressPoisoningViewModel(
         emitState()
     }
 
-    companion object {
-        private val MOCK_ADDRESS_FALLBACK = "x".repeat(30).shorten()
+    fun onToggleSmartMiddle(enabled: Boolean) {
+        localStorage.smartMiddleEnabled = enabled
+        smartMiddleEnabled = enabled
+        emitState()
     }
 }
 
+private const val PREVIEW_SAMPLE_ADDRESS = "0x7a3B9c41De0f5c0ffee29d8b3a6e17f4E7c2d9A0"
+
+private fun buildAddressPoisoningUiState(
+    selectedMode: AddressPoisoningViewMode,
+    smartMiddleEnabled: Boolean,
+    title: String,
+    amount: String,
+    fiatValue: String,
+    addressSubtitle: TransactionAddressSubtitle,
+    icon: TransactionViewItem.Icon,
+): AddressPoisoningViewUiState {
+    val standardItem = TransactionViewItem(
+        uid = "preview_${AddressPoisoningViewMode.STANDARD.name}",
+        progress = null,
+        title = title,
+        subtitle = "${addressSubtitle.prefix}${addressSubtitle.rawAddress.shorten()}${addressSubtitle.suffix}",
+        primaryValue = ColoredValue(amount, ColorName.Lucian),
+        secondaryValue = ColoredValue(fiatValue, ColorName.Secondary),
+        date = Date(),
+        formattedTime = "14:30",
+        icon = icon,
+        poisonStatus = PoisonStatus.CREATED,
+        addressPoisoningViewMode = AddressPoisoningViewMode.STANDARD,
+        subtitleAddress = addressSubtitle,
+        smartMiddleEnabled = smartMiddleEnabled,
+    )
+    return AddressPoisoningViewUiState(
+        selectedMode = selectedMode,
+        smartMiddleEnabled = smartMiddleEnabled,
+        standardItem = standardItem,
+        compactItem = standardItem.copy(
+            uid = "preview_${AddressPoisoningViewMode.COMPACT.name}",
+            addressPoisoningViewMode = AddressPoisoningViewMode.COMPACT,
+        ),
+    )
+}
+
+internal fun previewAddressPoisoningUiState(): AddressPoisoningViewUiState =
+    buildAddressPoisoningUiState(
+        selectedMode = AddressPoisoningViewMode.STANDARD,
+        smartMiddleEnabled = true,
+        title = "Sent",
+        amount = "-1 ETH",
+        fiatValue = "$3,198",
+        addressSubtitle = TransactionAddressSubtitle(rawAddress = PREVIEW_SAMPLE_ADDRESS, prefix = "to "),
+        icon = TransactionViewItem.Icon.Failed,
+    )
+
 data class AddressPoisoningViewUiState(
     val selectedMode: AddressPoisoningViewMode,
+    val smartMiddleEnabled: Boolean,
     val standardItem: TransactionViewItem,
     val compactItem: TransactionViewItem,
 )

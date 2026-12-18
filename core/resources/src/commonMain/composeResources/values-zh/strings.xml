@@ -1029,6 +1029,12 @@
     <string name="address_poisoning_view_suspicious">可疑交易</string>
     <string name="address_poisoning_view_address_book">地址在通讯录中</string>
     <string name="address_poisoning_view_blockchain">从区块链接收</string>
+    <string name="smart_middle_toggle_title">高亮显示地址片段</string>
+    <string name="smart_middle_toggle_description">我们不显示地址的确切中间部分，而是显示并高亮其最容易记住的片段。这使得识别虚假地址更加容易。</string>
+    <string name="smart_middle_info_title">高亮片段</string>
+    <string name="smart_middle_info_paragraph_1">P.CASH不显示地址的确切中间部分，而是显示其最容易记住的片段 — %1$s。该片段由算法选择，对于给定的地址始终相同。</string>
+    <string name="smart_middle_info_paragraph_2">诈骗分子会制造首尾字符相同的地址。虚假地址几乎肯定会显示不同的片段 — 请将它与开头和结尾一起核对。</string>
+    <string name="smart_middle_info_paragraph_3">如果未找到容易记住的片段，我们将显示不带高亮的常规中间部分.</string>
 
     <string name="offline_mode_title">离线模式</string>
     <string name="offline_mode_settings_description">停止区块链同步。将影响整个 %1$s 网络 — %2$s</string>
