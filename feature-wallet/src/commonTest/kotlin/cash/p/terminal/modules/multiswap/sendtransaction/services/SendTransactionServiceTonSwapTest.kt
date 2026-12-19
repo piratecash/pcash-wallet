@@ -1,6 +1,7 @@
 package cash.p.terminal.modules.multiswap.sendtransaction.services
 
 import cash.p.terminal.core.ISendTonAdapter
+import cash.p.terminal.core.TestDispatcherProvider
 import cash.p.terminal.core.TonFeeEstimate
 import cash.p.terminal.core.ethereum.CautionViewItem
 import cash.p.terminal.core.managers.PendingTransactionRegistrar
@@ -21,6 +22,7 @@ import cash.p.terminal.wallet.entities.TokenType
 import cash.p.terminal.wallet.models.CoinPrice
 import cash.p.terminal.wallet.useCases.WalletUseCase
 import io.horizontalsystems.core.CurrencyManager
+import io.horizontalsystems.core.DispatcherProvider
 import io.horizontalsystems.core.IAppNumberFormatter
 import io.horizontalsystems.core.Translator
 import io.horizontalsystems.core.entities.Blockchain
@@ -36,12 +38,11 @@ import io.mockk.slot
 import io.mockk.unmockkAll
 import io.mockk.verify
 import io.reactivex.subjects.BehaviorSubject
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -74,6 +75,7 @@ class SendTransactionServiceTonSwapTest : KoinTest {
 
     private val testBalance = BigDecimal("100")
     private var tonBalance: BigDecimal? = testBalance
+    private val dispatcher = StandardTestDispatcher()
 
     @get:Rule
     val koinRule = KoinTestRule.create {
@@ -87,6 +89,7 @@ class SendTransactionServiceTonSwapTest : KoinTest {
                 single<CurrencyManager> { currencyManager }
                 single<IAccountManager> { accountManager }
                 single<OfflineOperationGate> { mockk(relaxed = true) }
+                single<DispatcherProvider> { TestDispatcherProvider(dispatcher, CoroutineScope(dispatcher)) }
             }
         )
     }
@@ -138,7 +141,7 @@ class SendTransactionServiceTonSwapTest : KoinTest {
     }
 
     @Test
-    fun setSendTransactionData_tonBalanceBelowRequiredTon_notSendableWithError() = runTest {
+    fun setSendTransactionData_tonBalanceBelowRequiredTon_notSendableWithError() = runTest(dispatcher) {
         val service = createFundedService()
         tonBalance = BigDecimal("0.2787")
 
@@ -158,7 +161,7 @@ class SendTransactionServiceTonSwapTest : KoinTest {
     }
 
     @Test
-    fun setSendTransactionData_estimateFails_notSendableWithError() = runTest {
+    fun setSendTransactionData_estimateFails_notSendableWithError() = runTest(dispatcher) {
         val service = createFundedService()
         coEvery { adapter.estimateFeeWithPayload(any(), any(), any()) } throws IllegalStateException("emulation failed")
 
@@ -170,7 +173,7 @@ class SendTransactionServiceTonSwapTest : KoinTest {
     }
 
     @Test
-    fun setSendTransactionData_tonBalanceUnknown_sendableWithWarning() = runTest {
+    fun setSendTransactionData_tonBalanceUnknown_sendableWithWarning() = runTest(dispatcher) {
         val service = createFundedService()
         tonBalance = null
         every { adapterManager.getAdapterForToken<IBalanceAdapter>(any()) } returns null
@@ -183,7 +186,7 @@ class SendTransactionServiceTonSwapTest : KoinTest {
     }
 
     @Test
-    fun setSendTransactionData_estimatesWithSentAmountAndPayload() = runTest {
+    fun setSendTransactionData_estimatesWithSentAmountAndPayload() = runTest(dispatcher) {
         val service = createFundedService()
         val data = tonSwapData()
 
@@ -224,31 +227,22 @@ class SendTransactionServiceTonSwapTest : KoinTest {
     }
 
     @Test
-    fun start_tonPriceChanges_republishesTotalNativeDebitFiat() = runTest {
+    fun start_tonPriceChanges_republishesTotalNativeDebitFiat() = runTest(dispatcher) {
         var price = BigDecimal("2")
         val prices = BehaviorSubject.createDefault(coinPrice(price))
         every { marketKit.coinPrice("toncoin", "USD") } answers { coinPrice(price) }
         every { marketKit.coinPriceObservable(any(), "toncoin", "USD") } returns prices
         coEvery { adapter.estimateFeeWithPayload(any(), any(), any()) } returns
             TonFeeEstimate(fee = BigDecimal("0.01"), requiredTon = BigDecimal("0.8347"))
-        val service = SendTransactionServiceTonSwap(testToken)
-        service.start(backgroundScope)
-        service.setSendTransactionData(tonSwapData())
         // The amount and address collectors re-read the price when they run; let them finish first
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { service.stateFlow.first { it.sendable } }
-        }
+        val service = createSendableService()
 
         price = BigDecimal("3")
         prices.onNext(coinPrice(price))
+        runCurrent()
 
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) {
-                service.stateFlow.first {
-                    it.totalNativeDebit?.secondary?.value?.compareTo(BigDecimal("2.5041")) == 0
-                }
-            }
-        }
+        val debitFiat = service.stateFlow.value.totalNativeDebit?.secondary?.value
+        assertEquals(0, BigDecimal("2.5041").compareTo(assertNotNull(debitFiat)))
     }
 
     private fun coinPrice(value: BigDecimal) =
@@ -284,16 +278,19 @@ class SendTransactionServiceTonSwapTest : KoinTest {
         assertEquals(testBalance, service.stateFlow.value.availableBalance)
     }
 
-    // Waiting for a sendable state first proves the amount and address collectors have run,
+    // A sendable state first proves the amount and address collectors have run,
     // so a later "not sendable" can only come from the TON balance check.
     private suspend fun TestScope.createFundedService(): SendTransactionServiceTonSwap {
         tonBalance = BigDecimal("0.31")
+        return createSendableService()
+    }
+
+    private suspend fun TestScope.createSendableService(): SendTransactionServiceTonSwap {
         val service = SendTransactionServiceTonSwap(testToken)
         service.start(backgroundScope)
         service.setSendTransactionData(tonSwapData())
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { service.stateFlow.first { it.sendable } }
-        }
+        runCurrent()
+        assertTrue(service.stateFlow.value.sendable)
         return service
     }
 

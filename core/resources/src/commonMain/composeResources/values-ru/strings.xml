@@ -1450,7 +1450,7 @@
     <string name="token_guide_title_networks">Сети %1$s</string>
     <string name="token_guide_intro_formats">P.CASH поддерживает все основные форматы адресов %1$s. Они отличаются видом адреса, совместимостью и комиссиями.</string>
     <string name="token_guide_intro_bch">P.CASH поддерживает два варианта кошелька Bitcoin Cash. Фраза восстановления одна, но у каждого варианта свои адреса и свой баланс.</string>
-    <string name="token_guide_intro_zcash">P.CASH поддерживает три вида адресов Zcash. Они отличаются тем, что видно в блокчейне, и тем, какие сервисы их принимают.</string>
+    <string name="token_guide_intro_zcash">P.CASH поддерживает четыре вида адресов Zcash. Они отличаются тем, что видно в блокчейне, и тем, какие сервисы их принимают.</string>
     <string name="token_guide_intro_ton">P.CASH поддерживает две версии кошелька TON. Фраза восстановления одна, но у каждой версии свой адрес и свой баланс.</string>
     <string name="token_guide_intro_piratecash">PIRATE есть в трёх сетях. Это одна монета, но адрес и баланс в каждой сети свои. Перевести монеты из одной сети в другую можно только обменом.</string>
     <string name="token_guide_intro_cosanta">COSA есть в двух сетях. Это одна монета, но адрес и баланс в каждой сети свои. Перевести монеты из одной сети в другую можно только обменом.</string>
@@ -1462,6 +1462,7 @@
     <string name="token_guide_badge_universal">Универсальный</string>
     <string name="token_guide_badge_open">Открытый</string>
     <string name="token_guide_badge_new">Новый</string>
+    <string name="token_guide_badge_new_address">Новый</string>
     <string name="token_guide_badge_own_network">Своя сеть</string>
     <string name="token_guide_address_starts_with">Адрес начинается с</string>
     <string name="token_guide_address_usually_starts_with">Адрес обычно начинается с</string>
@@ -1483,8 +1484,9 @@
     <string name="token_guide_bch_type145">Современный вариант. Подходит для новых кошельков.</string>
     <string name="token_guide_bch_type0">Нужен, если BCH лежат в старом кошельке.</string>
     <string name="token_guide_zcash_unified">Один адрес и для приватных, и для обычных переводов. Подходит большинству.</string>
-    <string name="token_guide_zcash_shielded">Адрес Sapling. Скрывает суммы и адреса в переводах между приватными адресами. Нужен, если сервис не принимает адреса u1.</string>
+    <string name="token_guide_zcash_shielded">Адрес Sapling. Скрывает суммы и адреса в переводах между приватными адресами. После обновления сети NU8 принимает переводы только с других Sapling-адресов.</string>
     <string name="token_guide_zcash_transparent">Всё видно в блокчейне, как у Bitcoin. Для бирж, которые не работают с приватными адресами.</string>
+    <string name="token_guide_zcash_post_quantum">Постквантовый адрес: защищён от квантовых компьютеров. Все переводы видны в блокчейне. Пока поддерживают не все сервисы.</string>
     <string name="token_guide_ton_v4r2">Классическая версия кошелька TON. Используется по умолчанию, адрес принимают все биржи и кошельки.</string>
     <string name="token_guide_ton_w5">Новая версия кошелька TON. Отдельный адрес и баланс от той же фразы. Пока поддерживают не все сервисы.</string>
     <string name="token_guide_network_bnb">Стэкинг и выплаты работают только в этой сети. Комиссия сети платится в BNB.</string>

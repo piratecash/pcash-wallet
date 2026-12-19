@@ -1448,7 +1448,7 @@
     <string name="token_guide_title_networks">%1$s ağları</string>
     <string name="token_guide_intro_formats">P.CASH, tüm başlıca %1$s adres biçimlerini destekler. Adresin görünümü, uyumluluk ve ücretler açısından farklılık gösterirler.</string>
     <string name="token_guide_intro_bch">P.CASH, iki Bitcoin Cash cüzdan türünü destekler. Kurtarma cümlesi aynıdır, ancak her türün kendi adresleri ve kendi bakiyesi vardır.</string>
-    <string name="token_guide_intro_zcash">P.CASH, üç Zcash adres türünü destekler. Blokzincirde nelerin görünür olduğu ve hangi hizmetlerin kabul ettiği açısından farklılık gösterirler.</string>
+    <string name="token_guide_intro_zcash">P.CASH, dört Zcash adres türünü destekler. Blokzincirde nelerin görünür olduğu ve hangi hizmetlerin kabul ettiği açısından farklılık gösterirler.</string>
     <string name="token_guide_intro_ton">P.CASH, iki TON cüzdan sürümünü destekler. Kurtarma cümlesi aynıdır, ancak her sürümün kendi adresi ve kendi bakiyesi vardır.</string>
     <string name="token_guide_intro_piratecash">PIRATE üç ağda bulunur. Aynı coindir, ancak adres ve bakiye her ağda ayrıdır. Coinleri bir ağdan diğerine taşımanın tek yolu swap yapmaktır.</string>
     <string name="token_guide_intro_cosanta">COSA iki ağda bulunur. Aynı coindir, ancak adres ve bakiye her ağda ayrıdır. Coinleri bir ağdan diğerine taşımanın tek yolu swap yapmaktır.</string>
@@ -1460,6 +1460,7 @@
     <string name="token_guide_badge_universal">Evrensel</string>
     <string name="token_guide_badge_open">Açık</string>
     <string name="token_guide_badge_new">Yeni</string>
+    <string name="token_guide_badge_new_address">Yeni</string>
     <string name="token_guide_badge_own_network">Kendi ağı</string>
     <string name="token_guide_address_starts_with">Adres şununla başlar</string>
     <string name="token_guide_address_usually_starts_with">Adres genellikle şununla başlar</string>
@@ -1481,8 +1482,9 @@
     <string name="token_guide_bch_type145">Modern tür. Yeni cüzdanlara uygundur.</string>
     <string name="token_guide_bch_type0">BCH bakiyeniz eski bir cüzdandaysa gerekir.</string>
     <string name="token_guide_zcash_unified">Gizli ve normal transferler için tek adres. Çoğu kişiye uygundur.</string>
-    <string name="token_guide_zcash_shielded">Bir Sapling adresi. Gizli adresler arasındaki transferlerde tutarları ve adresleri gizler. Bir hizmet u1 adreslerini kabul etmiyorsa gerekir.</string>
+    <string name="token_guide_zcash_shielded">Bir Sapling adresi. Gizli adresler arasındaki transferlerde tutarları ve adresleri gizler. NU8 ağ yükseltmesinden sonra yalnızca diğer Sapling adreslerinden gelen transferleri alır.</string>
     <string name="token_guide_zcash_transparent">Her şey Bitcoin’deki gibi blokzincirde görünür. Gizli adreslerle çalışmayan borsalar için.</string>
+    <string name="token_guide_zcash_post_quantum">Kuantum bilgisayarlara karşı korunan, kuantum sonrası bir adres. Tüm transferler blokzincirde görünür. Henüz tüm hizmetler desteklemiyor.</string>
     <string name="token_guide_ton_v4r2">Klasik TON cüzdan sürümü. Varsayılan olarak kullanılır, adresi tüm borsalar ve cüzdanlar tarafından kabul edilir.</string>
     <string name="token_guide_ton_w5">Yeni TON cüzdan sürümü. Aynı cümleden ayrı bir adres ve bakiye. Henüz tüm hizmetler desteklemiyor.</string>
     <string name="token_guide_network_bnb">Staking ve ödemeler yalnızca bu ağda çalışır. Ağ ücreti BNB ile ödenir.</string>
