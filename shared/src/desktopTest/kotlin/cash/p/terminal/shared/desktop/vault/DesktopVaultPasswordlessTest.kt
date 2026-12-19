@@ -2,6 +2,7 @@ package cash.p.terminal.shared.desktop.vault
 
 import cash.p.terminal.shared.desktop.journal.journalScenario
 import cash.p.terminal.vault.PasswordVault
+import cash.p.terminal.vault.VaultAction
 import io.mockk.spyk
 import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
@@ -61,7 +62,7 @@ class DesktopVaultPasswordlessTest {
         val events = RecordingLoginEvents().also { fixture.loginEvents = it }
         fixture.create()
         val slot = fixture.session.rootSlot
-        fixture.passwordVault.publishEraseTag(slot, fixture.passwordVault.eraseTag(password(EMPTY), slot))
+        fixture.publishTag(VaultAction.ERASE_CONTACTS, EMPTY, slot)
         fixture.files.contactsFile.apply { parentFile.mkdirs() }.writeText("contacts")
         fixture.passwordlessMark.mainPasswordEmpty = true
         fixture.restart()

@@ -5,6 +5,7 @@ import cash.p.terminal.core.tryOrNull
 import cash.p.terminal.modules.pin.LevelOutcome
 import cash.p.terminal.shared.desktop.journal.JournalKeys
 import cash.p.terminal.shared.desktop.journal.PasswordUniqueness
+import cash.p.terminal.shared.desktop.journal.TagOwner
 import cash.p.terminal.vault.EnvelopePayload
 import cash.p.terminal.vault.UnlockResult
 import cash.p.terminal.vault.VaultSession
@@ -65,7 +66,7 @@ internal class LevelProvisioner(
         return when (val result = environment.passwordVault.unlock(password)) {
             UnlockResult.WrongPassword ->
                 if (matchesStoredVerifier(password)) HiddenPasswordResolution.IN_USE else HiddenPasswordResolution.NEW
-            UnlockResult.EraseContacts -> HiddenPasswordResolution.IN_USE
+            UnlockResult.EraseContacts, UnlockResult.SecureReset -> HiddenPasswordResolution.IN_USE
             UnlockResult.Corrupted, UnlockResult.LegacyFormat -> HiddenPasswordResolution.FAILED
             is UnlockResult.Success -> result.session.use {
                 if (isEmptyForeignChain(it)) HiddenPasswordResolution.REUSE_EMPTY else HiddenPasswordResolution.IN_USE
@@ -102,8 +103,8 @@ internal class LevelProvisioner(
     private fun isTaken(password: CharArray): Boolean =
         environment.passwordVault.opensAny(password) || matchesStoredVerifier(password)
 
-    fun matchesStoredVerifier(password: CharArray, eraseOwner: OpenSafe? = null): Boolean =
-        PasswordUniqueness.matchesStoredVerifier(password, chain.safes, environment.passwordVault, eraseOwner)
+    fun matchesStoredVerifier(password: CharArray, owner: TagOwner? = null): Boolean =
+        PasswordUniqueness.matchesStoredVerifier(password, chain.safes, environment.passwordVault, owner)
 
     /** The first safe of the chain that still has both a slot and an envelope. */
     private fun findPlace(isHiddenRoot: Boolean): Place? = chain.safes

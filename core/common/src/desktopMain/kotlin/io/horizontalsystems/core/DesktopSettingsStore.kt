@@ -131,9 +131,17 @@ class DesktopSettingsStore(
     fun flagFlow(name: String, default: Boolean): StateFlow<Boolean> =
         cachedFlow(name) { flag(name) ?: default }
 
-    /** Drops every stored value, the cached ones included. */
-    fun clearAll() {
-        runBlocking { dataStore.edit { it.clear() } }
+    /** One unit: a count past the threshold without its timestamp locks out from every new check. */
+    val lockoutKeys: Set<String>
+        get() = setOf(FAILED_ATTEMPTS.name, LOCKOUT_UPTIME.name)
+
+    /** Drops every stored value but those named in [keep], the cached ones included, in one write. */
+    fun clearAll(keep: Set<String> = emptySet()) {
+        runBlocking {
+            dataStore.edit { preferences ->
+                preferences.asMap().keys.filter { it.name !in keep }.forEach { preferences.remove(it) }
+            }
+        }
         _marketsTabEnabledFlow.value = marketsTabEnabledStored()
         _autoLockIntervalFlow.value = autoLockIntervalStored()
         cachedFlows.values.forEach(CachedFlow<*>::refresh)

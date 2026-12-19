@@ -5,6 +5,7 @@ import cash.p.terminal.modules.balance.BalanceViewTypeManager
 import cash.p.terminal.modules.chart.ChartIndicatorManager
 import cash.p.terminal.modules.settings.appearance.LaunchScreenService
 import cash.p.terminal.modules.theme.ThemeService
+import cash.p.terminal.shared.desktop.tor.DesktopTorSettings
 import cash.p.terminal.wallet.favorites.MarketFavoritesManager
 import io.horizontalsystems.core.CurrencyManager
 import io.horizontalsystems.core.DesktopLanguageManager
@@ -21,15 +22,20 @@ class DesktopPreferencesReset(
     private val launchScreenService: LaunchScreenService,
     private val balanceViewTypeManager: BalanceViewTypeManager,
 ) {
-    /** Also drops the stored language; the screen switches only in [applySystemLanguage]. */
-    suspend fun resetStored() {
-        settingsStore.clearAll()
-        favoritesManager.clear()
+    /**
+     * Also drops the stored language; the screen switches only in [applySystemLanguage].
+     * A secure reset keeps Tor, and the failed attempts until its erase is done: it may still refuse before that.
+     */
+    suspend fun resetStored(secureReset: Boolean = false) {
+        val keep = settingsStore.lockoutKeys + DesktopTorSettings.TOR_ENABLED
+        settingsStore.clearAll(keep = if (secureReset) keep else emptySet())
         currencyManager.setBaseCurrencyCode(DefaultCurrencyManager.DEFAULT_CURRENCY_CODE)
-        chartIndicatorManager.resetToDefaults()
         themeService.setThemeType(ThemeService.DEFAULT_THEME)
         launchScreenService.setLaunchScreen(LaunchScreenService.DEFAULT_LAUNCH_PAGE)
         balanceViewTypeManager.setViewType(BalanceViewTypeManager.DEFAULT_VIEW_TYPE)
+        // Last: their own stores can refuse, and the cached values above must follow the cleared settings anyway.
+        chartIndicatorManager.resetToDefaults()
+        favoritesManager.clear()
     }
 
     /** Recreates the screens, so it runs only once nothing can fail on the current one. */

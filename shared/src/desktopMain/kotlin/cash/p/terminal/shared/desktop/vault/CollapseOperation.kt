@@ -61,6 +61,8 @@ internal class CollapseOperation(private val environment: StorageEnvironment, pr
         val meta = safe.meta
         val intent = checkNotNull(meta.collapse) { "No level removal in progress" }
         if (intent.envelopesFreed) return intent
+        // First: a crash after the free must not leave a retired level's lock-screen actions armed.
+        intent.levels.forEach { environment.passwordVault.clearEraseTags(it.slot) }
         environment.passwordVault.freeEnvelopes(intent.levels.map { it.envelopeIndex })
         checkpoint(StorageCheckpoint.COLLAPSE_ENVELOPES_FREED)
         val freed = intent.copy(envelopesFreed = true)

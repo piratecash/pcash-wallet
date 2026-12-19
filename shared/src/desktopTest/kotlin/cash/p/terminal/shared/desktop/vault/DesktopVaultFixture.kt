@@ -1,5 +1,6 @@
 package cash.p.terminal.shared.desktop.vault
 
+import cash.p.terminal.core.PreferencesReloadable
 import cash.p.terminal.core.TestDispatcherProvider
 import cash.p.terminal.modules.pin.core.LockoutManager
 import cash.p.terminal.modules.pin.core.LockoutUntilDateFactory
@@ -56,6 +57,7 @@ internal class DesktopVaultFixture(
         passwordVault: PasswordVault = PasswordVault(files.vaultFile, TEST_ARGON2),
         io: CoroutineDispatcher = Dispatchers.Unconfined,
         checkpoints: StorageCheckpoints = NoStorageCheckpoints,
+        incompleteReset: IncompleteResetHandler = IncompleteResetHandler.None,
     ): DesktopVault = DesktopVault(
         files = files,
         passwordVault = passwordVault,
@@ -66,6 +68,7 @@ internal class DesktopVaultFixture(
         driverFactory = driverFactory,
         checkpoints = checkpoints,
         walletLayer = lazyOf(walletLayer),
+        incompleteReset = lazyOf(incompleteReset),
         noise = TEST_NOISE,
     )
 
@@ -79,8 +82,16 @@ internal class RecordingWalletLayer : DesktopWalletLayer {
     val narrowedTo = mutableListOf<Int>()
     val keptAccountIds = mutableListOf<Set<String>>()
     var sessionClosings = 0
+    var storageErasures = 0
     var onNarrowed: suspend (Int) -> Unit = {}
     var onReleased: suspend (Set<String>) -> Unit = {}
+    var onErased: suspend () -> Unit = {}
+
+    /** The singletons a reset of the stored preferences reloads. */
+    var preferenceHolders: List<PreferencesReloadable> = emptyList()
+
+    /** Every call, in order. */
+    val calls = mutableListOf<String>()
 
     override fun onLevelNarrowing() = Unit
 
@@ -90,12 +101,25 @@ internal class RecordingWalletLayer : DesktopWalletLayer {
     }
 
     override suspend fun awaitReleased(keptAccountIds: Set<String>) {
+        calls += "awaitReleased"
         this.keptAccountIds += keptAccountIds
         onReleased(keptAccountIds)
     }
 
     override suspend fun onSessionClosing() {
+        calls += "onSessionClosing"
         sessionClosings++
+    }
+
+    override fun onPreferencesReset() {
+        calls += "onPreferencesReset"
+        preferenceHolders.forEach(PreferencesReloadable::reload)
+    }
+
+    override suspend fun onStorageErased() {
+        calls += "onStorageErased"
+        storageErasures++
+        onErased()
     }
 }
 

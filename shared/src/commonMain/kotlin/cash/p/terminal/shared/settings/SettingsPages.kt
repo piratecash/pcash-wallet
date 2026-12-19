@@ -6,4 +6,5 @@ import cash.p.terminal.navigation.HSPage
 interface SettingsPages {
     fun security(): HSPage
     fun language(): HSPage
+    fun advancedSecurity(): HSPage
 }
