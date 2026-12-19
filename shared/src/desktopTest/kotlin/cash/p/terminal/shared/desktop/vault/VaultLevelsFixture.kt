@@ -11,6 +11,8 @@ import cash.p.terminal.wallet.AccountOrigin
 import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.entities.EnabledWallet
 import cash.p.terminal.wallet.entities.SecretString
+import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.SQLiteStatement
 import io.horizontalsystems.core.IEncryptionManager
 import io.horizontalsystems.sqlcipher.SqlCipherDriver
 import cash.p.terminal.core.TestDispatcherProvider
@@ -27,6 +29,9 @@ import org.koin.dsl.module
 import java.io.File
 import java.math.BigDecimal
 import java.security.MessageDigest
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
@@ -64,16 +69,62 @@ internal class TestCheckpoints : StorageCheckpoints {
 internal class RecordingDriverFactory : SqlCipherDriverFactory {
     val drivers = mutableListOf<Pair<ByteArray, SqlCipherDriver>>()
     var failFor: ByteArray? = null
+    var gate: QueryCloseGate? = null
 
     fun driverFor(key: ByteArray): SqlCipherDriver = drivers.last { it.first.contentEquals(key) }.second
 
     override fun create(key: ByteArray): SqlCipherDriver {
         val driver = spyk(SqlCipherDriver(key))
+        every { driver.open(any()) } answers {
+            val connection = callOriginal()
+            gate?.wrap(connection) ?: connection
+        }
         if (failFor?.contentEquals(key) == true) {
             every { driver.open(any()) } throws ExceptionInInitializerError(UnsatisfiedLinkError("no sqlcipher_jni"))
         }
         drivers += key.copyOf() to driver
         return driver
+    }
+}
+
+/** Holds the connection's recycle after [targetSql] until the pool closes it: a query caught in flight by a close. */
+internal class QueryCloseGate(private val targetSql: String) {
+    private val armed = AtomicBoolean(false)
+    val held = CountDownLatch(1)
+
+    fun arm() = armed.set(true)
+
+    fun wrap(connection: SQLiteConnection): SQLiteConnection = GatedConnection(connection)
+
+    private inner class GatedConnection(private val connection: SQLiteConnection) : SQLiteConnection by connection {
+        @Volatile
+        var lastStepped: String? = null
+        private val closed = CountDownLatch(1)
+
+        override fun prepare(sql: String): SQLiteStatement {
+            val statement = connection.prepare(sql)
+            return object : SQLiteStatement by statement {
+                override fun step(): Boolean = statement.step().also { lastStepped = sql }
+            }
+        }
+
+        override fun inTransaction(): Boolean {
+            if (lastStepped == targetSql && armed.compareAndSet(true, false)) {
+                held.countDown()
+                // Not an IllegalStateException: the driver under test would turn that into a cancellation.
+                if (!closed.await(WAIT_SECONDS, TimeUnit.SECONDS)) throw AssertionError("Connection was never closed")
+            }
+            return connection.inTransaction()
+        }
+
+        override fun close() {
+            connection.close()
+            closed.countDown()
+        }
+    }
+
+    private companion object {
+        const val WAIT_SECONDS = 10L
     }
 }
 

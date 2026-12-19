@@ -22,6 +22,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import java.io.IOException
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -412,6 +413,31 @@ class DesktopVaultLevelChangeTest {
         withTimeout(WAIT_MS) { counts.first { it.sum() == 0 } }
         fixture.writeSwap(DURESS_ACCOUNT)
         withTimeout(WAIT_MS) { counts.first { it.sum() == 1 } }
+        scope.cancel()
+        assertEquals(emptyList(), failures.toList())
+    }
+
+    @Test
+    fun roomFlow_queryInFlightWhenStoreCloses_endsWithoutFailingItsCollector() = levelsScenario { fixture ->
+        val gate = QueryCloseGate("SELECT COUNT(*) FROM PendingMultiSwap")
+        fixture.driverFactory.gate = gate
+        fixture.mainWithDuress()
+        val failures = CopyOnWriteArrayList<Throwable>()
+        val scope = collectorScope(failures)
+        val firstValue = CompletableDeferred<Unit>()
+        val collector = scope.launch {
+            fixture.store(MAIN_ACCOUNT).pendingMultiSwapDao().count().collect { firstValue.complete(Unit) }
+        }
+        withTimeout(WAIT_MS) { firstValue.await() }
+        gate.arm()
+        fixture.writeSwap(MAIN_ACCOUNT)
+        assertTrue(gate.held.await(WAIT_MS, TimeUnit.MILLISECONDS))
+
+        fixture.vault.lock()
+        fixture.vault.unlock(password(DURESS_PASSWORD))
+        fixture.vault.awaitLevelRelease()
+
+        withTimeout(WAIT_MS) { collector.join() }
         scope.cancel()
         assertEquals(emptyList(), failures.toList())
     }
