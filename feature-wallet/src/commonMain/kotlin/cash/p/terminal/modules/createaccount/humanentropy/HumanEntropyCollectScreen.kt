@@ -1,18 +1,30 @@
+@file:OptIn(ExperimentalFoundationApi::class)
+
 package cash.p.terminal.modules.createaccount.humanentropy
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.verticalScroll
@@ -23,6 +35,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,6 +45,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -59,6 +75,8 @@ import cash.p.terminal.resources.human_entropy_collect_cards_header
 import cash.p.terminal.resources.human_entropy_collect_check
 import cash.p.terminal.resources.human_entropy_collect_history_empty
 import cash.p.terminal.resources.human_entropy_collect_history_header
+import cash.p.terminal.resources.human_entropy_collect_history_last
+import cash.p.terminal.resources.human_entropy_collect_history_progress
 import cash.p.terminal.resources.human_entropy_collect_numeric_range_hint
 import cash.p.terminal.resources.human_entropy_collect_prompt_card_rank
 import cash.p.terminal.resources.human_entropy_collect_prompt_card_suit
@@ -107,6 +125,19 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
+private const val COLLECT_LIST_END_INDEX = 3
+
+/** The bottom bar shade overlaps the list by this much. */
+private val LIST_BOTTOM_GAP = 24.dp
+
+/** A focused field inside a sticky header counts as hidden under it, so the list would scroll away to reveal it. */
+private object KeepScrollPosition : BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float) = 0f
+}
+
+private val HumanEntropySource.usesNumberField: Boolean
+    get() = usesCustomRadix && radix > 16
+
 @Composable
 internal fun HumanEntropyCollectScreen(
     uiState: HumanEntropyUiState,
@@ -126,8 +157,6 @@ internal fun HumanEntropyCollectScreen(
         HumanEntropyConverter.minRequiredOutcomes(uiState.source, targetBits)
     }
     val isReady = progress is ConversionProgress.Ready
-    val isLargeNumeric = uiState.source.radix > 16 &&
-        (uiState.source is HumanEntropySource.CustomDie || uiState.source is HumanEntropySource.Other)
 
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
@@ -150,7 +179,7 @@ internal fun HumanEntropyCollectScreen(
         },
         bottomBar = {
             CollectBottomBar(
-                visible = !isLargeNumeric || isReady,
+                visible = !uiState.source.usesNumberField || isReady,
                 isReady = isReady,
                 onReviewClick = onReviewClick,
             )
@@ -163,7 +192,10 @@ internal fun HumanEntropyCollectScreen(
             minRequired = minRequired,
             isReady = isReady,
             onAction = onAction,
-            modifier = Modifier.padding(paddingValues),
+            modifier = Modifier
+                .padding(paddingValues)
+                .consumeWindowInsets(paddingValues)
+                .imePadding(),
         )
     }
 
@@ -207,36 +239,126 @@ private fun CollectScreenBody(
     onAction: (CollectInputAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val isDeckExhausted = uiState.source is HumanEntropySource.Cards &&
-        !uiState.source.withReplacement &&
-        !isReady &&
-        (
-            uiState.entries.size >= uiState.source.deckSize.size ||
-                (progress is ConversionProgress.InProgress && progress.minTotalOutcomes == null)
-            )
+    val isDeckExhausted = !isReady && isDeckExhausted(uiState, progress)
+    val targetOutcomes = when (progress) {
+        is ConversionProgress.Ready -> progress.consumedCount
+        is ConversionProgress.InProgress -> progress.minTotalOutcomes
+        ConversionProgress.Invalid -> minRequired
+    }
+    val alertText = collectAlertText(progress, isDeckExhausted)
+    val listState = rememberLazyListState()
+    val isInputPinned by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
+    var headerHeight by remember { mutableStateOf(0.dp) }
+    val density = LocalDensity.current
+    val defaultSpec = LocalBringIntoViewSpec.current
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState()),
-    ) {
+    LaunchedEffect(uiState.entries.size) {
+        // While the card is visible nothing moves: a shifted input would put "Undo last" under the finger
+        if (isInputPinned) listState.scrollToItem(COLLECT_LIST_END_INDEX)
+    }
+
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val viewportHeight = maxHeight
+        CompositionLocalProvider(
+            LocalBringIntoViewSpec provides if (isInputPinned) KeepScrollPosition else defaultSpec,
+        ) {
+            LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+                item {
+                    CollectProgressSection(
+                        uiState = uiState,
+                        strength = strength,
+                        progress = progress,
+                        targetOutcomes = targetOutcomes,
+                        isReady = isReady,
+                        alertText = alertText,
+                    )
+                }
+                stickyHeader {
+                    CompositionLocalProvider(LocalBringIntoViewSpec provides defaultSpec) {
+                        CollectStickyHeader(
+                            uiState = uiState,
+                            targetOutcomes = targetOutcomes,
+                            targetBits = strength.entropyLength,
+                            alertText = alertText.takeIf { isInputPinned },
+                            isReady = isReady,
+                            isDeckExhausted = isDeckExhausted,
+                            onAction = onAction,
+                            modifier = Modifier
+                                .heightIn(max = viewportHeight)
+                                .onSizeChanged { headerHeight = with(density) { it.height.toDp() } },
+                        )
+                    }
+                }
+                item {
+                    // Keeps the input pinned when the history is short, 1 dp covers the rounding
+                    val minHeight = viewportHeight - headerHeight - LIST_BOTTOM_GAP + 1.dp
+                    CollectHistory(uiState, Modifier.heightIn(min = minHeight.coerceAtLeast(0.dp)))
+                }
+                item { VSpacer(LIST_BOTTOM_GAP) }
+            }
+        }
+    }
+}
+
+private fun isDeckExhausted(uiState: HumanEntropyUiState, progress: ConversionProgress): Boolean {
+    val source = uiState.source as? HumanEntropySource.Cards ?: return false
+    if (source.withReplacement) return false
+    return uiState.entries.size >= source.deckSize.size ||
+        (progress is ConversionProgress.InProgress && progress.minTotalOutcomes == null)
+}
+
+@Composable
+private fun CollectProgressSection(
+    uiState: HumanEntropyUiState,
+    strength: Mnemonic.EntropyStrength,
+    progress: ConversionProgress,
+    targetOutcomes: Int?,
+    isReady: Boolean,
+    alertText: String?,
+) {
+    Column {
         VSpacer(12.dp)
         HeaderText(collectTargetHeader(uiState.source, strength))
         CollectProgressCard(
             uiState = uiState,
             progress = progress,
-            minRequired = minRequired,
+            targetOutcomes = targetOutcomes,
             targetBits = strength.entropyLength,
             isReady = isReady,
-            isDeckExhausted = isDeckExhausted,
+            alertText = alertText,
         )
         VSpacer(24.dp)
+    }
+}
+
+@Composable
+private fun CollectStickyHeader(
+    uiState: HumanEntropyUiState,
+    targetOutcomes: Int?,
+    targetBits: Int,
+    alertText: String?,
+    isReady: Boolean,
+    isDeckExhausted: Boolean,
+    onAction: (CollectInputAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val inputSection = @Composable {
         CollectInputSection(
             uiState = uiState,
             isReady = isReady,
-            targetBits = strength.entropyLength,
+            targetBits = targetBits,
             onAction = onAction,
         )
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(ComposeAppTheme.colors.backgroundBase)
+            .verticalScroll(remember(isDeckExhausted) { ScrollState(0) }),
+    ) {
+        if (!isDeckExhausted) inputSection()
+        alertText?.let { InfoText(text = it, paddingBottom = 0.dp) }
         if (isDeckExhausted) {
             VSpacer(12.dp)
             ButtonPrimaryTransparent(
@@ -247,12 +369,14 @@ private fun CollectScreenBody(
                 onClick = { onAction(CollectInputAction.Clear) },
             )
         }
-        VSpacer(24.dp)
-        CollectHistorySection(
+        VSpacer(8.dp)
+        CollectCounterRow(
             uiState = uiState,
+            targetOutcomes = targetOutcomes,
             onUndo = { onAction(CollectInputAction.UndoLast) },
         )
-        VSpacer(32.dp)
+        // On a short screen the header may be cut off: lose the useless pad, not Undo
+        if (isDeckExhausted) inputSection()
     }
 }
 
@@ -260,19 +384,13 @@ private fun CollectScreenBody(
 private fun CollectProgressCard(
     uiState: HumanEntropyUiState,
     progress: ConversionProgress,
-    minRequired: Int?,
+    targetOutcomes: Int?,
     targetBits: Int,
     isReady: Boolean,
-    isDeckExhausted: Boolean,
+    alertText: String?,
 ) {
-    val rejectionTails = progress.rejectionTailsOrZero()
     val fraction = progressFraction(progress, targetBits, isReady)
     val usesMinTarget = !uiState.source.isExactOutcomeCount
-    val targetOutcomes = when (progress) {
-        is ConversionProgress.Ready -> progress.consumedCount
-        is ConversionProgress.InProgress -> progress.minTotalOutcomes
-        ConversionProgress.Invalid -> minRequired
-    }
 
     CellUniversalLawrenceSection {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -295,12 +413,10 @@ private fun CollectProgressCard(
             )
             VSpacer(12.dp)
             subhead2_grey(
-                text = collectStatusText(
+                text = alertText ?: collectStatusText(
                     source = uiState.source,
                     entries = uiState.entries,
-                    rejectionTails = rejectionTails,
                     isReady = isReady,
-                    isDeckExhausted = isDeckExhausted,
                 ),
             )
         }
@@ -337,12 +453,6 @@ private fun CollectProgressHeader(
             )
         }
     }
-}
-
-private fun ConversionProgress.rejectionTailsOrZero(): Int = when (this) {
-    is ConversionProgress.InProgress -> rejectionTails
-    is ConversionProgress.Ready -> rejectionTails
-    ConversionProgress.Invalid -> 0
 }
 
 private fun progressFraction(
@@ -505,7 +615,7 @@ private fun NumericSourceInputPad(
     val minValue = if (source is HumanEntropySource.CustomDie) 1 else 0
     val maxValue = if (source is HumanEntropySource.CustomDie) source.sides else source.radix - 1
 
-    if (source.radix <= 16) {
+    if (!source.usesNumberField) {
         Column {
             HeaderText(stringResource(Res.string.human_entropy_collect_prompt_default))
             OutcomeButtonGrid(
@@ -790,40 +900,58 @@ private fun OutcomePadButton(
 }
 
 @Composable
-private fun CollectHistorySection(
+private fun CollectCounterRow(
     uiState: HumanEntropyUiState,
+    targetOutcomes: Int?,
     onUndo: () -> Unit,
 ) {
-    Column {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 32.dp, end = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 32.dp, end = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        subhead2_grey(
+            text = collectCounterText(uiState, targetOutcomes),
+            modifier = Modifier.weight(1f),
+        )
+        ButtonSecondary(
+            onClick = onUndo,
+            enabled = uiState.entries.isNotEmpty(),
+            contentPadding = PaddingValues(horizontal = 12.dp),
         ) {
-            subhead2_grey(
-                text = stringResource(Res.string.human_entropy_collect_history_header, uiState.entries.size),
-                modifier = Modifier.weight(1f),
+            Text(
+                text = stringResource(Res.string.human_entropy_collect_undo),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
-            ButtonSecondary(
-                onClick = onUndo,
-                enabled = uiState.entries.isNotEmpty(),
-                contentPadding = PaddingValues(horizontal = 12.dp),
-            ) {
-                Text(
-                    text = stringResource(Res.string.human_entropy_collect_undo),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
         }
-        VSpacer(8.dp)
+    }
+}
+
+@Composable
+private fun collectCounterText(uiState: HumanEntropyUiState, targetOutcomes: Int?): String {
+    val count = uiState.entries.size
+    val counter = if (targetOutcomes == null) {
+        stringResource(Res.string.human_entropy_collect_history_header, count)
+    } else {
+        stringResource(Res.string.human_entropy_collect_history_progress, count, targetOutcomes)
+    }
+    // Their input can leave no room for the history on a short screen
+    val showLast = uiState.source is HumanEntropySource.Cards || uiState.source.usesNumberField
+    val last = uiState.entries.lastOrNull()?.takeIf { showLast } ?: return counter
+    val lastLabel = formatOutcomeForDisplay(uiState.source, last).text
+    return "$counter · ${stringResource(Res.string.human_entropy_collect_history_last, lastLabel)}"
+}
+
+@Composable
+private fun CollectHistory(uiState: HumanEntropyUiState, modifier: Modifier = Modifier) {
+    Column(modifier) {
         if (uiState.entries.isEmpty()) {
             InfoText(stringResource(Res.string.human_entropy_collect_history_empty))
         } else {
-            val formatted = uiState.entries.map { formatOutcomeForDisplay(uiState.source, it) }
             OutcomeHistoryGrid(
-                outcomes = formatted,
+                outcomes = uiState.entries.map { formatOutcomeForDisplay(uiState.source, it) },
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
         }
@@ -893,34 +1021,39 @@ private fun collectTargetHeader(
 }
 
 @Composable
+private fun collectAlertText(progress: ConversionProgress, isDeckExhausted: Boolean): String? = when {
+    isDeckExhausted -> stringResource(Res.string.human_entropy_collect_status_deck_exhausted)
+    progress is ConversionProgress.InProgress && progress.rejectionTails > 0 ->
+        stringResource(Res.string.human_entropy_collect_status_extra_outcome)
+
+    else -> null
+}
+
+@Composable
 private fun collectStatusText(
     source: HumanEntropySource,
     entries: List<Int>,
-    rejectionTails: Int,
     isReady: Boolean,
-    isDeckExhausted: Boolean,
 ): String = when {
     isReady -> stringResource(Res.string.human_entropy_collect_status_ready)
-    isDeckExhausted -> stringResource(Res.string.human_entropy_collect_status_deck_exhausted)
-    rejectionTails > 0 -> stringResource(Res.string.human_entropy_collect_status_extra_outcome)
     source is HumanEntropySource.Cards -> {
-            if (entries.isEmpty()) {
-                stringResource(Res.string.human_entropy_collect_status_cards_first)
-            } else {
-                val lastLabel = formatOutcomeForDisplay(source, entries.last()).text
-                stringResource(
-                    if (source.withReplacement) {
-                        Res.string.human_entropy_collect_status_cards_next_replace
-                    } else {
-                        Res.string.human_entropy_collect_status_cards_next_no_replace
-                    },
-                    lastLabel,
-                )
-            }
+        if (entries.isEmpty()) {
+            stringResource(Res.string.human_entropy_collect_status_cards_first)
+        } else {
+            val lastLabel = formatOutcomeForDisplay(source, entries.last()).text
+            stringResource(
+                if (source.withReplacement) {
+                    Res.string.human_entropy_collect_status_cards_next_replace
+                } else {
+                    Res.string.human_entropy_collect_status_cards_next_no_replace
+                },
+                lastLabel,
+            )
         }
-
-        else -> stringResource(Res.string.human_entropy_collect_status_in_progress)
     }
+
+    else -> stringResource(Res.string.human_entropy_collect_status_in_progress)
+}
 
 @Composable
 private fun localizedSuitName(suit: CardSuit): String = when (suit) {
@@ -964,6 +1097,17 @@ private fun HumanEntropyCollectCoinPreview() {
         HumanEntropyUiState(
             source = HumanEntropySource.Coin,
             entries = listOf(0, 1, 1, 0, 1),
+        ),
+    )
+}
+
+@Preview
+@Composable
+private fun HumanEntropyCollectLongHistoryPreview() {
+    CollectPreviewHost(
+        HumanEntropyUiState(
+            source = HumanEntropySource.Coin,
+            entries = List(90) { it % 2 },
         ),
     )
 }

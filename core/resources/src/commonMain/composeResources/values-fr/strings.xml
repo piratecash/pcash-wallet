@@ -3284,6 +3284,8 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <string name="human_entropy_collect_restart">Recommencer</string>
     <string name="human_entropy_collect_check">Vérifier</string>
     <string name="human_entropy_collect_history_header">Résultats enregistrés · %1$d</string>
+    <string name="human_entropy_collect_history_progress">%1$d sur %2$d</string>
+    <string name="human_entropy_collect_history_last">dernier : %1$s</string>
     <string name="human_entropy_collect_history_empty">Aucune entrée pour l\u0027instant</string>
     <string name="human_entropy_collect_undo">Annuler le dernier</string>
     <string name="human_entropy_collect_reset_title">Changer de source ?</string>

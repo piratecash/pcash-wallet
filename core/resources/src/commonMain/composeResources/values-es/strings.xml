@@ -3282,6 +3282,8 @@ La aplicación le permite crear una copia de seguridad con una contraseña senci
     <string name="human_entropy_collect_restart">Empezar de nuevo</string>
     <string name="human_entropy_collect_check">Comprobar</string>
     <string name="human_entropy_collect_history_header">Resultados registrados · %1$d</string>
+    <string name="human_entropy_collect_history_progress">%1$d de %2$d</string>
+    <string name="human_entropy_collect_history_last">último: %1$s</string>
     <string name="human_entropy_collect_history_empty">Aún no hay registros</string>
     <string name="human_entropy_collect_undo">Deshacer último</string>
     <string name="human_entropy_collect_reset_title">¿Cambiar fuente?</string>

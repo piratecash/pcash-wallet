@@ -3461,6 +3461,8 @@
     <string name="human_entropy_collect_restart">Почати заново</string>
     <string name="human_entropy_collect_check">Перевірити</string>
     <string name="human_entropy_collect_history_header">Записані результати · %1$d</string>
+    <string name="human_entropy_collect_history_progress">%1$d з %2$d</string>
+    <string name="human_entropy_collect_history_last">останній: %1$s</string>
     <string name="human_entropy_collect_history_empty">Поки немає записів</string>
     <string name="human_entropy_collect_undo">Скасувати останній</string>
     <string name="human_entropy_collect_reset_title">Змінити джерело?</string>

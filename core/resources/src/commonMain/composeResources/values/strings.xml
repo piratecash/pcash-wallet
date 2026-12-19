@@ -3690,6 +3690,8 @@ Proceed only if you\u0027re sure.</string>
     <string name="human_entropy_collect_restart">Start over</string>
     <string name="human_entropy_collect_check">Check</string>
     <string name="human_entropy_collect_history_header">Recorded outcomes · %1$d</string>
+    <string name="human_entropy_collect_history_progress">%1$d of %2$d</string>
+    <string name="human_entropy_collect_history_last">last: %1$s</string>
     <string name="human_entropy_collect_history_empty">No entries yet</string>
     <string name="human_entropy_collect_undo">Undo last</string>
     <string name="human_entropy_collect_reset_title">Change source?</string>

@@ -3274,6 +3274,8 @@
     <string name="human_entropy_collect_restart">شروع مجدد</string>
     <string name="human_entropy_collect_check">بررسی</string>
     <string name="human_entropy_collect_history_header">نتایج ثبت‌شده · %1$d</string>
+    <string name="human_entropy_collect_history_progress">%1$d از %2$d</string>
+    <string name="human_entropy_collect_history_last">آخرین: %1$s</string>
     <string name="human_entropy_collect_history_empty">هنوز موردی ثبت نشده است</string>
     <string name="human_entropy_collect_undo">لغو آخرین مورد</string>
     <string name="human_entropy_collect_reset_title">منبع تغییر کند؟</string>
