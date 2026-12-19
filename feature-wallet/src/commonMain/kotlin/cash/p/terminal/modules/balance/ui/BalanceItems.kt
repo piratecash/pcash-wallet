@@ -195,7 +195,7 @@ fun BalanceItems(
                 val standardActionsVisible =
                     uiState.balanceTabButtonsEnabled && !accountViewItem.isWatchAccount
                 val watchStakingVisible =
-                    uiState.showStackingForWatchAccount && accountViewItem.isWatchAccount
+                    uiState.watchStakingType != null && accountViewItem.isWatchAccount
                 BalanceSummary(
                     modifier = Modifier.padding(vertical = 12.dp),
                     totalState = totalState,
@@ -270,7 +270,7 @@ fun BalanceItems(
                                     icon = Res.drawable.ic_coins_stacking,
                                     label = stringResource(Res.string.staking_details),
                                     onClick = {
-                                        navigation.slideFromRight(StackingPage(null))
+                                        navigation.slideFromRight(StackingPage(uiState.watchStakingType))
                                     },
                                 )
                             }

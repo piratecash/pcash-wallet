@@ -89,20 +89,20 @@ class GetSpecialProposalDataUseCase(
             pirateNotEnough = pirate.formattedMissing("PIRATE"),
             pirateNotEnoughFiat = pirate.formattedMissingFiat(),
             pirateRoi = formatRoi(pirateCalcData?.annualRoiPercent(pirate.stake)),
-            pirateMonthlyIncome = formatCoinAmount(pirateMonthlyData?.amount ?: 0.0, "PIRATE"),
-            pirateMonthlyIncomeFiat = formatFiat(BigDecimal(pirateMonthlyData?.amount ?: 0.0) * piratePrice),
+            pirateMonthlyIncome = formatCoinAmount(pirateMonthlyData?.amount ?: BigDecimal.ZERO, "PIRATE"),
+            pirateMonthlyIncomeFiat = formatFiat((pirateMonthlyData?.amount ?: BigDecimal.ZERO) * piratePrice),
             cosaNotEnough = cosa.formattedMissing("COSA"),
             cosaNotEnoughFiat = cosa.formattedMissingFiat(),
             cosaRoi = formatRoi(cosaCalcData?.annualRoiPercent(cosa.stake)),
-            cosaMonthlyIncome = formatCoinAmount(cosaMonthlyData?.amount ?: 0.0, "COSA"),
-            cosaMonthlyIncomeFiat = formatFiat(BigDecimal(cosaMonthlyData?.amount ?: 0.0) * cosaPrice),
+            cosaMonthlyIncome = formatCoinAmount(cosaMonthlyData?.amount ?: BigDecimal.ZERO, "COSA"),
+            cosaMonthlyIncomeFiat = formatFiat((cosaMonthlyData?.amount ?: BigDecimal.ZERO) * cosaPrice),
             missingCoins = missingCoins,
             hasPremium = overview.status.isPremium() ?: (eligible && missingCoins.isEmpty())
         )
     }
 
     /** [missing] is null while today's price is unknown. */
-    private class CoinOffer(val missing: BigDecimal?, val missingFiat: BigDecimal?, val stake: Double)
+    private class CoinOffer(val missing: BigDecimal?, val missingFiat: BigDecimal?, val stake: BigDecimal)
 
     private fun offerFor(
         coin: PremiumCoin,
@@ -119,7 +119,7 @@ class GetSpecialProposalDataUseCase(
                 (overview.today.requiredCoins(coin)?.toBigDecimal() ?: BigDecimal.ONE)
         }
         val heldCoins = held.toCoins()
-        return CoinOffer(missing, missing?.let { it * fiatPrice }, heldCoins.max(required).toDouble())
+        return CoinOffer(missing, missing?.let { it * fiatPrice }, heldCoins.max(required))
     }
 
     private fun BigDecimal?.isPositive(): Boolean = this != null && signum() > 0
@@ -136,7 +136,7 @@ class GetSpecialProposalDataUseCase(
     private fun coinPrice(blockchainType: BlockchainType, currencyCode: String): BigDecimal =
         marketKitWrapper.coinPrice(blockchainType.uid, currencyCode)?.value ?: BigDecimal.ZERO
 
-    private suspend fun calculatorData(coin: String, stake: Double) =
+    private suspend fun calculatorData(coin: String, stake: BigDecimal) =
         tryOrNull { piratePlaceRepository.getCalculatorData(coin, stake) }
 
     suspend fun getPirateCosaBalances(evmAddress: String?): Pair<BigDecimal, BigDecimal> =
@@ -168,10 +168,10 @@ class GetSpecialProposalDataUseCase(
         return binanceApi.getTokenBalance(
             contractAddress = contractAddress,
             walletAddress = address
-        )?.balance ?: runCatching {
+        )?.balance ?: tryOrNull {
             piratePlaceRepository.getInvestmentData(coinType, address)
-                .balance.toBigDecimal()
-        }.getOrNull() ?: BigDecimal.ZERO
+                ?.balance?.toBigDecimal()
+        } ?: BigDecimal.ZERO
     }
 
     private fun formatFiat(amount: BigDecimal): String {
@@ -179,8 +179,8 @@ class GetSpecialProposalDataUseCase(
         return numberFormatter.formatFiatShort(amount, currency.symbol, currency.decimal)
     }
 
-    private fun formatCoinAmount(amount: Double, symbol: String): String {
-        val formatted = BigDecimal(amount).setScale(4, RoundingMode.HALF_UP)
+    private fun formatCoinAmount(amount: BigDecimal, symbol: String): String {
+        val formatted = amount.setScale(4, RoundingMode.HALF_UP)
         return "+$formatted $symbol"
     }
 
@@ -188,7 +188,7 @@ class GetSpecialProposalDataUseCase(
         const val COIN_DECIMALS = 8
     }
 
-    private fun formatRoi(roiPercent: Double?): String = roiPercent
-        ?.let { "${BigDecimal(it).setScale(1, RoundingMode.FLOOR)}%" }
+    private fun formatRoi(roiPercent: BigDecimal?): String = roiPercent
+        ?.let { "${it.setScale(1, RoundingMode.FLOOR)}%" }
         ?: "-"
 }

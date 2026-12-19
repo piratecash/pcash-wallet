@@ -24,6 +24,11 @@ internal class StackingViewModel(initialType: StackingType?) : ViewModel() {
                         title = Translator.getString(Res.string.cosanta),
                         selected = false,
                         item = StackingType.COSANTA
+                    ),
+                    TabItem(
+                        title = StackingType.WDASH.ticker,
+                        selected = false,
+                        item = StackingType.WDASH
                     )
                 )
             )
