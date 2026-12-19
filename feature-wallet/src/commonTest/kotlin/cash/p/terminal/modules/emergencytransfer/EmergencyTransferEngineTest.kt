@@ -659,6 +659,25 @@ internal class EmergencyTransferEngineTest : EmergencyTransferEngineTestBase() {
     }
 
     @Test
+    fun cancelHandOff_queuedDuringRun_activeAccountUnchangedAfterRun() = runTest(dispatcher) {
+        quote(btcWallet, amount = "3", fee = "0.001")
+        val sent = CompletableDeferred<SendOutcome>()
+        coEvery { sender.send(any(), any()) } coAnswers { sent.await() }
+        val engine = engine()
+        val run = engine.start(plan(planned(btcWallet)))
+        advanceUntilIdle()
+
+        engine.handOffToDestination(destination.id, promptBackup = true)
+        engine.cancelHandOff()
+        sent.complete(AssetState.Sent(listOf("hash")))
+        run.join()
+        advanceUntilIdle()
+
+        verify(exactly = 0) { accountManager.setActiveAccountId(any()) }
+        verify(exactly = 0) { accountManager.requestBackupPrompt(any()) }
+    }
+
+    @Test
     fun handOffToDestination_withoutBackup_activatesAndPromptsBackup() = runTest(dispatcher) {
         engine().handOffToDestination(destination.id, promptBackup = true)
 
