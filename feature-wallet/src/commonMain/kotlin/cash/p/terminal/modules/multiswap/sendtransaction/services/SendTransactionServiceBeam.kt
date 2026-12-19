@@ -36,7 +36,6 @@ import cash.p.terminal.resources.beam_send_preview_error
 import cash.p.terminal.resources.beam_send_uncertain
 import cash.p.terminal.resources.unsupported_address
 import cash.p.terminal.wallet.Token
-import io.horizontalsystems.core.DispatcherProvider
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -56,7 +55,6 @@ class SendTransactionServiceBeam(token: Token) : ISendTransactionService<BeamAda
     private val owner: BeamSessionOwner by inject(BeamSessionOwner::class.java)
     private val coordinator: BeamSendCoordinator by inject(BeamSendCoordinator::class.java)
     private val offlineModeManager: OfflineModeManager by inject(OfflineModeManager::class.java)
-    private val dispatcherProvider: DispatcherProvider by inject(DispatcherProvider::class.java)
 
     private val mutex = Mutex()
     private var data: SendTransactionData.Beam? = null
