@@ -1448,7 +1448,7 @@
     <string name="token_guide_title_networks">%1$s 네트워크</string>
     <string name="token_guide_intro_formats">P.CASH는 %1$s의 모든 주요 주소 형식을 지원합니다. 주소 모양, 호환성, 수수료가 서로 다릅니다.</string>
     <string name="token_guide_intro_bch">P.CASH는 Bitcoin Cash 지갑 두 가지 유형을 지원합니다. 복구 문구는 같지만 유형마다 주소와 잔액이 따로 있습니다.</string>
-    <string name="token_guide_intro_zcash">P.CASH는 Zcash 주소 세 가지 유형을 지원합니다. 블록체인에 보이는 정보와 허용하는 서비스가 서로 다릅니다.</string>
+    <string name="token_guide_intro_zcash">P.CASH는 Zcash 주소 네 가지 유형을 지원합니다. 블록체인에 보이는 정보와 허용하는 서비스가 서로 다릅니다.</string>
     <string name="token_guide_intro_ton">P.CASH는 TON 지갑 두 가지 버전을 지원합니다. 복구 문구는 같지만 버전마다 주소와 잔액이 따로 있습니다.</string>
     <string name="token_guide_intro_piratecash">PIRATE는 세 가지 네트워크에 있습니다. 같은 코인이지만 네트워크마다 주소와 잔액이 따로입니다. 코인을 다른 네트워크로 옮기는 방법은 스왑뿐입니다.</string>
     <string name="token_guide_intro_cosanta">COSA는 두 가지 네트워크에 있습니다. 같은 코인이지만 네트워크마다 주소와 잔액이 따로입니다. 코인을 다른 네트워크로 옮기는 방법은 스왑뿐입니다.</string>
@@ -1460,6 +1460,7 @@
     <string name="token_guide_badge_universal">범용</string>
     <string name="token_guide_badge_open">공개</string>
     <string name="token_guide_badge_new">신규</string>
+    <string name="token_guide_badge_new_address">신규</string>
     <string name="token_guide_badge_own_network">자체 네트워크</string>
     <string name="token_guide_address_starts_with">주소 시작 문자</string>
     <string name="token_guide_address_usually_starts_with">주소는 보통 다음으로 시작</string>
@@ -1481,8 +1482,9 @@
     <string name="token_guide_bch_type145">최신 유형입니다. 새 지갑에 적합합니다.</string>
     <string name="token_guide_bch_type0">예전 지갑에 BCH가 있다면 필요합니다.</string>
     <string name="token_guide_zcash_unified">비공개 전송과 일반 전송에 모두 쓰는 주소 하나입니다. 대부분에게 적합합니다.</string>
-    <string name="token_guide_zcash_shielded">Sapling 주소입니다. 비공개 주소 간 전송에서 금액과 주소를 숨깁니다. 서비스가 u1 주소를 지원하지 않을 때 필요합니다.</string>
+    <string name="token_guide_zcash_shielded">Sapling 주소입니다. 비공개 주소 간 전송에서 금액과 주소를 숨깁니다. NU8 네트워크 업그레이드 이후에는 다른 Sapling 주소에서 보낸 전송만 받습니다.</string>
     <string name="token_guide_zcash_transparent">Bitcoin처럼 모든 내용이 블록체인에 보입니다. 비공개 주소를 쓰지 않는 거래소용입니다.</string>
+    <string name="token_guide_zcash_post_quantum">양자 컴퓨터로부터 보호되는 양자 내성 주소입니다. 모든 전송이 블록체인에 보입니다. 아직 모든 서비스가 지원하지는 않습니다.</string>
     <string name="token_guide_ton_v4r2">클래식 TON 지갑 버전입니다. 기본으로 사용되며, 주소를 모든 거래소와 지갑에서 지원합니다.</string>
     <string name="token_guide_ton_w5">새로운 TON 지갑 버전입니다. 같은 문구로 별도의 주소와 잔액이 생깁니다. 아직 모든 서비스가 지원하지는 않습니다.</string>
     <string name="token_guide_network_bnb">스테이킹과 지급은 이 네트워크에서만 가능합니다. 네트워크 수수료는 BNB로 냅니다.</string>

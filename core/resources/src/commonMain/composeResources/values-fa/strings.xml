@@ -1450,7 +1450,7 @@
     <string name="token_guide_title_networks">شبکه‌های %1$s</string>
     <string name="token_guide_intro_formats">P.CASH از همه قالب‌های اصلی آدرس %1$s پشتیبانی می‌کند. آن‌ها در شکل آدرس، سازگاری و کارمزد با هم فرق دارند.</string>
     <string name="token_guide_intro_bch">P.CASH از دو نوع کیف پول Bitcoin Cash پشتیبانی می‌کند. عبارت بازیابی یکی است، اما هر نوع آدرس‌ها و بالانس جداگانه‌ای دارد.</string>
-    <string name="token_guide_intro_zcash">P.CASH از سه نوع آدرس Zcash پشتیبانی می‌کند. آن‌ها در آنچه روی بلاکچین دیده می‌شود و در سرویس‌هایی که می‌پذیرندشان فرق دارند.</string>
+    <string name="token_guide_intro_zcash">P.CASH از چهار نوع آدرس Zcash پشتیبانی می‌کند. آن‌ها در آنچه روی بلاکچین دیده می‌شود و در سرویس‌هایی که می‌پذیرندشان فرق دارند.</string>
     <string name="token_guide_intro_ton">P.CASH از دو نسخه کیف پول TON پشتیبانی می‌کند. عبارت بازیابی یکی است، اما هر نسخه آدرس و بالانس جداگانه‌ای دارد.</string>
     <string name="token_guide_intro_piratecash">PIRATE در سه شبکه وجود دارد. سکه یکی است، اما آدرس و بالانس در هر شبکه جداست. تنها راه انتقال سکه از یک شبکه به شبکه دیگر، سواپ است.</string>
     <string name="token_guide_intro_cosanta">COSA در دو شبکه وجود دارد. سکه یکی است، اما آدرس و بالانس در هر شبکه جداست. تنها راه انتقال سکه از یک شبکه به شبکه دیگر، سواپ است.</string>
@@ -1462,6 +1462,7 @@
     <string name="token_guide_badge_universal">همه‌منظوره</string>
     <string name="token_guide_badge_open">عمومی</string>
     <string name="token_guide_badge_new">جدید</string>
+    <string name="token_guide_badge_new_address">جدید</string>
     <string name="token_guide_badge_own_network">شبکه مستقل</string>
     <string name="token_guide_address_starts_with">آدرس با این شروع می‌شود</string>
     <string name="token_guide_address_usually_starts_with">آدرس معمولاً با این شروع می‌شود</string>
@@ -1483,8 +1484,9 @@
     <string name="token_guide_bch_type145">نوع مدرن. مناسب کیف پول‌های جدید.</string>
     <string name="token_guide_bch_type0">اگر BCH شما در یک کیف پول قدیمی است، لازم است.</string>
     <string name="token_guide_zcash_unified">یک آدرس برای انتقال‌های خصوصی و معمولی. مناسب بیشتر کاربران.</string>
-    <string name="token_guide_zcash_shielded">آدرس Sapling. در انتقال بین آدرس‌های خصوصی، مبلغ‌ها و آدرس‌ها را پنهان می‌کند. اگر سرویسی آدرس‌های u1 را نمی‌پذیرد، لازم است.</string>
+    <string name="token_guide_zcash_shielded">آدرس Sapling. در انتقال بین آدرس‌های خصوصی، مبلغ‌ها و آدرس‌ها را پنهان می‌کند. پس از ارتقای شبکه NU8، فقط انتقال‌ها از آدرس‌های Sapling دیگر را دریافت می‌کند.</string>
     <string name="token_guide_zcash_transparent">همه‌چیز روی بلاکچین دیده می‌شود، مانند Bitcoin. برای صرافی‌هایی که با آدرس‌های خصوصی کار نمی‌کنند.</string>
+    <string name="token_guide_zcash_post_quantum">آدرس پساکوانتومی: در برابر رایانه‌های کوانتومی محافظت‌شده است. همه انتقال‌ها روی بلاکچین دیده می‌شوند. هنوز همه سرویس‌ها از آن پشتیبانی نمی‌کنند.</string>
     <string name="token_guide_ton_v4r2">نسخه کلاسیک کیف پول TON. به‌طور پیش‌فرض استفاده می‌شود و آدرسش را همه صرافی‌ها و کیف پول‌ها می‌پذیرند.</string>
     <string name="token_guide_ton_w5">نسخه جدید کیف پول TON. آدرس و بالانس جداگانه از همان عبارت. هنوز همه سرویس‌ها از آن پشتیبانی نمی‌کنند.</string>
     <string name="token_guide_network_bnb">استیکینگ و پرداخت‌ها فقط در این شبکه کار می‌کنند. کارمزد شبکه با BNB پرداخت می‌شود.</string>
