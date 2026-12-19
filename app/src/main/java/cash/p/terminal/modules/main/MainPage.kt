@@ -3,6 +3,9 @@ package cash.p.terminal.modules.main
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -153,6 +156,7 @@ private fun MainScreen(
     }
 
     var showWalletSheet by remember { mutableStateOf(false) }
+    var balanceReordering by remember { mutableStateOf(false) }
     BalanceHideOnFlipHandling(
         allowed = !showWalletSheet && when (uiState.mainNavItems[selectedPage].mainNavItem) {
             MainDestination.Balance, MainDestination.Transactions -> true
@@ -184,34 +188,41 @@ private fun MainScreen(
         bottomBar = {
             Column {
                 ConnectionStatusView()
-                HsBottomNavigation(
-                    backgroundColor = ComposeAppTheme.colors.backgroundNavigation,
-                    elevation = 10.dp
+                AnimatedVisibility(
+                    visible = !balanceReordering,
+                    // Shrinking frees the space with the slide, so the reorder footer follows it down without a jump.
+                    enter = expandVertically(),
+                    exit = shrinkVertically(),
                 ) {
-                    uiState.mainNavItems.forEach { item ->
-                        HsBottomNavigationItem(
-                            icon = {
-                                BadgedIcon(item.badge) {
-                                    MainDestinationIcon(
-                                        destination = item.mainNavItem,
-                                        contentDescription = MainDestinationTitle(item.mainNavItem),
-                                    )
+                    HsBottomNavigation(
+                        backgroundColor = ComposeAppTheme.colors.backgroundNavigation,
+                        elevation = 10.dp
+                    ) {
+                        uiState.mainNavItems.forEach { item ->
+                            HsBottomNavigationItem(
+                                icon = {
+                                    BadgedIcon(item.badge) {
+                                        MainDestinationIcon(
+                                            destination = item.mainNavItem,
+                                            contentDescription = MainDestinationTitle(item.mainNavItem),
+                                        )
+                                    }
+                                },
+                                selected = item.selected,
+                                enabled = item.enabled,
+                                selectedContentColor = ComposeAppTheme.colors.brandDefault,
+                                unselectedContentColor = if (item.enabled) ComposeAppTheme.colors.iconSecondary else
+                                    ComposeAppTheme.colors.iconDisabled,
+                                onClick = {
+                                    viewModel.onSelect(item.mainNavItem)
+                                },
+                                onLongClick = {
+                                    if (item.mainNavItem == MainDestination.Balance) {
+                                        showWalletSheet = true
+                                    }
                                 }
-                            },
-                            selected = item.selected,
-                            enabled = item.enabled,
-                            selectedContentColor = ComposeAppTheme.colors.brandDefault,
-                            unselectedContentColor = if (item.enabled) ComposeAppTheme.colors.iconSecondary else
-                                ComposeAppTheme.colors.iconDisabled,
-                            onClick = {
-                                viewModel.onSelect(item.mainNavItem)
-                            },
-                            onLongClick = {
-                                if (item.mainNavItem == MainDestination.Balance) {
-                                    showWalletSheet = true
-                                }
-                            }
-                        )
+                            )
+                        }
                     }
                 }
             }
@@ -234,7 +245,11 @@ private fun MainScreen(
             ) { page ->
                 when (uiState.mainNavItems[page].mainNavItem) {
                     MainDestination.Market -> MarketScreen(navigation, paddingValues)
-                    MainDestination.Balance -> BalanceScreen(navigation, paddingValues)
+                    MainDestination.Balance -> BalanceScreen(
+                        navigation = navigation,
+                        paddingValues = paddingValues,
+                        onReorderModeChange = { balanceReordering = it },
+                    )
 
                     MainDestination.Transactions -> TransactionsScreen(
                         navigation = navigation,

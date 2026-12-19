@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,7 +27,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import cash.p.terminal.modules.displayoptions.DisplayDiffOptionType
 import cash.p.terminal.modules.displayoptions.DisplayPricePeriod
@@ -50,9 +57,11 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
+internal data class BalanceSortMenu(val sort: Select<BalanceSortType>, val manualAvailable: Boolean)
+
 @Composable
 internal fun BalanceFilters(
-    sort: Select<BalanceSortType>,
+    sortMenu: BalanceSortMenu,
     displayDiffOptionType: DisplayDiffOptionType,
     displayPricePeriod: DisplayPricePeriod,
     isWatchAccount: Boolean,
@@ -68,7 +77,7 @@ internal fun BalanceFilters(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BalanceSortingSelector(
-            sort = sort,
+            sortMenu = sortMenu,
             onSelectSortType = onSelectSortType,
         )
         Spacer(Modifier.weight(1f))
@@ -101,9 +110,10 @@ internal fun BalanceFilters(
 
 @Composable
 private fun BalanceSortingSelector(
-    sort: Select<BalanceSortType>,
+    sortMenu: BalanceSortMenu,
     onSelectSortType: (BalanceSortType) -> Unit,
 ) {
+    val sort = sortMenu.sort
     var showDialog by remember { mutableStateOf(false) }
     FilterButton(
         label = TranslatableString.ResString(sort.selected.getTitleRes()).getString(),
@@ -117,8 +127,34 @@ private fun BalanceSortingSelector(
             },
             onDismiss = { showDialog = false },
             onSelect = onSelectSortType,
+            row = { BalanceSortRow(it, sortMenu.manualAvailable) },
         )
     }
+}
+
+@Composable
+private fun BalanceSortRow(item: AppSelectorItem<BalanceSortType>, manualSortAvailable: Boolean) {
+    val colors = ComposeAppTheme.colors
+    val isManual = item.item == BalanceSortType.Manual
+    Text(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        text = buildAnnotatedString {
+            if (isManual) {
+                withStyle(SpanStyle(color = colors.statusWarning)) { append("★ ") }
+            }
+            append(item.title)
+        },
+        style = ComposeAppTheme.typography.body,
+        color = when {
+            item.selected -> colors.brandDefault
+            isManual && !manualSortAvailable -> colors.textDisabled
+            else -> colors.textPrimary
+        },
+        textAlign = TextAlign.Center,
+    )
 }
 
 @Composable
@@ -235,6 +271,18 @@ private fun FilterIconButton(
                 contentDescription = contentDescription,
                 tint = ComposeAppTheme.colors.iconPrimary,
             )
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun BalanceSortRowPreview() {
+    ComposeAppTheme {
+        Column(Modifier.background(ComposeAppTheme.colors.surfaceElevated)) {
+            BalanceSortRow(AppSelectorItem("Manual", true, BalanceSortType.Manual), manualSortAvailable = true)
+            BalanceSortRow(AppSelectorItem("Manual", false, BalanceSortType.Manual), manualSortAvailable = true)
+            BalanceSortRow(AppSelectorItem("Manual", false, BalanceSortType.Manual), manualSortAvailable = false)
         }
     }
 }

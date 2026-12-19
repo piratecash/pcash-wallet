@@ -16,6 +16,7 @@ fun HSSwipeRefresh(
     refreshing: Boolean,
     modifier: Modifier = Modifier,
     onRefresh: () -> Unit,
+    enabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val state = rememberPullToRefreshState()
@@ -23,6 +24,7 @@ fun HSSwipeRefresh(
     PullToRefreshBox(
         isRefreshing = refreshing,
         onRefresh = onRefresh,
+        enabled = enabled,
         modifier = modifier.fillMaxSize(),
         state = state,
         indicator = {
