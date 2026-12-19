@@ -23,6 +23,9 @@ import cash.p.terminal.core.storage.ExcludedFromTotalWalletStorage
 import cash.p.terminal.core.storage.PendingMultiSwapStorage
 import cash.p.terminal.core.providers.SharedAppConfig
 import cash.p.terminal.core.supported
+import cash.p.terminal.core.supports
+import cash.p.terminal.featureStacking.ui.staking.StackingType
+import cash.p.terminal.featureStacking.ui.staking.stackingType
 import cash.p.terminal.core.utils.AddressUriParser
 import cash.p.terminal.core.utils.AddressUriResult
 import cash.p.terminal.entities.AddressUri
@@ -49,7 +52,6 @@ import cash.p.terminal.wallet.canSwap
 import cash.p.terminal.wallet.entities.TokenQuery
 import cash.p.terminal.wallet.entities.TokenType
 import cash.p.terminal.wallet.isBackedUpOrNotRequired
-import cash.p.terminal.wallet.isStakingWallet
 import cash.p.terminal.wallet.managers.IBalanceHiddenManager
 import cash.p.terminal.wallet.requiresBackupForActions
 import cash.p.terminal.wallet.tokenQueryId
@@ -91,7 +93,7 @@ class BalanceViewModel(
     private var viewState: ViewState? = null
     private var balanceViewItems = listOf<BalanceViewItem2>()
     private var isRefreshing = false
-    private var showStackingForWatchAccount = false
+    private var watchStakingType: StackingType? = null
     private var openSendTokenSelect: OpenSendTokenSelect? = null
     private var openRestoreFromQr: OpenRestoreFromQr? = null
     private var openShamirRestore: ShamirPrefill? = null
@@ -174,7 +176,7 @@ class BalanceViewModel(
                     latestMatchedExclusions = excludedState
                     val includedItems = items.orEmpty().filterNot { it.wallet.tokenQueryId in excludedIds }
                     totalBalance.setTotalServiceItems(includedItems.map(BalanceItem::toTotalServiceItem))
-                    detectPirateAndCosanta(items)
+                    detectStakingCoin(items)
                     checkZcashMigrationRequired(items)
                     refreshViewItems(items, excludedIds)
                 }
@@ -243,7 +245,7 @@ class BalanceViewModel(
     private fun setupUI() {
         val activeAccount = accountManager.activeAccount
         val isMoneroAccount = activeAccount?.type is AccountType.MnemonicMonero
-        isStackingEnabled = !isMoneroAccount
+        isStackingEnabled = activeAccount?.let { BlockchainType.BinanceSmartChain.supports(it.type) } ?: false
         isBackupRequired = activeAccount?.requiresBackupForActions() == true
         isSwapEnabled = !isMoneroAccount && SharedAppConfig.isSwapEnabled &&
                 (activeAccount?.canSwap() == true || isBackupRequired)
@@ -262,7 +264,7 @@ class BalanceViewModel(
         balanceTabButtonsEnabled = balanceTabButtonsEnabled,
         sortType = sortType,
         sortTypes = sortTypes,
-        showStackingForWatchAccount = showStackingForWatchAccount,
+        watchStakingType = watchStakingType,
         displayDiffOptionType = displayDiffOptionType,
         displayPricePeriod = displayDiffPricePeriod,
         pendingSwapCount = pendingSwapCount,
@@ -400,9 +402,8 @@ class BalanceViewModel(
         )
     }
 
-    private fun detectPirateAndCosanta(balanceItems: List<BalanceItem>?) {
-        showStackingForWatchAccount =
-            balanceItems?.any { it.wallet.isStakingWallet() } ?: false
+    private fun detectStakingCoin(balanceItems: List<BalanceItem>?) {
+        watchStakingType = balanceItems?.firstNotNullOfOrNull { it.wallet.stackingType() }
     }
 
     /** Offers the Orchard -> Ironwood migration once per session, and only after a backup. */
@@ -740,12 +741,12 @@ data class BalanceUiState(
     val isRefreshing: Boolean,
     val headerNote: HeaderNote,
     val errorMessage: String?,
+    val watchStakingType: StackingType?,
     val openSend: OpenSendTokenSelect? = null,
     val openRestoreFromQr: OpenRestoreFromQr? = null,
     val openShamirRestore: ShamirPrefill? = null,
     val openOfflineBroadcast: String? = null,
     val balanceTabButtonsEnabled: Boolean,
-    val showStackingForWatchAccount: Boolean,
     val sortType: BalanceSortType,
     val sortTypes: List<BalanceSortType>,
     val displayDiffOptionType: DisplayDiffOptionType,

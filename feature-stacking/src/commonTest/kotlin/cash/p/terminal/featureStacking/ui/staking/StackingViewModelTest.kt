@@ -11,6 +11,11 @@ class StackingViewModelTest {
     }
 
     @Test
+    fun init_wdashRequested_firstStateSelectsWdash() {
+        assertEquals(StackingType.WDASH, StackingViewModel(StackingType.WDASH).selectedType())
+    }
+
+    @Test
     fun init_noTypeRequested_firstStateSelectsPirateCash() {
         assertEquals(StackingType.PCASH, StackingViewModel(null).selectedType())
     }

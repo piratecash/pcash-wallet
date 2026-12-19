@@ -10,9 +10,13 @@ import cash.p.terminal.network.pirate.data.entity.InvestmentDataDto
 import cash.p.terminal.network.pirate.data.entity.InvestmentGraphDataDto
 import cash.p.terminal.network.pirate.data.entity.LinksDto
 import cash.p.terminal.network.pirate.data.entity.MarketTickerDto
+import cash.p.terminal.network.pirate.data.entity.MasternodeDto
+import cash.p.terminal.network.pirate.data.entity.MasternodeReservesDto
 import cash.p.terminal.network.pirate.data.entity.PiratePlaceCoinDto
 import cash.p.terminal.network.pirate.data.entity.PriceChangeCoinInfoDto
 import cash.p.terminal.network.pirate.data.entity.StakeDataDto
+import cash.p.terminal.network.pirate.data.entity.StakePayoutDto
+import cash.p.terminal.network.pirate.data.entity.StakingRoiDto
 import cash.p.terminal.network.pirate.domain.enity.CalculatorData
 import cash.p.terminal.network.pirate.domain.enity.CalculatorItemData
 import cash.p.terminal.network.pirate.domain.enity.ChangeNowAssociatedCoin
@@ -25,6 +29,11 @@ import cash.p.terminal.network.pirate.domain.enity.InvestmentGraphData
 import cash.p.terminal.network.pirate.domain.enity.Links
 import cash.p.terminal.network.pirate.domain.enity.MarketCap
 import cash.p.terminal.network.pirate.domain.enity.MarketTicker
+import cash.p.terminal.network.pirate.domain.enity.Masternode
+import cash.p.terminal.network.pirate.domain.enity.MasternodeReserves
+import cash.p.terminal.network.pirate.domain.enity.MasternodeStatus
+import cash.p.terminal.network.pirate.domain.enity.MasternodeType
+import cash.p.terminal.network.pirate.domain.enity.PayoutStatus
 import cash.p.terminal.network.pirate.domain.enity.PayoutType
 import cash.p.terminal.network.pirate.domain.enity.PeriodType
 import cash.p.terminal.network.pirate.domain.enity.PiratePlaceCoin
@@ -32,19 +41,26 @@ import cash.p.terminal.network.pirate.domain.enity.PriceChange
 import cash.p.terminal.network.pirate.domain.enity.PriceChangeCoinInfo
 import cash.p.terminal.network.pirate.domain.enity.PricePoint
 import cash.p.terminal.network.pirate.domain.enity.Stake
-import cash.p.terminal.network.pirate.domain.enity.StakeData
+import cash.p.terminal.network.pirate.domain.enity.StakePage
+import cash.p.terminal.network.pirate.domain.enity.StakePayout
+import cash.p.terminal.network.pirate.domain.enity.StakingRoi
+import cash.p.terminal.network.pirate.domain.enity.StakingRoiStatus
 import java.math.BigDecimal
-import java.time.Instant
+import kotlin.time.Instant
+import kotlin.time.toJavaInstant
+
+private val TX_HASH = Regex("0x[0-9a-fA-F]{64}")
 
 internal class PiratePlaceMapper {
     fun mapInvestmentData(investmentDataDto: InvestmentDataDto) = InvestmentData(
         balance = investmentDataDto.balance,
         unrealizedValue = investmentDataDto.unrealizedValue,
+        unpaidBalance = investmentDataDto.unpaidBalance ?: investmentDataDto.unrealizedValue,
         mint = investmentDataDto.mint,
         stakingActive = investmentDataDto.stakingActive,
         stakingInactiveReason = investmentDataDto.stakingInactiveReason,
-        nextAccrualAt = investmentDataDto.nextAccrualAt?.let(Instant::parse),
-        nextPayoutAt = investmentDataDto.nextPayoutAt?.let(Instant::parse),
+        nextAccrualAt = investmentDataDto.nextAccrualAt?.let { Instant.parse(it).toJavaInstant() },
+        nextPayoutAt = investmentDataDto.nextPayoutAt?.let { Instant.parse(it).toJavaInstant() },
     )
 
     fun mapChangeNowCoinAssociationList(coinAssociations: List<ChangeNowAssociatedCoinDto>) =
@@ -71,8 +87,8 @@ internal class PiratePlaceMapper {
         }
     )
 
-    fun mapStakeData(stakeDataDto: StakeDataDto) = StakeData(
-        stakes = stakeDataDto.stakes.map {
+    fun mapStakeData(stakeDataDto: StakeDataDto) = StakePage(
+        items = stakeDataDto.stakes.map {
             Stake(
                 id = it.id,
                 type = parsePayoutTypeFromServer(it.type),
@@ -80,10 +96,60 @@ internal class PiratePlaceMapper {
                 amount = it.amount,
                 createdAt = it.createdAt.toEpochMilli(),
                 balancePrice = it.balancePrice.orEmpty(),
-                amountPrice = it.amountPrice.orEmpty()
+                amountPrice = it.amountPrice.orEmpty(),
+                payout = it.payout?.let(::mapPayout),
             )
-        }
+        },
+        totalCount = stakeDataDto.meta?.totalCount,
     )
+
+    private fun mapPayout(dto: StakePayoutDto): StakePayout {
+        val status = parsePayoutStatus(dto.status)
+        val delivered = status == PayoutStatus.SENT || status == PayoutStatus.CONFIRMED
+        return StakePayout(
+            status = status,
+            txId = dto.txid?.takeIf { delivered && TX_HASH.matches(it) },
+            sentAt = dto.sentAt.takeIf { delivered }?.let(Instant::parseOrNull)?.toEpochMilliseconds(),
+            confirmedAt = dto.confirmedAt.takeIf { status == PayoutStatus.CONFIRMED }
+                ?.let(Instant::parseOrNull)?.toEpochMilliseconds(),
+        )
+    }
+
+    private fun parsePayoutStatus(value: String?): PayoutStatus =
+        PayoutStatus.entries.firstOrNull { it.name.equals(value, ignoreCase = true) } ?: PayoutStatus.UNKNOWN
+
+    fun mapStakingRoi(dto: Map<String, StakingRoiDto>): Map<String, StakingRoi> = dto.mapValues { (_, roi) ->
+        val status = when {
+            roi.roiStatus == "available" && roi.roi != null -> StakingRoiStatus.AVAILABLE
+            roi.roiStatus == "not_calculated" -> StakingRoiStatus.NOT_CALCULATED
+            else -> StakingRoiStatus.UNAVAILABLE
+        }
+        StakingRoi(percent = roi.roi.takeIf { status == StakingRoiStatus.AVAILABLE }, status = status)
+    }
+
+    fun mapMasternodeReserves(dto: MasternodeReservesDto) = MasternodeReserves(dto.nodes.map(::mapMasternode))
+
+    private fun mapMasternode(dto: MasternodeDto): Masternode {
+        val status = when (dto.status) {
+            "enabled" -> MasternodeStatus.ENABLED
+            "banned" -> MasternodeStatus.BANNED
+            "not_found" -> MasternodeStatus.NOT_FOUND
+            else -> MasternodeStatus.UNKNOWN
+        }
+        return Masternode(
+            id = dto.id,
+            name = dto.name,
+            type = when (dto.type) {
+                "evo" -> MasternodeType.EVO
+                "regular" -> MasternodeType.REGULAR
+                else -> error("Unknown masternode type")
+            },
+            status = status,
+            collateral = dto.collateral,
+            nextPayment = dto.nextPayment.takeIf { status == MasternodeStatus.ENABLED }
+                ?.let(Instant::parseOrNull),
+        )
+    }
 
     fun mapCalculatorData(data: CalculatorDataDto) = CalculatorData(
         items = listOf(

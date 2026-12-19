@@ -11,6 +11,8 @@ internal data class InvestmentDataDto(
     val mint: String,
     @SerialName("staking_active")
     val stakingActive: Boolean,
+    @SerialName("unpaid_balance")
+    val unpaidBalance: String? = null,
     @SerialName("staking_inactive_reason")
     val stakingInactiveReason: String? = null,
     @SerialName("next_accrual_at")

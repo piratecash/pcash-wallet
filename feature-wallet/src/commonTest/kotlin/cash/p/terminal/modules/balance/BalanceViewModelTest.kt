@@ -8,6 +8,7 @@ import cash.p.terminal.core.managers.PriceManager
 import cash.p.terminal.core.managers.SeedPhraseQrCrypto
 import cash.p.terminal.core.storage.ExcludedFromTotalWalletStorage
 import cash.p.terminal.core.storage.PendingMultiSwapStorage
+import cash.p.terminal.featureStacking.ui.staking.StackingType
 import cash.p.terminal.modules.address.AddressHandlerFactory
 import cash.p.terminal.modules.address.AddressParserChain
 import cash.p.terminal.modules.address.IAddressHandler
@@ -19,6 +20,7 @@ import cash.p.terminal.modules.offline.OperationAvailability
 import cash.p.terminal.modules.settings.appearance.PriceChangeInterval
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.ActiveAccountState
+import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.AdapterState
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.IAdapterManager
@@ -26,6 +28,7 @@ import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.wallet.balance.BalanceViewType
 import cash.p.terminal.wallet.balance.DeemedValue
 import cash.p.terminal.wallet.entities.BalanceData
+import cash.p.terminal.wallet.entities.TokenType
 import cash.p.terminal.wallet.managers.IBalanceHiddenManager
 import cash.p.terminal.wallet.models.CoinPrice
 import cash.p.terminal.wallet.tokenQueryId
@@ -423,9 +426,12 @@ class BalanceViewModelTest : KoinTest {
     private fun excludedFlow(accountId: String): MutableStateFlow<Set<String>> =
         excludedByAccount.getOrPut(accountId) { MutableStateFlow(emptySet()) }
 
-    private fun setActiveAccount(accountId: String): Account {
+    private fun setActiveAccount(accountId: String, accountType: AccountType? = null): Account {
         val accountManager: IAccountManager = get()
-        val account = mockk<Account>(relaxed = true) { every { id } returns accountId }
+        val account = mockk<Account>(relaxed = true) {
+            every { id } returns accountId
+            accountType?.let { every { type } returns it }
+        }
         every { accountManager.activeAccount } returns account
         (accountManager.activeAccountStateFlow as MutableStateFlow).value = ActiveAccountState.ActiveAccount(account)
         return account
@@ -436,10 +442,15 @@ class BalanceViewModelTest : KoinTest {
         tokenQueryId: String = "token-$accountId",
         total: BigDecimal = BigDecimal.ONE,
         pending: Boolean = false,
+        eip20Contract: String? = null,
     ): BalanceItem {
         val wallet = mockk<Wallet>(relaxed = true) {
             every { account.id } returns accountId
             every { this@mockk.tokenQueryId } returns tokenQueryId
+            eip20Contract?.let {
+                every { token.type } returns TokenType.Eip20(it)
+                every { token.blockchainType } returns BlockchainType.BinanceSmartChain
+            }
         }
         val state = if (pending) AdapterState.Syncing() else AdapterState.Synced
         val coinPrice = CoinPrice(
@@ -483,6 +494,39 @@ class BalanceViewModelTest : KoinTest {
         displayDiffOptionType = DisplayDiffOptionType.BOTH,
         stackingUnpaid = null,
     )
+
+    @Test
+    fun isStackingEnabled_stellarKeyAccount_isFalse() {
+        setActiveAccount("stellar", AccountType.StellarSecretKey("key"))
+
+        assertFalse(createViewModel().isStackingEnabled)
+    }
+
+    @Test
+    fun isStackingEnabled_evmAddressAccount_isTrue() {
+        setActiveAccount("evm", AccountType.EvmAddress("0x0000000000000000000000000000000000000001"))
+
+        assertTrue(createViewModel().isStackingEnabled)
+    }
+
+    @Test
+    fun uiState_watchAccountHoldingOnlyWdash_opensWdashStaking() {
+        val account = setActiveAccount("watch")
+        balanceItems.value = listOf(
+            balanceItem(accountId = account.id, tokenQueryId = "btc"),
+            balanceItem(accountId = account.id, tokenQueryId = "wdash", eip20Contract = StackingType.WDASH.contract),
+        )
+
+        assertEquals(StackingType.WDASH, createViewModel().uiState.watchStakingType)
+    }
+
+    @Test
+    fun uiState_noStakingCoin_watchStakingTypeIsNull() {
+        val account = setActiveAccount("watch")
+        balanceItems.value = listOf(balanceItem(accountId = account.id, tokenQueryId = "btc"))
+
+        assertNull(createViewModel().uiState.watchStakingType)
+    }
 
     @Test
     fun handleScannedData_offlineTransactionPayload_opensOfflineBroadcast() {

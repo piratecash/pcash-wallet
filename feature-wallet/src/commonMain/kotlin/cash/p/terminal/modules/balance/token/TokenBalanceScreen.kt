@@ -200,6 +200,7 @@ import cash.p.terminal.resources.staking_status_cd
 import cash.p.terminal.resources.staking_unpaid
 import cash.p.terminal.resources.staking_unpaid_info_body_cosanta
 import cash.p.terminal.resources.staking_unpaid_info_body_pirate
+import cash.p.terminal.resources.staking_unpaid_info_body_wdash
 import cash.p.terminal.resources.staking_unpaid_info_title
 import cash.p.terminal.resources.token_not_synced_description
 import cash.p.terminal.resources.token_not_synced_retry
@@ -1593,6 +1594,7 @@ private fun TokenStakingSection(
         val bodyRes = when (stackingType) {
             StackingType.PCASH -> Res.string.staking_unpaid_info_body_pirate
             StackingType.COSANTA -> Res.string.staking_unpaid_info_body_cosanta
+            StackingType.WDASH -> Res.string.staking_unpaid_info_body_wdash
         }
         InfoBottomSheet(
             title = stringResource(Res.string.staking_unpaid_info_title),

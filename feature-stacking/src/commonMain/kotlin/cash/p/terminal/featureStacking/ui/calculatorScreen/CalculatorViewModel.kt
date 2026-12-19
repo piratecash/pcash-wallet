@@ -4,112 +4,83 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import cash.p.terminal.featureStacking.ui.stackingCoinScreen.StakingPriceProvider
+import cash.p.terminal.featureStacking.ui.stackingCoinScreen.attempt
+import cash.p.terminal.featureStacking.ui.stackingCoinScreen.stakingFiat
 import cash.p.terminal.featureStacking.ui.staking.StackingType
+import cash.p.terminal.network.pirate.domain.enity.CalculatorItemData
 import cash.p.terminal.network.pirate.domain.repository.PiratePlaceRepository
-import cash.p.terminal.wallet.balance.BalanceService
-import cash.p.terminal.wallet.balance.BalanceViewHelper
-import cash.p.terminal.wallet.isCosanta
-import cash.p.terminal.wallet.isPirateCash
-import cash.p.terminal.wallet.models.CoinPrice
 import co.touchlab.kermit.Logger
+import io.horizontalsystems.core.CurrencyManager
 import io.horizontalsystems.core.IAppNumberFormatter
-import kotlinx.coroutines.CoroutineExceptionHandler
+import java.math.BigDecimal
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+private const val DEBOUNCE_MS = 300L
+private const val COIN_FRACTION_DIGITS = 5
+private const val WDASH_FRACTION_DIGITS = 8
+
 internal class CalculatorViewModel(
-    private val balanceService: BalanceService,
     private val piratePlaceRepository: PiratePlaceRepository,
-    private val numberFormatter: IAppNumberFormatter
+    private val priceProvider: StakingPriceProvider,
+    private val currencyManager: CurrencyManager,
+    private val numberFormatter: IAppNumberFormatter,
 ) : ViewModel() {
 
+    private val logger = Logger.withTag("CalculatorViewModel")
     private val _uiState = mutableStateOf(CalculatorUIState())
     val uiState: State<CalculatorUIState> get() = _uiState
 
     private var calculatorJob: Job? = null
 
-    init {
-        addCloseable(balanceService)
+    /** Each opening starts from a cleared state, so nothing computed earlier can reappear. */
+    fun open(type: StackingType, amount: String) {
+        calculatorJob?.cancel()
+        _uiState.value = CalculatorUIState(stackingType = type)
+        setCalculatorValue(amount)
     }
 
-    companion object {
-        private const val DELAY = 300L
-        private val logger = Logger.withTag("CalculatorViewModel")
-    }
-
-    fun setCoin(value: StackingType) {
-        _uiState.value = _uiState.value.copy(stackingType = value)
-    }
-
+    /** Every change drops the old result and cancels the older request. */
     fun setCalculatorValue(value: String) {
-        balanceService.start()
-        _uiState.value = _uiState.value.copy(amount = value)
-        val doubleValue = _uiState.value.amount.toDoubleOrNull()
-        if (doubleValue != null) {
-            calculatorJob?.cancel()
-            calculatorJob = viewModelScope.launch(CoroutineExceptionHandler { _, throwable ->
-                logger.d { "getCalculatorData error: ${throwable.message}" }
-            }) {
-                delay(DELAY)
-                loadCalculatedData(doubleValue)
-            }
+        calculatorJob?.cancel()
+        val input = parseCalculatorInput(value)
+        val type = _uiState.value.stackingType
+        _uiState.value = CalculatorUIState(amount = value, stackingType = type, input = input)
+        val amount = (input as? CalculatorInput.Valid)?.amount ?: return
+        calculatorJob = viewModelScope.launch {
+            delay(DEBOUNCE_MS)
+            calculate(type, amount)
         }
     }
 
-    private suspend fun loadCalculatedData(doubleValue: Double) {
-        balanceService.balanceItemsFlow.value?.find {
-            (uiState.value.stackingType == StackingType.PCASH && it.wallet.isPirateCash()) ||
-                    (uiState.value.stackingType == StackingType.COSANTA && it.wallet.isCosanta())
+    private suspend fun calculate(type: StackingType, amount: BigDecimal) {
+        val currency = currencyManager.baseCurrency
+        val result = attempt {
+            piratePlaceRepository.getCalculatorData(type.apiCode, amount).items to
+                priceProvider.price(type, currency.code)
         }
-            ?.let { pcashItem ->
-                val items = piratePlaceRepository.getCalculatorData(
-                    coinGeckoUid = uiState.value.stackingType.value.lowercase(),
-                    amount = doubleValue
-                ).items.map {
-                    val amountBigDecimal = it.amount.toBigDecimal()
-                    CalculatorItem(
-                        period = it.periodType,
-                        amount = "+" + numberFormatter.formatNumberShort(
-                            amountBigDecimal,
-                            5
-                        ),
-                        amountSecondary = "+" + BalanceViewHelper.currencyValue(
-                            balance = amountBigDecimal,
-                            coinPrice = pcashItem.coinPrice,
-                            visible = true,
-                            fullFormat = false,
-                            currency = balanceService.baseCurrency,
-                            dimmed = false
-                        ).value
-                    )
-                }
-                _uiState.value = uiState.value.copy(
-                    calculateResult = items,
-                    coinSecondary = pcashItem.coinPrice?.currencyCode.orEmpty(),
-                    coinExchange = buildExchangeRateString(
-                        amount = doubleValue,
-                        coinPrice = pcashItem.coinPrice,
-                        coin = uiState.value.stackingType.value.lowercase()
-                    )
-                )
-            }
+        val (items, price) = result.getOrElse {
+            logger.d { "Calculator request failed: ${it::class.simpleName}" }
+            _uiState.value = _uiState.value.copy(error = true)
+            return
+        }
+        fun fiat(value: BigDecimal) = price?.let {
+            numberFormatter.stakingFiat(value * it, currency.symbol)
+        }
+        _uiState.value = _uiState.value.copy(
+            calculateResult = items.map { it.toItem(type, ::fiat) },
+            coinSecondary = currency.code,
+            coinExchange = fiat(amount)?.let { "${amount.toPlainString()} ${type.ticker} = $it" }.orEmpty(),
+        )
     }
 
-    private fun buildExchangeRateString(
-        amount: Double,
-        coinPrice: CoinPrice?,
-        coin: String
-    ): String {
-        val amountBigDecimal = amount.toBigDecimal()
-        val amountSecondary = BalanceViewHelper.currencyValue(
-            balance = amountBigDecimal,
-            coinPrice = coinPrice,
-            visible = true,
-            fullFormat = false,
-            currency = balanceService.baseCurrency,
-            dimmed = false
-        ).value
-        return "${amountBigDecimal.toPlainString()} ${coin.uppercase()} = $amountSecondary"
-    }
+    private fun CalculatorItemData.toItem(type: StackingType, fiat: (BigDecimal) -> String?) = CalculatorItem(
+        period = periodType,
+        amount = "+" + numberFormatter.format(
+            amount, 0, if (type == StackingType.WDASH) WDASH_FRACTION_DIGITS else COIN_FRACTION_DIGITS
+        ),
+        amountSecondary = fiat(amount)?.let { "+$it" }.orEmpty(),
+    )
 }
