@@ -5,15 +5,28 @@ import cash.p.terminal.core.managers.HistoryRescanState
 import cash.p.terminal.featureStacking.ui.staking.StackingType
 import cash.p.terminal.modules.balance.BalanceViewItem
 import cash.p.terminal.modules.balance.DefaultBalanceXRateRepository
+import cash.p.terminal.modules.balance.monero.MoneroAwaitingInfo
 import cash.p.terminal.modules.displayoptions.DisplayDiffOptionType
 import cash.p.terminal.modules.displayoptions.DisplayPricePeriod
 import cash.p.terminal.modules.transactions.Filter
 import cash.p.terminal.modules.transactions.FilterTransactionType
 import cash.p.terminal.modules.transactions.TransactionPeriodUiState
 import cash.p.terminal.modules.transactions.TransactionViewItem
+import cash.p.terminal.resources.Res
+import cash.p.terminal.resources.typical_fee
+import cash.p.terminal.resources.zcash_shield_post_quantum_fee_hint
 import cash.p.terminal.wallet.Wallet
+import cash.p.terminal.wallet.entities.TokenType
 import org.jetbrains.compose.resources.StringResource
 import org.koin.core.scope.Scope
+
+/** Post-quantum coins are shielded one by one, each paying its own fee. */
+val Wallet.shieldFeeHint: StringResource
+    get() = if (token.type == TokenType.AddressSpecTyped(TokenType.AddressSpecType.PostQuantum)) {
+        Res.string.zcash_shield_post_quantum_fee_hint
+    } else {
+        Res.string.typical_fee
+    }
 
 fun Scope.tokenBalanceViewModel(wallet: Wallet) = TokenBalanceViewModel(
     totalBalance = get(),
@@ -51,6 +64,7 @@ fun Scope.tokenBalanceViewModel(wallet: Wallet) = TokenBalanceViewModel(
     historyRescanManager = get(),
     excludedFromTotalWalletStorage = get(),
     walletManager = get(),
+    dispatcherProvider = get(),
 )
 
 class TokenBalanceModule {
@@ -138,6 +152,7 @@ class TokenBalanceModule {
         val moneroHardwareWallet: Boolean = false,
         val moneroLedgerWallet: Boolean = false,
         val moneroSpendReadiness: MoneroSpendReadiness? = null,
+        val moneroAwaiting: MoneroAwaitingInfo? = null,
         val moneroKeyImageSyncInProgress: Boolean = false,
         val moneroKeyImageSyncError: StringResource? = null,
         val moneroFullWalletRecoveryAvailable: Boolean = false,

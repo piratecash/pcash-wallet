@@ -1,11 +1,16 @@
 package cash.p.terminal.modules.send.evm
 
+import androidx.compose.runtime.snapshots.Snapshot
 import cash.p.terminal.modules.premium.PremiumLossOperation
 import cash.p.terminal.modules.premium.PremiumLossSheetState
 import cash.p.terminal.modules.premium.PremiumReserve
 import cash.p.terminal.modules.premium.PremiumSpendGuard
 import cash.p.terminal.premium.domain.reserve.PremiumLossKind
+import cash.p.terminal.premium.domain.reserve.PremiumReserveCheck
+import cash.p.terminal.premium.domain.rule.Holdings
 import cash.p.terminal.premium.domain.rule.PremiumCoin
+import cash.p.terminal.premium.domain.rule.PremiumRuleStatus
+import cash.p.terminal.premium.domain.rule.UNITS_PER_COIN
 import cash.p.terminal.core.ISendEthereumAdapter
 import cash.p.terminal.core.OfflineEvmSignRequest
 import cash.p.terminal.core.OfflineTransactionAdapter
@@ -39,6 +44,7 @@ import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.wallet.WalletFactory
 import cash.p.terminal.wallet.entities.Coin
+import cash.p.terminal.wallet.entities.TokenQuery
 import cash.p.terminal.wallet.entities.TokenType
 import cash.p.terminal.wallet.managers.IBalanceHiddenManager
 import cash.p.terminal.wallet.policy.HardwareWalletTokenPolicy
@@ -56,6 +62,7 @@ import io.mockk.slot
 import io.mockk.unmockkAll
 import io.mockk.verify
 import java.math.BigDecimal
+import java.math.BigInteger
 import junit.framework.TestCase.assertEquals
 import junit.framework.TestCase.assertFalse
 import junit.framework.TestCase.assertNull
@@ -81,49 +88,50 @@ import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 import org.koin.test.KoinTest
 import org.koin.test.KoinTestRule
+import cash.p.terminal.wallet.MnemonicScheme
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class SendEvmViewModelTest : KoinTest {
+abstract class SendEvmViewModelTestBase : KoinTest {
 
-    private interface TestSendEvmAdapter : ISendEthereumAdapter, OfflineTransactionAdapter<SignedOfflineEvmTransaction>
+    internal interface TestSendEvmAdapter : ISendEthereumAdapter, OfflineTransactionAdapter<SignedOfflineEvmTransaction>
 
-    private val dispatcher = UnconfinedTestDispatcher()
+    protected val dispatcher = UnconfinedTestDispatcher()
 
-    private val adapter = mockk<TestSendEvmAdapter>(relaxed = true)
-    private val sendTransactionService = mockk<SendTransactionServiceEvm>(relaxed = true)
+    internal val adapter = mockk<TestSendEvmAdapter>(relaxed = true)
+    protected val sendTransactionService = mockk<SendTransactionServiceEvm>(relaxed = true)
     private val xRateService = mockk<XRateService>(relaxed = true)
     private val amountService = mockk<SendAmountService>(relaxed = true)
     private val addressService = mockk<SendEvmAddressService>(relaxed = true)
     private val evmBlockchainManager = mockk<EvmBlockchainManager>()
     private val adapterManager = mockk<IAdapterManager>(relaxed = true)
-    private val payloadEncoder = mockk<OfflineTransactionPayloadEncoder>()
-    private val offlineSignedTransactionRepository = mockk<OfflineSignedTransactionRepository>(relaxed = true)
-    private val balanceHiddenManager = mockk<IBalanceHiddenManager>(relaxed = true)
-    private val locallyCreatedTransactionRepository =
+    protected val payloadEncoder = mockk<OfflineTransactionPayloadEncoder>()
+    protected val offlineSignedTransactionRepository = mockk<OfflineSignedTransactionRepository>(relaxed = true)
+    protected val balanceHiddenManager = mockk<IBalanceHiddenManager>(relaxed = true)
+    protected val locallyCreatedTransactionRepository =
         mockk<LocallyCreatedTransactionRepository>(relaxed = true)
     private val marketKit = mockk<MarketKitWrapper>(relaxed = true)
-    private val premiumSpendGuard = mockk<PremiumSpendGuard>()
-    private val walletFactory = WalletFactory(object : HardwareWalletTokenPolicy {
+    protected val premiumSpendGuard = mockk<PremiumSpendGuard>()
+    protected val walletFactory = WalletFactory(object : HardwareWalletTokenPolicy {
         override fun isSupported(blockchainType: BlockchainType, tokenType: TokenType) = true
     })
 
     private lateinit var amountStateFlow: MutableStateFlow<SendAmountService.State>
     private lateinit var addressStateFlow: MutableStateFlow<SendEvmAddressService.State>
-    private lateinit var transactionSharedFlow: MutableSharedFlow<SendTransactionServiceState>
+    protected lateinit var transactionSharedFlow: MutableSharedFlow<SendTransactionServiceState>
     private lateinit var transactionStateFlow: ServiceStateFlow<SendTransactionServiceState>
 
-    private val testAddress = Address("0xafcc12e4040615e7afe9fb4330eb3d9120acac05")
-    private val testAmount = BigDecimal("0.001")
-    private val testAccount = Account(
+    protected val testAddress = Address("0xafcc12e4040615e7afe9fb4330eb3d9120acac05")
+    protected val testAmount = BigDecimal("0.001")
+    protected val testAccount = Account(
         id = "account-id",
         name = "Account",
-        type = AccountType.Mnemonic(List(12) { "word$it" }, ""),
+        type = AccountType.Mnemonic(List(12) { "word$it" }, "", MnemonicScheme.Standard),
         origin = AccountOrigin.Created,
         level = 0,
         isBackedUp = true,
     )
     private val bnbCoin = Coin(uid = "binance-coin", name = "BNB", code = "BNB")
-    private val bnbToken = Token(
+    protected val bnbToken = Token(
         coin = bnbCoin,
         blockchain = Blockchain(
             type = BlockchainType.BinanceSmartChain,
@@ -133,10 +141,10 @@ class SendEvmViewModelTest : KoinTest {
         type = TokenType.Native,
         decimals = 18
     )
-    private val bnbWallet = checkNotNull(walletFactory.create(bnbToken, testAccount, null))
-    private val testWallet = bnbWallet
-    private val testToken = bnbToken
-    private val testTransactionData = TransactionData(
+    protected val bnbWallet = checkNotNull(walletFactory.create(bnbToken, testAccount, null))
+    protected val testWallet = bnbWallet
+    protected val testToken = bnbToken
+    protected val testTransactionData = TransactionData(
         to = EvmAddress(testAddress.hex),
         value = BigDecimal.ZERO.toBigInteger(),
         input = ByteArray(0)
@@ -215,6 +223,107 @@ class SendEvmViewModelTest : KoinTest {
         Dispatchers.resetMain()
         unmockkAll()
     }
+
+    protected fun pirateWallet(): Wallet {
+        val token = Token(
+            coin = Coin(uid = "piratecash", name = "PirateCash", code = "PIRATE"),
+            blockchain = bnbToken.blockchain,
+            type = TokenType.Eip20(PremiumCoin.PIRATE.contract),
+            decimals = 8,
+        )
+        every { premiumSpendGuard.reserve(testAccount, token) } returns
+            flowOf(PremiumReserve(free = BigDecimal(2_000), reserve = BigDecimal(10_000)))
+        return checkNotNull(walletFactory.create(token, testAccount, null))
+    }
+
+    internal fun createMaxViewModel(
+        realAmountService: SendAmountService,
+        wallet: Wallet = testWallet,
+    ): SendEvmViewModel {
+        emitEstimate(INITIAL_LIMIT, loading = true)
+        coEvery { sendTransactionService.setSendTransactionData(any()) } returns Unit
+        return createViewModel(wallet = wallet, amountService = realAmountService).also {
+            it.onEnterAddress(testAddress)
+        }
+    }
+
+    protected fun emitEstimate(limit: BigDecimal, loading: Boolean = false, retryAvailable: Boolean = false) {
+        transactionSharedFlow.tryEmit(
+            createTransactionServiceState(sendable = true).copy(
+                availableBalance = limit,
+                loading = loading,
+                retryAvailable = retryAvailable,
+            )
+        )
+    }
+
+    internal fun createViewModel(
+        wallet: Wallet = testWallet,
+        sendToken: Token = wallet.token,
+        amountService: SendAmountService = this.amountService,
+    ) = SendEvmViewModel(
+        wallet = wallet,
+        sendToken = sendToken,
+        adapter = adapter,
+        sendTransactionService = sendTransactionService,
+        xRateService = xRateService,
+        amountService = amountService,
+        addressService = addressService,
+        coinMaxAllowedDecimals = sendToken.decimals,
+        showAddressInput = true,
+        address = null,
+        adapterManager = adapterManager,
+        dispatcherProvider = TestDispatcherProvider(dispatcher, CoroutineScope(dispatcher)),
+    )
+
+    private fun createAmountState(
+        amount: BigDecimal? = null,
+        canBeSend: Boolean = false
+    ) = SendAmountService.State(
+        amount = amount,
+        amountCaution = null,
+        availableBalance = BigDecimal.TEN,
+        canBeSend = canBeSend
+    )
+
+    private fun createAddressState(
+        address: Address? = null,
+        canBeSend: Boolean = false
+    ) = SendEvmAddressService.State(
+        address = address,
+        evmAddress = address?.let {
+            EvmAddress(it.hex)
+        },
+        addressError = null,
+        canBeSend = canBeSend
+    )
+
+    protected fun createTransactionServiceState(
+        sendable: Boolean = false
+    ) = SendTransactionServiceState(
+        availableBalance = BigDecimal.TEN,
+        networkFee = null,
+        cautions = emptyList(),
+        sendable = sendable,
+        loading = false,
+        fields = emptyList()
+    )
+
+    protected fun offlineSignRequest(transactionData: TransactionData) = OfflineEvmSignRequest(
+        transactionData = transactionData,
+        gasPrice = GasPrice.Legacy(1),
+        gasLimit = 21_000,
+        nonce = 1,
+    )
+
+    protected companion object {
+        val INITIAL_LIMIT = BigDecimal("0.042749379115907840")
+        val LOWER_LIMIT = BigDecimal("0.042740000000000000")
+    }
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class SendEvmViewModelTest : SendEvmViewModelTestBase() {
 
     @Test
     fun onClickSend_tappedTwiceWhileSending_sendsOnce() = runTest(dispatcher) {
@@ -542,14 +651,115 @@ class SendEvmViewModelTest : KoinTest {
         assertEquals(0, INITIAL_LIMIT.compareTo(realAmountService.stateFlow.value.availableBalance))
         assertNull(viewModel.maxAmountUnique)
     }
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class SendEvmViewModelPremiumTest : SendEvmViewModelTestBase() {
 
     @Test
-    fun spendableForMax_premiumCoin_capsAtGuardsMaxSpend() = runTest(dispatcher) {
-        every { premiumSpendGuard.maxSpend(any(), any()) } answers { firstArg<PremiumReserve>().free }
+    fun spendableForMax_forwardsAvailableBalanceToGuard() = runTest(dispatcher) {
+        every { premiumSpendGuard.maxSpend(any(), any()) } answers {
+            val reserve = firstArg<PremiumReserve>()
+            val available = secondArg<BigDecimal>()
+            reserve.free.min(available)
+        }
         val viewModel = createViewModel(wallet = pirateWallet())
 
         assertEquals(BigDecimal(2_000), viewModel.spendableForMax(BigDecimal(12_000)))
+        assertEquals(BigDecimal(1_500), viewModel.spendableForMax(BigDecimal(1_500)))
         assertEquals(true, viewModel.premiumHint()?.let { it.reserve == BigDecimal(10_000) })
+    }
+
+    @Test
+    fun premiumHint_amountChangesWithEmptyRecipient_invalidatesComposeSnapshot() = runTest(dispatcher) {
+        val cosaWallet = cosaWalletWithSafeFree(safeFreeCoins = 20, heldCoins = 120)
+        val viewModel = createViewModel(wallet = cosaWallet)
+
+        viewModel.onEnterAmount(BigDecimal(20))
+        assertFalse(checkNotNull(viewModel.premiumHint()).amountExceedsFree)
+        assertFalse(viewModel.uiState.canBeSend)
+
+        val readObjects = mutableSetOf<Any>()
+        val readSnapshot = Snapshot.takeSnapshot(readObserver = { readObjects.add(it) })
+        try {
+            readSnapshot.enter {
+                assertFalse(checkNotNull(viewModel.premiumHint()).amountExceedsFree)
+            }
+        } finally {
+            readSnapshot.dispose()
+        }
+
+        val invalidated = mutableSetOf<Any>()
+        val applyObserver = Snapshot.registerApplyObserver { changed, _ ->
+            invalidated.addAll(changed.intersect(readObjects))
+        }
+        try {
+            viewModel.onEnterAmount(BigDecimal(22))
+            Snapshot.sendApplyNotifications()
+        } finally {
+            applyObserver.dispose()
+        }
+
+        assertTrue(invalidated.isNotEmpty())
+        assertTrue(checkNotNull(viewModel.premiumHint()).amountExceedsFree)
+    }
+
+    @Test
+    fun premiumHint_selfTransferMixedCase_doesNotExceedFree() = runTest(dispatcher) {
+        val sender = "0x00000000000000000000000000000000000000aa"
+        val wallet = cosaWalletWithSafeFree(safeFreeCoins = 20, heldCoins = 120, senderAddress = sender)
+        val viewModel = createViewModel(wallet = wallet)
+
+        viewModel.onEnterAddress(Address(sender.uppercase()))
+        viewModel.onEnterAmount(BigDecimal(50))
+
+        assertFalse(checkNotNull(viewModel.premiumHint()).amountExceedsFree)
+    }
+
+    @Test
+    fun premiumHint_externalRecipientAboveSafeFree_exceedsFree() = runTest(dispatcher) {
+        val sender = "0x00000000000000000000000000000000000000aa"
+        val wallet = cosaWalletWithSafeFree(safeFreeCoins = 20, heldCoins = 120, senderAddress = sender)
+        val viewModel = createViewModel(wallet = wallet)
+
+        viewModel.onEnterAddress(testAddress)
+        viewModel.onEnterAmount(BigDecimal(22))
+
+        assertTrue(checkNotNull(viewModel.premiumHint()).amountExceedsFree)
+    }
+
+    @Test
+    fun canProceed_canBeSendFalseWithUnchangedDraft_returnsFalse() = runTest(dispatcher) {
+        val viewModel = createViewModel(wallet = pirateWallet())
+        viewModel.onEnterAddress(testAddress)
+        viewModel.onEnterAmount(BigDecimal(2_000))
+        val draft = viewModel.premiumDraft()
+        assertTrue(viewModel.canProceed(draft))
+
+        transactionSharedFlow.tryEmit(createTransactionServiceState(sendable = false))
+        advanceUntilIdle()
+
+        assertTrue(viewModel.isCurrent(draft))
+        assertFalse(viewModel.canProceed(draft))
+    }
+
+    @Test
+    fun premiumReserve_nullReserve_premiumHintIsNull() = runTest(dispatcher) {
+        val token = pirateWallet().token
+        every { premiumSpendGuard.reserve(testAccount, token) } returns flowOf(null)
+        val viewModel = createViewModel(wallet = checkNotNull(walletFactory.create(token, testAccount, null)))
+        viewModel.onEnterAmount(BigDecimal(50))
+
+        assertNull(viewModel.premiumHint())
+    }
+
+    @Test
+    fun otherPremiumBalanceHidden_readsOppositeCoinVisibility() = runTest(dispatcher) {
+        every { balanceHiddenManager.isWalletBalanceHidden(TokenQuery.CosantaBnb.id) } returns true
+        every { balanceHiddenManager.isWalletBalanceHidden(TokenQuery.PirateCashBnb.id) } returns false
+        val viewModel = createViewModel(wallet = pirateWallet())
+
+        assertTrue(viewModel.otherPremiumBalanceHidden)
     }
 
     @Test
@@ -607,6 +817,18 @@ class SendEvmViewModelTest : KoinTest {
     }
 
     @Test
+    fun isCurrent_recipientEditedAfterTap_false() = runTest(dispatcher) {
+        val viewModel = createViewModel(wallet = pirateWallet())
+        viewModel.onEnterAddress(testAddress)
+        viewModel.onEnterAmount(BigDecimal.ONE)
+        val draft = viewModel.premiumDraft()
+
+        viewModel.onEnterAddress(Address("0x1234567890abcdef1234567890abcdef12345678"))
+
+        assertFalse(viewModel.isCurrent(draft))
+    }
+
+    @Test
     fun isCurrent_formUnchanged_true() = runTest(dispatcher) {
         val viewModel = createViewModel(wallet = pirateWallet())
         viewModel.onEnterAddress(testAddress)
@@ -636,101 +858,36 @@ class SendEvmViewModelTest : KoinTest {
         assertNull(viewModel.premiumReserve)
     }
 
-    private fun pirateWallet(): Wallet {
+    private fun cosaWalletWithSafeFree(
+        safeFreeCoins: Long,
+        heldCoins: Long,
+        senderAddress: String = "0x00000000000000000000000000000000000000aa",
+    ): Wallet {
         val token = Token(
-            coin = Coin(uid = "piratecash", name = "PirateCash", code = "PIRATE"),
+            coin = Coin(uid = "cosanta", name = "Cosanta", code = "COSA"),
             blockchain = bnbToken.blockchain,
-            type = TokenType.Eip20(PremiumCoin.PIRATE.contract),
+            type = TokenType.Eip20(PremiumCoin.COSA.contract),
             decimals = 8,
         )
-        every { premiumSpendGuard.reserve(testAccount, token) } returns
-            flowOf(PremiumReserve(free = BigDecimal(2_000), reserve = BigDecimal(10_000)))
-        return checkNotNull(walletFactory.create(token, testAccount, null))
-    }
-
-    private fun createMaxViewModel(
-        realAmountService: SendAmountService,
-        wallet: Wallet = testWallet,
-    ): SendEvmViewModel {
-        // The service starts in Loading, as the real one does before the first estimate.
-        emitEstimate(INITIAL_LIMIT, loading = true)
-        coEvery { sendTransactionService.setSendTransactionData(any()) } returns Unit
-        return createViewModel(wallet = wallet, amountService = realAmountService).also {
-            it.onEnterAddress(testAddress)
-        }
-    }
-
-    private fun emitEstimate(limit: BigDecimal, loading: Boolean = false, retryAvailable: Boolean = false) {
-        transactionSharedFlow.tryEmit(
-            createTransactionServiceState(sendable = true).copy(
-                availableBalance = limit,
-                loading = loading,
-                retryAvailable = retryAvailable,
+        val freeUnits = safeFreeCoins.toBigInteger() * UNITS_PER_COIN
+        val heldUnits = heldCoins.toBigInteger() * UNITS_PER_COIN
+        val check = PremiumReserveCheck(
+            loss = null,
+            free = mapOf(PremiumCoin.COSA to freeUnits),
+            live = Holdings(BigInteger.ZERO, heldUnits),
+            safeFree = mapOf(PremiumCoin.COSA to freeUnits),
+            senderAddress = senderAddress,
+            status = PremiumRuleStatus.LEGACY,
+        )
+        every { premiumSpendGuard.reserve(testAccount, token) } returns flowOf(
+            PremiumReserve(
+                free = BigDecimal(safeFreeCoins),
+                reserve = BigDecimal(heldCoins - safeFreeCoins),
+                safeFree = BigDecimal(safeFreeCoins),
+                coin = PremiumCoin.COSA,
+                check = check,
             )
         )
-    }
-
-    private fun createViewModel(
-        wallet: Wallet = testWallet,
-        sendToken: Token = wallet.token,
-        amountService: SendAmountService = this.amountService,
-    ) = SendEvmViewModel(
-        wallet = wallet,
-        sendToken = sendToken,
-        adapter = adapter,
-        sendTransactionService = sendTransactionService,
-        xRateService = xRateService,
-        amountService = amountService,
-        addressService = addressService,
-        coinMaxAllowedDecimals = sendToken.decimals,
-        showAddressInput = true,
-        address = null,
-        adapterManager = adapterManager,
-        dispatcherProvider = TestDispatcherProvider(dispatcher, CoroutineScope(dispatcher)),
-    )
-
-    private fun createAmountState(
-        amount: BigDecimal? = null,
-        canBeSend: Boolean = false
-    ) = SendAmountService.State(
-        amount = amount,
-        amountCaution = null,
-        availableBalance = BigDecimal.TEN,
-        canBeSend = canBeSend
-    )
-
-    private fun createAddressState(
-        address: Address? = null,
-        canBeSend: Boolean = false
-    ) = SendEvmAddressService.State(
-        address = address,
-        evmAddress = address?.let {
-            EvmAddress(it.hex)
-        },
-        addressError = null,
-        canBeSend = canBeSend
-    )
-
-    private fun createTransactionServiceState(
-        sendable: Boolean = false
-    ) = SendTransactionServiceState(
-        availableBalance = BigDecimal.TEN,
-        networkFee = null,
-        cautions = emptyList(),
-        sendable = sendable,
-        loading = false,
-        fields = emptyList()
-    )
-
-    private fun offlineSignRequest(transactionData: TransactionData) = OfflineEvmSignRequest(
-        transactionData = transactionData,
-        gasPrice = GasPrice.Legacy(1),
-        gasLimit = 21_000,
-        nonce = 1,
-    )
-
-    private companion object {
-        val INITIAL_LIMIT = BigDecimal("0.042749379115907840")
-        val LOWER_LIMIT = BigDecimal("0.042740000000000000")
+        return checkNotNull(walletFactory.create(token, testAccount, null))
     }
 }

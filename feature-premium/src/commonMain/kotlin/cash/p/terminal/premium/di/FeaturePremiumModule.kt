@@ -28,25 +28,28 @@ import kotlin.time.Clock
 
 const val PREMIUM_IS_DEBUG_QUALIFIER = "premiumIsDebug"
 
-val featurePremiumModule = module {
-    includes(platformPremiumModule())
-
-    // Repositories
-    factoryOf(::PremiumUserRepository)
-    single<DailyPriceSource> { PremiumDailyPriceProvider(get(), get(), get(), get(), Clock.System) }
+val premiumReserveModule = module {
     singleOf(::PremiumChain)
     singleOf(::PremiumStatusEvaluatorImpl) bind PremiumStatusEvaluator::class
-    singleOf(::TokenPremiumSource)
-    factoryOf(::GetPremiumOverviewUseCaseImpl) bind GetPremiumOverviewUseCase::class
-    factoryOf(::PremiumReserveServiceImpl) bind PremiumReserveService::class
-
-    // Use Cases
-    singleOf(::CheckAdapterPremiumBalanceUseCaseImpl) bind CheckAdapterPremiumBalanceUseCase::class
     singleOf(::GetBnbAddressUseCaseImpl) bind GetBnbAddressUseCase::class
     factoryOf(::SeedToEvmAddressUseCase)
     factory {
         CheckTrialPremiumUseCase(get(), get(), get(), get(named(PREMIUM_IS_DEBUG_QUALIFIER)))
     }
+    factoryOf(::PremiumReserveServiceImpl) bind PremiumReserveService::class
+}
+
+val featurePremiumModule = module {
+    includes(platformPremiumModule(), premiumReserveModule)
+
+    // Repositories
+    factoryOf(::PremiumUserRepository)
+    single<DailyPriceSource> { PremiumDailyPriceProvider(get(), get(), get(), get(), Clock.System) }
+    singleOf(::TokenPremiumSource)
+    factoryOf(::GetPremiumOverviewUseCaseImpl) bind GetPremiumOverviewUseCase::class
+
+    // Use Cases
+    singleOf(::CheckAdapterPremiumBalanceUseCaseImpl) bind CheckAdapterPremiumBalanceUseCase::class
     factoryOf(::ActivateTrialPremiumUseCase)
 }
 

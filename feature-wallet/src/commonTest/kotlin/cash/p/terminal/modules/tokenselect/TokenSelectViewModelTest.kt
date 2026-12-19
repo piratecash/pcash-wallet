@@ -3,20 +3,28 @@ package cash.p.terminal.modules.tokenselect
 import cash.p.terminal.core.TestDispatcherProvider
 import cash.p.terminal.core.managers.BalanceHiddenManager
 import cash.p.terminal.modules.balance.BalanceSorter
+import cash.p.terminal.modules.balance.BalanceViewItem2
 import cash.p.terminal.modules.balance.BalanceViewItemFactory
 import cash.p.terminal.modules.balance.BalanceViewTypeManager
 import cash.p.terminal.modules.balance.DefaultBalanceService
 import cash.p.terminal.modules.balance.TotalBalance
+import cash.p.terminal.core.adapters.zcash.ZcashAdapter
 import cash.p.terminal.wallet.AdapterState
+import cash.p.terminal.wallet.IAdapter
+import cash.p.terminal.wallet.IAdapterManager
 import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.wallet.balance.BalanceItem
 import cash.p.terminal.wallet.balance.BalanceViewType
 import cash.p.terminal.wallet.entities.BalanceData
 import cash.p.terminal.wallet.entities.Coin
 import io.horizontalsystems.core.DispatcherProvider
+import io.horizontalsystems.core.Translator
+import io.horizontalsystems.core.entities.BlockchainType
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -28,11 +36,13 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
+import org.jetbrains.compose.resources.StringResource
 import org.koin.dsl.module
 import java.math.BigDecimal
 
@@ -46,6 +56,12 @@ class TokenSelectViewModelTest {
         every { balanceItemsFlow } returns balanceItems
         coEvery { awaitWalletsLoaded() } coAnswers { walletsLoaded.await() }
     }
+    private val adapterManager = mockk<IAdapterManager>(relaxed = true)
+    private val balanceViewItemFactory = mockk<BalanceViewItemFactory> {
+        every { viewItem2(any(), any(), any(), any(), any(), any(), any(), any(), any(), any()) } answers {
+            mockk<BalanceViewItem2> { every { wallet } returns firstArg<BalanceItem>().wallet }
+        }
+    }
     private val balanceViewTypeManager = mockk<BalanceViewTypeManager> {
         every { balanceViewTypeFlow } returns MutableStateFlow(BalanceViewType.CoinThenFiat)
     }
@@ -53,15 +69,19 @@ class TokenSelectViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(dispatcher)
+        mockkObject(Translator)
+        every { Translator.getString(any(), *anyVararg()) } answers { firstArg<StringResource>().key }
         startKoin {
             modules(module {
                 single<DispatcherProvider> { TestDispatcherProvider(dispatcher, CoroutineScope(dispatcher)) }
+                single<IAdapterManager> { adapterManager }
             })
         }
     }
 
     @After
     fun tearDown() {
+        unmockkObject(Translator)
         stopKoin()
         Dispatchers.resetMain()
     }
@@ -111,9 +131,63 @@ class TokenSelectViewModelTest {
         assertTrue(viewModel.uiState.items.isEmpty())
     }
 
+    @Test
+    fun setRecipientAddress_oneZcashWalletRefusesIt_hidesOnlyThatWallet() {
+        val postQuantum = zcashItem(refusal = ZcashAdapter.ZcashError.PostQuantumToTex)
+        val unified = zcashItem(refusal = null)
+        balanceItems.value = listOf(postQuantum, unified)
+        val viewModel = viewModel()
+
+        viewModel.setRecipientAddress(TEX_ADDRESS)
+        walletsLoaded.complete(Unit)
+
+        assertEquals(listOf(unified.wallet), viewModel.uiState.items.map { it.wallet })
+        assertNull(viewModel.uiState.refusalText)
+    }
+
+    @Test
+    fun setRecipientAddress_everyWalletRefusesIt_explainsWhy() {
+        balanceItems.value = listOf(zcashItem(refusal = ZcashAdapter.ZcashError.PostQuantumToTex))
+        val viewModel = viewModel()
+        walletsLoaded.complete(Unit)
+
+        viewModel.setRecipientAddress(TEX_ADDRESS)
+
+        assertTrue(viewModel.uiState.noItems)
+        assertEquals("zcash_error_post_quantum_to_tex", viewModel.uiState.refusalText)
+    }
+
+    @Test
+    fun setRecipientAddress_notAZcashAddress_keepsTheZcashWallets() {
+        balanceItems.value = listOf(zcashItem(refusal = ZcashAdapter.ZcashError.InvalidAddress))
+        val viewModel = viewModel()
+
+        viewModel.setRecipientAddress(TEX_ADDRESS)
+        walletsLoaded.complete(Unit)
+
+        assertEquals(1, viewModel.uiState.items.size)
+    }
+
+    private fun zcashItem(refusal: ZcashAdapter.ZcashError?): BalanceItem {
+        val wallet = mockk<Wallet>(relaxed = true) {
+            every { coin } returns Coin(uid = "zcash", name = "Zcash", code = "ZEC")
+            every { token.blockchainType } returns BlockchainType.Zcash
+        }
+        every { adapterManager.getAdapterForWallet<IAdapter>(wallet) } returns mockk<ZcashAdapter> {
+            every { recipientRefusal(TEX_ADDRESS) } returns refusal
+        }
+        return BalanceItem(
+            wallet = wallet,
+            balanceData = BalanceData(available = BigDecimal.ONE),
+            state = AdapterState.Synced,
+            sendAllowed = true,
+            coinPrice = null,
+        )
+    }
+
     private fun viewModel() = TokenSelectViewModel(
         service = service,
-        balanceViewItemFactory = mockk<BalanceViewItemFactory>(relaxed = true),
+        balanceViewItemFactory = balanceViewItemFactory,
         balanceViewTypeManager = balanceViewTypeManager,
         itemsFilter = null,
         balanceSorter = BalanceSorter(),
@@ -140,6 +214,10 @@ class TokenSelectViewModelTest {
         val item = balanceItem(BalanceData(available = BigDecimal.ZERO))
 
         assertFalse(item.hasSelectableBalance())
+    }
+
+    private companion object {
+        const val TEX_ADDRESS = "tex1recipient"
     }
 
     private fun balanceItem(balanceData: BalanceData) = BalanceItem(

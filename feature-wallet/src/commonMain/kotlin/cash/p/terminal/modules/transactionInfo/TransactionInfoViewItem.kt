@@ -20,8 +20,12 @@ import cash.p.terminal.resources.ic_language
 import org.jetbrains.compose.resources.StringResource
 
 sealed class TransactionInfoViewItem {
-    class Transaction(val leftValue: String, val rightValue: String, val icon: DrawableResource?) :
-        TransactionInfoViewItem()
+    class Transaction(
+        val leftValue: String,
+        val rightValue: String,
+        val icon: DrawableResource?,
+        val rawAddress: String? = null,
+    ) : TransactionInfoViewItem()
 
     class Amount(
         val coinValue: ColoredValue,
@@ -138,6 +142,8 @@ sealed class TransactionInfoViewItem {
     object PoisonWarning : TransactionInfoViewItem()
 
     class Description(val text: String) : TransactionInfoViewItem()
+
+    class MoneroConfirmationHint(val incoming: Boolean, val minutesLeft: Int) : TransactionInfoViewItem()
 
     class AmlCheck(
         val status: AmlStatus,

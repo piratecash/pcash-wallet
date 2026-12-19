@@ -142,7 +142,10 @@ private fun premiumOffBody(state: PremiumLossSheetState, formatter: PremiumForma
 
 // The rebuy is the minimum less the balance, so it reveals the balance too.
 private fun rebuyText(state: PremiumLossSheetState, formatter: PremiumFormatter): String =
-    "≈ " + formatter.coins(listOfNotNull(state.rebuy, state.otherRebuy), separator = " + ").orHide(state.balanceHidden)
+    "≈ " + listOfNotNull(
+        state.rebuy?.let { formatter.coin(it).orHide(state.balanceHidden) },
+        state.otherRebuy?.let { formatter.coin(it).orHide(state.otherBalanceHidden) },
+    ).joinToString(" + ")
 
 private fun snapshotDay(state: PremiumLossSheetState, formatter: PremiumFormatter): String =
     state.snapshotDate?.let(formatter::dayWithYear) ?: NO_VALUE
@@ -171,11 +174,13 @@ private fun LossButtons(
                 onClick = onSendFree,
             )
         }
-        ButtonPrimaryDefault(
-            modifier = buttonModifier,
-            title = stringResource(Res.string.premium_loss_change_amount),
-            onClick = onChangeAmount,
-        )
+        if (state.canChangeAmount) {
+            ButtonPrimaryDefault(
+                modifier = buttonModifier,
+                title = stringResource(Res.string.premium_loss_change_amount),
+                onClick = onChangeAmount,
+            )
+        }
         ButtonPrimaryRed(
             modifier = buttonModifier,
             title = stringResource(

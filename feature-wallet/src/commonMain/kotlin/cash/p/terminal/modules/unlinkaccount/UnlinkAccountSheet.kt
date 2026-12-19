@@ -28,6 +28,7 @@ import cash.p.terminal.ui_compose.components.CellUniversalLawrenceSection
 import cash.p.terminal.ui_compose.components.HsCheckbox
 import cash.p.terminal.ui_compose.components.RowUniversal
 import cash.p.terminal.ui_compose.components.TextImportantWarning
+import cash.p.terminal.ui_compose.components.VSpacer
 import cash.p.terminal.ui_compose.components.subhead2_leah
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import cash.p.terminal.wallet.Account
@@ -35,6 +36,7 @@ import kotlinx.coroutines.delay
 import cash.p.terminal.resources.Hud_Text_Done
 import cash.p.terminal.resources.ManageKeys_Delete_Title
 import cash.p.terminal.resources.Res
+import cash.p.terminal.resources.emergency_transfer_delete_warning
 import cash.p.terminal.resources.ic_attention_red_24
 
 internal class UnlinkAccountSheet(val input: Account) : HSBottomSheet(
@@ -94,6 +96,14 @@ private fun UnlinkAccountScreen(navigation: HSNavigation, account: Account) {
                     text = item.confirmationType.title.getString(),
                 )
             }
+        }
+
+        viewModel.emergencyTransferDestinationName?.let { destinationName ->
+            VSpacer(16.dp)
+            TextImportantWarning(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                text = stringResource(Res.string.emergency_transfer_delete_warning, destinationName)
+            )
         }
 
         deleteWarningMessages.forEach {

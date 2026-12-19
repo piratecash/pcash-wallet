@@ -55,6 +55,7 @@ data class PendingMultiSwap(
             "changenow" -> SwapProvider.CHANGENOW
             "quickex" -> SwapProvider.QUICKEX
             "exolix" -> SwapProvider.EXOLIX
+            "baltex" -> SwapProvider.BALTEX
             "yifi" -> SwapProvider.YIFI
             "thorchain" -> SwapProvider.THORCHAIN
             "mayachain" -> SwapProvider.MAYA

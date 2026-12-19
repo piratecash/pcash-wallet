@@ -17,6 +17,7 @@ data class Colors(
     val controlTrack: Color,
     val brandDefault: Color,
     val brandDefault15: Color,
+    val brandDefault18: Color,
     val statusSuccess: Color,
     val statusWarning: Color,
     val statusError: Color,

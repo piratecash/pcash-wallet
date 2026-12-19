@@ -17,6 +17,7 @@ import cash.p.terminal.core.managers.PendingTransactionMatcher
 import cash.p.terminal.core.managers.PoisonAddressManager
 import cash.p.terminal.core.storage.SwapProviderTransactionsStorage
 import cash.p.terminal.core.usecase.UpdateSwapProviderTransactionsStatusUseCase
+import cash.p.terminal.entities.LastBlockInfo
 import cash.p.terminal.entities.SwapProviderTransaction
 import cash.p.terminal.entities.TransactionValue
 import cash.p.terminal.entities.transactionrecords.PendingTransactionRecord
@@ -24,8 +25,10 @@ import cash.p.terminal.entities.transactionrecords.TransactionRecord
 import cash.p.terminal.entities.transactionrecords.TransactionRecordType
 import cash.p.terminal.entities.transactionrecords.bitcoin.BitcoinTransactionRecord
 import cash.p.terminal.entities.transactionrecords.evm.EvmTransactionRecord
+import cash.p.terminal.entities.transactionrecords.monero.MoneroTransactionRecord
 import cash.p.terminal.entities.transactionrecords.beam.BeamTransactionRecord
 import cash.p.terminal.entities.transactionrecords.thorchain.ThorchainTransactionRecord
+import cash.p.terminal.modules.transactions.FilterTransactionType
 import cash.p.terminal.modules.transactions.TransactionStatus
 import cash.p.terminal.modules.transactions.beamHistoryRecord
 import cash.p.terminal.modules.transactions.poison_status.PoisonStatus
@@ -38,6 +41,8 @@ import cash.p.terminal.network.unstoppable.domain.entity.UnstoppableProviderInfo
 import cash.p.terminal.network.unstoppable.domain.entity.UnstoppableTrack
 import cash.p.terminal.network.unstoppable.domain.entity.UnstoppableTrackLeg
 import cash.p.terminal.network.unstoppable.domain.repository.UnstoppableRepository
+import cash.p.terminal.ui_compose.ColorName
+import cash.p.terminal.ui_compose.ColoredValue
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountOrigin
 import cash.p.terminal.wallet.MarketKitWrapper
@@ -51,6 +56,7 @@ import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.core.DispatcherProvider
 import io.horizontalsystems.core.CurrencyManager
 import io.horizontalsystems.thorchainkit.models.Transaction
+import io.mockk.clearMocks
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -62,6 +68,7 @@ import io.reactivex.BackpressureStrategy
 import io.reactivex.subjects.PublishSubject
 import junit.framework.TestCase.assertEquals
 import junit.framework.TestCase.assertFalse
+import junit.framework.TestCase.assertNotNull
 import junit.framework.TestCase.assertNull
 import junit.framework.TestCase.assertTrue
 import kotlinx.coroutines.CompletableDeferred
@@ -69,8 +76,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -200,6 +209,7 @@ class TransactionInfoServiceTest : KoinTest {
         initialTransactionRecord: TransactionRecord = transactionRecord,
         userSwapTransactionId: String? = null,
         adapter: ITransactionsAdapter = this.adapter,
+        offlineStatus: ColoredValue? = null,
     ) = TransactionInfoService(
         initialTransactionRecord = initialTransactionRecord,
         userSwapTransactionId = userSwapTransactionId,
@@ -212,7 +222,7 @@ class TransactionInfoServiceTest : KoinTest {
         unstoppableRepository = unstoppableRepository,
         dispatcherProvider = dispatcherProvider,
         transactionStatusUrl = null,
-        offlineStatus = null,
+        offlineStatus = offlineStatus,
     )
 
     @Test
@@ -1010,6 +1020,282 @@ class TransactionInfoServiceTest : KoinTest {
         backgroundScope.launch { service.start() }
         advanceUntilIdle()
         return service
+    }
+
+    @Test
+    fun start_pendingReplacedByReal_hideAmountFollowsRealRecordUid() = runTest(dispatcher) {
+        val service = startWithPendingThenReal(offlineStatus = null)
+
+        assertEquals("real-outgoing", service.transactionRecord.uid)
+        assertTrue(service.transactionInfoItem.hideAmount)
+    }
+
+    @Test
+    fun start_pendingReplacedByReal_takesRealRecordVisibilityAtOnce() = runTest(dispatcher) {
+        every { balanceHiddenManager.isTransactionInfoHidden("real-outgoing", any()) } returns true
+        // A flow that has not delivered yet: only the synchronous read can hide the replacement.
+        val silentHiddenFlow = mockk<StateFlow<Boolean>> {
+            coEvery { collect(any()) } coAnswers { awaitCancellation() }
+        }
+        val service = startWithPendingThenReal(offlineStatus = null, realHiddenFlow = silentHiddenFlow)
+
+        assertEquals("real-outgoing", service.transactionRecord.uid)
+        assertTrue(service.transactionInfoItem.hideAmount)
+    }
+
+    @Test
+    fun start_offlineSignedPendingReplacedByRealNonMonero_keepsOfflineStatus() = runTest(dispatcher) {
+        val offlineStatus = ColoredValue("Awaiting broadcast", ColorName.Warning)
+        val service = startWithPendingThenReal(offlineStatus = offlineStatus)
+
+        assertEquals("real-outgoing", service.transactionRecord.uid)
+        assertEquals(offlineStatus, service.transactionInfoItem.offlineStatus)
+    }
+
+    @Test
+    fun start_offlineSignedMoneroReplacedByReal_dropsOfflineStatus() = runTest(dispatcher) {
+        val service = startWithMoneroPending(
+            pendingHash = "xmr-hash",
+            history = listOf(createMoneroRecord(storedConfirmations = 1)),
+            offlineStatus = ColoredValue("Awaiting broadcast", ColorName.Warning),
+        )
+
+        assertEquals("xmr-uid", service.transactionRecord.uid)
+        assertNull(service.transactionInfoItem.offlineStatus)
+    }
+
+    @Test
+    fun start_moneroPendingCounterpartBeyondRefreshedPage_replacedFromFullHistory() = runTest(dispatcher) {
+        val service = startWithMoneroPending(
+            pendingHash = "xmr-hash",
+            history = listOf(createMoneroRecord(storedConfirmations = 6)),
+            page = emptyList(),
+        )
+
+        assertEquals("xmr-uid", service.transactionRecord.uid)
+    }
+
+    @Test
+    fun start_moneroPendingWithHash_ignoresSameAmountPaymentWithOtherHash() = runTest(dispatcher) {
+        val service = startWithMoneroPending(
+            pendingHash = "offline-signed-hash",
+            history = listOf(createMoneroRecord(storedConfirmations = 1, type = TransactionRecordType.MONERO_OUTGOING)),
+            offlineStatus = ColoredValue("Awaiting broadcast", ColorName.Warning),
+        )
+
+        assertEquals("offline-xmr", service.transactionRecord.uid)
+        assertNotNull(service.transactionInfoItem.offlineStatus)
+    }
+
+    @Test
+    fun start_moneroPendingHashInOtherCase_replacedByNativeRecord() = runTest(dispatcher) {
+        val service = startWithMoneroPending(
+            pendingHash = "XMR-HASH",
+            history = listOf(createMoneroRecord(storedConfirmations = 1)),
+        )
+
+        assertEquals("xmr-uid", service.transactionRecord.uid)
+    }
+
+    @Test
+    fun recordEmission_moneroPendingCounterpartInPage_skipsFullHistory() = runTest(dispatcher) {
+        val records = MutableStateFlow(emptyList<TransactionRecord>())
+        startWithMoneroPending(pendingHash = "xmr-hash", history = emptyList(), records = records)
+        clearMocks(adapter, answers = false, recordedCalls = true, childMocks = false, verificationMarks = true)
+
+        records.value = listOf(createMoneroRecord(storedConfirmations = 1))
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) {
+            adapter.getTransactions(null, null, Int.MAX_VALUE, FilterTransactionType.All, null, null)
+        }
+    }
+
+    private suspend fun TestScope.startWithMoneroPending(
+        pendingHash: String,
+        history: List<TransactionRecord>,
+        page: List<TransactionRecord> = history,
+        offlineStatus: ColoredValue? = null,
+        records: MutableStateFlow<List<TransactionRecord>> = MutableStateFlow(emptyList()),
+    ): TransactionInfoService {
+        val pending = createPendingRecord(
+            token = moneroToken,
+            source = createSource(moneroToken.blockchain),
+            uid = "offline-xmr",
+            transactionHash = pendingHash,
+            timestamp = 1_000L,
+            amount = BigDecimal.ONE,
+            toAddress = "xmr-recipient",
+        )
+        every { adapter.getTransactionRecordsFlow(any(), any(), any()) } returns records
+        coEvery { adapter.getTransactions(null, null, Int.MAX_VALUE, FilterTransactionType.All, null, null) } returns
+            history
+        val service = createService(initialTransactionRecord = pending, offlineStatus = offlineStatus)
+        backgroundScope.launch { service.start() }
+        advanceUntilIdle()
+
+        records.value = page
+        advanceUntilIdle()
+        return service
+    }
+
+    private suspend fun TestScope.startWithPendingThenReal(
+        offlineStatus: ColoredValue?,
+        realHiddenFlow: StateFlow<Boolean> = MutableStateFlow(true),
+    ): TransactionInfoService {
+        val token = createToken()
+        val source = createSource(blockchain = token.blockchain)
+        val pendingRecord = createPendingRecord(
+            token = token,
+            source = source,
+            uid = "pending-1",
+            transactionHash = "",
+            timestamp = 1_715_000_000,
+            amount = BigDecimal("0.5"),
+            toAddress = "bc1-recipient",
+        )
+        val realRecord = createMockRecord(
+            recordUid = "real-outgoing",
+            recordHash = "real-hash",
+            source = source,
+            recordToken = token,
+            mainValue = TransactionValue.CoinValue(token, BigDecimal("-0.5")),
+            timestamp = 1_715_000_005,
+            toAddress = "bc1-recipient",
+            type = TransactionRecordType.BITCOIN_OUTGOING,
+        )
+        val records = MutableStateFlow(emptyList<TransactionRecord>())
+        every { adapter.getTransactionRecordsFlow(any(), any(), any()) } returns records
+        every { balanceHiddenManager.transactionInfoHiddenFlow("pending-1", any()) } returns MutableStateFlow(false)
+        every { balanceHiddenManager.transactionInfoHiddenFlow("real-outgoing", any()) } returns realHiddenFlow
+        val service = createService(initialTransactionRecord = pendingRecord, offlineStatus = offlineStatus)
+        backgroundScope.launch { service.start() }
+        advanceUntilIdle()
+        assertFalse(service.transactionInfoItem.hideAmount)
+        assertEquals(offlineStatus, service.transactionInfoItem.offlineStatus)
+
+        records.value = listOf(realRecord)
+        advanceUntilIdle()
+        return service
+    }
+
+    @Test
+    fun recordEmission_moneroRecordDroppedFromHistory_stopsAdvancingWithChainHeight() = runTest(dispatcher) {
+        val record = createMoneroRecord(storedConfirmations = 3)
+        val chainHeight = MutableStateFlow(1_004)
+        every { adapter.lastBlockInfo } answers { LastBlockInfo(chainHeight.value) }
+        val updates = MutableSharedFlow<List<TransactionRecord>>()
+        every { adapter.getTransactionRecordsFlow(any(), any(), any()) } returns updates
+        val service = createService(initialTransactionRecord = record)
+        backgroundScope.launch { service.start() }
+        advanceUntilIdle()
+        assertEquals(1_004, service.transactionInfoItem.lastBlockInfo?.height)
+
+        updates.emit(emptyList())
+        chainHeight.value = 1_012
+        lastBlockSubject.onNext(Unit)
+        advanceUntilIdle()
+
+        assertNull(service.transactionInfoItem.lastBlockInfo)
+        assertEquals(3L, record.confirmations(service.transactionInfoItem.lastBlockInfo?.height))
+    }
+
+    @Test
+    fun recordEmission_moneroRecordListedAgain_resumesAdvancingWithChainHeight() = runTest(dispatcher) {
+        val record = createMoneroRecord(storedConfirmations = 3)
+        every { adapter.lastBlockInfo } returns LastBlockInfo(1_012)
+        val updates = MutableSharedFlow<List<TransactionRecord>>()
+        every { adapter.getTransactionRecordsFlow(any(), any(), any()) } returns updates
+        val service = createService(initialTransactionRecord = record)
+        backgroundScope.launch { service.start() }
+        advanceUntilIdle()
+        updates.emit(emptyList())
+        advanceUntilIdle()
+        assertNull(service.transactionInfoItem.lastBlockInfo)
+
+        updates.emit(listOf(record))
+        advanceUntilIdle()
+
+        assertEquals(1_012, service.transactionInfoItem.lastBlockInfo?.height)
+    }
+
+    @Test
+    fun recordEmission_awaitingMoneroRecordBeyondRefreshedPage_followsFullHistory() = runTest(dispatcher) {
+        val record = createMoneroRecord(storedConfirmations = 3)
+        every { adapter.lastBlockInfo } returns LastBlockInfo(1_006)
+        coEvery { adapter.getTransactions(null, null, Int.MAX_VALUE, FilterTransactionType.All, null, null) } returns
+            listOf(createMoneroRecord(storedConfirmations = 6))
+        val updates = MutableSharedFlow<List<TransactionRecord>>()
+        every { adapter.getTransactionRecordsFlow(any(), any(), any()) } returns updates
+        val service = createService(initialTransactionRecord = record)
+        backgroundScope.launch { service.start() }
+        advanceUntilIdle()
+
+        updates.emit(emptyList())
+        advanceUntilIdle()
+
+        assertEquals(1_006, service.transactionInfoItem.lastBlockInfo?.height)
+        assertEquals(6L, (service.transactionRecord as MoneroTransactionRecord).confirmations)
+    }
+
+    @Test
+    fun recordEmission_confirmedMoneroRecordBeyondRefreshedPage_keepsChainHeight() = runTest(dispatcher) {
+        val record = createMoneroRecord(storedConfirmations = 500)
+        every { adapter.lastBlockInfo } returns LastBlockInfo(1_506)
+        val updates = MutableSharedFlow<List<TransactionRecord>>()
+        every { adapter.getTransactionRecordsFlow(any(), any(), any()) } returns updates
+        val service = createService(initialTransactionRecord = record)
+        backgroundScope.launch { service.start() }
+        advanceUntilIdle()
+
+        updates.emit(emptyList())
+        advanceUntilIdle()
+
+        assertEquals(1_506, service.transactionInfoItem.lastBlockInfo?.height)
+    }
+
+    @Test
+    fun recordEmission_nonMoneroRecordMissing_keepsChainHeight() = runTest(dispatcher) {
+        every { adapter.lastBlockInfo } returns LastBlockInfo(1_012)
+        val updates = MutableSharedFlow<List<TransactionRecord>>()
+        every { adapter.getTransactionRecordsFlow(any(), any(), any()) } returns updates
+        val service = createService()
+        backgroundScope.launch { service.start() }
+        advanceUntilIdle()
+
+        updates.emit(emptyList())
+        advanceUntilIdle()
+
+        assertEquals(1_012, service.transactionInfoItem.lastBlockInfo?.height)
+    }
+
+    private val moneroToken = Token(
+        Coin("monero", "Monero", "XMR"),
+        Blockchain(BlockchainType.Monero, "Monero", null),
+        TokenType.Native,
+        12,
+    )
+
+    private fun createMoneroRecord(
+        storedConfirmations: Long,
+        type: TransactionRecordType = TransactionRecordType.MONERO_INCOMING,
+    ): MoneroTransactionRecord {
+        val token = moneroToken
+        return MoneroTransactionRecord(
+            uid = "xmr-uid",
+            transactionHash = "xmr-hash",
+            blockHeight = 1_000,
+            confirmationsThreshold = 10,
+            timestamp = 1_000L,
+            source = createSource(token.blockchain),
+            transactionRecordType = type,
+            token = token,
+            amount = BigDecimal.ONE,
+            fee = TransactionValue.CoinValue(token, BigDecimal.ZERO),
+            subaddressLabel = null,
+            isPending = false,
+            confirmations = storedConfirmations,
+        )
     }
 
     private fun createThorchainRecord(token: Token, fee: TransactionValue?) = ThorchainTransactionRecord(

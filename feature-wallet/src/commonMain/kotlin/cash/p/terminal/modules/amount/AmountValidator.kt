@@ -17,12 +17,13 @@ class AmountValidator {
         availableBalance: BigDecimal,
         minimumSendAmount: BigDecimal? = null,
         maximumSendAmount: BigDecimal? = null,
-        leaveSomeBalanceForFee: Boolean = false
+        leaveSomeBalanceForFee: Boolean = false,
+        overBalanceCaution: HSCaution? = null,
     ) = when {
         coinAmount == null -> null
         coinAmount == BigDecimal.ZERO -> null
         coinAmount > availableBalance -> {
-            SendErrorInsufficientBalance(coinCode, availableBalance.toPlainString())
+            overBalanceCaution ?: SendErrorInsufficientBalance(coinCode, availableBalance.toPlainString())
         }
         minimumSendAmount != null && coinAmount < minimumSendAmount -> {
             SendErrorMinimumSendAmount(minimumSendAmount)

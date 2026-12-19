@@ -11,7 +11,9 @@ import cash.p.terminal.premium.domain.rule.PremiumRule
 import cash.p.terminal.premium.domain.rule.UNITS_PER_COIN
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.Token
+import cash.p.terminal.wallet.entities.TokenQuery
 import cash.p.terminal.wallet.entities.TokenType
+import cash.p.terminal.wallet.managers.IBalanceHiddenManager
 import io.horizontalsystems.core.entities.BlockchainType
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
@@ -26,13 +28,41 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 /** What has to stay on the balance for Premium; [free] can be spent without losing it. */
-data class PremiumReserve(val free: BigDecimal, val reserve: BigDecimal) {
+data class PremiumReserve(
+    val free: BigDecimal,
+    val reserve: BigDecimal,
+    val safeFree: BigDecimal = free,
+    internal val coin: PremiumCoin? = null,
+    internal val check: PremiumReserveCheck? = null,
+) {
     /** Null when nothing is reserved. */
-    fun hint(amount: BigDecimal?): PremiumAmountHintState? = PremiumAmountHintState(
-        free = free,
-        reserve = reserve,
-        amountExceedsFree = amount != null && amount > free,
-    ).takeIf { reserve.signum() > 0 }
+    fun hint(
+        amount: BigDecimal?,
+        returnedCoin: PremiumCoin? = null,
+        returnedAmount: BigDecimal? = null,
+        recipient: String? = null,
+    ): PremiumAmountHintState? {
+        if (reserve.signum() <= 0) return null
+        val ruleCheck = check?.takeIf { it.status != null && it.live != null }
+        val exceeds = when {
+            amount == null -> false
+            ruleCheck != null && coin != null -> {
+                val spend = PremiumSpend(
+                    coin = coin,
+                    units = amount.toUnits(RoundingMode.UP),
+                    returned = returnedHoldings(returnedCoin, returnedAmount),
+                    receiver = recipient,
+                )
+                ruleCheck.wouldLose(spend)
+            }
+            else -> amount > safeFree
+        }
+        return PremiumAmountHintState(
+            free = free,
+            reserve = reserve,
+            amountExceedsFree = exceeds,
+        )
+    }
 }
 
 /** The Premium reserve and loss warnings of the wallet a send or swap spends from. */
@@ -55,7 +85,13 @@ class PremiumSpendGuard(
             val free = check?.free?.get(coin)
             val held = check?.live?.get(coin)
             val reserve = if (free != null && held != null) {
-                PremiumReserve(free.toCoins(), (held - free).toCoins())
+                PremiumReserve(
+                    free = free.toCoins(),
+                    reserve = (held - free).toCoins(),
+                    safeFree = (check.safeFree[coin] ?: free).toCoins(),
+                    coin = coin,
+                    check = check,
+                )
             } else {
                 null
             }
@@ -84,15 +120,15 @@ class PremiumSpendGuard(
         tokenOut: Token,
         amountOutMin: BigDecimal?,
         recipient: String?,
-    ): PremiumLossSheetState? {
-        val coinOut = tokenOut.premiumCoin()
-        val returned = if (coinOut != null && amountOutMin != null) {
-            Holdings.of(coinOut, amountOutMin.toUnits(RoundingMode.DOWN))
-        } else {
-            Holdings.ZERO
-        }
-        return lossSheet(account, tokenIn, amountIn, PremiumLossOperation.SWAP, recipient, returned, SWAP_CHECK_BUDGET)
-    }
+    ): PremiumLossSheetState? = lossSheet(
+        account = account,
+        token = tokenIn,
+        amount = amountIn,
+        operation = PremiumLossOperation.SWAP,
+        receiver = recipient,
+        returned = returnedHoldings(tokenOut.premiumCoin(), amountOutMin),
+        checkBudget = SWAP_CHECK_BUDGET,
+    )
 
     /** Null when nothing is lost, warnings are off or [token] is no Premium coin. */
     private suspend fun lossSheet(
@@ -107,8 +143,15 @@ class PremiumSpendGuard(
         if (!settings.warnEnabled) return null
         val coin = token.premiumCoin() ?: return null
         val units = amount.toUnits(RoundingMode.UP)
+        val budgetMs = if (checkBudget.isFinite()) {
+            checkBudget.inWholeMilliseconds
+        } else {
+            PremiumReserveService.DEFAULT_CHECK_TIMEOUT_MS
+        }
         val check = try {
-            withTimeout(checkBudget) { reserveService.check(account, PremiumSpend(coin, units, returned, receiver)) }
+            withTimeout(checkBudget) {
+                reserveService.check(account, PremiumSpend(coin, units, returned, receiver), budgetMs)
+            }
         } catch (_: TimeoutCancellationException) {
             PremiumReserveCheck.UNVERIFIED
         }
@@ -137,6 +180,24 @@ internal fun Token.premiumCoin(): PremiumCoin? {
     val contract = (type as? TokenType.Eip20)?.address ?: return null
     return PremiumCoin.entries.firstOrNull { it.contract.equals(contract, ignoreCase = true) }
 }
+
+internal fun PremiumCoin.bscTokenQueryId(): String =
+    TokenQuery.eip20(BlockchainType.BinanceSmartChain, contract).id
+
+internal fun Token?.isOtherPremiumBalanceHidden(balanceHiddenManager: IBalanceHiddenManager): Boolean =
+    this?.premiumCoin()?.other
+        ?.let { balanceHiddenManager.isWalletBalanceHidden(it.bscTokenQueryId()) }
+        ?: balanceHiddenManager.balanceHidden
+
+internal fun BigDecimal?.isSameAmount(other: BigDecimal?): Boolean =
+    if (this == null || other == null) this == other else compareTo(other) == 0
+
+private fun returnedHoldings(coin: PremiumCoin?, amount: BigDecimal?): Holdings =
+    if (coin != null && amount != null && amount.signum() >= 0) {
+        Holdings.of(coin, amount.toUnits(RoundingMode.DOWN))
+    } else {
+        Holdings.ZERO
+    }
 
 private fun BigDecimal.toUnits(rounding: RoundingMode): BigInteger =
     multiply(BigDecimal(UNITS_PER_COIN)).setScale(0, rounding).toBigIntegerExact()

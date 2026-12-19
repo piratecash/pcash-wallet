@@ -2,7 +2,6 @@ package cash.p.terminal.modules.balance.ui
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,7 +14,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -27,8 +25,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cash.p.terminal.feature.wallet.FaqTopic
@@ -45,6 +43,9 @@ import cash.p.terminal.modules.balance.BalanceViewModel
 import cash.p.terminal.modules.balance.HeaderNote
 import cash.p.terminal.modules.balance.TotalUIState
 import cash.p.terminal.modules.displayoptions.DisplayOptionsPage
+import cash.p.terminal.modules.emergencytransfer.EmergencyTransferBanner
+import cash.p.terminal.modules.emergencytransfer.ui.EmergencyReportInput
+import cash.p.terminal.modules.emergencytransfer.ui.EmergencyReportPage
 import cash.p.terminal.modules.manageaccount.dialogs.showBackupRequiredDialog
 import cash.p.terminal.modules.manageaccounts.ManageAccountsModule
 import cash.p.terminal.modules.nft.NftCollectionPage
@@ -78,6 +79,8 @@ import cash.p.terminal.resources.Balance_Send
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.Swap
 import cash.p.terminal.resources.balance_swap_backup_required_description
+import cash.p.terminal.resources.emergency_transfer_banner_confirming
+import cash.p.terminal.resources.emergency_transfer_banner_left
 import cash.p.terminal.resources.ic_arrow_down_left_24
 import cash.p.terminal.resources.ic_arrow_up_right_24
 import cash.p.terminal.resources.ic_coins_stacking
@@ -90,9 +93,9 @@ import cash.p.terminal.resources.stacking
 import cash.p.terminal.resources.staking_details
 import cash.p.terminal.ui_compose.Select
 import cash.p.terminal.ui_compose.components.BalanceActionButton
+import cash.p.terminal.ui_compose.components.BorderedArrowBanner
 import cash.p.terminal.ui_compose.components.HSSwipeRefresh
 import cash.p.terminal.ui_compose.components.HudMessenger
-import cash.p.terminal.ui_compose.components.RowWithArrow
 import cash.p.terminal.ui_compose.components.VSpacer
 import cash.p.terminal.ui_compose.components.openOrNotifyUnsupported
 import cash.p.terminal.ui_compose.components.rememberHudMessenger
@@ -330,6 +333,19 @@ fun BalanceItems(
                 }
             }
 
+            uiState.emergencyTransferBanner?.let { banner ->
+                item {
+                    EmergencyTransferBannerRow(
+                        banner = banner,
+                        modifier = Modifier.padding(vertical = 22.dp, horizontal = 16.dp),
+                        onClick = {
+                            val input = EmergencyReportInput(banner.destinationAccountId, banner.transferId)
+                            navigation.slideFromRight(EmergencyReportPage(input))
+                        }
+                    )
+                }
+            }
+
             if (uiState.pendingSwapCount > 0 && swapSupported) {
                 item {
                     PendingSwapBanner(
@@ -447,7 +463,8 @@ fun BalanceItems(
                     prefillWords = restore.words,
                     prefillPassphrase = restore.passphrase,
                     prefillMoneroHeight = restore.moneroHeight,
-                    prefillMnemonicLanguageName = restore.language?.name
+                    prefillMnemonicLanguageName = restore.language?.name,
+                    prefillScheme = restore.scheme
                 )
             )
         )
@@ -552,21 +569,45 @@ private fun PendingSwapBanner(
     modifier: Modifier,
     onClick: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(12.dp)
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .border(1.dp, ComposeAppTheme.colors.textSecondary, shape)
-    ) {
-        RowWithArrow(
-            text = if (count == 1) {
-                stringResource(Res.string.multi_swap_unfinished)
-            } else {
-                stringResource(Res.string.multi_swap_unfinished_plural).format(count)
-            },
-            onClick = onClick
-        )
+    BorderedArrowBanner(
+        text = if (count == 1) {
+            stringResource(Res.string.multi_swap_unfinished)
+        } else {
+            stringResource(Res.string.multi_swap_unfinished_plural).format(count)
+        },
+        onClick = onClick,
+        modifier = modifier,
+    )
+}
+
+@Composable
+internal fun EmergencyTransferBannerRow(
+    banner: EmergencyTransferBanner,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val text = when (banner.status) {
+        EmergencyTransferBanner.Status.Confirming ->
+            stringResource(Res.string.emergency_transfer_banner_confirming, banner.assetCount)
+        EmergencyTransferBanner.Status.NotTransferred ->
+            stringResource(Res.string.emergency_transfer_banner_left, banner.assetCount)
+    }
+    BorderedArrowBanner(text = text, onClick = onClick, modifier = modifier)
+}
+
+@Preview
+@Composable
+private fun EmergencyTransferBannerRowPreview() {
+    ComposeAppTheme {
+        Column(Modifier.background(ComposeAppTheme.colors.backgroundBase)) {
+            EmergencyTransferBanner.Status.entries.forEach { status ->
+                EmergencyTransferBannerRow(
+                    banner = EmergencyTransferBanner("destination", "transfer", status, assetCount = 3),
+                    onClick = {},
+                    modifier = Modifier.padding(vertical = 22.dp, horizontal = 16.dp),
+                )
+            }
+        }
     }
 }
 

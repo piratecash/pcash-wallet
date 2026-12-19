@@ -95,6 +95,7 @@ class LocalStorageManager(
     private val TRANSFER_PASSCODE_ENABLED = "transfer_passcode_enabled"
     private val TRANSACTION_DISPLAY_LEVEL = "transaction_display_level"
     private val ADDRESS_POISONING_VIEW_MODE = "address_poisoning_view_mode"
+    private val SMART_MIDDLE_ENABLED = "smart_middle_enabled"
     private val TRANSACTION_HIDE_SECRET_PIN = "transaction_hide_secret_pin"
     private val NON_RECOMMENDED_ACCOUNT_ALERT_DISMISSED_ACCOUNTS =
         "non_recommended_account_alert_dismissed_accounts"
@@ -117,6 +118,10 @@ class LocalStorageManager(
 
     private val _utxoExpertModeEnabledFlow = MutableStateFlow(false)
     override val utxoExpertModeEnabledFlow = _utxoExpertModeEnabledFlow
+
+    private val _smartMiddleEnabledFlow =
+        MutableStateFlow(preferences.getBoolean(SMART_MIDDLE_ENABLED, true))
+    override val smartMiddleEnabledFlow = _smartMiddleEnabledFlow.asStateFlow()
 
     private val gson by lazy { Gson() }
 
@@ -256,7 +261,8 @@ class LocalStorageManager(
         }
 
     override fun clear() {
-        preferences.edit().clear().apply()
+        preferences.edit { clear() }
+        _smartMiddleEnabledFlow.value = true
     }
 
     override var currentTheme: ThemeType
@@ -424,6 +430,13 @@ class LocalStorageManager(
         }
         set(value) {
             preferences.edit { putInt(ADDRESS_POISONING_VIEW_MODE, value.ordinal) }
+        }
+
+    override var smartMiddleEnabled: Boolean
+        get() = preferences.getBoolean(SMART_MIDDLE_ENABLED, true)
+        set(value) {
+            preferences.edit { putBoolean(SMART_MIDDLE_ENABLED, value) }
+            _smartMiddleEnabledFlow.update { value }
         }
     override var transactionHideSecretPin: EncryptedString?
         get() = preferences.getString(TRANSACTION_HIDE_SECRET_PIN, null)?.let {

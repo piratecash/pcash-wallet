@@ -35,18 +35,23 @@ val AccountType.ownsFullZcashGroup: Boolean
 fun Collection<TokenQuery>.expandedZcashAddressSpecQueries(
     accountType: AccountType
 ): List<TokenQuery> {
-    return replacingZcashQueries { accountType.ownsFullZcashGroup && it.isZcashAddressSpec }
+    return replacingZcashQueries(accountType) { accountType.ownsFullZcashGroup && it.isZcashAddressSpec }
 }
 
 fun Collection<TokenQuery>.normalizedZcashWalletQueriesForLoad(
     accountType: AccountType
 ): List<TokenQuery> {
-    return replacingZcashQueries {
+    return replacingZcashQueries(accountType) {
         it.isLegacyZcash || (accountType.ownsFullZcashGroup && it.isZcashAddressSpec)
     }
 }
 
+/** The post-quantum key is derived from the seed only. */
+private fun AccountType.canOwnZcashQuery(tokenQuery: TokenQuery): Boolean = ownsFullZcashGroup ||
+    tokenQuery.tokenType != TokenType.AddressSpecTyped(TokenType.AddressSpecType.PostQuantum)
+
 private fun Collection<TokenQuery>.replacingZcashQueries(
+    accountType: AccountType,
     shouldReplace: (TokenQuery) -> Boolean
 ): List<TokenQuery> {
     var zcashAdded = false
@@ -55,10 +60,10 @@ private fun Collection<TokenQuery>.replacingZcashQueries(
         this@replacingZcashQueries.forEach { tokenQuery ->
             if (shouldReplace(tokenQuery)) {
                 if (!zcashAdded) {
-                    addAll(zcashAddressSpecTokenQueries)
+                    addAll(zcashAddressSpecTokenQueries.filter(accountType::canOwnZcashQuery))
                     zcashAdded = true
                 }
-            } else {
+            } else if (accountType.canOwnZcashQuery(tokenQuery)) {
                 add(tokenQuery)
             }
         }

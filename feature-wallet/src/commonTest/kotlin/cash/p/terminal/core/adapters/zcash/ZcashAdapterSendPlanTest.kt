@@ -3,6 +3,7 @@ package cash.p.terminal.core.adapters.zcash
 import cash.p.terminal.core.LocalizedException
 import cash.p.terminal.core.OfflineZcashSignRequest
 import cash.p.terminal.core.ZcashFeeEstimate
+import cash.p.terminal.core.ZcashMaxSendable
 import cash.p.terminal.core.managers.NotBroadcastException
 import cash.p.terminal.wallet.entities.TokenType.AddressSpecType
 import cash.p.zcash.BroadcastResult
@@ -69,7 +70,7 @@ class ZcashAdapterSendPlanTest : ZcashAdapterTestFixture() {
     fun maxSendable_threeNotesAtTheLegacyRate_isTheBalanceMinusTheActualFee() = runTest(dispatcher) {
         startAdapter()
 
-        assertEquals(zec(65_000), adapter.maxSendable(RECIPIENT, memo = ""))
+        assertEquals(zec(65_000), adapter.maxSendable(RECIPIENT, memo = "")?.amount)
     }
 
     @Test
@@ -113,19 +114,35 @@ class ZcashAdapterSendPlanTest : ZcashAdapterTestFixture() {
     }
 
     @Test
-    fun maxSendable_saplingClosedOrPostQuantum_throwsTypedZcashError() = runTest(dispatcher) {
+    fun maxSendable_saplingClosed_throwsSaplingPoolClosed() = runTest(dispatcher) {
         startAdapter()
         coEvery { zcashWallet.maxSendable(any(), any(), any(), any(), any()) } throws
             ZcashException("[sapling-closed] nu8")
+
         assertFailsWith<ZcashAdapter.ZcashError.SaplingPoolClosed> {
             adapter.maxSendable(RECIPIENT, memo = "")
         }
+    }
 
+    @Test
+    fun maxSendable_postQuantumAddressOnLedger_throwsLedgerPostQuantumRecipient() = runTest(dispatcher) {
+        stubLedgerAccount()
+        startAdapter()
         coEvery { zcashWallet.maxSendable(any(), any(), any(), any(), any()) } throws
             ZcashException("[post-quantum-address] pq")
-        assertFailsWith<ZcashAdapter.ZcashError.PostQuantumNotSupported> {
+
+        assertFailsWith<ZcashAdapter.ZcashError.LedgerPostQuantumRecipient> {
             adapter.maxSendable(RECIPIENT, memo = "")
         }
+    }
+
+    @Test
+    fun maxSendable_sizeCapped_reportsTheLimit() = runTest(dispatcher) {
+        startAdapter()
+        coEvery { zcashWallet.maxSendable(any(), any(), any(), any(), any()) } returns
+            MaxSendable(amount = 70_000, fee = 10_000, limitedBySize = true)
+
+        assertEquals(ZcashMaxSendable(zec(70_000), limitedBySize = true), adapter.maxSendable(RECIPIENT, memo = ""))
     }
 
     @Test
@@ -375,14 +392,29 @@ class ZcashAdapterSendPlanTest : ZcashAdapterTestFixture() {
     }
 
     @Test
-    fun estimateFee_postQuantumNativeError_isRefusedWithPostQuantumNotSupported() = runTest(dispatcher) {
+    fun estimateFee_postQuantumAddressOnTrezor_isRefusedWithTrezorPostQuantumRecipient() = runTest(dispatcher) {
+        stubTrezorAccount()
         startAdapter()
         coEvery { zcashWallet.prepare(any(), any(), any()) } throws ZcashException("[post-quantum-address] pq")
 
         assertEquals(
-            ZcashFeeEstimate.Refused(ZcashAdapter.ZcashError.PostQuantumNotSupported),
+            ZcashFeeEstimate.Refused(ZcashAdapter.ZcashError.TrezorPostQuantumRecipient),
             adapter.estimateFee(zec(40_000), RECIPIENT, memo = ""),
         )
+    }
+
+    @Test
+    fun estimateFee_sdkPlanRefusals_areRefusedWithTheirOwnErrors() = runTest(dispatcher) {
+        startAdapter()
+        mapOf(
+            "[tx-too-large] 400000 bytes" to ZcashAdapter.ZcashError.TransactionTooLarge,
+            "[dust-output] 100 zat" to ZcashAdapter.ZcashError.PostQuantumDust,
+            "[dust-change] 100 zat" to ZcashAdapter.ZcashError.DustChange,
+        ).forEach { (message, expected) ->
+            coEvery { zcashWallet.prepare(any(), any(), any()) } throws ZcashException(message)
+
+            assertEquals(ZcashFeeEstimate.Refused(expected), adapter.estimateFee(zec(40_000), RECIPIENT, memo = ""))
+        }
     }
 
     @Test
@@ -398,15 +430,16 @@ class ZcashAdapterSendPlanTest : ZcashAdapterTestFixture() {
     }
 
     @Test
-    fun send_postQuantumNativeError_failsNotBroadcastWithPostQuantumNotSupported() = runTest(dispatcher) {
+    fun send_postQuantumKeyMissingAtSigning_failsNotBroadcastWithSigningFailed() = runTest(dispatcher) {
         startAdapter()
-        coEvery { zcashWallet.prepare(any(), any(), any()) } throws ZcashException("[post-quantum-address] pq")
+        coEvery { zcashWallet.sign(any(), any(), any(), any()) } throws
+            ZcashException("[post-quantum-key-required] no seed")
 
         val failure = assertFailsWith<NotBroadcastException> {
             adapter.send(zec(40_000), RECIPIENT, memo = "")
         }
 
-        assertEquals(ZcashAdapter.ZcashError.PostQuantumNotSupported, failure.cause)
+        assertEquals(ZcashAdapter.ZcashError.SigningFailed, failure.cause)
     }
 
     @Test
@@ -488,7 +521,8 @@ class ZcashAdapterSendPlanTest : ZcashAdapterTestFixture() {
      * only spending everything with the recipient paying the fee gets by on 15000.
      */
     private fun stubNotesOf127000ToATransparentRecipient() {
-        coEvery { zcashWallet.maxSendable(any(), any(), any(), any(), any()) } returns MaxSendable(112_000, 15_000)
+        coEvery { zcashWallet.maxSendable(any(), any(), any(), any(), any()) } returns
+            MaxSendable(112_000, 15_000, limitedBySize = false)
         coEvery { zcashWallet.prepare(any(), any(), any()) } coAnswers {
             val amount = secondArg<List<Recipient>>().single().amount
             val feasible = thirdArg<PaymentOptions>().recipientPaysFee && amount == 127_000L ||
@@ -531,10 +565,10 @@ class ZcashAdapterSendPlanTest : ZcashAdapterTestFixture() {
         const val HEIGHT = 3_500_000
         const val TX_ID = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
         const val REFUSAL = "tx has incorrect consensus branch id"
-        val SWEEP = MaxSendable(amount = 65_000, fee = 15_000)
+        val SWEEP = MaxSendable(amount = 65_000, fee = 15_000, limitedBySize = false)
         val UNIFIED_POOLS = PoolSet.of(Pool.ORCHARD, Pool.IRONWOOD)
         val TRANSPARENT_POOL = PoolSet.of(Pool.TRANSPARENT)
-        val BOUNDARY_MAX = MaxSendable(amount = 70_000, fee = 10_000)
+        val BOUNDARY_MAX = MaxSendable(amount = 70_000, fee = 10_000, limitedBySize = false)
         val BOUNDARY_RECIPIENT = Recipient(RECIPIENT, BOUNDARY_MAX.amount, memo = null)
         val PREPARED = PreparedTransaction(byteArrayOf(1))
         val SWEEP_TX = PreparedTransaction(byteArrayOf(3))

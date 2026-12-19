@@ -147,7 +147,7 @@ object OneInchProvider : EvmSwapProvider() {
         val swapTx = swap.transaction
 
         val amountOut = swap.toTokenAmount.toBigDecimal().movePointLeft(swap.toToken.decimals).stripTrailingZeros()
-        val amountOutMin = amountOut - amountOut / BigDecimal(100) * slippage
+        val amountOutMin = amountOut.minusSlippagePercent(slippage)
 
         val fields = buildList {
             settingRecipient.value?.let {
@@ -172,3 +172,6 @@ object OneInchProvider : EvmSwapProvider() {
         )
     }
 }
+
+internal fun BigDecimal.minusSlippagePercent(slippage: BigDecimal): BigDecimal =
+    multiply(BigDecimal(100) - slippage).movePointLeft(2).coerceAtLeast(BigDecimal.ZERO)

@@ -4,11 +4,13 @@ import android.util.Log
 import cash.p.terminal.modules.transactions.FilterTransactionType
 import cash.p.terminal.wallet.AdapterState
 import cash.p.terminal.wallet.AdapterStoppedException
+import cash.p.terminal.wallet.entities.TokenType.AddressSpecType
 import cash.p.zcash.Balance
 import cash.p.zcash.Pool
 import cash.p.zcash.PoolBalance
 import cash.p.zcash.SyncState
 import cash.p.zcash.Transaction
+import cash.p.zcash.ZcashException
 import io.horizontalsystems.core.BackgroundManagerState
 import io.horizontalsystems.core.entities.BlockchainType
 import io.mockk.coEvery
@@ -148,6 +150,23 @@ class ZcashAdapterLifecycleTest : ZcashAdapterTestFixture() {
         emitSessionSyncState(SyncState.Synced)
         advanceUntilIdle()
         assertEquals(AdapterState.Synced, adapter.balanceState)
+    }
+
+    @Test
+    fun balanceState_postQuantumKeyNotRegistered_failsOnlyThePostQuantumWallet() = runTest(dispatcher) {
+        val error = ZcashException("[seed-mismatch] another wallet")
+        every { session.postQuantumKeyError } returns error
+        val postQuantum = createAdapter(AddressSpecType.PostQuantum).apply { start() }
+        val unified = createAdapter(AddressSpecType.Unified).apply { start() }
+        advanceUntilIdle()
+
+        emitSessionSyncState(SyncState.Synced)
+        advanceUntilIdle()
+
+        assertEquals(AdapterState.NotSynced(error), postQuantum.balanceState)
+        assertEquals(AdapterState.Synced, unified.balanceState)
+        postQuantum.stop()
+        unified.stop()
     }
 
     @Test

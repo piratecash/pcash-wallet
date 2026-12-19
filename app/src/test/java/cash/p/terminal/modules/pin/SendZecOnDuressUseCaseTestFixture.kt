@@ -17,6 +17,7 @@ import cash.p.terminal.wallet.IAccountsStorage
 import cash.p.terminal.wallet.IAdapter
 import cash.p.terminal.wallet.IAdapterManager
 import cash.p.terminal.wallet.IWalletManager
+import cash.p.terminal.wallet.MnemonicScheme
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.wallet.WalletFactory
@@ -186,7 +187,11 @@ abstract class SendZecOnDuressUseCaseTestFixture {
     protected fun createTestAccount(id: String = "account-123"): Account = Account(
         id = id,
         name = "Test Account",
-        type = AccountType.Mnemonic(words = List(12) { "word$it" }, passphrase = ""),
+        type = AccountType.Mnemonic(
+            words = List(12) { "word$it" },
+            passphrase = "",
+            scheme = MnemonicScheme.Standard,
+        ),
         origin = AccountOrigin.Created,
         level = 0,
         isBackedUp = true,

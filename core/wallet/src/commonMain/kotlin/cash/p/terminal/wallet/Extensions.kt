@@ -53,7 +53,10 @@ val Token.badge: String?
         }
 
         is TokenType.AddressSpecTyped -> {
-            tokenType.type.name.uppercase()
+            when (tokenType.type) {
+                TokenType.AddressSpecType.PostQuantum -> "PQ"
+                else -> tokenType.type.name.uppercase()
+            }
         }
 
         else -> {
@@ -81,6 +84,7 @@ val TokenType.AddressSpecType.zCashCoinType: ZCashCoinType
         TokenType.AddressSpecType.Shielded -> ZCashCoinType.Shielded
         TokenType.AddressSpecType.Transparent -> ZCashCoinType.Transparent
         TokenType.AddressSpecType.Unified -> ZCashCoinType.Unified
+        TokenType.AddressSpecType.PostQuantum -> ZCashCoinType.PostQuantum
     }
 
 

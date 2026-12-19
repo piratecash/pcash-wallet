@@ -22,7 +22,7 @@ val TokenQuery.versionFreeTokenType: TokenType
 
 val TokenQuery.paymentUriTokenUid: String?
     get() = when (tokenType) {
-        is TokenType.Derived, is TokenType.AddressTyped -> null
+        is TokenType.Derived, is TokenType.AddressTyped, is TokenType.AddressSpecTyped -> null
         else -> versionFreeTokenType.id
     }
 

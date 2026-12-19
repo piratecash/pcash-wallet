@@ -18,6 +18,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import cash.p.terminal.wallet.MnemonicScheme
 
 class BeamSendNavigationTest {
     @Test
@@ -42,7 +43,7 @@ class BeamSendNavigationTest {
     fun nativeAdmission_rejectsGamingNonNativeAndWrongSession() {
         val account = mockk<Account> {
             every { id } returns "account"
-            every { type } returns AccountType.Mnemonic(emptyList(), "")
+            every { type } returns AccountType.Mnemonic(emptyList(), "", MnemonicScheme.Standard)
         }
         val token = mockk<Token> {
             every { blockchainType } returns BlockchainType.Beam

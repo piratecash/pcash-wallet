@@ -2,6 +2,8 @@ package cash.p.terminal.modules.restoreaccount.restoremnemonic
 
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.invalid_height_format
+import cash.p.terminal.resources.restore_error_ledger_phrase
+import cash.p.terminal.resources.restore_error_standard_phrase
 import cash.p.terminal.core.IAccountFactory
 import cash.p.terminal.core.managers.SeedPhraseQrCrypto
 import cash.p.terminal.core.managers.WalletActivator
@@ -10,10 +12,14 @@ import cash.p.terminal.core.usecase.MoneroWalletUseCase
 import cash.p.terminal.core.usecase.ValidateMoneroHeightUseCase
 import cash.p.terminal.core.usecase.ValidateMoneroMnemonicUseCase
 import io.horizontalsystems.core.Translator
+import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.IAccountManager
+import cash.p.terminal.wallet.MnemonicScheme
 import io.horizontalsystems.core.IThirdKeyboard
 import io.horizontalsystems.hdwalletkit.Language
+import io.mockk.Runs
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -47,6 +53,7 @@ class RestoreMnemonicViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(dispatcher)
+        every { validateMoneroMnemonicUseCase(any(), false) } just Runs
         every { accountFactory.getNextAccountName() } returns "Wallet 1"
         every { thirdKeyboardStorage.isThirdPartyKeyboardAllowed } returns false
     }
@@ -102,7 +109,8 @@ class RestoreMnemonicViewModelTest {
                 words = List(25) { "word$it" },
                 passphrase = "",
                 moneroHeight = 123L,
-                language = null
+                language = null,
+                scheme = null
             )
             advanceUntilIdle()
 
@@ -209,7 +217,8 @@ class RestoreMnemonicViewModelTest {
                 words = spanishSeed12,
                 passphrase = "",
                 moneroHeight = null,
-                language = Language.Spanish
+                language = Language.Spanish,
+                scheme = null
             )
             advanceUntilIdle()
 
@@ -231,7 +240,8 @@ class RestoreMnemonicViewModelTest {
                 words = simplifiedChineseSeed12,
                 passphrase = "",
                 moneroHeight = null,
-                language = Language.TraditionalChinese
+                language = Language.TraditionalChinese,
+                scheme = null
             )
             advanceUntilIdle()
 
@@ -292,7 +302,8 @@ class RestoreMnemonicViewModelTest {
                 words = japaneseSeed12,
                 passphrase = "",
                 moneroHeight = null,
-                language = null
+                language = null,
+                scheme = null
             )
             advanceUntilIdle()
 
@@ -351,7 +362,211 @@ class RestoreMnemonicViewModelTest {
             assertEquals(listOf(start..text.lastIndex), viewModel.uiState.invalidWordRanges)
         }
 
-    private fun createViewModel() = RestoreMnemonicViewModel(
+    // ==================== Ledger scheme and the QR-scheme check ====================
+
+    @Test
+    fun onProceed_ledgerTaggedWordsSubmittedAsStandard_refusesWithLedgerMessage() =
+        runTest(dispatcher) {
+            val viewModel = createViewModel()
+            viewModel.applyQrPhrase(ledgerPhrase, MnemonicScheme.Ledger)
+
+            viewModel.onProceed(MnemonicScheme.Standard)
+            advanceUntilIdle()
+
+            assertNull(viewModel.uiState.accountType)
+            assertEquals(Translator.getString(Res.string.restore_error_ledger_phrase), viewModel.uiState.error)
+        }
+
+    @Test
+    fun onProceed_ledgerTagThenSameWordsReappliedWithoutScheme_stillRefusesStandard() =
+        runTest(dispatcher) {
+            val viewModel = createViewModel()
+            viewModel.applyQrPhrase(ledgerPhrase, MnemonicScheme.Ledger)
+            viewModel.applyQrPhrase(ledgerPhrase, scheme = null)
+
+            viewModel.onProceed(MnemonicScheme.Standard)
+            advanceUntilIdle()
+
+            assertNull(viewModel.uiState.accountType)
+            assertEquals(Translator.getString(Res.string.restore_error_ledger_phrase), viewModel.uiState.error)
+        }
+
+    @Test
+    fun onProceed_standardTaggedWordsSubmittedAsLedger_refusesWithStandardMessage() =
+        runTest(dispatcher) {
+            val viewModel = createViewModel()
+            viewModel.applyQrPhrase(ledgerPhrase, MnemonicScheme.Standard)
+
+            viewModel.onProceed(MnemonicScheme.Ledger)
+            advanceUntilIdle()
+
+            assertNull(viewModel.uiState.accountType)
+            assertEquals(Translator.getString(Res.string.restore_error_standard_phrase), viewModel.uiState.error)
+        }
+
+    @Test
+    fun onProceed_ledgerTaggedWordsSubmittedAsLedger_yieldsLedgerMnemonic() =
+        runTest(dispatcher) {
+            val viewModel = createViewModel()
+            viewModel.applyQrPhrase(ledgerPhrase, MnemonicScheme.Ledger)
+
+            viewModel.onProceed(MnemonicScheme.Ledger)
+            advanceUntilIdle()
+
+            assertEquals(AccountType.Mnemonic(ledgerPhrase, "", MnemonicScheme.Ledger), viewModel.uiState.accountType)
+        }
+
+    @Test
+    fun onProceed_taggedWordsEditedAfterScan_skipsSchemeCheck() =
+        runTest(dispatcher) {
+            val viewModel = createViewModel()
+            viewModel.applyQrPhrase(ledgerPhrase, MnemonicScheme.Ledger)
+            val edited = englishPhrase.joinToString(" ")
+            viewModel.onEnterMnemonicPhrase(edited, edited.length)
+
+            viewModel.onProceed(MnemonicScheme.Standard)
+            advanceUntilIdle()
+
+            assertEquals(
+                AccountType.Mnemonic(englishPhrase, "", MnemonicScheme.Standard),
+                viewModel.uiState.accountType,
+            )
+        }
+
+    @Test
+    fun onProceed_plainWordsWithoutScheme_acceptsEitherScheme() =
+        runTest(dispatcher) {
+            MnemonicScheme.entries.forEach { scheme ->
+                val viewModel = createViewModel()
+                viewModel.applyQrPhrase(ledgerPhrase, scheme = null)
+
+                viewModel.onProceed(scheme)
+                advanceUntilIdle()
+
+                assertEquals(AccountType.Mnemonic(ledgerPhrase, "", scheme), viewModel.uiState.accountType)
+            }
+        }
+
+    @Test
+    fun onProceed_ledgerWithStaleMoneroFlag_takesBip39Branch() =
+        runTest(dispatcher) {
+            val viewModel = createViewModel()
+            viewModel.onToggleMoneroMnemonic(true)
+            val text = ledgerPhrase.joinToString(" ")
+            viewModel.onEnterMnemonicPhrase(text, text.length)
+
+            viewModel.onProceed(MnemonicScheme.Ledger)
+            advanceUntilIdle()
+
+            assertEquals(AccountType.Mnemonic(ledgerPhrase, "", MnemonicScheme.Ledger), viewModel.uiState.accountType)
+        }
+
+    @Test
+    fun applyPrefill_reappliedAfterEdit_keepsEditedPhrase() =
+        runTest(dispatcher) {
+            val viewModel = createViewModel()
+            val prefill = ledgerPhrase.joinToString(" ")
+            viewModel.applyPrefillPhrase(ledgerPhrase, MnemonicScheme.Standard)
+            val edited = englishPhrase.joinToString(" ")
+            viewModel.onEnterMnemonicPhrase(edited, edited.length)
+
+            viewModel.applyPrefillPhrase(ledgerPhrase, MnemonicScheme.Standard)
+            viewModel.onProceed(MnemonicScheme.Standard)
+            advanceUntilIdle()
+
+            assertEquals(edited, viewModel.displayedPhrase(prefill))
+            assertEquals(
+                AccountType.Mnemonic(englishPhrase, "", MnemonicScheme.Standard),
+                viewModel.uiState.accountType,
+            )
+        }
+
+    @Test
+    fun onProceed_standardPrefillThenLedgerScanThenPrefillReapplied_refusesStandard() =
+        runTest(dispatcher) {
+            val viewModel = createViewModel()
+            viewModel.applyPrefillPhrase(ledgerPhrase, MnemonicScheme.Standard)
+            viewModel.applyQrPhrase(ledgerPhrase, MnemonicScheme.Ledger)
+
+            viewModel.applyPrefillPhrase(ledgerPhrase, MnemonicScheme.Standard)
+            viewModel.onProceed(MnemonicScheme.Standard)
+            advanceUntilIdle()
+
+            assertNull(viewModel.uiState.accountType)
+            assertEquals(Translator.getString(Res.string.restore_error_ledger_phrase), viewModel.uiState.error)
+        }
+
+    @Test
+    fun onProceed_wordsTaggedOnAnotherPageOfFlow_refusesOtherScheme() =
+        runTest(dispatcher) {
+            val flowTag = QrSchemeTag()
+            createViewModel(flowTag).applyQrPhrase(ledgerPhrase, MnemonicScheme.Standard)
+            val advanced = createViewModel(flowTag)
+            advanced.applyPrefillPhrase(ledgerPhrase, scheme = null)
+
+            advanced.onProceed(MnemonicScheme.Ledger)
+            advanceUntilIdle()
+
+            assertNull(advanced.uiState.accountType)
+            assertEquals(Translator.getString(Res.string.restore_error_standard_phrase), advanced.uiState.error)
+        }
+
+    @Test
+    fun onProceed_ledgerScanThenAdvancedReopenedWithOlderStandardPrefill_refusesStandard() =
+        runTest(dispatcher) {
+            val flowTag = QrSchemeTag()
+            createViewModel(flowTag).applyPrefillPhrase(ledgerPhrase, MnemonicScheme.Standard)
+            createViewModel(flowTag).applyQrPhrase(ledgerPhrase, MnemonicScheme.Ledger)
+            val reopened = createViewModel(flowTag)
+            reopened.applyPrefillPhrase(ledgerPhrase, MnemonicScheme.Standard)
+
+            reopened.onProceed(MnemonicScheme.Standard)
+            advanceUntilIdle()
+
+            assertNull(reopened.uiState.accountType)
+            assertEquals(Translator.getString(Res.string.restore_error_ledger_phrase), reopened.uiState.error)
+        }
+
+    @Test
+    fun onProceed_firstNavigationPrefillWithScheme_tagsTheFlow() =
+        runTest(dispatcher) {
+            val viewModel = createViewModel()
+            viewModel.applyPrefillPhrase(ledgerPhrase, MnemonicScheme.Ledger)
+
+            viewModel.onProceed(MnemonicScheme.Standard)
+            advanceUntilIdle()
+
+            assertNull(viewModel.uiState.accountType)
+            assertEquals(Translator.getString(Res.string.restore_error_ledger_phrase), viewModel.uiState.error)
+        }
+
+    @Test
+    fun onProceed_ledgerPhraseThenOtherPhraseScannedOnAnotherPage_stillRefusesStandard() =
+        runTest(dispatcher) {
+            val flowTag = QrSchemeTag()
+            val basic = createViewModel(flowTag)
+            basic.applyQrPhrase(ledgerPhrase, MnemonicScheme.Ledger)
+            createViewModel(flowTag).applyQrPhrase(englishPhrase, MnemonicScheme.Standard)
+
+            basic.onProceed(MnemonicScheme.Standard)
+            advanceUntilIdle()
+
+            assertNull(basic.uiState.accountType)
+            assertEquals(Translator.getString(Res.string.restore_error_ledger_phrase), basic.uiState.error)
+        }
+
+    private fun RestoreMnemonicViewModel.applyPrefillPhrase(words: List<String>, scheme: MnemonicScheme?) =
+        applyPrefill(words = words, passphrase = "", moneroHeight = null, language = null, scheme = scheme)
+
+    private fun RestoreMnemonicViewModel.applyQrPhrase(words: List<String>, scheme: MnemonicScheme?) =
+        applyMnemonicPhrase(words = words, passphrase = "", moneroHeight = null, language = null, scheme = scheme)
+
+    private val ledgerPhrase = ("glory promote mansion idle axis finger extra february uncover one trip resource " +
+            "lawn turtle enact monster seven myth punch hobby comfort wild raise skin").split(" ")
+    private val englishPhrase = ("abandon abandon abandon abandon abandon abandon " +
+            "abandon abandon abandon abandon abandon about").split(" ")
+
+    private fun createViewModel(qrSchemeTag: QrSchemeTag = QrSchemeTag()) = RestoreMnemonicViewModel(
         validateMoneroMnemonicUseCase = validateMoneroMnemonicUseCase,
         validateMoneroHeightUseCase = validateMoneroHeightUseCase,
         moneroWalletUseCase = moneroWalletUseCase,
@@ -359,6 +574,7 @@ class RestoreMnemonicViewModelTest {
         walletActivator = walletActivator,
         seedPhraseQrCrypto = seedPhraseQrCrypto,
         accountFactory = accountFactory,
-        thirdKeyboardStorage = thirdKeyboardStorage
+        thirdKeyboardStorage = thirdKeyboardStorage,
+        qrSchemeTag = qrSchemeTag
     )
 }

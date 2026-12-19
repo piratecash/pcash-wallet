@@ -7,7 +7,9 @@ import kotlinx.coroutines.test.runTest
 import java.math.BigInteger
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class BinanceBlockQueriesTest {
 
@@ -70,5 +72,67 @@ class BinanceBlockQueriesTest {
         coEvery { rpc.transactionCount(any(), any(), any()) } returns "0x8000000000000000"
 
         assertNull(api.transactionCount("0xa", "pending"))
+    }
+
+    @Test
+    fun isTransactionMined_notFoundOnFirstNode_returnsFalseWithoutFailover() = runTest {
+        coEvery { rpc.transactionByHash(any(), "0xtx") } returns RpcTransaction(found = false)
+
+        assertFalse(api.isTransactionMined("0xtx", "0xaa", 5L))
+        coVerify(exactly = 1) { rpc.transactionByHash(any(), "0xtx") }
+    }
+
+    @Test
+    fun isTransactionMined_pendingOnFirstNode_returnsFalseWithoutFailover() = runTest {
+        coEvery { rpc.transactionByHash(any(), "0xtx") } returns
+            RpcTransaction(found = true, from = "0xaa", nonceHex = "0x5", blockNumberHex = null)
+
+        assertFalse(api.isTransactionMined("0xtx", "0xaa", 5L))
+        coVerify(exactly = 1) { rpc.transactionByHash(any(), "0xtx") }
+    }
+
+    @Test
+    fun isTransactionMined_firstNodeNullThenMinedIgnoreCase_fallsOverAndReturnsTrue() = runTest {
+        coEvery { rpc.transactionByHash(any(), "0xtx") } returnsMany listOf(
+            null,
+            RpcTransaction(found = true, from = "0xAA", nonceHex = "0x5", blockNumberHex = "0x10"),
+        )
+
+        assertTrue(api.isTransactionMined("0xtx", "0xaa", 5L))
+        coVerify(exactly = 2) { rpc.transactionByHash(any(), "0xtx") }
+    }
+
+    @Test
+    fun isTransactionMined_malformedFieldsThenMined_fallsOverAndReturnsTrue() = runTest {
+        coEvery { rpc.transactionByHash(any(), "0xtx") } returnsMany listOf(
+            RpcTransaction(found = true, from = null, nonceHex = "0x5", blockNumberHex = "0x10"),
+            RpcTransaction(found = true, from = "0xaa", nonceHex = "bad", blockNumberHex = "0x10"),
+            RpcTransaction(found = true, from = "0xaa", nonceHex = "0x5", blockNumberHex = "0x"),
+            RpcTransaction(found = true, from = "0xaa", nonceHex = "0x5", blockNumberHex = "0x10"),
+        )
+
+        assertTrue(api.isTransactionMined("0xtx", "0xaa", 5L))
+        coVerify(exactly = 4) { rpc.transactionByHash(any(), "0xtx") }
+    }
+
+    @Test
+    fun isTransactionMined_mismatchedFromOrNonce_returnsFalseWithoutFailover() = runTest {
+        coEvery { rpc.transactionByHash(any(), "0xtx1") } returns
+            RpcTransaction(found = true, from = "0xbb", nonceHex = "0x5", blockNumberHex = "0x10")
+        coEvery { rpc.transactionByHash(any(), "0xtx2") } returns
+            RpcTransaction(found = true, from = "0xaa", nonceHex = "0x4", blockNumberHex = "0x10")
+
+        assertFalse(api.isTransactionMined("0xtx1", "0xaa", 5L))
+        assertFalse(api.isTransactionMined("0xtx2", "0xaa", 5L))
+        coVerify(exactly = 1) { rpc.transactionByHash(any(), "0xtx1") }
+        coVerify(exactly = 1) { rpc.transactionByHash(any(), "0xtx2") }
+    }
+
+    @Test
+    fun isTransactionMined_allNodesFail_returnsFalse() = runTest {
+        coEvery { rpc.transactionByHash(any(), "0xtx") } throws IllegalStateException("down")
+
+        assertFalse(api.isTransactionMined("0xtx", "0xaa", 5L))
+        coVerify(exactly = 13) { rpc.transactionByHash(any(), "0xtx") }
     }
 }

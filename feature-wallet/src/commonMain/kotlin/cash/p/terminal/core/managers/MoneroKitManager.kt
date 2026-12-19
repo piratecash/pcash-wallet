@@ -549,6 +549,9 @@ class DefaultMoneroNativeWalletRuntime(
         moneroKitManager.withExclusiveNativeWallet(block)
 }
 
+/** Both values come from one guarded read, in atomic units. */
+data class MoneroBalances(val total: Long, val unlocked: Long)
+
 /**
  * A single read of the native/service facts that authorize a callback or hardware spend.
  * Keeping this boundary injectable lets JVM tests exercise callback handling without loading JNI.
@@ -654,6 +657,12 @@ private data class MoneroWalletCredentials(
     val fileName: String,
     val password: String,
 )
+
+/** Every transaction of one sweep, with the amount and fee the wallet built them for. */
+class MoneroSweep(val txIds: List<String>, val amount: BigDecimal, val fee: BigDecimal)
+
+/** The sweep's commit failed midway: any of its transactions may already be on the network. */
+class MoneroSweepUncertainException(val sweep: MoneroSweep, cause: Throwable) : Exception(cause)
 
 /** Keeps the message `isNoInternetException()` and the NotSynced presentation rely on. */
 internal class MoneroNodeUnreachableException : Exception("No internet connection")
@@ -2425,6 +2434,41 @@ class MoneroKitWrapper(
         }
     }
 
+    /**
+     * Sends the whole unlocked balance of a software wallet. The kit may split a sweep into several
+     * transactions and commit them one by one, so every id is returned. A failure before the commit
+     * comes as [NotBroadcastException], one during it as [MoneroSweepUncertainException].
+     */
+    suspend fun sweepAll(address: String, priority: PendingTransaction.Priority): MoneroSweep =
+        withUserOperationLock {
+            withContext(Dispatchers.IO) {
+                val sweep = try {
+                    prepareSweep(address, priority)
+                } catch (e: Exception) {
+                    throw NotBroadcastException(e)
+                }
+                try {
+                    MoneroSweep(moneroWalletService.sendTransactionIds(null), sweep.amount, sweep.fee)
+                } catch (e: Exception) {
+                    throw MoneroSweepUncertainException(sweep, e)
+                }
+            }
+        }
+
+    // The totals are read before the commit disposes the pending transaction.
+    private fun prepareSweep(address: String, priority: PendingTransaction.Priority): MoneroSweep {
+        check(!hardwareWallet) { "Sweep is unavailable for hardware Monero wallets" }
+        val wallet = checkNotNull(moneroWalletService.wallet) { "Monero wallet not initialized" }
+        val txData = buildTxData(BigDecimal.ZERO, address, null, wallet, priority)
+        moneroWalletService.prepareTransaction(txData.apply { amount = Wallet.SWEEP_ALL })
+        val pending = checkNotNull(wallet.pendingTransaction) { "Sweep was not created" }
+        return MoneroSweep(
+            txIds = pending.getTxIdsJ()?.filterNotNull().orEmpty(),
+            amount = pending.getAmount().toBigDecimal().movePointLeft(MoneroAdapter.decimal),
+            fee = pending.getFee().toBigDecimal().movePointLeft(MoneroAdapter.decimal),
+        )
+    }
+
     // Marked before the lock, so a running Ledger sync gives the device up instead of finishing first.
     private suspend fun <T> withUserOperationLock(block: suspend () -> T): T =
         if (proxyProtocol) {
@@ -2586,11 +2630,12 @@ class MoneroKitWrapper(
     suspend fun estimateFee(
         amount: BigDecimal,
         address: String,
-        memo: String?
+        memo: String?,
+        priority: PendingTransaction.Priority = PendingTransaction.Priority.Priority_Default,
     ): Long = withInterruptingLock {
         val wallet = moneroWalletService.wallet
             ?: throw IllegalStateException("Monero wallet not initialized")
-        val txData = buildTxData(amount, address, memo, wallet)
+        val txData = buildTxData(amount, address, memo, wallet, priority)
         val fee = wallet.estimateTransactionFee(txData)
         if (fee < 0) {
             throw IllegalStateException("Failed to estimate fee: wallet not synced with daemon")
@@ -2602,12 +2647,13 @@ class MoneroKitWrapper(
         amount: BigDecimal,
         address: String,
         memo: String?,
-        wallet: Wallet
+        wallet: Wallet,
+        priority: PendingTransaction.Priority = PendingTransaction.Priority.Priority_Default,
     ) = TxData().apply {
         this.destination = address
         this.amount = amount.movePointRight(MoneroAdapter.decimal).toLong()
         this.mixin = wallet.defaultMixin
-        this.priority = PendingTransaction.Priority.Priority_Default
+        this.priority = priority
         memo?.let {
             this.userNotes = UserNotes(it)
         }
@@ -2662,7 +2708,7 @@ class MoneroKitWrapper(
         return walletFileNameForStatus?.let { File(moneroWalletStorage.walletsRoot(), it) }
     }
 
-    // Every native close goes through here so getBalance() can void reads that overlap it.
+    // Every native close goes through here so getBalances() can void reads that overlap it.
     private fun closeNativeWallet(saveWallet: Boolean): Boolean = try {
         nativeCloseSequence++
         moneroWalletService.stop(saveWallet)
@@ -2670,27 +2716,19 @@ class MoneroKitWrapper(
         nativeCloseSequence++
     }
 
-    // Add methods for balance, transactions, etc.
-    fun getBalance(): Long? {
+    fun getBalance(): Long? = getBalances()?.total
+
+    fun getBalances(): MoneroBalances? {
         // Odd sequence = closing: the kit then reads 0 instead of failing, so an overlapping close voids the read.
         val closeSequence = nativeCloseSequence
         if (!isStarted || closeSequence % 2 != 0) return null
-        val balance = try {
-            moneroWalletService.wallet?.balance
+        val balances = try {
+            moneroWalletService.wallet?.let { MoneroBalances(total = it.balance, unlocked = it.unlockedBalance) }
         } catch (e: Exception) {
-            logger.warning("getBalance: failed to fetch balance", e)
+            logger.warning("getBalances: failed to fetch balances", e)
             null
         }
-        return balance.takeIf { nativeCloseSequence == closeSequence }
-    }
-
-    fun getUnlockedBalance(): Long {
-        return try {
-            moneroWalletService.wallet?.unlockedBalance ?: 0L
-        } catch (e: Exception) {
-            logger.warning("getUnlockedBalance: failed to fetch unlocked balance", e)
-            0L
-        }
+        return balances.takeIf { nativeCloseSequence == closeSequence }
     }
 
     fun getAddress(): String {
@@ -2799,24 +2837,20 @@ class MoneroKitWrapper(
 
         val nativeConnected =
             health.nativeConnectionIsConnected && health.serviceConnectionIsConnected
-        if (nativeConnected) {
-            setLastBlockInfoForSession(
-                session,
-                if (moneroWalletService.daemonHeight != 0L) {
-                    LastBlockInfo(moneroWalletService.daemonHeight.toInt())
-                } else {
-                    null
-                },
-            )
-            emitTransactionsStateUpdatedForSession(session)
-        }
-
-        val isSynchronized = health.isFullyHealthy
+        // Chain length of the callback's wallet: native confirmations count from it, while the
+        // kit's per-block daemonHeight is the new block's zero-based index.
         val currentHeight = if (nativeConnected) {
             tryOrNull { wallet?.blockChainHeight } ?: 0
         } else {
             0
         }
+        if (nativeConnected) {
+            if (!full) refreshHistoryWhileAwaiting(wallet)
+            setLastBlockInfoForSession(session, currentHeight.takeIf { it > 0 }?.let { LastBlockInfo(it.toInt()) })
+            emitTransactionsStateUpdatedForSession(session)
+        }
+
+        val isSynchronized = health.isFullyHealthy
         // Manager-level height is a daemon RPC and nativeConnected lies while offline, so the device
         // network state gates it too — otherwise losing network mid-sync blocks the native callback.
         val totalHeight = if (nativeConnected && !isSynchronized && connectivityManager.isConnected.value) {
@@ -2830,6 +2864,16 @@ class MoneroKitWrapper(
             resolveSyncState(nativeConnected, isSynchronized, currentHeight, totalHeight),
         )
         return true
+    }
+
+    // The kit re-reads history only on money events: a payment a reorg removed would stay cached and count on.
+    private fun refreshHistoryWhileAwaiting(wallet: Wallet?) {
+        // While catching up the kit re-reads history on every block itself.
+        if (wallet == null || tryOrNull { wallet.isSynchronized } != true) return
+        val history = wallet.history ?: return
+        if (history.all.any { !it.isFailed && it.confirmations < TransactionInfo.CONFIRMATION }) {
+            tryOrNull { wallet.refreshHistory() }
+        }
     }
 
     private fun notConnectedState() = AdapterState.NotSynced(IllegalStateException("Not connected"))

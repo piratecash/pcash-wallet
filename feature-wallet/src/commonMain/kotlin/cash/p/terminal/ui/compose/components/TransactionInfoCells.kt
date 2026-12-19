@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -41,6 +40,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.tooling.preview.Preview
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -65,6 +66,7 @@ import cash.p.terminal.modules.transactions.TransactionStatus
 import cash.p.terminal.modules.transactions.riskColor
 import cash.p.terminal.modules.transactions.riskTextRes
 import cash.p.terminal.navigation.HSNavigation
+import cash.p.terminal.strings.helpers.SmartMiddleFinder
 import cash.p.terminal.strings.helpers.shorten
 import cash.p.terminal.ui_compose.ColorName
 import cash.p.terminal.ui_compose.ColoredValue
@@ -83,6 +85,7 @@ import cash.p.terminal.ui_compose.components.InfoBottomSheet
 import cash.p.terminal.ui_compose.components.RowUniversal
 import cash.p.terminal.ui_compose.components.SectionUniversalLawrence
 import cash.p.terminal.modules.transactions.poison_status.CopyWarningBottomSheet
+import cash.p.terminal.modules.transactions.poison_status.SmartMiddleAddressText
 import cash.p.terminal.modules.transactions.poison_status.SuspiciousAddressAction
 import cash.p.terminal.ui_compose.components.TextImportantError
 import cash.p.terminal.ui_compose.components.TextImportantWarning
@@ -108,6 +111,9 @@ import cash.p.terminal.wallet.Wallet
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.core.helpers.DateHelper
 import cash.p.terminal.resources.Res
+import cash.p.terminal.resources.monero_incoming_confirmation_hint
+import cash.p.terminal.resources.monero_outgoing_confirmation_hint
+import org.jetbrains.compose.resources.pluralStringResource
 import cash.p.terminal.resources.ic_attention_24
 import cash.p.terminal.resources.CoinPlatforms_Native
 import cash.p.terminal.resources.Contacts_AddAddress
@@ -161,7 +167,11 @@ import cash.p.terminal.entities.TransactionMemo
 fun SectionTitleCell(
     title: String,
     value: String,
-    iconResId: DrawableResource?
+    iconResId: DrawableResource?,
+    rawAddress: String? = null,
+    smartMiddleEnabled: Boolean = false,
+    onSmartMiddleClick: (() -> Unit)? = null,
+    hidden: Boolean = false,
 ) {
     RowUniversal(
         modifier = Modifier.padding(horizontal = 16.dp),
@@ -175,17 +185,43 @@ fun SectionTitleCell(
             )
         }
 
-        body_leah(text = title)
+        if (rawAddress != null && smartMiddleEnabled && !hidden) {
+            val parts = remember(rawAddress) {
+                SmartMiddleFinder.formatShortened(
+                    address = rawAddress,
+                    smartMiddleEnabled = true,
+                    compact = true,
+                )
+            }
+            body_leah(
+                text = title,
+                modifier = Modifier.weight(1f),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            HSpacer(8.dp)
+            SmartMiddleAddressText(
+                parts = parts,
+                style = ComposeAppTheme.typography.subhead1,
+                color = ComposeAppTheme.colors.textSecondary,
+                compact = true,
+                textAlign = TextAlign.End,
+                pillStyle = ComposeAppTheme.typography.subhead1,
+                onHighlightClick = onSmartMiddleClick,
+            )
+        } else {
+            body_leah(text = title)
 
-        subhead1_grey(
-            modifier = Modifier
-                .weight(1f)
-                .padding(start = 8.dp),
-            text = value,
-            textAlign = TextAlign.End,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+            subhead1_grey(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 8.dp),
+                text = if (hidden && rawAddress != null) "*****" else value,
+                textAlign = TextAlign.End,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }
 
@@ -247,6 +283,29 @@ fun DescriptionCell(text: String) {
         modifier = Modifier.padding(start = 32.dp, end = 32.dp, bottom = 12.dp),
         text = text
     )
+}
+
+@Composable
+fun MoneroConfirmationHintCell(incoming: Boolean, minutesLeft: Int) {
+    val hint = if (incoming) {
+        Res.plurals.monero_incoming_confirmation_hint
+    } else {
+        Res.plurals.monero_outgoing_confirmation_hint
+    }
+    DescriptionCell(
+        text = pluralStringResource(hint, minutesLeft, minutesLeft)
+    )
+}
+
+@Preview
+@Composable
+private fun MoneroConfirmationHintCellPreview() {
+    ComposeAppTheme {
+        Column {
+            MoneroConfirmationHintCell(incoming = true, minutesLeft = 14)
+            MoneroConfirmationHintCell(incoming = false, minutesLeft = 2)
+        }
+    }
 }
 
 @Composable
@@ -404,6 +463,8 @@ fun TransactionInfoAddressCell(
     collapseAddress: Boolean = false,
     collapsedMaxLines: Int = 1,
     hidden: Boolean = false,
+    smartMiddleEnabled: Boolean = false,
+    onSmartMiddleClick: (() -> Unit)? = null,
 ) {
     val copyWithHud = rememberCopyWithHud(sensitive = hidden)
     var dialogState by remember { mutableStateOf<AddressDialogState>(AddressDialogState.Hidden) }
@@ -429,6 +490,7 @@ fun TransactionInfoAddressCell(
                 copyAddress()
             }
         },
+        reserveAddressWidth = smartMiddleEnabled,
     ) {
         ExpandableAddressValue(
             text = value.orHide(hidden),
@@ -436,7 +498,9 @@ fun TransactionInfoAddressCell(
             onValueClick = onValueClick,
             collapsible = collapseAddress,
             collapsedMaxLines = collapsedMaxLines,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.fillMaxWidth(),
+            smartMiddleEnabled = smartMiddleEnabled && !hidden,
+            onSmartMiddleClick = onSmartMiddleClick,
         )
     }
     TransactionInfoAddressDialogs(
@@ -461,7 +525,8 @@ private fun TransactionInfoAddressRow(
     showAdd: Boolean,
     onAddClick: () -> Unit,
     onCopyClick: () -> Unit,
-    addressContent: @Composable RowScope.() -> Unit,
+    reserveAddressWidth: Boolean = false,
+    addressContent: @Composable () -> Unit,
 ) {
     RowUniversal(
         modifier = Modifier
@@ -473,10 +538,20 @@ private fun TransactionInfoAddressRow(
                 )
             ),
     ) {
-        subhead2_grey(text = title)
+        if (reserveAddressWidth) {
+            ReservedTitleAndAddressLayout(
+                title = title,
+                addressContent = addressContent,
+                modifier = Modifier.weight(1f),
+            )
+        } else {
+            subhead2_grey(text = title)
 
-        HSpacer(16.dp)
-        addressContent()
+            HSpacer(16.dp)
+            Box(modifier = Modifier.weight(1f)) {
+                addressContent()
+            }
+        }
 
         if (showAdd) {
             HSpacer(16.dp)
@@ -491,6 +566,46 @@ private fun TransactionInfoAddressRow(
             icon = Res.drawable.ic_copy_20,
             onClick = onCopyClick,
         )
+    }
+}
+
+@Composable
+private fun ReservedTitleAndAddressLayout(
+    title: String,
+    addressContent: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Layout(
+        modifier = modifier,
+        content = {
+            subhead2_grey(
+                text = title,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Box {
+                addressContent()
+            }
+        },
+    ) { measurables, constraints ->
+        val gapPx = 16.dp.roundToPx()
+        val maxWidth = constraints.maxWidth
+        val minAddressPx = minOf(96.dp.roundToPx(), (maxWidth * 0.55f).toInt())
+        val maxTitleWidth = (maxWidth - gapPx - minAddressPx).coerceAtLeast(0)
+        val titlePlaceable = measurables[0].measure(
+            constraints.copy(minWidth = 0, maxWidth = maxTitleWidth, minHeight = 0)
+        )
+        val addressMaxWidth = (maxWidth - titlePlaceable.width - gapPx).coerceAtLeast(0)
+        val addressPlaceable = measurables[1].measure(
+            constraints.copy(minWidth = addressMaxWidth, maxWidth = addressMaxWidth, minHeight = 0)
+        )
+        val height = maxOf(titlePlaceable.height, addressPlaceable.height)
+        layout(maxWidth, height) {
+            val titleY = (height - titlePlaceable.height) / 2
+            val addressY = (height - addressPlaceable.height) / 2
+            titlePlaceable.placeRelative(0, titleY)
+            addressPlaceable.placeRelative(titlePlaceable.width + gapPx, addressY)
+        }
     }
 }
 
@@ -572,11 +687,33 @@ private fun ExpandableAddressValue(
     collapsible: Boolean,
     collapsedMaxLines: Int,
     modifier: Modifier = Modifier,
+    smartMiddleEnabled: Boolean = false,
+    onSmartMiddleClick: (() -> Unit)? = null,
 ) {
     var showFullAddress by remember(text) { mutableStateOf(false) }
     val expanded = showFullAddress || !collapsible
     val onClick = onValueClick ?: {
-        showFullAddress = !showFullAddress
+        if (collapsible) showFullAddress = !showFullAddress
+    }
+
+    if (expanded && smartMiddleEnabled) {
+        val parts = remember(text) {
+            SmartMiddleFinder.formatFull(text, smartMiddleEnabled = true)
+        }
+        SmartMiddleAddressText(
+            parts = parts,
+            style = ComposeAppTheme.typography.subhead1,
+            color = ComposeAppTheme.colors.textPrimary,
+            textAlign = textAlign,
+            pillStyle = ComposeAppTheme.typography.subhead1,
+            onHighlightClick = onSmartMiddleClick,
+            modifier = modifier.clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick,
+            ),
+        )
+        return
     }
 
     subhead1_leah(
@@ -680,15 +817,28 @@ fun TransactionInfoStatusCell(
 
             TransactionStatus.Pending -> {
                 Box(modifier = pendingTapModifier) {
-                    HSCircularProgressIndicator(progress = 0.15f, size = 20.dp)
+                    TransactionStatusProgress(progress = 0.15f)
                 }
             }
 
             is TransactionStatus.Processing -> {
-                HSCircularProgressIndicator(progress = status.progress, size = 20.dp)
+                TransactionStatusProgress(progress = status.progress)
             }
         }
     }
+}
+
+@Composable
+private fun TransactionStatusProgress(progress: Float) {
+    HSCircularProgressIndicator(
+        // A stale chain height gives zero or negative progress: keep the arc visible so the ring reads as spinning.
+        progress = progress.coerceAtLeast(0.15f),
+        size = 20.dp,
+        color = ComposeAppTheme.colors.brandDefault,
+        trackColor = ComposeAppTheme.colors.controlActionBorder,
+        strokeWidth = 3.dp,
+        strokeCap = StrokeCap.Butt,
+    )
 }
 
 @Composable

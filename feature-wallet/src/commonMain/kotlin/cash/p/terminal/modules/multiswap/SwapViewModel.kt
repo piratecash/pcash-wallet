@@ -10,7 +10,6 @@ import cash.p.terminal.core.HSCaution
 import cash.p.terminal.modules.multiswap.action.ISwapProviderAction
 import cash.p.terminal.modules.multiswap.action.ActionCreate
 import cash.p.terminal.modules.multiswap.providers.IMultiSwapProvider
-import cash.p.terminal.modules.multiswap.providers.isOffChain
 import cash.p.terminal.modules.multiswap.providers.ZcashRefundAddressReservation
 import cash.p.terminal.modules.multiswap.providers.ZcashRefundAddressUnavailable
 import cash.p.terminal.modules.multiswap.settings.SwapSettingRecipient
@@ -19,6 +18,7 @@ import cash.p.terminal.modules.multiswap.exchange.LegStatus
 import cash.p.terminal.modules.multiswap.exchange.LegUiState
 import cash.p.terminal.modules.multiswap.exchange.MultiSwapExchangePresentation
 import cash.p.terminal.modules.multiswap.exchange.MultiSwapExchangeUiState
+import cash.p.terminal.ui.compose.components.swapinput.AmountInputResult
 import cash.p.terminal.wallet.badge
 import cash.p.terminal.wallet.coinImageUrl
 import cash.p.terminal.wallet.MarketKitWrapper
@@ -35,11 +35,15 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import cash.p.terminal.modules.premium.AcceptedPremiumLoss
 import cash.p.terminal.modules.premium.PremiumAmountHintState
 import cash.p.terminal.modules.premium.PremiumLossSheetState
 import cash.p.terminal.modules.premium.PremiumReserve
 import cash.p.terminal.modules.premium.PremiumSpendGuard
+import cash.p.terminal.modules.premium.isOtherPremiumBalanceHidden
+import cash.p.terminal.modules.premium.isSameAmount
 import cash.p.terminal.modules.premium.premiumCoin
+import cash.p.terminal.premium.domain.rule.PremiumCoin
 import cash.p.terminal.wallet.IAccountManager
 import kotlinx.coroutines.launch
 import org.koin.java.KoinJavaComponent.inject
@@ -47,12 +51,15 @@ import io.horizontalsystems.tronkit.models.AccountResources
 import java.math.BigDecimal
 import java.math.RoundingMode
 import cash.p.terminal.core.getKoinInstance
+import cash.p.terminal.modules.balance.monero.MoneroAwaitingInfo
 import cash.p.terminal.manager.IConnectivityManager
 import kotlin.reflect.KClass
 import androidx.lifecycle.viewmodel.CreationExtras
 
 /** A shorter search keeps the usual label, so the text does not flicker. */
 private const val OTHER_OPTIONS_LABEL_DELAY_MS = 300L
+private const val CALCULATING_SHOW_DELAY_MS = 500L
+private const val CALCULATING_MIN_VISIBLE_MS = 500L
 
 private enum class MultiSwapRouteRefreshState { Idle, Refreshing, Failed }
 
@@ -61,8 +68,8 @@ class SwapViewModel(
     private val balanceService: TokenBalanceService,
     private val priceImpactService: PriceImpactService,
     currencyManager: CurrencyManager,
-    private val fiatServiceIn: FiatService,
-    private val fiatServiceOut: FiatService,
+    fiatServiceIn: FiatService,
+    fiatServiceOut: FiatService,
     private val timerService: TimerService,
     private val networkAvailabilityService: NetworkAvailabilityService,
     private val tronAccountWarningService: SwapTronAccountWarningService,
@@ -87,21 +94,25 @@ class SwapViewModel(
     var timeRemainingProgress by mutableStateOf<Float?>(null)
         private set
 
+    // Swapped on a pair flip: each service keeps its coin and live rate
+    private var fiatServiceIn = fiatServiceIn
+    private var fiatServiceOut = fiatServiceOut
     private var fiatAmountIn: BigDecimal? = null
     private var fiatAmountOut: BigDecimal? = null
-    private var fiatAmountInInputEnabled = false
-    private var fiatAmountOutInputEnabled = false
-    private var fiatInputDirection: SwapAmountDirection? = null
+    private var fiatRateIn: BigDecimal? = null
+    private var fiatRateOut: BigDecimal? = null
+    private val amountInput = SwapAmountInput()
+    private var calculatingVisible = false
     private val currency = currencyManager.baseCurrency
     private val balanceHiddenManager: IBalanceHiddenManager by inject(IBalanceHiddenManager::class.java)
     private val walletUseCase: WalletUseCase by inject(WalletUseCase::class.java)
     private val premiumSpendGuard: PremiumSpendGuard by inject(PremiumSpendGuard::class.java)
     private val accountManager: IAccountManager by inject(IAccountManager::class.java)
     private var premiumReserve: PremiumReserve? = null
-    private var shownPremiumLoss: BigDecimal? = null
+    private var shownPremiumLoss: AcceptedPremiumLoss? = null
 
-    /** The amount whose Premium loss the user accepted on Next; the confirm screen does not ask again up to it. */
-    var acceptedPremiumLoss: BigDecimal? = null
+    /** The loss terms the user accepted on Next; confirm does not ask again for matching terms up to that amount. */
+    var acceptedPremiumLoss: AcceptedPremiumLoss? = null
         private set
     private val refundAddressReservation: ZcashRefundAddressReservation by inject(
         ZcashRefundAddressReservation::class.java
@@ -142,6 +153,15 @@ class SwapViewModel(
             }
         }
         viewModelScope.launch {
+            quoteService.stateFlow
+                .map { it.quoting && !it.quoteMatchesInput && it.requestsQuote }
+                .delayedVisibility(CALCULATING_SHOW_DELAY_MS, CALCULATING_MIN_VISIBLE_MS)
+                .collect {
+                    calculatingVisible = it
+                    emitState()
+                }
+        }
+        viewModelScope.launch {
             balanceService.stateFlow.collect {
                 handleUpdatedBalanceState(it)
             }
@@ -171,14 +191,9 @@ class SwapViewModel(
                 handleUpdatedPriceImpactState(it)
             }
         }
-        viewModelScope.launch {
-            fiatServiceIn.stateFlow.collect {
-                handleUpdatedFiatState(it, SwapAmountDirection.In)
-            }
-        }
-        viewModelScope.launch {
-            fiatServiceOut.stateFlow.collect {
-                handleUpdatedFiatState(it, SwapAmountDirection.Out)
+        listOf(fiatServiceIn, fiatServiceOut).forEach { service ->
+            viewModelScope.launch {
+                service.stateFlow.collect { handleUpdatedFiatState(it, fiatDirection(service)) }
             }
         }
         viewModelScope.launch {
@@ -209,15 +224,16 @@ class SwapViewModel(
         }
     }
 
-    override fun createState(): SwapUiState {
+    override fun createState(): SwapUiState = baseState().let { state ->
+        state.copy(
+            topInput = amountInput.sideState(state, SwapAmountDirection.In, price(SwapAmountDirection.In)),
+            bottomInput = amountInput.sideState(state, SwapAmountDirection.Out, price(SwapAmountDirection.Out)),
+        )
+    }
+
+    private fun baseState(): SwapUiState {
         val feeToken = balanceState.feeToken
         val fee = balanceState.fee
-        val networkFeeFiatAmount = if (feeToken != null && fee != null) {
-            marketKit.coinPrice(feeToken.coin.uid, currency.code)?.let { coinPrice ->
-                fee * coinPrice.value
-            }
-        } else null
-
         return SwapUiState(
             amountIn = quoteState.amountIn,
             displayAmountOut = displayAmountOut,
@@ -233,11 +249,12 @@ class SwapViewModel(
             displayBalance = balanceState.displayBalance,
             networkFee = fee,
             networkFeeLoading = balanceState.feeLoading,
-            networkFeeFiatAmount = networkFeeFiatAmount,
+            networkFeeFiatAmount = if (feeToken != null && fee != null) fiatAmount(feeToken, fee) else null,
             feeToken = feeToken,
             feeCoinBalance = balanceState.feeCoinBalance,
             insufficientFeeBalance = balanceState.insufficientFeeBalance,
             feeBalanceRequired = balanceState.feeBalanceRequired,
+            moneroAwaiting = balanceState.moneroAwaiting,
             balanceHidden = quoteState.tokenIn?.let {
                 balanceHiddenManager.isWalletBalanceHidden(it.tokenQuery.id)
             } ?: balanceHiddenManager.balanceHidden,
@@ -248,11 +265,9 @@ class SwapViewModel(
             priceImpactCaution = priceImpactState.priceImpactCaution,
             fiatAmountIn = fiatAmountIn,
             fiatAmountOut = fiatAmountOut,
-            fiatPriceImpact = priceImpactState.fiatPriceImpact,
             currency = currency,
-            fiatAmountInInputEnabled = fiatAmountInInputEnabled,
-            fiatAmountOutInputEnabled = fiatAmountOutInputEnabled,
-            fiatPriceImpactLevel = priceImpactState.fiatPriceImpactLevel,
+            fiatAmountInInputEnabled = rateAvailable(SwapAmountDirection.In),
+            fiatAmountOutInputEnabled = rateAvailable(SwapAmountDirection.Out),
             timeout = timerState.timeout,
             multiSwapRoute = quoteState.multiSwapRoute,
             direction = quoteState.direction,
@@ -263,11 +278,25 @@ class SwapViewModel(
             tokenOutAction = quoteState.tokenOutAction,
             tronAccountControlledByOthers = tronAccountControlledByOthers,
             tronResources = balanceState.tronResources,
-            zcashAddressHint = quoteState.zcashAddressHint.takeIf { networkState.error == null },
+            addressHint = quoteState.addressHint.takeIf { networkState.error == null },
             searchingOtherOptions = searchingOtherOptions,
-            premiumHint = premiumReserve?.hint(quoteState.amountIn),
+            premiumHint = quoteState.premiumHint(premiumReserve),
+            formatError = amountInput.formatError,
+            quoteMatchesInput = quoteState.quoteMatchesInput,
+            calculatingVisible = calculatingVisible,
+            hasDisabledProviders = quoteState.hasDisabledProviders,
+            networkAvailable = networkState.networkAvailable,
+            maxSpendAmount = maxSpendAmount(),
         )
     }
+
+    /** A zero rate means no price: the market returns 0 for coins it cannot price. */
+    private fun price(direction: SwapAmountDirection): BigDecimal? = when (direction) {
+        SwapAmountDirection.In -> fiatRateIn
+        SwapAmountDirection.Out -> fiatRateOut
+    }?.takeIf { it.signum() > 0 }
+
+    private fun rateAvailable(direction: SwapAmountDirection) = price(direction) != null
 
     private fun premiumReserve(token: Token): Flow<PremiumReserve?> {
         if (token.premiumCoin() == null) return flowOf(null)
@@ -350,26 +379,31 @@ class SwapViewModel(
         emitState()
     }
 
+    private fun fiatDirection(service: FiatService) =
+        if (service === fiatServiceIn) SwapAmountDirection.In else SwapAmountDirection.Out
+
     private fun handleUpdatedFiatState(
         state: FiatService.State,
         direction: SwapAmountDirection,
     ) {
+        // The fiat amount stayed and the rate moved: the coin amount changed without the user
+        val followsRate = state.rate != price(direction) &&
+            state.fiatAmount == if (direction == SwapAmountDirection.In) fiatAmountIn else fiatAmountOut
         when (direction) {
             SwapAmountDirection.In -> {
-                fiatAmountInInputEnabled = state.rate != null
+                fiatRateIn = state.rate
                 fiatAmountIn = state.fiatAmount
                 priceImpactService.setFiatAmountIn(state.fiatAmount)
             }
             SwapAmountDirection.Out -> {
-                fiatAmountOutInputEnabled = state.rate != null
+                fiatRateOut = state.rate
                 fiatAmountOut = state.fiatAmount
                 priceImpactService.setFiatAmountOut(state.fiatAmount)
             }
         }
-        if (state.inputSource == FiatService.InputSource.Fiat &&
-            fiatInputDirection == direction
-        ) {
-            quoteService.setAmount(state.amount, direction)
+        val fiatSource = amountInput.source?.takeIf { it.mode == SwapInputMode.Fiat }
+        if (state.inputSource == FiatService.InputSource.Fiat && fiatSource?.direction == direction) {
+            quoteService.setAmount(state.amount, direction, followsRate = followsRate)
         }
         emitState()
     }
@@ -404,6 +438,8 @@ class SwapViewModel(
         ) {
             return
         }
+        acceptedPremiumLoss = null
+        shownPremiumLoss = null
         multiSwapRouteRefreshState = MultiSwapRouteRefreshState.Refreshing
         reQuote()
     }
@@ -469,37 +505,131 @@ class SwapViewModel(
         }
     }
 
-    fun onEnterAmount(v: BigDecimal?) = setTokenAmount(v, SwapAmountDirection.In)
-    fun onEnterAmountOut(v: BigDecimal?) = setTokenAmount(v, SwapAmountDirection.Out)
-    fun onEnterFiatAmount(v: BigDecimal?) = setFiatAmount(v, SwapAmountDirection.In)
-    fun onEnterFiatAmountOut(v: BigDecimal?) = setFiatAmount(v, SwapAmountDirection.Out)
+    fun onAmountText(direction: SwapAmountDirection, mode: SwapInputMode, text: String) {
+        releaseFiatSource(direction)
+        val parsed = amountInput.onText(direction, mode, text, inputDecimals(direction, mode))
+        val value = (parsed as? AmountInputResult.Valid)?.value
+        if (value != null && mode == SwapInputMode.Fiat) {
+            setFiatAmount(value, direction)
+        } else {
+            setTokenAmount(value, direction)
+        }
+        emitState()
+    }
+
+    fun onReplaceAmountIn(value: BigDecimal) = replaceAmountIn(value)
 
     fun onEnterAmountPercentage(percentage: Int) {
         val tokenIn = quoteState.tokenIn ?: return
-        val balance = balanceState.balance ?: return
-        val availableBalance = premiumReserve?.let { premiumSpendGuard.maxSpend(it, balance) } ?: balance
+        val maxSpend = maxSpendAmount() ?: return
 
-        val amount = availableBalance
+        val amount = maxSpend
             .times(BigDecimal(percentage / 100.0))
             .setScale(tokenIn.decimals, RoundingMode.DOWN)
             .stripTrailingZeros()
 
-        setTokenAmount(amount, SwapAmountDirection.In)
+        replaceAmountIn(amount)
+    }
+
+    /** [direction] is the side the user types in next. */
+    fun onClearAmounts(direction: SwapAmountDirection) {
+        releaseFiatSource(direction)
+        amountInput.clear()
+        setTokenAmount(null, direction)
+        emitState()
     }
 
     fun onSelectTokenIn(token: Token) {
+        reparseSource(SwapAmountDirection.In, token)
         quoteService.setTokenIn(token)
     }
 
     fun onSelectTokenOut(token: Token) {
+        reparseSource(SwapAmountDirection.Out, token)
         quoteService.setTokenOut(token)
     }
 
     fun onSwitchPairs() {
-        fiatInputDirection = null
-        fiatServiceIn.useTokenAmount()
+        val source = amountInput.source
+        val payFiat = source?.direction == SwapAmountDirection.In && source.mode == SwapInputMode.Fiat &&
+            amountInput.formatError == null
+        // Before switchPairs(): it publishes the reversed pair, which may be handled inline on these services
+        swapFiatServices()
         fiatServiceOut.useTokenAmount()
-        quoteService.switchPairs()
+        if (source?.direction != SwapAmountDirection.Out || source.mode != SwapInputMode.Fiat) {
+            fiatServiceIn.useTokenAmount()
+        }
+        val movedAmount = quoteService.switchPairs()
+        val movedFiat = movedAmount?.takeIf { payFiat && rateAvailable(SwapAmountDirection.In) }?.let(::movedFiatAmount)
+        if (movedFiat != null) {
+            amountInput.switchPairs(SwapInputMode.Fiat, movedFiat)
+        } else {
+            amountInput.switchPairs(SwapInputMode.Token, movedAmount)
+        }
+        emitState()
+    }
+
+    private fun swapFiatServices() {
+        fiatServiceIn = fiatServiceOut.also { fiatServiceOut = fiatServiceIn }
+        fiatRateIn = fiatRateOut.also { fiatRateOut = fiatRateIn }
+        fiatAmountIn = fiatAmountOut.also { fiatAmountOut = fiatAmountIn }
+    }
+
+    /** Fiat typed on the pay side stays fiat: the moved coin amount is converted once and becomes the source. */
+    private fun movedFiatAmount(movedAmount: BigDecimal): BigDecimal? {
+        fiatServiceIn.setInputAmount(movedAmount)
+        val fiatAmount = fiatServiceIn.stateFlow.value.fiatAmount
+        fiatServiceIn.setFiatAmount(fiatAmount)
+        return fiatAmount
+    }
+
+    /** The available balance minus the Premium reserve: what Max enters and what the status reports. */
+    private fun maxSpendAmount(): BigDecimal? {
+        val tokenIn = quoteState.tokenIn ?: return null
+        val balance = balanceState.balance ?: return null
+        val available = premiumReserve?.let { premiumSpendGuard.maxSpend(it, balance) } ?: balance
+        return available.setScale(tokenIn.decimals, RoundingMode.DOWN).stripTrailingZeros()
+    }
+
+    /** The coin field becomes the source, so the user sees exactly the amount put in. */
+    private fun replaceAmountIn(value: BigDecimal?) {
+        releaseFiatSource(SwapAmountDirection.In)
+        amountInput.replace(SwapAmountDirection.In, SwapInputMode.Token, value)
+        setTokenAmount(value, SwapAmountDirection.In)
+        emitState()
+    }
+
+    /** Runs before the coin changes, so no quote is requested for an amount the new coin cannot take. */
+    private fun reparseSource(direction: SwapAmountDirection, token: Token) {
+        val source = amountInput.source?.takeIf { it.direction == direction } ?: return
+        if (token(direction) == token) return
+        when (source.mode) {
+            SwapInputMode.Token -> {
+                val parsed = amountInput.reparse(token.decimals)
+                setTokenAmount((parsed as? AmountInputResult.Valid)?.value, direction)
+            }
+            // The fiat amount stays and converts with the new coin's rate once it arrives
+            SwapInputMode.Fiat -> quoteService.setAmount(null, direction)
+        }
+        emitState()
+    }
+
+    /** A fiat source keeps converting on every rate change until another field takes over. */
+    private fun releaseFiatSource(newSource: SwapAmountDirection) {
+        val source = amountInput.source ?: return
+        if (source.mode == SwapInputMode.Fiat && source.direction != newSource) {
+            fiatService(source.direction).useTokenAmount()
+        }
+    }
+
+    private fun inputDecimals(direction: SwapAmountDirection, mode: SwapInputMode): Int? = when (mode) {
+        SwapInputMode.Fiat -> currency.decimal
+        SwapInputMode.Token -> token(direction)?.decimals
+    }
+
+    private fun token(direction: SwapAmountDirection): Token? = when (direction) {
+        SwapAmountDirection.In -> quoteState.tokenIn
+        SwapAmountDirection.Out -> quoteState.tokenOut
     }
 
     fun toggleHideBalance() {
@@ -526,17 +656,35 @@ class SwapViewModel(
 
     fun getCurrentQuote() = quoteState.quote
 
+    fun onEnterFreeAmount(coin: PremiumCoin, amount: BigDecimal) {
+        if (quoteState.tokenIn?.premiumCoin() != coin) return
+        onReplaceAmountIn(amount)
+    }
+
+    fun isOtherPremiumBalanceHidden(tokenIn: Token? = quoteState.tokenIn): Boolean =
+        tokenIn.isOtherPremiumBalanceHidden(balanceHiddenManager)
+
+    fun premiumDraft(): SwapPremiumDraft = quoteState.premiumDraft()
+
+    fun isCurrent(draft: SwapPremiumDraft): Boolean {
+        val current = quoteService.stateFlow.value
+        return !current.quoting && !quoteState.quoting && draft.matches(current)
+    }
+
     /** Checked on the quote shown; the confirm screen checks the final quote again. */
-    suspend fun premiumLossSheet(): PremiumLossSheetState? {
-        val quote = quoteState.quote
+    suspend fun premiumLossSheet(draft: SwapPremiumDraft = premiumDraft()): PremiumLossSheetState? {
+        val quote = draft.quote
         val account = accountManager.activeAccount
         shownPremiumLoss = null
-        if (quote == null || account == null) return null
-        val returned = quote.amountOut.takeUnless { quote.provider.isOffChain }
-        val recipient = SwapSettingRecipient(quoteService.swapSettings, quote.tokenOut).value?.hex
+        if (quote == null || account == null || !isCurrent(draft)) return null
+        val returned = quote.minimumReturnedOut()
+        val recipient = quote.swapQuote.activeRecipientHex()
         val amountIn = quote.amountInMax ?: quote.amountIn
         return premiumSpendGuard.swapLossSheet(account, quote.tokenIn, amountIn, quote.tokenOut, returned, recipient)
-            .also { shownPremiumLoss = it?.amount }
+            ?.takeIf { isCurrent(draft) }
+            ?.also {
+                shownPremiumLoss = it.accepted(quote.tokenOut, recipient)
+            }
     }
 
     fun onPremiumChecked() {
@@ -546,26 +694,13 @@ class SwapViewModel(
 
     private fun setTokenAmount(value: BigDecimal?, direction: SwapAmountDirection) {
         quoteService.clearPreferredProvider()
-        fiatInputDirection = null
-        deactivateOtherFiatInput(direction)
         fiatService(direction).setInputAmount(value)
         quoteService.setAmount(value, direction)
     }
 
-    private fun setFiatAmount(value: BigDecimal?, direction: SwapAmountDirection) {
+    private fun setFiatAmount(value: BigDecimal, direction: SwapAmountDirection) {
         quoteService.clearPreferredProvider()
-        fiatInputDirection = direction
-        deactivateOtherFiatInput(direction)
         fiatService(direction).setFiatAmount(value)
-    }
-
-    private fun deactivateOtherFiatInput(direction: SwapAmountDirection) {
-        fiatService(
-            when (direction) {
-                SwapAmountDirection.In -> SwapAmountDirection.Out
-                SwapAmountDirection.Out -> SwapAmountDirection.In
-            }
-        ).useTokenAmount()
     }
 
     private fun fiatService(direction: SwapAmountDirection) = when (direction) {
@@ -706,11 +841,9 @@ data class SwapUiState(
     val priceImpactCaution: HSCaution?,
     val fiatAmountIn: BigDecimal?,
     val fiatAmountOut: BigDecimal?,
-    val fiatPriceImpact: BigDecimal?,
     val currency: Currency,
     val fiatAmountInInputEnabled: Boolean,
     val fiatAmountOutInputEnabled: Boolean,
-    val fiatPriceImpactLevel: PriceImpactLevel?,
     val timeout: Boolean,
     val multiSwapRoute: MultiSwapRoute?,
     val direction: SwapAmountDirection,
@@ -721,18 +854,43 @@ data class SwapUiState(
     val tokenOutAction: ISwapProviderAction? = null,
     val tronAccountControlledByOthers: Boolean = false,
     val tronResources: AccountResources? = null,
-    val zcashAddressHint: ZcashAddressHint? = null,
+    val addressHint: SwapAddressHint? = null,
     val searchingOtherOptions: Boolean = false,
     val premiumHint: PremiumAmountHintState? = null,
+    val formatError: SwapAmountFormatError? = null,
+    val quoteMatchesInput: Boolean = false,
+    val calculatingVisible: Boolean = false,
+    val hasDisabledProviders: Boolean = false,
+    val networkAvailable: Boolean = true,
+    val maxSpendAmount: BigDecimal? = null,
+    val topInput: SwapInputSideState = SwapInputSideState(),
+    val bottomInput: SwapInputSideState = SwapInputSideState(),
+    val moneroAwaiting: MoneroAwaitingInfo? = null,
 ) {
-    private val requestedAmount: BigDecimal?
+    /** Computed from the fiat amounts shown, so it never lags behind the fields. */
+    val fiatPriceImpact: BigDecimal?
+        get() = PriceImpactService.fiatPriceImpact(fiatAmountOut, fiatAmountIn)
+
+    val fiatPriceImpactLevel: PriceImpactLevel
+        get() = PriceImpactService.priceImpactLevel(fiatPriceImpact)
+
+    internal val requestedAmount: BigDecimal?
         get() = when (direction) {
             SwapAmountDirection.In -> amountIn
             SwapAmountDirection.Out -> requestedAmountOut
         }
 
+    /** A new quote is computed for a changed input: the previous one must not be shown as its result. */
+    val calculating: Boolean
+        get() = quoting && !quoteMatchesInput && tokenIn != null && tokenOut != null && requestedAmount?.signum() == 1
+
+    /** The entered amount got no quote and none is on its way. */
+    val quoteUnavailable: Boolean
+        get() = tokenIn != null && tokenOut != null && !quoting && !quoteMatchesInput &&
+            requestedAmount?.signum() == 1
+
     val canProceed: Boolean
-        get() = !insufficientFeeBalance && !refundAddressError
+        get() = !insufficientFeeBalance && !refundAddressError && formatError == null
 
     val currentStep: SwapStep
         get() {
@@ -773,3 +931,83 @@ enum class InputType {
     TokenOut,
     Amount
 }
+
+data class SwapPremiumDraft(
+    val quote: SwapProviderQuote?,
+    val tokenIn: Token?,
+    val tokenOut: Token?,
+    val direction: SwapAmountDirection,
+    val amountIn: BigDecimal?,
+    val requestedAmountOut: BigDecimal?,
+    val multiSwapRoute: MultiSwapRoute?,
+    val recipient: String?,
+)
+
+private fun SwapQuoteService.State.premiumDraft() = SwapPremiumDraft(
+    quote = quote,
+    tokenIn = tokenIn,
+    tokenOut = tokenOut,
+    direction = direction,
+    amountIn = amountIn,
+    requestedAmountOut = requestedAmountOut,
+    multiSwapRoute = multiSwapRoute,
+    recipient = quote?.swapQuote?.activeRecipientHex(),
+)
+
+private fun SwapPremiumDraft.matches(current: SwapQuoteService.State): Boolean =
+    current.quote === quote &&
+        current.tokenIn == tokenIn &&
+        current.tokenOut == tokenOut &&
+        current.direction == direction &&
+        current.amountIn.isSameAmount(amountIn) &&
+        current.requestedAmountOut.isSameAmount(requestedAmountOut) &&
+        current.multiSwapRoute === multiSwapRoute &&
+        current.quote?.swapQuote?.activeRecipientHex() == recipient
+
+private fun SwapAmountInput.sideState(
+    state: SwapUiState,
+    side: SwapAmountDirection,
+    price: BigDecimal?,
+): SwapInputSideState {
+    val calculated = side != (source?.direction ?: state.direction)
+    val pending = calculated && state.calculating
+    val unavailable = calculated && state.quoteUnavailable
+    val hidden = pending || unavailable || (calculated && state.requestedAmount?.signum() != 1)
+    val isIn = side == SwapAmountDirection.In
+    val coinValue = if (isIn) state.amountIn else state.displayAmountOut
+    val fiatValue = if (isIn) state.fiatAmountIn else state.fiatAmountOut
+    val fiatHidden = hidden || price == null
+    return SwapInputSideState(
+        coinText = displayText(side, SwapInputMode.Token, coinValue.takeUnless { hidden }),
+        fiatText = displayText(side, SwapInputMode.Fiat, fiatValue.takeUnless { fiatHidden }),
+        source = source?.takeIf { it.direction == side }?.mode,
+        fiatEditable = price != null,
+        price = price,
+        formatError = state.formatError?.direction == side,
+        highlight = state.amountHighlighted(side),
+        pending = pending,
+        unavailable = unavailable,
+    )
+}
+
+private fun SwapQuoteService.State.premiumHint(reserve: PremiumReserve?): PremiumAmountHintState? {
+    val activeQuote = quote?.takeIf { !quoting }
+    val hintAmount = when (direction) {
+        SwapAmountDirection.In -> amountIn
+        SwapAmountDirection.Out -> activeQuote?.amountInMax ?: activeQuote?.amountIn
+    }
+    return reserve?.hint(
+        amount = hintAmount,
+        returnedCoin = activeQuote?.tokenOut?.premiumCoin(),
+        returnedAmount = activeQuote?.minimumReturnedOut(),
+        recipient = activeQuote?.swapQuote?.activeRecipientHex(),
+    )
+}
+
+private fun PremiumLossSheetState.accepted(tokenOut: Token, recipient: String?) = AcceptedPremiumLoss(
+    kind = kind,
+    coin = coin,
+    amount = amount,
+    tokenOutId = tokenOut.tokenQuery.id,
+    recipient = recipient,
+)

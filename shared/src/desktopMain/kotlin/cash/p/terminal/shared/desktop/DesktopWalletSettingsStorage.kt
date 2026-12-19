@@ -112,6 +112,12 @@ class DesktopWalletSettingsStorage(
         get() = store.string(ADDRESS_POISONING_VIEW_MODE).toEnumOrNull() ?: AddressPoisoningViewMode.STANDARD
         set(value) = store.setString(ADDRESS_POISONING_VIEW_MODE, value.name)
 
+    override val smartMiddleEnabledFlow: StateFlow<Boolean> = store.flagFlow(SMART_MIDDLE_ENABLED, default = true)
+
+    override var smartMiddleEnabled: Boolean
+        get() = smartMiddleEnabledFlow.value
+        set(value) = store.setFlag(SMART_MIDDLE_ENABLED, value)
+
     override var recipientAddressBaseCheckEnabled: Boolean
         get() = store.flag(RECIPIENT_ADDRESS_BASE_CHECK) ?: false
         set(value) = store.setFlag(RECIPIENT_ADDRESS_BASE_CHECK, value)
@@ -217,6 +223,7 @@ class DesktopWalletSettingsStorage(
         const val TRANSACTION_FILTERS = "transactionFiltersEnabled"
         const val HIDE_SUSPICIOUS = "hideSuspiciousTransactions"
         const val ADDRESS_POISONING_VIEW_MODE = "addressPoisoningViewMode"
+        const val SMART_MIDDLE_ENABLED = "smartMiddleEnabled"
         const val RECIPIENT_ADDRESS_BASE_CHECK = "recipientAddressBaseCheckEnabled"
         const val RECIPIENT_ADDRESS_CONTRACT_CHECK = "recipientAddressContractCheckEnabled"
         const val BITCOIN_REPLACEMENT_LINKS = "bitcoinReplacementLinks"

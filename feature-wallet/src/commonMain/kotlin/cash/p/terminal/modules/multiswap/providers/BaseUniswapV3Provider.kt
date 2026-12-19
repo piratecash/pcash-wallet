@@ -6,6 +6,7 @@ import cash.p.terminal.modules.multiswap.ISwapQuote
 import cash.p.terminal.modules.multiswap.SwapAmountDirection
 import cash.p.terminal.modules.multiswap.SwapFinalQuoteEvm
 import cash.p.terminal.modules.multiswap.SwapQuoteUniswapV3
+import cash.p.terminal.modules.multiswap.exactAmountOutMin
 import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionData
 import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionSettings
 import cash.p.terminal.modules.multiswap.settings.SwapSettingDeadline
@@ -132,7 +133,7 @@ abstract class BaseUniswapV3Provider(
             tokenOut = tokenOut,
             amountIn = amountIn,
             amountOut = requireNotNull(tradeData.tokenAmountOut.decimalAmount),
-            amountOutMin = tradeData.amountOutMin(direction, bestTrade.settingSlippage),
+            amountOutMin = tradeData.exactAmountOutMin(direction),
             sendTransactionData = SendTransactionData.Evm(
                 transactionData = uniswapV3Kit.transactionData(
                     sendSettings.receiveAddress,
@@ -229,18 +230,6 @@ abstract class BaseUniswapV3Provider(
 
     private fun TradeDataV3.amountInMax(direction: SwapAmountDirection): BigDecimal? =
         tokenAmountInMaximum.decimalAmount.takeIf { direction == SwapAmountDirection.Out }
-
-    private fun TradeDataV3.amountOutMin(
-        direction: SwapAmountDirection,
-        slippage: SwapSettingSlippage,
-    ): BigDecimal {
-        val amountOut = requireNotNull(tokenAmountOut.decimalAmount)
-        return when (direction) {
-            SwapAmountDirection.In ->
-                amountOut - amountOut / BigDecimal(100) * slippage.valueOrDefault()
-            SwapAmountDirection.Out -> amountOut
-        }
-    }
 }
 
 private data class UniswapV3BestTrade(

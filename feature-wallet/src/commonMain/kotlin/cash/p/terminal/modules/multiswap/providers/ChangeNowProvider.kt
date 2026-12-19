@@ -36,6 +36,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlin.concurrent.Volatile
 import java.lang.System
 import java.math.BigDecimal
 
@@ -50,9 +51,11 @@ class ChangeNowProvider(
     override val title = "ChangeNow"
     override val icon = Res.drawable.ic_change_now
     override val riskType = ProviderRiskType.PreCheck
+    override val isCex = true
 
     override val mevProtectionAvailable: Boolean = false
-    private val currencies = mutableListOf<ChangeNowCurrency>()
+    @Volatile
+    private var currencies: List<ChangeNowCurrency> = emptyList()
     private val coroutineExceptionHandler = CoroutineExceptionHandler { _, throwable ->
         throwable.printStackTrace()
     }
@@ -77,8 +80,7 @@ class ChangeNowProvider(
     }
 
     override suspend fun start() {
-        currencies.clear()
-        currencies.addAll(changeNowRepository.getAvailableCurrencies().sortedBy { it.ticker })
+        currencies = changeNowRepository.getAvailableCurrencies().sortedBy { it.ticker }
     }
 
     override suspend fun supports(tokenFrom: Token, tokenTo: Token): Boolean {

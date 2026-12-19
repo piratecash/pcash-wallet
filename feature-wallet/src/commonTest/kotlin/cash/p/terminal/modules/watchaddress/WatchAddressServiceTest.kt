@@ -88,11 +88,11 @@ class WatchAddressServiceTest {
     }
 
     @Test
-    fun tokens_fullUfvk_requestsWholeGroupInCanonicalOrder() {
+    fun tokens_fullUfvk_requestsGroupWithoutPostQuantumInCanonicalOrder() {
         givenKeyPools(PoolSet.of(Pool.TRANSPARENT, Pool.SAPLING, Pool.ORCHARD))
 
         assertEquals(
-            TokenType.AddressSpecType.entries,
+            TokenType.AddressSpecType.entries - TokenType.AddressSpecType.PostQuantum,
             zcashSpecsOf(AccountType.ZCashUfvKey(UFVK))
         )
     }

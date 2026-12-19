@@ -62,6 +62,7 @@ class BackendSwapProvider(
 
     // The provider may put a swap on AML/KYC hold.
     override val riskType = ProviderRiskType.Controlled
+    override val isCex = true
     override val mevProtectionAvailable = false
     override val signsOrderWithAccountKey = true
     override val createsOrderThroughPcashServer = true
@@ -267,6 +268,8 @@ class BackendSwapProvider(
     private fun BackendSwapError.toQuoteFailure(): Throwable = when {
         code == AMOUNT_LIMITS_ERROR && limitType == LIMIT_MINIMUM ->
             minAmount?.toBigDecimalOrNull()?.let(::SwapDepositTooSmall) ?: SwapAmountOutOfRange()
+        code == AMOUNT_LIMITS_ERROR && limitType == LIMIT_MAXIMUM ->
+            SwapAmountOutOfRange(maxAmount?.toBigDecimalOrNull())
         code == AMOUNT_LIMITS_ERROR || code == AMOUNT_OUT_OF_RANGE -> SwapAmountOutOfRange()
         statusCode in NO_ROUTE_STATUSES -> SwapRouteNotFound()
         else -> this
@@ -278,6 +281,7 @@ class BackendSwapProvider(
         private const val AMOUNT_LIMITS_ERROR = "AMOUNT_LIMITS_ERROR"
         private const val AMOUNT_OUT_OF_RANGE = "AMOUNT_OUT_OF_RANGE"
         private const val LIMIT_MINIMUM = "minimum"
+        private const val LIMIT_MAXIMUM = "maximum"
         private val NO_ROUTE_STATUSES = 400..422
         private const val CACHE_ORDER_DURATION_MS = 5 * 60 * 1000L
 

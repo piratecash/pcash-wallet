@@ -261,3 +261,10 @@ fun List<SwapProviderTransaction>.toRecordUidMap(): Map<String, SwapProviderTran
         )
     }.toMap()
 }
+
+/** The provider id survives relinking of the outgoing record uid (a Stellar hash becomes the operation id). */
+suspend fun SwapProviderTransactionsStorage.getByProviderIdOrOutgoingRecordUid(
+    providerTransactionId: String?,
+    outgoingRecordUid: String?,
+): SwapProviderTransaction? = providerTransactionId?.let { getTransaction(it) }
+    ?: outgoingRecordUid?.let(::getByOutgoingRecordUid)

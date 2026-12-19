@@ -1,9 +1,19 @@
 package cash.p.terminal.modules.multiswap.providers
 
+import cash.p.terminal.core.AccountTokenSupport
+import cash.p.terminal.core.testAccount
+import cash.p.terminal.core.testAccountTokenSupport
+import cash.p.terminal.core.testBtc
 import cash.p.terminal.entities.Address
 import cash.p.terminal.modules.multiswap.SwapQuoteThorChain
+import cash.p.terminal.modules.multiswap.action.ActionCreate
 import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionData
+import cash.p.terminal.wallet.Account
+import cash.p.terminal.wallet.AccountType
+import cash.p.terminal.wallet.IAccountManager
+import cash.p.terminal.wallet.IAdapterManager
 import cash.p.terminal.wallet.MarketKitWrapper
+import cash.p.terminal.wallet.MnemonicScheme
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.entities.Coin
 import cash.p.terminal.wallet.entities.TokenQuery
@@ -33,15 +43,29 @@ class BaseThorChainProviderTest {
 
     private val api = mockk<ThornodeAPI>()
     private val marketKit = mockk<MarketKitWrapper>()
+    private val walletUseCase = mockk<WalletUseCase>(relaxed = true)
+    private val adapterManager = mockk<IAdapterManager>(relaxed = true)
+    private var activeAccount: Account = testAccount(AccountType.Mnemonic(
+        List(12) { "word" },
+        "",
+        MnemonicScheme.Standard,
+    ))
+    private val accountManager = mockk<IAccountManager> {
+        every { activeAccount } answers { this@BaseThorChainProviderTest.activeAccount }
+    }
 
     private val rune = token(BlockchainType.Thorchain, TokenType.Native, "RUNE", 8)
     private val tcy = token(BlockchainType.Thorchain, TokenType.ThorchainAsset("tcy"), "TCY", 8)
     private val securedBtc = token(BlockchainType.Thorchain, TokenType.ThorchainAsset("btc-btc"), "BTC", 8)
     private val cacao = token(BlockchainType.Mayachain, TokenType.Native, "CACAO", 10)
     private val eth = token(BlockchainType.Ethereum, TokenType.Native, "ETH", 18)
+    private val btcBip84 = testBtc(TokenType.Derivation.Bip84)
+    private val btcBip86 = testBtc(TokenType.Derivation.Bip86)
     private val ltcBip84 = token(BlockchainType.Litecoin, TokenType.Derived(TokenType.Derivation.Bip84), "LTC", 8)
     private val ltcMweb = token(BlockchainType.Litecoin, TokenType.Mweb, "LTC", 8)
-    private val tokens = listOf(rune, tcy, securedBtc, cacao, eth, ltcBip84, ltcMweb).associateBy { it.tokenQuery }
+    private val tokens = listOf(
+        rune, tcy, securedBtc, cacao, eth, btcBip84, btcBip86, ltcBip84, ltcMweb,
+    ).associateBy { it.tokenQuery }
     private val providers = listOf(ThorChainProvider, MayaProvider)
     private val originalApis = providers.map { it.thornodeAPI }
 
@@ -50,7 +74,10 @@ class BaseThorChainProviderTest {
         startKoin {
             modules(module {
                 single<SwapProviderTransactionFactory> { mockk(relaxed = true) }
-                single<WalletUseCase> { mockk(relaxed = true) }
+                single<WalletUseCase> { walletUseCase }
+                single<IAdapterManager> { adapterManager }
+                single<IAccountManager> { accountManager }
+                single<AccountTokenSupport> { testAccountTokenSupport() }
                 single<MarketKitWrapper> { marketKit }
             })
         }
@@ -124,7 +151,19 @@ class BaseThorChainProviderTest {
             SendTransactionData.Thorchain.Deposit("THOR.RUNE", BigDecimal("1.5"), MEMO),
             quote.sendTransactionData,
         )
-        coVerify { api.quoteSwap("THOR.RUNE", "ETH.ETH", 150_000_000, any(), any(), any(), any(), any(), any()) }
+        coVerify {
+            api.quoteSwap(
+                fromAsset = "THOR.RUNE",
+                toAsset = "ETH.ETH",
+                amount = 150_000_000,
+                streamingInterval = any(),
+                streamingQuantity = any(),
+                destination = RECIPIENT,
+                affiliate = any(),
+                affiliateBps = any(),
+                toleranceBps = any(),
+            )
+        }
     }
 
     @Test
@@ -149,7 +188,19 @@ class BaseThorChainProviderTest {
 
         finalQuote(MayaProvider, cacao, rune, BigDecimal("1.5"))
 
-        coVerify { api.quoteSwap("MAYA.CACAO", "THOR.RUNE", 15_000_000_000, any(), any(), any(), any(), any(), any()) }
+        coVerify {
+            api.quoteSwap(
+                fromAsset = "MAYA.CACAO",
+                toAsset = "THOR.RUNE",
+                amount = 15_000_000_000,
+                streamingInterval = any(),
+                streamingQuantity = any(),
+                destination = RECIPIENT,
+                affiliate = any(),
+                affiliateBps = any(),
+                toleranceBps = any(),
+            )
+        }
     }
 
     @Test
@@ -163,6 +214,85 @@ class BaseThorChainProviderTest {
         assertEquals(0, BigDecimal("1.5").compareTo(quote.amountOut))
     }
 
+    @Test
+    fun fetchQuote_omitsDestinationAndSucceedsWithoutWalletOrMemo() = runTest {
+        pools("ETH.ETH", "BTC.BTC")
+        ThorChainProvider.start()
+        every { walletUseCase.getWallet(eth) } returns mockk(relaxed = true)
+        every { walletUseCase.getWallet(btcBip84) } returns null
+        every { adapterManager.getAdapterForToken<Any>(btcBip84) } returns null
+        stubQuote(inboundAddress = VAULT, memo = null, expectedAmountOut = BigDecimal(200_000_000))
+
+        val quote = ThorChainProvider.fetchQuote(eth, btcBip84, BigDecimal.ONE, emptyMap())
+
+        assertEquals(0, BigDecimal("2").compareTo(quote.amountOut))
+        assertTrue(quote.actionRequired is ActionCreate)
+        coVerify {
+            api.quoteSwap(
+                fromAsset = "ETH.ETH",
+                toAsset = "BTC.BTC",
+                amount = any(),
+                streamingInterval = any(),
+                streamingQuantity = any(),
+                destination = isNull(),
+                affiliate = any(),
+                affiliateBps = any(),
+                toleranceBps = any(),
+            )
+        }
+    }
+
+    @Test(expected = SwapError.NoDestinationAddress::class)
+    fun fetchQuote_unsupportedHardwareWalletOutput_throwsNoDestinationAddress() = runTest {
+        pools("ETH.ETH", "BTC.BTC")
+        ThorChainProvider.start()
+        activeAccount = testAccount(AccountType.HardwareCard("card-id", 0, "pub", 0))
+
+        ThorChainProvider.fetchQuote(eth, btcBip86, BigDecimal.ONE, emptyMap())
+    }
+
+    @Test
+    fun fetchQuote_withExplicitRecipient_forwardsDestination() = runTest {
+        pools("ETH.ETH", "BTC.BTC")
+        ThorChainProvider.start()
+        activeAccount = testAccount(AccountType.HardwareCard("card-id", 0, "pub", 0))
+        stubQuote(inboundAddress = VAULT, memo = null)
+
+        ThorChainProvider.fetchQuote(eth, btcBip86, BigDecimal.ONE, mapOf("recipient" to Address(RECIPIENT)))
+
+        coVerify {
+            api.quoteSwap(
+                fromAsset = "ETH.ETH",
+                toAsset = "BTC.BTC",
+                amount = any(),
+                streamingInterval = any(),
+                streamingQuantity = any(),
+                destination = RECIPIENT,
+                affiliate = any(),
+                affiliateBps = any(),
+                toleranceBps = any(),
+            )
+        }
+    }
+
+    @Test(expected = IllegalStateException::class)
+    fun fetchFinalQuote_protocolInputWithNullMemo_throws() = runTest {
+        pools("ETH.ETH")
+        ThorChainProvider.start()
+        stubQuote(inboundAddress = null, memo = null)
+
+        finalQuote(ThorChainProvider, rune, eth, BigDecimal.ONE)
+    }
+
+    @Test(expected = IllegalStateException::class)
+    fun fetchFinalQuote_evmInputWithNullMemo_throws() = runTest {
+        pools("ETH.ETH", "BTC.BTC")
+        ThorChainProvider.start()
+        stubQuote(inboundAddress = VAULT, recommendedGasRate = "10", memo = null)
+
+        finalQuote(ThorChainProvider, eth, btcBip84, BigDecimal.ONE)
+    }
+
     // The providers are singletons that read the API field directly, so a getter stub never reaches start().
     private fun BaseThorChainProvider.setThornodeApi(value: ThornodeAPI) {
         BaseThorChainProvider::class.java.getDeclaredField("thornodeAPI").apply { isAccessible = true }.set(this, value)
@@ -172,8 +302,15 @@ class BaseThorChainProviderTest {
         coEvery { api.pools() } returns assets.map { ThornodeAPI.Response.Pool(it, "Available") }
     }
 
-    private fun stubQuote(inboundAddress: String?, expectedAmountOut: BigDecimal = BigDecimal(100_000_000)) {
-        coEvery { api.quoteSwap(any(), any(), any(), any(), any(), any(), any(), any(), any()) } returns
+    private fun stubQuote(
+        inboundAddress: String?,
+        expectedAmountOut: BigDecimal = BigDecimal(100_000_000),
+        recommendedGasRate: String? = null,
+        memo: String? = MEMO,
+    ) {
+        coEvery {
+            api.quoteSwap(any(), any(), any(), any(), any(), any(), any(), any(), any())
+        } returns
             ThornodeAPI.Response.QuoteSwap(
                 inbound_address = inboundAddress,
                 fees = ThornodeAPI.Response.QuoteSwap.Fees(
@@ -185,8 +322,8 @@ class BaseThorChainProviderTest {
                 router = null,
                 expiry = 0,
                 dust_threshold = null,
-                recommended_gas_rate = null,
-                memo = MEMO,
+                recommended_gas_rate = recommendedGasRate,
+                memo = memo,
                 expected_amount_out = expectedAmountOut,
             )
     }

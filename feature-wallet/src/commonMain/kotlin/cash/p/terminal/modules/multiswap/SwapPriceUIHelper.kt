@@ -14,7 +14,7 @@ class SwapPriceUIHelper(tokenIn: Token, tokenOut: Token, amountIn: BigDecimal, a
     }
 
     val priceStr =
-        "${CoinValue(tokenIn, BigDecimal.ONE).getFormattedFull()} = ${CoinValue(tokenOut, price).getFormattedFull()}"
+        "${CoinValue(tokenIn, BigDecimal.ONE).getFormattedFull()} ≈ ${CoinValue(tokenOut, price).getFormattedFull()}"
     val priceInvStr =
-        "${CoinValue(tokenOut, BigDecimal.ONE).getFormattedFull()} = ${CoinValue(tokenIn, priceInv).getFormattedFull()}"
+        "${CoinValue(tokenOut, BigDecimal.ONE).getFormattedFull()} ≈ ${CoinValue(tokenIn, priceInv).getFormattedFull()}"
 }

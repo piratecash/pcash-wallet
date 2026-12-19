@@ -14,6 +14,7 @@ import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.AdapterState
 import cash.p.terminal.wallet.IAdapter
 import cash.p.terminal.wallet.IAdapterManager
+import cash.p.terminal.wallet.MnemonicScheme
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.wallet.entities.BalanceData
@@ -253,7 +254,7 @@ class SendSmsNotificationViewModelTest {
 
         viewModel.onAddressChanged(PQ_ADDRESS)
 
-        assertEquals("send_zcash_pq_not_supported", viewModel.uiState.addressError?.message)
+        assertEquals("zcash_duress_post_quantum_recipient", viewModel.uiState.addressError?.message)
         assertFalse(viewModel.uiState.isSaveEnabled)
         assertEquals(OperationAvailability.Unavailable, viewModel.uiState.testAvailability)
     }
@@ -687,7 +688,11 @@ class SendSmsNotificationViewModelTest {
     private fun createAccount(
         id: String,
         name: String,
-        type: AccountType = AccountType.Mnemonic(words = List(12) { "word$it" }, passphrase = ""),
+        type: AccountType = AccountType.Mnemonic(
+            words = List(12) { "word$it" },
+            passphrase = "",
+            scheme = MnemonicScheme.Standard,
+        ),
     ) = Account(
         id = id,
         name = name,

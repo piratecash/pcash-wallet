@@ -46,14 +46,22 @@ class MoneroTransactionRecord(
     memo = memo,
 ) {
     override fun status(lastBlockHeight: Int?): TransactionStatus {
-        return if (failed) {
-            TransactionStatus.Failed
+        if (failed) return TransactionStatus.Failed
+        val confirmations = confirmations(lastBlockHeight)
+        return if (confirmations >= confirmationsThreshold) {
+            TransactionStatus.Completed
         } else {
-            if (confirmations >= confirmationsThreshold) {
-                TransactionStatus.Completed
-            } else {
-                TransactionStatus.Processing(confirmations.toFloat() / confirmationsThreshold.toFloat())
-            }
+            // A zero-length arc draws nothing: show the same short arc as Pending until the first block.
+            TransactionStatus.Processing((confirmations.toFloat() / confirmationsThreshold).coerceAtLeast(0.15f))
         }
     }
+
+    fun confirmations(lastBlockHeight: Int?): Long = moneroConfirmations(blockHeight, confirmations, lastBlockHeight)
+}
+
+/** The kit refreshes stored confirmations only on money events, so the chain height moves them forward. */
+fun moneroConfirmations(blockHeight: Int?, storedConfirmations: Long, chainHeight: Int?): Long = when {
+    blockHeight == null -> 0
+    chainHeight == null -> storedConfirmations
+    else -> maxOf(storedConfirmations, (chainHeight - blockHeight).toLong())
 }

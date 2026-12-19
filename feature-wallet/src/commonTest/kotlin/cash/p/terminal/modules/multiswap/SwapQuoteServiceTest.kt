@@ -2,6 +2,7 @@ package cash.p.terminal.modules.multiswap
 
 import cash.p.terminal.core.TestDispatcherProvider
 import cash.p.terminal.core.usecase.FetchSwapQuotesUseCase
+import cash.p.terminal.entities.Address
 import cash.p.terminal.modules.multiswap.action.ISwapProviderAction
 import cash.p.terminal.modules.multiswap.providers.IMultiSwapProvider
 import cash.p.terminal.modules.multiswap.providers.SwapProvidersRegistry
@@ -21,9 +22,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -176,6 +179,43 @@ class SwapQuoteServiceTest : SwapQuoteServiceTestFixture() {
 
         coVerify(exactly = 1) { failingProvider.start() }
         coVerify(exactly = 1) { healthyProvider.start() }
+    }
+
+    @Test
+    fun start_slowProvider_doesNotDelayOthers() = runTest {
+        var fastStartedAt: Long? = null
+        val slowProvider = mockk<IMultiSwapProvider>(relaxed = true) {
+            every { id } returns "slow"
+            coEvery { start() } coAnswers { delay(10_000) }
+        }
+        val fastProvider = mockk<IMultiSwapProvider>(relaxed = true) {
+            every { id } returns "fast"
+            coEvery { start() } coAnswers { fastStartedAt = testScheduler.currentTime }
+        }
+
+        createService(listOf(slowProvider, fastProvider), testScheduler).start()
+
+        assertEquals(0L, fastStartedAt)
+    }
+
+    @Test
+    fun start_providerExceedsLimit_isCancelledAndStartReturnsAt15s() = runTest {
+        val stuckCancelled = CompletableDeferred<Unit>()
+        val stuckProvider = mockk<IMultiSwapProvider>(relaxed = true) {
+            every { id } returns "stuck"
+            coEvery { start() } coAnswers {
+                try {
+                    awaitCancellation()
+                } finally {
+                    stuckCancelled.complete(Unit)
+                }
+            }
+        }
+
+        createService(listOf(stuckProvider), testScheduler).start()
+
+        assertEquals(15_000L, testScheduler.currentTime)
+        assertTrue(stuckCancelled.isCompleted)
     }
 
     @Test
@@ -515,6 +555,21 @@ class SwapQuoteServiceTest : SwapQuoteServiceTestFixture() {
         assertEquals("higher", state.quote?.provider?.id)
     }
 
+    @Test
+    fun setTokenIn_amountDebouncePending_quotesOnce() = runTest {
+        val fetch = mockk<FetchSwapQuotesUseCase>(relaxed = true) {
+            coEvery { this@mockk(any(), any(), any(), any(), any(), any(), any()) } returns emptyList()
+        }
+        val service = createService(listOf(mockProvider("provider")), testScheduler, fetchSwapQuotesUseCase = fetch)
+        service.setTokenOut(tokenOut)
+        service.setAmount(BigDecimal.ONE, SwapAmountDirection.In)
+
+        service.setTokenIn(tokenIn)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { fetch(any(), any(), any(), any(), any(), any(), any()) }
+    }
+
     private fun createServiceWithRankedQuotes(scheduler: TestCoroutineScheduler): SwapQuoteService {
         val higher = mockProvider("higher")
         val lower = mockProvider("lower")
@@ -594,13 +649,31 @@ class SwapQuoteServiceRouteSelectionTest : SwapQuoteServiceTestFixture() {
     }
 
     @Test
+    fun selectQuote_routeLeg1Changed_quoteDoesNotMatchUntilNewRoute() = runTest {
+        val service = createService(
+            providers = listOf(unsupportedDirectProvider()),
+            scheduler = testScheduler,
+            routeResolver = routeResolverWithLeg1Quotes(),
+        )
+        service.enter(BigDecimal.ONE)
+        advanceUntilIdle()
+        assertTrue(service.stateFlow.value.quoteMatchesInput)
+
+        service.selectQuote(leg1QuoteB, SwapQuoteSelectionTarget.Primary)
+        assertFalse(service.stateFlow.value.quoteMatchesInput)
+
+        advanceUntilIdle()
+        assertTrue(service.stateFlow.value.quoteMatchesInput)
+    }
+
+    @Test
     fun disabledIdsChange_routeActive_keepsRouteInsteadOfPublishingLeg1QuoteAsDirect() = runTest {
         val disabledIdsFlow = MutableStateFlow(emptySet<String>())
         val service = createService(
             providers = listOf(unsupportedDirectProvider()),
             scheduler = testScheduler,
             disabledIdsFlow = disabledIdsFlow,
-            routeResolver = routeResolverWithLeg1Quotes(),
+            routeResolver = routeResolverWithLeg1Quotes { "leg1a" in disabledIdsFlow.value },
         )
         service.setTokenIn(tokenIn)
         service.setTokenOut(tokenOut)
@@ -703,10 +776,43 @@ class SwapQuoteServiceRouteSelectionTest : SwapQuoteServiceTestFixture() {
         assertEquals(route.selectedLeg2Quote, service.stateFlow.value.multiSwapRoute?.selectedLeg2Quote)
     }
 
-    private fun routeResolverWithLeg1Quotes(): MultiSwapRouteResolver {
+    /** Like the real resolver, the route never selects a leg 1 provider that is turned off. */
+    @Test
+    fun switchPairs_routeRefreshFailsDuringErrorLookup_movesRouteOutput() = runTest {
+        val leg1 = providerQuote(leg1ProviderA, BigDecimal.ONE, BigDecimal("3"))
+        val route = routeWithLeg2Quotes(leg1, providerQuote(leg1ProviderB, BigDecimal("3"), BigDecimal("0.5")))
+        var routeFound = true
+        val resolver = mockk<MultiSwapRouteResolver> {
+            coEvery { findRoute(any(), any(), any(), any(), any(), any()) } answers { route.takeIf { routeFound } }
+        }
+        val fetch = mockk<FetchSwapQuotesUseCase>(relaxed = true) {
+            coEvery { this@mockk(any(), any(), any(), any(), any(), any(), any()) } returns emptyList()
+            coEvery { findSupportedProviders(any(), any(), any(), any()) } coAnswers {
+                delay(5_000)
+                emptyList()
+            }
+        }
+        val service = createService(
+            providers = listOf(unsupportedDirectProvider(), mockProvider("off")),
+            scheduler = testScheduler,
+            disabledIds = setOf("off"),
+            fetchSwapQuotesUseCase = fetch,
+            routeResolver = resolver,
+        )
+        service.enter(BigDecimal.ONE)
+        advanceUntilIdle()
+        routeFound = false
+
+        service.setAmount(BigDecimal("2"), SwapAmountDirection.In, followsRate = true)
+        advanceTimeBy(2_000)
+
+        assertEquals(BigDecimal("0.5"), service.switchPairs())
+    }
+
+    private fun routeResolverWithLeg1Quotes(leg1aDisabled: () -> Boolean = { false }): MultiSwapRouteResolver {
         val route = mockk<MultiSwapRoute>(relaxed = true) {
             every { leg1Quotes } returns listOf(leg1QuoteA, leg1QuoteB)
-            every { selectedLeg1Quote } returns leg1QuoteA
+            every { selectedLeg1Quote } answers { if (leg1aDisabled()) leg1QuoteB else leg1QuoteA }
         }
         return mockk(relaxed = true) {
             coEvery { findRoute(any(), any(), any(), any(), any(), any()) } returns route
@@ -899,7 +1005,7 @@ class SwapQuoteServiceOtherOptionsTest : SwapQuoteServiceTestFixture() {
     private fun receiveZcashWithSlowLookup() {
         every { tokenOut.tokenQuery } returns
             TokenQuery(BlockchainType.Zcash, TokenType.AddressSpecTyped(AddressSpecType.Unified))
-        coEvery { zcashAddressHintResolver.resolve(any(), any(), any(), any(), any(), any()) } coAnswers {
+        coEvery { addressHintResolver.resolve(any(), any(), any(), any(), any(), any()) } coAnswers {
             delay(1_000)
             null
         }
@@ -960,7 +1066,7 @@ class SwapQuoteServiceOtherOptionsTest : SwapQuoteServiceTestFixture() {
 
         service.enter(BigDecimal.ONE)
         advanceTimeBy(1_800)
-        coVerify(exactly = 1) { zcashAddressHintResolver.resolve(any(), any(), any(), any(), any(), any()) }
+        coVerify(exactly = 1) { addressHintResolver.resolve(any(), any(), any(), any(), any(), any()) }
         assertEquals(listOf(false, true), searching)
 
         advanceUntilIdle()
@@ -1064,6 +1170,62 @@ class SwapQuoteServiceTokenOutActionTest : SwapQuoteServiceTestFixture() {
         assertFalse(state.quoting)
     }
 
+    @Test
+    fun selectQuote_duringRequoteTrustlineLookup_keepsPickWithItsOwnStep() = runTest {
+        val best = mockProvider("best", quoteAmountOut = BigDecimal("10"))
+        val other = mockProvider("other", quoteAmountOut = BigDecimal("5"))
+        val otherAction = mockk<ISwapProviderAction>()
+        val bestLookup = CompletableDeferred<Unit>()
+        var lookupBlocks = false
+        coEvery { stellarTrustlineActionResolver.resolve(best, tokenOut) } coAnswers {
+            if (lookupBlocks) withContext(NonCancellable) { bestLookup.await() }
+            action
+        }
+        coEvery { stellarTrustlineActionResolver.resolve(other, tokenOut) } returns otherAction
+        val service = createService(listOf(best, other), testScheduler)
+        quoteOne(service)
+        lookupBlocks = true
+
+        service.setAmount(BigDecimal.ONE, SwapAmountDirection.In)
+        advanceTimeBy(500)
+        val otherQuote = service.stateFlow.value.quotes.first { it.provider == other }
+        service.selectQuote(otherQuote, SwapQuoteSelectionTarget.Primary)
+        advanceUntilIdle()
+        bestLookup.complete(Unit)
+        advanceUntilIdle()
+
+        val state = service.stateFlow.value
+        assertEquals("other", state.quote?.provider?.id)
+        assertEquals("other", state.preferredProvider?.id)
+        assertSame(otherAction, state.tokenOutAction)
+        assertFalse(state.quoting)
+        assertTrue(state.quoteMatchesInput)
+    }
+
+    @Test
+    fun selectQuote_cachedReplacementNotStartedYet_keepsPick() = runTest {
+        val best = mockProvider("best", quoteAmountOut = BigDecimal("10"))
+        val second = mockProvider("second", quoteAmountOut = BigDecimal("5"))
+        val third = mockProvider("third", quoteAmountOut = BigDecimal("3"))
+        val disabledIdsFlow = MutableStateFlow(emptySet<String>())
+        val service = createService(listOf(best, second, third), testScheduler, disabledIdsFlow)
+        quoteOne(service)
+        val thirdQuote = service.stateFlow.value.quotes.first { it.provider == third }
+        // Resumed by the replacement's quoting state, before its publication coroutine runs
+        backgroundScope.launch {
+            service.stateFlow.first { it.quoting }
+            service.selectQuote(thirdQuote, SwapQuoteSelectionTarget.Primary)
+        }
+        runCurrent()
+
+        disabledIdsFlow.value = setOf("best")
+        advanceUntilIdle()
+
+        val state = service.stateFlow.value
+        assertEquals("third", state.quote?.provider?.id)
+        assertFalse(state.quoting)
+    }
+
     private fun TestScope.quoteOne(service: SwapQuoteService) {
         service.setTokenIn(tokenIn)
         service.setTokenOut(tokenOut)
@@ -1073,16 +1235,16 @@ class SwapQuoteServiceTokenOutActionTest : SwapQuoteServiceTestFixture() {
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class SwapQuoteServiceZcashAddressHintTest : SwapQuoteServiceTestFixture() {
+class SwapQuoteServiceAddressHintTest : SwapQuoteServiceTestFixture() {
 
     private val otherTokenOut = mockk<Token>(relaxed = true)
-    private val hint = ZcashAddressHint(
-        options = listOf(ZcashAddressOption(otherTokenOut, BigDecimal.ONE)),
+    private val hint = SwapAddressHint(
+        options = listOf(SwapAddressOption(otherTokenOut, BigDecimal.ONE)),
         best = otherTokenOut,
     )
 
     private fun hintAfter(delayMs: Long) {
-        coEvery { zcashAddressHintResolver.resolve(any(), any(), tokenOut, any(), any(), any()) } coAnswers {
+        coEvery { addressHintResolver.resolve(any(), any(), tokenOut, any(), any(), any()) } coAnswers {
             delay(delayMs)
             hint
         }
@@ -1106,10 +1268,57 @@ class SwapQuoteServiceZcashAddressHintTest : SwapQuoteServiceTestFixture() {
         assertTrue(service.stateFlow.value.quoting)
 
         advanceUntilIdle()
-        assertEquals(hint, service.stateFlow.value.zcashAddressHint)
+        assertEquals(hint, service.stateFlow.value.addressHint)
         assertTrue(service.stateFlow.value.error is NoSupportedSwapProvider)
         assertFalse(service.stateFlow.value.quoting)
-        assertTrue(states.none { it.error != null && it.zcashAddressHint == null })
+        assertTrue(states.none { it.error != null && it.addressHint == null })
+    }
+
+    @Test
+    fun noProviders_multiAddressNativeCoins_triggerLookupWithoutPrematureError() = runTest {
+        val multiAddressTokens = listOf(
+            BlockchainType.Bitcoin to TokenType.Derived(TokenType.Derivation.Bip86),
+            BlockchainType.Litecoin to TokenType.Mweb,
+            BlockchainType.BitcoinCash to TokenType.AddressTyped(TokenType.AddressType.Type0),
+            BlockchainType.Ton to TokenType.TonW5Native,
+        )
+        multiAddressTokens.forEach { (chain, type) ->
+            receive(chain, type)
+            hintAfter(1_000)
+            val service = createService(listOf(unsupportedDirectProvider()), testScheduler)
+            val states = record(service.stateFlow)
+            service.enter(BigDecimal.ONE)
+
+            advanceTimeBy(900)
+            assertTrue("Expected quoting for $chain/$type", service.stateFlow.value.quoting)
+
+            advanceUntilIdle()
+            assertEquals("Expected hint for $chain/$type", hint, service.stateFlow.value.addressHint)
+            assertTrue(
+                "No premature error for $chain/$type",
+                states.none { it.error != null && it.addressHint == null },
+            )
+        }
+    }
+
+    @Test
+    fun noProviders_singleAddressAndNonNativeTokens_doNotTriggerLookup() = runTest {
+        val skipped = listOf(
+            BlockchainType.BinanceSmartChain to TokenType.Native,
+            BlockchainType.BinanceSmartChain to TokenType.Eip20("0x1ba42e5193dfa8b03d15dd1b86a3113bbbef8eeb"),
+            BlockchainType.Thorchain to TokenType.ThorchainAsset("btc-btc"),
+            BlockchainType.Ton to TokenType.TonW5Jetton("EQMaster"),
+            BlockchainType.Beam to TokenType.Native,
+        )
+        skipped.forEach { (chain, type) ->
+            receive(chain, type)
+            val service = createService(listOf(unsupportedDirectProvider()), testScheduler)
+            service.enter(BigDecimal.ONE)
+            advanceUntilIdle()
+            assertNull(service.stateFlow.value.addressHint)
+            assertTrue(service.stateFlow.value.error is NoSupportedSwapProvider)
+        }
+        coVerify(exactly = 0) { addressHintResolver.resolve(any(), any(), any(), any(), any(), any()) }
     }
 
     @Test
@@ -1167,17 +1376,17 @@ class SwapQuoteServiceZcashAddressHintTest : SwapQuoteServiceTestFixture() {
         val service = createService(listOf(unsupportedDirectProvider()), testScheduler)
         service.enter(BigDecimal.ONE)
         advanceUntilIdle()
-        assertEquals(hint, service.stateFlow.value.zcashAddressHint)
+        assertEquals(hint, service.stateFlow.value.addressHint)
 
         service.setAmount(BigDecimal.TEN, SwapAmountDirection.In)
 
-        assertNull(service.stateFlow.value.zcashAddressHint)
+        assertNull(service.stateFlow.value.addressHint)
     }
 
     @Test
     fun setAmount_previousLookupOutlivesCancellation_ignoresItsResult() = runTest {
         coEvery {
-            zcashAddressHintResolver.resolve(any(), any(), any(), BigDecimal.ONE, any(), any())
+            addressHintResolver.resolve(any(), any(), any(), BigDecimal.ONE, any(), any())
         } coAnswers {
             withContext(NonCancellable) { delay(5_000) }
             hint
@@ -1190,7 +1399,7 @@ class SwapQuoteServiceZcashAddressHintTest : SwapQuoteServiceTestFixture() {
         advanceUntilIdle()
 
         assertTrue(service.stateFlow.value.error is NoSupportedSwapProvider)
-        assertNull(service.stateFlow.value.zcashAddressHint)
+        assertNull(service.stateFlow.value.addressHint)
     }
 
     @Test
@@ -1205,7 +1414,32 @@ class SwapQuoteServiceZcashAddressHintTest : SwapQuoteServiceTestFixture() {
 
         assertEquals(BigDecimal.TEN, service.stateFlow.value.amountIn)
         assertEquals(otherTokenOut, service.stateFlow.value.tokenOut)
-        assertNull(service.stateFlow.value.zcashAddressHint)
+        assertNull(service.stateFlow.value.addressHint)
+    }
+
+    @Test
+    fun setTokenOut_customRecipientConfigured_clearsRecipientAndKeepsOtherSettings() = runTest {
+        val service = createService(listOf(unsupportedDirectProvider()), testScheduler)
+        service.enter(BigDecimal.ONE)
+        service.setSwapSettings(mapOf("recipient" to Address("bc1qcustom"), "slippage" to BigDecimal.ONE))
+
+        service.setTokenOut(otherTokenOut)
+
+        assertFalse("recipient" in service.swapSettings)
+        assertEquals(BigDecimal.ONE, service.swapSettings["slippage"])
+    }
+
+    @Test
+    fun customRecipientConfigured_hintIsNotRequested() = runTest {
+        hintAfter(0)
+        val service = createService(listOf(unsupportedDirectProvider()), testScheduler)
+        service.enter(BigDecimal.ONE)
+        service.setSwapSettings(mapOf("recipient" to Address("bc1qcustom")))
+        advanceUntilIdle()
+
+        assertTrue(service.stateFlow.value.error is NoSupportedSwapProvider)
+        assertNull(service.stateFlow.value.addressHint)
+        coVerify(exactly = 0) { addressHintResolver.resolve(any(), any(), any(), any(), any(), any()) }
     }
 
     @Test
@@ -1214,7 +1448,7 @@ class SwapQuoteServiceZcashAddressHintTest : SwapQuoteServiceTestFixture() {
         service.enter(BigDecimal.ONE)
         advanceUntilIdle()
 
-        coVerify(exactly = 0) { zcashAddressHintResolver.resolve(any(), any(), any(), any(), any(), any()) }
+        coVerify(exactly = 0) { addressHintResolver.resolve(any(), any(), any(), any(), any(), any()) }
     }
 
     @Test
@@ -1229,7 +1463,21 @@ class SwapQuoteServiceZcashAddressHintTest : SwapQuoteServiceTestFixture() {
         advanceUntilIdle()
 
         assertTrue(service.stateFlow.value.error is SwapDepositTooSmall)
-        coVerify(exactly = 0) { zcashAddressHintResolver.resolve(any(), any(), any(), any(), any(), any()) }
+        coVerify(exactly = 0) { addressHintResolver.resolve(any(), any(), any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun cexMinimumError_hintRequestedWithoutCex() = runTest {
+        hintAfter(1_000)
+        coEvery { cexMinimumAmount.belowMinimum(any(), any()) } returns BigDecimal.TEN
+        val cex = cexProvider("cex")
+        val service = createService(listOf(unsupportedDirectProvider(), cex), testScheduler)
+        service.enter(BigDecimal.ONE)
+        advanceUntilIdle()
+
+        assertEquals(hint, service.stateFlow.value.addressHint)
+        coVerify { addressHintResolver.resolve(match { cex !in it }, any(), tokenOut, any(), any(), any()) }
+        coVerify(exactly = 0) { cex.fetchQuote(any(), any(), any(), any()) }
     }
 
     @Test
@@ -1244,10 +1492,10 @@ class SwapQuoteServiceZcashAddressHintTest : SwapQuoteServiceTestFixture() {
         assertTrue(service.stateFlow.value.quoting)
 
         advanceUntilIdle()
-        assertEquals(hint, service.stateFlow.value.zcashAddressHint)
+        assertEquals(hint, service.stateFlow.value.addressHint)
         assertTrue(service.stateFlow.value.error is NoExactOutSwapProvider)
         assertFalse(service.stateFlow.value.quoting)
-        assertTrue(states.none { it.error != null && it.zcashAddressHint == null })
+        assertTrue(states.none { it.error != null && it.addressHint == null })
     }
 
     @Test
@@ -1257,13 +1505,13 @@ class SwapQuoteServiceZcashAddressHintTest : SwapQuoteServiceTestFixture() {
         val service = exactOutService(disabledIds)
         disabledIds.value = setOf("selected")
         advanceUntilIdle()
-        assertEquals(hint, service.stateFlow.value.zcashAddressHint)
+        assertEquals(hint, service.stateFlow.value.addressHint)
 
         disabledIds.value = emptySet()
         advanceUntilIdle()
 
         assertNotNull(service.stateFlow.value.quote)
-        assertNull(service.stateFlow.value.zcashAddressHint)
+        assertNull(service.stateFlow.value.addressHint)
     }
 
     @Test
@@ -1281,7 +1529,7 @@ class SwapQuoteServiceZcashAddressHintTest : SwapQuoteServiceTestFixture() {
 
         advanceUntilIdle()
         assertNotNull(service.stateFlow.value.quote)
-        assertNull(service.stateFlow.value.zcashAddressHint)
+        assertNull(service.stateFlow.value.addressHint)
     }
 
     @Test
@@ -1291,12 +1539,12 @@ class SwapQuoteServiceZcashAddressHintTest : SwapQuoteServiceTestFixture() {
         val service = exactOutService(disabledIds)
         disabledIds.value = setOf("selected")
         advanceUntilIdle()
-        assertEquals(hint, service.stateFlow.value.zcashAddressHint)
+        assertEquals(hint, service.stateFlow.value.addressHint)
 
         disabledIds.value = setOf("selected", "other")
         advanceUntilIdle()
 
-        assertNull(service.stateFlow.value.zcashAddressHint)
+        assertNull(service.stateFlow.value.addressHint)
     }
 
     @Test
@@ -1310,12 +1558,12 @@ class SwapQuoteServiceZcashAddressHintTest : SwapQuoteServiceTestFixture() {
         disabledIds.value = setOf("selected", "other")
         advanceUntilIdle()
 
-        assertNull(service.stateFlow.value.zcashAddressHint)
-        coVerify(exactly = 2) { zcashAddressHintResolver.resolve(any(), any(), any(), any(), any(), any()) }
+        assertNull(service.stateFlow.value.addressHint)
+        coVerify(exactly = 2) { addressHintResolver.resolve(any(), any(), any(), any(), any(), any()) }
     }
 
     private fun hintFromProvider(providerId: String, delayMs: Long) {
-        coEvery { zcashAddressHintResolver.resolve(any(), any(), any(), any(), any(), any()) } coAnswers {
+        coEvery { addressHintResolver.resolve(any(), any(), any(), any(), any(), any()) } coAnswers {
             val providers = firstArg<List<IMultiSwapProvider>>()
             delay(delayMs)
             hint.takeIf { providers.any { it.id == providerId } }
@@ -1341,6 +1589,123 @@ class SwapQuoteServiceZcashAddressHintTest : SwapQuoteServiceTestFixture() {
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
+class SwapQuoteServiceCexMinimumTest : SwapQuoteServiceTestFixture() {
+    private val dex = mockProvider("dex", quoteAmountOut = BigDecimal("2"))
+    private val cex = cexProvider("cex", quoteAmountOut = BigDecimal("3"))
+
+    private fun cexMinimumIs(minimum: BigDecimal) {
+        coEvery { cexMinimumAmount.belowMinimum(any(), any()) } answers {
+            minimum.takeIf { secondArg<BigDecimal>() < it }
+        }
+    }
+
+    private fun SwapQuoteService.cexMinimumError(): SwapDepositTooSmall? =
+        (stateFlow.value.error as? SwapDepositTooSmall)?.takeIf { it.belowCexThreshold }
+
+    @Test
+    fun setAmount_belowCexMinimum_cexNotQuoted() = runTest {
+        cexMinimumIs(BigDecimal.TEN)
+        val service = createService(listOf(dex, cex), testScheduler)
+        service.enter(BigDecimal.ONE)
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) { cex.fetchQuote(any(), any(), any(), any()) }
+        assertSame(dex, service.stateFlow.value.quote?.provider)
+    }
+
+    @Test
+    fun setAmount_notBelowCexMinimum_cexQuoted() = runTest {
+        cexMinimumIs(BigDecimal.ONE)
+        val service = createService(listOf(dex, cex), testScheduler)
+        service.enter(BigDecimal.ONE)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { cex.fetchQuote(any(), any(), any(), any()) }
+        assertSame(cex, service.stateFlow.value.quote?.provider)
+    }
+
+    @Test
+    fun setAmount_amountDroppedBelowCexMinimumThenRequoted_noNewCexRequest() = runTest {
+        cexMinimumIs(BigDecimal.ONE)
+        val service = createService(listOf(dex, cex), testScheduler)
+        service.enter(BigDecimal.ONE)
+        advanceUntilIdle()
+
+        service.setAmount(BigDecimal("0.99"), SwapAmountDirection.In)
+        advanceUntilIdle()
+        service.reQuote()
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { cex.fetchQuote(any(), any(), any(), any()) }
+        coVerify(exactly = 2) { dex.fetchQuote(tokenIn, tokenOut, BigDecimal("0.99"), any()) }
+    }
+
+    @Test
+    fun setAmount_belowCexMinimumNoDirectQuote_routeSearchedWithoutCex() = runTest {
+        cexMinimumIs(BigDecimal.TEN)
+        val dexWithoutPair = mockProvider("dex", supports = false)
+        val routeResolver = mockk<MultiSwapRouteResolver> {
+            coEvery { findRoute(any(), any(), any(), any(), any(), any()) } returns null
+        }
+        val service = createService(listOf(dexWithoutPair, cex), testScheduler, routeResolver = routeResolver)
+        service.enter(BigDecimal.ONE)
+        advanceUntilIdle()
+
+        coVerify { routeResolver.findRoute(listOf(dexWithoutPair), tokenIn, tokenOut, BigDecimal.ONE, any(), any()) }
+    }
+
+    @Test
+    fun setAmount_onlyCexSupportsPairBelowMinimum_showsCexMinimum() = runTest {
+        cexMinimumIs(BigDecimal.TEN)
+        val service = createService(listOf(mockProvider("dex", supports = false), cex), testScheduler)
+        service.enter(BigDecimal.ONE)
+        advanceUntilIdle()
+
+        assertEquals(BigDecimal.TEN, service.cexMinimumError()?.minValue)
+    }
+
+    @Test
+    fun setAmount_supportingDexFailsBelowCexMinimum_showsCexMinimum() = runTest {
+        cexMinimumIs(BigDecimal.TEN)
+        coEvery { dex.fetchQuote(any(), any(), any(), any()) } throws RuntimeException("timeout")
+        val service = createService(listOf(dex, cex), testScheduler)
+        service.enter(BigDecimal.ONE)
+        advanceUntilIdle()
+
+        assertEquals(BigDecimal.TEN, service.cexMinimumError()?.minValue)
+    }
+
+    @Test
+    fun setAmount_belowCexMinimumNoCexSupportsPair_keepsNoProviderError() = runTest {
+        cexMinimumIs(BigDecimal.TEN)
+        val cexWithoutPair = mockProvider("cex", supports = false).also { every { it.isCex } returns true }
+        val service = createService(listOf(mockProvider("dex", supports = false), cexWithoutPair), testScheduler)
+        service.enter(BigDecimal.ONE)
+        advanceUntilIdle()
+
+        assertTrue(service.stateFlow.value.error is NoSupportedSwapProvider)
+    }
+
+    @Test
+    fun setAmountOut_belowCexMinimum_measuresTokenOutAndShowsMinimum() = runTest {
+        cexMinimumIs(BigDecimal.TEN)
+        val fetch = mockk<FetchSwapQuotesUseCase> {
+            coEvery { this@mockk(any(), any(), any(), any(), any(), any(), any()) } returns emptyList()
+            coEvery { findSupportedProviders(any(), any(), any(), any()) } answers {
+                firstArg<List<IMultiSwapProvider>>().map { FetchSwapQuotesUseCase.SupportedProvider(it, false) }
+            }
+        }
+        val service = createService(listOf(dex, cex), testScheduler, fetchSwapQuotesUseCase = fetch)
+        service.enter(BigDecimal.ONE, SwapAmountDirection.Out)
+        advanceUntilIdle()
+
+        coVerify { cexMinimumAmount.belowMinimum(tokenOut, BigDecimal.ONE) }
+        coVerify { fetch(listOf(dex), tokenIn, tokenOut, BigDecimal.ONE, SwapAmountDirection.Out, any(), any()) }
+        assertEquals(BigDecimal.TEN, service.cexMinimumError()?.minValue)
+    }
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
 abstract class SwapQuoteServiceTestFixture {
 
     private val mainDispatcher = UnconfinedTestDispatcher()
@@ -1349,11 +1714,13 @@ abstract class SwapQuoteServiceTestFixture {
         every { blockchainType } returns BlockchainType.Ethereum
         every { type } returns TokenType.Native
         every { tokenQuery } returns TokenQuery(BlockchainType.Ethereum, TokenType.Native)
+        every { decimals } returns 18
     }
     protected val tokenOut = mockk<Token> {
         every { blockchainType } returns BlockchainType.Ethereum
         every { type } returns TokenType.Eip20("0x1")
         every { tokenQuery } returns TokenQuery(BlockchainType.Ethereum, TokenType.Eip20("0x1"))
+        every { decimals } returns 6
     }
 
     protected fun SwapQuoteService.enter(amount: BigDecimal, direction: SwapAmountDirection = SwapAmountDirection.In) {
@@ -1453,9 +1820,16 @@ abstract class SwapQuoteServiceTestFixture {
         coEvery { resolve(any(), any()) } returns null
     }
 
-    protected val zcashAddressHintResolver = mockk<ZcashAddressHintResolver> {
+    protected val addressHintResolver = mockk<SwapAddressHintResolver> {
         coEvery { resolve(any(), any(), any(), any(), any(), any()) } returns null
     }
+
+    protected val cexMinimumAmount = mockk<CexMinimumAmount> {
+        coEvery { belowMinimum(any(), any()) } returns null
+    }
+
+    protected fun cexProvider(providerId: String, quoteAmountOut: BigDecimal = BigDecimal.ONE): IMultiSwapProvider =
+        mockProvider(providerId, quoteAmountOut).also { every { it.isCex } returns true }
 
     protected fun createService(
         providers: List<IMultiSwapProvider>,
@@ -1503,7 +1877,386 @@ abstract class SwapQuoteServiceTestFixture {
             mockk(relaxed = true),
             TestDispatcherProvider(dispatcher, CoroutineScope(dispatcher)),
             stellarTrustlineActionResolver,
-            zcashAddressHintResolver,
+            addressHintResolver,
+            cexMinimumAmount,
         )
+    }
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class SwapQuoteServiceInputMatchTest : SwapQuoteServiceTestFixture() {
+    private val provider = mockProvider("provider")
+    private var fetchCount = 0
+    private val fetch = mockk<FetchSwapQuotesUseCase>(relaxed = true) {
+        coEvery { this@mockk(any(), any(), any(), any(), any(), any(), any()) } coAnswers {
+            if (fetchCount++ > 0) delay(1_000)
+            listOf(providerQuote(provider, BigDecimal.ONE, BigDecimal("1.23456789")))
+        }
+    }
+
+    private fun TestScope.quotedService(): SwapQuoteService =
+        createService(listOf(provider), testScheduler, fetchSwapQuotesUseCase = fetch).also {
+            it.enter(BigDecimal.ONE)
+            advanceUntilIdle()
+            assertTrue(it.stateFlow.value.quoteMatchesInput)
+        }
+
+    @Test
+    fun setAmount_changedAmount_doesNotMatchUntilAnswer() = runTest {
+        val service = quotedService()
+
+        service.setAmount(BigDecimal("2"), SwapAmountDirection.In)
+        advanceTimeBy(500)
+        assertTrue(service.stateFlow.value.quoting)
+        assertFalse(service.stateFlow.value.quoteMatchesInput)
+
+        advanceUntilIdle()
+        assertTrue(service.stateFlow.value.quoteMatchesInput)
+    }
+
+    @Test
+    fun setAmount_followsRate_keepsShownQuoteWhileQuoting() = runTest {
+        val service = quotedService()
+
+        service.setAmount(BigDecimal("2"), SwapAmountDirection.In, followsRate = true)
+        advanceTimeBy(500)
+        assertTrue(service.stateFlow.value.quoting)
+        assertTrue(service.stateFlow.value.quoteMatchesInput)
+
+        advanceUntilIdle()
+        assertFalse(service.stateFlow.value.quoting)
+        assertEquals(BigDecimal("2"), service.stateFlow.value.amountIn)
+    }
+
+    @Test
+    fun setAmount_followsRateAfterPairChange_doesNotMatch() = runTest {
+        val service = quotedService()
+        service.setTokenOut(mockk(relaxed = true))
+
+        service.setAmount(BigDecimal("2"), SwapAmountDirection.In, followsRate = true)
+
+        assertFalse(service.stateFlow.value.quoteMatchesInput)
+    }
+
+    @Test
+    fun reQuote_sameInput_matchesWhileQuoting() = runTest {
+        val service = quotedService()
+
+        service.reQuote()
+        advanceTimeBy(500)
+
+        assertTrue(service.stateFlow.value.quoting)
+        assertTrue(service.stateFlow.value.quoteMatchesInput)
+    }
+
+    @Test
+    fun setSwapSettings_sameAmount_doesNotMatchWhileQuoting() = runTest {
+        val service = quotedService()
+
+        service.setSwapSettings(mapOf("slippage" to BigDecimal.ONE))
+        advanceTimeBy(500)
+
+        assertTrue(service.stateFlow.value.quoting)
+        assertFalse(service.stateFlow.value.quoteMatchesInput)
+    }
+
+    @Test
+    fun setTokenOut_otherToken_doesNotMatch() = runTest {
+        val service = quotedService()
+
+        service.setTokenOut(mockk(relaxed = true))
+
+        assertFalse(service.stateFlow.value.quoteMatchesInput)
+    }
+
+    @Test
+    fun switchPairs_quoteForCurrentInput_movesAmountOutRoundedDownToNewDecimals() = runTest {
+        val service = quotedService()
+
+        assertEquals(BigDecimal("1.234567"), service.switchPairs())
+        assertEquals(BigDecimal("1.234567"), service.stateFlow.value.amountIn)
+    }
+
+    @Test
+    fun switchPairs_duringCalculationAfterEdit_movesNothing() = runTest {
+        val service = quotedService()
+        service.setAmount(BigDecimal("2"), SwapAmountDirection.In)
+
+        assertNull(service.switchPairs())
+        assertNull(service.stateFlow.value.amountIn)
+    }
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class SwapQuoteServiceAmountLimitTest : SwapQuoteServiceTestFixture() {
+
+    private fun failingProvider(providerId: String, error: Throwable) = mockk<IMultiSwapProvider>(relaxed = true) {
+        every { id } returns providerId
+        coEvery { supports(tokenIn, tokenOut) } returns true
+        coEvery { fetchQuote(tokenIn, tokenOut, any(), any()) } throws error
+    }
+
+    @Test
+    fun setAmount_twoEnabledProviderMaximums_keepsLargest() = runTest {
+        val service = createService(
+            listOf(
+                failingProvider("large", SwapAmountOutOfRange(BigDecimal("8"))),
+                failingProvider("small", SwapAmountOutOfRange(BigDecimal("5"))),
+            ),
+            testScheduler,
+        )
+
+        service.enter(BigDecimal.TEN)
+        advanceUntilIdle()
+
+        assertEquals(BigDecimal("8"), (service.stateFlow.value.error as? SwapAmountOutOfRange)?.maxValue)
+    }
+
+    @Test
+    fun setAmount_disabledProviderMaximum_ignored() = runTest {
+        val service = createService(
+            providers = listOf(
+                failingProvider("enabled", SwapAmountOutOfRange(BigDecimal("5"))),
+                failingProvider("disabled", SwapAmountOutOfRange(BigDecimal("100"))),
+            ),
+            scheduler = testScheduler,
+            disabledIds = setOf("disabled"),
+        )
+
+        service.enter(BigDecimal.TEN)
+        advanceUntilIdle()
+
+        assertEquals(BigDecimal("5"), (service.stateFlow.value.error as? SwapAmountOutOfRange)?.maxValue)
+    }
+
+    @Test
+    fun setAmount_exactOutProviderMinimumWithoutQuotes_keepsMinimum() = runTest {
+        val error = exactOutErrorAfter(SwapDepositTooSmall(BigDecimal.TEN))
+
+        assertEquals(BigDecimal.TEN, (error as? SwapDepositTooSmall)?.minValue)
+    }
+
+    @Test
+    fun setAmount_exactOutProviderMaximumWithoutQuotes_keepsMaximum() = runTest {
+        val error = exactOutErrorAfter(SwapAmountOutOfRange(BigDecimal("3")))
+
+        assertEquals(BigDecimal("3"), (error as? SwapAmountOutOfRange)?.maxValue)
+    }
+
+    @Test
+    fun disabledIdsChange_exactOutUnrelatedProviderDisabled_keepsMinimum() = runTest {
+        val disabledIds = MutableStateFlow(emptySet<String>())
+        val service = exactOutServiceWithMinimum(disabledIds)
+
+        disabledIds.value = setOf("other")
+        advanceUntilIdle()
+
+        assertEquals(BigDecimal.TEN, (service.stateFlow.value.error as? SwapDepositTooSmall)?.minValue)
+    }
+
+    @Test
+    fun disabledIdsChange_exactOutProviderOfMinimumDisabled_dropsMinimum() = runTest {
+        val disabledIds = MutableStateFlow(emptySet<String>())
+        val service = exactOutServiceWithMinimum(disabledIds)
+
+        disabledIds.value = setOf("provider")
+        advanceUntilIdle()
+
+        assertTrue(service.stateFlow.value.error is NoExactOutSwapProvider)
+    }
+
+    private fun TestScope.exactOutServiceWithMinimum(disabledIds: MutableStateFlow<Set<String>>): SwapQuoteService {
+        val provider = mockProvider("provider")
+        val service = createService(
+            providers = listOf(provider, mockProvider("other")),
+            scheduler = testScheduler,
+            disabledIdsFlow = disabledIds,
+            fetchSwapQuotesUseCase = failingFetch(provider, SwapDepositTooSmall(BigDecimal.TEN)),
+        )
+        service.enter(BigDecimal.ONE, SwapAmountDirection.Out)
+        advanceUntilIdle()
+        assertTrue(service.stateFlow.value.error is SwapDepositTooSmall)
+        return service
+    }
+
+    private fun failingFetch(provider: IMultiSwapProvider, providerError: Throwable) =
+        mockk<FetchSwapQuotesUseCase> {
+            coEvery { this@mockk(any(), any(), any(), any(), any(), any(), any()) } coAnswers {
+                arg<(IMultiSwapProvider, Throwable) -> Unit>(6).invoke(provider, providerError)
+                emptyList()
+            }
+        }
+
+    private fun TestScope.exactOutErrorAfter(providerError: Throwable): Throwable? {
+        val provider = mockProvider("provider")
+        val fetch = failingFetch(provider, providerError)
+        val service = createService(listOf(provider), testScheduler, fetchSwapQuotesUseCase = fetch)
+        service.enter(BigDecimal.ONE, SwapAmountDirection.Out)
+        advanceUntilIdle()
+        return service.stateFlow.value.error
+    }
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class SwapQuoteServiceProviderToggleTest : SwapQuoteServiceTestFixture() {
+    private val provider = mockProvider("provider")
+    private val disabledIds = MutableStateFlow(setOf("provider"))
+    private val fetch = mockk<FetchSwapQuotesUseCase>(relaxed = true) {
+        coEvery { this@mockk(any(), any(), any(), any(), any(), any(), any()) } returns
+            listOf(providerQuote(provider, BigDecimal.ONE, BigDecimal.ONE))
+    }
+
+    @Test
+    fun disabledIdsChange_exactOutProviderEnabledWhilePickResolves_keepsPick() = runTest {
+        val first = mockProvider("first")
+        val picked = mockProvider("picked")
+        val gate = CompletableDeferred<Unit>()
+        var lookupBlocks = false
+        coEvery { stellarTrustlineActionResolver.resolve(any(), tokenOut) } coAnswers {
+            // Models a blocking HTTP call that does not observe cancellation
+            if (lookupBlocks) withContext(NonCancellable) { gate.await() }
+            null
+        }
+        val fetchEnabled = mockk<FetchSwapQuotesUseCase> {
+            coEvery { this@mockk(any(), any(), any(), any(), any(), any(), any()) } coAnswers {
+                firstArg<List<IMultiSwapProvider>>().map { providerQuote(it, BigDecimal.ONE, BigDecimal.ONE) }
+            }
+        }
+        disabledIds.value = setOf("provider")
+        val service = createService(listOf(first, picked, provider), testScheduler, disabledIds, fetchEnabled)
+        service.enter(BigDecimal.ONE, SwapAmountDirection.Out)
+        advanceUntilIdle()
+        lookupBlocks = true
+
+        service.setAmount(BigDecimal.ONE, SwapAmountDirection.Out)
+        advanceTimeBy(1_000)
+        val pickedQuote = service.stateFlow.value.quotes.first { it.provider == picked }
+        service.selectQuote(pickedQuote, SwapQuoteSelectionTarget.Primary)
+        disabledIds.value = emptySet()
+        advanceUntilIdle()
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals("picked", service.stateFlow.value.quote?.provider?.id)
+        assertFalse(service.stateFlow.value.quoting)
+    }
+
+    @Test
+    fun disabledIdsChange_exactOutSecondProviderEnabledDuringRefetch_keepsPick() = runTest {
+        val first = mockProvider("first")
+        val picked = mockProvider("picked")
+        val lookupGate = CompletableDeferred<Unit>()
+        val fetchGate = CompletableDeferred<Unit>()
+        var lookupBlocks = false
+        var fetchBlocks = false
+        coEvery { stellarTrustlineActionResolver.resolve(any(), tokenOut) } coAnswers {
+            if (lookupBlocks) withContext(NonCancellable) { lookupGate.await() }
+            null
+        }
+        val fetchEnabled = mockk<FetchSwapQuotesUseCase> {
+            coEvery { this@mockk(any(), any(), any(), any(), any(), any(), any()) } coAnswers {
+                if (fetchBlocks) fetchGate.await()
+                firstArg<List<IMultiSwapProvider>>().map { providerQuote(it, BigDecimal.ONE, BigDecimal.ONE) }
+            }
+        }
+        disabledIds.value = setOf("provider", "other")
+        val providers = listOf(first, picked, provider, mockProvider("other"))
+        val service = createService(providers, testScheduler, disabledIds, fetchEnabled)
+        service.enter(BigDecimal.ONE, SwapAmountDirection.Out)
+        advanceUntilIdle()
+        lookupBlocks = true
+
+        service.setAmount(BigDecimal.ONE, SwapAmountDirection.Out)
+        advanceTimeBy(1_000)
+        val pickedQuote = service.stateFlow.value.quotes.first { it.provider == picked }
+        service.selectQuote(pickedQuote, SwapQuoteSelectionTarget.Primary)
+        fetchBlocks = true
+        disabledIds.value = setOf("other")
+        advanceUntilIdle()
+        disabledIds.value = emptySet()
+        advanceUntilIdle()
+        fetchGate.complete(Unit)
+        lookupGate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals("picked", service.stateFlow.value.quote?.provider?.id)
+        assertFalse(service.stateFlow.value.quoting)
+    }
+
+    @Test
+    fun disabledIdsChange_providerEnabledAfterError_resolvesTrustlineStep() = runTest {
+        val action = mockk<ISwapProviderAction>()
+        coEvery { stellarTrustlineActionResolver.resolve(provider, tokenOut) } returns action
+        val service = createService(listOf(provider), testScheduler, disabledIds, fetch)
+        service.enter(BigDecimal.ONE)
+        advanceUntilIdle()
+        assertNotNull(service.stateFlow.value.error)
+
+        disabledIds.value = emptySet()
+        advanceUntilIdle()
+
+        val state = service.stateFlow.value
+        assertEquals("provider", state.quote?.provider?.id)
+        assertSame(action, state.tokenOutAction)
+        assertFalse(state.quoting)
+    }
+
+    @Test
+    fun disabledIdsChange_providerDisabledAgainDuringCachedTrustlineLookup_notPublished() = runTest {
+        coEvery { stellarTrustlineActionResolver.resolve(provider, tokenOut) } coAnswers {
+            delay(1_000)
+            null
+        }
+        val service = createService(listOf(provider), testScheduler, disabledIds, fetch)
+        service.enter(BigDecimal.ONE, SwapAmountDirection.Out)
+        advanceUntilIdle()
+        assertTrue(service.stateFlow.value.error is NoExactOutSwapProvider)
+
+        disabledIds.value = emptySet()
+        advanceTimeBy(500)
+        disabledIds.value = setOf("provider")
+        advanceUntilIdle()
+
+        assertNotPublished(service.stateFlow.value)
+    }
+
+    @Test
+    fun disabledIdsChange_providerDisabledDuringQuotationTrustlineLookup_notPublished() = runTest {
+        coEvery { stellarTrustlineActionResolver.resolve(provider, tokenOut) } coAnswers {
+            delay(1_000)
+            null
+        }
+        disabledIds.value = emptySet()
+        val service = createService(listOf(provider), testScheduler, disabledIds, fetch)
+        service.enter(BigDecimal.ONE, SwapAmountDirection.Out)
+        advanceTimeBy(1_000)
+        assertTrue(service.stateFlow.value.quoting)
+
+        disabledIds.value = setOf("provider")
+        advanceUntilIdle()
+
+        assertNotPublished(service.stateFlow.value)
+    }
+
+    private fun assertNotPublished(state: SwapQuoteService.State) {
+        assertNull(state.quote)
+        assertTrue(state.error is NoExactOutSwapProvider)
+        assertFalse(state.quoting)
+    }
+
+    @Test
+    fun disabledIdsChange_unselectedProviderDisabled_reportsDisabledProviders() = runTest {
+        val other = mockProvider("other")
+        disabledIds.value = emptySet()
+        val service = createService(listOf(provider, other), testScheduler, disabledIds, fetch)
+        service.enter(BigDecimal.ONE)
+        advanceUntilIdle()
+        assertFalse(service.stateFlow.value.hasDisabledProviders)
+
+        disabledIds.value = setOf("other")
+        advanceUntilIdle()
+
+        assertTrue(service.stateFlow.value.hasDisabledProviders)
+        assertEquals("provider", service.stateFlow.value.quote?.provider?.id)
     }
 }

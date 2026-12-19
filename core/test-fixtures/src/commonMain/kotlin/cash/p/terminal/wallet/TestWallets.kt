@@ -25,7 +25,7 @@ fun zcashTransparentWallet(
 fun zcashMnemonicAccount(id: String = "zcash-account") = Account(
     id = id,
     name = "Zcash Account",
-    type = AccountType.Mnemonic(List(12) { "word$it" }, ""),
+    type = AccountType.Mnemonic(List(12) { "word$it" }, "", MnemonicScheme.Standard),
     origin = AccountOrigin.Created,
     level = 0,
     isBackedUp = true,

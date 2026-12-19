@@ -1,5 +1,6 @@
 package cash.p.terminal.modules.receive.viewmodels
 
+import cash.p.terminal.core.adapters.zcash.ZcashAdapter
 import androidx.lifecycle.ViewModelStore
 import cash.p.beam.BeamAddress
 import cash.p.beam.BeamAddressType
@@ -44,12 +45,14 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
+import kotlin.time.Duration.Companion.seconds
 import java.math.BigDecimal
 import org.junit.After
 import org.junit.Before
@@ -60,6 +63,9 @@ import java.util.concurrent.TimeUnit
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.beam_receive_regular_alert
 import cash.p.terminal.resources.tron_controlled_by_others_warning
+import cash.p.terminal.resources.zcash_receive_post_quantum_server_unsupported
+import cash.p.terminal.resources.zcash_receive_shielded_sapling_only
+import cash.p.terminal.wallet.MnemonicScheme
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ReceiveAddressViewModelTest {
@@ -198,6 +204,84 @@ class ReceiveAddressViewModelTest {
         assertEquals(true, viewModel.uiState.showTronAlert)
         assertEquals(listOf(ReceiveModule.AdditionalData.AccountNotActive), viewModel.uiState.additionalItems)
         assertEquals(null, viewModel.uiState.alertText)
+    }
+
+    @Test
+    fun setData_zcashShieldedWallet_warnsThatOnlySaplingTransfersArrive() = runTest(dispatcher) {
+        every { token.type } returns TokenType.AddressSpecTyped(TokenType.AddressSpecType.Shielded)
+        coEvery { adapterManager.getReceiveAddressForWallet(wallet) } returns FALLBACK_ADDRESS
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val alertText = viewModel.uiState.alertText as? ReceiveModule.AlertText.Normal
+        assertEquals(Translator.getString(Res.string.zcash_receive_shielded_sapling_only), alertText?.content)
+    }
+
+    @Test
+    fun setData_zcashPostQuantumOnServerWithoutPostQuantum_warnsThatPaymentsStayUnseen() =
+        postQuantumTest({ false }) { viewModel ->
+            assertEquals(postQuantumUnsupportedText, viewModel.normalAlert)
+        }
+
+    @Test
+    fun setData_zcashPostQuantumOnServerWithPostQuantum_showsNoAlert() = postQuantumTest({ true }) { viewModel ->
+        assertNull(viewModel.uiState.alertText)
+    }
+
+    @Test
+    fun pollPostQuantumHistory_serverRefusesAfterOpen_warningAppears() {
+        var historyAvailable = true
+        postQuantumTest({ historyAvailable }) { viewModel ->
+            assertNull(viewModel.uiState.alertText)
+
+            historyAvailable = false
+            advanceTimeBy(10.seconds)
+            runCurrent()
+
+            assertEquals(postQuantumUnsupportedText, viewModel.normalAlert)
+        }
+    }
+
+    @Test
+    fun pollPostQuantumHistory_sessionReleasedAfterWarning_warningStays() {
+        var historyAvailable = false
+        postQuantumTest({ historyAvailable }) { viewModel ->
+            historyAvailable = true
+            advanceTimeBy(10.seconds)
+            runCurrent()
+
+            assertEquals(postQuantumUnsupportedText, viewModel.normalAlert)
+        }
+    }
+
+    private val ReceiveAddressViewModel.normalAlert: String?
+        get() = (uiState.alertText as? ReceiveModule.AlertText.Normal)?.content
+
+    private val postQuantumUnsupportedText: String
+        get() = Translator.getString(Res.string.zcash_receive_post_quantum_server_unsupported)
+
+    // The history check polls forever: the view model is cleared inside runTest, or its cleanup never ends.
+    private fun postQuantumTest(
+        historyAvailable: () -> Boolean,
+        block: suspend TestScope.(ReceiveAddressViewModel) -> Unit,
+    ) = runTest(dispatcher) {
+        every { token.type } returns TokenType.AddressSpecTyped(TokenType.AddressSpecType.PostQuantum)
+        val zcashAdapter = mockk<ZcashAdapter>(relaxed = true) {
+            every { receiveAddress } returns ADAPTER_ADDRESS
+            every { freshReceiveAddressChanges } returns flowOf(Unit)
+            coEvery { freshReceiveAddress() } returns ADAPTER_ADDRESS
+            coEvery { accountStatus(any()) } returns ReceiveAccountStatus.Active
+            coEvery { postQuantumHistoryAvailable() } answers { historyAvailable() }
+        }
+        every { adapterManager.getReceiveAdapterForWallet(wallet) } returns zcashAdapter
+        try {
+            val viewModel = createViewModel()
+            runCurrent()
+            block(viewModel)
+        } finally {
+            viewModelStore.clear()
+        }
     }
 
     @Test
@@ -682,7 +766,7 @@ class ReceiveAddressViewModelTest {
     @Test
     fun init_sameMnemonicDifferentAccounts_keepsAddressRequestsIsolated() = runTest(dispatcher) {
         every { token.blockchainType } returns BlockchainType.Beam
-        val mnemonic = AccountType.Mnemonic(List(12) { "word$it" }, "")
+        val mnemonic = AccountType.Mnemonic(List(12) { "word$it" }, "", MnemonicScheme.Standard)
         val firstAccount = account("first-account", mnemonic)
         val secondAccount = account("second-account", mnemonic)
         val provider = beamProvider()
@@ -727,7 +811,9 @@ class ReceiveAddressViewModelTest {
 
     @Test
     fun init_tonSeedAccount_showsWalletVersion() = runTest(dispatcher) {
-        val viewModel = createViewModel(tonNativeWallet(AccountType.Mnemonic(List(12) { "word$it" }, "")))
+        val viewModel = createViewModel(
+            tonNativeWallet(AccountType.Mnemonic(List(12) { "word$it" }, "", MnemonicScheme.Standard))
+        )
 
         assertEquals(TonWalletVersion.V4R2.title, viewModel.uiState.addressFormat)
     }

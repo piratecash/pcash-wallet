@@ -64,9 +64,46 @@ class ZcashWalletGroupTest {
     @Test
     fun normalizedZcashWalletQueriesForLoad_legacyNativeOnUfvk_stillMigratesToFullGroup() {
         assertEquals(
-            zcashAddressSpecTokenQueries,
+            listOf(shieldedQuery, transparentQuery, unifiedQuery),
             listOf(zcashLegacyNativeTokenQuery).normalizedZcashWalletQueriesForLoad(ufvKey)
         )
+    }
+
+    @Test
+    fun normalizedZcashWalletQueriesForLoad_legacyNativeOnMnemonic_addsPostQuantum() {
+        assertEquals(
+            listOf(shieldedQuery, transparentQuery, unifiedQuery, postQuantumQuery),
+            listOf(zcashLegacyNativeTokenQuery).normalizedZcashWalletQueriesForLoad(mnemonic)
+        )
+    }
+
+    @Test
+    fun normalizedZcashWalletQueriesForLoad_explicitPostQuantumOnUfvk_dropsIt() {
+        assertEquals(
+            listOf(unifiedQuery),
+            listOf(unifiedQuery, postQuantumQuery).normalizedZcashWalletQueriesForLoad(ufvKey)
+        )
+    }
+
+    @Test
+    fun expandedZcashAddressSpecQueries_explicitPostQuantumOnUfvk_dropsIt() {
+        assertEquals(
+            listOf(unifiedQuery),
+            listOf(unifiedQuery, postQuantumQuery).expandedZcashAddressSpecQueries(ufvKey)
+        )
+    }
+
+    @Test
+    fun normalizedZcashWalletQueriesForLoad_explicitPostQuantumOnMnemonic_keepsIt() {
+        assertEquals(
+            zcashAddressSpecTokenQueries,
+            listOf(postQuantumQuery).normalizedZcashWalletQueriesForLoad(mnemonic)
+        )
+    }
+
+    @Test
+    fun badge_zecPostQuantum_isPq() {
+        assertEquals("PQ", zcashTokens.first { it.tokenQuery == postQuantumQuery }.badge)
     }
 
     @Test
@@ -86,12 +123,14 @@ class ZcashWalletGroupTest {
     }
 
     private companion object {
-        val mnemonic = AccountType.Mnemonic(List(12) { "abandon" }, "")
+        val mnemonic = AccountType.Mnemonic(List(12) { "abandon" }, "", MnemonicScheme.Standard)
         val saplingKey = AccountType.ZCashSaplingKey("secret-extended-key-main1q")
         val ufvKey = AccountType.ZCashUfvKey("uview1q")
 
         val shieldedQuery = zcashQuery(TokenType.AddressSpecType.Shielded)
         val transparentQuery = zcashQuery(TokenType.AddressSpecType.Transparent)
+        val unifiedQuery = zcashQuery(TokenType.AddressSpecType.Unified)
+        val postQuantumQuery = zcashQuery(TokenType.AddressSpecType.PostQuantum)
 
         val zcashTokens = TokenType.AddressSpecType.entries.map {
             Token(

@@ -205,6 +205,7 @@ class UnstoppableSwapProvider(
     override val title = descriptor.title
     override val icon = descriptor.icon
     override val riskType = descriptor.riskType
+    override val isCex = descriptor.isCex
     override val mevProtectionAvailable: Boolean = false
 
     private val tokenResolver = UnstoppableTokenResolver(descriptor, repository, marketKit)
@@ -228,7 +229,7 @@ class UnstoppableSwapProvider(
     )
 
     override suspend fun supports(tokenFrom: Token, tokenTo: Token) =
-        supports(tokenFrom) && supports(tokenTo)
+        !tokenTo.isZcashPostQuantum && supports(tokenFrom) && supports(tokenTo)
 
     override suspend fun supports(token: Token): Boolean {
         if (token.isZcashShielded) return false

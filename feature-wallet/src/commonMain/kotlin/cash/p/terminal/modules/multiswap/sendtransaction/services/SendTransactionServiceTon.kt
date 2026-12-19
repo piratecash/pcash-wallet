@@ -96,7 +96,11 @@ class SendTransactionServiceTon(
         feeCaution = feeCaution,
         sendable = sendable,
         loading = loading,
-        fields = fields
+        fields = fields,
+        // A native estimate leaves the sent amount out: only a jetton's required TON is its whole native debit
+        totalNativeDebit = (feeState.feeStatus as? FeeStatus.Success)?.requiredTon
+            ?.takeUnless { token.type.isNative }
+            ?.let { getAmountData(CoinValue(feeToken, it)) },
     )
 
     private fun handleUpdatedAmountState(amountState: SendTonAmountService.State) {
@@ -176,6 +180,8 @@ class SendTransactionServiceTon(
         coroutineScope.launch(Dispatchers.Default) {
             xRateService.getRateFlow(feeToken.coin.uid).collect {
                 feeCoinRate = it
+                // The total native debit carries its fiat value from the current price
+                emitState()
             }
         }
 

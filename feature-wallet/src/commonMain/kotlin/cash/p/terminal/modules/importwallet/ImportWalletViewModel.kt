@@ -16,6 +16,7 @@ import cash.p.terminal.modules.restoreaccount.restoreshamir.toShamirPrefillOrNul
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.seed_qr_invalid_format
 import io.horizontalsystems.core.Translator
+import cash.p.terminal.wallet.MnemonicScheme
 import cash.p.terminal.wallet.normalizeNFKD
 import io.horizontalsystems.core.DispatcherProvider
 import io.horizontalsystems.hdwalletkit.Language
@@ -85,7 +86,8 @@ class ImportWalletViewModel(
                     words = seed.words,
                     passphrase = seed.passphrase,
                     moneroHeight = seed.height,
-                    language = seed.language
+                    language = seed.language,
+                    scheme = seed.scheme
                 )
             )
         }
@@ -117,7 +119,8 @@ class ImportWalletViewModel(
             val words: List<String>,
             val passphrase: String,
             val moneroHeight: Long?,
-            val language: Language?
+            val language: Language?,
+            val scheme: MnemonicScheme?
         ) : NavigationEvent()
 
         data class OpenShamirRestore(val prefill: ShamirPrefill) : NavigationEvent()

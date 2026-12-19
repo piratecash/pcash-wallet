@@ -1,6 +1,8 @@
 package cash.p.terminal.wallet.di
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.sqlite.execSQL
 import cash.p.terminal.network.desktopAppDataFile
 import cash.p.terminal.network.di.networkModule
 import cash.p.terminal.wallet.MarketKitWrapper
@@ -41,6 +43,9 @@ private const val COIN_UID = "bitcoin"
 private const val OTHER_COIN_UID = "dash"
 private const val TOKEN_REFERENCE = "0xabc"
 
+/** The catalog schema of the last release whose bundled dump had no post-quantum token. */
+private const val PRE_POST_QUANTUM_CATALOG_VERSION = 17
+
 /** The Koin graph the desktop app starts, against a redirected application data directory. */
 class DesktopMarketGraphTest {
 
@@ -79,6 +84,20 @@ class DesktopMarketGraphTest {
 
         assertTrue(marketKit.allCoins().isNotEmpty())
         assertNotNull(marketKit.token(TokenQuery(BlockchainType.Ethereum, TokenType.Native)))
+    }
+
+    @Test
+    fun marketKitWrapper_catalogFromReleaseBeforePostQuantum_reseedsPostQuantumToken() {
+        startDesktopKoin().get<MarketDatabase>().close()
+        stopKoin()
+        BundledSQLiteDriver().open(desktopAppDataFile(MARKET_DATABASE_NAME).absolutePath).use {
+            it.execSQL("DELETE FROM Token WHERE type = 'address_spec_type' AND reference = 'PostQuantum'")
+            it.execSQL("PRAGMA user_version = $PRE_POST_QUANTUM_CATALOG_VERSION")
+        }
+
+        val marketKit = startDesktopKoin().get<MarketKitWrapper>()
+
+        assertNotNull(marketKit.token(zcashPostQuantumQuery))
     }
 
     @Test
@@ -157,6 +176,11 @@ class DesktopMarketGraphTest {
                 reference = TOKEN_REFERENCE,
             )
         ),
+    )
+
+    private val zcashPostQuantumQuery = TokenQuery(
+        BlockchainType.Zcash,
+        TokenType.AddressSpecTyped(TokenType.AddressSpecType.PostQuantum),
     )
 
     private object NoOpFavoritesChangeListener : MarketFavoritesChangeListener {

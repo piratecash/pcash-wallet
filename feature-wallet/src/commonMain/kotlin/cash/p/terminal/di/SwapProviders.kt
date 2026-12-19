@@ -4,6 +4,7 @@ import cash.p.terminal.core.usecase.FetchSwapQuotesUseCase
 import cash.p.terminal.core.usecase.IterativeExactOutSearch
 import cash.p.terminal.entities.UnstoppableProviderTitles
 import cash.p.terminal.modules.multiswap.AssetFiatRateService
+import cash.p.terminal.modules.multiswap.CexMinimumAmount
 import cash.p.terminal.modules.multiswap.SwapSelectCoinViewModel
 import cash.p.terminal.modules.multiswap.TimerService
 import cash.p.terminal.modules.multiswap.TokenBalanceService
@@ -17,7 +18,8 @@ import cash.p.terminal.modules.multiswap.MultiSwapOnChainMonitor
 import cash.p.terminal.modules.multiswap.MultiSwapRouteResolver
 import cash.p.terminal.modules.multiswap.StellarTrustlineActionResolver
 import cash.p.terminal.modules.multiswap.SwapQuoteService
-import cash.p.terminal.modules.multiswap.ZcashAddressHintResolver
+import cash.p.terminal.modules.multiswap.SwapAddressHintResolver
+import cash.p.terminal.modules.multiswap.providers.BaltexProvider
 import cash.p.terminal.modules.multiswap.providers.ChangeNowProvider
 import cash.p.terminal.modules.multiswap.providers.ExolixProvider
 import cash.p.terminal.modules.multiswap.providers.MayaProvider
@@ -49,7 +51,7 @@ import org.koin.dsl.module
 
 val swapProvidersModule = module {
     factoryOf(::SwapQuoteService)
-    factoryOf(::ZcashAddressHintResolver)
+    factoryOf(::SwapAddressHintResolver)
     singleOf(::SwapProviderTransactionFactory)
     singleOf(::OffChainSwapProviderSupport)
     singleOf(::ZcashRefundAddressReservation)
@@ -57,6 +59,7 @@ val swapProvidersModule = module {
     singleOf(::ChangeNowProvider)
     singleOf(::QuickexProvider)
     singleOf(::ExolixProvider)
+    singleOf(::BaltexProvider)
     singleOf(::YiFiTokenResolver)
     singleOf(::YiFiProvider)
     singleOf(::StonFiProvider)
@@ -81,6 +84,7 @@ val swapProvidersModule = module {
     singleOf(::SwapProvidersRepository)
     singleOf(::AndroidUnstoppableProviderTitles) bind UnstoppableProviderTitles::class
     singleOf(::AssetFiatRateService)
+    singleOf(::CexMinimumAmount)
     factoryOf(::FetchSwapQuotesUseCase)
     factoryOf(::TokenBalanceService)
     factoryOf(::IterativeExactOutSearch)

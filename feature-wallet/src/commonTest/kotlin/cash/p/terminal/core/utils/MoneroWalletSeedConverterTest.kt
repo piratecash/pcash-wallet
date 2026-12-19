@@ -1,6 +1,8 @@
 package cash.p.terminal.core.utils
 
 import cash.p.terminal.core.toRawHexString
+import cash.p.terminal.wallet.AccountType
+import cash.p.terminal.wallet.MnemonicScheme
 import cash.p.terminal.wallet.MnemonicSeed
 import cash.p.terminal.wallet.normalizeNFKD
 import com.m2049r.xmrwallet.util.ledger.Monero
@@ -34,6 +36,26 @@ class MoneroWalletSeedConverterTest {
         val legacySeed1 =
             MoneroWalletSeedConverter.getLegacySeedFromBip39(bip39Seed, accountIndex = 1)
         assertEquals(expectedLegacySeed1, legacySeed1)
+    }
+
+    // Spend key matches the Ledger Monero app's spend public key 482a8e14...7da8 for this phrase.
+    @Test
+    fun getLegacySeed_ledgerMnemonic_matchesLedgerDeviceKeys() {
+        val keys = MoneroWalletSeedConverter.getSecretKeys(
+            MoneroWalletSeedConverter.getLegacySeed(AccountType.Mnemonic(LEDGER_PHRASE, "", MnemonicScheme.Ledger))
+        )
+
+        assertEquals("3ace114560d3b7c33741634e77f5ba49212cd5dc1c7c6121762e3d3fe3e56208", keys.spendKey)
+        assertEquals("6c452da83f0f3c5e84c0466e8f2aa64824d85b97a499df1df4e0d0534456a30c", keys.viewKey)
+    }
+
+    @Test
+    fun getLegacySeed_standardMnemonic_keepsPcashSpendKey() {
+        val keys = MoneroWalletSeedConverter.getSecretKeys(
+            MoneroWalletSeedConverter.getLegacySeed(AccountType.Mnemonic(LEDGER_PHRASE, "", MnemonicScheme.Standard))
+        )
+
+        assertEquals("ce9d88328ebbf8abb21879df06001a5ab196f91efdb2aed9a23af63e480c4d01", keys.spendKey)
     }
 
     @Test
@@ -282,6 +304,8 @@ class MoneroWalletSeedConverterTest {
             "0100000000000000000000000000000000000000000000000000000000000000"
         const val VIEW_KEY_OF_SCALAR_ONE =
             "06c0f15cce848179f575821411bac9878ec4f8e5bc173827ba75cb10a63a9605"
+        val LEDGER_PHRASE = ("glory promote mansion idle axis finger extra february uncover one trip resource " +
+                "lawn turtle enact monster seven myth punch hobby comfort wild raise skin").split(" ")
     }
 
     private fun assertMoneroSeedShape(moneroSeed: List<String>) {

@@ -29,6 +29,9 @@ interface IMultiSwapProvider {
     val riskType: ProviderRiskType
         get() = ProviderRiskType.Auto
 
+    val isCex: Boolean
+        get() = false
+
     suspend fun start() = Unit
 
     suspend fun supports(tokenFrom: Token, tokenTo: Token): Boolean {

@@ -3,6 +3,7 @@ package cash.p.terminal.core.storage
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountOrigin
 import cash.p.terminal.wallet.AccountType
+import cash.p.terminal.wallet.MnemonicScheme
 import cash.p.terminal.wallet.entities.AccountRecord
 import io.mockk.Runs
 import io.mockk.every
@@ -45,6 +46,35 @@ class AccountsStorageTest {
         storage.save(watchAccount("Wallet 11\n\n\n", AccountType.EvmAddress("0x")))
 
         assertEquals(listOf("Wallet 11"), storage.allAccounts(0).map { it.name })
+    }
+
+    @Test
+    fun save_ledgerMnemonic_storesLedgerTypeCodeAndRoundTrips() {
+        val type = AccountType.Mnemonic(listOf("abandon", "about"), "pass", MnemonicScheme.Ledger)
+
+        assertEquals("mnemonic_ledger", savedRecord(type).type)
+        assertRoundTrip(type)
+    }
+
+    @Test
+    fun save_standardMnemonic_storesMnemonicTypeCodeAndRoundTrips() {
+        val type = AccountType.Mnemonic(listOf("abandon", "about"), "pass", MnemonicScheme.Standard)
+
+        assertEquals("mnemonic", savedRecord(type).type)
+        assertRoundTrip(type)
+    }
+
+    @Test
+    fun loadAccount_ledgerMnemonicWithUnreadablePassphrase_isNotLoaded() {
+        assertNull(loadedWithoutPassphrase(MnemonicScheme.Ledger))
+    }
+
+    @Test
+    fun loadAccount_standardMnemonicWithoutPassphrase_loadsWithEmptyPassphrase() {
+        assertEquals(
+            AccountType.Mnemonic(listOf("abandon", "about"), "", MnemonicScheme.Standard),
+            loadedWithoutPassphrase(MnemonicScheme.Standard)
+        )
     }
 
     @Test
@@ -170,6 +200,12 @@ class AccountsStorageTest {
     private fun roundTrip(accountType: AccountType): AccountType? {
         val record = savedRecord(accountType)
         every { dao.loadAccount(ACCOUNT_ID) } returns record
+        return storage.loadAccount(ACCOUNT_ID)?.type
+    }
+
+    private fun loadedWithoutPassphrase(scheme: MnemonicScheme): AccountType? {
+        val record = savedRecord(AccountType.Mnemonic(listOf("abandon", "about"), "pass", scheme))
+        every { dao.loadAccount(ACCOUNT_ID) } returns record.copy(passphrase = null)
         return storage.loadAccount(ACCOUNT_ID)?.type
     }
 

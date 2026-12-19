@@ -200,6 +200,22 @@ class QuickexProviderTest {
         )
     }
 
+    @Test
+    fun start_refreshInProgress_keepsPreviousInstruments() = runTest {
+        val load = firstThenHang(listOf(instrument("BTC")))
+        coEvery { quickexRepository.getAvailablePairs() } coAnswers { load() }
+
+        assertSupportedWhileRefreshing(createProvider().apply { start() }, tokenIn)
+    }
+
+    @Test
+    fun start_refreshFails_keepsPreviousInstruments() = runTest {
+        coEvery { quickexRepository.getAvailablePairs() } returns
+            listOf(instrument("BTC")) andThenThrows RuntimeException("offline")
+
+        assertSupportedAfterFailedRefresh(createProvider().apply { start() }, tokenIn)
+    }
+
     private suspend fun createStartedProviderWithRune() = createProvider().apply {
         coEvery { quickexRepository.getAvailablePairs() } returns
             listOf(instrument("RUNE", requiresMemo = true), instrument("BTC"), instrument("LTC"))

@@ -87,6 +87,7 @@ import java.net.ConnectException
 import java.lang.reflect.Field
 import java.math.BigDecimal
 import java.math.BigInteger
+import cash.p.terminal.wallet.MnemonicScheme
 
 /** The signature, not the broadcast result, identifies the transaction being sent. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -112,7 +113,7 @@ class SendTransactionServiceEvmTest : KoinTest {
     private val testAccount = Account(
         id = "account-id",
         name = "Account",
-        type = AccountType.Mnemonic(List(12) { "word$it" }, ""),
+        type = AccountType.Mnemonic(List(12) { "word$it" }, "", MnemonicScheme.Standard),
         origin = AccountOrigin.Created,
         level = 0,
         isBackedUp = true,

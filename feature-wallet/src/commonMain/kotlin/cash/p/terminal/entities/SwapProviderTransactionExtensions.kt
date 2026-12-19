@@ -2,6 +2,7 @@ package cash.p.terminal.entities
 
 import cash.p.terminal.modules.multiswap.providers.backendswap.BackendSwapBranding
 import cash.p.terminal.network.backendswap.api.BackendSwapHelper
+import cash.p.terminal.network.baltex.api.BaltexHelper
 import cash.p.terminal.network.changenow.api.ChangeNowHelper
 import cash.p.terminal.network.exolix.api.ExolixHelper
 import cash.p.terminal.network.quickex.api.QuickexHelper
@@ -15,6 +16,7 @@ fun SwapProviderTransaction.toStatusUrl(): Pair<String, String>? = when (provide
     )
 
     SwapProvider.EXOLIX -> ExolixHelper.EXOLIX_URL to ExolixHelper.getViewTransactionUrl(transactionId)
+    SwapProvider.BALTEX -> BaltexHelper.BALTEX_URL to BaltexHelper.getViewTransactionUrl(transactionId)
     SwapProvider.YIFI -> YiFiHelper.YIFI_URL to YiFiHelper.getViewTransactionUrl(
         transactionId, addressOut
     )

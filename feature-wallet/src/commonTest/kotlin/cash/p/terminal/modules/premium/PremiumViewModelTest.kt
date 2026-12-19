@@ -29,6 +29,7 @@ import cash.p.terminal.resources.premium_demo_activation_failed
 import cash.p.terminal.resources.premium_demo_expired
 import cash.p.terminal.wallet.AccountOrigin
 import cash.p.terminal.wallet.AccountType
+import cash.p.terminal.wallet.MnemonicScheme
 import io.mockk.coEvery
 import io.mockk.coVerify
 import kotlinx.coroutines.flow.toList
@@ -43,6 +44,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -59,7 +61,8 @@ class PremiumViewModelTest {
 
     private val dispatcher = UnconfinedTestDispatcher()
     private val account = Account(
-        "id", "Main wallet", AccountType.Mnemonic(List(12) { "word$it" }, ""), AccountOrigin.Created, 0,
+        "id", "Main wallet", AccountType.Mnemonic(List(12) { "word$it" }, "", MnemonicScheme.Standard),
+        AccountOrigin.Created, 0,
         isBackedUp = true,
     )
     private val accountManager = mockk<IAccountManager> { every { activeAccount } returns account }
@@ -251,7 +254,7 @@ class PremiumViewModelTest {
     private fun accountOf(type: AccountType, backedUp: Boolean = true) =
         Account("id", "Main wallet", type, AccountOrigin.Created, 0, isBackedUp = backedUp)
 
-    private val seedType = AccountType.Mnemonic(List(12) { "word$it" }, "")
+    private val seedType = AccountType.Mnemonic(List(12) { "word$it" }, "", MnemonicScheme.Standard)
 
     @Test
     fun refresh_eligibleAccount_offersFreeTrial() = runTest(dispatcher) {
@@ -346,15 +349,40 @@ class PremiumViewModelTest {
     }
 
     @Test
-    fun refresh_overviewFails_marksLoadFailedAndRetryReloads() = runTest(dispatcher) {
-        coEvery { getOverview(account) } throws IllegalStateException("db") andThen overview()
+    fun refresh_noneStatus_doesNotCallReserveService() = runTest(dispatcher) {
+        val viewModel = createViewModel()
+
+        viewModel.refresh()
+
+        coVerify(exactly = 0) { reserveService.check(any(), any(), any()) }
+    }
+
+    @Test
+    fun refresh_legacyStatus_callsReserveServiceAndRetryAfterFailureReloads() = runTest(dispatcher) {
+        coEvery { getOverview(account) } throws IllegalStateException("db") andThen
+            overview(PremiumRuleStatus.LEGACY, pirate = 12_400)
         val viewModel = createViewModel()
 
         viewModel.refresh()
         assertTrue(viewModel.uiState.loadFailed)
+        coVerify(exactly = 0) { reserveService.check(any(), any(), any()) }
 
         viewModel.retry()
         assertFalse(viewModel.uiState.loadFailed)
         assertTrue(viewModel.uiState.page != null)
+        coVerify(exactly = 1) { reserveService.check(account, PremiumSpend.NONE, any()) }
+    }
+
+    @Test
+    fun refresh_calledWhileAlreadyLoading_deduplicatesCalls() = runTest(dispatcher) {
+        val gate = CompletableDeferred<PremiumOverview>()
+        coEvery { getOverview(account) } coAnswers { gate.await() }
+        val viewModel = createViewModel()
+
+        viewModel.refresh()
+        viewModel.refresh()
+        gate.complete(overview())
+
+        coVerify(exactly = 1) { getOverview(account) }
     }
 }

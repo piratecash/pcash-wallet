@@ -4,6 +4,7 @@ package cash.p.terminal.modules.transactions.poison_status
 
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -67,6 +68,7 @@ fun PoisonStatusBadge(
     modifier: Modifier = Modifier,
     text: String? = null,
     onInfoClick: (() -> Unit)? = null,
+    textContent: (@Composable () -> Unit)? = null,
 ) {
     Row(
         modifier = modifier,
@@ -79,12 +81,18 @@ fun PoisonStatusBadge(
             modifier = Modifier.size(20.dp),
         )
         HSpacer(6.dp)
-        subhead2_grey(
-            text = text ?: stringResource(poisonStatus.labelRes),
-            modifier = Modifier.weight(1f),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        if (textContent != null) {
+            Box(modifier = Modifier.weight(1f)) {
+                textContent()
+            }
+        } else {
+            subhead2_grey(
+                text = text ?: stringResource(poisonStatus.labelRes),
+                modifier = Modifier.weight(1f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
         HSpacer(6.dp)
         onInfoClick?.let {
             HsIconButton(

@@ -75,4 +75,7 @@ object EncodedSecrets : KoinComponent {
     val TONAPI_KEY = decoder.decode(listOf(
         "MSVWJi5mNTwwKS4gGj0oMjI2LjkiVzQ6NzM2I2w2eiM2KSJVJEUidDMlJiA9KX4yNjdFNSMnIicjKj5GNyNrM3Q+IlUmKzA="
     ))
+    val BALTEX_REFERRER_ID = decoder.decode(listOf(
+        "EwIFQAkdQ0VSD1AAHhJXFg=="
+    ))
 }

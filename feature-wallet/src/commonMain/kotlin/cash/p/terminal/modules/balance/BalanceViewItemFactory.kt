@@ -54,6 +54,8 @@ import cash.p.terminal.resources.beam_restore_resolving_birthday
 import cash.p.terminal.resources.beam_restore_scanning_wallet_outputs
 import cash.p.terminal.resources.beam_restore_validating_snapshot
 import cash.p.terminal.resources.ledger_monero_confirm_view_key
+import cash.p.terminal.resources.monero_awaiting_confirmations
+import cash.p.terminal.resources.monero_awaiting_sheet_rule
 import cash.p.terminal.resources.ledger_waiting_for_device
 import cash.p.terminal.resources.hardware_connect_device_to_sync
 import cash.p.terminal.resources.balance_sync_error_fixed_source
@@ -109,6 +111,7 @@ data class BalanceViewItem(
     val syncErrorBlockedByProvider: Boolean = false,
     val syncErrorFromDevice: Boolean = false,
     val notSupportedOnPlatform: Boolean = false,
+    val availableValue: DeemedValue<String>? = null,
 )
 
 data class WarningText(
@@ -120,7 +123,8 @@ data class LockedValue(
     val title: TranslatableString,
     val infoTitle: TranslatableString,
     val info: TranslatableString,
-    val coinValue: DeemedValue<String>
+    val coinValue: DeemedValue<String>,
+    val awaitingConfirmations: Boolean = false,
 )
 
 @Immutable
@@ -148,6 +152,7 @@ data class BalanceViewItem2(
     val syncErrorFromDevice: Boolean = false,
     val notSupportedOnPlatform: Boolean = false,
     val excludedFromTotal: Boolean = false,
+    val awaitingConfirmations: DeemedValue<String>? = null,
 )
 
 enum class SyncingProgressType {
@@ -212,7 +217,7 @@ class BalanceViewItemFactory(
         } else {
             SyncDisplayState(
                 syncingProgress = getSyncingProgress(displaySyncState, wallet.token.blockchainType),
-                syncingTextValue = getSyncingText(displaySyncState),
+                syncingTextValue = syncingText(displaySyncState),
                 syncedUntilTextValue = getSyncedUntilText(displaySyncState),
                 failedIconVisible = displaySyncState is AdapterState.NotSynced,
                 coinIconVisible = displaySyncState !is AdapterState.NotSynced,
@@ -298,7 +303,8 @@ class BalanceViewItemFactory(
         is BlockchainType.Unsupported -> 0
     }
 
-    private fun getSyncingText(state: AdapterState?): String? {
+    /** The balance list's status line for [state]: peers, blocks left, progress; null when there is none. */
+    fun syncingText(state: AdapterState?): String? {
         return when (state) {
             is AdapterState.Connecting -> Translator.getString(Res.string.balance_connecting)
             is AdapterState.Syncing -> getSyncingProgressText(state)
@@ -449,14 +455,23 @@ class BalanceViewItemFactory(
         if (balance <= BigDecimal.ZERO) {
             return null
         }
-
-        val visible = !hideBalance
-        val deemed = state !is AdapterState.Synced
-
-        val value = numberFormatter.formatCoinFull(balance, token.coin.code, coinDecimals)
-
-        return DeemedValue(value, deemed, visible)
+        return coinDisplayValue(state, balance, hideBalance, coinDecimals, token)
     }
+
+    private fun coinDisplayValue(
+        state: AdapterState?,
+        balance: BigDecimal,
+        hideBalance: Boolean,
+        coinDecimals: Int,
+        token: Token
+    ) = DeemedValue(
+        value = numberFormatter.formatCoinFull(balance, token.coin.code, coinDecimals),
+        dimmed = state !is AdapterState.Synced,
+        visible = !hideBalance,
+    )
+
+    private fun BalanceItem.isMoneroAwaiting() =
+        wallet.token.blockchainType == BlockchainType.Monero && balanceData.timeLocked > BigDecimal.ZERO
 
     fun viewItem(
         item: BalanceItem,
@@ -495,20 +510,32 @@ class BalanceViewItemFactory(
             )?.let {
                 // BEAM reports maturing coins here, mostly Max Privacy receipts waiting for their anonymity set.
                 val beam = wallet.token.blockchainType == BlockchainType.Beam
+                val monero = item.isMoneroAwaiting()
                 add(
                     LockedValue(
-                        title = TranslatableString.ResString(Res.string.Balance_LockedAmount_Title),
-                        infoTitle = TranslatableString.ResString(
-                            if (beam) Res.string.Balance_LockedAmount_Title else Res.string.Info_LockTime_Title
-                        ),
-                        info = TranslatableString.ResString(
-                            if (beam) {
-                                Res.string.beam_locked_balance_info
+                        title = TranslatableString.ResString(
+                            if (monero) {
+                                Res.string.monero_awaiting_confirmations
                             } else {
-                                Res.string.Info_ProcessingBalance_Description
+                                Res.string.Balance_LockedAmount_Title
                             }
                         ),
-                        coinValue = it
+                        infoTitle = TranslatableString.ResString(
+                            when {
+                                monero -> Res.string.monero_awaiting_confirmations
+                                beam -> Res.string.Balance_LockedAmount_Title
+                                else -> Res.string.Info_LockTime_Title
+                            }
+                        ),
+                        info = TranslatableString.ResString(
+                            when {
+                                monero -> Res.string.monero_awaiting_sheet_rule
+                                beam -> Res.string.beam_locked_balance_info
+                                else -> Res.string.Info_ProcessingBalance_Description
+                            }
+                        ),
+                        coinValue = it,
+                        awaitingConfirmations = monero,
                     )
                 )
             }
@@ -606,6 +633,9 @@ class BalanceViewItemFactory(
             displayDiffOptionType = displayDiffOptionType,
             offline = syncDisplayState.offline,
             notSupportedOnPlatform = item.notSupportedOnPlatform,
+            availableValue = item.takeIf { it.isMoneroAwaiting() }?.let {
+                coinDisplayValue(state, it.balanceData.available, hideBalance, wallet.decimal, wallet.token)
+            },
         )
     }
 
@@ -718,6 +748,9 @@ class BalanceViewItemFactory(
             displayDiffOptionType = displayDiffOptionType,
             offline = syncDisplayState.offline,
             notSupportedOnPlatform = item.notSupportedOnPlatform,
+            awaitingConfirmations = item.takeIf { it.isMoneroAwaiting() }?.let {
+                coinDisplayValue(state, it.balanceData.timeLocked, hideBalance, wallet.decimal, wallet.token)
+            },
         )
     }
 

@@ -44,6 +44,7 @@ class ExolixProvider(
     override val title = "Exolix"
     override val icon = Res.drawable.ic_exolix
     override val riskType = ProviderRiskType.Controlled
+    override val isCex = true
 
     override val mevProtectionAvailable: Boolean = false
     private val currencyNetworksCache = mutableMapOf<String, List<ExolixNetwork>>()
@@ -106,7 +107,7 @@ class ExolixProvider(
     }
 
     override suspend fun supports(tokenFrom: Token, tokenTo: Token) =
-        supports(tokenFrom) && supports(tokenTo)
+        !tokenTo.isZcashPostQuantum && supports(tokenFrom) && supports(tokenTo)
 
     override suspend fun supports(token: Token): Boolean {
         if (token.isZcashShielded) return false

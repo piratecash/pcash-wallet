@@ -17,6 +17,7 @@ import cash.p.terminal.modules.manageaccounts.ManageAccountsModule
 import cash.p.terminal.modules.restoreaccount.duplicatewallet.DuplicateWalletScreen
 import cash.p.terminal.modules.restoreaccount.duplicatewallet.DuplicateWalletViewModel
 import cash.p.terminal.modules.restoreaccount.restoreblockchains.ManageWalletsScreen
+import cash.p.terminal.modules.restoreaccount.restoremenu.RestoreMenuModule
 import cash.p.terminal.modules.restoreaccount.restoremenu.RestoreMenuViewModel
 import cash.p.terminal.modules.restoreaccount.restoremnemonic.RestorePhrase
 import cash.p.terminal.modules.restoreaccount.restoremnemonicnonstandard.RestorePhraseNonStandard
@@ -32,6 +33,7 @@ import cash.p.terminal.navigation.viewModelStoreOwnerForPage
 import io.horizontalsystems.core.Translator.getString
 import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.IAccountManager
+import cash.p.terminal.wallet.MnemonicScheme
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import kotlin.reflect.KClass
@@ -53,24 +55,27 @@ class RestoreAccountPage(val input: ManageAccountsModule.Input?) : HSPage(screen
         val prefillPassphrase = input?.prefillPassphrase
         val prefillMoneroHeight = input?.prefillMoneroHeight
         val prefillMnemonicLanguage = input?.prefillMnemonicLanguage
+        val prefillScheme = input?.prefillScheme
 
         // Initialize prefill data in shared ViewModel once per page: returning from an inner
         // page must not overwrite data a QR scan put there.
         var prefillApplied by rememberSaveable { mutableStateOf(false) }
-        LaunchedEffect(prefillWords, prefillPassphrase, prefillMoneroHeight, prefillMnemonicLanguage) {
+        LaunchedEffect(prefillWords, prefillPassphrase, prefillMoneroHeight, prefillMnemonicLanguage, prefillScheme) {
             if (prefillApplied) return@LaunchedEffect
             mainViewModel.setPrefillData(
                 prefillWords,
                 prefillPassphrase,
                 prefillMoneroHeight,
-                prefillMnemonicLanguage
+                prefillMnemonicLanguage,
+                prefillScheme
             )
+            prefillScheme?.let { restoreMenuViewModel.onRestoreOptionSelected(RestoreMenuModule.optionFor(it)) }
             prefillApplied = true
         }
 
-        // Open the advanced screen if passphrase is present from QR code
+        // Only the advanced screen can take a passphrase or the Ledger scheme from a QR code
         when {
-            !prefillPassphrase.isNullOrEmpty() ->
+            !prefillPassphrase.isNullOrEmpty() || prefillScheme == MnemonicScheme.Ledger ->
                 RestorePhraseAdvancedContent(navigation, input, restoreMenuViewModel, mainViewModel)
 
             input?.defaultRoute == ROUTE_DUPLICATE -> DuplicateWalletContent(navigation, input)
@@ -88,7 +93,8 @@ class RestoreAccountPage(val input: ManageAccountsModule.Input?) : HSPage(screen
                 prefillWords = prefillWords,
                 prefillPassphrase = prefillPassphrase,
                 prefillMoneroHeight = prefillMoneroHeight,
-                prefillMnemonicLanguage = prefillMnemonicLanguage
+                prefillMnemonicLanguage = prefillMnemonicLanguage,
+                prefillScheme = prefillScheme
             )
         }
     }
@@ -162,7 +168,8 @@ private fun RestorePhraseAdvancedContent(
         prefillPassphrase = mainViewModel.prefillPassphrase ?: input?.prefillPassphrase,
         prefillMoneroHeight = mainViewModel.prefillMoneroHeight ?: input?.prefillMoneroHeight,
         prefillMnemonicLanguage = mainViewModel.prefillMnemonicLanguage
-            ?: input?.prefillMnemonicLanguage
+            ?: input?.prefillMnemonicLanguage,
+        prefillScheme = mainViewModel.prefillScheme ?: input?.prefillScheme
     )
 }
 

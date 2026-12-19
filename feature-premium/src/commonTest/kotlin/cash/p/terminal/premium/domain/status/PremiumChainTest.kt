@@ -10,10 +10,13 @@ import cash.p.terminal.premium.data.model.PremiumChainMeta
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 class PremiumChainTest {
@@ -53,6 +56,21 @@ class PremiumChainTest {
         coEvery { binanceApi.headBlock() } returns SNAPSHOT_BLOCK
 
         assertNull(chain.phase())
+    }
+
+    @Test
+    fun countdown_fetchesBlockTimestampsConcurrently_completesInSingleDelay() = runTest {
+        coEvery { binanceApi.blockTimestamp(any()) } coAnswers {
+            delay(1_000L)
+            if (firstArg<Long>() == 20_000L) 1_700_010_000L else 1_700_000_000L
+        }
+
+        val result = chain.countdown(ChainPhase.Promo(head = 20_000L, finalizedBlock = 19_980L))
+
+        assertNotNull(result)
+        assertEquals(1_000L, testScheduler.currentTime)
+        assertEquals(1_700_010_000L, result.headTimestamp)
+        assertEquals(1_000L, result.averageBlockMillis)
     }
 
     private companion object {

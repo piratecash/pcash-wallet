@@ -101,7 +101,8 @@ class SendTransactionServiceTonSwap(
         feeCaution = feeCaution,
         sendable = sendable,
         loading = loading,
-        fields = fields
+        fields = fields,
+        totalNativeDebit = requiredTon?.let { getAmountData(CoinValue(feeToken, it)) },
     )
 
     // TON balance minus the gas and fees attached beyond the offer, so the swap input can shrink to fit.
@@ -181,6 +182,8 @@ class SendTransactionServiceTonSwap(
         coroutineScope.launch(Dispatchers.Default) {
             xRateService.getRateFlow(feeToken.coin.uid).collect {
                 feeCoinRate = it
+                // The total native debit carries its fiat value from the current price
+                emitState()
             }
         }
 
