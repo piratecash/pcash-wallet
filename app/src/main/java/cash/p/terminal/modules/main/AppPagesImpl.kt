@@ -10,7 +10,6 @@ import cash.p.terminal.modules.blockchainstatus.BlockchainStatusPage
 import cash.p.terminal.modules.coin.CoinPage
 import cash.p.terminal.modules.createaccount.CreateAccountPage
 import cash.p.terminal.modules.hardwarewallet.HardwareWalletPage
-import cash.p.terminal.modules.hardwarewallet.LedgerOption
 import cash.p.terminal.modules.hardwarewallet.TangemCardOption
 import cash.p.terminal.modules.manageaccounts.ManageAccountsModule
 import cash.p.terminal.modules.market.MarketPages
@@ -55,13 +54,6 @@ class AppPagesImpl(
     @Composable
     override fun HardwareCardConnect(navigation: HSNavigation, accountName: () -> String, onCreate: () -> Unit) =
         TangemCardOption(navigation, accountName, onCreate)
-
-    @Composable
-    override fun LedgerConnect(
-        navigation: HSNavigation,
-        accountName: () -> String,
-        onSetupFinish: (Boolean) -> Unit,
-    ) = LedgerOption(navigation, accountName, onSetupFinish)
 
     override fun resetToFactory(account: Account): HSPage =
         ResetToFactorySettingsPage(ResetToFactorySettingsPage.Input(account))

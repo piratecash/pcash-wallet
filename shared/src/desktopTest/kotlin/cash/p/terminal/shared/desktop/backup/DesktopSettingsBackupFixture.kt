@@ -112,6 +112,7 @@ internal class DesktopSettingsBackupFixture {
             themeService = themeService,
             launchScreenService = launchScreenService,
             balanceViewTypeManager = balanceViewTypeManager,
+            ledgerTokenDescriptors = mockk(relaxed = true),
         ),
     )
     var vault = vaultFixture.vault()

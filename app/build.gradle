@@ -228,13 +228,6 @@ android {
 
     }
 
-    // Debug-only code (speculos Ledger transport) has a no-op twin here, so release builds never contain it.
-    sourceSets {
-        release.kotlin.srcDir 'src/nonDebug/java'
-        qa.kotlin.srcDir 'src/nonDebug/java'
-        baselinegen.kotlin.srcDir 'src/nonDebug/java'
-    }
-
     compileOptions {
         coreLibraryDesugaringEnabled true
         sourceCompatibility JavaVersion.VERSION_17

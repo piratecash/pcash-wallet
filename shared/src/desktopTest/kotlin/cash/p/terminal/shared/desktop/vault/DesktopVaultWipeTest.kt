@@ -1,6 +1,10 @@
 package cash.p.terminal.shared.desktop.vault
 
+import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import cash.p.terminal.core.TestDispatcherProvider
 import cash.p.terminal.core.managers.DefaultCurrencyManager
 import cash.p.terminal.entities.SyncerState
@@ -72,8 +76,16 @@ class DesktopVaultWipeTest {
         )
         val chartIndicatorManager = ChartIndicatorManager(indicatorStorage, settingsStore, dispatcherProvider)
         val languageManager = DesktopLanguageManager(settingsStore)
+        val ledgerTokenDescriptors = ledgerTokenDescriptors()
         val systemLocaleTag = Locale.getDefault().toLanguageTag()
-        val vault = vault(settingsStore, favoritesManager, currencyManager, chartIndicatorManager, languageManager)
+        val vault = vault(
+            settingsStore = settingsStore,
+            favoritesManager = favoritesManager,
+            currencyManager = currencyManager,
+            chartIndicatorManager = chartIndicatorManager,
+            languageManager = languageManager,
+            ledgerTokenDescriptors = ledgerTokenDescriptors,
+        )
 
         vault.create(password())
         session(vault).shared.syncerStateDao().insert(SyncerState("height", "42"))
@@ -83,6 +95,7 @@ class DesktopVaultWipeTest {
         favoritesManager.add("bitcoin")
         languageManager.currentLocaleTag = "ru"
         indicatorStorage.disable(ChartIndicatorSetting.defaults().first().id)
+        ledgerTokenDescriptors.edit { it[stringPreferencesKey("1:0xabc")] = "deadbeef" }
 
         assertEquals(WipeOutcome.SUCCESS, vault.wipe())
 
@@ -93,6 +106,7 @@ class DesktopVaultWipeTest {
         assertEquals(null, settingsStore.launchPage)
         assertEquals(emptySet(), favoritesManager.favoriteCoinUids.first())
         assertEquals(DefaultCurrencyManager.DEFAULT_CURRENCY_CODE, currencyManager.baseCurrency.code)
+        assertTrue(ledgerTokenDescriptors.data.first().asMap().isEmpty())
         assertEquals(
             ChartIndicatorSetting.defaults().map { it.id to it.enabled },
             indicatorStorage.allFlow().first().map { it.id to it.enabled },
@@ -101,7 +115,14 @@ class DesktopVaultWipeTest {
         assertEquals(systemLocaleTag, Locale.getDefault().toLanguageTag())
         assertTrue(publicCache.exists())
 
-        val nextProcessVault = vault(settingsStore, favoritesManager, currencyManager, chartIndicatorManager, languageManager)
+        val nextProcessVault = vault(
+            settingsStore = settingsStore,
+            favoritesManager = favoritesManager,
+            currencyManager = currencyManager,
+            chartIndicatorManager = chartIndicatorManager,
+            languageManager = languageManager,
+            ledgerTokenDescriptors = ledgerTokenDescriptors,
+        )
         assertEquals(CreateOutcome.SUCCESS, nextProcessVault.create(password()))
         assertTrue(fixture.files.vaultFile.exists())
     }
@@ -258,10 +279,39 @@ class DesktopVaultWipeTest {
         }
     }
 
+    @Test
+    fun wipe_unlockedVault_closesWalletLayerBeforeResettingPreferences() = runTest {
+        val settingsStore = mockk<DesktopSettingsStore>(relaxed = true)
+        var closingsAtReset = -1
+        every { settingsStore.clearAll() } answers { closingsAtReset = fixture.walletLayer.sessionClosings }
+        val vault = vault(settingsStore = settingsStore)
+        vault.create(password())
+
+        assertEquals(WipeOutcome.SUCCESS, vault.wipe())
+
+        assertEquals(1, fixture.walletLayer.sessionClosings)
+        assertEquals(1, closingsAtReset)
+    }
+
+    @Test
+    fun close_unlockedVault_closesWalletLayerOnce() = runTest {
+        val vault = vault()
+        vault.create(password())
+
+        vault.close()
+        vault.close()
+
+        assertEquals(1, fixture.walletLayer.sessionClosings)
+    }
+
     private fun favoritesManager() = MarketFavoritesManager(
         PreferenceDataStoreFactory.create(scope = scope) { File(fixture.dataDirectory, "favorites.preferences_pb") },
         mockk(relaxed = true),
     )
+
+    private fun ledgerTokenDescriptors() = PreferenceDataStoreFactory.create(scope = scope) {
+        File(fixture.dataDirectory, "ledger_token_descriptors.preferences_pb")
+    }
 
     private fun vault(
         settingsStore: DesktopSettingsStore = mockk(relaxed = true),
@@ -272,6 +322,7 @@ class DesktopVaultWipeTest {
         themeService: ThemeService = mockk(relaxed = true),
         launchScreenService: LaunchScreenService = mockk(relaxed = true),
         balanceViewTypeManager: BalanceViewTypeManager = mockk(relaxed = true),
+        ledgerTokenDescriptors: DataStore<Preferences> = mockk(relaxed = true),
     ) = DesktopVault(
         files = fixture.files,
         passwordVault = PasswordVault(fixture.files.vaultFile, TEST_ARGON2),
@@ -286,6 +337,7 @@ class DesktopVaultWipeTest {
             themeService = themeService,
             launchScreenService = launchScreenService,
             balanceViewTypeManager = balanceViewTypeManager,
+            ledgerTokenDescriptors = ledgerTokenDescriptors,
         ),
         dispatcherProvider = dispatcherProvider,
         driverFactory = DefaultSqlCipherDriverFactory(),

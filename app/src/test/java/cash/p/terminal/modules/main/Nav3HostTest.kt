@@ -8,13 +8,14 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.Lifecycle
 import androidx.navigation3.runtime.NavBackStack
-import cash.p.terminal.R
 import cash.p.terminal.ledger.domain.LedgerUserOperations
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
-import cash.p.terminal.strings.helpers.Translator
+import cash.p.terminal.resources.Res
+import cash.p.terminal.resources.ledger_confirm_opening_app
 import cash.p.terminal.ui_compose.ScreenSecurityState
 import cash.p.terminal.ui_compose.components.HudHelper
+import io.horizontalsystems.core.Translator
 import io.mockk.every
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
@@ -48,7 +49,7 @@ class Nav3HostTest {
     fun setUp() {
         ScreenSecurityState.isAppLocked = false
         mockkObject(Translator)
-        every { Translator.getString(R.string.ledger_confirm_opening_app, any()) } returns HINT_TEXT
+        every { Translator.getString(Res.string.ledger_confirm_opening_app, *anyVararg()) } returns HINT_TEXT
         // Material snackbars refuse to inflate without a MaterialComponents theme.
         composeRule.activity.setTheme(com.google.android.material.R.style.Theme_MaterialComponents)
         composeRule.setContent {

@@ -70,6 +70,9 @@
     <string name="ledger_install_identity_app">Um zu bestätigen, dass es derselbe Ledger ist, installieren Sie eine dieser Apps über Ledger Live: %1$s</string>
     <string name="ledger_not_found">Ledger nicht gefunden. Verbinden Sie ihn per USB-Kabel und entsperren Sie ihn.</string>
     <string name="ledger_usb_permission_denied">USB-Zugriff auf den Ledger wurde verweigert</string>
+    <string name="ledger_usb_os_access_denied">Das System blockiert den Zugriff auf den Ledger. Fügen Sie die udev-Regeln gemäß der Anleitung von Ledger hinzu und verbinden Sie das Gerät erneut.</string>
+    <string name="ledger_usb_claimed_by_other_app">Der Ledger wird von einer anderen App verwendet. Schließen Sie Ledger Live und versuchen Sie es erneut.</string>
+    <string name="ledger_multiple_devices">Es sind mehrere Ledger-Geräte verbunden. Lassen Sie nur eines verbunden und versuchen Sie es erneut.</string>
     <string name="ledger_device_locked">Entsperren Sie Ihren Ledger</string>
     <string name="ledger_device_not_set_up">Ledger ist noch nicht eingerichtet. Richten Sie ihn ein und installieren Sie Apps über Ledger Live, dann verbinden Sie ihn erneut</string>
     <string name="ledger_no_supported_apps">Von diesem Ledger wurden keine unterstützten Netzwerke hinzugefügt</string>

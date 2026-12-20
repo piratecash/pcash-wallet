@@ -17,16 +17,12 @@ import cash.p.terminal.ledgerkit.transport.LedgerTransport
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.koin.core.module.dsl.singleOf
-import org.koin.core.qualifier.named
 import org.koin.dsl.bind
 import org.koin.dsl.module
 import java.io.File
 
-/** The app binds the unqualified [LedgerConnector]; debug builds may put another one in front of USB. */
-val LEDGER_USB_CONNECTOR = named("ledgerUsbConnector")
-
 val ledgerUsbModule = module {
-    single<LedgerConnector>(LEDGER_USB_CONNECTOR) {
+    single<LedgerConnector> {
         get<Context>().getSystemService(UsbManager::class.java)
             ?.let { UsbLedgerConnector(it, get()) }
             ?: NoUsbLedgerConnector

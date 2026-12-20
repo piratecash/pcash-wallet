@@ -40,6 +40,13 @@ private fun LedgerVerifyAddressErrorPreview() {
 @Composable
 private fun LedgerSetupPreview(uiState: LedgerSetupUiState) {
     ComposeAppTheme {
-        LedgerSetupScreen(uiState = uiState, onConnect = {}, onDismissSkippedApps = {}, onBack = {})
+        LedgerSetupScreen(
+            uiState = uiState,
+            onConnect = {},
+            onDismissSkippedApps = {},
+            onOpenSetupGuide = {},
+            onDismissSetupPrompt = {},
+            onBack = {},
+        )
     }
 }

@@ -28,16 +28,18 @@ import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.google.android.material.snackbar.BaseTransientBottomBar
-import cash.p.terminal.R
 import cash.p.terminal.ledger.domain.LedgerUserOperations
-import cash.p.terminal.ledger.domain.LedgerWaitReason
+import cash.p.terminal.ledger.ui.messageRes
 import cash.p.terminal.navigation.BottomSheetColors
 import cash.p.terminal.navigation.BottomSheetSceneStrategy
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.LocalHostLifecycleOwner
 import cash.p.terminal.navigation.rememberSharedViewModelStoreNavEntryDecorator
-import cash.p.terminal.strings.helpers.Translator
+import cash.p.terminal.resources.Res
+import cash.p.terminal.resources.ledger_confirm_opening_app
+import cash.p.terminal.resources.ledger_monero_confirm_view_key
+import cash.p.terminal.resources.ledger_sync_paused_open_app
 import cash.p.terminal.ui_compose.LocalConnectionPanelState
 import cash.p.terminal.ui_compose.ModalOverlayTracker
 import cash.p.terminal.ui_compose.ScreenSecurityState
@@ -51,6 +53,7 @@ import cash.p.terminal.ui_compose.components.SnackbarDuration
 import cash.p.terminal.ui_compose.components.UrlOpener
 import cash.p.terminal.ui_compose.components.rememberHudMessenger
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
+import io.horizontalsystems.core.Translator
 import io.horizontalsystems.core.hideKeyboard
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -58,6 +61,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import org.jetbrains.compose.resources.StringResource
 
 /** Root of the app's navigation; [isLocked] keeps sheets from drawing above the lock overlay. */
 @Composable
@@ -78,13 +82,13 @@ fun Nav3Host(
             LocalUrlOpener provides urlOpener,
         ) {
             LaunchedEffect(ledgerUserOperations, ledgerOpeningApp, hudMessenger, view) {
-                fun show(message: Int, appName: String) =
+                fun show(message: StringResource, appName: String) =
                     hudMessenger.showWarning(Translator.getString(message, appName))
                 launch {
-                    ledgerUserOperations.yieldedNotices.collect { show(R.string.ledger_sync_paused_open_app, it) }
+                    ledgerUserOperations.yieldedNotices.collect { show(Res.string.ledger_sync_paused_open_app, it) }
                 }
                 // Collected directly (no merge/buffer) so the delivery-time filter stays valid.
-                launch { ledgerUserOperations.waitNotices.collect { show(it.reason.message, it.appName) } }
+                launch { ledgerUserOperations.waitNotices.collect { show(it.reason.messageRes, it.appName) } }
                 launch { showLedgerOpeningHints(view, ledgerOpeningApp) }
                 launch { showViewKeyExportHint(view, ledgerUserOperations.awaitingViewKeyExport) }
             }
@@ -127,12 +131,12 @@ private const val HINT_RESHOW_GRACE_MS = 3_000L
 private suspend fun showLedgerOpeningHints(view: View, openingApp: StateFlow<String?>) =
     openingApp.collectLatest { appName ->
         if (appName == null) return@collectLatest
-        showHintWhilePending(view, Translator.getString(R.string.ledger_confirm_opening_app, appName))
+        showHintWhilePending(view, Translator.getString(Res.string.ledger_confirm_opening_app, appName))
     }
 
 private suspend fun showViewKeyExportHint(view: View, awaiting: Flow<Boolean>) =
     awaiting.collectLatest { pending ->
-        if (pending) showHintWhilePending(view, Translator.getString(R.string.ledger_monero_confirm_view_key))
+        if (pending) showHintWhilePending(view, Translator.getString(Res.string.ledger_monero_confirm_view_key))
     }
 
 /** Another snackbar replaces the hint while the Ledger still waits, so it comes back once that one is readable. */
@@ -158,12 +162,6 @@ private suspend fun CustomSnackbar.awaitDismissEvent(): Int = suspendCancellable
     addCallback(callback)
     continuation.invokeOnCancellation { removeCallback(callback) }
 }
-
-private val LedgerWaitReason.message: Int
-    get() = when (this) {
-        LedgerWaitReason.Sync -> R.string.ledger_sync_finishing_wait
-        LedgerWaitReason.DeviceRequest -> R.string.ledger_device_request_wait
-    }
 
 /** Custom tab only opens from an Activity context; an application context falls back to the external browser. */
 private class ActivityUrlOpener(private val activity: Activity) : UrlOpener {

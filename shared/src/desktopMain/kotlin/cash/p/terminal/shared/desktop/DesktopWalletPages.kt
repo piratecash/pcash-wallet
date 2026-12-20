@@ -40,7 +40,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
-/** The desktop pages of the wallet screens: Trezor is the only hardware wallet, no app icons (entries hidden). */
+/** The desktop pages of the wallet screens: USB hardware devices only (no Tangem NFC), no app icons. */
 class DesktopWalletPages(private val urlOpener: UrlOpener) :
     AppPages, WalletPages, WalletPlatformPages, WalletSendPages {
     override fun coin(coinUid: String): HSPage = CoinPage(CoinFragmentInput(coinUid))
@@ -58,13 +58,6 @@ class DesktopWalletPages(private val urlOpener: UrlOpener) :
     @Composable
     override fun HardwareCardConnect(navigation: HSNavigation, accountName: () -> String, onCreate: () -> Unit) =
         Unit
-
-    @Composable
-    override fun LedgerConnect(
-        navigation: HSNavigation,
-        accountName: () -> String,
-        onSetupFinish: (Boolean) -> Unit,
-    ) = Unit
     override fun resetToFactory(account: Account): HSPage? = null
     override fun faq(topic: FaqTopic): HSPage = DesktopMarkdownAssetPage(topic.assetPrefix)
     override fun appIcon(): HSPage? = null

@@ -10,8 +10,14 @@ import cash.p.terminal.wallet.evmChain
 import co.touchlab.kermit.Logger
 import io.horizontalsystems.core.DispatcherProvider
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import kotlin.concurrent.atomics.AtomicReference
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
 /** Caches what a Ledger account's tokens sign in clear with while online, so offline signing has it. */
 class LedgerTokenDescriptorSync(
@@ -22,13 +28,30 @@ class LedgerTokenDescriptorSync(
     private val solanaClearSigning: LedgerSolanaClearSigning,
     private val dispatcherProvider: DispatcherProvider,
 ) {
+    @OptIn(ExperimentalAtomicApi::class)
+    private val syncJob = AtomicReference<Job?>(null)
+
     // A reconnect retries what an offline start or a failed request left missing.
+    @OptIn(ExperimentalAtomicApi::class)
     fun start() {
-        dispatcherProvider.applicationScope.launch(dispatcherProvider.io) {
+        val current = syncJob.load()
+        if (current?.isActive == true) return
+        val job = dispatcherProvider.applicationScope.launch(dispatcherProvider.io, start = CoroutineStart.LAZY) {
             combine(walletManager.activeWalletsFlow, connectivityManager.isConnected) { wallets, online ->
                 if (online) wallets else emptyList()
-            }.collect { wallets -> wallets.forEach { fetchMissingLogged(it) } }
+            }.collectLatest { wallets -> wallets.forEach { fetchMissingLogged(it) } }
         }
+        if (!syncJob.compareAndSet(current, job)) {
+            job.cancel()
+            return
+        }
+        job.invokeOnCompletion { syncJob.compareAndSet(job, null) }
+        job.start()
+    }
+
+    @OptIn(ExperimentalAtomicApi::class)
+    suspend fun stop() {
+        syncJob.exchange(null)?.cancelAndJoin()
     }
 
     private suspend fun fetchMissingLogged(wallet: Wallet) {

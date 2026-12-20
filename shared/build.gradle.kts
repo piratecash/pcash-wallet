@@ -58,6 +58,7 @@ kotlin {
         val desktopMain by getting {
             dependencies {
                 implementation(project(":core:vault"))
+                implementation(project(":feature-ledger"))
                 implementation(project(":feature-premium"))
                 implementation(project(":feature-logging"))
                 implementation(libs.paging.compose)

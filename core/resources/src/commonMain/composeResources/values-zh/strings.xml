@@ -70,6 +70,9 @@
     <string name="ledger_install_identity_app">为确认是同一台 Ledger，请通过 Ledger Live 安装以下任一应用：%1$s</string>
     <string name="ledger_not_found">未找到 Ledger。请用 USB 数据线连接并解锁。</string>
     <string name="ledger_usb_permission_denied">USB 访问 Ledger 被拒绝</string>
+    <string name="ledger_usb_os_access_denied">系统阻止了对 Ledger 的访问。请按照 Ledger 的说明添加 udev 规则，然后重新连接。</string>
+    <string name="ledger_usb_claimed_by_other_app">Ledger 正被其他应用使用。请关闭 Ledger Live 后重试。</string>
+    <string name="ledger_multiple_devices">已连接多个 Ledger 设备。请仅保留一个连接后重试。</string>
     <string name="ledger_device_locked">请解锁您的 Ledger</string>
     <string name="ledger_device_not_set_up">Ledger 尚未设置。请通过 Ledger Live 完成设置并安装应用，然后重新连接</string>
     <string name="ledger_no_supported_apps">未从此 Ledger 添加任何支持的网络</string>

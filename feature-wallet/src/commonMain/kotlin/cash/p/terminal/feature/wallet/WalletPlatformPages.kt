@@ -34,10 +34,6 @@ interface WalletPlatformPages {
     @Composable
     fun HardwareCardConnect(navigation: HSNavigation, accountName: () -> String, onCreate: () -> Unit)
 
-    /** The Ledger option of the add-hardware-wallet screen; [onSetupFinish] tells whether an account was created. */
-    @Composable
-    fun LedgerConnect(navigation: HSNavigation, accountName: () -> String, onSetupFinish: (Boolean) -> Unit)
-
     /** Reports [ResetToFactoryResult]. */
     fun resetToFactory(account: Account): HSPage?
     fun faq(topic: FaqTopic): HSPage?
