@@ -31,6 +31,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -95,6 +96,12 @@ internal class CheckPremiumUseCaseImpl(
                 trialCache.forEach { (id, active) -> if (active) put(id, PremiumType.TRIAL) }
             }
         }.stateIn(scope, SharingStarted.Eagerly, emptyMap())
+
+    // No distinctUntilChanged: the same type may now belong to another account.
+    override val cachedPremiumTypeFlow: Flow<PremiumType> =
+        combine(_premiumCache, _trialPremiumCache, userManager.currentUserLevelFlow) { _, _, level ->
+            cachedPremiumType(level, accountManager.activeAccount?.id) ?: PremiumType.NONE
+        }
 
     override fun startWarmUp() {
         val job = scope.launch(start = CoroutineStart.LAZY) { runWarmUp() }
@@ -284,12 +291,7 @@ internal class CheckPremiumUseCaseImpl(
             _levelAccountCache.value[level]
         }
 
-        // Check trial premium if we have an accountId
-        if (accountId != null && _trialPremiumCache.value[accountId] == true) {
-            return PremiumType.TRIAL
-        }
-
-        val premiumType = _premiumCache.value[level]
+        val premiumType = cachedPremiumType(level, accountId)
         if (premiumType?.isPremium() != true && accountId != null) {
             tokenPremium.provisional()?.let { adapterResult ->
                 scope.launch {
@@ -301,6 +303,13 @@ internal class CheckPremiumUseCaseImpl(
         }
         return premiumType ?: PremiumType.NONE
     }
+
+    private fun cachedPremiumType(level: Int, accountId: String?): PremiumType? =
+        if (accountId != null && _trialPremiumCache.value[accountId] == true) {
+            PremiumType.TRIAL
+        } else {
+            _premiumCache.value[level]
+        }
 
     override fun isTrialPremium(): Boolean {
         val currentAccount = accountManager.activeAccount ?: return false

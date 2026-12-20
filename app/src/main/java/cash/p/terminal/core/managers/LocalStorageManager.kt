@@ -4,6 +4,8 @@ import android.annotation.SuppressLint
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import cash.p.terminal.core.ILocalStorage
+import cash.p.terminal.core.decodeManualAssetOrder
+import cash.p.terminal.core.encodeManualAssetOrder
 import cash.p.terminal.core.IMarketStorage
 import cash.p.terminal.core.tryOrNull
 import cash.p.terminal.core.utils.delegate
@@ -999,6 +1001,19 @@ class LocalStorageManager(
         key = "push_show_fiat_amount",
         default = true
     )
+
+    private fun manualAssetOrderKey(accountId: String) = "balance_manual_order_$accountId"
+
+    override fun manualAssetOrder(accountId: String): List<String> =
+        decodeManualAssetOrder(preferences.getString(manualAssetOrderKey(accountId), null))
+
+    override fun setManualAssetOrder(accountId: String, tokenQueryIds: List<String>) {
+        preferences.edit { putString(manualAssetOrderKey(accountId), encodeManualAssetOrder(tokenQueryIds)) }
+    }
+
+    override fun removeManualAssetOrder(accountId: String) {
+        preferences.edit { remove(manualAssetOrderKey(accountId)) }
+    }
 
     private fun networkFeeWarningKey(uid: String) = "network_fee_warning_dismissed_$uid"
 

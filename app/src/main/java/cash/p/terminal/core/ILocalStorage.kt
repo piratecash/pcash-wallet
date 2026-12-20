@@ -21,6 +21,8 @@ interface ILocalStorage : ILoggingSettings, ISmsNotificationSettings, BaseCurren
     BalanceSettingsStorage, TransactionSettingsStorage, NetworkSettingsStorage, TorSettings {
     var marketSearchRecentCoinUids: List<String>
 
+    fun removeManualAssetOrder(accountId: String)
+
     var autoLockInterval: AutoLockInterval
 
     var chartIndicatorsEnabled: Boolean

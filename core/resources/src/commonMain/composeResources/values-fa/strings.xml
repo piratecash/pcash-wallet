@@ -451,6 +451,9 @@
     <string name="Balance_Sort_PopupTitle">مرتب‌ کردن بر اساس</string>
     <string name="Balance_Sort_Az">نام</string>
     <string name="Balance_Sort_24hPriceChange">تغییر قیمت</string>
+    <string name="balance_sort_manual">دستی</string>
+    <string name="balance_reorder_hint">دارایی‌ها را با %1$s به ترتیب دلخواه بکشید</string>
+    <string name="balance_reorder_drop_hint">رها کنید تا دارایی اینجا قرار گیرد</string>
     <string name="Balance_NoCoinsAlert">You haven\u0027t added any coins to this wallet.</string>
     <string name="Balance_NoAssetsToSend">You have no assets to send.</string>
     <string name="Balance_Network">Network</string>

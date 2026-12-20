@@ -451,6 +451,9 @@
     <string name="Balance_Sort_PopupTitle">Sıralama şekli</string>
     <string name="Balance_Sort_Az">İsim</string>
     <string name="Balance_Sort_24hPriceChange">Fiyat Değişimi</string>
+    <string name="balance_sort_manual">Manuel</string>
+    <string name="balance_reorder_hint">Varlıkları %1$s ile istediğiniz sıraya sürükleyin</string>
+    <string name="balance_reorder_drop_hint">Varlığı buraya yerleştirmek için bırakın</string>
     <string name="Balance_NoCoinsAlert">Bu cüzdana hiç jeton eklemediniz.</string>
     <string name="Balance_NoAssetsToSend">Gönderilecek öğeniz yok.</string>
     <string name="Balance_Network">Ağ</string>

@@ -84,6 +84,28 @@ class DesktopVaultSettingsTest {
     }
 
     @Test
+    fun manualAssetOrder_eachAccount_keepsItsOwnOrderAcrossARestart() = runBlocking<Unit> {
+        fixture.mainWithDuress()
+        storage.setManualAssetOrder(MAIN_ACCOUNT, listOf("ethereum|native", "bitcoin|native"))
+        storage.setManualAssetOrder(DURESS_ACCOUNT, listOf("tron|native"))
+
+        fixture.reloginOk()
+
+        assertEquals(listOf("ethereum|native", "bitcoin|native"), storage.manualAssetOrder(MAIN_ACCOUNT))
+        assertEquals(listOf("tron|native"), storage.manualAssetOrder(DURESS_ACCOUNT))
+    }
+
+    @Test
+    fun manualAssetOrder_lowerLevelOpened_doesNotSeeTheMainAccountOrder() = runBlocking<Unit> {
+        fixture.mainWithDuress()
+        storage.setManualAssetOrder(MAIN_ACCOUNT, listOf("bitcoin|native"))
+
+        fixture.reloginOk(DURESS_PASSWORD)
+
+        assertEquals(emptyList(), storage.manualAssetOrder(MAIN_ACCOUNT))
+    }
+
+    @Test
     fun accountSettings_noOpenStorage_readEmptyAndDropTheWrite() = runBlocking<Unit> {
         assertEquals(emptySet(), storage.zcashAccountIds)
 

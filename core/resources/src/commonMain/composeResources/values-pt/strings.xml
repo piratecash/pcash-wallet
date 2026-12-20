@@ -451,6 +451,9 @@
     <string name="Balance_Sort_PopupTitle">Organizar por</string>
     <string name="Balance_Sort_Az">Nome</string>
     <string name="Balance_Sort_24hPriceChange">Mudança de Preço</string>
+    <string name="balance_sort_manual">Manual</string>
+    <string name="balance_reorder_hint">Arraste os ativos por %1$s na ordem desejada</string>
+    <string name="balance_reorder_drop_hint">Solte para colocar o ativo aqui</string>
     <string name="Balance_NoCoinsAlert">Você não tem moedas adicionadas.\nAdicione as moedas que você usará</string>
     <string name="Balance_NoAssetsToSend">You have no assets to send.</string>
     <string name="Balance_Network">Network</string>
