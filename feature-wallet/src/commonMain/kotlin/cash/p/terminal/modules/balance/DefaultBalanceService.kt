@@ -19,6 +19,8 @@ import cash.p.terminal.wallet.balance.BalanceService
 import cash.p.terminal.wallet.balance.BalanceXRateRepository
 import cash.p.terminal.wallet.models.CoinPrice
 import cash.p.terminal.manager.IConnectivityManager
+import cash.p.terminal.premium.domain.usecase.CheckPremiumUseCase
+import cash.p.terminal.premium.domain.usecase.PremiumType
 import cash.p.terminal.wallet.useCases.IRemoveMoneroWalletFilesUseCase
 import io.reactivex.subjects.PublishSubject
 import kotlinx.coroutines.CompletableDeferred
@@ -33,6 +35,7 @@ import kotlinx.coroutines.rx2.asFlow
 import kotlinx.coroutines.withContext
 import org.koin.java.KoinJavaComponent.inject
 import java.math.BigDecimal
+import kotlin.concurrent.Volatile
 
 class DefaultBalanceService private constructor(
     private val activeWalletRepository: BalanceActiveWalletRepository,
@@ -41,7 +44,8 @@ class DefaultBalanceService private constructor(
     private val localStorage: BalanceSettingsStorage,
     private val connectivityManager: IConnectivityManager,
     private val balanceSorter: BalanceSorter,
-    private val accountManager: IAccountManager
+    private val accountManager: IAccountManager,
+    private val checkPremiumUseCase: CheckPremiumUseCase,
 ) : BalanceService, AutoCloseable {
 
     private val removeMoneroWalletFilesUseCase: IRemoveMoneroWalletFilesUseCase by inject(
@@ -53,15 +57,32 @@ class DefaultBalanceService private constructor(
         get() = connectivityManager.isConnected.value
     override val baseCurrency by xRateRepository::baseCurrency
 
+    @Volatile
+    private var selectedSortType: BalanceSortType = localStorage.sortType
+
     override var sortType: BalanceSortType
-        get() = localStorage.sortType
+        get() = selectedSortType
         set(value) {
+            selectedSortType = value
             localStorage.sortType = value
-            // Re-sort current list
-            updateBalanceItems { currentItems ->
-                currentItems // just return current items, sorting will happen automatically
-            }
+            isPremium = readPremium()
+            resort()
         }
+
+    // Not read per sort: getPremiumType() may start a background re-check.
+    @Volatile
+    var isPremium: Boolean = readPremium()
+        private set
+
+    /** What the list is sorted by: [sortType] unless it needs Premium the account lacks. */
+    val effectiveSortType: BalanceSortType
+        get() = sortType.effective(isPremium)
+
+    @Volatile
+    private var manualOrderAccountId: String? = null
+
+    @Volatile
+    private var manualOrder: List<String> = emptyList()
 
     private var _isWatchAccount = false
 
@@ -121,7 +142,7 @@ class DefaultBalanceService private constructor(
         // First deduplicate by contract address (for virtual + real tokens like USDT/BSC-USD)
         val contractDeduped = deduplicateByContract(items)
         val uniqueItems = contractDeduped.distinctBy { it.wallet.token.tokenQuery.id }
-        val sortedItems = balanceSorter.sort(uniqueItems, sortType)
+        val sortedItems = balanceSorter.sort(uniqueItems, effectiveSortType, manualOrder)
         return getFilteredItems(sortedItems)
     }
 
@@ -214,6 +235,10 @@ class DefaultBalanceService private constructor(
         // Update account state
         _isWatchAccount = accountManager.activeAccount?.isWatchAccount == true
         hideZeroBalances = accountManager.activeAccount?.type?.hideZeroBalances == true
+        isPremium = readPremium()
+        val accountId = wallets.firstOrNull()?.account?.id ?: accountManager.activeAccount?.id
+        manualOrderAccountId = accountId
+        manualOrder = accountId?.let(localStorage::manualAssetOrder).orEmpty()
 
         // Configure repositories
         adapterRepository.setWallet(wallets)
@@ -239,6 +264,34 @@ class DefaultBalanceService private constructor(
     }
 
     suspend fun awaitWalletsLoaded() = walletsLoaded.await()
+
+    /** Re-reads Premium; the list is re-sorted when it changed. */
+    fun refreshPremium() {
+        val premium = readPremium()
+        if (premium == isPremium) return
+        isPremium = premium
+        resort()
+    }
+
+    fun saveManualOrder(accountId: String, tokenQueryIds: List<String>) {
+        localStorage.setManualAssetOrder(accountId, tokenQueryIds)
+        if (accountId != manualOrderAccountId) return
+        manualOrder = tokenQueryIds
+        resort()
+    }
+
+    val cachedPremiumTypeFlow get() = checkPremiumUseCase.cachedPremiumTypeFlow
+
+    /** Only a gain: a cached NONE is not a confirmed loss, which the regular re-read picks up. */
+    fun applyCachedPremium(type: PremiumType) {
+        if (!type.isPremium() || isPremium) return
+        isPremium = true
+        resort()
+    }
+
+    private fun readPremium() = checkPremiumUseCase.getPremiumType().isPremium()
+
+    private fun resort() = updateBalanceItems { it }
 
     override suspend fun refresh() {
         xRateRepository.refresh()
@@ -303,7 +356,8 @@ class DefaultBalanceService private constructor(
                 getKoinInstance(),
                 getKoinInstance(),
                 BalanceSorter(),
-                getKoinInstance()
+                getKoinInstance(),
+                getKoinInstance(),
             )
         }
     }

@@ -39,6 +39,42 @@ class BalanceSorterValueTest {
         assertEquals(listOf("mweb", "public"), sorted.map { it.wallet.coin.uid })
     }
 
+    @Test
+    fun sort_manualWithSavedOrder_followsTheSavedOrder() {
+        val items = listOf(
+            balanceItem("a", BigDecimal("3")),
+            balanceItem("b", BigDecimal("2")),
+            balanceItem("c", BigDecimal.ONE),
+        )
+
+        val sorted = sorter.sort(items, BalanceSortType.Manual, manualOrder = listOf("c", "a", "b"))
+
+        assertEquals(listOf("c", "a", "b"), sorted.map { it.wallet.coin.uid })
+    }
+
+    @Test
+    fun sort_manualWithNewItems_putsThemAfterSavedOnesByBalance() {
+        val items = listOf(
+            balanceItem("small-new", BigDecimal.ONE),
+            balanceItem("saved", BigDecimal.ONE),
+            balanceItem("big-new", BigDecimal.TEN),
+        )
+
+        val sorted = sorter.sort(items, BalanceSortType.Manual, manualOrder = listOf("gone", "saved"))
+
+        assertEquals(listOf("saved", "big-new", "small-new"), sorted.map { it.wallet.coin.uid })
+    }
+
+    @Test
+    fun sort_manualWithoutSavedOrder_matchesValue() {
+        val items = listOf(balanceItem("a", BigDecimal.ONE), balanceItem("b", BigDecimal.TEN))
+
+        assertEquals(
+            sorter.sort(items, BalanceSortType.Value),
+            sorter.sort(items, BalanceSortType.Manual),
+        )
+    }
+
     private fun balanceItem(
         uid: String,
         available: BigDecimal,
@@ -47,6 +83,7 @@ class BalanceSorterValueTest {
         val coin = Coin(uid = uid, name = uid, code = uid)
         val token = mockk<Token> {
             every { blockchainType } returns BlockchainType.Litecoin
+            every { tokenQuery } returns mockk { every { id } returns uid }
         }
         val wallet = mockk<Wallet> {
             every { this@mockk.coin } returns coin

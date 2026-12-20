@@ -44,6 +44,7 @@ import cash.p.terminal.modules.contacts.screen.ConfirmationBottomSheet
 import cash.p.terminal.modules.manageaccounts.ManageAccountsModule
 import cash.p.terminal.modules.manageaccounts.ManageAccountsPage
 import cash.p.terminal.modules.managewallets.ManageWalletsPage
+import cash.p.terminal.modules.moneroconfigure.ScreenBackHandler
 import cash.p.terminal.navigation.AppPages
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.resources.Button_Cancel
@@ -83,6 +84,7 @@ fun BalanceForAccount(
     refreshRequests: Flow<Unit>,
 ) {
     val viewModel = koinViewModel<BalanceViewModel>()
+    ScreenBackHandler(onBack = viewModel::cancelReorder, isBackEnabled = viewModel.uiState.reordering)
     LaunchedEffect(viewModel, refreshRequests) {
         refreshRequests.collect { viewModel.onRefresh() }
     }
@@ -121,43 +123,45 @@ fun BalanceForAccount(
     Scaffold(
         containerColor = ComposeAppTheme.colors.backgroundBase,
         topBar = {
-            AppBar(
-                title = {
-                    val walletName = if (viewModel.totalUiState is TotalUIState.Hidden) {
-                        "*****"
-                    } else {
-                        accountViewItem.name
-                    }
-                    BalanceTitleRow(navigation, walletName)
-                },
-                menuItems = buildList {
-                    if (accountViewItem.isCoinManagerEnabled) {
-                        add(
-                            MenuItem(
-                                title = TranslatableString.ResString(Res.string.display_options),
-                                icon = Res.drawable.ic_search,
-                                onClick = {
-                                    navigation.slideFromRight(ManageWalletsPage())
-                                })
-                        )
-                    }
-                    if (!accountViewItem.type.isWatchAccountType) {
-                        add(
-                            MenuItem(
-                                title = TranslatableString.ResString(
-                                    if (platformActions.connectionsSupported) {
-                                        Res.string.WalletConnect_NewConnect
-                                    } else {
-                                        Res.string.scan
-                                    }
-                                ),
-                                icon = Res.drawable.ic_qr_scan_20,
-                                onClick = { qrScanner.open(scannerTitle, showPasteButton = true) }
+            DimmedWhile(active = viewModel.uiState.reordering) {
+                AppBar(
+                    title = {
+                        val walletName = if (viewModel.totalUiState is TotalUIState.Hidden) {
+                            "*****"
+                        } else {
+                            accountViewItem.name
+                        }
+                        BalanceTitleRow(navigation, walletName)
+                    },
+                    menuItems = buildList {
+                        if (accountViewItem.isCoinManagerEnabled) {
+                            add(
+                                MenuItem(
+                                    title = TranslatableString.ResString(Res.string.display_options),
+                                    icon = Res.drawable.ic_search,
+                                    onClick = {
+                                        navigation.slideFromRight(ManageWalletsPage())
+                                    })
                             )
-                        )
+                        }
+                        if (!accountViewItem.type.isWatchAccountType) {
+                            add(
+                                MenuItem(
+                                    title = TranslatableString.ResString(
+                                        if (platformActions.connectionsSupported) {
+                                            Res.string.WalletConnect_NewConnect
+                                        } else {
+                                            Res.string.scan
+                                        }
+                                    ),
+                                    icon = Res.drawable.ic_qr_scan_20,
+                                    onClick = { qrScanner.open(scannerTitle, showPasteButton = true) }
+                                )
+                            )
+                        }
                     }
-                }
-            )
+                )
+            }
         }
     ) { paddingValues ->
         val uiState = viewModel.uiState

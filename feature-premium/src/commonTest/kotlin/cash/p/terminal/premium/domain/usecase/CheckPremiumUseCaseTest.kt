@@ -40,6 +40,7 @@ import junit.framework.TestCase.assertTrue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -2136,6 +2137,81 @@ class CheckPremiumUseCaseTest {
         return StoredRows(levelFlow, stored)
     }
 
+    @Test
+    fun cachedPremiumTypeFlow_levelCacheHydrated_emitsTheStoredType() = runTest(dispatcher) {
+        val account = mnemonicAccount()
+        stubActiveAccount(account)
+        coEvery { premiumUserRepository.getByLevels(any()) } returns listOf(
+            PremiumUser(
+                level = 1,
+                accountId = account.id,
+                address = "0xcached",
+                lastCheckDate = 0L,
+                coinType = PremiumConfig.COIN_TYPE_PIRATE,
+                isPremium = PremiumType.PIRATE
+            )
+        )
+        // Only the hydration can publish PIRATE: every live check after it never answers.
+        coEvery { premiumUserRepository.getByLevel(any()) } returns null
+        coEvery { checkTrialPremiumUseCase.checkTrialPremiumStatus(any()) } coAnswers { awaitCancellation() }
+        every { checkAdapterPremiumBalanceUseCase.invoke() } returns null
+        coEvery { getBnbAddressUseCase.deleteExcludeAccountIds(any()) } returns Unit
+        coEvery { getBnbAddressUseCase.getAddress(any<Account>()) } coAnswers { awaitCancellation() }
+        useCase = createUseCase(warmUp = false)
+        val emitted = mutableListOf<PremiumType>()
+        backgroundScope.launch { useCase.cachedPremiumTypeFlow.collect { emitted += it } }
+        runCurrent()
+
+        useCase.startWarmUp()
+        runCurrent()
+
+        assertEquals(listOf(PremiumType.NONE, PremiumType.PIRATE), emitted)
+    }
+
+    @Test
+    fun cachedPremiumTypeFlow_sameTypeForAnotherAccount_emitsAgain() = runTest(dispatcher) {
+        val first = mnemonicAccount(id = "first")
+        val second = mnemonicAccount(id = "second")
+        stubActiveAccount(first)
+        coEvery {
+            activateTrialPremiumUseCase.activateTrialPremium(any())
+        } returns TrialPremiumResult.DemoActive(daysLeft = 3)
+        useCase = createUseCase(warmUp = false)
+        val emitted = mutableListOf<PremiumType>()
+        backgroundScope.launch { useCase.cachedPremiumTypeFlow.collect { emitted += it } }
+        useCase.activateTrialPremium(first.id)
+        advanceUntilIdle()
+
+        every { accountManager.activeAccount } returns second
+        useCase.activateTrialPremium(second.id)
+        advanceUntilIdle()
+
+        assertEquals(2, emitted.count { it == PremiumType.TRIAL })
+    }
+
+    @Test
+    fun cachedPremiumTypeFlow_adapterHoldsPremium_runsNoAdapterCheck() = runTest(dispatcher) {
+        val account = mnemonicAccount()
+        stubActiveAccount(account)
+        every { checkAdapterPremiumBalanceUseCase.invoke() } returns CheckAdapterPremiumBalanceUseCase.Premium(
+            account = account,
+            wallet = wallet(account, PremiumConfig.PIRATE_CONTRACT_ADDRESS),
+            address = "0xpirate",
+            coinType = PremiumConfig.COIN_TYPE_PIRATE,
+            premiumType = PremiumType.PIRATE
+        )
+        useCase = createUseCase(warmUp = false)
+        val emitted = mutableListOf<PremiumType>()
+
+        backgroundScope.launch { useCase.cachedPremiumTypeFlow.collect { emitted += it } }
+        // advanceUntilIdle() leaves background-only work pending.
+        runCurrent()
+
+        assertEquals(listOf(PremiumType.NONE), emitted)
+        verify(exactly = 0) { checkAdapterPremiumBalanceUseCase.invoke() }
+        coVerify(exactly = 0) { premiumUserRepository.insert(any()) }
+    }
+
     private fun stubNoAccounts() {
         every { userManager.currentUserLevelFlow } returns MutableStateFlow(UserManager.DEFAULT_USER_LEVEL)
         every { accountManager.accountsFlow } returns MutableStateFlow(emptyList())
@@ -2155,6 +2231,7 @@ class CheckPremiumUseCaseTest {
     private fun createUseCase(
         sessionRootLevel: Int = 0,
         allStoredAccountIds: List<String> = emptyList(),
+        warmUp: Boolean = true,
     ): CheckPremiumUseCaseImpl {
         coEvery { demoPremiumUserDao.hasActiveTrialPremium() } returns false
         val router = premiumDatabaseRouterOf(demoPremiumUserDao, accountPremiumCacheDao)
@@ -2170,7 +2247,7 @@ class CheckPremiumUseCaseTest {
             userManager = userManager,
             uptimeProvider = uptimeProvider,
             dispatcherProvider = testDispatcherProvider
-        ).apply { startWarmUp() }
+        ).apply { if (warmUp) startWarmUp() }
     }
 
     private fun stubActiveAccount(account: Account, level: Int = 1) {

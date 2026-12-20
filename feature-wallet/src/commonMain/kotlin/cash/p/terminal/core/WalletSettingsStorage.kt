@@ -8,6 +8,8 @@ import cash.p.terminal.wallet.BalanceSortType
 import cash.p.terminal.wallet.entities.EncryptedString
 import cash.p.terminal.wallet.managers.TransactionDisplayLevel
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
 
 interface BalanceSettingsStorage {
     var sortType: BalanceSortType
@@ -28,7 +30,24 @@ interface BalanceSettingsStorage {
 
     /** Entries are `blockchainUid|collectionAddress`. */
     var trustedNftCollections: Set<String>
+
+    /** Token query ids of [accountId] in the order the user arranged them. */
+    fun manualAssetOrder(accountId: String): List<String>
+    fun setManualAssetOrder(accountId: String, tokenQueryIds: List<String>)
 }
+
+/** Token ids come from backups and may hold any character, so no separator join. */
+fun encodeManualAssetOrder(tokenQueryIds: List<String>): String = Json.encodeToString(tokenQueryIds)
+
+fun decodeManualAssetOrder(encoded: String?): List<String> = encoded?.let {
+    try {
+        Json.decodeFromString<List<String>>(it)
+    } catch (_: SerializationException) {
+        null
+    } catch (_: IllegalArgumentException) {
+        null
+    }
+}.orEmpty()
 
 interface TransactionSettingsStorage {
     var transactionHideEnabled: Boolean

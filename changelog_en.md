@@ -1,5 +1,5 @@
 ## 🚀 Version 2.3.268 Update
-_Release date: December 18, 2026_
+_Release date: December 19, 2026_
 
 ### ✨ New Features
 
@@ -22,6 +22,9 @@ _Release date: December 18, 2026_
 
 ### ⚙️ Improvements
 
+- **Redesigned the swap screen**
+  Enter how much you want to send or receive in crypto or fiat. If you can't continue, the form explains why next to the amount fields. The review screen shows the asset networks, network fee, and total to be debited.
+
 - **Added Smart Middle address highlighting**
   Transaction lists and details highlight the same middle segment for each address. This helps you compare addresses, but doesn't replace checking the full address. You can turn it off in the address poisoning protection settings.
 
@@ -40,7 +43,7 @@ _Release date: December 18, 2026_
 ### 🐛 Fixes
 
 - **Fixed incorrect Premium loss warnings**
-  Token approvals no longer count as spending when the app checks whether a transaction would affect Premium.
+  Token approvals no longer count as spending. If a transaction leaves at least one of the legacy Premium requirements met, the app no longer warns that you'll lose Premium.
 
 - **Corrected the Bitcoin Taproot warning for Ledger**
   The warning now checks both the device model and its Bitcoin app version: 2.2.10 or later for Nano S, and 2.6.0 or later for other supported models.

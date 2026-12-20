@@ -450,6 +450,9 @@
     <string name="Balance_Sort_PopupTitle">Ordenar por</string>
     <string name="Balance_Sort_Az">Nombre</string>
     <string name="Balance_Sort_24hPriceChange">Cambio de Precio</string>
+    <string name="balance_sort_manual">Manual</string>
+    <string name="balance_reorder_hint">Arrastra los activos por %1$s en el orden que quieras</string>
+    <string name="balance_reorder_drop_hint">Suelta para colocar el activo aquí</string>
     <string name="Balance_NoCoinsAlert">No has añadido ninguna moneda a esta cartera.</string>
     <string name="Balance_NoAssetsToSend">No tiene activos para enviar.</string>
     <string name="Balance_Network">La red</string>

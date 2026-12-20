@@ -416,7 +416,10 @@
     <string name="Balance_Sort_Balance">По балансу</string>
     <string name="Balance_Sort_PopupTitle">Сортировать</string>
     <string name="Balance_Sort_Az">По названию</string>
-    <string name="Balance_Sort_24hPriceChange">По изменение цены (%)</string>
+    <string name="Balance_Sort_24hPriceChange">По изменению цены (%)</string>
+    <string name="balance_sort_manual">Ручная</string>
+    <string name="balance_reorder_hint">Перетащите активы за %1$s в нужном порядке</string>
+    <string name="balance_reorder_drop_hint">Отпустите, чтобы поставить актив сюда</string>
     <string name="Balance_NoCoinsAlert">Вы еще не добавили токены в этот кошелек.</string>
     <string name="Balance_NoAssetsToSend">У вас нет активов для отправки.</string>
     <string name="Balance_Network">Сеть</string>
