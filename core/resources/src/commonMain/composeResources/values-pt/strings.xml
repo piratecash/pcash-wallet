@@ -3369,6 +3369,8 @@
     <string name="human_entropy_collect_restart">Recomeçar</string>
     <string name="human_entropy_collect_check">Verificar</string>
     <string name="human_entropy_collect_history_header">Resultados registados · %1$d</string>
+    <string name="human_entropy_collect_history_progress">%1$d de %2$d</string>
+    <string name="human_entropy_collect_history_last">último: %1$s</string>
     <string name="human_entropy_collect_history_empty">Ainda sem registos</string>
     <string name="human_entropy_collect_undo">Anular último</string>
     <string name="human_entropy_collect_reset_title">Alterar fonte?</string>

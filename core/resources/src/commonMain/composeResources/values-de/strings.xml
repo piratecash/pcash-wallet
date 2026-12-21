@@ -3352,6 +3352,8 @@ Die App ermöglicht es Ihnen, aus Bequemlichkeit ein Backup mit einem einfachen 
     <string name="human_entropy_collect_restart">Neu beginnen</string>
     <string name="human_entropy_collect_check">Prüfen</string>
     <string name="human_entropy_collect_history_header">Erfasste Ergebnisse · %1$d</string>
+    <string name="human_entropy_collect_history_progress">%1$d von %2$d</string>
+    <string name="human_entropy_collect_history_last">letztes: %1$s</string>
     <string name="human_entropy_collect_history_empty">Noch keine Einträge</string>
     <string name="human_entropy_collect_undo">Letzten rückgängig</string>
     <string name="human_entropy_collect_reset_title">Quelle ändern?</string>

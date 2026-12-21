@@ -3333,6 +3333,8 @@
     <string name="human_entropy_collect_restart">처음부터 다시</string>
     <string name="human_entropy_collect_check">확인</string>
     <string name="human_entropy_collect_history_header">기록된 결과 · %1$d</string>
+    <string name="human_entropy_collect_history_progress">%2$d개 중 %1$d개</string>
+    <string name="human_entropy_collect_history_last">마지막: %1$s</string>
     <string name="human_entropy_collect_history_empty">아직 기록이 없습니다</string>
     <string name="human_entropy_collect_undo">마지막 취소</string>
     <string name="human_entropy_collect_reset_title">소스를 변경할까요?</string>

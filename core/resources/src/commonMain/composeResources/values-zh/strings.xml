@@ -3324,6 +3324,8 @@
     <string name="human_entropy_collect_restart">重新开始</string>
     <string name="human_entropy_collect_check">检查</string>
     <string name="human_entropy_collect_history_header">已记录结果 · %1$d</string>
+    <string name="human_entropy_collect_history_progress">%1$d / %2$d</string>
+    <string name="human_entropy_collect_history_last">上一条：%1$s</string>
     <string name="human_entropy_collect_history_empty">暂无记录</string>
     <string name="human_entropy_collect_undo">撤销上一条</string>
     <string name="human_entropy_collect_reset_title">更改来源？</string>

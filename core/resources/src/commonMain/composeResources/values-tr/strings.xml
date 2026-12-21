@@ -3353,6 +3353,8 @@ Uygulama, kolaylık sağlaması için basit bir şifreyle yedek oluşturmanıza 
     <string name="human_entropy_collect_restart">Baştan başla</string>
     <string name="human_entropy_collect_check">Kontrol et</string>
     <string name="human_entropy_collect_history_header">Kaydedilen sonuçlar · %1$d</string>
+    <string name="human_entropy_collect_history_progress">%1$d / %2$d</string>
+    <string name="human_entropy_collect_history_last">son: %1$s</string>
     <string name="human_entropy_collect_history_empty">Henüz kayıt yok</string>
     <string name="human_entropy_collect_undo">Sonuncuyu geri al</string>
     <string name="human_entropy_collect_reset_title">Kaynak değiştirilsin mi?</string>

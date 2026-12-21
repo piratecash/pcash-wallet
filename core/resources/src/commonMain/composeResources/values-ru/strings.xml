@@ -3569,6 +3569,8 @@
     <string name="human_entropy_collect_restart">Начать заново</string>
     <string name="human_entropy_collect_check">Проверить</string>
     <string name="human_entropy_collect_history_header">Записанные исходы · %1$d</string>
+    <string name="human_entropy_collect_history_progress">%1$d из %2$d</string>
+    <string name="human_entropy_collect_history_last">последний: %1$s</string>
     <string name="human_entropy_collect_history_empty">Пока нет записей</string>
     <string name="human_entropy_collect_undo">Отменить последний</string>
     <string name="human_entropy_collect_reset_title">Изменить источник?</string>
