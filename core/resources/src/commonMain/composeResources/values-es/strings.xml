@@ -1446,7 +1446,7 @@
     <string name="token_guide_title_networks">Redes de %1$s</string>
     <string name="token_guide_intro_formats">P.CASH admite los principales formatos de dirección de %1$s. Se diferencian en el aspecto de la dirección, la compatibilidad y las comisiones.</string>
     <string name="token_guide_intro_bch">P.CASH admite dos tipos de billetera de Bitcoin Cash. La frase de recuperación es la misma, pero cada tipo tiene sus propias direcciones y su propio saldo.</string>
-    <string name="token_guide_intro_zcash">P.CASH admite tres tipos de direcciones de Zcash. Se diferencian en lo que se ve en la blockchain y en qué servicios las aceptan.</string>
+    <string name="token_guide_intro_zcash">P.CASH admite cuatro tipos de direcciones de Zcash. Se diferencian en lo que se ve en la blockchain y en qué servicios las aceptan.</string>
     <string name="token_guide_intro_ton">P.CASH admite dos versiones de la billetera de TON. La frase de recuperación es la misma, pero cada versión tiene su propia dirección y su propio saldo.</string>
     <string name="token_guide_intro_piratecash">PIRATE existe en tres redes. Es la misma moneda, pero la dirección y el saldo son independientes en cada red. La única forma de pasar monedas de una red a otra es un swap.</string>
     <string name="token_guide_intro_cosanta">COSA existe en dos redes. Es la misma moneda, pero la dirección y el saldo son independientes en cada red. La única forma de pasar monedas de una red a otra es un swap.</string>
@@ -1458,6 +1458,7 @@
     <string name="token_guide_badge_universal">Universal</string>
     <string name="token_guide_badge_open">Pública</string>
     <string name="token_guide_badge_new">Nueva</string>
+    <string name="token_guide_badge_new_address">Nueva</string>
     <string name="token_guide_badge_own_network">Red propia</string>
     <string name="token_guide_address_starts_with">La dirección empieza por</string>
     <string name="token_guide_address_usually_starts_with">La dirección suele empezar por</string>
@@ -1479,8 +1480,9 @@
     <string name="token_guide_bch_type145">El tipo moderno. Sirve para billeteras nuevas.</string>
     <string name="token_guide_bch_type0">Es necesario si sus BCH están en una billetera antigua.</string>
     <string name="token_guide_zcash_unified">Una sola dirección para transferencias privadas y normales. Sirve para la mayoría.</string>
-    <string name="token_guide_zcash_shielded">Una dirección Sapling. Oculta importes y direcciones en las transferencias entre direcciones privadas. Es necesaria si un servicio no acepta direcciones u1.</string>
+    <string name="token_guide_zcash_shielded">Una dirección Sapling. Oculta importes y direcciones en las transferencias entre direcciones privadas. Tras la actualización de red NU8, solo recibe transferencias de otras direcciones Sapling.</string>
     <string name="token_guide_zcash_transparent">Todo es visible en la blockchain, como en Bitcoin. Para exchanges que no trabajan con direcciones privadas.</string>
+    <string name="token_guide_zcash_post_quantum">Una dirección poscuántica: protegida contra ordenadores cuánticos. Todas las transferencias son visibles en la blockchain. Aún no todos los servicios la admiten.</string>
     <string name="token_guide_ton_v4r2">La versión clásica de la billetera de TON. Se usa por defecto y su dirección la aceptan todos los exchanges y billeteras.</string>
     <string name="token_guide_ton_w5">La nueva versión de la billetera de TON. Dirección y saldo aparte con la misma frase. Aún no todos los servicios la admiten.</string>
     <string name="token_guide_network_bnb">El staking y los pagos funcionan solo en esta red. La comisión de red se paga en BNB.</string>

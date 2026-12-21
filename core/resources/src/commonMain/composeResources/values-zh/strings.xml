@@ -1445,7 +1445,7 @@
     <string name="token_guide_title_networks">%1$s 网络</string>
     <string name="token_guide_intro_formats">P.CASH 支持 %1$s 的所有主要地址格式。它们在地址外观、兼容性和手续费上各有不同。</string>
     <string name="token_guide_intro_bch">P.CASH 支持两种 Bitcoin Cash 钱包类型。恢复码相同，但每种类型有各自的地址和余额。</string>
-    <string name="token_guide_intro_zcash">P.CASH 支持三种 Zcash 地址类型。它们在区块链上的可见信息和支持它们的服务上各有不同。</string>
+    <string name="token_guide_intro_zcash">P.CASH 支持四种 Zcash 地址类型。它们在区块链上的可见信息和支持它们的服务上各有不同。</string>
     <string name="token_guide_intro_ton">P.CASH 支持两个 TON 钱包版本。恢复码相同，但每个版本有各自的地址和余额。</string>
     <string name="token_guide_intro_piratecash">PIRATE 存在于三个网络。它是同一种币，但每个网络的地址和余额各自独立。把币从一个网络转到另一个网络，只能通过兑换。</string>
     <string name="token_guide_intro_cosanta">COSA 存在于两个网络。它是同一种币，但每个网络的地址和余额各自独立。把币从一个网络转到另一个网络，只能通过兑换。</string>
@@ -1457,6 +1457,7 @@
     <string name="token_guide_badge_universal">通用</string>
     <string name="token_guide_badge_open">公开</string>
     <string name="token_guide_badge_new">新版</string>
+    <string name="token_guide_badge_new_address">新</string>
     <string name="token_guide_badge_own_network">独立网络</string>
     <string name="token_guide_address_starts_with">地址以此开头</string>
     <string name="token_guide_address_usually_starts_with">地址通常以此开头</string>
@@ -1478,8 +1479,9 @@
     <string name="token_guide_bch_type145">现代类型。适合新钱包。</string>
     <string name="token_guide_bch_type0">如果您的 BCH 存放在旧钱包中，则需要它。</string>
     <string name="token_guide_zcash_unified">一个地址同时用于隐私转账和普通转账。适合大多数人。</string>
-    <string name="token_guide_zcash_shielded">Sapling 地址。在隐私地址之间转账时隐藏金额和地址。如果服务不支持 u1 地址，则需要它。</string>
+    <string name="token_guide_zcash_shielded">Sapling 地址。在隐私地址之间转账时隐藏金额和地址。NU8 网络升级后，只能接收来自其他 Sapling 地址的转账。</string>
     <string name="token_guide_zcash_transparent">和 Bitcoin 一样，所有信息都在区块链上可见。适用于不支持隐私地址的交易所。</string>
+    <string name="token_guide_zcash_post_quantum">可抵御量子计算机的后量子地址。所有转账都在区块链上可见。目前并非所有服务都支持。</string>
     <string name="token_guide_ton_v4r2">经典的 TON 钱包版本。默认使用，其地址所有交易所和钱包都支持。</string>
     <string name="token_guide_ton_w5">新的 TON 钱包版本。同一恢复码生成独立的地址和余额。目前并非所有服务都支持。</string>
     <string name="token_guide_network_bnb">质押和收益发放仅在此网络上可用。网络费用以 BNB 支付。</string>

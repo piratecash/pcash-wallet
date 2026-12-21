@@ -1838,7 +1838,7 @@ Proceed only if you\u0027re sure.</string>
     <string name="token_guide_title_networks">%1$s networks</string>
     <string name="token_guide_intro_formats">P.CASH supports all the main %1$s address formats. They differ in how the address looks, compatibility and fees.</string>
     <string name="token_guide_intro_bch">P.CASH supports two Bitcoin Cash wallet types. The recovery phrase is the same, but each type has its own addresses and its own balance.</string>
-    <string name="token_guide_intro_zcash">P.CASH supports three types of Zcash addresses. They differ in what is visible on the blockchain and which services accept them.</string>
+    <string name="token_guide_intro_zcash">P.CASH supports four types of Zcash addresses. They differ in what is visible on the blockchain and which services accept them.</string>
     <string name="token_guide_intro_ton">P.CASH supports two TON wallet versions. The recovery phrase is the same, but each version has its own address and its own balance.</string>
     <string name="token_guide_intro_piratecash">PIRATE exists on three networks. It is the same coin, but the address and balance are separate on each network. The only way to move coins from one network to another is a swap.</string>
     <string name="token_guide_intro_cosanta">COSA exists on two networks. It is the same coin, but the address and balance are separate on each network. The only way to move coins from one network to another is a swap.</string>
@@ -1850,6 +1850,7 @@ Proceed only if you\u0027re sure.</string>
     <string name="token_guide_badge_universal">Universal</string>
     <string name="token_guide_badge_open">Public</string>
     <string name="token_guide_badge_new">New</string>
+    <string name="token_guide_badge_new_address">New</string>
     <string name="token_guide_badge_own_network">Own network</string>
     <string name="token_guide_address_starts_with">Address starts with</string>
     <string name="token_guide_address_usually_starts_with">Address usually starts with</string>
@@ -1871,8 +1872,9 @@ Proceed only if you\u0027re sure.</string>
     <string name="token_guide_bch_type145">The modern type. Suits new wallets.</string>
     <string name="token_guide_bch_type0">Needed if your BCH are in an old wallet.</string>
     <string name="token_guide_zcash_unified">One address for both private and regular transfers. Suits most people.</string>
-    <string name="token_guide_zcash_shielded">A Sapling address. Hides amounts and addresses in transfers between private addresses. Needed if a service does not accept u1 addresses.</string>
+    <string name="token_guide_zcash_shielded">A Sapling address. Hides amounts and addresses in transfers between private addresses. After the NU8 network upgrade, it only receives transfers from other Sapling addresses.</string>
     <string name="token_guide_zcash_transparent">Everything is visible on the blockchain, as with Bitcoin. For exchanges that do not work with private addresses.</string>
+    <string name="token_guide_zcash_post_quantum">A post-quantum address: protected from quantum computers. All transfers are visible on the blockchain. Not all services support it yet.</string>
     <string name="token_guide_ton_v4r2">The classic TON wallet version. Used by default, its address is accepted by all exchanges and wallets.</string>
     <string name="token_guide_ton_w5">The new TON wallet version. A separate address and balance from the same phrase. Not all services support it yet.</string>
     <string name="token_guide_network_bnb">Staking and payouts work only on this network. The network fee is paid in BNB.</string>

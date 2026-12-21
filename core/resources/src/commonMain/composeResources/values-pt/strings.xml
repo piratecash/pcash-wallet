@@ -1451,7 +1451,7 @@
     <string name="token_guide_title_networks">Redes %1$s</string>
     <string name="token_guide_intro_formats">O P.CASH suporta todos os principais formatos de endereço %1$s. Diferem no aspeto do endereço, na compatibilidade e nas taxas.</string>
     <string name="token_guide_intro_bch">O P.CASH suporta dois tipos de carteira Bitcoin Cash. A frase de recuperação é a mesma, mas cada tipo tem os seus próprios endereços e o seu próprio saldo.</string>
-    <string name="token_guide_intro_zcash">O P.CASH suporta três tipos de endereços Zcash. Diferem no que é visível na blockchain e nos serviços que os aceitam.</string>
+    <string name="token_guide_intro_zcash">O P.CASH suporta quatro tipos de endereços Zcash. Diferem no que é visível na blockchain e nos serviços que os aceitam.</string>
     <string name="token_guide_intro_ton">O P.CASH suporta duas versões da carteira TON. A frase de recuperação é a mesma, mas cada versão tem o seu próprio endereço e o seu próprio saldo.</string>
     <string name="token_guide_intro_piratecash">O PIRATE existe em três redes. É a mesma moeda, mas o endereço e o saldo são separados em cada rede. A única forma de passar moedas de uma rede para outra é um swap.</string>
     <string name="token_guide_intro_cosanta">O COSA existe em duas redes. É a mesma moeda, mas o endereço e o saldo são separados em cada rede. A única forma de passar moedas de uma rede para outra é um swap.</string>
@@ -1463,6 +1463,7 @@
     <string name="token_guide_badge_universal">Universal</string>
     <string name="token_guide_badge_open">Público</string>
     <string name="token_guide_badge_new">Nova</string>
+    <string name="token_guide_badge_new_address">Novo</string>
     <string name="token_guide_badge_own_network">Rede própria</string>
     <string name="token_guide_address_starts_with">O endereço começa por</string>
     <string name="token_guide_address_usually_starts_with">O endereço costuma começar por</string>
@@ -1484,8 +1485,9 @@
     <string name="token_guide_bch_type145">O tipo moderno. Serve para carteiras novas.</string>
     <string name="token_guide_bch_type0">É necessário se os seus BCH estiverem numa carteira antiga.</string>
     <string name="token_guide_zcash_unified">Um só endereço para transferências privadas e normais. Serve à maioria.</string>
-    <string name="token_guide_zcash_shielded">Um endereço Sapling. Oculta valores e endereços nas transferências entre endereços privados. É necessário se um serviço não aceitar endereços u1.</string>
+    <string name="token_guide_zcash_shielded">Um endereço Sapling. Oculta valores e endereços nas transferências entre endereços privados. Após a atualização de rede NU8, só recebe transferências de outros endereços Sapling.</string>
     <string name="token_guide_zcash_transparent">Tudo é visível na blockchain, como no Bitcoin. Para exchanges que não trabalham com endereços privados.</string>
+    <string name="token_guide_zcash_post_quantum">Um endereço pós-quântico: protegido contra computadores quânticos. Todas as transferências são visíveis na blockchain. Ainda nem todos os serviços o suportam.</string>
     <string name="token_guide_ton_v4r2">A versão clássica da carteira TON. Usada por predefinição, o seu endereço é aceite por todas as exchanges e carteiras.</string>
     <string name="token_guide_ton_w5">A nova versão da carteira TON. Endereço e saldo separados, a partir da mesma frase. Ainda nem todos os serviços a suportam.</string>
     <string name="token_guide_network_bnb">O staking e os pagamentos funcionam apenas nesta rede. A taxa de rede é paga em BNB.</string>
