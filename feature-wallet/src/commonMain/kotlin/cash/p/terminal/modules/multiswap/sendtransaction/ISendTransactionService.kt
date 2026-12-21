@@ -77,7 +77,7 @@ abstract class ISendTransactionService<T>(protected val token: Token) :
     protected val feeToken: Token
         get() = marketKit.token(token.nativeTokenQuery) ?: token
 
-    private val dispatcherProvider: DispatcherProvider by inject(DispatcherProvider::class.java)
+    protected val dispatcherProvider: DispatcherProvider by inject(DispatcherProvider::class.java)
     protected val coroutineScope by lazy { CoroutineScope(dispatcherProvider.io) }
 
     abstract fun hasSettings(): Boolean

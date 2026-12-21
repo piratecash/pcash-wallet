@@ -1,384 +1,336 @@
 package cash.p.terminal.featureStacking.ui.stackingCoinScreen
 
 import androidx.compose.runtime.State
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import cash.p.terminal.featureStacking.ui.entities.PayoutViewItem
+import cash.p.terminal.featureStacking.ui.StakingChartDisplayMode
+import cash.p.terminal.featureStacking.ui.dailyRates
 import cash.p.terminal.featureStacking.ui.staking.StackingType
+import cash.p.terminal.network.data.entity.ChartPeriod
+import cash.p.terminal.network.pirate.domain.enity.StakePage
 import cash.p.terminal.network.pirate.domain.enity.TrialPremiumResult
-import cash.p.terminal.network.pirate.domain.enity.annualRoiPercent
+import cash.p.terminal.network.pirate.domain.enity.roiFor
 import cash.p.terminal.network.pirate.domain.repository.PiratePlaceRepository
 import cash.p.terminal.premium.domain.usecase.CheckPremiumUseCase
-import cash.p.terminal.premium.domain.usecase.PremiumType
-import cash.p.terminal.resources.Res
-import cash.p.terminal.resources.Timestamp_Today
-import cash.p.terminal.resources.Timestamp_Yesterday
 import cash.p.terminal.wallet.AdapterState
-import cash.p.terminal.wallet.IAccountManager
-import cash.p.terminal.wallet.IAdapterManager
-import cash.p.terminal.wallet.IWalletManager
-import cash.p.terminal.wallet.MarketKitWrapper
-import cash.p.terminal.wallet.PirateContracts
 import cash.p.terminal.wallet.Wallet
-import cash.p.terminal.wallet.WalletFactory
-import cash.p.terminal.wallet.balance.BalanceService
-import cash.p.terminal.wallet.balance.BalanceViewHelper
-import cash.p.terminal.wallet.entities.TokenQuery
-import cash.p.terminal.wallet.entities.TokenType
 import cash.p.terminal.wallet.managers.IBalanceHiddenManager
-import cash.p.terminal.wallet.models.CoinPrice
-import cash.p.terminal.wallet.useCases.GetHardwarePublicKeyForWalletUseCase
+import cash.p.terminal.wallet.tokenQueryId
 import co.touchlab.kermit.Logger
-import io.horizontalsystems.core.Translator
-import io.horizontalsystems.core.entities.BlockchainType
-import io.horizontalsystems.core.helpers.DateHelper
-import io.horizontalsystems.core.hoursUntil
-import io.horizontalsystems.core.smartFormat
-import kotlinx.coroutines.CoroutineExceptionHandler
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
+import io.horizontalsystems.core.CurrencyManager
+import io.horizontalsystems.core.DispatcherProvider
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.koin.java.KoinJavaComponent.inject
-import java.math.BigDecimal
-import java.text.SimpleDateFormat
-import java.time.Instant
-import java.util.Calendar
-import java.util.Date
-import java.util.Locale
 
-internal abstract class StackingCoinViewModel(
-    private val walletManager: IWalletManager,
-    private val adapterManager: IAdapterManager,
+private const val DEFAULT_TRIAL_DAYS = 15
+
+/** One staking coin of the screen; every tab has its own instance, so a late response cannot reach another coin. */
+internal class StackingCoinViewModel(
+    private val type: StackingType,
+    private val walletSource: StakingWalletSource,
     private val piratePlaceRepository: PiratePlaceRepository,
-    private val accountManager: IAccountManager,
-    private val marketKitWrapper: MarketKitWrapper,
-    private val balanceService: BalanceService,
+    private val priceProvider: StakingPriceProvider,
+    private val currencyManager: CurrencyManager,
     private val balanceHiddenManager: IBalanceHiddenManager,
-    private val checkPremiumUseCase: CheckPremiumUseCase
+    private val checkPremiumUseCase: CheckPremiumUseCase,
+    private val dispatcherProvider: DispatcherProvider,
+    private val mapper: StakingDisplayMapper,
 ) : ViewModel() {
 
-    private companion object {
-        const val COSANTA_DEFAULT_ANNUAL_INTEREST = "25%"
-        const val PIRATE_DEFAULT_ANNUAL_INTEREST = "8%"
-        const val NEXT_PAYOUT_PATTERN = "yyyy-MM-dd HH:mm"
-        const val ANNUAL_INTEREST_STAKE = 100.0
-        val logger = Logger.withTag("StackingCoinViewModel")
-    }
+    private val logger = Logger.withTag("StackingCoinViewModel")
 
-    abstract val minStackingAmount: Int
-    abstract val stackingType: StackingType
+    private var raw = StakingRaw()
+    private val boundWallet = MutableStateFlow<Wallet?>(null)
+    private var address: String? = null
+    private var globalHidden = balanceHiddenManager.balanceHiddenFlow.value
+    private var walletHidden: Boolean? = null
+    private var pricesCurrency: String? = null
+    private var loadJob: Job? = null
+    private var historyJob: Job? = null
 
-    private val getHardwarePublicKeyForWalletUseCase:
-        GetHardwarePublicKeyForWalletUseCase by inject(GetHardwarePublicKeyForWalletUseCase::class.java)
-    private val walletFactory: WalletFactory by inject(WalletFactory::class.java)
-
-    private val _uiState = mutableStateOf(
-        StackingCoinUIState(
-            balanceHidden = balanceHiddenManager.balanceHiddenFlow.value
-        )
-    )
+    private val rowCache = StakingRowCache()
+    private val _uiState = mutableStateOf(render())
     val uiState: State<StackingCoinUIState> get() = _uiState
-    private var wallet: Wallet? = null
-
-    var premiumType: PremiumType by mutableStateOf(PremiumType.NONE)
-        private set
-
-    var daysPremiumLeft: Int by mutableIntStateOf(0)
-        private set
 
     init {
-        addCloseable(balanceService)
-
         viewModelScope.launch {
-            balanceHiddenManager.balanceHiddenFlow.collectLatest {
-                _uiState.value = uiState.value.copy(balanceHidden = it)
+            balanceHiddenManager.balanceHiddenFlow.collect {
+                globalHidden = it
+                publish()
             }
         }
+        // Not tied to the load job: auto-hide on the desktop fires while the screen is paused.
+        viewModelScope.launch { collectWalletHidden() }
         viewModelScope.launch {
-            premiumType = withContext(Dispatchers.IO) {
-                checkPremiumUseCase.update()
-            }
+            currencyManager.baseCurrencyUpdatedFlow.collectLatest { if (address != null) reloadPrices() }
         }
+        if (type != StackingType.WDASH) loadPremium()
+    }
 
+    private fun loadPremium() {
         viewModelScope.launch {
-            daysPremiumLeft =
-                (checkPremiumUseCase.checkTrialPremiumStatus() as? TrialPremiumResult.DemoActive)?.daysLeft
-                    ?: 15
+            val premiumType = withContext(dispatcherProvider.io) { checkPremiumUseCase.update() }
+            update { copy(premiumType = premiumType) }
+        }
+        viewModelScope.launch {
+            val trial = checkPremiumUseCase.checkTrialPremiumStatus() as? TrialPremiumResult.DemoActive
+            update { copy(daysPremiumLeft = trial?.daysLeft ?: DEFAULT_TRIAL_DAYS) }
         }
     }
 
     fun toggleBalanceVisibility() {
-        balanceHiddenManager.toggleBalanceHidden()
+        boundWallet.value?.let { balanceHiddenManager.toggleWalletBalanceHidden(it.tokenQueryId) }
+            ?: balanceHiddenManager.toggleBalanceHidden()
     }
 
-    fun loadData() = viewModelScope.launch {
-        createWalletIfNotExist()
-        loadAnnualInterest()
-        launch {
-            balanceService.balanceItemsFlow.collect { items ->
-                if (items?.find {
-                        it.state == AdapterState.Synced && it.wallet.token.type is TokenType.Eip20 &&
-                                (it.wallet.token.type as TokenType.Eip20).address.equals(
-                                    getContract(),
-                                    true
-                                )
-                    } != null) {
-                    try {
-                        loadBalance()
-                    } catch (e: Exception) {
-                        logger.e(e) { "Error loading balance" }
-                    }
-                    cancel()
-                }
-            }
-        }
-        balanceService.start()
-    }
+    fun selectChartWindow(window: StakingChartWindow) = update { copy(chartWindow = window) }
 
-    fun refresh() {
-        _uiState.value = uiState.value.copy(
-            isRefreshing = true
-        )
-        viewModelScope.launch {
-            loadAnnualInterest()
+    fun selectChartUnit(unit: StakingChartDisplayMode) = update { copy(chartUnit = unit) }
+
+    /** Starts a load that replaces the previous one; its collectors are children of the returned job. */
+    fun loadData(refreshing: Boolean = false): Job {
+        loadJob?.cancel()
+        historyJob?.cancel()
+        update { copy(historyLoadingMore = false, historyMoreFailed = false) }
+        return viewModelScope.launch {
+            if (refreshing) update { copy(refreshing = true) }
             try {
-                loadBalance()
-            } catch (e: Exception) {
-                logger.e(e) { "Error refreshing balance" }
-            }
-            balanceService.refresh()
-            delay(1000)
-            _uiState.value = uiState.value.copy(
-                isRefreshing = false
-            )
-        }
-    }
-
-    private fun loadAnnualInterest() = viewModelScope.launch {
-        try {
-            val data = piratePlaceRepository.getCalculatorData(
-                coinGeckoUid = stackingType.value,
-                amount = ANNUAL_INTEREST_STAKE
-            )
-            data.annualRoiPercent(ANNUAL_INTEREST_STAKE)?.let {
-                _uiState.value = uiState.value.copy(
-                    annualInterest = it.smartFormat() + "%"
-                )
-            }
-        } catch (e: Exception) {
-            logger.e(e) { "Error loading annual interest" }
-            _uiState.value = uiState.value.copy(
-                annualInterest = if (stackingType == StackingType.PCASH) {
-                    PIRATE_DEFAULT_ANNUAL_INTEREST
-                } else {
-                    COSANTA_DEFAULT_ANNUAL_INTEREST
+                val wallet = walletSource.resolve(type)
+                val address = wallet?.let { walletSource.awaitReceiveAddress(it) }
+                if (wallet == null || address == null) {
+                    update {
+                        copy(
+                            token = wallet?.token,
+                            isWatchAccount = wallet?.account?.isWatchAccount == true,
+                            noAddress = true,
+                        )
+                    }
+                    return@launch
                 }
-            )
-        }
-    }
-
-    private suspend fun createWalletIfNotExist() {
-        val contract = getContract()
-        wallet = getActiveContractWallet(contract)
-        if (wallet == null) {
-            val account = accountManager.activeAccount ?: return
-            val tokenQuery = TokenQuery.eip20(BlockchainType.BinanceSmartChain, contract)
-            val token = withContext(Dispatchers.IO) {
-                marketKitWrapper.token(tokenQuery)
-            } ?: return
-
-            wallet = walletFactory.create(
-                token = token,
-                account = account,
-                hardwarePublicKey = getHardwarePublicKeyForWalletUseCase(
-                    account = account, blockchainType = token.blockchainType,
-                    tokenType = token.type
-                )
-            )?.also {
-                walletManager.save(listOf(it))
+                bind(wallet, address)
+                launch { collectAdapterBalance(wallet) }
+                loadRemote(address)
+            } finally {
+                if (refreshing) update { copy(refreshing = false) }
             }
-        }
+        }.also { loadJob = it }
     }
 
-    private fun getActiveContractWallet(token: String) = walletManager.activeWallets.find {
-        it.token.type is TokenType.Eip20 &&
-                (it.token.type as TokenType.Eip20).address.equals(token, true)
+    fun cancelLoad() {
+        loadJob?.cancel()
     }
 
-    private fun getContract(): String =
-        if (stackingType == StackingType.PCASH) {
-            PirateContracts.PIRATE_CONTRACT
-        } else {
-            PirateContracts.COSANTA_CONTRACT
-        }
+    fun refresh(): Job {
+        boundWallet.value?.let(walletSource::refreshBalance)
+        return loadData(refreshing = true)
+    }
 
-    private suspend fun loadBalance() {
-        val wallet = walletManager.activeWallets.find {
-            it.token.type is TokenType.Eip20 && (it.token.type as TokenType.Eip20).address.equals(
-                getContract(),
-                true
+    /** Back to the loader, for a screen that showed an error. */
+    fun retry(): Job {
+        update {
+            copy(
+                noAddress = false, compact = Remote.Loading, history = Remote.Loading,
+                days = Remote.Loading, usdRates = Remote.Loading, reserves = Remote.Loading, roi = Remote.Loading,
             )
         }
-        val receiveAddress: String = wallet?.let {
-            adapterManager.getReceiveAdapterForWallet(wallet)?.receiveAddress ?: ""
-        } ?: ""
-        val balance: BigDecimal = wallet?.let {
-            adapterManager.getBalanceAdapterForWallet(wallet)?.balanceData?.total
-        } ?: BigDecimal.ZERO
-        _uiState.value = uiState.value.copy(
-            stackingType = stackingType,
-            minStackingAmount = minStackingAmount.toBigDecimal(),
-            balance = balance,
-            balanceStr = BalanceViewHelper.coinValue(
-                balance = balance,
-                visible = true,
-                fullFormat = true,
-                coinDecimals = wallet?.decimal ?: 8,
-                dimmed = false
-            ).value,
-            token = wallet?.token,
-            receiveAddress = receiveAddress,
-            isWatchAccount = wallet?.account?.isWatchAccount ?: false
+        return loadData()
+    }
+
+    /** Next page, or a whole reload after the first one failed: only [loadData] loads the first page. */
+    fun loadMoreHistory() {
+        if (raw.history is Remote.Failed) {
+            update { copy(history = Remote.Loading) }
+            loadData()
+            return
+        }
+        val address = address ?: return
+        val loaded = raw.history.valueOrNull() ?: return
+        if (loaded.reachedEnd || raw.historyLoadingMore) return
+        update { copy(historyLoadingMore = true, historyMoreFailed = false) }
+        historyJob = viewModelScope.launch { fetchHistoryPage(address, loaded.nextPage) }
+    }
+
+    fun retryReserves() {
+        update { copy(reserves = reserves.retrying()) }
+        loadData()
+    }
+
+    /** The day window is drawn from the history, the others from the daily points: a reload covers both. */
+    fun retryChart() {
+        update { copy(days = days.retrying(), usdRates = usdRates.retrying(), history = history.retrying()) }
+        loadData()
+    }
+
+    private fun bind(wallet: Wallet, address: String) {
+        if (this.address != null && this.address != address) dropDataOfOtherAddress()
+        boundWallet.value = wallet
+        this.address = address
+        update { copy(token = wallet.token, isWatchAccount = wallet.account.isWatchAccount, noAddress = false) }
+        syncAdapterBalance(wallet)
+    }
+
+    private fun dropDataOfOtherAddress() {
+        raw = StakingRaw(
+            premiumType = raw.premiumType, daysPremiumLeft = raw.daysPremiumLeft,
+            chartWindow = raw.chartWindow, chartUnit = raw.chartUnit,
         )
-        balanceService.balanceItemsFlow.value?.find {
-            it.wallet == wallet
-        }?.let { item ->
-            loadInvestmentData(
-                balance = item.balanceData.total,
-                wallet = wallet,
-                coinPrice = item.coinPrice
-            )
-            uiState.value.receiveAddress?.let {
-                loadPayouts(
-                    address = it,
-                    coinPrice = item.coinPrice
-                )
-            }
-        }
+        pricesCurrency = null
     }
 
-    private fun loadInvestmentData(balance: BigDecimal, wallet: Wallet?, coinPrice: CoinPrice?) =
-        viewModelScope.launch(
-            CoroutineExceptionHandler { _, throwable ->
-                logger.e(throwable) { "Error loading investment data" }
-                _uiState.value = uiState.value.copy(
-                    loading = false
-                )
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private suspend fun collectWalletHidden() {
+        boundWallet.filterNotNull()
+            .flatMapLatest { balanceHiddenManager.walletBalanceHiddenFlow(it.tokenQueryId) }
+            .collect {
+                walletHidden = it
+                publish()
             }
-        ) {
-            var unpaid: BigDecimal = BigDecimal.ZERO
-            var totalIncome: BigDecimal = BigDecimal.ZERO
-            var secondaryAmount = ""
-            if (wallet != null) {
-                adapterManager.getReceiveAdapterForWallet(wallet)?.receiveAddress?.let { receiveAddress ->
-                    val investmentData = piratePlaceRepository.getInvestmentData(
-                        coinGeckoUid = stackingType.value.lowercase(),
-                        address = receiveAddress
-                    )
-                    unpaid = investmentData.unrealizedValue.toBigDecimal()
-                    totalIncome = investmentData.mint.toBigDecimal()
-                    _uiState.value = uiState.value.copy(
-                        hoursUntilNextAccrual = investmentData.nextAccrualAt?.hoursUntil(),
-                        nextPayoutText = investmentData.nextPayoutAt?.let(::formatNextPayout)
-                    )
-                }
-                secondaryAmount = BalanceViewHelper.currencyValue(
-                    balance = balance,
-                    coinPrice = coinPrice,
-                    visible = true,
-                    fullFormat = false,
-                    currency = balanceService.baseCurrency,
-                    dimmed = false
-                ).value
-            }
-            val totalIncomeSecondary = BalanceViewHelper.currencyValue(
-                balance = totalIncome,
-                coinPrice = coinPrice,
-                visible = true,
-                fullFormat = false,
-                currency = balanceService.baseCurrency,
-                dimmed = false
-            ).value
-            val unpaidSecondary = BalanceViewHelper.currencyValue(
-                balance = unpaid,
-                coinPrice = coinPrice,
-                visible = true,
-                fullFormat = false,
-                currency = balanceService.baseCurrency,
-                dimmed = false
-            ).value
-            _uiState.value = uiState.value.copy(
-                unpaidStr = BalanceViewHelper.coinValue(
-                    balance = unpaid,
-                    visible = true,
-                    fullFormat = true,
-                    coinDecimals = wallet?.decimal ?: 8,
-                    dimmed = false
-                ).value,
-                secondaryAmount = secondaryAmount,
-                totalIncomeStr = BalanceViewHelper.coinValue(
-                    balance = totalIncome,
-                    visible = true,
-                    fullFormat = true,
-                    coinDecimals = wallet?.decimal ?: 8,
-                    dimmed = false
-                ).value,
-                totalIncomeSecondary = totalIncomeSecondary,
-                unpaidSecondary = unpaidSecondary,
-                loading = false
+    }
+
+    private suspend fun collectAdapterBalance(wallet: Wallet) {
+        val adapter = walletSource.balanceAdapter(wallet) ?: return
+        merge(adapter.balanceUpdatedFlow, adapter.balanceStateUpdatedFlow).collect { syncAdapterBalance(wallet) }
+    }
+
+    private fun syncAdapterBalance(wallet: Wallet) {
+        val adapter = walletSource.balanceAdapter(wallet)
+        update {
+            copy(
+                adapterBalance = adapter?.balanceData?.total,
+                adapterSynced = adapter?.balanceState is AdapterState.Synced,
             )
         }
-
-    private fun formatNextPayout(nextPayoutAt: Instant): String {
-        return SimpleDateFormat(NEXT_PAYOUT_PATTERN, Locale.US).format(Date.from(nextPayoutAt))
     }
 
-    private suspend fun loadPayouts(address: String, coinPrice: CoinPrice?) {
-        val payouts = piratePlaceRepository.getStakeData(
-            coinGeckoUid = stackingType.value,
-            address = address
-        ).stakes.map {
-            val date = Date(it.createdAt)
-            PayoutViewItem(
-                id = it.id,
-                date = formatDate(date).uppercase(),
-                time = DateHelper.getOnlyTimeWithSec(date),
-                payoutType = it.type,
-                amount = it.amount.toBigDecimal(),
-                amountSecondary = BalanceViewHelper.currencyValue(
-                    balance = it.amount.toBigDecimal(),
-                    coinPrice = coinPrice,
-                    visible = true,
-                    fullFormat = false,
-                    currency = balanceService.baseCurrency,
-                    dimmed = false
-                ).value
+    /** A failed request keeps the earlier price, but never one in another currency. */
+    private fun dropPricesOfOtherCurrency() {
+        val currency = currencyManager.baseCurrency.code
+        if (currency != pricesCurrency) update { copy(price = null, usdToBase = null) }
+        pricesCurrency = currency
+    }
+
+    private suspend fun loadRemote(address: String) = coroutineScope {
+        launch { reloadPrices() }
+        launch { loadCompact(address) }
+        launch { loadFirstPage(address) }
+        launch { loadRoi() }
+        launch { loadDays(address) }
+        if (type == StackingType.WDASH) launch { loadReserves() }
+    }
+
+    /** In the offline mode of the network the address must not reach the server. */
+    private suspend fun <T> attemptWithAddress(request: suspend () -> T): Result<T> = attempt {
+        check(boundWallet.value?.let(walletSource::isNetworkOffline) == false) { "Network is offline" }
+        request()
+    }
+
+    private suspend fun loadCompact(address: String) {
+        val result = attemptWithAddress {
+            piratePlaceRepository.getInvestmentData(type.apiCode, address) ?: unseenAddressData()
+        }
+        // Only the class: the message of a network error carries the URL with the address.
+        result.exceptionOrNull()?.let { logger.w { "Staking data request failed: ${it::class.simpleName}" } }
+        update { copy(compact = compact.afterReload(result)) }
+    }
+
+    private suspend fun loadFirstPage(address: String) {
+        val result = attemptWithAddress { fetchPage(address, 1) }
+        update { copy(history = history.afterReload(result.map { page -> mergedFirstPage(page) })) }
+    }
+
+    private fun mergedFirstPage(page: StakePage): StakingHistory =
+        (raw.history.valueOrNull() ?: StakingHistory()).refreshedWith(page)
+
+    private suspend fun fetchPage(address: String, page: Int) =
+        piratePlaceRepository.getStakeData(type.apiCode, address, page, HISTORY_PAGE_SIZE)
+
+    private suspend fun fetchHistoryPage(address: String, page: Int) {
+        val result = attemptWithAddress { fetchPage(address, page) }
+        update {
+            // A reload may have started the list over: the page would leave a gap in it.
+            val current = history.valueOrNull()?.takeIf { it.nextPage == page }
+            val merged = result.getOrNull()?.let { current?.withPage(it) }
+            copy(
+                history = merged?.let { Remote.Ready(it) } ?: history,
+                historyLoadingMore = false,
+                historyMoreFailed = current != null && result.isFailure,
             )
-        }.groupBy { it.date }
-        _uiState.value = uiState.value.copy(
-            payoutItems = payouts
-        )
+        }
     }
 
-    private fun formatDate(date: Date): String {
-        val today = Date()
-        if (DateHelper.isSameDay(date, today)) {
-            return Translator.getString(Res.string.Timestamp_Today)
-        }
-
-        val yesterday = Calendar.getInstance()
-        yesterday.add(Calendar.DAY_OF_MONTH, -1)
-        if (DateHelper.isSameDay(date, yesterday.time)) {
-            return Translator.getString(Res.string.Timestamp_Yesterday)
-        }
-
-        return DateHelper.shortDate(date, "MMMM d", "MMMM d, yyyy")
+    private suspend fun loadRoi() {
+        val result = attempt { piratePlaceRepository.getStakingRoi().roiFor(type.coinUid) }
+        update { copy(roi = roi.afterReload(result)) }
     }
+
+    private suspend fun reloadPrices() = coroutineScope {
+        dropPricesOfOtherCurrency()
+        launch { loadPrice() }
+        launch { loadUsdRates() }
+    }
+
+    private suspend fun loadPrice() {
+        val currency = currencyManager.baseCurrency.code
+        val result = attempt { priceProvider.price(type, currency) }
+        update { copy(price = result.getOrNull()?.takeIf { isBaseCurrency(currency) } ?: price) }
+    }
+
+    /** The currency may change during a request: its answer must not be shown with the new symbol. */
+    private fun isBaseCurrency(code: String) = currencyManager.baseCurrency.code == code
+
+    private suspend fun loadDays(address: String) {
+        val result = attemptWithAddress {
+            piratePlaceRepository.getInvestmentChart(type.apiCode, address, ChartPeriod.DAY).points
+        }
+        update { copy(days = days.afterReload(result)) }
+    }
+
+    private suspend fun loadRates() =
+        dailyRates(piratePlaceRepository.getCoinPriceChart(type.coinUid, ChartPeriod.MAX))
+
+    private suspend fun loadUsdRates() = coroutineScope {
+        val currency = currencyManager.baseCurrency.code
+        val rates = async { attempt { loadRates() } }
+        val usdToBase = async { attempt { priceProvider.usdTo(currency) } }
+        val ratesResult = rates.await()
+        val usdToBaseResult = usdToBase.await()
+        update {
+            copy(
+                usdRates = usdRates.afterReload(ratesResult),
+                usdToBase = usdToBaseResult.getOrNull()?.takeIf { isBaseCurrency(currency) } ?: this.usdToBase,
+            )
+        }
+    }
+
+    private suspend fun loadReserves() {
+        val result = attempt { piratePlaceRepository.getMasternodeReserves() }
+        update { copy(reserves = reserves.afterReload(result)) }
+    }
+
+    private fun update(transform: StakingRaw.() -> StakingRaw) {
+        raw = raw.transform()
+        publish()
+    }
+
+    private fun publish() {
+        _uiState.value = render()
+    }
+
+    private fun render(): StackingCoinUIState = mapper.map(
+        type = type,
+        raw = raw,
+        hidden = walletHidden ?: globalHidden,
+        currency = currencyManager.baseCurrency,
+        rowCache = rowCache,
+    )
 }

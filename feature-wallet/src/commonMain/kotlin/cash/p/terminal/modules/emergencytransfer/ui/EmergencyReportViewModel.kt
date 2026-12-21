@@ -50,10 +50,15 @@ class EmergencyReportViewModel(
 
     private var record: EmergencyTransferWithDetails? = null
 
+    // Opened from the source's banner: the user only looks at the report and stays in that wallet.
+    private val staysOnSource =
+        input.stepsTotal == null && accountManager.activeAccount?.id != input.destinationAccountId
+
     var uiState by mutableStateOf(EmergencyReportUiState(itemFactory.currency, input.stepsTotal))
         private set
 
     init {
+        if (staysOnSource) engine.cancelHandOff()
         viewModelScope.launch {
             // Once everything is confirmed the record is deleted: the report keeps what it showed last.
             combine(
@@ -64,9 +69,9 @@ class EmergencyReportViewModel(
         }
     }
 
-    /** The destination becomes active for its backup screen; that screen replaces the standard backup sheet. */
+    /** The destination's backup screen replaces the standard backup sheet. */
     fun openBackup() {
-        viewModelScope.launch { engine.handOffToDestination(input.destinationAccountId, promptBackup = false) }
+        viewModelScope.launch { handOff(promptBackup = false) }
     }
 
     fun leave() {
@@ -82,8 +87,12 @@ class EmergencyReportViewModel(
     }
 
     private suspend fun handOffAndClose() {
-        engine.handOffToDestination(input.destinationAccountId, promptBackup = true)
+        handOff(promptBackup = true)
         uiState = uiState.copy(closed = true)
+    }
+
+    private suspend fun handOff(promptBackup: Boolean) {
+        if (!staysOnSource) engine.handOffToDestination(input.destinationAccountId, promptBackup)
     }
 
     /** Looked up on tap: the history is the active account's at that moment. */

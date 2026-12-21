@@ -174,7 +174,7 @@ private fun HSNavigation.openReport(owner: KClass<out HSPage>, input: EmergencyR
     slideFromRight(EmergencyReportPage(input))
 }
 
-/** The report of one transfer; leaving it hands the wallet over to the destination. */
+/** The report of one transfer; leaving it activates the destination, unless opened from the source's banner. */
 class EmergencyReportPage(private val input: EmergencyReportInput) : HSPage(requiresUnlockedWallet = true) {
     @Composable
     override fun GetContent(navigation: HSNavigation) {

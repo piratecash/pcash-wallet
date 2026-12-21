@@ -16,7 +16,7 @@ import cash.p.terminal.feature.wallet.SecretActionAuthorizer
 import cash.p.terminal.feature.wallet.WalletPlatformPages
 import cash.p.terminal.feature.wallet.rescanConfirmation
 import cash.p.terminal.featureStacking.ui.staking.StackingPage
-import cash.p.terminal.featureStacking.ui.staking.StackingType
+import cash.p.terminal.featureStacking.ui.staking.stackingType
 import cash.p.terminal.modules.balance.token.TokenBalanceModule.HistoryRescanRowState
 import cash.p.terminal.modules.balance.token.TokenBalanceModule.HistoryRescanUiState
 import cash.p.terminal.modules.balance.token.addresspoisoning.AddressPoisoningViewModel
@@ -109,9 +109,7 @@ class TokenBalancePage(val input: Wallet) : HSPage(requiresUnlockedWallet = true
             transactionsViewModel = transactionsViewModel,
             navigation = navigation,
             onStackingClicked = {
-                navigation.slideFromRight(
-                    StackingPage(if (input.isPirateCash()) StackingType.PCASH else StackingType.COSANTA)
-                )
+                navigation.slideFromRight(StackingPage(input.stackingType()))
             },
             onShowAllTransactionsClicked = showAllTransactions,
             onClickSubtitle = {
