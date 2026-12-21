@@ -14,7 +14,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import java.math.BigDecimal
 
-class StackingPage(val input: StackingType?) : HSPage() {
+class StackingPage(val input: StackingType?) : HSPage(requiresUnlockedWallet = true) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {

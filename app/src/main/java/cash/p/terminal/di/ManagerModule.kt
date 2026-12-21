@@ -8,6 +8,8 @@ import cash.p.terminal.core.ReleaseNotesStorage
 import cash.p.terminal.core.AppVersionStorage
 import io.horizontalsystems.core.IBackgroundManager
 import cash.p.terminal.core.managers.AndroidEvmHardwareSigners
+import cash.p.terminal.core.managers.AndroidHardwareCardVerificationManager
+import cash.p.terminal.core.managers.AndroidHardwareCardVerificationStorage
 import cash.p.terminal.core.managers.AndroidPlatformAccountDataCleaner
 import cash.p.terminal.core.managers.PlatformAccountDataCleaner
 import cash.p.terminal.core.adapters.zcash.ZcashHardwareSigners
@@ -63,6 +65,8 @@ import cash.p.terminal.core.providers.AddressResolutionConfig
 import cash.p.terminal.ui.helpers.TextHelper
 import cash.p.terminal.wallet.IAccountCleaner
 import cash.p.terminal.wallet.MarketApiConfig
+import cash.p.terminal.wallet.hardware.HardwareCardVerificationManager
+import cash.p.terminal.wallet.hardware.HardwareCardVerificationStorage
 import cash.p.terminal.wallet.useCases.IRemoveMoneroWalletFilesUseCase
 import cash.p.terminal.wallet.useCases.RemoveMoneroWalletFilesUseCase
 import cash.p.terminal.core.managers.BitcoinKitDatabaseKeyProvider
@@ -242,6 +246,7 @@ import io.horizontalsystems.core.BaseCurrencyStorage
 import io.horizontalsystems.core.MarketSettingsStore
 import io.horizontalsystems.core.CurrencyManager
 import io.horizontalsystems.core.CurrentDateProvider
+import io.horizontalsystems.core.ExternalActivityGuard
 import io.horizontalsystems.core.ICurrentDateProvider
 import io.horizontalsystems.core.IEncryptionManager
 import io.horizontalsystems.core.IKeyProvider
@@ -311,6 +316,9 @@ val managerModule = module {
         bind<ReleaseNotesStorage>()
         bind<AppVersionStorage>()
     }
+    singleOf(::AndroidHardwareCardVerificationStorage) bind HardwareCardVerificationStorage::class
+    singleOf(::ExternalActivityGuard)
+    singleOf(::AndroidHardwareCardVerificationManager) bind HardwareCardVerificationManager::class
     single { PreferenceManager.getDefaultSharedPreferences(get()) }
     singleOf(::BackgroundManager) bind IBackgroundManager::class
     singleOf(::AndroidKitPlatformContexts) bind KitPlatformContexts::class
@@ -398,6 +406,7 @@ val managerModule = module {
             deleteAllContactsUseCase = get(),
             dispatcherProvider = get(),
             levelChangeLock = get(),
+            externalActivityGuard = get(),
         )
     } binds arrayOf(IPinComponent::class, PinStateInfo::class)
     singleOf(::PinSecretActionAuthorizer) bind SecretActionAuthorizer::class
@@ -407,7 +416,11 @@ val managerModule = module {
     singleOf(::RateAppManager) bind IRateAppManager::class
     singleOf(::WCSessionStorage)
     single {
-        WCManager(accountManager = get(), dispatcherProvider = get()).also {
+        WCManager(
+            accountManager = get(),
+            dispatcherProvider = get(),
+            hardwareCardVerificationManager = get(),
+        ).also {
             it.addWcHandler(WCHandlerEvm(get(), get()))
             it.addWcHandler(WCHandlerStellar(get(), get()))
         }
@@ -501,6 +514,7 @@ val managerModule = module {
             accountManager = get(),
             router = get(),
             dispatcherProvider = get(),
+            hardwareCardVerificationManager = get(),
         ).also { it.start() }
     }
     factory { (pinComponent: IPinComponent) ->

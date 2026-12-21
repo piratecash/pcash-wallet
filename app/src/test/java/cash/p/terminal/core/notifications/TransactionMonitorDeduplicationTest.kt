@@ -73,7 +73,12 @@ class TransactionMonitorDeduplicationTest {
     private val pollingManager = TransactionPollingManager(pollers = emptyList(), backgroundManager)
     private val accountManager = mockk<IAccountManager>(relaxed = true)
     private val offlineModeManager = mockk<OfflineModeManager>(relaxed = true)
-    private val effectiveMonitoredChains = EffectiveMonitoredChains(localStorage, accountManager, offlineModeManager)
+    private val effectiveMonitoredChains = EffectiveMonitoredChains(
+        localStorage,
+        accountManager,
+        offlineModeManager,
+        mockk(relaxed = true),
+    )
 
     private val bitcoinBlockchain = Blockchain(BlockchainType.Bitcoin, "Bitcoin", null)
     private val ethereumBlockchain = Blockchain(BlockchainType.Ethereum, "Ethereum", null)

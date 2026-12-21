@@ -55,7 +55,7 @@ import cash.p.terminal.resources.Hud_Text_Done
 import cash.p.terminal.resources.ic_blocks_24
 import cash.p.terminal.resources.ic_down_arrow_20
 
-class AddTokenPage : HSPage() {
+class AddTokenPage : HSPage(requiresUnlockedWallet = true) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {

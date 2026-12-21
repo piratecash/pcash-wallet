@@ -3473,4 +3473,19 @@ Uygulama, kolaylık sağlaması için basit bir şifreyle yedek oluşturmanıza 
     <plurals name="monero_outgoing_confirmation_hint">
         <item quantity="other">Transfer gönderildi ve 10 onay bekliyor — yaklaşık %1$d dakika. Varsa para üstü bunlardan sonra kullanılabilir olur.</item>
     </plurals>
+    <string name="tangem_card_verification_title">Başlangıçta kart kontrolü</string>
+    <string name="tangem_card_verification_info">Cüzdan yalnızca Tangem kartı tarandıktan sonra açılır: uygulamaya her girişinizde ve bu cüzdana geçiş yaptığınızda.</string>
+    <string name="tangem_card_verification_enable_description">Doğrulamayı etkinleştirmek için bu cüzdanın Tangem kartını tarayın. Bundan sonra cüzdan yalnızca kartla açılacaktır.</string>
+    <string name="tangem_card_verification_disable_title">Kart kontrolünü devre dışı bırak</string>
+    <string name="tangem_card_verification_disable_description">Doğrulamayı devre dışı bırakmak için bu cüzdanın Tangem kartını tarayın. Bu, kartı olmayan hiç kimsenin bunu kapatamamasını sağlar.</string>
+    <string name="tangem_card_verification_scan_button">Tara</string>
+    <string name="tangem_card_verification_enabled_snackbar">Kart kontrolü etkinleştirildi</string>
+    <string name="tangem_card_verification_disabled_snackbar">Kart kontrolü devre dışı bırakıldı</string>
+    <string name="tangem_wallet_locked_title">Cüzdan kilitli</string>
+    <string name="tangem_wallet_locked_description">Cüzdanı açmak için bu cüzdanın Tangem kartına dokunun. Ana kart veya yedek kart çalışır.</string>
+    <string name="tangem_scan_card_button">Tangem kartını tara</string>
+    <string name="tangem_card_not_scanned_snackbar">Kart taranmadı</string>
+    <string name="tangem_wrong_card_title">Bu kart başka bir cüzdana ait</string>
+    <string name="tangem_wrong_card_description">\u0022%1$s\u0022 erişimi yalnızca kendi Tangem kartıyla açılır. Bu cüzdanın ana kartına veya yedek kartına dokunun.</string>
+    <string name="tangem_card_verified_snackbar">Kart doğrulandı</string>
 </resources>

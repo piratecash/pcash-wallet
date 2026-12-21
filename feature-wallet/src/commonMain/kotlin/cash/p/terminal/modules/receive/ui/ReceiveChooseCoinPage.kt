@@ -25,7 +25,7 @@ import cash.p.terminal.resources.Balance_Receive_AddressFormat_RecommendedAddres
 import cash.p.terminal.resources.Balance_Receive_AddressFormat_RecommendedDerivation
 import cash.p.terminal.resources.Error_ParameterNotSet
 
-class ReceiveChooseCoinPage : HSPage() {
+class ReceiveChooseCoinPage : HSPage(requiresUnlockedWallet = true) {
     @Composable
     override fun GetContent(navigation: HSNavigation) {
         val viewModel = navigation.receiveSharedViewModel()

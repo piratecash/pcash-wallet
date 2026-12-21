@@ -11,6 +11,7 @@ import cash.p.terminal.premium.domain.usecase.PremiumType
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.IWalletManager
+import cash.p.terminal.wallet.hardware.HardwareCardVerificationStorage
 import cash.p.terminal.wallet.managers.UserManager
 import cash.p.terminal.wallet.transaction.TransactionSource
 import cash.p.terminal.wallet.zcashMnemonicAccount
@@ -52,6 +53,7 @@ class BackgroundWalletPreparerTest {
     private val walletManager = mockk<IWalletManager>(relaxed = true)
     private val transactionAdapterManager = mockk<TransactionAdapterManager>()
     private val localStorage = mockk<ILocalStorage>(relaxed = true)
+    private val hardwareCardVerificationStorage = mockk<HardwareCardVerificationStorage>(relaxed = true)
     private val checkPremiumUseCase = mockk<CheckPremiumUseCase>(relaxed = true)
     private val levelChangeLock = HeldTrackingLock()
     private val levelChangesOutsideLock = mutableListOf<String>()
@@ -62,7 +64,12 @@ class BackgroundWalletPreparerTest {
         accountManager = accountManager,
         walletManager = walletManager,
         transactionAdapterManager = transactionAdapterManager,
-        effectiveMonitoredChains = EffectiveMonitoredChains(localStorage, accountManager, mockk(relaxed = true)),
+        effectiveMonitoredChains = EffectiveMonitoredChains(
+            localStorage,
+            accountManager,
+            mockk(relaxed = true),
+            hardwareCardVerificationStorage,
+        ),
         checkPremiumUseCase = checkPremiumUseCase,
         levelChangeLock = levelChangeLock.lock,
         dispatcherProvider = TestDispatcherProvider(dispatcher, TestScope(dispatcher)),
@@ -198,6 +205,13 @@ class BackgroundWalletPreparerTest {
     @Test
     fun prepare_noMonitoredChains_nothingToMonitor() = runTest(dispatcher) {
         every { localStorage.pushEnabledBlockchainUids } returns emptySet()
+
+        assertEquals(BackgroundWalletState.NOTHING_TO_MONITOR, preparer.prepare())
+    }
+
+    @Test
+    fun prepare_protectedTangemAccount_nothingToMonitor() = runTest(dispatcher) {
+        every { hardwareCardVerificationStorage.isVerificationEnabled(account.id) } returns true
 
         assertEquals(BackgroundWalletState.NOTHING_TO_MONITOR, preparer.prepare())
     }

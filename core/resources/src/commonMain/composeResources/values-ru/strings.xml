@@ -3697,4 +3697,19 @@
         <item quantity="many">Перевод отправлен и ждёт 10 подтверждений — примерно %1$d минут. Сдача, если она есть, станет доступна после них.</item>
         <item quantity="other">Перевод отправлен и ждёт 10 подтверждений — примерно %1$d минуты. Сдача, если она есть, станет доступна после них.</item>
     </plurals>
+    <string name="tangem_card_verification_title">Проверка карты при входе</string>
+    <string name="tangem_card_verification_info">Кошелёк откроется только после сканирования его карты Tangem: при каждом входе в приложение и при переключении на этот кошелёк.</string>
+    <string name="tangem_card_verification_enable_description">Чтобы включить проверку, отсканируйте карту Tangem этого кошелька. После этого кошелёк будет открываться только с картой.</string>
+    <string name="tangem_card_verification_disable_title">Отключить проверку карты</string>
+    <string name="tangem_card_verification_disable_description">Чтобы отключить проверку, отсканируйте карту Tangem этого кошелька. Так проверку не отключит тот, у кого нет карты.</string>
+    <string name="tangem_card_verification_scan_button">Сканировать</string>
+    <string name="tangem_card_verification_enabled_snackbar">Проверка карты включена</string>
+    <string name="tangem_card_verification_disabled_snackbar">Проверка карты отключена</string>
+    <string name="tangem_wallet_locked_title">Кошелёк заблокирован</string>
+    <string name="tangem_wallet_locked_description">Приложите карту Tangem этого кошелька, чтобы открыть его. Подходит основная или резервная карта.</string>
+    <string name="tangem_scan_card_button">Сканировать карту Tangem</string>
+    <string name="tangem_card_not_scanned_snackbar">Карта не отсканирована</string>
+    <string name="tangem_wrong_card_title">Это карта другого кошелька</string>
+    <string name="tangem_wrong_card_description">Доступ к «%1$s» открывается только его картой Tangem. Приложите основную или резервную карту этого кошелька.</string>
+    <string name="tangem_card_verified_snackbar">Карта проверена</string>
 </resources>

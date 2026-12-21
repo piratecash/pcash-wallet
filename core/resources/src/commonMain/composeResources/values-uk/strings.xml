@@ -3672,4 +3672,19 @@
         <item quantity="many">Переказ надіслано, він чекає 10 підтверджень — приблизно %1$d хвилин. Решта, якщо вона є, стане доступною після них.</item>
         <item quantity="other">Переказ надіслано, він чекає 10 підтверджень — приблизно %1$d хвилини. Решта, якщо вона є, стане доступною після них.</item>
     </plurals>
+    <string name="tangem_card_verification_title">Перевірка карти при вході</string>
+    <string name="tangem_card_verification_info">Гаманець відкриється лише після сканування його карти Tangem: щоразу при вході в додаток та при перемиканні на цей гаманець.</string>
+    <string name="tangem_card_verification_enable_description">Щоб увімкнути перевірку, відскануйте карту Tangem цього гаманця. Після цього гаманець відкриватиметься лише з картою.</string>
+    <string name="tangem_card_verification_disable_title">Вимкнути перевірку карти</string>
+    <string name="tangem_card_verification_disable_description">Щоб вимкнути перевірку, відскануйте карту Tangem цього гаманця. Це запобігає вимкненню перевірки будь-ким без карти.</string>
+    <string name="tangem_card_verification_scan_button">Сканувати</string>
+    <string name="tangem_card_verification_enabled_snackbar">Перевірку карти увімкнено</string>
+    <string name="tangem_card_verification_disabled_snackbar">Перевірку карти вимкнено</string>
+    <string name="tangem_wallet_locked_title">Гаманець заблоковано</string>
+    <string name="tangem_wallet_locked_description">Прикладіть карту Tangem цього гаманця, щоб відкрити його. Підходить основна або резервна карта.</string>
+    <string name="tangem_scan_card_button">Сканувати карту Tangem</string>
+    <string name="tangem_card_not_scanned_snackbar">Карту не відскановано</string>
+    <string name="tangem_wrong_card_title">Це карта іншого гаманця</string>
+    <string name="tangem_wrong_card_description">Доступ до «%1$s» відкривається лише його картою Tangem. Прикладіть основну або резервну карту цього гаманця.</string>
+    <string name="tangem_card_verified_snackbar">Карту перевірено</string>
 </resources>

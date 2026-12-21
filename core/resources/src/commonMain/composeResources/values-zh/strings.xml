@@ -3443,4 +3443,19 @@
     <plurals name="monero_outgoing_confirmation_hint">
         <item quantity="other">转账已发送，正在等待 10 次确认，大约需要 %1$d 分钟。如有找零，确认后即可使用。</item>
     </plurals>
+    <string name="tangem_card_verification_title">启动时卡片验证</string>
+    <string name="tangem_card_verification_info">钱包仅在刷入其 Tangem 卡后打开：每次进入应用以及切换到此钱包时。</string>
+    <string name="tangem_card_verification_enable_description">要启用验证，请扫描此钱包的 Tangem 卡。此后，钱包将仅凭该卡打开。</string>
+    <string name="tangem_card_verification_disable_title">禁用卡片验证</string>
+    <string name="tangem_card_verification_disable_description">要禁用验证，请扫描此钱包的 Tangem 卡。这可防止没有卡的人将其关闭。</string>
+    <string name="tangem_card_verification_scan_button">扫描</string>
+    <string name="tangem_card_verification_enabled_snackbar">已启用卡片验证</string>
+    <string name="tangem_card_verification_disabled_snackbar">已禁用卡片验证</string>
+    <string name="tangem_wallet_locked_title">钱包已锁定</string>
+    <string name="tangem_wallet_locked_description">轻触此钱包的 Tangem 卡以将其打开。主卡或备用卡均可使用。</string>
+    <string name="tangem_scan_card_button">扫描 Tangem 卡</string>
+    <string name="tangem_card_not_scanned_snackbar">未扫描卡片</string>
+    <string name="tangem_wrong_card_title">此卡属于另一个钱包</string>
+    <string name="tangem_wrong_card_description">访问“%1$s”仅需其 Tangem 卡。请轻触此钱包的主卡或备用卡。</string>
+    <string name="tangem_card_verified_snackbar">卡片已验证</string>
 </resources>

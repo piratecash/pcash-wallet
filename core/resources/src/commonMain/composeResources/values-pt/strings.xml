@@ -3491,4 +3491,19 @@
         <item quantity="one">A transferência foi enviada e aguarda 10 confirmações — cerca de %1$d minuto. O troco, se existir, fica disponível depois.</item>
         <item quantity="other">A transferência foi enviada e aguarda 10 confirmações — cerca de %1$d minutos. O troco, se existir, fica disponível depois.</item>
     </plurals>
+    <string name="tangem_card_verification_title">Verificação de cartão no início</string>
+    <string name="tangem_card_verification_info">A carteira só abre após digitalizar o seu cartão Tangem: cada vez que entra na aplicação e ao mudar para esta carteira.</string>
+    <string name="tangem_card_verification_enable_description">Para ativar a verificação, digitalize o cartão Tangem desta carteira. Depois disso, a carteira só abrirá com o cartão.</string>
+    <string name="tangem_card_verification_disable_title">Desativar verificação de cartão</string>
+    <string name="tangem_card_verification_disable_description">Para desativar a verificação, digitalize o cartão Tangem desta carteira. Isto evita que alguém sem o cartão a desative.</string>
+    <string name="tangem_card_verification_scan_button">Digitalizar</string>
+    <string name="tangem_card_verification_enabled_snackbar">Verificação de cartão ativada</string>
+    <string name="tangem_card_verification_disabled_snackbar">Verificação de cartão desativada</string>
+    <string name="tangem_wallet_locked_title">A carteira está bloqueada</string>
+    <string name="tangem_wallet_locked_description">Toque no cartão Tangem desta carteira para a abrir. Funciona com o cartão principal ou de recuperação.</string>
+    <string name="tangem_scan_card_button">Digitalizar cartão Tangem</string>
+    <string name="tangem_card_not_scanned_snackbar">Cartão não digitalizado</string>
+    <string name="tangem_wrong_card_title">Este cartão pertence a outra carteira</string>
+    <string name="tangem_wrong_card_description">O acesso a \u0022%1$s\u0022 abre apenas com o respetivo cartão Tangem. Toque no cartão principal ou de recuperação desta carteira.</string>
+    <string name="tangem_card_verified_snackbar">Cartão verificado</string>
 </resources>

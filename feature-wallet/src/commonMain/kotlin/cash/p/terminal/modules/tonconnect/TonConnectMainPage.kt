@@ -7,7 +7,7 @@ import io.horizontalsystems.core.common.CommonParcelable
 import io.horizontalsystems.core.common.CommonParcelize
 import org.koin.compose.koinInject
 
-class TonConnectMainPage(val input: Input?) : HSPage() {
+class TonConnectMainPage(val input: Input?) : HSPage(requiresUnlockedWallet = true) {
     @Composable
     override fun GetContent(navigation: HSNavigation) {
         val viewModel: TonConnectListViewModel = koinInject()

@@ -66,7 +66,12 @@ class TransactionMonitorTest {
     private val pollingManager = mockk<TransactionPollingManager>(relaxed = true)
     private val accountManager = mockk<IAccountManager>(relaxed = true)
     private val offlineModeManager = mockk<OfflineModeManager>(relaxed = true)
-    private val effectiveMonitoredChains = EffectiveMonitoredChains(localStorage, accountManager, offlineModeManager)
+    private val effectiveMonitoredChains = EffectiveMonitoredChains(
+        localStorage,
+        accountManager,
+        offlineModeManager,
+        mockk(relaxed = true),
+    )
 
     private val bitcoinBlockchain = Blockchain(BlockchainType.Bitcoin, "Bitcoin", null)
     private val bitcoinSource = mockk<TransactionSource> {

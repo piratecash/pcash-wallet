@@ -16,7 +16,20 @@ object ManageAccountModule {
         val canBeDuplicated: Boolean,
         val isLedgerMnemonic: Boolean = false,
         val canEmergencyTransfer: Boolean = false,
+        val showCardVerification: Boolean = false,
+        val cardVerificationEnabled: Boolean = false,
+        val nfcEnabled: Boolean = false,
+        val isScanningCard: Boolean = false,
+        val pendingCardVerificationToggle: Boolean? = null,
+        val isAppLocked: Boolean = false,
     )
+
+    sealed interface CardVerificationEvent {
+        data object Enabled : CardVerificationEvent
+        data object Disabled : CardVerificationEvent
+        data object WrongCard : CardVerificationEvent
+        data object NotScanned : CardVerificationEvent
+    }
 
     enum class KeyAction {
         RecoveryPhrase,

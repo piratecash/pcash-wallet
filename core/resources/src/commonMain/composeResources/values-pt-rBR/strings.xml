@@ -3491,4 +3491,19 @@ O aplicativo permite que você crie um backup com uma senha simples para sua con
         <item quantity="one">A transferência foi enviada e aguarda 10 confirmações — cerca de %1$d minuto. O troco, se houver, fica disponível depois.</item>
         <item quantity="other">A transferência foi enviada e aguarda 10 confirmações — cerca de %1$d minutos. O troco, se houver, fica disponível depois.</item>
     </plurals>
+    <string name="tangem_card_verification_title">Verificação de cartão ao iniciar</string>
+    <string name="tangem_card_verification_info">A carteira só abre após escanear seu cartão Tangem: cada vez que você entra no aplicativo e ao alternar para esta carteira.</string>
+    <string name="tangem_card_verification_enable_description">Para ativar a verificação, escaneie o cartão Tangem desta carteira. Depois disso, a carteira só abrirá com o cartão.</string>
+    <string name="tangem_card_verification_disable_title">Desativar verificação de cartão</string>
+    <string name="tangem_card_verification_disable_description">Para desativar a verificação, escaneie o cartão Tangem desta carteira. Isso evita que alguém sem o cartão a desative.</string>
+    <string name="tangem_card_verification_scan_button">Escanear</string>
+    <string name="tangem_card_verification_enabled_snackbar">Verificação de cartão ativada</string>
+    <string name="tangem_card_verification_disabled_snackbar">Verificação de cartão desativada</string>
+    <string name="tangem_wallet_locked_title">A carteira está bloqueada</string>
+    <string name="tangem_wallet_locked_description">Toque no cartão Tangem desta carteira para abri-la. Funciona com o cartão principal ou de backup.</string>
+    <string name="tangem_scan_card_button">Escanear cartão Tangem</string>
+    <string name="tangem_card_not_scanned_snackbar">Cartão não escaneado</string>
+    <string name="tangem_wrong_card_title">Este cartão pertence a outra carteira</string>
+    <string name="tangem_wrong_card_description">O acesso a \u0022%1$s\u0022 abre apenas com o respectivo cartão Tangem. Toque no cartão principal ou de backup desta carteira.</string>
+    <string name="tangem_card_verified_snackbar">Cartão verificado</string>
 </resources>

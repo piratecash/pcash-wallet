@@ -3474,4 +3474,19 @@ Die App ermöglicht es Ihnen, aus Bequemlichkeit ein Backup mit einem einfachen 
         <item quantity="one">Die Überweisung ist gesendet und wartet auf 10 Bestätigungen — etwa %1$d Minute. Wechselgeld, falls vorhanden, wird danach verfügbar.</item>
         <item quantity="other">Die Überweisung ist gesendet und wartet auf 10 Bestätigungen — etwa %1$d Minuten. Wechselgeld, falls vorhanden, wird danach verfügbar.</item>
     </plurals>
+    <string name="tangem_card_verification_title">Kartenprüfung beim Start</string>
+    <string name="tangem_card_verification_info">Die Wallet öffnet sich erst nach dem Scannen ihrer Tangem-Karte: bei jedem Öffnen der App und beim Wechsel zu dieser Wallet.</string>
+    <string name="tangem_card_verification_enable_description">Um die Prüfung zu aktivieren, scannen Sie die Tangem-Karte dieser Wallet. Danach öffnet sich die Wallet nur noch mit der Karte.</string>
+    <string name="tangem_card_verification_disable_title">Kartenprüfung deaktivieren</string>
+    <string name="tangem_card_verification_disable_description">Um die Prüfung zu deaktivieren, scannen Sie die Tangem-Karte dieser Wallet. Dies verhindert, dass jemand ohne die Karte sie ausschaltet.</string>
+    <string name="tangem_card_verification_scan_button">Scannen</string>
+    <string name="tangem_card_verification_enabled_snackbar">Kartenprüfung aktiviert</string>
+    <string name="tangem_card_verification_disabled_snackbar">Kartenprüfung deaktiviert</string>
+    <string name="tangem_wallet_locked_title">Wallet ist gesperrt</string>
+    <string name="tangem_wallet_locked_description">Tippen Sie auf die Tangem-Karte dieser Wallet, um sie zu öffnen. Entweder die Haupt- oder Backup-Karte funktioniert.</string>
+    <string name="tangem_scan_card_button">Tangem-Karte scannen</string>
+    <string name="tangem_card_not_scanned_snackbar">Karte nicht gescannt</string>
+    <string name="tangem_wrong_card_title">Diese Karte gehört zu einer anderen Wallet</string>
+    <string name="tangem_wrong_card_description">Der Zugriff auf \u0022%1$s\u0022 ist nur mit der dazugehörigen Tangem-Karte möglich. Tippen Sie auf die Haupt- oder Backup-Karte dieser Wallet.</string>
+    <string name="tangem_card_verified_snackbar">Karte überprüft</string>
 </resources>

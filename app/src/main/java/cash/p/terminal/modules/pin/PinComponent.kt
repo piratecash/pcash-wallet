@@ -14,6 +14,7 @@ import cash.p.terminal.modules.pin.core.PinLevels
 import cash.p.terminal.modules.pin.core.PinManager
 import io.horizontalsystems.core.BackgroundManager
 import io.horizontalsystems.core.BackgroundManagerState
+import io.horizontalsystems.core.ExternalActivityGuard
 import io.horizontalsystems.core.IPinComponent
 import io.horizontalsystems.core.IPinSettingsStorage
 import io.reactivex.BackpressureStrategy
@@ -34,6 +35,7 @@ class PinComponent(
     private val deleteAllContactsUseCase: DeleteAllContactsUseCase,
     private val dispatcherProvider: DispatcherProvider,
     private val levelChangeLock: UserLevelChangeLock,
+    private val externalActivityGuard: ExternalActivityGuard,
     scope: CoroutineScope = CoroutineScope(Executors.newFixedThreadPool(5).asCoroutineDispatcher())
 ) : IPinComponent, PinStateInfo {
 
@@ -193,10 +195,12 @@ class PinComponent(
     }
 
     override fun keepUnlocked() {
+        externalActivityGuard.markExternalActivityLaunch()
         appLockManager.keepUnlocked()
     }
 
     override fun cancelKeepUnlocked() {
+        externalActivityGuard.cancelExternalActivityLaunch()
         appLockManager.cancelKeepUnlocked()
     }
 

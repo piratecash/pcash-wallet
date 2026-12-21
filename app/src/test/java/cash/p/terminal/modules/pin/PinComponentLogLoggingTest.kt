@@ -13,6 +13,7 @@ import cash.p.terminal.modules.pin.core.PinDbStorage
 import cash.p.terminal.modules.pin.core.PinLevels
 import cash.p.terminal.modules.pin.core.PinManager
 import io.horizontalsystems.core.BackgroundManager
+import io.horizontalsystems.core.ExternalActivityGuard
 import io.horizontalsystems.core.IPinSettingsStorage
 import io.horizontalsystems.core.CoreApp
 import io.mockk.every
@@ -67,6 +68,7 @@ class PinComponentLogLoggingTest {
             deleteAllContactsUseCase = deleteAllContactsUseCase,
             dispatcherProvider = TestDispatcherProvider(dispatcher, testScope),
             levelChangeLock = UserLevelChangeLock(),
+            externalActivityGuard = ExternalActivityGuard(),
             scope = testScope
         )
     }

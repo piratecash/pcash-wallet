@@ -11,6 +11,7 @@ import cash.p.terminal.premium.domain.usecase.PremiumType
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.IWalletManager
 import cash.p.terminal.wallet.Wallet
+import cash.p.terminal.wallet.hardware.HardwareCardVerificationStorage
 import cash.p.terminal.wallet.zcashMnemonicAccount
 import io.horizontalsystems.core.BackgroundManager
 import io.horizontalsystems.core.BackgroundManagerState
@@ -69,10 +70,7 @@ class KeepAliveOrderingTest {
         every { localStorage.pushEnabledBlockchainUids } returns setOf("bitcoin")
         every { localStorage.pushPollingInterval } returns PollingInterval.REALTIME
 
-        val accountManager = mockk<IAccountManager>(relaxed = true)
-        every { accountManager.activeAccount } returns zcashMnemonicAccount()
-        val offlineModeManager = mockk<OfflineModeManager>(relaxed = true)
-        val effectiveMonitoredChains = EffectiveMonitoredChains(localStorage, accountManager, offlineModeManager)
+        val effectiveMonitoredChains = effectiveMonitoredChains(localStorage)
 
         val notificationManager = mockk<TransactionNotificationManager>(relaxed = true)
         every { notificationManager.hasNotificationPermission() } returns true
@@ -141,10 +139,7 @@ class KeepAliveOrderingTest {
         every { localStorage.pushEnabledBlockchainUids } returns setOf("solana")
         every { localStorage.pushPollingInterval } returns PollingInterval.MIN_5
 
-        val accountManager = mockk<IAccountManager>(relaxed = true)
-        every { accountManager.activeAccount } returns zcashMnemonicAccount()
-        val offlineModeManager = mockk<OfflineModeManager>(relaxed = true)
-        val effectiveMonitoredChains = EffectiveMonitoredChains(localStorage, accountManager, offlineModeManager)
+        val effectiveMonitoredChains = effectiveMonitoredChains(localStorage)
 
         val notificationManager = mockk<TransactionNotificationManager>(relaxed = true)
         every { notificationManager.hasNotificationPermission() } returns true
@@ -199,6 +194,21 @@ class KeepAliveOrderingTest {
         assertFalse(
             solanaKeepAliveWasSet,
             "Solana keep-alive must NOT be set in polling mode"
+        )
+    }
+
+    private fun effectiveMonitoredChains(localStorage: ILocalStorage): EffectiveMonitoredChains {
+        val accountManager = mockk<IAccountManager>(relaxed = true) {
+            every { activeAccount } returns zcashMnemonicAccount()
+        }
+        val hardwareCardVerificationStorage = mockk<HardwareCardVerificationStorage>(relaxed = true) {
+            every { isVerificationEnabled(any()) } returns false
+        }
+        return EffectiveMonitoredChains(
+            localStorage = localStorage,
+            accountManager = accountManager,
+            offlineModeManager = mockk<OfflineModeManager>(relaxed = true),
+            hardwareCardVerificationStorage = hardwareCardVerificationStorage,
         )
     }
 }

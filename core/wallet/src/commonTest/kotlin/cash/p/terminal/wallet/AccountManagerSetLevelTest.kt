@@ -1,5 +1,6 @@
 package cash.p.terminal.wallet
 
+import cash.p.terminal.wallet.hardware.HardwareCardVerificationStorage
 import io.horizontalsystems.core.DefaultDispatcherProvider
 import io.mockk.every
 import io.mockk.mockk
@@ -18,6 +19,7 @@ class AccountManagerSetLevelTest {
         balanceHiddenManager = mockk(relaxed = true),
         deletionPreflight = mockk(relaxed = true),
         dispatcherProvider = DefaultDispatcherProvider(),
+        hardwareCardVerificationStorage = mockk<HardwareCardVerificationStorage>(relaxed = true),
     )
 
     @Test

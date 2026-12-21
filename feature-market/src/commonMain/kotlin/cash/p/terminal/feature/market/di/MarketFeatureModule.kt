@@ -110,7 +110,7 @@ val marketFeatureModule = module {
             params.get<FullCoin>(), get(), get(), get(), get<MarketFeatureConfig>().guidesUrl, get()
         )
         val factory = CoinViewFactory(get<CurrencyManager>().baseCurrency, get())
-        CoinOverviewViewModel(service, factory, get(), get(), get(), get())
+        CoinOverviewViewModel(service, factory, get(), get(), get(), get(), get())
     }
     viewModel { params ->
         val fullCoin = params.get<FullCoin>()

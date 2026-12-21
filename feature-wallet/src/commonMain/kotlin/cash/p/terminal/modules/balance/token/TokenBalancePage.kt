@@ -63,7 +63,7 @@ import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
-class TokenBalancePage(val input: Wallet) : HSPage() {
+class TokenBalancePage(val input: Wallet) : HSPage(requiresUnlockedWallet = true) {
 
     private val nftSource = NftCollectionSource.SingleWallet(input)
 

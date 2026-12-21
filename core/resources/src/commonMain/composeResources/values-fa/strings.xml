@@ -3477,4 +3477,19 @@
     <plurals name="monero_outgoing_confirmation_hint">
         <item quantity="other">انتقال ارسال شده و در انتظار ۱۰ تأیید است — حدود %1$d دقیقه. باقی‌مانده، اگر باشد، پس از آن در دسترس می‌شود.</item>
     </plurals>
+    <string name="tangem_card_verification_title">بررسی کارت هنگام ورود</string>
+    <string name="tangem_card_verification_info">کیف پول فقط پس از اسکن کارت Tangem آن باز می‌شود: هر بار که وارد برنامه می‌شوید و هنگام جابه‌جایی به این کیف پول.</string>
+    <string name="tangem_card_verification_enable_description">برای فعال‌سازی بررسی، کارت Tangem این کیف پول را اسکن کنید. پس از آن، کیف پول فقط با کارت باز خواهد شد.</string>
+    <string name="tangem_card_verification_disable_title">غیرفعال کردن بررسی کارت</string>
+    <string name="tangem_card_verification_disable_description">برای غیرفعال کردن بررسی، کارت Tangem این کیف پول را اسکن کنید. این کار مانع از آن می‌شود که کسی بدون کارت آن را خاموش کند.</string>
+    <string name="tangem_card_verification_scan_button">اسکن</string>
+    <string name="tangem_card_verification_enabled_snackbar">بررسی کارت فعال شد</string>
+    <string name="tangem_card_verification_disabled_snackbar">بررسی کارت غیرفعال شد</string>
+    <string name="tangem_wallet_locked_title">کیف پول قفل است</string>
+    <string name="tangem_wallet_locked_description">برای باز کردن این کیف پول، کارت Tangem آن را لمس کنید. کارت اصلی یا پشتیبان کار می‌کند.</string>
+    <string name="tangem_scan_card_button">اسکن کارت Tangem</string>
+    <string name="tangem_card_not_scanned_snackbar">کارت اسکن نشد</string>
+    <string name="tangem_wrong_card_title">این کارت متعلق به کیف پول دیگری است</string>
+    <string name="tangem_wrong_card_description">دسترسی به «%1$s» فقط با کارت Tangem آن باز می‌شود. کارت اصلی یا پشتیبان این کیف پول را لمس کنید.</string>
+    <string name="tangem_card_verified_snackbar">کارت تأیید شد</string>
 </resources>

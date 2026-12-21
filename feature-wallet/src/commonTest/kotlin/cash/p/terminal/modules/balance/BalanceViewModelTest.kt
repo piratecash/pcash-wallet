@@ -28,6 +28,8 @@ import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.wallet.balance.BalanceViewType
 import cash.p.terminal.wallet.balance.DeemedValue
 import cash.p.terminal.wallet.entities.BalanceData
+import cash.p.terminal.wallet.hardware.HardwareCardLockState
+import cash.p.terminal.wallet.hardware.HardwareCardVerificationManager
 import cash.p.terminal.wallet.managers.IBalanceHiddenManager
 import cash.p.terminal.wallet.models.CoinPrice
 import cash.p.terminal.wallet.tokenQueryId
@@ -91,6 +93,11 @@ class BalanceViewModelTest : KoinTest {
     private var observeForActiveAccountOverride:
         ((Flow<ActiveAccountState>) -> Flow<Pair<String?, Set<String>>>)? = null
     private val totalBalance = mockk<TotalBalance>(relaxed = true)
+    private val lockStateFlow = MutableStateFlow(HardwareCardLockState.UNLOCKED)
+    private val hardwareCardVerificationManager = mockk<HardwareCardVerificationManager>(relaxed = true) {
+        every { activeAccountLockStateFlow } returns lockStateFlow
+        every { isActiveAccountLocked } answers { lockStateFlow.value != HardwareCardLockState.UNLOCKED }
+    }
 
     @get:Rule
     val koinRule = KoinTestRule.create {
@@ -133,6 +140,7 @@ class BalanceViewModelTest : KoinTest {
                 single<OfflineModeManager> {
                     mockk(relaxed = true) { every { effectiveFlow } returns MutableStateFlow(emptySet()) }
                 }
+                single<HardwareCardVerificationManager> { hardwareCardVerificationManager }
                 single<DispatcherProvider> {
                     object : DispatcherProvider {
                         override val io: CoroutineDispatcher get() = ioDispatcher
@@ -571,6 +579,20 @@ class BalanceViewModelTest : KoinTest {
     }
 
     @Test
+    fun activeAccountLockState_lockedDuringReorder_cancelsReorder() {
+        val viewModel = viewModelWithRows("a", "b")
+        viewModel.startReorder()
+        viewModel.moveReorderItem("b", "a")
+
+        lockStateFlow.value = HardwareCardLockState.LOCKED
+        scheduler.advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.reordering)
+        assertEquals(listOf("a", "b"), viewModel.shownIds())
+        verify(exactly = 0) { service.saveManualOrder(any(), any()) }
+    }
+
+    @Test
     fun activeAccountState_switchedDuringTheEdit_dropsTheDraft() {
         val viewModel = viewModelWithRows("a", "b")
         viewModel.startReorder()
@@ -685,7 +707,23 @@ class BalanceViewModelTest : KoinTest {
         assertTrue("Address detection ran for an offline transaction", detectorThreads.isEmpty())
     }
 
-    private fun createViewModel(): BalanceViewModel {
+    @Test
+    fun handleScannedData_activeAccountLocked_ignoresScanWithoutOpeningConnectionLink() {
+        lockStateFlow.value = HardwareCardLockState.LOCKED
+        val platformActions = mockk<BalancePlatformActions>(relaxed = true)
+        val viewModel = createViewModel(platformActions)
+
+        viewModel.handleScannedData("wc:test@2")
+
+        verify(exactly = 0) { platformActions.openConnectionLink(any(), any(), any()) }
+        assertTrue(detectorThreads.isEmpty())
+        assertNull(viewModel.uiState.openOfflineBroadcast)
+        assertNull(viewModel.uiState.openSend)
+    }
+
+    private fun createViewModel(
+        platformActions: BalancePlatformActions = mockk(relaxed = true),
+    ): BalanceViewModel {
         val addressHandlerFactory = mockk<AddressHandlerFactory> {
             every { parserChain(null) } returns parserChain
         }
@@ -700,7 +738,7 @@ class BalanceViewModelTest : KoinTest {
                 every { displayDiffOptionType } returns DisplayDiffOptionType.BOTH
                 every { displayDiffPricePeriod } returns DisplayPricePeriod.ONE_DAY
             },
-            platformActions = mockk(relaxed = true),
+            platformActions = platformActions,
             addressHandlerFactory = addressHandlerFactory,
             priceManager = mockk<PriceManager>(relaxed = true) {
                 every { priceChangeIntervalFlow } returns MutableStateFlow(PriceChangeInterval.entries.first())

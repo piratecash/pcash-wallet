@@ -116,7 +116,7 @@ import cash.p.terminal.resources.rescan_transaction_unchanged
 import cash.p.terminal.resources.rescan_transaction_updated
 import cash.p.terminal.resources.transaction_delivery_send_offline
 
-class TransactionInfoPage : HSPage() {
+class TransactionInfoPage : HSPage(requiresUnlockedWallet = true) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {

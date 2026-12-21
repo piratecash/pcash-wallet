@@ -3452,4 +3452,19 @@
     <plurals name="monero_outgoing_confirmation_hint">
         <item quantity="other">송금이 전송되어 10회 확인을 기다리고 있습니다. 약 %1$d분 걸립니다. 잔돈이 있다면 그 후에 사용할 수 있습니다.</item>
     </plurals>
+    <string name="tangem_card_verification_title">시작 시 카드 확인</string>
+    <string name="tangem_card_verification_info">지갑은 Tangem 카드를 스캔한 후에만 열립니다: 앱에 진입할 때마다 및 이 지갑으로 전환할 때.</string>
+    <string name="tangem_card_verification_enable_description">확인을 활성화하려면 이 지갑의 Tangem 카드를 스캔하세요. 그 후에는 카드가 있어야만 지갑이 열립니다.</string>
+    <string name="tangem_card_verification_disable_title">카드 확인 비활성화</string>
+    <string name="tangem_card_verification_disable_description">확인을 비활성화하려면 이 지갑의 Tangem 카드를 스캔하세요. 이를 통해 카드가 없는 사람이 무단으로 끄는 것을 방지합니다.</string>
+    <string name="tangem_card_verification_scan_button">스캔</string>
+    <string name="tangem_card_verification_enabled_snackbar">카드 확인이 활성화되었습니다</string>
+    <string name="tangem_card_verification_disabled_snackbar">카드 확인이 비활성화되었습니다</string>
+    <string name="tangem_wallet_locked_title">지갑이 잠겼습니다</string>
+    <string name="tangem_wallet_locked_description">지갑을 열려면 Tangem 카드를 태그하세요. 메인 카드나 백업 카드 모두 사용 가능합니다.</string>
+    <string name="tangem_scan_card_button">Tangem 카드 스캔</string>
+    <string name="tangem_card_not_scanned_snackbar">카드가 스캔되지 않았습니다</string>
+    <string name="tangem_wrong_card_title">이 카드는 다른 지갑의 것입니다</string>
+    <string name="tangem_wrong_card_description">\u0022%1$s\u0022(으)로의 접근은 해당 Tangem 카드로만 열립니다. 이 지갑의 메인 카드나 백업 카드를 태그하세요.</string>
+    <string name="tangem_card_verified_snackbar">카드가 확인되었습니다</string>
 </resources>

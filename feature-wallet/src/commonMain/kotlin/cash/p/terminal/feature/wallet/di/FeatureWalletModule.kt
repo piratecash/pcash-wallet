@@ -608,7 +608,7 @@ val featureWalletModule = module {
     viewModel { params -> NftCollectionsViewModel(params.get(), get(), get(), get(), get(), get()) }
     viewModel { params -> NftManageViewModel(params.get(), get(), get(), get(), get()) }
     viewModelOf(::TonConnectListViewModel)
-    viewModel { params -> TonConnectNewViewModel(params.get(), get(), get(), get(), get(), get()) }
+    viewModel { params -> TonConnectNewViewModel(params.get(), get(), get(), get(), get(), get(), get()) }
     viewModel { params ->
         TonConnectSendRequestViewModel(params.get(), get(), get(), get(), get(), get(), get(), get(), get())
     }
@@ -668,7 +668,7 @@ val featureWalletModule = module {
     viewModel { (accountType: AccountType, accountName: String?) ->
         SelectBlockchainsViewModel(accountType, accountName, get())
     }
-    viewModel { (account: Account) -> ManageAccountViewModel(account, get()) }
+    viewModel { (account: Account) -> ManageAccountViewModel(account, get(), get()) }
     viewModel { (account: Account) -> UnlinkAccountViewModel(account, get(), get()) }
     viewModel { (account: Account) -> PrivateKeysViewModel(account, get()) }
     viewModel { (account: Account) -> PublicKeysViewModel(account, get()) }

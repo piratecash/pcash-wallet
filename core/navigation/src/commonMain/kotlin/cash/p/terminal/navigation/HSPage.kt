@@ -22,6 +22,7 @@ abstract class HSPage(
     val screenshotEnabled: Boolean = true,
     val showConnectionPanel: Boolean = true,
     val desktopPresentation: DesktopPresentation = DesktopPresentation.Screen,
+    val requiresUnlockedWallet: Boolean = false,
 ) : NavKey {
     var resultKey: String? = null
     var navType: NavigationType = NavigationType.SlideFromRight
@@ -65,8 +66,14 @@ abstract class HSPage(
 internal val LocalHSPage = staticCompositionLocalOf<HSPage?> { null }
 
 /** No default for [desktopPresentation]: each sheet decides whether desktop shows it as a window or a screen. */
-abstract class HSBottomSheet(desktopPresentation: DesktopPresentation) :
-    HSPage(bottomSheet = true, desktopPresentation = desktopPresentation)
+abstract class HSBottomSheet(
+    desktopPresentation: DesktopPresentation,
+    requiresUnlockedWallet: Boolean = false,
+) : HSPage(
+    bottomSheet = true,
+    desktopPresentation = desktopPresentation,
+    requiresUnlockedWallet = requiresUnlockedWallet,
+)
 
 @OptIn(ExperimentalUuidApi::class)
 internal fun randomId(): String = Uuid.random().toString()

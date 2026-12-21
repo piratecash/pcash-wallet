@@ -48,7 +48,10 @@ import cash.p.terminal.resources.ic_platform_placeholder_32
 import cash.p.terminal.resources.icon_20_check_1
 import cash.p.terminal.resources.icon_24_circle_coin
 
-class FilterBlockchainPage : HSPage(desktopPresentation = DesktopPresentation.Window(closeOnClickOutside = true)) {
+class FilterBlockchainPage : HSPage(
+    desktopPresentation = DesktopPresentation.Window(closeOnClickOutside = true),
+    requiresUnlockedWallet = true,
+) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {

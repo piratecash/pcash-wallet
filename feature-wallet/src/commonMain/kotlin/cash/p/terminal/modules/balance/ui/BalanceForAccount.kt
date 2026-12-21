@@ -36,11 +36,14 @@ import cash.p.terminal.navigation.rememberQrScannerLauncher
 import cash.p.terminal.modules.backupalert.BackupAlert
 import cash.p.terminal.modules.balance.AccountViewItem
 import cash.p.terminal.modules.balance.BalancePlatformActions
+import cash.p.terminal.modules.balance.BalanceUiState
 import cash.p.terminal.modules.balance.BalanceViewItem2
 import cash.p.terminal.modules.balance.BalanceViewModel
 import cash.p.terminal.modules.balance.TotalUIState
 import cash.p.terminal.modules.balance.token.TokenBalancePage
 import cash.p.terminal.modules.contacts.screen.ConfirmationBottomSheet
+import cash.p.terminal.modules.hardwarewallet.HardwareCardLockedView
+import cash.p.terminal.modules.hardwarewallet.maskedWalletName
 import cash.p.terminal.modules.manageaccounts.ManageAccountsModule
 import cash.p.terminal.modules.manageaccounts.ManageAccountsPage
 import cash.p.terminal.modules.managewallets.ManageWalletsPage
@@ -69,6 +72,8 @@ import cash.p.terminal.ui_compose.components.title3_leah
 import cash.p.terminal.ui_compose.entities.ViewState
 import cash.p.terminal.ui_compose.rememberDebouncedAction
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
+import cash.p.terminal.wallet.Wallet
+import cash.p.terminal.wallet.hardware.HardwareCardLockState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
@@ -76,150 +81,245 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
+data class HardwareCardLockUiState(
+    val lockState: HardwareCardLockState,
+    val nfcEnabled: Boolean,
+    val isScanning: Boolean,
+    val isBalanceHidden: Boolean = false,
+)
+
 @Composable
 fun BalanceForAccount(
     navigation: HSNavigation,
     accountViewItem: AccountViewItem,
     paddingValuesParent: PaddingValues,
     refreshRequests: Flow<Unit>,
+    cardLockUiState: HardwareCardLockUiState,
+    onScanCardClick: () -> Unit,
+) {
+    val isCardLocked = cardLockUiState.lockState != HardwareCardLockState.UNLOCKED
+    if (isCardLocked) {
+        LockedBalanceAccountContent(
+            navigation = navigation,
+            accountName = accountViewItem.name,
+            paddingValuesParent = paddingValuesParent,
+            cardLockUiState = cardLockUiState,
+            onScanCardClick = onScanCardClick,
+        )
+        return
+    }
+    UnlockedBalanceAccountContent(
+        navigation = navigation,
+        accountViewItem = accountViewItem,
+        paddingValuesParent = paddingValuesParent,
+        refreshRequests = refreshRequests,
+        isBalanceHidden = cardLockUiState.isBalanceHidden,
+    )
+}
+
+@Composable
+private fun LockedBalanceAccountContent(
+    navigation: HSNavigation,
+    accountName: String,
+    paddingValuesParent: PaddingValues,
+    cardLockUiState: HardwareCardLockUiState,
+    onScanCardClick: () -> Unit,
+) {
+    val displayName = maskedWalletName(accountName, cardLockUiState.isBalanceHidden)
+    Scaffold(
+        containerColor = ComposeAppTheme.colors.backgroundBase,
+        topBar = {
+            AppBar(
+                title = { BalanceTitleRow(navigation, displayName) },
+                menuItems = emptyList(),
+            )
+        },
+    ) { paddingValues ->
+        HardwareCardLockedView(
+            walletName = displayName,
+            lockState = cardLockUiState.lockState,
+            nfcEnabled = cardLockUiState.nfcEnabled,
+            isScanning = cardLockUiState.isScanning,
+            onScanClick = onScanCardClick,
+            modifier = Modifier.padding(
+                top = paddingValues.calculateTopPadding(),
+                bottom = paddingValuesParent.calculateBottomPadding(),
+            ),
+        )
+    }
+}
+
+@Composable
+private fun UnlockedBalanceAccountContent(
+    navigation: HSNavigation,
+    accountViewItem: AccountViewItem,
+    paddingValuesParent: PaddingValues,
+    refreshRequests: Flow<Unit>,
+    isBalanceHidden: Boolean,
 ) {
     val viewModel = koinViewModel<BalanceViewModel>()
-    ScreenBackHandler(onBack = viewModel::cancelReorder, isBackEnabled = viewModel.uiState.reordering)
-    LaunchedEffect(viewModel, refreshRequests) {
-        refreshRequests.collect { viewModel.onRefresh() }
-    }
-
-    LifecycleEventEffect(event = Lifecycle.Event.ON_RESUME) {
-        viewModel.onResume()
-    }
-
     val appPages: AppPages = koinInject()
-    val sendPages: WalletSendPages = koinInject()
     val platformActions: BalancePlatformActions = koinInject()
     val hud = rememberHudMessenger()
     val qrScanner = navigation.rememberQrScannerLauncher(appPages, viewModel::handleScannedData)
     val scannerTitle = stringResource(Res.string.qr_scanner_title_smart_scan)
     var showInvalidUrlSheet by rememberSaveable { mutableStateOf(false) }
-
-    viewModel.uiState.errorMessage?.let { message ->
-        hud.showError(message)
-        viewModel.errorShown()
-    }
-
-    LaunchedEffect(viewModel.walletConnectPairingFailed) {
-        if (viewModel.walletConnectPairingFailed) {
-            showInvalidUrlSheet = true
-            viewModel.onHandleRoute()
-        }
-    }
-
     // The Material 3 sheet renders in its own window above the in-activity lock/calculator
     // overlay. Gating the render on the current lock state (below) keeps it off the lock
     // screen whether the app locks while it is open or an error arrives while already locked.
     val isLocked by platformActions.appLocked.collectAsStateWithLifecycle()
-
+    val uiState = viewModel.uiState
+    val openQrScanner = { qrScanner.open(scannerTitle, showPasteButton = true) }
+    ScreenBackHandler(onBack = viewModel::cancelReorder, isBackEnabled = uiState.reordering)
+    LaunchedEffect(viewModel, refreshRequests) { refreshRequests.collect { viewModel.onRefresh() } }
+    LifecycleEventEffect(event = Lifecycle.Event.ON_RESUME) { viewModel.onResume() }
+    uiState.errorMessage?.let { message -> hud.showError(message); viewModel.errorShown() }
+    LaunchedEffect(viewModel.walletConnectPairingFailed) {
+        if (viewModel.walletConnectPairingFailed) { showInvalidUrlSheet = true; viewModel.onHandleRoute() }
+    }
     BackupAlert(navigation)
+    val navigateToTokenBalance: (BalanceViewItem2) -> Unit =
+        rememberDebouncedAction { item -> navigation.slideFromRight(TokenBalancePage(item.wallet)) }
 
+    UnlockedBalanceScaffold(
+        paddingValuesParent = paddingValuesParent,
+        topBar = {
+            UnlockedBalanceTopBar(
+                navigation = navigation,
+                accountViewItem = accountViewItem,
+                isTotalHidden = isBalanceHidden || viewModel.totalUiState is TotalUIState.Hidden,
+                reordering = uiState.reordering,
+                connectionsSupported = platformActions.connectionsSupported,
+                onScanClick = openQrScanner,
+            )
+        },
+    ) {
+        if (uiState.viewState == ViewState.Success) {
+            BalanceItems(
+                balanceViewItems = uiState.balanceViewItems,
+                viewModel = viewModel,
+                onItemClick = navigateToTokenBalance,
+                onBalanceClick = viewModel::onBalanceClick,
+                accountViewItem = accountViewItem,
+                navigation = navigation,
+                uiState = uiState,
+                totalState = viewModel.totalUiState,
+            )
+        }
+    }
+
+    BalanceOverlaysHost(
+        uiState = uiState,
+        isLocked = isLocked,
+        showInvalidUrlSheet = showInvalidUrlSheet,
+        onRetryQrScan = { showInvalidUrlSheet = false; openQrScanner() },
+        onDismissInvalidUrl = { showInvalidUrlSheet = false },
+        onDismissExcludedInfo = viewModel::onExcludedInfoDismissed,
+        onCloseZcashMigration = viewModel::zcashMigrationAlertHandled,
+    )
+}
+
+@Composable
+private fun UnlockedBalanceScaffold(
+    paddingValuesParent: PaddingValues,
+    topBar: @Composable () -> Unit,
+    content: @Composable () -> Unit,
+) {
     Scaffold(
         containerColor = ComposeAppTheme.colors.backgroundBase,
-        topBar = {
-            DimmedWhile(active = viewModel.uiState.reordering) {
-                AppBar(
-                    title = {
-                        val walletName = if (viewModel.totalUiState is TotalUIState.Hidden) {
-                            "*****"
-                        } else {
-                            accountViewItem.name
-                        }
-                        BalanceTitleRow(navigation, walletName)
-                    },
-                    menuItems = buildList {
-                        if (accountViewItem.isCoinManagerEnabled) {
-                            add(
-                                MenuItem(
-                                    title = TranslatableString.ResString(Res.string.display_options),
-                                    icon = Res.drawable.ic_search,
-                                    onClick = {
-                                        navigation.slideFromRight(ManageWalletsPage())
-                                    })
-                            )
-                        }
-                        if (!accountViewItem.type.isWatchAccountType) {
-                            add(
-                                MenuItem(
-                                    title = TranslatableString.ResString(
-                                        if (platformActions.connectionsSupported) {
-                                            Res.string.WalletConnect_NewConnect
-                                        } else {
-                                            Res.string.scan
-                                        }
-                                    ),
-                                    icon = Res.drawable.ic_qr_scan_20,
-                                    onClick = { qrScanner.open(scannerTitle, showPasteButton = true) }
-                                )
-                            )
-                        }
-                    }
-                )
-            }
-        }
+        topBar = topBar,
     ) { paddingValues ->
-        val uiState = viewModel.uiState
-
-        val navigateToTokenBalance: (BalanceViewItem2) -> Unit = rememberDebouncedAction { item ->
-            navigation.slideFromRight(TokenBalancePage(item.wallet))
-        }
-
         Box(
             modifier = Modifier
                 .padding(
                     top = paddingValues.calculateTopPadding(),
-                    bottom = paddingValuesParent.calculateBottomPadding()
+                    bottom = paddingValuesParent.calculateBottomPadding(),
                 )
-                .fillMaxSize()
+                .fillMaxSize(),
         ) {
-            when (uiState.viewState) {
-                ViewState.Success -> {
-                    val balanceViewItems = uiState.balanceViewItems
-                    BalanceItems(
-                        balanceViewItems = balanceViewItems,
-                        viewModel = viewModel,
-                        onItemClick = navigateToTokenBalance,
-                        onBalanceClick = viewModel::onBalanceClick,
-                        accountViewItem = accountViewItem,
-                        navigation = navigation,
-                        uiState = uiState,
-                        totalState = viewModel.totalUiState,
-                    )
-                }
-
-                ViewState.Loading,
-                is ViewState.Error,
-                null -> {
-                }
-            }
+            content()
         }
     }
+}
 
-    viewModel.uiState.zcashMigrationAlertWallet?.let { wallet ->
-        sendPages.ZcashMigration(
-            wallet = wallet,
-            onClose = { viewModel.zcashMigrationAlertHandled(wallet) }
-        )
-    }
-
+@Composable
+private fun BalanceOverlaysHost(
+    uiState: BalanceUiState,
+    isLocked: Boolean,
+    showInvalidUrlSheet: Boolean,
+    onRetryQrScan: () -> Unit,
+    onDismissInvalidUrl: () -> Unit,
+    onDismissExcludedInfo: () -> Unit,
+    onCloseZcashMigration: (Wallet) -> Unit,
+) {
+    ZcashMigrationAlertHost(
+        wallet = uiState.zcashMigrationAlertWallet,
+        onClose = onCloseZcashMigration,
+    )
     BalanceModalsHost(
         isLocked = isLocked,
         showInvalidUrlSheet = showInvalidUrlSheet,
-        showExcludedInfoSheet = viewModel.uiState.showExcludedInfoSheet,
-        hasZcashMigration = viewModel.uiState.zcashMigrationAlertWallet != null,
-        onRetryQrScan = {
-            showInvalidUrlSheet = false
-            qrScanner.open(scannerTitle, showPasteButton = true)
-        },
-        onDismissInvalidUrl = { showInvalidUrlSheet = false },
-        onDismissExcludedInfo = viewModel::onExcludedInfoDismissed,
+        showExcludedInfoSheet = uiState.showExcludedInfoSheet,
+        hasZcashMigration = uiState.zcashMigrationAlertWallet != null,
+        onRetryQrScan = onRetryQrScan,
+        onDismissInvalidUrl = onDismissInvalidUrl,
+        onDismissExcludedInfo = onDismissExcludedInfo,
     )
+}
+
+@Composable
+private fun ZcashMigrationAlertHost(
+    wallet: Wallet?,
+    onClose: (Wallet) -> Unit,
+) {
+    val sendPages: WalletSendPages = koinInject()
+    wallet?.let {
+        sendPages.ZcashMigration(
+            wallet = it,
+            onClose = { onClose(it) }
+        )
+    }
+}
+
+@Composable
+private fun UnlockedBalanceTopBar(
+    navigation: HSNavigation,
+    accountViewItem: AccountViewItem,
+    isTotalHidden: Boolean,
+    reordering: Boolean,
+    connectionsSupported: Boolean,
+    onScanClick: () -> Unit,
+) {
+    DimmedWhile(active = reordering) {
+        AppBar(
+            title = {
+                val walletName = if (isTotalHidden) "*****" else accountViewItem.name
+                BalanceTitleRow(navigation, walletName)
+            },
+            menuItems = buildList {
+                if (accountViewItem.isCoinManagerEnabled) {
+                    add(
+                        MenuItem(
+                            title = TranslatableString.ResString(Res.string.display_options),
+                            icon = Res.drawable.ic_search,
+                            onClick = { navigation.slideFromRight(ManageWalletsPage()) }
+                        )
+                    )
+                }
+                if (!accountViewItem.type.isWatchAccountType) {
+                    add(
+                        MenuItem(
+                            title = TranslatableString.ResString(
+                                if (connectionsSupported) Res.string.WalletConnect_NewConnect else Res.string.scan
+                            ),
+                            icon = Res.drawable.ic_qr_scan_20,
+                            onClick = onScanClick,
+                        )
+                    )
+                }
+            }
+        )
+    }
 }
 
 @Composable

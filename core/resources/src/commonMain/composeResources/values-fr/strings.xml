@@ -3489,4 +3489,19 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
         <item quantity="one">Le transfert est envoyé et attend 10 confirmations, environ %1$d minute. La monnaie éventuelle sera disponible ensuite.</item>
         <item quantity="other">Le transfert est envoyé et attend 10 confirmations, environ %1$d minutes. La monnaie éventuelle sera disponible ensuite.</item>
     </plurals>
+    <string name="tangem_card_verification_title">Vérification de la carte au démarrage</string>
+    <string name="tangem_card_verification_info">Le portefeuille ne s’ouvre qu’après avoir scanné sa carte Tangem : à chaque ouverture de l’application et lors du passage à ce portefeuille.</string>
+    <string name="tangem_card_verification_enable_description">Pour activer la vérification, scannez la carte Tangem de ce portefeuille. Ensuite, le portefeuille ne s’ouvrira qu’avec la carte.</string>
+    <string name="tangem_card_verification_disable_title">Désactiver la vérification de la carte</string>
+    <string name="tangem_card_verification_disable_description">Pour désactiver la vérification, scannez la carte Tangem de ce portefeuille. Cela empêche quiconque ne possedant pas la carte de la désactiver.</string>
+    <string name="tangem_card_verification_scan_button">Scanner</string>
+    <string name="tangem_card_verification_enabled_snackbar">Vérification de la carte activée</string>
+    <string name="tangem_card_verification_disabled_snackbar">Vérification de la carte désactivée</string>
+    <string name="tangem_wallet_locked_title">Le portefeuille est verrouillé</string>
+    <string name="tangem_wallet_locked_description">Appuyez sur la carte Tangem de ce portefeuille pour l’ouvrir. La carte principale ou de secours fonctionne.</string>
+    <string name="tangem_scan_card_button">Scanner la carte Tangem</string>
+    <string name="tangem_card_not_scanned_snackbar">Carte non scannée</string>
+    <string name="tangem_wrong_card_title">Cette carte appartient à un autre portefeuille</string>
+    <string name="tangem_wrong_card_description">L’accès à «%1$s» s’ouvre uniquement avec sa carte Tangem. Appuyez sur la carte principale ou de secours de ce portefeuille.</string>
+    <string name="tangem_card_verified_snackbar">Carte vérifiée</string>
 </resources>

@@ -33,6 +33,10 @@ class HudHelperMessenger(private val view: View) : HudMessenger {
         shown = HudHelper.showErrorMessage(view, text)
     }
 
+    override fun showError(text: String, icon: DrawableResource) {
+        shown = HudHelper.showErrorMessage(view, text, iconResource = icon)
+    }
+
     override fun showWarning(text: String, duration: SnackbarDuration) {
         shown = HudHelper.showWarningMessage(view, text, duration)
     }

@@ -196,6 +196,37 @@ class BackgroundManagerTest {
     }
 
     @Test
+    fun addOnBeforeEnterBackgroundListener_invokedSynchronouslyBeforeEnterBackgroundState() {
+        val events = mutableListOf<String>()
+        val statesDuringCallbacks = mutableListOf<BackgroundManagerState>()
+        backgroundManager.onBeforeEnterBackground = {
+            events.add("callback")
+            statesDuringCallbacks.add(backgroundManager.stateFlow.value)
+        }
+        backgroundManager.addOnBeforeEnterBackgroundListener {
+            events.add("listener-1")
+            statesDuringCallbacks.add(backgroundManager.stateFlow.value)
+        }
+        backgroundManager.addOnBeforeEnterBackgroundListener {
+            events.add("listener-2")
+            statesDuringCallbacks.add(backgroundManager.stateFlow.value)
+        }
+        val activity = mockActivity()
+        backgroundManager.onActivityStarted(activity)
+        awaitState(BackgroundManagerState.EnterForeground)
+
+        backgroundManager.onActivityStopped(activity)
+        assertEquals(listOf("listener-1", "listener-2"), events.take(2))
+        awaitState(BackgroundManagerState.EnterBackground)
+
+        assertEquals(listOf("listener-1", "listener-2", "callback"), events)
+        assertEquals(
+            List(3) { BackgroundManagerState.EnterForeground },
+            statesDuringCallbacks,
+        )
+    }
+
+    @Test
     fun stateFlow_secondStartAfterStop_emitsEnterForegroundAgain() {
         val activity = mockActivity()
         backgroundManager.onActivityStarted(activity)

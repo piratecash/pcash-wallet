@@ -3487,4 +3487,19 @@ La aplicación le permite crear una copia de seguridad con una contraseña senci
         <item quantity="one">La transferencia se envió y espera 10 confirmaciones, unos %1$d minuto. El cambio, si lo hay, estará disponible después.</item>
         <item quantity="other">La transferencia se envió y espera 10 confirmaciones, unos %1$d minutos. El cambio, si lo hay, estará disponible después.</item>
     </plurals>
+    <string name="tangem_card_verification_title">Verificación de tarjeta al iniciar</string>
+    <string name="tangem_card_verification_info">La cartera se abre solo después de escanear su tarjeta Tangem: cada vez que entras en la aplicación y al cambiar a esta cartera.</string>
+    <string name="tangem_card_verification_enable_description">Para activar la verificación, escanee la tarjeta Tangem de esta cartera. Después de eso, la cartera se abrirá solo con la tarjeta.</string>
+    <string name="tangem_card_verification_disable_title">Desactivar verificación de tarjeta</string>
+    <string name="tangem_card_verification_disable_description">Para desactivar la verificación, escanee la tarjeta Tangem de esta cartera. Esto evita que cualquiera sin la tarjeta la desactive.</string>
+    <string name="tangem_card_verification_scan_button">Escanear</string>
+    <string name="tangem_card_verification_enabled_snackbar">Verificación de tarjeta activada</string>
+    <string name="tangem_card_verification_disabled_snackbar">Verificación de tarjeta desactivada</string>
+    <string name="tangem_wallet_locked_title">La cartera está bloqueada</string>
+    <string name="tangem_wallet_locked_description">Toque la tarjeta Tangem de esta cartera para abrirla. Funciona la tarjeta principal o la de respaldo.</string>
+    <string name="tangem_scan_card_button">Escanear tarjeta Tangem</string>
+    <string name="tangem_card_not_scanned_snackbar">Tarjeta no escaneada</string>
+    <string name="tangem_wrong_card_title">Esta tarjeta pertenece a otra cartera</string>
+    <string name="tangem_wrong_card_description">El acceso a \u0022%1$s\u0022 se abre solo con su tarjeta Tangem. Toque la tarjeta principal o de respaldo de esta cartera.</string>
+    <string name="tangem_card_verified_snackbar">Tarjeta verificada</string>
 </resources>

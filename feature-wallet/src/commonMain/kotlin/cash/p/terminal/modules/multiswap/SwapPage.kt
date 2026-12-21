@@ -152,7 +152,7 @@ import cash.p.terminal.resources.zec_refund_address_error
 import io.horizontalsystems.core.IAppNumberFormatter
 import cash.p.terminal.ui_compose.components.rememberHudMessenger
 
-class SwapPage(val tokenIn: Token? = null, val tokenOut: Token? = null) : HSPage() {
+class SwapPage(val tokenIn: Token? = null, val tokenOut: Token? = null) : HSPage(requiresUnlockedWallet = true) {
     @Composable
     override fun GetContent(navigation: HSNavigation) {
         SwapScreen(navigation = navigation, tokenIn = tokenIn, tokenOut = tokenOut)

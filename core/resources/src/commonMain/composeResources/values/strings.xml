@@ -3895,4 +3895,19 @@ Proceed only if you\u0027re sure.</string>
         <item quantity="one">The transfer is sent and awaiting 10 confirmations — about %1$d minute. Change, if any, becomes available after them.</item>
         <item quantity="other">The transfer is sent and awaiting 10 confirmations — about %1$d minutes. Change, if any, becomes available after them.</item>
     </plurals>
+    <string name="tangem_card_verification_title">Card check on entry</string>
+    <string name="tangem_card_verification_info">The wallet opens only after scanning its Tangem card: each time you enter the app and when switching to this wallet.</string>
+    <string name="tangem_card_verification_enable_description">To enable verification, scan the Tangem card of this wallet. After that, the wallet will open only with the card.</string>
+    <string name="tangem_card_verification_disable_title">Disable card check</string>
+    <string name="tangem_card_verification_disable_description">To disable verification, scan the Tangem card of this wallet. This prevents anyone without the card from turning it off.</string>
+    <string name="tangem_card_verification_scan_button">Scan</string>
+    <string name="tangem_card_verification_enabled_snackbar">Card check enabled</string>
+    <string name="tangem_card_verification_disabled_snackbar">Card check disabled</string>
+    <string name="tangem_wallet_locked_title">Wallet is locked</string>
+    <string name="tangem_wallet_locked_description">Tap this wallet’s Tangem card to open it. Either the primary or backup card works.</string>
+    <string name="tangem_scan_card_button">Scan Tangem card</string>
+    <string name="tangem_card_not_scanned_snackbar">Card not scanned</string>
+    <string name="tangem_wrong_card_title">This card belongs to another wallet</string>
+    <string name="tangem_wrong_card_description">Access to \u0022%1$s\u0022 opens only with its Tangem card. Tap the primary or backup card of this wallet.</string>
+    <string name="tangem_card_verified_snackbar">Card verified</string>
 </resources>

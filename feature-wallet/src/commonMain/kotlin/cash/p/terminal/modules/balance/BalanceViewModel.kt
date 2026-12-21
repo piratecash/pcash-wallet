@@ -48,6 +48,8 @@ import cash.p.terminal.wallet.balance.BalanceViewType
 import cash.p.terminal.wallet.canSwap
 import cash.p.terminal.wallet.entities.TokenQuery
 import cash.p.terminal.wallet.entities.TokenType
+import cash.p.terminal.wallet.hardware.HardwareCardLockState
+import cash.p.terminal.wallet.hardware.HardwareCardVerificationManager
 import cash.p.terminal.wallet.isBackedUpOrNotRequired
 import cash.p.terminal.wallet.isStakingWallet
 import cash.p.terminal.wallet.managers.IBalanceHiddenManager
@@ -84,7 +86,7 @@ class BalanceViewModel(
     private val platformActions: BalancePlatformActions,
     private val addressHandlerFactory: AddressHandlerFactory,
     private val priceManager: PriceManager,
-    private val balanceHiddenManager: IBalanceHiddenManager
+    private val balanceHiddenManager: IBalanceHiddenManager,
 ) : ViewModelUiState<BalanceUiState>(), ITotalBalance by totalBalance {
 
     private var balanceViewType = balanceViewTypeManager.balanceViewTypeFlow.value
@@ -110,6 +112,7 @@ class BalanceViewModel(
     private val seedPhraseQrCrypto: SeedPhraseQrCrypto by inject(SeedPhraseQrCrypto::class.java)
     private val pendingMultiSwapStorage: PendingMultiSwapStorage by inject(PendingMultiSwapStorage::class.java)
     private val excludedFromTotalWalletStorage: ExcludedFromTotalWalletStorage = getKoinInstance()
+    private val hardwareCardVerificationManager: HardwareCardVerificationManager by lazy { getKoinInstance() }
     private val offlineModeManager: OfflineModeManager by inject(OfflineModeManager::class.java)
     private val dispatcherProvider: DispatcherProvider by inject(DispatcherProvider::class.java)
     private val emergencyTransferBannerProvider: EmergencyTransferBannerProvider
@@ -248,6 +251,14 @@ class BalanceViewModel(
             emergencyTransferBannerProvider.observe().collect {
                 emergencyTransferBanner = it
                 emitState()
+            }
+        }
+
+        viewModelScope.launch {
+            hardwareCardVerificationManager.activeAccountLockStateFlow.collect { lockState ->
+                if (lockState != HardwareCardLockState.UNLOCKED) {
+                    cancelReorder()
+                }
             }
         }
 
@@ -612,6 +623,7 @@ class BalanceViewModel(
     }
 
     fun handleScannedData(scannedText: String) {
+        if (hardwareCardVerificationManager.isActiveAccountLocked) return
         addressScanJob?.cancel()
         val connectionLink = platformActions.openConnectionLink(scannedText, viewModelScope) { paired ->
             walletConnectPairingFailed = !paired

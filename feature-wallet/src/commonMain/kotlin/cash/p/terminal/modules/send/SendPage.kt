@@ -82,7 +82,7 @@ import org.koin.core.parameter.parametersOf
 
 private val logger = Logger.withTag("SendPage")
 
-class SendPage(val input: Input) : HSPage() {
+class SendPage(val input: Input) : HSPage(requiresUnlockedWallet = true) {
 
     private val addressCheckerControl: AddressCheckerControl by inject(AddressCheckerControl::class.java)
     private val poisonAddressManager: PoisonAddressManager by lazy { getKoinInstance() }

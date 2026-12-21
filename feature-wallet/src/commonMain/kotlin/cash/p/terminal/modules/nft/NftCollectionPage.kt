@@ -11,7 +11,7 @@ import cash.p.terminal.ui_compose.components.rememberHudMessenger
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
-class NftCollectionPage(private val source: NftCollectionSource) : HSPage() {
+class NftCollectionPage(private val source: NftCollectionSource) : HSPage(requiresUnlockedWallet = true) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {

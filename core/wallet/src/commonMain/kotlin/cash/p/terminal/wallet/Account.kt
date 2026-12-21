@@ -454,7 +454,7 @@ sealed class AccountType : CommonParcelable {
             is ZCashSaplingKey ->
                 if (isSpendingKey) "ZCash Sapling Key" else "ZCash Sapling Viewing Key"
 
-            is HardwareCard -> "Hardware card"
+            is HardwareCard -> "Tangem"
             is TrezorDevice -> "Trezor Device"
             is LedgerDevice -> "Ledger Device"
             is MnemonicMonero -> "Monero Wallet"
