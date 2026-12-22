@@ -16,6 +16,8 @@ object ManageAccountModule {
         val canBeDuplicated: Boolean,
         val isLedgerMnemonic: Boolean = false,
         val canEmergencyTransfer: Boolean = false,
+        val canShowTransferToTangem: Boolean = false,
+        val canTransferToTangem: Boolean = false,
     )
 
     enum class KeyAction {

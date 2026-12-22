@@ -103,6 +103,7 @@ import cash.p.terminal.resources.emergency_transfer_entry
 import cash.p.terminal.resources.forgot_access_code
 import cash.p.terminal.resources.ic_arrow_right
 import cash.p.terminal.resources.ic_attention_20
+import cash.p.terminal.resources.ic_card
 import cash.p.terminal.resources.ic_checkmark_20
 import cash.p.terminal.resources.ic_copy_24px
 import cash.p.terminal.resources.ic_delete_20
@@ -118,6 +119,8 @@ import cash.p.terminal.resources.icon_warning_2_20
 import cash.p.terminal.resources.reset_to_factory_settings
 import cash.p.terminal.resources.signed
 import cash.p.terminal.resources.spend_key
+import cash.p.terminal.resources.tangem_import_entry_section_header
+import cash.p.terminal.resources.tangem_import_entry_title
 import cash.p.terminal.resources.view_key
 import cash.p.terminal.resources.manage_account_ledger_note
 
@@ -135,6 +138,12 @@ internal fun ManageAccountScreen(
     val currentOnCloseClicked by rememberUpdatedState(onCloseClicked)
     val openAuthorized = navigation.rememberSecretAction<HSPage>(navigation::slideFromRight)
     val openSheetAuthorized = navigation.rememberSecretAction<HSPage>(navigation::slideFromBottom)
+    val walletPlatformPages = koinInject<WalletPlatformPages>()
+    val transferToTangemPage = if (viewState.canShowTransferToTangem) {
+        remember(walletPlatformPages, account.id) { walletPlatformPages.tangemImport.transferToTangem(account) }
+    } else {
+        null
+    }
     if (shouldCloseManageAccount(viewState.closeScreen, topPage)) {
         LaunchedEffect(viewState.closeScreen, topPage) {
             navigation.removeLastUntil(ManageAccountPage::class, inclusive = true)
@@ -275,7 +284,15 @@ internal fun ManageAccountScreen(
                 EmergencyTransferAction(onClick = { openAuthorized(EmergencyDestinationPage(account.id)) })
             }
 
-            VSpacer(32.dp)
+            if (transferToTangemPage != null) {
+                VSpacer(32.dp)
+                TransferToTangemSection(
+                    enabled = viewState.canTransferToTangem,
+                    onClick = { openAuthorized(transferToTangemPage) },
+                )
+            }
+
+            VSpacer(if (transferToTangemPage != null) 24.dp else 32.dp)
             CellUniversalLawrenceSection(
                 listOf {
                     RedActionItem(
@@ -288,6 +305,24 @@ internal fun ManageAccountScreen(
             VSpacer(32.dp)
         }
     }
+}
+
+@Composable
+internal fun TransferToTangemSection(
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    HeaderText(stringResource(Res.string.tangem_import_entry_section_header))
+    CellUniversalLawrenceSection(
+        listOf {
+            HsSettingCell(
+                title = Res.string.tangem_import_entry_title,
+                icon = Res.drawable.ic_card,
+                enabled = enabled,
+                onClick = onClick,
+            )
+        }
+    )
 }
 
 @Composable
@@ -788,5 +823,17 @@ private fun YellowActionItemPreview() {
 private fun EmergencyTransferActionPreview() {
     ComposeAppTheme {
         EmergencyTransferAction(onClick = {})
+    }
+}
+
+@Preview
+@Composable
+private fun TransferToTangemSectionPreview() {
+    ComposeAppTheme {
+        Column {
+            TransferToTangemSection(enabled = true, onClick = {})
+            VSpacer(16.dp)
+            TransferToTangemSection(enabled = false, onClick = {})
+        }
     }
 }

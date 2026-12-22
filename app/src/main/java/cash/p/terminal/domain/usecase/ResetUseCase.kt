@@ -9,6 +9,7 @@ import cash.p.terminal.modules.contacts.ContactsRepository
 import cash.p.terminal.modules.settings.appearance.AppIconService
 import cash.p.terminal.modules.walletconnect.WCDelegate
 import cash.p.terminal.strings.helpers.LocaleHelper
+import cash.p.terminal.tangem.domain.usecase.IClearPendingTangemImportUseCase
 import cash.p.terminal.wallet.AccountDeletionPreflight
 import cash.p.terminal.widgets.MarketWatchlistResetCleaner
 import io.horizontalsystems.core.DispatcherProvider
@@ -17,21 +18,27 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
 
+data class ResetCleaners(
+    val watchlistResetCleaner: MarketWatchlistResetCleaner,
+    val deletionPreflight: AccountDeletionPreflight,
+    val keyStoreCleaner: KeyStoreCleaner,
+    val clearPendingTangemImportUseCase: IClearPendingTangemImportUseCase,
+)
+
 class ResetUseCase(
     private val context: Context,
     private val localStorage: ILocalStorage,
     private val appDatabase: AppDatabase,
     private val contactsRepository: ContactsRepository,
     private val dispatcherProvider: DispatcherProvider,
-    private val watchlistResetCleaner: MarketWatchlistResetCleaner,
     private val appIconService: AppIconService,
-    private val deletionPreflight: AccountDeletionPreflight,
-    private val keyStoreCleaner: KeyStoreCleaner,
+    private val cleaners: ResetCleaners,
 ) {
 
     suspend operator fun invoke() {
         withContext(dispatcherProvider.io) {
-            deletionPreflight.prepareExplicitReset()
+            cleaners.clearPendingTangemImportUseCase.clearAllOrThrow()
+            cleaners.deletionPreflight.prepareExplicitReset()
             haltWalletConnect()
 
             clearKeystoreLinkage()
@@ -39,7 +46,7 @@ class ResetUseCase(
             purgeDatabases()
             // The watchlist reset runs after the database and preference purge: an interrupted reset
             // must not be able to re-migrate favorites from sources that are already empty.
-            watchlistResetCleaner.clear()
+            cleaners.watchlistResetCleaner.clear()
             purgeLocalePreferences()
             purgeFilesAndCaches()
             finishResetMarker()
@@ -51,7 +58,7 @@ class ResetUseCase(
     // not surface on the PIN screen as a failed reset.
     private suspend fun finishResetMarker() {
         try {
-            deletionPreflight.finishExplicitReset()
+            cleaners.deletionPreflight.finishExplicitReset()
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
@@ -63,7 +70,7 @@ class ResetUseCase(
         val mainShowedOnce = localStorage.mainShowedOnce
         val appIcon = localStorage.appIcon
         val isSystemPinRequired = localStorage.isSystemPinRequired
-        keyStoreCleaner.cleanExplicitReset()
+        cleaners.keyStoreCleaner.cleanExplicitReset()
         appIcon?.let(appIconService::setAppIcon)
         localStorage.mainShowedOnce = mainShowedOnce
         localStorage.isSystemPinRequired = isSystemPinRequired

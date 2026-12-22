@@ -1,15 +1,22 @@
 package cash.p.terminal.tangem.domain.task
 
+import cash.p.terminal.tangem.domain.RING_BATCH_IDS
+import cash.p.terminal.tangem.domain.RING_BATCH_PREFIX
 import cash.p.terminal.tangem.domain.TangemConfig
 import cash.p.terminal.tangem.domain.card.CardConfig
 import cash.p.terminal.tangem.domain.getDerivationStyle
 import cash.p.terminal.tangem.domain.getSupportedCurves
+import cash.p.terminal.tangem.domain.isWallet2
+import cash.p.terminal.tangem.domain.model.KeyWalletPublicKey
+import cash.p.terminal.tangem.domain.model.ProductType
 import cash.p.terminal.tangem.domain.task.reponse.CreateProductWalletTaskResponse
 import com.tangem.common.CompletionResult
 import com.tangem.common.card.Card
+import com.tangem.common.card.EllipticCurve
 import com.tangem.common.card.FirmwareVersion
 import com.tangem.common.core.CardSession
 import com.tangem.common.core.CardSessionRunnable
+import com.tangem.common.core.TangemError
 import com.tangem.common.core.TangemSdkError
 import com.tangem.common.extensions.ByteArrayKey
 import com.tangem.common.extensions.guard
@@ -19,6 +26,7 @@ import com.tangem.crypto.hdWallet.DerivationPath
 import com.tangem.operations.backup.PrimaryCard
 import com.tangem.operations.backup.StartPrimaryCardLinkingCommand
 import com.tangem.operations.derivation.DeriveMultipleWalletPublicKeysTask
+import com.tangem.operations.derivation.ExtendedPublicKeysMap
 import com.tangem.operations.read.ReadWalletsListCommand
 import com.tangem.operations.wallet.CreateWalletResponse
 
@@ -104,23 +112,10 @@ private class CreateWalletTangemWallet(
         createResponse: CreateWalletsResponse,
         callback: (result: CompletionResult<CreateProductWalletTaskResponse>) -> Unit,
     ) {
-        if (card.firmwareVersion < FirmwareVersion.MultiWalletAvailable) {
-            proceedWithCreatedWallets(
-                card = card,
-                createWalletResponses = createResponse.createWalletResponses.map { it },
-                session = session,
-                callback = callback,
-            )
-            return
-        }
-
-        val command = ReadWalletsListCommand()
-        command.run(session) { response ->
+        validateCreatedWallets(card, cardConfig.mandatoryCurves, session) { response ->
             when (response) {
                 is CompletionResult.Success -> {
-                    val cardInitializationValidator =
-                        CardInitializationValidator(cardConfig.mandatoryCurves)
-                    if (cardInitializationValidator.validateWallets(response.data.wallets)) {
+                    if (response.data) {
                         proceedWithCreatedWallets(
                             card = card,
                             createWalletResponses = createResponse.createWalletResponses.map { it },
@@ -239,36 +234,100 @@ private class CreateWalletTangemWallet(
             callback(CompletionResult.Failure(TangemSdkError.CardError()))
             return
         }
-        if (map.isEmpty()) {
-            // if there is no blockchains to derive, just return success response with empty derivedKeys
-            callback(
-                CompletionResult.Success(
-                    CreateProductWalletTaskResponse(
-                        card = cardEnv,
-                        primaryCard = primaryCard,
+        deriveRequestedKeys(session, map) { outcome ->
+            when (outcome) {
+                is DerivationOutcome.Complete -> callback(
+                    CompletionResult.Success(
+                        CreateProductWalletTaskResponse(
+                            card = cardEnv,
+                            derivedKeys = outcome.derivedKeys,
+                            primaryCard = primaryCard,
+                        ),
                     ),
-                ),
-            )
-            return
-        }
+                )
 
-        DeriveMultipleWalletPublicKeysTask(map)
-            .run(session) { result ->
-                when (result) {
-                    is CompletionResult.Success -> {
-                        callback(
-                            CompletionResult.Success(
-                                CreateProductWalletTaskResponse(
-                                    card = cardEnv,
-                                    derivedKeys = result.data.entries,
-                                    primaryCard = primaryCard,
-                                ),
-                            ),
-                        )
-                    }
+                is DerivationOutcome.Incomplete -> callback(
+                    CompletionResult.Success(
+                        CreateProductWalletTaskResponse(
+                            card = cardEnv,
+                            derivedKeys = outcome.partialKeys,
+                            primaryCard = primaryCard,
+                        ),
+                    ),
+                )
 
-                    is CompletionResult.Failure -> callback(CompletionResult.Failure(result.error))
-                }
+                is DerivationOutcome.Failed -> callback(CompletionResult.Failure(outcome.error))
             }
+        }
     }
+}
+
+internal sealed class DerivationOutcome {
+    data class Complete(val derivedKeys: Map<KeyWalletPublicKey, ExtendedPublicKeysMap>) : DerivationOutcome()
+    data class Incomplete(val partialKeys: Map<KeyWalletPublicKey, ExtendedPublicKeysMap>) : DerivationOutcome()
+    data class Failed(val error: TangemError) : DerivationOutcome()
+}
+
+internal fun validateCreatedWallets(
+    card: Card,
+    expectedCurves: List<EllipticCurve>,
+    session: CardSession,
+    callback: (CompletionResult<Boolean>) -> Unit,
+) {
+    if (card.firmwareVersion < FirmwareVersion.MultiWalletAvailable) {
+        callback(CompletionResult.Success(true))
+        return
+    }
+
+    ReadWalletsListCommand().run(session) { response ->
+        when (response) {
+            is CompletionResult.Success -> {
+                val valid = CardInitializationValidator(expectedCurves).validateWallets(response.data.wallets)
+                callback(CompletionResult.Success(valid))
+            }
+
+            is CompletionResult.Failure -> callback(CompletionResult.Failure(response.error))
+        }
+    }
+}
+
+internal fun hasAllDerivedKeys(
+    requested: Map<ByteArrayKey, List<DerivationPath>>,
+    derived: Map<ByteArrayKey, ExtendedPublicKeysMap>,
+): Boolean = requested.all { (walletKey, paths) ->
+    val derivedPaths = derived[walletKey] ?: return@all false
+    paths.all { path -> derivedPaths[path] != null }
+}
+
+internal fun deriveRequestedKeys(
+    session: CardSession,
+    derivations: Map<ByteArrayKey, List<DerivationPath>>,
+    callback: (DerivationOutcome) -> Unit,
+) {
+    if (derivations.isEmpty()) {
+        callback(DerivationOutcome.Complete(emptyMap()))
+        return
+    }
+
+    DeriveMultipleWalletPublicKeysTask(derivations).run(session) { result ->
+        when (result) {
+            is CompletionResult.Success -> {
+                val entries = result.data.entries
+                val outcome = if (hasAllDerivedKeys(derivations, entries)) {
+                    DerivationOutcome.Complete(entries)
+                } else {
+                    DerivationOutcome.Incomplete(entries)
+                }
+                callback(outcome)
+            }
+
+            is CompletionResult.Failure -> callback(DerivationOutcome.Failed(result.error))
+        }
+    }
+}
+
+internal fun resolveWalletProductType(card: Card): ProductType = when {
+    RING_BATCH_IDS.contains(card.batchId) || card.batchId.startsWith(RING_BATCH_PREFIX) -> ProductType.Ring
+    card.isWallet2() -> ProductType.Wallet2
+    else -> ProductType.Wallet
 }

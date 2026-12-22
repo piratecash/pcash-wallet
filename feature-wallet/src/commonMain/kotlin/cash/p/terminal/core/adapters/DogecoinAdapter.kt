@@ -113,6 +113,9 @@ class DogecoinAdapter(
         fun firstAddress(accountType: AccountType): String? =
             (accountType as? SeedAccountType)?.let { bip44FirstAddress(accountType, MainNetDogecoin()) }
 
+        fun firstAddressForExtendedKey(keySerialized: String): String? =
+            bip44FirstAddress(AccountType.HdExtendedKey(keySerialized), MainNetDogecoin())
+
         @Suppress("LongMethod")
         private fun createKit(
             wallet: Wallet,
