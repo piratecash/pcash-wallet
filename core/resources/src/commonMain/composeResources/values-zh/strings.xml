@@ -533,6 +533,8 @@
     <string name="send_maybe_sent_title">转账可能已发送</string>
     <string name="send_maybe_sent_description">网络未确认此转账，但它可能已经发出。再次发送前请查看交易记录。</string>
     <string name="send_maybe_sent_node_answer">网络响应：%1$s</string>
+    <string name="send_rejected_by_network">网络拒绝了此交易：%1$s</string>
+    <string name="tron_transaction_would_fail">网络不会执行此交易。请检查金额和余额。</string>
     <string name="ScanQr_CameraPermission_Title">允许打开相机权限</string>
     <string name="ScanQr_PleaseGrantCameraPermission">请授予相机权限</string>
     <string name="ScanQr_NoCameraPermission">没有拍照权限</string>

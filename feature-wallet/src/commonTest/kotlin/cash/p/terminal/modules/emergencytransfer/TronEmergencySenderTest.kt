@@ -10,6 +10,7 @@ import cash.p.terminal.wallet.ReceiveAccountStatus
 import cash.p.terminal.wallet.entities.BalanceData
 import cash.p.terminal.wallet.entities.TokenType
 import io.horizontalsystems.core.entities.BlockchainType
+import io.horizontalsystems.tronkit.TronKit.TransactionError
 import io.horizontalsystems.tronkit.network.NodeResponseError
 import io.horizontalsystems.tronkit.transaction.Fee
 import io.mockk.coEvery
@@ -125,6 +126,15 @@ class TronEmergencySenderTest {
     fun send_nodeRefusesToBuild_notSent() = runTest {
         val quote = sender.quote(trxWallet, DESTINATION, FeeLevel.High) as Quote.Ready
         coEvery { adapter.send(any(), any(), any()) } throws NodeResponseError("refused")
+
+        assertEquals(AssetState.NotSent(SkipReason.Error), sender.send(quote, mockk(relaxed = true)))
+    }
+
+    @Test
+    fun send_rejectedByNetwork_notSent() = runTest {
+        val quote = sender.quote(trxWallet, DESTINATION, FeeLevel.High) as Quote.Ready
+        coEvery { adapter.send(any(), any(), any()) } throws
+            TransactionError.BroadcastFailed("CONTRACT_VALIDATE_ERROR", "no balance", HASH)
 
         assertEquals(AssetState.NotSent(SkipReason.Error), sender.send(quote, mockk(relaxed = true)))
     }

@@ -501,6 +501,8 @@
     <string name="send_maybe_sent_title">Перевод, возможно, отправлен</string>
     <string name="send_maybe_sent_description">Сеть не подтвердила перевод, но он мог уйти. Проверьте историю транзакций, прежде чем отправлять снова.</string>
     <string name="send_maybe_sent_node_answer">Ответ сети: %1$s</string>
+    <string name="send_rejected_by_network">Сеть отклонила транзакцию: %1$s</string>
+    <string name="tron_transaction_would_fail">Сеть не выполнит эту транзакцию. Проверьте сумму и баланс.</string>
     <string name="ScanQr_CameraPermission_Title">Разрешение камеры</string>
     <string name="ScanQr_PleaseGrantCameraPermission">Пожалуйста, дайте разрешение на доступ к камере</string>
     <string name="ScanQr_NoCameraPermission">Нет разрешения для камеры</string>

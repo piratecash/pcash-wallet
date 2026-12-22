@@ -1,6 +1,8 @@
 package cash.p.terminal.modules.send.tron
 
 import cash.p.terminal.core.ISendTronAdapter
+import io.horizontalsystems.tronkit.TronKit.TransactionError
+import io.horizontalsystems.tronkit.network.NodeResponseError
 import org.jetbrains.compose.resources.StringResource
 import io.mockk.mockkObject
 import io.horizontalsystems.core.Translator
@@ -492,10 +494,7 @@ class SendTronViewModelTest : KoinTest {
 
     @Test
     fun onClickSendWithWarningCheck_maybeSent_warnsAndBlocksResend() = runTest(dispatcher) {
-        mockkObject(Translator)
-        every { Translator.getString(any(), *anyVararg()) } answers {
-            (listOf(firstArg<StringResource>().key) + secondArg<Array<out Any>>()).joinToString(" ")
-        }
+        stubTranslatorWithKeys()
         coEvery { adapter.send(any(), any(), any()) } throws
             TransactionMaybeSentException(TRON_TX_HASH, nodeAnswer = "SERVER_BUSY", cause = null)
         val viewModel = confirmedViewModel(wallet)
@@ -529,6 +528,54 @@ class SendTronViewModelTest : KoinTest {
 
         assertEquals(SendResult.Sent(TRON_TX_HASH), viewModel.sendResult)
         coVerify(exactly = 2) { adapter.send(any(), any(), any()) }
+    }
+
+    @Test
+    fun onClickSendWithWarningCheck_rejectedByNetwork_showsReasonAndAllowsRetry() = runTest(dispatcher) {
+        stubTranslatorWithKeys()
+        coEvery { adapter.send(any(), any(), any()) } throws
+            TransactionError.BroadcastFailed("CONTRACT_VALIDATE_ERROR", "no balance", TRON_TX_HASH) andThen TRON_TX_HASH
+        val viewModel = confirmedViewModel(wallet)
+
+        viewModel.onClickSendWithWarningCheck()
+        advanceUntilIdle()
+        val refused = viewModel.sendResult as SendResult.Failed
+        viewModel.onClickSendWithWarningCheck()
+        advanceUntilIdle()
+
+        assertEquals("send_rejected_by_network no balance", refused.caution.s.toString())
+        assertEquals(SendResult.Sent(TRON_TX_HASH), viewModel.sendResult)
+    }
+
+    @Test
+    fun onClickSendWithWarningCheck_recipientNotSavedAfterSend_staysSent() = runTest(dispatcher) {
+        coEvery { adapter.send(any(), any(), any()) } returns TRON_TX_HASH
+        every { recentAddressManager.setRecentAddress(any(), any()) } throws IllegalStateException("database")
+        val viewModel = confirmedViewModel(wallet)
+
+        viewModel.onClickSendWithWarningCheck()
+        advanceUntilIdle()
+        viewModel.onClickSendWithWarningCheck()
+        advanceUntilIdle()
+
+        assertEquals(SendResult.Sent(TRON_TX_HASH), viewModel.sendResult)
+        coVerify(exactly = 1) { adapter.send(any(), any(), any()) }
+    }
+
+    @Test
+    fun onNavigateToConfirmation_estimateFails_explainsAndBlocksSend() = runTest(dispatcher) {
+        stubTranslatorWithKeys()
+        mapOf(
+            "CONTRACT_EXE_ERROR" to "tron_transaction_would_fail",
+            "SERVER_BUSY" to "emergency_transfer_reason_busy",
+        ).forEach { (code, text) ->
+            coEvery { adapter.estimateFee(any(), any()) } throws NodeResponseError("node text", code)
+
+            val viewModel = confirmedViewModel(createWallet(trc20Token()))
+
+            assertEquals(text, viewModel.uiState.cautions.single().s.toString())
+            assertFalse(viewModel.uiState.sendEnabled)
+        }
     }
 
     @Test
@@ -641,5 +688,13 @@ class SendTronViewModelTest : KoinTest {
         const val TRON_TX_HASH = "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789"
         const val EXPIRATION = 1_700_000_060_000L
         val DEFAULT_LIMIT = BigDecimal("8.900000")
+    }
+}
+
+/** Every string reads as its key followed by the format arguments. */
+internal fun stubTranslatorWithKeys() {
+    mockkObject(Translator)
+    every { Translator.getString(any(), *anyVararg()) } answers {
+        (listOf(firstArg<StringResource>().key) + secondArg<Array<out Any>>()).joinToString(" ")
     }
 }

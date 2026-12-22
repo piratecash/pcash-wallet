@@ -533,6 +533,8 @@
     <string name="send_maybe_sent_title">Transfer gönderilmiş olabilir</string>
     <string name="send_maybe_sent_description">Ağ transferi onaylamadı ancak transfer gönderilmiş olabilir. Tekrar göndermeden önce işlem geçmişini kontrol edin.</string>
     <string name="send_maybe_sent_node_answer">Ağ yanıtı: %1$s</string>
+    <string name="send_rejected_by_network">Ağ işlemi reddetti: %1$s</string>
+    <string name="tron_transaction_would_fail">Ağ bu işlemi yürütmeyecek. Tutarı ve bakiyeyi kontrol edin.</string>
     <string name="ScanQr_CameraPermission_Title">Kamera izni bulunmamaktadır</string>
     <string name="ScanQr_PleaseGrantCameraPermission">Lütfen kamere erişim izni verin</string>
     <string name="ScanQr_NoCameraPermission">Kamera izni bulunmamaktadır</string>
