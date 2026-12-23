@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 internal data class ChangesDto(
-    val price: PriceChangeDto,
+    val price: PriceChangeDto? = null,
     @SerialName("market_cap")
-    val marketCap: MarketCapDto
+    val marketCap: MarketCapDto? = null
 )

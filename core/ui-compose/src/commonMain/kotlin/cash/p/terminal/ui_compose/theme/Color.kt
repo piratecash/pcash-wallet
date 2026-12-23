@@ -45,3 +45,19 @@ internal val TextDisabledL = Color(0xFF9A9DA4)
 internal val OutlineBorderL = Color(0xFF85888F)
 internal val PremiumGradientStart = Color(0xFFFFD000)
 internal val PremiumGradientEnd = Color(0xFFFFA800)
+internal val ChartSeriesAL = Color(0xFFC22D41)
+internal val ChartSeriesAD = Color(0xFFFF5C6E)
+internal val ChartSeriesBL = Color(0xFF006AB1)
+internal val ChartSeriesBD = Color(0xFF55ADFF)
+internal val ChartRatioL = Color(0xFFA85B00)
+internal val ChartRatioD = Color(0xFFF6A62A)
+internal val PortfolioShares = listOf(
+    Color(0xFF478FDF),
+    Color(0xFF20AD93),
+    Color(0xFFAE81E5),
+    Color(0xFFD89739),
+    Color(0xFFD9687C),
+    Color(0xFF6D839C),
+    Color(0xFF669D61),
+    Color(0xFFC59B80),
+)

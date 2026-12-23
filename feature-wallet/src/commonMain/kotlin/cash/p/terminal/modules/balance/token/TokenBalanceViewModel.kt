@@ -42,8 +42,8 @@ import cash.p.terminal.core.storage.toRecordUidMap
 import cash.p.terminal.core.usecase.UpdateSwapProviderTransactionsStatusUseCase
 import cash.p.terminal.core.zcashAddressSpecs
 import cash.p.terminal.entities.SwapProviderTransaction
-import cash.p.terminal.featureStacking.ui.staking.StackingType
-import cash.p.terminal.featureStacking.ui.staking.stackingType
+import cash.p.terminal.wallet.StackingType
+import cash.p.terminal.wallet.stackingType
 import cash.p.terminal.modules.balance.BackupRequiredError
 import cash.p.terminal.modules.balance.BalanceViewItem
 import cash.p.terminal.modules.balance.BalanceViewItemFactory

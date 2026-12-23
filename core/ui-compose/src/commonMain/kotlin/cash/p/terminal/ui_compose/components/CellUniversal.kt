@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
@@ -51,33 +50,6 @@ fun CellUniversal(
             modifier = Modifier
                 .defaultMinSize(minHeight = 48.dp)
                 .padding(vertical = paddingVertical, horizontal = paddingHorizontal),
-            horizontalArrangement = Arrangement.Start,
-            verticalAlignment = Alignment.CenterVertically,
-            content = content
-        )
-    }
-}
-
-@Composable
-fun CellUniversalFixedHeight(
-    borderTop: Boolean = true,
-    height: Dp,
-    paddingHorizontal: Dp = 16.dp,
-    content: @Composable() (RowScope.() -> Unit),
-) {
-    Box {
-        if (borderTop) {
-            HorizontalDivider(
-                thickness = 1.dp,
-                color = ComposeAppTheme.colors.borderDivider,
-                modifier = Modifier.align(Alignment.TopCenter)
-            )
-        }
-
-        Row(
-            modifier = Modifier
-                .height(height)
-                .padding(horizontal = paddingHorizontal),
             horizontalArrangement = Arrangement.Start,
             verticalAlignment = Alignment.CenterVertically,
             content = content

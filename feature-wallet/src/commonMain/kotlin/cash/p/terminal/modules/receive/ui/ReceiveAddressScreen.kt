@@ -82,7 +82,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import cash.p.beam.BeamAddressType
-import cash.p.terminal.modules.coin.overview.ui.Loading
+import cash.p.terminal.ui_compose.components.Loading
 import cash.p.terminal.modules.receive.ReceiveModule
 import cash.p.terminal.modules.receive.ReceiveModule.UiState
 import cash.p.terminal.strings.helpers.TranslatableString

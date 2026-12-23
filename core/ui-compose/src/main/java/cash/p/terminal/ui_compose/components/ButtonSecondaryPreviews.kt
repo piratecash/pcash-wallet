@@ -7,9 +7,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import cash.p.terminal.ui_compose.Select
-import cash.p.terminal.strings.helpers.TranslatableString
-import cash.p.terminal.strings.helpers.WithTranslatableTitle
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.ic_info_20
@@ -132,45 +129,4 @@ private fun ButtonSecondaryTransparentPreview() {
             )
         }
     }
-}
-
-@Preview(showBackground = true, backgroundColor = 0xFF1C1C1E)
-@Composable
-private fun ButtonSecondaryTogglePreview() {
-    ComposeAppTheme {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            ButtonSecondaryToggle(
-                select = Select(
-                    selected = PreviewToggleOption.Option1,
-                    options = PreviewToggleOption.entries
-                ),
-                onSelect = {}
-            )
-            ButtonSecondaryToggle(
-                select = Select(
-                    selected = PreviewToggleOption.Option2,
-                    options = PreviewToggleOption.entries
-                ),
-                onSelect = {}
-            )
-            ButtonSecondaryToggle(
-                select = Select(
-                    selected = PreviewToggleOption.Option1,
-                    options = PreviewToggleOption.entries
-                ),
-                onSelect = {},
-                enabled = false
-            )
-        }
-    }
-}
-
-private enum class PreviewToggleOption : WithTranslatableTitle {
-    Option1, Option2, Option3;
-
-    override val title: TranslatableString
-        get() = TranslatableString.PlainString(name)
 }

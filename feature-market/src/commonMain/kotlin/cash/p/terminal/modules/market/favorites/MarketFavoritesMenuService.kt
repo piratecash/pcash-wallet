@@ -1,5 +1,6 @@
 package cash.p.terminal.modules.market.favorites
 
+import cash.p.terminal.modules.market.SortingField
 import cash.p.terminal.modules.market.TimeDuration
 import cash.p.terminal.wallet.favorites.MarketFavoritesChangeListener
 import io.horizontalsystems.core.MarketSettingsStore
@@ -9,10 +10,11 @@ class MarketFavoritesMenuService(
     private val changeListener: MarketFavoritesChangeListener
 ) {
 
-    var listSorting: WatchlistSorting
-        get() = settings.marketFavoritesSorting.toEnumOr(WatchlistSorting.Manual)
+    /** One sorting for all coins and the watchlist; the watchlist widget follows it. */
+    var sorting: SortingField
+        get() = SortingField.fromString(settings.marketCoinsSorting) ?: SortingField.HighestCap
         set(value) {
-            settings.marketFavoritesSorting = value.name
+            settings.marketCoinsSorting = value.name
             changeListener.onFavoritesChanged()
         }
 
@@ -20,13 +22,6 @@ class MarketFavoritesMenuService(
         get() = settings.marketFavoritesPeriod.toEnumOr(TimeDuration.OneDay)
         set(value) {
             settings.marketFavoritesPeriod = value.name
-            changeListener.onFavoritesChanged()
-        }
-
-    var showSignals: Boolean
-        get() = settings.marketFavoritesShowSignals
-        set(value) {
-            settings.marketFavoritesShowSignals = value
             changeListener.onFavoritesChanged()
         }
 

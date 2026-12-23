@@ -43,10 +43,27 @@ class MarketWidgetStateSerializerTest {
     }
 
     @Test
+    fun readFrom_persistedTopPlatformsWidget_fallsBackToTopGainersWithoutItems() = runTest {
+        val json = """
+            {"widgetId":9,"type":"topPlatforms","loading":false,"error":"boom","updateTimestampMillis":1,
+            "items":[{"uid":"ethereum","title":"Ethereum","subtitle":"1 protocol","label":"1","value":"10 USD",
+            "diff":1,"imageRemoteUrl":"https://example.com/ethereum.png"}]}
+        """.trimIndent()
+
+        val state = read(json)
+
+        assertEquals(9, state.widgetId)
+        assertEquals(MarketWidgetType.TopGainers, state.type)
+        assertTrue(state.items.isEmpty())
+        assertTrue(state.loading)
+        assertEquals(null, state.error)
+    }
+
+    @Test
     fun readFrom_knownType_keepsStateUnchanged() = runTest {
         val state = MarketWidgetState(
             widgetId = 3,
-            type = MarketWidgetType.TopPlatforms,
+            type = MarketWidgetType.TopGainers,
             items = listOf(item),
             error = "offline",
             updateTimestampMillis = 42,

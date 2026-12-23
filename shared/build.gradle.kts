@@ -94,7 +94,6 @@ kotlin {
                 implementation(libs.kotlinx.coroutines.test)
                 implementation(libs.koin.test.junit4)
                 implementation(libs.ktor.client.core)
-                implementation(project(":components:chartview"))
                 implementation(libs.ethereum.kit)
                 implementation(libs.beam.sdk)
             }

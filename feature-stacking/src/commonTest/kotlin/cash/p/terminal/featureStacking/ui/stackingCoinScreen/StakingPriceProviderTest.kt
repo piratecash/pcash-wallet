@@ -1,6 +1,6 @@
 package cash.p.terminal.featureStacking.ui.stackingCoinScreen
 
-import cash.p.terminal.featureStacking.ui.staking.StackingType
+import cash.p.terminal.wallet.StackingType
 import cash.p.terminal.network.pirate.domain.enity.PriceChangeCoinInfo
 import cash.p.terminal.network.pirate.domain.repository.PiratePlaceRepository
 import cash.p.terminal.network.pirate.domain.useCase.FiatCurrencyRateService

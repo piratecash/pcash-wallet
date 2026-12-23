@@ -37,7 +37,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.job
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -75,7 +74,7 @@ class ResetUseCaseTest {
     }
 
     @Test
-    fun invoke_favoritesPresent_leavesFavoritesAndManualOrderEmpty() = runTest {
+    fun invoke_favoritesPresent_leavesFavoritesEmpty() = runTest {
         prepareFilePurge()
         val file = File(temporaryFolder.newFolder("favorites"), "favorites.preferences_pb")
         val favorites = favoritesManager(file)
@@ -84,7 +83,6 @@ class ResetUseCaseTest {
         reset(favorites)()
 
         assertEquals(emptyList(), favorites.getAll())
-        assertEquals(emptyList(), favorites.manualSortingOrder.first())
         releaseFavoriteStores()
         assertEquals(emptyList(), favoritesManager(file).getAll())
     }
@@ -130,7 +128,6 @@ class ResetUseCaseTest {
         releaseFavoriteStores()
         val restarted = favoritesManager(file, listOf(legacyMigration()))
         assertEquals(listOf("bitcoin"), restarted.getAll())
-        assertEquals(listOf("bitcoin"), restarted.manualSortingOrder.first())
     }
 
     // DataStore frees its file only once the owning scope completes; reopening before that throws.

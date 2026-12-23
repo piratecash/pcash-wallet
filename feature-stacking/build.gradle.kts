@@ -42,7 +42,6 @@ kotlin {
                 implementation(project(":core:ui-compose"))
                 implementation(project(":core:resources"))
                 implementation(project(":core:network"))
-                implementation(project(":components:chartview"))
                 implementation(project(":feature-premium"))
 
                 implementation(libs.compose.multiplatform.runtime)

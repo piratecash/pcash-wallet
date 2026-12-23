@@ -2,7 +2,7 @@ package cash.p.terminal.modules.balance.token
 
 import cash.p.terminal.core.MoneroSpendReadiness
 import cash.p.terminal.core.managers.HistoryRescanState
-import cash.p.terminal.featureStacking.ui.staking.StackingType
+import cash.p.terminal.wallet.StackingType
 import cash.p.terminal.modules.balance.BalanceViewItem
 import cash.p.terminal.modules.balance.DefaultBalanceXRateRepository
 import cash.p.terminal.modules.balance.monero.MoneroAwaitingInfo

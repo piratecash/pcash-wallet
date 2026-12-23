@@ -298,6 +298,19 @@ class ManageWalletsViewModelTest : KoinTest {
     }
 
     @Test
+    fun refreshPublicKeys_keyScannedOnAnotherPage_enablesWithoutScan() = runTest(dispatcher) {
+        val viewModel = tangemViewModel(emptyList())
+        assertFalse(viewModel.canEnableWithoutScan(bep20Token))
+        coEvery { hardwarePublicKeyStorage.getAllPublicKeys(tangemAccount.id) } returns
+            listOf(hardwareKey(BlockchainType.BinanceSmartChain, TokenType.Native))
+
+        viewModel.refreshPublicKeys()
+        advanceUntilIdle()
+
+        assertTrue(viewModel.canEnableWithoutScan(bep20Token))
+    }
+
+    @Test
     fun enable_bep20WithoutBscKey_queuesForScan() = runTest(dispatcher) {
         val viewModel = tangemViewModel(emptyList())
 

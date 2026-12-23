@@ -10,9 +10,6 @@ object EncodedSecrets : KoinComponent {
     val OPEN_SEA_API_KEY = decoder.decode(listOf(
         "EgUDF14dRkQDX1oGGUVUEEtCV0MGVFddWkVREksTTFs="
     ))
-    val TWITTER_BEARER_TOKEN = decoder.decode(listOf(
-        "MSIgMilsMTQjLSgibDEgMjI2LjMlKwkMIwUgNW8xbylFGSYTM0UQYTshEBQgIh4bCiAKJS5LVi0qGSw="
-    ))
     val BSCSCAN_KEY = decoder.decode(listOf(
         "IlBYRSV+OjshJzFRdDtVNjo6P0EhNjcoOkBUOn0mYzAhLw==",
         "NjJTOztjPjAqOi5UHCVYRSNGOzRXNihQPyYjQm82GyUhIFwiJDZeGSohMFVfLXchJEY1OVY3Piw/MFwqLEx3SR1aJSY9TzNAURs9JigiKih1Qjg4RzImPzRSKz40MzJGHz59Pj45Ii1NRSlvNSM4KDMyYyE2PTVDXDM3K1cqLigvRhgxHz8jJydXVF8+byRMUC5aMndJKjBKJSErJSApMDdGKz12N28wQFcgJlQrRGpGPlo6Myd6KTI5OyMsIDEzPCA5ND9GdCd4XEsmIiQ1KTkBNiBVLzAmdSEkJiA6NzguJ1YkNyBTNmAiYzhKOSRbMkorfVxNMztbKWM9MTsjIj8zJSIoLjUoVjUbIHg5KlcgISI5OGg3"
@@ -55,9 +52,6 @@ object EncodedSecrets : KoinComponent {
     ))
     val ALPHA_AML_API_KEY = decoder.decode(listOf(
         "FRorGwpqExwtBSMqeAooQj0eJUtKBBcjXBFXIlcSQy4HOyMqVzoGbwkXUD0AL246GxckPgY9DSsGCyUwCi14SUYKJBkWACk5HnczPBElBA9FFCI6RTo7EVYsFCRZPA8lWT5mWF0uKiAWASYYHiwbPio1GgoUNiEANjwcJldQWz0dRkojTRs0DSlVCAsMaDoC"
-    ))
-    val NEWS_API_KEY = decoder.decode(listOf(
-        "RAVVSlkdQUIEDVlVT0hTRxAWDUsBWVwIXhRSTEhHGF8VAxZSAhUJSUEWA1VZUUhJWUIQElZCUAMPX1xCVBJMQA=="
     ))
     val EXOLIX_API_KEY = decoder.decode(listOf(
         "HSAjJytsBTgMBCFRdDkJFToUORwOCVYeNToxMFk2Ty05DkUJFAsjfiI7CRwwEF0eETcATiEXEwRZPCcRKiJaOg=="

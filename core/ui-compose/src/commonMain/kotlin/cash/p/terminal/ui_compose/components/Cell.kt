@@ -1,5 +1,7 @@
 package cash.p.terminal.ui_compose.components
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.expandVertically
@@ -10,10 +12,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -22,10 +22,8 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -328,62 +326,6 @@ fun CellMultilineClear(
     }
 }
 
-@Composable
-fun CellSingleLineClear(
-    modifier: Modifier = Modifier,
-    borderTop: Boolean = false,
-    borderBottom: Boolean = false,
-    content: @Composable RowScope.() -> Unit,
-) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(48.dp)
-    ) {
-        if (borderTop) {
-            HorizontalDivider(
-                thickness = 1.dp,
-                color = ComposeAppTheme.colors.borderDivider,
-                modifier = Modifier.align(Alignment.TopCenter)
-            )
-        }
-
-        if (borderBottom) {
-            HorizontalDivider(
-                thickness = 1.dp,
-                color = ComposeAppTheme.colors.borderDivider,
-                modifier = Modifier.align(Alignment.BottomCenter)
-            )
-        }
-
-        Row(
-            modifier = modifier
-                .fillMaxSize()
-                .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            content = content
-        )
-    }
-}
-
-
-@Composable
-fun CellFooter(text: String) {
-    Box(
-        modifier = Modifier
-            .height(58.dp)
-            .fillMaxWidth(),
-    ) {
-        HorizontalDivider(color = ComposeAppTheme.colors.borderDivider)
-        caption_grey(
-            text = text,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 12.dp),
-            textAlign = TextAlign.Center
-        )
-    }
-}
 
 @Composable
 fun ColumnUniversal(

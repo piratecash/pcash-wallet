@@ -149,6 +149,8 @@ class App : CoreApp(), WorkConfiguration.Provider, SingletonImageLoader.Factory 
     private val walletServicesStarter: WalletServicesStarter by inject(WalletServicesStarter::class.java)
 
     override fun onCreate() {
+        // The heap analyzer process must not start Koin and the wallets on the same databases.
+        if (isLeakAnalyzerProcess()) return
         super.onCreate()
 
         if (BuildConfig.DIAGNOSTIC_LOGGING) {

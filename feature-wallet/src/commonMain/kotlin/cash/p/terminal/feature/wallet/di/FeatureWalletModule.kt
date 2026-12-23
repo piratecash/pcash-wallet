@@ -338,9 +338,10 @@ import cash.p.terminal.modules.balance.token.addresspoisoning.AddressPoisoningVi
 import cash.p.terminal.modules.balance.token.creationblock.CreationBlockViewModel
 import cash.p.terminal.modules.signmessage.SignMessageViewModel
 import cash.p.terminal.modules.balance.token.tokenBalanceViewModel
-import cash.p.terminal.modules.coin.overview.TokenWalletActions
+import cash.p.terminal.modules.coin.TokenWalletActions
 import cash.p.terminal.modules.displayoptions.DisplayOptionsViewModel
 import cash.p.terminal.modules.managewallets.ManageWalletsTokenWalletActions
+import cash.p.terminal.modules.market.data.MarketWalletHoldings
 import cash.p.terminal.core.adapters.zcash.ZcashSingleUseAddressManager
 import cash.p.terminal.core.adapters.zcash.ZcashTransparentIndexStore
 import cash.p.terminal.core.adapters.zcash.server.ZcashServerProber
@@ -360,6 +361,7 @@ import cash.p.terminal.core.storage.ZcashSingleUseAddressStorage
 import cash.p.terminal.domain.usecase.ClearZCashWalletDataUseCase
 import cash.p.terminal.modules.balance.DefaultBalanceService
 import cash.p.terminal.modules.balance.DefaultBalanceXRateRepository
+import cash.p.terminal.modules.balance.DefaultMarketWalletHoldings
 import cash.p.terminal.modules.balance.TotalBalance
 import cash.p.terminal.modules.balance.TotalService
 import cash.p.terminal.modules.tokenselect.TokenSelectViewModel
@@ -799,6 +801,7 @@ val featureWalletModule = module {
     factoryOf(::BalanceViewItemFactory)
     singleOf(::AccountTokenSupport)
     factoryOf(::ManageWalletsTokenWalletActions) bind TokenWalletActions::class
+    singleOf(::DefaultMarketWalletHoldings) bind MarketWalletHoldings::class
     factoryOf(::TotalService)
     factoryOf(::TotalBalance)
     viewModel { balanceViewModel() }

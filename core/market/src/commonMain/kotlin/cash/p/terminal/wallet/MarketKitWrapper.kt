@@ -6,12 +6,12 @@ import cash.p.terminal.wallet.entities.Coin
 import cash.p.terminal.wallet.managers.VirtualCoinMapper
 import cash.p.terminal.wallet.models.CoinPrice
 import cash.p.terminal.wallet.models.MarketInfo
+import cash.p.terminal.wallet.models.RankMultiValue
 import io.horizontalsystems.core.entities.BlockchainType
-import io.horizontalsystems.core.models.HsPeriodType
-import io.horizontalsystems.core.models.HsTimePeriod
 import io.reactivex.Observable
 import io.reactivex.Single
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.rx2.await
 import kotlinx.coroutines.withContext
 import java.math.BigDecimal
 
@@ -61,41 +61,8 @@ class MarketKitWrapper(
     fun marketInfosSingle(top: Int, currencyCode: String, defi: Boolean) =
         marketKit.marketInfosSingle(top, currencyCode, defi)
 
-    fun advancedMarketInfosSingle(top: Int = 250, currencyCode: String) =
-        marketKit.advancedMarketInfosSingle(top, currencyCode)
-
     fun marketInfosSingle(coinUids: List<String>, currencyCode: String): Single<List<MarketInfo>> =
         marketKit.marketInfosSingle(coinUids.removeCustomCoins(), currencyCode)
-
-    fun marketInfosSingle(categoryUid: String, currencyCode: String) =
-        marketKit.marketInfosSingle(categoryUid, currencyCode)
-
-    suspend fun marketInfoOverviewSingle(coinUid: String, currencyCode: String, language: String) =
-        withContext(Dispatchers.IO) {
-            marketKit.marketInfoOverviewSingle(coinUid, currencyCode, language)
-        }
-
-    fun analyticsSingle(coinUid: String, currencyCode: String) =
-        marketKit.analyticsSingle(coinUid, currencyCode)
-
-    fun marketInfoTvlSingle(coinUid: String, currencyCode: String, timePeriod: HsTimePeriod) =
-        marketKit.marketInfoTvlSingle(coinUid, currencyCode, timePeriod)
-
-    fun marketInfoGlobalTvlSingle(chain: String, currencyCode: String, timePeriod: HsTimePeriod) =
-        marketKit.marketInfoGlobalTvlSingle(chain, currencyCode, timePeriod)
-
-    fun defiMarketInfosSingle(currencyCode: String) = marketKit.defiMarketInfosSingle(currencyCode)
-
-    // Categories
-
-    fun coinCategoriesSingle(currencyCode: String) = marketKit.coinCategoriesSingle(currencyCode)
-
-    fun coinCategoryMarketPointsSingle(
-        categoryUid: String,
-        interval: HsTimePeriod,
-        currencyCode: String
-    ) =
-        marketKit.coinCategoryMarketPointsSingle(categoryUid, interval, currencyCode)
 
     suspend fun sync(forceUpdate: Boolean) = marketKit.sync(forceUpdate)
 
@@ -162,10 +129,6 @@ class MarketKitWrapper(
             timestamp
         )
 
-    // Posts
-
-    fun postsSingle() = marketKit.postsSingle()
-
     // Market Tickers
 
     suspend fun marketTickersSingle(coinUid: String, currencyCode: String) =
@@ -173,103 +136,12 @@ class MarketKitWrapper(
             marketKit.marketTickersSingle(coinUid, currencyCode)
         }
 
-    // Details
-
-    fun tokenHoldersSingle(coinUid: String, blockchainUid: String) =
-        marketKit.tokenHoldersSingle(coinUid, blockchainUid)
-
-    fun treasuriesSingle(coinUid: String, currencyCode: String) =
-        marketKit.treasuriesSingle(coinUid, currencyCode)
-
-    fun investmentsSingle(coinUid: String) = marketKit.investmentsSingle(coinUid)
-
-    fun coinReportsSingle(coinUid: String) = marketKit.coinReportsSingle(coinUid)
-
     // Pro Details
 
-    suspend fun cexVolumesSingle(coinUid: String, currencyCode: String, timePeriod: HsTimePeriod) =
+    suspend fun cexVolumeRanks(currencyCode: String): List<RankMultiValue> =
         withContext(Dispatchers.IO) {
-            marketKit.cexVolumesSingle(coinUid, currencyCode, timePeriod)
+            marketKit.cexVolumeRanksSingle(currencyCode).await()
         }
-
-    fun dexLiquiditySingle(coinUid: String, currencyCode: String, timePeriod: HsTimePeriod) =
-        marketKit.dexLiquiditySingle(coinUid, currencyCode, timePeriod)
-
-    fun dexVolumesSingle(coinUid: String, currencyCode: String, timePeriod: HsTimePeriod) =
-        marketKit.dexVolumesSingle(coinUid, currencyCode, timePeriod)
-
-    fun transactionDataSingle(coinUid: String, timePeriod: HsTimePeriod, platform: String?) =
-        marketKit.transactionDataSingle(coinUid, timePeriod, platform)
-
-    fun activeAddressesSingle(coinUid: String, timePeriod: HsTimePeriod) =
-        marketKit.activeAddressesSingle(coinUid, timePeriod)
-
-    fun cexVolumeRanksSingle(currencyCode: String) =
-        marketKit.cexVolumeRanksSingle(currencyCode)
-
-    fun dexVolumeRanksSingle(currencyCode: String) =
-        marketKit.dexVolumeRanksSingle(currencyCode)
-
-    fun dexLiquidityRanksSingle(currencyCode: String) =
-        marketKit.dexLiquidityRanksSingle(currencyCode)
-
-    fun activeAddressRanksSingle(currencyCode: String) =
-        marketKit.activeAddressRanksSingle(currencyCode)
-
-    fun transactionCountsRanksSingle(currencyCode: String) =
-        marketKit.transactionCountsRanksSingle(currencyCode)
-
-    fun revenueRanksSingle(currencyCode: String) =
-        marketKit.revenueRanksSingle(currencyCode)
-
-    fun feeRanksSingle(currencyCode: String) =
-        marketKit.feeRanksSingle(currencyCode)
-
-    fun holdersRanksSingle(currencyCode: String) =
-        marketKit.holderRanksSingle(currencyCode)
-
-    // Overview
-
-    fun marketOverviewSingle(currencyCode: String) = marketKit.marketOverviewSingle(currencyCode)
-
-    fun marketGlobalSingle(currencyCode: String) = marketKit.marketGlobalSingle(currencyCode)
-
-    fun topPairsSingle(currencyCode: String, page: Int, limit: Int) =
-        marketKit.topPairsSingle(currencyCode, page, limit)
-
-    fun topMoversSingle(currencyCode: String) = marketKit.topMoversSingle(currencyCode)
-
-    fun topCoinsMarketInfosSingle(top: Int, currencyCode: String) =
-        marketKit.topCoinsMarketInfosSingle(top, currencyCode)
-
-    // Chart Info
-
-    suspend fun chartPointsSingle(coinUid: String, currencyCode: String, periodType: HsPeriodType) =
-        withContext(Dispatchers.IO) {
-            marketKit.chartPointsSingle(coinUid, currencyCode, periodType)
-        }
-
-    // Global Market Info
-
-    fun globalMarketPointsSingle(currencyCode: String, timePeriod: HsTimePeriod) =
-        marketKit.globalMarketPointsSingle(currencyCode, timePeriod)
-
-    fun topPlatformsSingle(currencyCode: String) =
-        marketKit.topPlatformsSingle(currencyCode)
-
-    fun topPlatformMarketCapStartTimeSingle(platform: String) =
-        marketKit.topPlatformMarketCapStartTimeSingle(platform)
-
-    fun topPlatformMarketCapPointsSingle(
-        chain: String,
-        currencyCode: String,
-        periodType: HsPeriodType
-    ) = marketKit.topPlatformMarketCapPointsSingle(chain, currencyCode, periodType)
-
-    fun topPlatformCoinListSingle(chain: String, currencyCode: String) =
-        marketKit.topPlatformMarketInfosSingle(chain, currencyCode)
-
-    fun getCoinSignalsSingle(coinUids: List<String>) = marketKit.coinsSignalsSingle(coinUids)
 
     // Misc
 
@@ -282,11 +154,4 @@ class MarketKitWrapper(
     fun sendStats(stats: String, appVersion: String, appId: String?): Single<Unit> {
         return marketKit.sendStats(stats, appVersion, appId)
     }
-
-    // Etf
-
-    fun etfs(currencyCode: String) = marketKit.etfSingle(currencyCode)
-
-    fun etfPoints(currencyCode: String) = marketKit.etfPointSingle(currencyCode)
-
 }

@@ -1,9 +1,6 @@
 package cash.p.terminal.widgets
 
-import cash.p.terminal.resources.MarketTopPlatforms_Protocols
-import cash.p.terminal.resources.Res
 import cash.p.terminal.wallet.alternativeImageUrl
-import cash.p.terminal.core.iconUrl
 import cash.p.terminal.wallet.imageUrl
 import cash.p.terminal.wallet.MarketKitWrapper
 import cash.p.terminal.wallet.favorites.MarketFavoritesManager
@@ -11,21 +8,15 @@ import cash.p.terminal.modules.market.MarketItem
 import cash.p.terminal.modules.market.SortingField
 import cash.p.terminal.modules.market.TimeDuration
 import cash.p.terminal.modules.market.favorites.MarketFavoritesMenuService
-import cash.p.terminal.modules.market.favorites.WatchlistSorting
-import cash.p.terminal.modules.market.favorites.period
 import cash.p.terminal.modules.market.sort
-import cash.p.terminal.modules.market.topplatforms.TopPlatformsRepository
 import io.horizontalsystems.core.CurrencyManager
 import io.horizontalsystems.core.IAppNumberFormatter
-import io.horizontalsystems.core.Translator
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.rx2.await
 
 class MarketWidgetRepository(
     private val marketKit: MarketKitWrapper,
     private val favoritesManager: MarketFavoritesManager,
     private val favoritesMenuService: MarketFavoritesMenuService,
-    private val topPlatformsRepository: TopPlatformsRepository,
     private val currencyManager: CurrencyManager,
     private val numberFormatter: IAppNumberFormatter
 ) {
@@ -40,50 +31,13 @@ class MarketWidgetRepository(
     suspend fun getMarketItems(marketWidgetType: MarketWidgetType): List<MarketWidgetItem> =
         when (marketWidgetType) {
             MarketWidgetType.Watchlist -> {
-                getWatchlist(
-                    favoritesMenuService.listSorting,
-                    favoritesManager.manualSortingOrder.first(),
-                    favoritesMenuService.timeDuration
-                )
+                getWatchlist(favoritesMenuService.sorting, favoritesMenuService.timeDuration)
             }
 
             MarketWidgetType.TopGainers -> {
                 getTopGainers()
             }
-
-            MarketWidgetType.TopPlatforms -> {
-                getTopPlatforms()
-            }
         }
-
-    private suspend fun getTopPlatforms(): List<MarketWidgetItem> {
-        val platformItems = topPlatformsRepository.get(
-            sortingField = SortingField.HighestCap,
-            timeDuration = TimeDuration.OneDay,
-            currencyCode = currency.code,
-            forceRefresh = true,
-            limit = itemsLimit
-        )
-        return platformItems.map { item ->
-            MarketWidgetItem(
-                uid = item.platform.uid,
-                title = item.platform.name,
-                subtitle = Translator.getString(
-                    Res.string.MarketTopPlatforms_Protocols,
-                    item.protocols
-                ),
-                label = item.rank.toString(),
-                value = numberFormatter.formatFiatShort(
-                    item.marketCap,
-                    currency.symbol,
-                    2
-                ),
-                diff = item.changeDiff,
-                blockchainTypeUid = null,
-                imageRemoteUrl = item.platform.iconUrl
-            )
-        }
-    }
 
     private suspend fun getTopGainers(): List<MarketWidgetItem> {
         val marketItems = marketKit.marketInfosSingle(topGainers, currency.code, false)
@@ -99,8 +53,7 @@ class MarketWidgetRepository(
     }
 
     private suspend fun getWatchlist(
-        listSorting: WatchlistSorting,
-        manualSortOrder: List<String>,
+        sorting: SortingField,
         timeDuration: TimeDuration
     ): List<MarketWidgetItem> {
         val favoriteCoinUids = favoritesManager.getAll()
@@ -110,23 +63,10 @@ class MarketWidgetRepository(
             marketItems = marketKit.marketInfosSingle(favoriteCoinUids, currency.code)
                 .await()
                 .map { marketInfo ->
-                    MarketItem.createFromCoinMarket(marketInfo, currency, timeDuration.period)
+                    MarketItem.createFromCoinMarket(marketInfo, currency, timeDuration)
                 }
 
-            if (listSorting == WatchlistSorting.Manual) {
-                marketItems = marketItems.sortedBy {
-                    manualSortOrder.indexOf(it.fullCoin.coin.uid)
-                }
-            } else {
-                val sortField = when (listSorting) {
-                    WatchlistSorting.HighestCap -> SortingField.HighestCap
-                    WatchlistSorting.LowestCap -> SortingField.LowestCap
-                    WatchlistSorting.Gainers -> SortingField.TopGainers
-                    WatchlistSorting.Losers -> SortingField.TopLosers
-                    else -> throw IllegalStateException("Manual sorting should be handled separately")
-                }
-                marketItems = marketItems.sort(sortField)
-            }
+            marketItems = marketItems.sort(sorting)
         }
 
         return marketItems.map { marketWidgetItem(it) }

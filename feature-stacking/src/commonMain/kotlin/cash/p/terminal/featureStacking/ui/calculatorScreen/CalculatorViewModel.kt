@@ -7,7 +7,7 @@ import androidx.lifecycle.viewModelScope
 import cash.p.terminal.featureStacking.ui.stackingCoinScreen.StakingPriceProvider
 import cash.p.terminal.featureStacking.ui.stackingCoinScreen.attempt
 import cash.p.terminal.featureStacking.ui.stackingCoinScreen.stakingFiat
-import cash.p.terminal.featureStacking.ui.staking.StackingType
+import cash.p.terminal.wallet.StackingType
 import cash.p.terminal.network.pirate.domain.enity.CalculatorItemData
 import cash.p.terminal.network.pirate.domain.repository.PiratePlaceRepository
 import co.touchlab.kermit.Logger

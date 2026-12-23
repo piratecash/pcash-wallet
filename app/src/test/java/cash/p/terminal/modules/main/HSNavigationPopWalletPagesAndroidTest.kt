@@ -14,8 +14,6 @@ import cash.p.terminal.modules.displayoptions.DisplayOptionsPage
 import cash.p.terminal.modules.manageaccount.ManageAccountPage
 import cash.p.terminal.modules.manageaccounts.ManageAccountsModule
 import cash.p.terminal.modules.manageaccounts.ManageAccountsPage
-import cash.p.terminal.modules.market.platform.MarketPlatformPage
-import cash.p.terminal.modules.market.topplatforms.Platform
 import cash.p.terminal.modules.multiswap.SwapPage
 import cash.p.terminal.modules.nft.NftCollectionSource
 import cash.p.terminal.modules.nft.NftPreviewPage
@@ -115,6 +113,5 @@ class HSNavigationPopWalletPagesAndroidTest {
         ManageAccountPage(ManageAccountPage.Input("account-id")),
         ManageAccountsPage(ManageAccountsModule.Mode.Manage),
         CoinPage(CoinFragmentInput("bitcoin")),
-        MarketPlatformPage(Platform("ethereum", "Ethereum")),
     )
 }

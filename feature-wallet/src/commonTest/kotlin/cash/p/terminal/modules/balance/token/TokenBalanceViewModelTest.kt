@@ -66,7 +66,7 @@ import cash.p.terminal.resources.zcash_shield_post_quantum_fee_hint
 import cash.p.terminal.resources.hardware_connect_device_to_sync
 import cash.p.terminal.resources.trezor_not_initialized_description
 import cash.p.terminal.manager.IConnectivityManager
-import cash.p.terminal.featureStacking.ui.staking.StackingType
+import cash.p.terminal.wallet.StackingType
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.IBalanceAdapter
 import cash.p.terminal.wallet.IWalletManager

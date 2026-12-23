@@ -68,29 +68,37 @@ class DesktopSettingsStoreTest {
     @Test
     fun write_allKeys_surviveReopeningTheFile() {
         val first = openStore()
-        first.marketSearchRecentCoinUids = listOf("bitcoin", "ethereum")
-        first.marketFavoritesSorting = "HighestCap"
         first.marketFavoritesPeriod = "OneDay"
-        first.marketFavoritesShowSignals = true
         first.chartIndicatorsEnabled = true
         first.marketsTabEnabled = false
         first.launchPage = "Watchlist"
         first.currentMarketTab = "Posts"
         first.baseCurrencyCode = "EUR"
+        first.marketCollectionsEnabled = false
+        first.marketSparklinesEnabled = false
+        first.marketPageSize = 50
+        first.marketMetricsPreset = "Trader"
+        first.marketCustomMetrics = listOf("price", "volume24h")
+        first.marketPeriod = "SevenDays"
+        first.marketCoinsSorting = "HighestPrice"
         closeStore(scopes.removeAt(scopes.lastIndex))
 
         val second = openStore()
 
-        assertEquals(listOf("bitcoin", "ethereum"), second.marketSearchRecentCoinUids)
-        assertEquals("HighestCap", second.marketFavoritesSorting)
         assertEquals("OneDay", second.marketFavoritesPeriod)
-        assertTrue(second.marketFavoritesShowSignals)
         assertTrue(second.chartIndicatorsEnabled)
         assertFalse(second.marketsTabEnabled)
         assertFalse(second.marketsTabEnabledFlow.value)
         assertEquals("Watchlist", second.launchPage)
         assertEquals("Posts", second.currentMarketTab)
         assertEquals("EUR", second.baseCurrencyCode)
+        assertFalse(second.marketCollectionsEnabled)
+        assertFalse(second.marketSparklinesEnabled)
+        assertEquals(50, second.marketPageSize)
+        assertEquals("Trader", second.marketMetricsPreset)
+        assertEquals(listOf("price", "volume24h"), second.marketCustomMetrics)
+        assertEquals("SevenDays", second.marketPeriod)
+        assertEquals("HighestPrice", second.marketCoinsSorting)
     }
 
     @Test
@@ -160,15 +168,19 @@ class DesktopSettingsStoreTest {
     }
 
     private fun assertDefaults(store: DesktopSettingsStore) {
-        assertEquals(emptyList<String>(), store.marketSearchRecentCoinUids)
-        assertNull(store.marketFavoritesSorting)
         assertNull(store.marketFavoritesPeriod)
-        assertFalse(store.marketFavoritesShowSignals)
         assertFalse(store.chartIndicatorsEnabled)
         assertTrue(store.marketsTabEnabled)
         assertTrue(store.marketsTabEnabledFlow.value)
         assertNull(store.launchPage)
         assertNull(store.currentMarketTab)
         assertNull(store.baseCurrencyCode)
+        assertTrue(store.marketCollectionsEnabled)
+        assertTrue(store.marketSparklinesEnabled)
+        assertEquals(10, store.marketPageSize)
+        assertNull(store.marketMetricsPreset)
+        assertEquals(emptyList<String>(), store.marketCustomMetrics)
+        assertNull(store.marketPeriod)
+        assertNull(store.marketCoinsSorting)
     }
 }

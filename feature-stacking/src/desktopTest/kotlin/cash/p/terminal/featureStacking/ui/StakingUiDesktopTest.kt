@@ -13,7 +13,7 @@ import androidx.compose.ui.test.runComposeUiTest
 import cash.p.terminal.featureStacking.ui.calculatorScreen.CalculatorActions
 import cash.p.terminal.featureStacking.ui.calculatorScreen.CalculatorUIState
 import cash.p.terminal.featureStacking.ui.staking.CalculatorSheet
-import cash.p.terminal.featureStacking.ui.staking.StackingType
+import cash.p.terminal.wallet.StackingType
 import cash.p.terminal.featureStacking.ui.stackingCoinScreen.MasternodePoolCard
 import cash.p.terminal.featureStacking.ui.stackingCoinScreen.NoOpStackingCoinActions
 import cash.p.terminal.featureStacking.ui.stackingCoinScreen.StackingCoinActions

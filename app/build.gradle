@@ -460,6 +460,7 @@ dependencies {
 
     def leakCanary = libs.leakcanary.android
     debugImplementation leakCanary
+    debugImplementation libs.leakcanary.android.process
 
     // Wallet kits
     implementation(libs.beam.sdk)
@@ -510,8 +511,6 @@ dependencies {
 
     // Ethereum Name Service
     implementation libs.web3j.crypto
-
-    implementation libs.twitter.text
 
     implementation libs.kotlinx.coroutines.rx2
 

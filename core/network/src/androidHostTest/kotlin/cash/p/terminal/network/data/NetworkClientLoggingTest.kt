@@ -68,6 +68,17 @@ class NetworkClientLoggingTest {
     }
 
     @Test
+    fun logging_amountQuery_neverPrintsTheValue() = runTest {
+        client.get("https://example.com/calc?coin=pirate&amount=6250.123456&period=day")
+        client.get("https://example.com/rates?from=btc&claimedDepositAmount=0.4321987&to=eth")
+
+        val output = logged.joinToString("\n")
+        assertFalse(output.contains("6250.123456") || output.contains("0.4321987"))
+        assertTrue(output.contains("coin=pirate") && output.contains("to=eth"))
+        assertTrue(requests.first().url.toString().contains("amount=6250.123456"))
+    }
+
+    @Test
     fun logging_amlApis_neverPrintTheKey() = runTest {
         body = """{"data":{"risk_level":1}}"""
         HashDitApi(client, "https://hashdit.example/", SECRET).riskLevel(1, "0xabc")

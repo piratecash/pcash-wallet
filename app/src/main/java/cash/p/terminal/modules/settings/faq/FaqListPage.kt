@@ -21,7 +21,7 @@ import cash.p.terminal.core.LocalizedException
 import cash.p.terminal.core.toResString
 import cash.p.terminal.entities.Faq
 import cash.p.terminal.ui_compose.entities.ViewState
-import cash.p.terminal.modules.coin.overview.ui.Loading
+import cash.p.terminal.ui_compose.components.Loading
 import cash.p.terminal.modules.markdown.MarkdownPage
 import cash.p.terminal.ui_compose.components.AppBar
 import cash.p.terminal.ui_compose.components.CellUniversalLawrenceSection

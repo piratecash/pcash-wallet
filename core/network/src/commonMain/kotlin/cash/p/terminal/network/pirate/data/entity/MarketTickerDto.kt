@@ -8,29 +8,29 @@ import java.math.BigDecimal
 @Serializable
 internal class MarketTickerDto(
     @SerialName("from_symbol")
-    val fromSymbol: String?,
+    val fromSymbol: String? = null,
     @SerialName("target_symbol")
-    val targetSymbol: String?,
+    val targetSymbol: String? = null,
     @SerialName("target_id")
-    val targetId: String?,
-    val market: String?,
+    val targetId: String? = null,
+    val market: String? = null,
     @SerialName("market_url")
-    val marketUrl: String,
+    val marketUrl: String? = null,
     @SerialName("trade_url")
-    val tradeUrl: String?,
+    val tradeUrl: String? = null,
     @Serializable(with = BigDecimalSerializer::class)
-    val price: BigDecimal?,
+    val price: BigDecimal? = null,
     @SerialName("price_usd")
     @Serializable(with = BigDecimalSerializer::class)
-    val priceUsd: BigDecimal?,
+    val priceUsd: BigDecimal? = null,
     @Serializable(with = BigDecimalSerializer::class)
-    val volume: BigDecimal?,
+    val volume: BigDecimal? = null,
     @SerialName("volume_usd")
     @Serializable(with = BigDecimalSerializer::class)
-    val volumeUsd: BigDecimal?,
+    val volumeUsd: BigDecimal? = null,
     @SerialName("volume_percent")
     @Serializable(with = BigDecimalSerializer::class)
-    val volumePercent: BigDecimal?,
+    val volumePercent: BigDecimal? = null,
     @SerialName("trust_score")
-    val trustScore: String?
+    val trustScore: String? = null
 )

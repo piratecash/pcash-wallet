@@ -104,13 +104,7 @@ class ManageWalletsViewModel(
     }
 
     private fun loadData() {
-        if (isHardwareWallet()) {
-            viewModelScope.launch {
-                accountManager.activeAccount?.let { account ->
-                    existingPublicKeys = hardwarePublicKeyStorage.getAllPublicKeys(account.id)
-                }
-            }
-        }
+        refreshPublicKeys()
         viewModelScope.launch {
             service.itemsFlow.collect {
                 sync(it)
@@ -121,6 +115,13 @@ class ManageWalletsViewModel(
         }
         viewModelScope.launch {
             service.enabledTokensFlow.collect(::notifyIfNetworkOffline)
+        }
+    }
+
+    fun refreshPublicKeys() {
+        val account = accountManager.activeAccount?.takeIf { it.isHardwareWalletAccount } ?: return
+        viewModelScope.launch {
+            existingPublicKeys = hardwarePublicKeyStorage.getAllPublicKeys(account.id)
         }
     }
 
@@ -335,11 +336,11 @@ class ManageWalletsViewModel(
 
     override fun enable(token: Token) {
         if (rejectedOnPlatform(token)) return
-        val account = accountManager.activeAccount
-        if (!isHardwareWallet() || hasPublicKey(token)) {
+        if (canEnableWithoutScan(token)) {
             service.enable(token)
             return
         }
+        val account = accountManager.activeAccount
         if (account != null && !hardwareWalletTokenPolicy.isSupported(account, token)) {
             showError(
                 Translator.getString(
@@ -349,13 +350,16 @@ class ManageWalletsViewModel(
             )
             return
         }
-        if (keysUsableFor(token)?.any { it.serves(token.blockchainType, token.type) } == true) {
-            service.enable(token)
-            return
-        }
         awaitingEnabledTokens.add(token)
         updateNeedToShowScanToAddButton()
         sync(service.itemsFlow.value)
+    }
+
+    fun canEnableWithoutScan(token: Token): Boolean {
+        val account = accountManager.activeAccount
+        if (account?.isHardwareWalletAccount != true || hasPublicKey(token)) return true
+        return hardwareWalletTokenPolicy.isSupported(account, token) &&
+            keysUsableFor(token)?.any { it.serves(token.blockchainType, token.type) } == true
     }
 
     override fun disable(token: Token) {

@@ -9,7 +9,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
-import java.math.BigDecimal
 
 @Preview
 @Composable
@@ -64,31 +63,6 @@ private fun BadgeCircleSignalPreview() {
                 textColor = ComposeAppTheme.colors.statusError,
                 text = "Sell"
             )
-        }
-    }
-}
-@Preview
-@Composable
-private fun BadgeWithDiffPreview() {
-    ComposeAppTheme {
-        Box(
-            modifier = Modifier.padding(16.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            BadgeWithDiff(text = "35", diff = BigDecimal("5"))
-        }
-    }
-}
-@Suppress("UnusedPrivateMember")
-@Preview
-@Composable
-private fun BadgeWithDiffOnlyPreview() {
-    ComposeAppTheme {
-        Box(
-            modifier = Modifier.padding(16.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            BadgeWithDiff(text = "", diff = BigDecimal("1.63"))
         }
     }
 }

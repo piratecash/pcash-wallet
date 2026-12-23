@@ -7,19 +7,27 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import cash.p.terminal.network.pirate.domain.repository.PlaceMarketsRepository
 import cash.p.terminal.shared.desktop.DesktopForegroundEffect
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import io.horizontalsystems.core.AppForegroundState
 import io.horizontalsystems.core.BackgroundManagerState
 import io.horizontalsystems.core.IBackgroundManager
+import io.mockk.clearMocks
+import io.mockk.coEvery
+import io.mockk.coVerify
+import java.io.IOException
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -43,7 +51,7 @@ class DesktopHostTest {
 
         onNodeWithContentDescription("Markets").performClick()
 
-        onNodeWithText("Total Cap").assertExists()
+        onNodeWithText("All coins").assertExists()
     }
 
     @Test
@@ -52,12 +60,49 @@ class DesktopHostTest {
         onNodeWithContentDescription("Markets").performClick()
         waitForText("BTC")
 
-        onNodeWithText("BTC").performClick()
+        onAllNodesWithText("BTC").onFirst().performClick()
         waitForText("Bitcoin")
-        waitUntilGone("Total Cap")
+        waitUntilGone("All coins")
         onNodeWithContentDescription("Back").performClick()
 
-        waitForText("Total Cap")
+        waitForText("All coins")
+    }
+
+    @Test
+    fun marketTab_returnedToAfterAFailedList_asksForItAgain() = runDesktopComposeUiTest {
+        // A fresh answer is not asked again within a minute; a failed one has no age and always is.
+        val places = KoinPlatform.getKoin().get<PlaceMarketsRepository>()
+        coEvery { places.coins(any()) } throws IOException("offline")
+        setContent { TestWindowHost { ComposeAppTheme { PcashTestApp() } } }
+        onNodeWithContentDescription("Markets").performClick()
+        waitForText("Retry")
+        clearMocks(places, answers = false, recordedCalls = true, childMocks = false, exclusionRules = false)
+
+        onNodeWithContentDescription("Settings").performClick()
+        onNodeWithContentDescription("Markets").performClick()
+
+        waitUntil(timeoutMillis = 5_000) { places.wasAskedForCoins() }
+    }
+
+    private fun PlaceMarketsRepository.wasAskedForCoins() = try {
+        coVerify { coins(any()) }
+        true
+    } catch (e: AssertionError) {
+        false
+    }
+
+    @Test
+    fun back_marketSearchOpen_closesTheSearchAndStaysOnMarkets() = runDesktopComposeUiTest {
+        val window = TestMainWindow()
+        setContent { window.Provide { TestWindowHost { ComposeAppTheme { PcashTestApp() } } } }
+        onNodeWithContentDescription("Markets").performClick()
+        onNodeWithTag("search").performClick()
+        onNodeWithTag("stop").assertExists()
+
+        runOnIdle { window.back.back() }
+
+        waitUntil(timeoutMillis = 5_000) { onAllNodesWithTag("stop").fetchSemanticsNodes().isEmpty() }
+        onNodeWithContentDescription("Markets").assertIsSelected()
     }
 
     @Test
@@ -77,7 +122,7 @@ class DesktopHostTest {
     fun baseCurrency_switchedToEur_marketShowsEurValues() = runDesktopComposeUiTest {
         setContent { TestWindowHost { ComposeAppTheme { PcashTestApp() } } }
         onNodeWithContentDescription("Markets").performClick()
-        waitForText("$1T")
+        waitForText("$60", substring = true)
 
         onNodeWithContentDescription("Settings").performClick()
         onNodeWithText("Base Currency").performClick()
@@ -85,7 +130,7 @@ class DesktopHostTest {
         waitUntilBackButtonGone()
         onNodeWithContentDescription("Markets").performClick()
 
-        waitForText("€2T")
+        waitForText("€55", substring = true)
     }
 
     @Test
@@ -131,8 +176,10 @@ class DesktopHostTest {
 
     private fun backgroundManager() = KoinPlatform.getKoin().get<IBackgroundManager>()
 
-    private fun ComposeUiTest.waitForText(text: String) =
-        waitUntil(timeoutMillis = TIMEOUT_MS) { onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+    private fun ComposeUiTest.waitForText(text: String, substring: Boolean = false) =
+        waitUntil(timeoutMillis = TIMEOUT_MS) {
+            onAllNodesWithText(text, substring = substring).fetchSemanticsNodes().isNotEmpty()
+        }
 
     private fun ComposeUiTest.waitUntilGone(text: String) =
         waitUntil(timeoutMillis = TIMEOUT_MS) { onAllNodesWithText(text).fetchSemanticsNodes().isEmpty() }

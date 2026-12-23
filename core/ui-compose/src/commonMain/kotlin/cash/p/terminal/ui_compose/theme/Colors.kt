@@ -66,5 +66,12 @@ data class Colors(
     val premiumHeaderFade60: Color,
     val premiumHeaderFade0: Color,
     val premiumTitleShadow: Color,
+    val chartSeriesA: Color,
+    val chartSeriesB: Color,
+    val chartRatio: Color,
+    val chartSeriesA12: Color,
+    val chartSeriesB12: Color,
+    val chartRatio12: Color,
+    val portfolioShares: List<Color>,
     val transparent: Color = Color.Transparent,
 )

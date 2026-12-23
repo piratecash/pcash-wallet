@@ -37,7 +37,7 @@ internal fun HttpClientConfig<*>.installSanitizedLogging(sink: (String) -> Unit 
         sanitizeHeader { name -> name.lowercase() in CREDENTIAL_HEADERS }
         logger = object : Logger {
             override fun log(message: String) {
-                message.lineSequence().forEach { line -> sink(LOG_TAG + line.redactQueryCredentials()) }
+                message.lineSequence().forEach { line -> sink(LOG_TAG + line.redactQuerySecrets()) }
             }
         }
     }
@@ -53,9 +53,10 @@ private val CREDENTIAL_HEADERS = setOf(
     "api-key",
     "apikey",
 )
-private val QUERY_CREDENTIAL = Regex("([?&](?:api_key|apikey)=)[^&\\s]+", RegexOption.IGNORE_CASE)
+/** Credentials, and amounts that can be a wallet balance. */
+private val QUERY_SECRET = Regex("([?&](?:api_key|apikey|[^&=\\s]*amount)=)[^&\\s]+", RegexOption.IGNORE_CASE)
 
-private fun String.redactQueryCredentials() = replace(QUERY_CREDENTIAL, "$1***")
+private fun String.redactQuerySecrets() = replace(QUERY_SECRET, "$1***")
 
 inline fun <reified T> HttpRequestBuilder.setJsonBody(body: T) {
     header(HttpHeaders.ContentType, ContentType.Application.Json)

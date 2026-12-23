@@ -20,7 +20,11 @@ import cash.p.terminal.network.binance.api.BinanceApi
 import cash.p.terminal.network.data.AppHeadersProvider
 import cash.p.terminal.network.di.networkModule
 import cash.p.terminal.network.evmlabel.api.EvmLabelApi
+import cash.p.terminal.network.pirate.domain.market.CoinCard
+import cash.p.terminal.network.pirate.domain.market.CoinsPage
+import cash.p.terminal.network.pirate.domain.market.MarketCoin
 import cash.p.terminal.network.pirate.domain.repository.PiratePlaceRepository
+import cash.p.terminal.network.pirate.domain.repository.PlaceMarketsRepository
 import cash.p.terminal.network.zcash.domain.usecase.GetZcashHeightUseCase
 import cash.p.terminal.shared.desktop.vault.CreateOutcome
 import cash.p.terminal.shared.desktop.vault.DesktopPreferencesReset
@@ -33,8 +37,6 @@ import cash.p.terminal.wallet.MarketKitWrapper
 import cash.p.terminal.wallet.entities.Coin
 import cash.p.terminal.wallet.entities.FullCoin
 import cash.p.terminal.wallet.favorites.MarketFavoritesManager
-import cash.p.terminal.wallet.models.MarketGlobal
-import cash.p.terminal.wallet.models.MarketInfo
 import com.google.gson.Gson
 import io.horizontalsystems.core.BaseCurrencyStorage
 import io.horizontalsystems.core.DefaultDispatcherProvider
@@ -45,7 +47,6 @@ import io.horizontalsystems.core.MarketSettingsStore
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
-import io.reactivex.Single
 import java.io.File
 import java.io.IOException
 import java.math.BigDecimal
@@ -59,9 +60,6 @@ import org.koin.dsl.binds
 import org.koin.dsl.module
 
 internal val BITCOIN = Coin(uid = "bitcoin", name = "Bitcoin", code = "BTC", marketCapRank = 1)
-
-internal const val USD_TOTAL_CAP = 1_000_000_000_000L
-internal const val EUR_TOTAL_CAP = 2_000_000_000_000L
 
 /** Starts the real desktop Koin graph with a mocked [MarketKitWrapper] and private temp storage. */
 internal object DesktopTestGraph {
@@ -96,9 +94,6 @@ internal object DesktopTestGraph {
     }
 
     fun marketKitMock(): MarketKitWrapper = mockk(relaxed = true) {
-        every { marketGlobalSingle("USD") } returns Single.just(marketGlobal(USD_TOTAL_CAP))
-        every { marketGlobalSingle("EUR") } returns Single.just(marketGlobal(EUR_TOTAL_CAP))
-        every { topCoinsMarketInfosSingle(any(), any()) } returns Single.just(listOf(bitcoinMarketInfo()))
         every { fullCoins(listOf(BITCOIN.uid)) } returns listOf(FullCoin(BITCOIN, emptyList()))
         // A relaxed price is zero, and the balance total divides by it.
         every { coinPrice(any(), any()) } returns null
@@ -133,48 +128,39 @@ internal object DesktopTestGraph {
     val networkStandIns = module {
         single<BinanceApi> { mockk(relaxed = true) }
         single<PiratePlaceRepository> { mockk(relaxed = true) }
+        single<PlaceMarketsRepository> {
+            mockk(relaxed = true) {
+                coEvery { coins(any()) } returns CoinsPage(listOf(bitcoinMarketCoin()), 1)
+                coEvery { coinsByIds(any(), any()) } returns listOf(bitcoinMarketCoin())
+                coEvery { coinCard(any()) } returns bitcoinCard()
+            }
+        }
         single<GetZcashHeightUseCase> { mockk(relaxed = true) }
         single<AppHeadersProvider> { mockk(relaxed = true) }
         single { DesktopAppVersion("1.0.0") }
         single<EvmLabelApi> { mockk { coEvery { updatesStatus() } throws IOException("No network in tests") } }
     }
 
-    private fun marketGlobal(marketCap: Long) = MarketGlobal(
-        marketCap = BigDecimal(marketCap),
-        marketCapChange = null,
-        defiMarketCap = null,
-        defiMarketCapChange = null,
-        volume = null,
-        volumeChange = null,
-        btcDominance = null,
-        btcDominanceChange = null,
-        tvl = null,
-        tvlChange = null,
-        etfTotalInflow = null,
-        etfDailyInflow = null,
-    )
+    private fun bitcoinCard(): CoinCard = mockk(relaxed = true) {
+        every { id } returns BITCOIN.uid
+        every { name } returns BITCOIN.name
+        every { symbol } returns BITCOIN.code
+        every { rank } returns 1
+    }
 
-    private fun bitcoinMarketInfo() = MarketInfo(
-        fullCoin = FullCoin(BITCOIN, emptyList()),
-        price = BigDecimal(60_000),
-        priceChange1d = BigDecimal.ONE,
-        priceChange24h = BigDecimal.ONE,
-        priceChange7d = null,
-        priceChange14d = null,
-        priceChange30d = null,
-        priceChange90d = null,
-        priceChange200d = null,
-        priceChange1y = null,
-        marketCap = BigDecimal(USD_TOTAL_CAP),
-        marketCapRank = 1,
-        totalVolume = BigDecimal(1_000_000),
-        athPercentage = null,
-        atlPercentage = null,
-        listedOnTopExchanges = null,
-        solidCex = null,
-        solidDex = null,
-        goodDistribution = null,
-        advice = null,
+    private fun bitcoinMarketCoin() = MarketCoin(
+        id = BITCOIN.uid,
+        name = BITCOIN.name,
+        symbol = BITCOIN.code,
+        image = null,
+        rank = 1,
+        prices = mapOf("usd" to BigDecimal(60_000), "eur" to BigDecimal(55_000)),
+        marketCaps = emptyMap(),
+        volumes24h = emptyMap(),
+        priceChanges = emptyMap(),
+        isActive = true,
+        isCurrency = false,
+        isRealCurrency = false,
     )
 }
 

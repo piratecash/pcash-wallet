@@ -3,10 +3,14 @@ package cash.p.terminal.modules.main
 import androidx.compose.runtime.Composable
 import cash.p.terminal.core.managers.FaqManager
 import cash.p.terminal.feature.wallet.FaqTopic
+import cash.p.terminal.featureStacking.ui.staking.StackingPage
+import cash.p.terminal.wallet.StackingType
 import cash.p.terminal.feature.wallet.WalletPlatformPages
 import cash.p.terminal.feature.wallet.WalletSendPages
 import cash.p.terminal.modules.backuplocal.BackupLocalPage
 import cash.p.terminal.modules.blockchainstatus.BlockchainStatusPage
+import cash.p.terminal.modules.balance.token.TokenBalancePage
+import cash.p.terminal.modules.managewallets.ManageWalletsPage
 import cash.p.terminal.modules.coin.CoinPage
 import cash.p.terminal.modules.createaccount.CreateAccountPage
 import cash.p.terminal.modules.hardwarewallet.HardwareWalletPage
@@ -34,6 +38,7 @@ import cash.p.terminal.tangem.ui.accesscoderecovery.AccessCodeRecoverySheet
 import cash.p.terminal.ui_compose.CoinFragmentInput
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.Token
+import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.wallet.navigation.WalletPages
 import com.tangem.common.doOnSuccess
 import io.horizontalsystems.core.entities.Blockchain
@@ -48,7 +53,10 @@ class AppPagesImpl(
     override fun qrScanner(input: QrScannerInput): HSPage = QRScannerPage(input)
     override fun swap(tokenOut: Token): HSPage = SwapPage(tokenOut = tokenOut)
     override fun backupLocal(account: Account): HSPage = BackupLocalPage(account)
+    override fun tokenBalance(wallet: Wallet): HSPage = TokenBalancePage(wallet)
+    override fun manageWallets(): HSPage = ManageWalletsPage()
     override fun markdown(url: String): HSPage = MarkdownPage(MarkdownPage.Input(url, true))
+    override fun staking(coinUid: String): HSPage? = StackingType.ofCoin(coinUid)?.let(::StackingPage)
 
     override fun hardwareWallet(input: ManageAccountsModule.Input?): HSPage = HardwareWalletPage(input)
 

@@ -45,21 +45,9 @@ class DesktopSettingsStore(
     private val _autoLockIntervalFlow = MutableStateFlow(autoLockIntervalStored())
     val autoLockIntervalFlow: StateFlow<AutoLockInterval> = _autoLockIntervalFlow.asStateFlow()
 
-    override var marketSearchRecentCoinUids: List<String>
-        get() = read(RECENT_COIN_UIDS)?.split(SEPARATOR)?.filter { it.isNotEmpty() }.orEmpty()
-        set(value) = write(RECENT_COIN_UIDS, value.joinToString(SEPARATOR))
-
-    override var marketFavoritesSorting: String?
-        get() = read(FAVORITES_SORTING)
-        set(value) = write(FAVORITES_SORTING, value)
-
     override var marketFavoritesPeriod: String?
         get() = read(FAVORITES_PERIOD)
         set(value) = write(FAVORITES_PERIOD, value)
-
-    override var marketFavoritesShowSignals: Boolean
-        get() = read(FAVORITES_SHOW_SIGNALS) ?: false
-        set(value) = write(FAVORITES_SHOW_SIGNALS, value)
 
     override var chartIndicatorsEnabled: Boolean
         get() = read(CHART_INDICATORS_ENABLED) ?: false
@@ -79,6 +67,34 @@ class DesktopSettingsStore(
     override var currentMarketTab: String?
         get() = read(CURRENT_MARKET_TAB)
         set(value) = write(CURRENT_MARKET_TAB, value)
+
+    override var marketCollectionsEnabled: Boolean
+        get() = read(MARKET_COLLECTIONS_ENABLED) ?: true
+        set(value) = write(MARKET_COLLECTIONS_ENABLED, value)
+
+    override var marketSparklinesEnabled: Boolean
+        get() = read(MARKET_SPARKLINES_ENABLED) ?: true
+        set(value) = write(MARKET_SPARKLINES_ENABLED, value)
+
+    override var marketPageSize: Int
+        get() = read(MARKET_PAGE_SIZE) ?: DEFAULT_MARKET_PAGE_SIZE
+        set(value) = write(MARKET_PAGE_SIZE, value)
+
+    override var marketMetricsPreset: String?
+        get() = read(MARKET_METRICS_PRESET)
+        set(value) = write(MARKET_METRICS_PRESET, value)
+
+    override var marketCustomMetrics: List<String>
+        get() = read(MARKET_CUSTOM_METRICS)?.split(SEPARATOR)?.filter { it.isNotEmpty() }.orEmpty()
+        set(value) = write(MARKET_CUSTOM_METRICS, value.joinToString(SEPARATOR))
+
+    override var marketPeriod: String?
+        get() = read(MARKET_PERIOD)
+        set(value) = write(MARKET_PERIOD, value)
+
+    override var marketCoinsSorting: String?
+        get() = read(MARKET_COINS_SORTING)
+        set(value) = write(MARKET_COINS_SORTING, value)
 
     override var baseCurrencyCode: String?
         get() = read(BASE_CURRENCY_CODE)
@@ -167,15 +183,20 @@ class DesktopSettingsStore(
 
     private companion object {
         const val SEPARATOR = ","
+        const val DEFAULT_MARKET_PAGE_SIZE = 10
 
-        val RECENT_COIN_UIDS = stringPreferencesKey("marketSearchRecentCoinUids")
-        val FAVORITES_SORTING = stringPreferencesKey("marketFavoritesSorting")
         val FAVORITES_PERIOD = stringPreferencesKey("marketFavoritesPeriod")
-        val FAVORITES_SHOW_SIGNALS = booleanPreferencesKey("marketFavoritesShowSignals")
         val CHART_INDICATORS_ENABLED = booleanPreferencesKey("chartIndicatorsEnabled")
         val MARKETS_TAB_ENABLED = booleanPreferencesKey("marketsTabEnabled")
         val LAUNCH_PAGE = stringPreferencesKey("launchPage")
         val CURRENT_MARKET_TAB = stringPreferencesKey("currentMarketTab")
+        val MARKET_COLLECTIONS_ENABLED = booleanPreferencesKey("marketCollectionsEnabled")
+        val MARKET_SPARKLINES_ENABLED = booleanPreferencesKey("marketSparklinesEnabled")
+        val MARKET_PAGE_SIZE = intPreferencesKey("marketPageSize")
+        val MARKET_METRICS_PRESET = stringPreferencesKey("marketMetricsPreset")
+        val MARKET_CUSTOM_METRICS = stringPreferencesKey("marketCustomMetrics")
+        val MARKET_PERIOD = stringPreferencesKey("marketPeriod")
+        val MARKET_COINS_SORTING = stringPreferencesKey("marketCoinsSorting")
         val BASE_CURRENCY_CODE = stringPreferencesKey("baseCurrencyCode")
         val FAILED_ATTEMPTS = intPreferencesKey("failedAttempts")
         val LOCKOUT_UPTIME = longPreferencesKey("lockoutUptime")

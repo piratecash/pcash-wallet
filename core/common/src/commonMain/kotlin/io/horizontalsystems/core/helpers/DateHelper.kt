@@ -10,7 +10,6 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
-import java.util.TimeZone
 
 object DateHelper {
 
@@ -30,16 +29,12 @@ object DateHelper {
 
     fun formatDate(date: Date, pattern: String): String = formatter(pattern).format(date)
 
-    fun formatUtcDate(date: Date, pattern: String): String =
-        formatter(pattern).apply { timeZone = TimeZone.getTimeZone("UTC") }.format(date)
-
     private fun formatter(pattern: String) =
         SimpleDateFormat(bestDateTimePattern(Locale.getDefault(), pattern), Locale.getDefault())
 
-    fun getSecondsAgo(dateInMillis: Long): Long {
-        val differenceInMillis = Date().time - dateInMillis
-        return differenceInMillis / 1000
-    }
+    fun formatEpochSeconds(seconds: Long, pattern: String): String = formatDate(Date(seconds * 1000), pattern)
+
+    fun timeOfEpochSeconds(seconds: Long): String = getOnlyTime(Date(seconds * 1000))
 
     fun isSameDay(date1: Date, date2: Date): Boolean {
         val calendar1 = Calendar.getInstance().apply { time = date1 }

@@ -1,6 +1,6 @@
 package cash.p.terminal.featureStacking.ui.calculatorScreen
 
-import cash.p.terminal.featureStacking.ui.staking.StackingType
+import cash.p.terminal.wallet.StackingType
 
 /** [input] tells the empty field from an invalid amount; [error] means the request itself failed. */
 internal data class CalculatorUIState(
