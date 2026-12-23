@@ -850,6 +850,9 @@
     <string name="TransactionInfo_ContactName">Nombre de contacto</string>
     <string name="TransactionInfo_To">Para</string>
     <string name="TransactionInfo_From">Desde </string>
+    <string name="transaction_info_inputs">Entradas</string>
+    <string name="transaction_info_inputs_show_all">Mostrar las %1$d</string>
+    <string name="transaction_info_input_address_unknown">Dirección desconocida</string>
     <string name="TransactionInfo_Address">Dirección</string>
     <string name="TransactionInfo_Change_Address">Dirección de cambio</string>
     <string name="TransactionInfo_Spender">Gastador</string>

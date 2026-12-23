@@ -18,6 +18,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -45,6 +46,8 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.tooling.preview.Preview
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -66,6 +69,7 @@ import cash.p.terminal.modules.transactions.TransactionStatus
 import cash.p.terminal.modules.transactions.riskColor
 import cash.p.terminal.modules.transactions.riskTextRes
 import cash.p.terminal.navigation.HSNavigation
+import cash.p.terminal.strings.helpers.AddressDisplayParts
 import cash.p.terminal.strings.helpers.SmartMiddleFinder
 import cash.p.terminal.strings.helpers.shorten
 import cash.p.terminal.ui_compose.ColorName
@@ -465,9 +469,10 @@ fun TransactionInfoAddressCell(
     hidden: Boolean = false,
     smartMiddleEnabled: Boolean = false,
     onSmartMiddleClick: (() -> Unit)? = null,
+    smartMiddleWhenCollapsed: Boolean = false,
 ) {
     val copyWithHud = rememberCopyWithHud(sensitive = hidden)
-    var dialogState by remember { mutableStateOf<AddressDialogState>(AddressDialogState.Hidden) }
+    var dialogState by remember(value) { mutableStateOf<AddressDialogState>(AddressDialogState.Hidden) }
     val copyAddress: () -> Unit = {
         copyWithHud(value)
         onCopy?.invoke()
@@ -501,6 +506,7 @@ fun TransactionInfoAddressCell(
             modifier = Modifier.fillMaxWidth(),
             smartMiddleEnabled = smartMiddleEnabled && !hidden,
             onSmartMiddleClick = onSmartMiddleClick,
+            smartMiddleWhenCollapsed = smartMiddleWhenCollapsed,
         )
     }
     TransactionInfoAddressDialogs(
@@ -689,6 +695,7 @@ private fun ExpandableAddressValue(
     modifier: Modifier = Modifier,
     smartMiddleEnabled: Boolean = false,
     onSmartMiddleClick: (() -> Unit)? = null,
+    smartMiddleWhenCollapsed: Boolean = false,
 ) {
     var showFullAddress by remember(text) { mutableStateOf(false) }
     val expanded = showFullAddress || !collapsible
@@ -696,42 +703,86 @@ private fun ExpandableAddressValue(
         if (collapsible) showFullAddress = !showFullAddress
     }
 
-    if (expanded && smartMiddleEnabled) {
-        val parts = remember(text) {
-            SmartMiddleFinder.formatFull(text, smartMiddleEnabled = true)
-        }
-        SmartMiddleAddressText(
-            parts = parts,
+    val clickModifier = Modifier.clickable(
+        interactionSource = remember { MutableInteractionSource() },
+        indication = null,
+        onClick = onClick,
+    )
+
+    when {
+        !expanded && smartMiddleEnabled && smartMiddleWhenCollapsed -> ShortenedAddressText(
+            address = text,
+            textAlign = textAlign,
+            onHighlightClick = onSmartMiddleClick,
+            modifier = modifier.then(clickModifier),
+        )
+
+        expanded && smartMiddleEnabled -> SmartMiddleAddressText(
+            parts = remember(text) { SmartMiddleFinder.formatFull(text, smartMiddleEnabled = true) },
             style = ComposeAppTheme.typography.subhead1,
             color = ComposeAppTheme.colors.textPrimary,
             textAlign = textAlign,
             pillStyle = ComposeAppTheme.typography.subhead1,
             onHighlightClick = onSmartMiddleClick,
-            modifier = modifier.clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = onClick,
-            ),
+            modifier = modifier.then(clickModifier),
         )
-        return
-    }
 
-    subhead1_leah(
-        text = text,
-        textAlign = textAlign,
-        overflow = when {
-            expanded -> TextOverflow.Clip
-            // Android draws a middle ellipsis on single-line text only; multi-line would clip silently.
-            collapsedMaxLines > 1 -> TextOverflow.Ellipsis
-            else -> TextOverflow.MiddleEllipsis
-        },
-        maxLines = if (expanded) Int.MAX_VALUE else collapsedMaxLines,
-        modifier = modifier.clickable(
-            interactionSource = remember { MutableInteractionSource() },
-            indication = null,
-            onClick = onClick,
-        ),
-    )
+        else -> subhead1_leah(
+            text = text,
+            textAlign = textAlign,
+            overflow = when {
+                expanded -> TextOverflow.Clip
+                // Android draws a middle ellipsis on single-line text only; multi-line would clip silently.
+                collapsedMaxLines > 1 -> TextOverflow.Ellipsis
+                else -> TextOverflow.MiddleEllipsis
+            },
+            maxLines = if (expanded) Int.MAX_VALUE else collapsedMaxLines,
+            modifier = modifier.then(clickModifier),
+        )
+    }
+}
+
+/** Room for the padding and margin the highlight adds to its text. */
+private val HIGHLIGHT_EXTRA_WIDTH = 12.dp
+
+/** One line that never clips: the longest form of the address that fits the width. */
+@Composable
+private fun ShortenedAddressText(
+    address: String,
+    textAlign: TextAlign,
+    onHighlightClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val style = ComposeAppTheme.typography.subhead1
+    val textMeasurer = rememberTextMeasurer()
+    BoxWithConstraints(modifier = modifier) {
+        val availableWidth = constraints.maxWidth - with(LocalDensity.current) { HIGHLIGHT_EXTRA_WIDTH.roundToPx() }
+        val (parts, compact) = remember(address, availableWidth, style, textMeasurer) {
+            val full = SmartMiddleFinder.formatShortened(address, smartMiddleEnabled = true)
+            val compact = SmartMiddleFinder.formatShortened(address, smartMiddleEnabled = true, compact = true)
+            fun AddressDisplayParts.fits(): Boolean {
+                val text = before + highlight.orEmpty() + after
+                return textMeasurer.measure(text, style, softWrap = false).size.width <= availableWidth
+            }
+            when {
+                full.fits() -> full to false
+                compact.fits() -> compact to true
+                else -> SmartMiddleFinder.formatShortened(address, smartMiddleEnabled = false, compact = true) to false
+            }
+        }
+        SmartMiddleAddressText(
+            parts = parts,
+            style = style,
+            color = ComposeAppTheme.colors.textPrimary,
+            compact = compact,
+            textAlign = textAlign,
+            maxLines = 1,
+            overflow = TextOverflow.MiddleEllipsis,
+            pillStyle = style,
+            onHighlightClick = onHighlightClick,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
 }
 
 private sealed interface AddressDialogState {

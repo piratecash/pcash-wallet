@@ -855,6 +855,9 @@
     <string name="TransactionInfo_ContactName">Kişi Adı</string>
     <string name="TransactionInfo_To">Alan</string>
     <string name="TransactionInfo_From">Gönderen</string>
+    <string name="transaction_info_inputs">Girdiler</string>
+    <string name="transaction_info_inputs_show_all">Tümünü göster (%1$d)</string>
+    <string name="transaction_info_input_address_unknown">Adres bilinmiyor</string>
     <string name="TransactionInfo_Address">Adres</string>
     <string name="TransactionInfo_Change_Address">Para üstü adresi</string>
     <string name="TransactionInfo_Spender">Harcayan</string>

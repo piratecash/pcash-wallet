@@ -11,6 +11,7 @@ import cash.p.terminal.entities.LastBlockInfo
 import cash.p.terminal.entities.SwapDuration
 import cash.p.terminal.entities.transactionrecords.TransactionRecord
 import cash.p.terminal.modules.transactions.TransactionStatus
+import cash.p.terminal.modules.transactions.poison_status.PoisonStatus
 import cash.p.terminal.core.managers.TonHelper
 import cash.p.terminal.modules.swapprogress.SupportContact
 import cash.p.terminal.modules.swapprogress.SwapProgressSummary
@@ -65,6 +66,7 @@ import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -1495,6 +1497,53 @@ class TransactionInfoViewItemFactoryTest {
     private fun bitcoinSectionItems(record: BitcoinTransactionRecord) =
         TransactionViewItemFactoryHelper.getBitcoinSectionItems(record, lastBlockInfo = null)
 
+    @Test
+    fun getViewItemSections_bitcoinIncoming_inputsCardFollowsStatusInsteadOfFromRow() {
+        val inputs = listOf("A", null, "C")
+
+        val sections = bitcoinSections(
+            bitcoinRecord(recordType = TransactionRecordType.BITCOIN_INCOMING, inputAddresses = inputs)
+        )
+
+        val statusIndex = sections.indexOfFirst { section -> section.any { it is TransactionInfoViewItem.Status } }
+        val inputsItem = sections[statusIndex + 1].single() as TransactionInfoViewItem.Inputs
+        assertEquals(inputs, inputsItem.addresses)
+        assertFalse(inputsItem.showCopyWarning)
+        assertTrue(sections.flatten().none { it is TransactionInfoViewItem.Address && it.value == "from" })
+        assertTrue(sections.flatten().none { it is TransactionInfoViewItem.ContactItem })
+    }
+
+    @Test
+    fun getViewItemSections_suspiciousBitcoinIncoming_inputsCarryCopyWarning() {
+        val sections = bitcoinSections(
+            bitcoinRecord(recordType = TransactionRecordType.BITCOIN_INCOMING, inputAddresses = listOf("A")),
+            PoisonStatus.SUSPICIOUS,
+        )
+
+        assertTrue(sections.flatten().filterIsInstance<TransactionInfoViewItem.Inputs>().single().showCopyWarning)
+    }
+
+    @Test
+    fun getViewItemSections_bitcoinRecordWithoutInputAddresses_hasNoInputsCard() {
+        listOf(TransactionRecordType.BITCOIN_INCOMING, TransactionRecordType.BITCOIN_OUTGOING).forEach { type ->
+            val items = bitcoinSections(bitcoinRecord(recordType = type)).flatten()
+
+            assertTrue(items.none { it is TransactionInfoViewItem.Inputs })
+        }
+    }
+
+    private fun bitcoinSections(
+        record: BitcoinTransactionRecord,
+        poisonStatus: PoisonStatus = PoisonStatus.BLOCKCHAIN,
+    ) = TransactionInfoViewItemFactory(
+        offlineOperationGate = mockk(relaxed = true),
+        wallet = null,
+        blockchainType = BlockchainType.Bitcoin,
+        evmKitWrapper = null,
+        platformOperationSupport = allOperationsSupported,
+        unstoppableProviderTitles = mockk(relaxed = true),
+    ).getViewItemSections(transactionInfoItem(record).copy(poisonStatus = poisonStatus))
+
     private fun bitcoinRecord(
         conflictingHash: String? = null,
         replacedByHash: String? = null,
@@ -1506,6 +1555,7 @@ class TransactionInfoViewItemFactoryTest {
         canRebroadcast: Boolean = false,
         hasDeliveryStatus: Boolean = false,
         blockHeight: Int? = null,
+        inputAddresses: List<String?> = emptyList(),
     ): BitcoinTransactionRecord {
         val token = pendingRecord("to").token
         return BitcoinTransactionRecord(
@@ -1533,7 +1583,7 @@ class TransactionInfoViewItemFactoryTest {
             ownReplacementConflict = ownReplacementConflict,
             canRebroadcast = canRebroadcast,
             hasDeliveryStatus = hasDeliveryStatus,
-        )
+        ).also { it.inputAddresses = inputAddresses }
     }
 
     private fun transactionInfoItem(

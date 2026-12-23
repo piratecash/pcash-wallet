@@ -1076,6 +1076,9 @@ Proceed only if you\u0027re sure.</string>
     <string name="TransactionInfo_ContactName">Contact Name</string>
     <string name="TransactionInfo_To">To</string>
     <string name="TransactionInfo_From">From</string>
+    <string name="transaction_info_inputs">Inputs</string>
+    <string name="transaction_info_inputs_show_all">Show all %1$d</string>
+    <string name="transaction_info_input_address_unknown">Address unknown</string>
     <string name="TransactionInfo_Address">Address</string>
     <string name="TransactionInfo_Change_Address">Change\nAddress</string>
     <string name="TransactionInfo_Spender">Spender</string>

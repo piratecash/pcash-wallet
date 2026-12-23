@@ -319,6 +319,29 @@ class BitcoinBaseAdapterReplacementTest {
         BitcoinReplacementLink("A", "uid-A", "B", "uid-B")
     )
 
+    @Test
+    fun transactionRecord_incoming_keepsEveryInputInOrderWithNullForUnknown() {
+        val record = createAdapter().transactionRecord(infoWithInputs(TransactionType.Incoming, "", "B", null, "D"))
+
+        assertEquals(listOf(null, "B", null, "D"), record.inputAddresses)
+        assertEquals("B", record.from)
+    }
+
+    @Test
+    fun transactionRecord_outgoing_hasNoInputAddresses() {
+        val record = createAdapter().transactionRecord(infoWithInputs(TransactionType.Outgoing, "A"))
+
+        assertEquals(emptyList<String?>(), record.inputAddresses)
+    }
+
+    private fun infoWithInputs(type: TransactionType, vararg addresses: String?) =
+        info(
+            uid = "uid",
+            hash = "hash",
+            type = type,
+            inputs = addresses.map { TransactionInputInfo(mine = false, address = it) },
+        )
+
     private fun kitHolds(vararg transactions: TransactionInfo) {
         every { kit.transactions(any(), any(), any(), any(), any()) } answers {
             val start = transactions.indexOfFirst { it.uid == firstArg<String?>() } + 1
@@ -378,11 +401,12 @@ class BitcoinBaseAdapterReplacementTest {
         amount: Long = 1_000,
         spentOutputs: List<String?> = emptyList(),
         status: TransactionStatus = TransactionStatus.RELAYED,
+        inputs: List<TransactionInputInfo> = spentOutputs.map { TransactionInputInfo(mine = false, spentOutput = it) },
     ) = TransactionInfo(
         uid = uid,
         transactionHash = hash,
         transactionIndex = 0,
-        inputs = spentOutputs.map { TransactionInputInfo(mine = false, spentOutput = it) },
+        inputs = inputs,
         outputs = emptyList(),
         amount = amount,
         type = type,

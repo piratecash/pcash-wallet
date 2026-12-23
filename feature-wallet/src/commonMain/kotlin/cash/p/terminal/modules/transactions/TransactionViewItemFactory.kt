@@ -1582,9 +1582,8 @@ class TransactionViewItemFactory(
         lastBlockTimestamp: Long?,
         icon: TransactionViewItem.Icon?
     ): TransactionViewItem {
-        val subtitleResult = record.from?.let {
-            mappedSubtitle(it, record.blockchainType, Res.string.Transactions_From)
-        } ?: SubtitleResult("---")
+        // An input address is not the sender, so bitcoin-kit coins show none. Zcash only shares the record class.
+        val subtitleHidden = record.blockchainType != BlockchainType.Zcash
 
         val primaryValue = getColoredValue(record.mainValue, ColorName.Remus)
         val secondaryValue = currencyValue?.let {
@@ -1602,8 +1601,8 @@ class TransactionViewItemFactory(
             uid = record.uid,
             progress = progress,
             title = record.listTitle(),
-            subtitle = subtitleResult.text,
-            subtitleAddress = subtitleResult.addressSubtitle,
+            subtitle = if (subtitleHidden) "" else "---",
+            subtitleHidden = subtitleHidden,
             primaryValue = primaryValue,
             secondaryValue = secondaryValue,
             showAmount = showAmount,

@@ -636,7 +636,7 @@ class TransactionInfoViewItemFactory(
                             TransactionViewItemFactoryHelper.getReceiveSectionItems(
                                 showCopyWarning = isSuspicious,
                                 value = transaction.mainValue,
-                                fromAddress = transaction.from,
+                                fromAddress = null,
                                 toAddress = transaction.to,
                                 changeAddresses = transaction.changeAddresses,
                                 coinPrice = rates[requireNotNull(transaction.mainValue).coinUid],
@@ -918,6 +918,7 @@ class TransactionInfoViewItemFactory(
         moneroState?.takeIf { it.awaiting && transactionItem.lastBlockInfo != null }?.let {
             itemSections.add(listOf(TransactionInfoViewItem.MoneroConfirmationHint(it.incoming, it.minutesLeft)))
         }
+        inputsItem(transaction, blockchainType, isSuspicious)?.let { itemSections.add(listOf(it)) }
 
         val canResend = (
             transaction is EvmTransactionRecord && evmKitWrapper != null && !transaction.foreignTransaction &&
@@ -1106,6 +1107,16 @@ private val TransactionInfoItem.hasUnknownOfflineRecipient: Boolean
         val pendingRecord = record as? PendingTransactionRecord ?: return false
         return offlineStatus != null && pendingRecord.to.orEmpty().all { it.isBlank() }
     }
+
+private fun inputsItem(
+    record: TransactionRecord,
+    blockchainType: BlockchainType,
+    showCopyWarning: Boolean,
+): TransactionInfoViewItem.Inputs? =
+    (record as? BitcoinTransactionRecord)
+        ?.inputAddresses
+        ?.takeIf { it.isNotEmpty() }
+        ?.let { TransactionInfoViewItem.Inputs(it, blockchainType, showCopyWarning) }
 
 private fun ironwoodMigrationSectionItems() = listOf(
     Transaction(
