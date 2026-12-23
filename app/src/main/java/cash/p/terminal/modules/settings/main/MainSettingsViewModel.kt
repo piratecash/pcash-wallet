@@ -13,6 +13,7 @@ import cash.p.terminal.shared.settings.MainSettingUiState
 import cash.p.terminal.modules.walletconnect.WCManager
 import cash.p.terminal.modules.walletconnect.WCSessionManager
 import cash.p.terminal.wallet.IAccountManager
+import cash.p.terminal.wallet.hardware.HardwareCardVerificationManager
 import cash.p.terminal.wallet.supportsTonConnect
 import io.horizontalsystems.core.collectWith
 import io.horizontalsystems.core.CurrencyManager
@@ -23,6 +24,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.reactive.asFlow
 import kotlinx.coroutines.rx2.asFlow
+import org.koin.java.KoinJavaComponent.inject
 
 class MainSettingsViewModel(
     private val backupManager: IBackupManager,
@@ -38,6 +40,10 @@ class MainSettingsViewModel(
     private val localStorage: ILocalStorage,
     private val logLoginAttemptUseCase: LogLoginAttemptUseCase,
 ) : ViewModelUiState<MainSettingUiState>() {
+
+    private val hardwareCardVerificationManager: HardwareCardVerificationManager by inject(
+        HardwareCardVerificationManager::class.java
+    )
 
     val appVersion: String get() = systemInfoManager.appVersionDisplay
 
@@ -67,8 +73,11 @@ class MainSettingsViewModel(
 
     private var premiumSettingsShowAlert: Boolean = false
 
+    val isActiveAccountLocked: Boolean
+        get() = hardwareCardVerificationManager.isActiveAccountLocked
+
     val currentAccountSupportsTonConnect: Boolean
-        get() = accountManager.activeAccount?.supportsTonConnect() == true
+        get() = !isActiveAccountLocked && accountManager.activeAccount?.supportsTonConnect() == true
 
     private val updateAvailable: StateFlow<Boolean> = appUpdateChecker.updateAvailable
 
@@ -111,6 +120,11 @@ class MainSettingsViewModel(
                 emitState()
             }
         }
+        viewModelScope.launch {
+            hardwareCardVerificationManager.activeAccountLockStateFlow.collect {
+                syncCounter()
+            }
+        }
         updateAvailable.collectWith(viewModelScope) {
             emitState()
         }
@@ -130,6 +144,7 @@ class MainSettingsViewModel(
     }
 
     override fun createState(): MainSettingUiState {
+        val locked = isActiveAccountLocked
         return MainSettingUiState(
             isUpdateAvailable = updateAvailable.value,
             currentLanguage = currentLanguageDisplayName,
@@ -137,8 +152,8 @@ class MainSettingsViewModel(
             appWebPageLink = appWebPageLink,
             hasNonStandardAccount = hasNonStandardAccount,
             allBackedUp = allBackedUp,
-            pendingRequestCount = wcPendingRequestCount,
-            walletConnectSessionCount = wcSessionsCount,
+            pendingRequestCount = if (locked) 0 else wcPendingRequestCount,
+            walletConnectSessionCount = if (locked) 0 else wcSessionsCount,
             securityCenterShowAlert = !isPinSet || !localStorage.isSystemPinRequired,
             securityCenterShowNewBadge = !localStorage.securityFlipFeatureSeen,
             aboutAppShowAlert = !termsManager.allTermsAccepted,
@@ -148,16 +163,15 @@ class MainSettingsViewModel(
     }
 
     fun refresh() {
-        emitState()
+        syncCounter()
     }
 
     private fun syncCounter() {
-        wcCounterType = if (wcPendingRequestCount > 0) {
-            CounterType.PendingRequestCounter(wcPendingRequestCount)
-        } else if (wcSessionsCount > 0) {
-            CounterType.SessionCounter(wcSessionsCount)
-        } else {
-            null
+        wcCounterType = when {
+            isActiveAccountLocked -> null
+            wcPendingRequestCount > 0 -> CounterType.PendingRequestCounter(wcPendingRequestCount)
+            wcSessionsCount > 0 -> CounterType.SessionCounter(wcSessionsCount)
+            else -> null
         }
         emitState()
     }

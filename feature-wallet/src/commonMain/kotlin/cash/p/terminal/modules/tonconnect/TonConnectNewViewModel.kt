@@ -11,11 +11,18 @@ import cash.p.terminal.wallet.IHardwarePublicKeyStorage
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.IEnabledWalletStorage
+import cash.p.terminal.resources.Res
+import cash.p.terminal.resources.hardware_wallet_not_detected_error
+import cash.p.terminal.resources.tangem_card_not_scanned_snackbar
+import cash.p.terminal.resources.tangem_wrong_card_title
 import cash.p.terminal.wallet.entities.TokenQuery
 import cash.p.terminal.wallet.entities.tonAsset
+import cash.p.terminal.wallet.hardware.HardwareCardVerificationManager
+import cash.p.terminal.wallet.hardware.HardwareCardVerificationResult
 import cash.p.terminal.wallet.supportsTonConnect
 import com.tonapps.wallet.data.tonconnect.entities.DAppManifestEntity
 import com.tonapps.wallet.data.tonconnect.entities.DAppRequestEntity
+import io.horizontalsystems.core.Translator
 import io.horizontalsystems.core.ViewModelUiState
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.tonkit.tonconnect.TonConnectKit
@@ -33,6 +40,7 @@ class TonConnectNewViewModel(
     private val accountManager: IAccountManager,
     private val enabledWalletStorage: IEnabledWalletStorage,
     private val dispatchers: DispatcherProvider,
+    private val hardwareCardVerificationManager: HardwareCardVerificationManager,
 ) : ViewModelUiState<TonConnectNewUiState>() {
 
     private var manifest: DAppManifestEntity? = null
@@ -161,6 +169,11 @@ class TonConnectNewViewModel(
                 val requestEntity = checkNotNull(requestEntity) { "Invalid TON Connect request" }
                 val manifest = manifest ?: throw NoManifestError()
                 val account = account ?: throw IllegalArgumentException("Empty account")
+                if (!verifyCardIfLocked(account)) {
+                    connecting = false
+                    emitState()
+                    return@launch
+                }
                 val version = walletVersion
 
                 tonConnectManager.connect(
@@ -182,6 +195,26 @@ class TonConnectNewViewModel(
             }
 
             emitState()
+        }
+    }
+
+    private suspend fun verifyCardIfLocked(account: Account): Boolean {
+        if (!hardwareCardVerificationManager.isAccountLocked(account)) return true
+        return when (hardwareCardVerificationManager.verifyCard(account)) {
+            HardwareCardVerificationResult.SUCCESS -> true
+            HardwareCardVerificationResult.ALREADY_IN_PROGRESS -> false
+            HardwareCardVerificationResult.WRONG_CARD -> {
+                toast = Translator.getString(Res.string.tangem_wrong_card_title)
+                false
+            }
+            HardwareCardVerificationResult.NFC_DISABLED -> {
+                toast = Translator.getString(Res.string.hardware_wallet_not_detected_error)
+                false
+            }
+            HardwareCardVerificationResult.CANCELLED_OR_FAILED -> {
+                toast = Translator.getString(Res.string.tangem_card_not_scanned_snackbar)
+                false
+            }
         }
     }
 

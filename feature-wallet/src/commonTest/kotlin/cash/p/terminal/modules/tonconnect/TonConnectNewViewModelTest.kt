@@ -15,6 +15,13 @@ import cash.p.terminal.wallet.entities.EnabledWallet
 import cash.p.terminal.wallet.entities.TokenQuery
 import cash.p.terminal.wallet.entities.TokenType
 import cash.p.terminal.wallet.entities.TonWalletVersion
+import cash.p.terminal.wallet.hardware.HardwareCardVerificationManager
+import cash.p.terminal.wallet.hardware.HardwareCardVerificationResult
+import cash.p.terminal.resources.Res
+import cash.p.terminal.resources.hardware_wallet_not_detected_error
+import cash.p.terminal.resources.tangem_card_not_scanned_snackbar
+import cash.p.terminal.resources.tangem_wrong_card_title
+import io.horizontalsystems.core.Translator
 import io.horizontalsystems.core.entities.BlockchainType
 import com.tonapps.wallet.data.tonconnect.entities.DAppManifestEntity
 import com.tonapps.wallet.data.tonconnect.entities.DAppPayloadEntity
@@ -63,6 +70,7 @@ class TonConnectNewViewModelTest {
     private val accountManager = mockk<IAccountManager>(relaxed = true)
     private val walletManager = mockk<IWalletManager>(relaxed = true)
     private val enabledWalletStorage = mockk<IEnabledWalletStorage>(relaxed = true)
+    private val verificationManager = mockk<HardwareCardVerificationManager>(relaxed = true)
 
     @Before
     fun setUp() {
@@ -72,7 +80,9 @@ class TonConnectNewViewModelTest {
             accountManager,
             walletManager,
             enabledWalletStorage,
+            verificationManager,
         )
+        every { verificationManager.isAccountLocked(any<Account>()) } returns false
 
         every { enabledWalletStorage.enabledWallets(any<String>()) } returns emptyList()
         request = requestStub("https://ton.dapp/manifest.json")
@@ -614,6 +624,98 @@ class TonConnectNewViewModelTest {
         "absorb", "abstract", "absurd", "abuse", "access", "accident"
     )
 
+    @Test
+    fun init_lockedTangemWallet_staysVisibleInAccountPicker() = runTest(dispatcher) {
+        val hardware = hardwareTonAccount("hw-locked")
+        every { verificationManager.isAccountLocked(hardware) } returns true
+        setAccounts(listOf(hardware), hardware)
+        coEvery { tonConnectManager.getManifest(any(), request.payload.manifestUrl) } returns manifest()
+
+        val viewModel = createViewModel(URI)
+        advanceUntilIdle()
+
+        assertEquals(listOf(hardware), viewModel.uiState.accounts)
+        assertEquals(hardware, viewModel.uiState.account)
+    }
+
+    @Test
+    fun connect_lockedTangemVerificationSuccess_connectsAndFinishes() = runTest(dispatcher) {
+        val hardware = hardwareTonAccount("hw-ok")
+        every { verificationManager.isAccountLocked(hardware) } returns true
+        coEvery { verificationManager.verifyCard(hardware) } returns HardwareCardVerificationResult.SUCCESS
+        setAccounts(listOf(hardware), hardware)
+        stubConnectSuccess()
+
+        val viewModel = createViewModel(URI)
+        advanceUntilIdle()
+        viewModel.connect()
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.finish)
+        assertNull(viewModel.uiState.toast)
+        coVerify(exactly = 1) { verificationManager.verifyCard(hardware) }
+        coVerify(exactly = 1) { tonConnectManager.connect(hardware.id, request, any(), hardware.id, any()) }
+    }
+
+    @Test
+    fun connect_lockedTangemAlreadyInProgress_resetsSilentlyWithoutToast() = runTest(dispatcher) {
+        val hardware = hardwareTonAccount("hw-busy")
+        every { verificationManager.isAccountLocked(hardware) } returns true
+        coEvery { verificationManager.verifyCard(hardware) } returns HardwareCardVerificationResult.ALREADY_IN_PROGRESS
+        setAccounts(listOf(hardware), hardware)
+        stubConnectSuccess()
+
+        val viewModel = createViewModel(URI)
+        advanceUntilIdle()
+        viewModel.connect()
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.finish)
+        assertFalse(viewModel.uiState.connecting)
+        assertNull(viewModel.uiState.toast)
+        coVerify(exactly = 0) { tonConnectManager.connect(any(), any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun connect_lockedTangemFailures_showLocalizedToastAndAbortConnect() = runTest(dispatcher) {
+        mockkObject(Translator)
+        every { Translator.getString(Res.string.tangem_wrong_card_title) } returns "wrong-card"
+        every { Translator.getString(Res.string.hardware_wallet_not_detected_error) } returns "nfc-disabled"
+        every { Translator.getString(Res.string.tangem_card_not_scanned_snackbar) } returns "not-scanned"
+        val hardware = hardwareTonAccount("hw-fail")
+        every { verificationManager.isAccountLocked(hardware) } returns true
+        setAccounts(listOf(hardware), hardware)
+        stubConnectSuccess()
+        val viewModel = createViewModel(URI)
+        advanceUntilIdle()
+
+        listOf(
+            HardwareCardVerificationResult.WRONG_CARD to "wrong-card",
+            HardwareCardVerificationResult.NFC_DISABLED to "nfc-disabled",
+            HardwareCardVerificationResult.CANCELLED_OR_FAILED to "not-scanned",
+        ).forEach { (result, expectedToast) ->
+            coEvery { verificationManager.verifyCard(hardware) } returns result
+            viewModel.connect()
+            advanceUntilIdle()
+
+            assertFalse(viewModel.uiState.finish)
+            assertFalse(viewModel.uiState.connecting)
+            assertEquals(expectedToast, viewModel.uiState.toast)
+            viewModel.onToastShow()
+        }
+
+        coVerify(exactly = 0) { tonConnectManager.connect(any(), any(), any(), any(), any()) }
+    }
+
+    private fun stubConnectSuccess() {
+        mockkStatic("cash.p.terminal.core.managers.TonKitManagerKt")
+        every {
+            any<Account>().toTonWalletFullAccess(any(), any(), any())
+        } returns mockk(relaxed = true)
+        coEvery { tonConnectManager.getManifest(any(), request.payload.manifestUrl) } returns manifest()
+        coEvery { tonConnectManager.connect(any(), any(), any(), any(), any()) } returns mockk(relaxed = true)
+    }
+
     private fun createViewModel(uri: String) = TonConnectNewViewModel(
         uri = uri,
         tonConnectManager = tonConnectManager,
@@ -621,6 +723,7 @@ class TonConnectNewViewModelTest {
         accountManager = accountManager,
         enabledWalletStorage = enabledWalletStorage,
         dispatchers = testDispatcherProvider,
+        hardwareCardVerificationManager = verificationManager,
     )
 
     private companion object {

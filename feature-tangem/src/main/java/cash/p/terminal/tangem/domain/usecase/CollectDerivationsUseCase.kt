@@ -1,5 +1,6 @@
 package cash.p.terminal.tangem.domain.usecase
 
+import cash.p.terminal.core.tryOrNull
 import cash.p.terminal.tangem.domain.card.CardConfig
 import cash.p.terminal.tangem.domain.derivation.DerivationConfig
 import cash.p.terminal.tangem.domain.getDerivationStyle
@@ -18,43 +19,34 @@ class CollectDerivationsUseCase {
         config: CardConfig,
         blockchainsToDerive: List<TokenQuery>
     ): Map<ByteArrayKey, List<DerivationPath>> {
-        val derivations = mutableMapOf<ByteArrayKey, List<DerivationPath>>()
-        if (!card.settings.isHDWalletAllowed || card.wallets.isEmpty()) return derivations
+        if (!card.settings.isHDWalletAllowed || card.wallets.isEmpty()) return emptyMap()
 
-        val derivationStyle = card.getDerivationStyle() ?: return derivations
+        val derivationStyle = card.getDerivationStyle() ?: return emptyMap()
         val blockchains = mapToBlockchainsToDerive(derivationStyle.getConfig(), blockchainsToDerive)
+        val derivations = mutableMapOf<ByteArrayKey, LinkedHashSet<DerivationPath>>()
 
         blockchains.forEach { blockchain ->
             val curve = config.primaryCurve(blockchain.blockchainType)
             val wallet = card.wallets.firstOrNull { it.curve == curve } ?: return@forEach
             if (wallet.chainCode == null) return@forEach
 
-            val key = wallet.publicKey.toMapKey()
-            val path = blockchain.derivationPath
-            if (path != null) {
-                val addedDerivations = derivations[key]
-                if (addedDerivations != null) {
-                    derivations[key] = addedDerivations + path
-                } else {
-                    derivations[key] = listOf(path)
-                }
-            }
+            val path = blockchain.derivationPath ?: return@forEach
+            derivations.getOrPut(wallet.publicKey.toMapKey()) { LinkedHashSet() }.add(path)
         }
 
-        return derivations
+        return derivations.mapValues { it.value.toList() }
     }
 
     private fun mapToBlockchainsToDerive(
         derivationConfig: DerivationConfig,
         blockchainsToDerive: List<TokenQuery>
     ) = blockchainsToDerive.mapNotNull { (blockchainType, tokenType) ->
-        val derivationPath = runCatching {
+        val derivationPath = tryOrNull {
             derivationConfig.derivations(
                 blockchainType,
                 tokenType.getPurpose()
             ).values.firstOrNull()
-        }.getOrNull()
-            ?: return@mapNotNull null
+        } ?: return@mapNotNull null
         BlockchainToDerive(blockchainType, derivationPath)
     }
 }

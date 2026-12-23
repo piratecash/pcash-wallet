@@ -6,7 +6,9 @@ import cash.p.terminal.modules.multiswap.providers.backendswap.BackendSwapProvid
 class SwapProvidersRegistry(
     changeNowProvider: ChangeNowProvider,
     quickexProvider: QuickexProvider,
-    exolixProvider: ExolixProvider,
+    // Temporarily hidden; restore together with the list entry below.
+    // Exolix stays in UnstoppableProvider.EXCLUDED either way.
+    // exolixProvider: ExolixProvider,
     baltexProvider: BaltexProvider,
     // Hidden until YiFi gets a feature flag; restore together with the list entry below
     // and LetsExchange in UnstoppableProvider.EXCLUDED.
@@ -25,7 +27,7 @@ class SwapProvidersRegistry(
         UniswapV3Provider,
         changeNowProvider,
         quickexProvider,
-        exolixProvider,
+        // exolixProvider,
         baltexProvider,
         // yiFiProvider,
         ThorChainProvider,

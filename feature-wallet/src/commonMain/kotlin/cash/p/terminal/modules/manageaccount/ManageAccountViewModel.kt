@@ -22,6 +22,9 @@ import cash.p.terminal.wallet.SeedAccountType
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.IWalletManager
 import cash.p.terminal.wallet.canBeDuplicated
+import cash.p.terminal.wallet.hardware.HardwareCardVerificationManager
+import cash.p.terminal.wallet.hardware.HardwareCardVerificationResult
+import cash.p.terminal.wallet.isEligibleForTangemImport
 import cash.p.terminal.wallet.isLedgerMnemonic
 import cash.p.terminal.wallet.normalizedAccountName
 import cash.p.terminal.wallet.entities.TokenType
@@ -36,6 +39,7 @@ import cash.p.terminal.resources.Res
 class ManageAccountViewModel(
     val account: Account,
     private val accountManager: IAccountManager,
+    private val hardwareCardVerificationManager: HardwareCardVerificationManager,
 ) : ViewModel() {
     val deletionState = AccountDeletionState()
 
@@ -43,6 +47,9 @@ class ManageAccountViewModel(
     private val walletManager: IWalletManager by lazy { getKoinInstance<IWalletManager>() }
 
     private val zcashKeyExporter: ZcashKeyExporter by lazy { getKoinInstance<ZcashKeyExporter>() }
+
+    private val showCardVerification =
+        account.type is AccountType.HardwareCard && hardwareCardVerificationManager.isSupported
 
     var viewState by mutableStateOf(
         ManageAccountModule.ViewState(
@@ -57,6 +64,13 @@ class ManageAccountViewModel(
             canBeDuplicated = account.canBeDuplicated(),
             isLedgerMnemonic = account.type.isLedgerMnemonic,
             canEmergencyTransfer = account.canTakePartInEmergencyTransfer,
+            canShowTransferToTangem = account.isEligibleForTangemImport(),
+            canTransferToTangem = account.isEligibleForTangemImport() && account.hasAnyBackup,
+            showCardVerification = showCardVerification,
+            cardVerificationEnabled = showCardVerification &&
+                hardwareCardVerificationManager.isVerificationEnabled(account.id),
+            nfcEnabled = showCardVerification && hardwareCardVerificationManager.nfcEnabledFlow.value,
+            isAppLocked = showCardVerification && hardwareCardVerificationManager.isAppLockedFlow.value,
         )
     )
         private set
@@ -65,6 +79,9 @@ class ManageAccountViewModel(
 
     private val _accessCodeRecoveryPages = Channel<HSPage>(Channel.UNLIMITED)
     val accessCodeRecoveryPages = _accessCodeRecoveryPages.receiveAsFlow()
+
+    private val _cardVerificationEvents = Channel<ManageAccountModule.CardVerificationEvent>(Channel.UNLIMITED)
+    val cardVerificationEvents = _cardVerificationEvents.receiveAsFlow()
 
     private val moneroKeys: MoneroSecretKeys? by lazy {
         (account.type as? AccountType.MnemonicMonero)?.let {
@@ -81,6 +98,90 @@ class ManageAccountViewModel(
             viewState = viewState.copy(keyActions = getKeyActions(account))
             accountManager.accountsFlow
                 .collect { handleUpdatedAccounts(it) }
+        }
+        if (showCardVerification) {
+            viewModelScope.launch {
+                hardwareCardVerificationManager.enabledAccountIdsFlow.collect { enabledIds ->
+                    viewState = viewState.copy(cardVerificationEnabled = account.id in enabledIds)
+                }
+            }
+            viewModelScope.launch {
+                hardwareCardVerificationManager.nfcEnabledFlow.collect { nfcEnabled ->
+                    viewState = viewState.copy(nfcEnabled = nfcEnabled)
+                }
+            }
+            viewModelScope.launch {
+                hardwareCardVerificationManager.isAppLockedFlow.collect { locked ->
+                    viewState = viewState.copy(
+                        isAppLocked = locked,
+                        pendingCardVerificationToggle = if (locked) {
+                            null
+                        } else {
+                            viewState.pendingCardVerificationToggle
+                        },
+                    )
+                }
+            }
+        }
+    }
+
+    fun onCardVerificationToggleClick(targetEnabled: Boolean) {
+        if (!showCardVerification || viewState.isScanningCard) return
+        if (hardwareCardVerificationManager.isAppLockedFlow.value) return
+        viewState = viewState.copy(pendingCardVerificationToggle = targetEnabled)
+    }
+
+    fun onDismissCardVerificationSheet() {
+        if (viewState.isScanningCard) return
+        viewState = viewState.copy(pendingCardVerificationToggle = null)
+    }
+
+    fun onConfirmCardVerificationToggle() {
+        val targetEnabled = viewState.pendingCardVerificationToggle ?: return
+        if (viewState.isScanningCard) return
+        if (hardwareCardVerificationManager.isAppLockedFlow.value) return
+
+        viewState = viewState.copy(isScanningCard = true)
+        viewModelScope.launch {
+            val result = try {
+                hardwareCardVerificationManager.setVerificationEnabled(account, targetEnabled)
+            } finally {
+                viewState = viewState.copy(isScanningCard = false)
+            }
+            handleCardVerificationResult(result, targetEnabled)
+        }
+    }
+
+    private fun handleCardVerificationResult(
+        result: HardwareCardVerificationResult,
+        targetEnabled: Boolean,
+    ) {
+        when (result) {
+            HardwareCardVerificationResult.SUCCESS -> {
+                viewState = viewState.copy(
+                    pendingCardVerificationToggle = null,
+                    cardVerificationEnabled = targetEnabled,
+                )
+                val event = if (targetEnabled) {
+                    ManageAccountModule.CardVerificationEvent.Enabled
+                } else {
+                    ManageAccountModule.CardVerificationEvent.Disabled
+                }
+                _cardVerificationEvents.trySend(event)
+            }
+
+            HardwareCardVerificationResult.WRONG_CARD -> {
+                viewState = viewState.copy(pendingCardVerificationToggle = null)
+                _cardVerificationEvents.trySend(ManageAccountModule.CardVerificationEvent.WrongCard)
+            }
+
+            HardwareCardVerificationResult.CANCELLED_OR_FAILED -> {
+                viewState = viewState.copy(pendingCardVerificationToggle = null)
+                _cardVerificationEvents.trySend(ManageAccountModule.CardVerificationEvent.NotScanned)
+            }
+
+            HardwareCardVerificationResult.NFC_DISABLED,
+            HardwareCardVerificationResult.ALREADY_IN_PROGRESS -> Unit
         }
     }
 
@@ -240,9 +341,12 @@ class ManageAccountViewModel(
     private suspend fun handleUpdatedAccounts(accounts: List<Account>) {
         val account = accounts.find { it.id == account.id }
         viewState = if (account != null) {
+            val canShowTangemImport = account.isEligibleForTangemImport()
             viewState.copy(
                 keyActions = getKeyActions(account),
-                backupActions = getBackupItems(account)
+                backupActions = getBackupItems(account),
+                canShowTransferToTangem = canShowTangemImport,
+                canTransferToTangem = canShowTangemImport && account.hasAnyBackup,
             )
         } else {
             viewState.copy(closeScreen = true)

@@ -56,7 +56,7 @@ import cash.p.terminal.ui_compose.components.TextImportantWarning
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import io.horizontalsystems.chartview.rememberAsyncImagePainterWithFallback
 
-class WCSessionPage(val input: WCSessionModule.Input?) : HSPage() {
+class WCSessionPage(val input: WCSessionModule.Input?) : HSPage(requiresUnlockedWallet = true) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {

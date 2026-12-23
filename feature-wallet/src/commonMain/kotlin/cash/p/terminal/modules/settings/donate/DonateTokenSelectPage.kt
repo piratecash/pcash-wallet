@@ -43,7 +43,7 @@ import cash.p.terminal.resources.ic_heart_filled_24
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
-class DonateTokenSelectPage : HSPage() {
+class DonateTokenSelectPage : HSPage(requiresUnlockedWallet = true) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {

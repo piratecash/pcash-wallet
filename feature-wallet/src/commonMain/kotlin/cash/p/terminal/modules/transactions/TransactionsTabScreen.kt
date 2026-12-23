@@ -54,7 +54,11 @@ import cash.p.terminal.core.rememberPremiumToggle
 import cash.p.terminal.modules.balance.BalanceAccountsViewModel
 import cash.p.terminal.modules.balance.BalanceScreenState
 import cash.p.terminal.modules.balance.token.addresspoisoning.AddressPoisoningViewMode
+import cash.p.terminal.modules.balance.ui.CardVerificationEventsEffect
+import cash.p.terminal.modules.hardwarewallet.HardwareCardLockedView
+import cash.p.terminal.modules.hardwarewallet.maskedWalletName
 import cash.p.terminal.modules.premium.settings.PremiumSettingsPage
+import cash.p.terminal.wallet.hardware.HardwareCardLockState
 import cash.p.terminal.modules.send.offline.OfflineSignedTransactionViewItem
 import cash.p.terminal.modules.send.offline.OfflineSignedTransactionsUiState
 import cash.p.terminal.modules.send.offline.OfflineSignedTransactionsViewModel
@@ -86,6 +90,26 @@ fun TransactionsScreen(
     onHiddenSearchClick: () -> Unit,
 ) {
     val accountsViewModel = koinViewModel<BalanceAccountsViewModel>()
+    val nfcEnabled by accountsViewModel.nfcEnabledFlow.collectAsStateWithLifecycle()
+    val isBalanceHidden by accountsViewModel.balanceHiddenFlow.collectAsStateWithLifecycle()
+    CardVerificationEventsEffect(accountsViewModel)
+    if (accountsViewModel.cardLockState != HardwareCardLockState.UNLOCKED) {
+        val accountName = (accountsViewModel.balanceScreenState as? BalanceScreenState.HasAccount)
+            ?.accountViewItem?.name.orEmpty()
+        Surface(color = ComposeAppTheme.colors.backgroundBase) {
+            Column(modifier = Modifier.padding(bottom = paddingValues.calculateBottomPadding())) {
+                AppBar(title = stringResource(Res.string.Transactions_Title))
+                HardwareCardLockedView(
+                    walletName = maskedWalletName(accountName, isBalanceHidden),
+                    lockState = accountsViewModel.cardLockState,
+                    nfcEnabled = nfcEnabled,
+                    isScanning = accountsViewModel.isScanningCard,
+                    onScanClick = accountsViewModel::verifyActiveCard,
+                )
+            }
+        }
+        return
+    }
 
     val filterTypes by viewModel.filterTypesFlow.collectAsStateWithLifecycle()
     val showFilterAlertDot by viewModel.filterResetEnabled.collectAsStateWithLifecycle()

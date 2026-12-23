@@ -35,12 +35,17 @@ import cash.p.terminal.modules.pin.ui.PinUnlock
 import cash.p.terminal.modules.settings.appearance.AppIconService
 import cash.p.terminal.modules.softwareupdate.AppUpdateChecker
 import cash.p.terminal.modules.tonconnect.TonConnectRequestEffects
+import cash.p.terminal.modules.walletconnect.WCDelegate
 import cash.p.terminal.modules.walletconnect.request.WCRequestPage
 import cash.p.terminal.modules.walletconnect.session.WCSessionPage
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.tangem.domain.sdk.CardSdkProvider
 import cash.p.terminal.ui.helpers.TextHelper
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
+import cash.p.terminal.wallet.ActiveAccountState
+import cash.p.terminal.wallet.IAccountManager
+import cash.p.terminal.wallet.hardware.HardwareCardLockState
+import cash.p.terminal.wallet.hardware.HardwareCardVerificationManager
 import com.reown.walletkit.client.Wallet
 import io.horizontalsystems.core.BackgroundManager
 import io.horizontalsystems.core.IPinComponent
@@ -85,6 +90,12 @@ open class MainActivity : BaseActivity() {
     private val appUpdateChecker: AppUpdateChecker by inject()
     private val ledgerUserOperations: LedgerUserOperations by inject()
     private val ledgerSession: LedgerSession by inject()
+    private val hardwareCardVerificationManager: HardwareCardVerificationManager by inject()
+    private val accountManager: IAccountManager by inject()
+    private var activeAccountLoaded = false
+    private var lastActiveAccountId: String? = null
+    private var lastHandledWcEvent: Wallet.Model? = null
+    private var deferredSessionProposal: Wallet.Model.SessionProposal? = null
     private var pinLockComposeView: ComposeView? = null
     private val pinLockScreenState = mutableStateOf(false)
     private var showPinLockScreen by pinLockScreenState
@@ -97,6 +108,7 @@ open class MainActivity : BaseActivity() {
         // EnterForeground on a different coroutine and may not have run yet, so the
         // check below would otherwise race and briefly hide the calculator overlay.
         pinComponent.willEnterForeground()
+        hardwareCardVerificationManager.onWillEnterForeground()
         if (externalActivitySnapshotSecured) {
             externalActivitySnapshotSecured = false
             if (!pinComponent.isLockedFlow.value) {
@@ -105,6 +117,7 @@ open class MainActivity : BaseActivity() {
         }
         if (showPinLockScreen && !pinComponent.isLockedFlow.value) {
             showPinLockScreen = false
+            hardwareCardVerificationManager.setLockOverlayVisible(false)
             pinLockComposeView?.visibility = GONE
             applyLockWindowFlags(isLocked = false, calculatorMode = true)
         } else if (pinComponent.isLockedFlow.value) {
@@ -164,6 +177,10 @@ open class MainActivity : BaseActivity() {
 
         setContentView(R.layout.activity_main)
 
+        if (hardwareCardVerificationManager.isActiveAccountLocked) {
+            navigation.popWalletPages()
+        }
+
         findViewById<ComposeView>(R.id.navHostComposeView).setContent {
             // Root-level: the hidden wallet PIN page asking for it may already be popped by the user level change.
             val openCreateAccount = navigation.rememberTermsAcceptedAction(::openCreateAccount)
@@ -189,21 +206,48 @@ open class MainActivity : BaseActivity() {
             }
         }
 
-        viewModel.wcEvent.observe(this) { wcEvent ->
-            if (wcEvent != null) {
-                when (wcEvent) {
-                    is Wallet.Model.SessionRequest -> {
-                        navigation.slideFromBottom(WCRequestPage())
+        lifecycleScope.launch {
+            accountManager.activeAccountStateFlow.collect { state ->
+                activeAccountLoaded = state is ActiveAccountState.ActiveAccount
+                if (state is ActiveAccountState.ActiveAccount) {
+                    val accountId = state.account?.id
+                    if (lastActiveAccountId != null && accountId != lastActiveAccountId) {
+                        deferredSessionProposal = null
+                        if (viewModel.wcEvent.value != null) {
+                            clearPendingWcEvent()
+                        }
                     }
-
-                    is Wallet.Model.SessionProposal -> {
-                        navigation.slideFromBottom(WCSessionPage(null))
-                    }
-
-                    else -> {}
+                    lastActiveAccountId = accountId
+                    deliverPendingWcEvent()
                 }
+            }
+        }
+        lifecycleScope.launch {
+            var wasUnlocked =
+                hardwareCardVerificationManager.activeAccountLockStateFlow.value == HardwareCardLockState.UNLOCKED
+            hardwareCardVerificationManager.activeAccountLockStateFlow.collect { lockState ->
+                if (lockState == HardwareCardLockState.UNLOCKED) {
+                    wasUnlocked = true
+                    deliverPendingWcEvent()
+                } else {
+                    if (wasUnlocked) {
+                        navigation.popWalletPages()
+                    }
+                    wasUnlocked = false
+                }
+            }
+        }
+        lifecycleScope.launch {
+            hardwareCardVerificationManager.lockedFromUnlockedEvents.collect {
+                navigation.popWalletPages()
+            }
+        }
 
-                viewModel.onWcEventHandled()
+        viewModel.wcEvent.observe(this) { wcEvent ->
+            if (wcEvent == null) {
+                lastHandledWcEvent = null
+            } else {
+                deliverPendingWcEvent()
             }
         }
 
@@ -296,12 +340,50 @@ open class MainActivity : BaseActivity() {
 
     private fun applyLockScreenState(isLocked: Boolean, calculatorMode: Boolean) {
         showPinLockScreen = isLocked
+        hardwareCardVerificationManager.setLockOverlayVisible(isLocked)
         pinLockComposeView?.visibility = if (isLocked) VISIBLE else GONE
         applyTaskDescription(calculatorMode)
         applyLockWindowFlags(isLocked, calculatorMode)
         if (isLocked) {
             closeWindowsAboveLockScreen(navigation, cardSdkProvider)
+        } else {
+            deliverPendingWcEvent()
         }
+    }
+
+    private fun deliverPendingWcEvent() {
+        if (!activeAccountLoaded || pinComponent.isLockedFlow.value) return
+        val wcEvent = viewModel.wcEvent.value?.takeUnless { it === lastHandledWcEvent }
+        if (wcEvent != null) {
+            if (hardwareCardVerificationManager.isActiveAccountLocked) {
+                if (wcEvent is Wallet.Model.SessionProposal) {
+                    deferredSessionProposal = wcEvent
+                }
+                clearPendingWcEvent(wcEvent)
+                return
+            }
+            when (wcEvent) {
+                is Wallet.Model.SessionRequest -> navigation.slideFromBottom(WCRequestPage())
+                is Wallet.Model.SessionProposal -> {
+                    deferredSessionProposal = null
+                    navigation.slideFromBottom(WCSessionPage(null))
+                }
+                else -> {}
+            }
+            clearPendingWcEvent(wcEvent)
+            return
+        }
+        val deferred = deferredSessionProposal ?: return
+        if (hardwareCardVerificationManager.isActiveAccountLocked) return
+        deferredSessionProposal = null
+        if (WCDelegate.sessionProposalEvent?.first === deferred) {
+            navigation.slideFromBottom(WCSessionPage(null))
+        }
+    }
+
+    private fun clearPendingWcEvent(wcEvent: Wallet.Model? = viewModel.wcEvent.value) {
+        lastHandledWcEvent = wcEvent
+        viewModel.onWcEventHandled()
     }
 
     private fun protectCalculatorScreenOnPause() {
@@ -320,6 +402,7 @@ open class MainActivity : BaseActivity() {
             CalculatorPauseProtection.ShowCalculator -> {
                 val composeView = pinLockComposeView ?: return
                 showPinLockScreen = true
+                hardwareCardVerificationManager.setLockOverlayVisible(true)
                 composeView.visibility = VISIBLE
                 applyTaskDescription(calculatorMode = true)
                 applyLockWindowFlags(isLocked = true, calculatorMode = true)

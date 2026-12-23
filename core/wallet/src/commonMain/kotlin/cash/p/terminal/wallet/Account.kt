@@ -111,6 +111,13 @@ fun Account.canBeDuplicated(): Boolean =
 fun Account.supportsTonConnect(): Boolean =
     type is SeedAccountType || type is AccountType.HardwareCard
 
+fun Account.isEligibleForTangemImport(): Boolean {
+    val mnemonic = type as? AccountType.Mnemonic ?: return false
+    return mnemonic.scheme == MnemonicScheme.Standard &&
+        !nonStandard &&
+        WordList.wordList(Language.English).validWords(mnemonic.words)
+}
+
 fun Account.isBackedUpOrNotRequired(): Boolean = hasAnyBackup || !supportsBackup
 
 fun Account.canSwap(): Boolean = !isWatchAccount && isBackedUpOrNotRequired()
@@ -454,7 +461,7 @@ sealed class AccountType : CommonParcelable {
             is ZCashSaplingKey ->
                 if (isSpendingKey) "ZCash Sapling Key" else "ZCash Sapling Viewing Key"
 
-            is HardwareCard -> "Hardware card"
+            is HardwareCard -> "Tangem"
             is TrezorDevice -> "Trezor Device"
             is LedgerDevice -> "Ledger Device"
             is MnemonicMonero -> "Monero Wallet"

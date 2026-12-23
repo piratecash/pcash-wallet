@@ -51,7 +51,10 @@ import org.koin.compose.viewmodel.koinViewModel
 import cash.p.terminal.resources.Transactions_Filter_AllCoins
 import cash.p.terminal.resources.Transactions_Filter_ChooseCoin
 
-class FilterCoinPage : HSPage(desktopPresentation = DesktopPresentation.Window(closeOnClickOutside = true)) {
+class FilterCoinPage : HSPage(
+    desktopPresentation = DesktopPresentation.Window(closeOnClickOutside = true),
+    requiresUnlockedWallet = true,
+) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {

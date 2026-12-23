@@ -135,6 +135,8 @@ import cash.p.terminal.wallet.IAccountsStorage
 import cash.p.terminal.wallet.IDeletedWalletChecker
 import cash.p.terminal.wallet.IEnabledWalletStorage
 import cash.p.terminal.wallet.AccountType
+import cash.p.terminal.wallet.hardware.HardwareCardVerificationManager
+import cash.p.terminal.wallet.hardware.HardwareCardVerificationStorage
 import cash.p.terminal.modules.balance.BalancePlatformActions
 import cash.p.terminal.modules.managewallets.HardwareWalletKeyProvisioner
 import cash.p.terminal.wallet.di.MARKET_HTTP_CACHE
@@ -145,6 +147,7 @@ import cash.p.terminal.wallet.policy.PlatformOperationSupport
 import cash.p.terminal.wallet.useCases.IGetMoneroWalletFilesNameUseCase
 import cash.p.terminal.wallet.useCases.IRemoveMoneroWalletFilesUseCase
 import cash.p.terminal.wallet.useCases.ScanToAddUseCase
+import io.horizontalsystems.core.ExternalActivityGuard
 import io.horizontalsystems.core.ISystemInfoManager
 import io.horizontalsystems.core.IThirdKeyboard
 import io.horizontalsystems.hdwalletkit.Mnemonic
@@ -160,6 +163,9 @@ import org.koin.dsl.module
 /** Storage, wallet and premium seams of the desktop app; the databases come from the open vault session. */
 internal val desktopWalletModule = module {
     singleOf(::DesktopStorageRouter) bind StorageRouter::class
+    singleOf(::ExternalActivityGuard)
+    singleOf(::DesktopHardwareCardVerificationStorage) bind HardwareCardVerificationStorage::class
+    singleOf(::DesktopHardwareCardVerificationManager) bind HardwareCardVerificationManager::class
     singleOf(::DesktopPremiumDatabaseRouter) bind PremiumDatabaseRouter::class
     singleOf(::AccountsStorage) bind IAccountsStorage::class
     singleOf(::EnabledWalletsStorage) bind IEnabledWalletStorage::class
@@ -218,6 +224,7 @@ internal val desktopWalletModule = module {
             accountManager = get(),
             router = get(),
             dispatcherProvider = get(),
+            hardwareCardVerificationManager = get(),
         )
     }
     singleOf(::DesktopLogGate)

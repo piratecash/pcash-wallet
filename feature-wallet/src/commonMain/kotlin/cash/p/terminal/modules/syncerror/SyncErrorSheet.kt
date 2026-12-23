@@ -46,7 +46,10 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
-class SyncErrorSheet(val input: Input) : HSBottomSheet(DesktopPresentation.Window(closeOnClickOutside = true)) {
+class SyncErrorSheet(val input: Input) : HSBottomSheet(
+    DesktopPresentation.Window(closeOnClickOutside = true),
+    requiresUnlockedWallet = true,
+) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {

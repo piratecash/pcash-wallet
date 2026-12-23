@@ -1,6 +1,7 @@
 package cash.p.terminal.wallet
 
 import io.horizontalsystems.core.DefaultDispatcherProvider
+import cash.p.terminal.wallet.hardware.HardwareCardVerificationStorage
 import cash.p.terminal.wallet.managers.IBalanceHiddenManager
 import cash.p.terminal.wallet.useCases.IGetMoneroWalletFilesNameUseCase
 import cash.p.terminal.wallet.useCases.IRemoveMoneroWalletFilesUseCase
@@ -94,6 +95,7 @@ class AccountManagerBackupFlowTest {
             balanceHiddenManager = mockk<IBalanceHiddenManager>(relaxed = true),
             deletionPreflight = mockk(relaxed = true),
             dispatcherProvider = DefaultDispatcherProvider(),
+            hardwareCardVerificationStorage = mockk<HardwareCardVerificationStorage>(relaxed = true),
         )
     }
 }

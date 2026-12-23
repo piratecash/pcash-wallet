@@ -26,10 +26,12 @@ import cash.p.terminal.navigation.QrScannerInput
 import cash.p.terminal.navigation.QrScannerResult
 import cash.p.terminal.navigation.navigateUpSafely
 import cash.p.terminal.tangem.domain.sdk.CardSdkConfigRepository
+import cash.p.terminal.wallet.hardware.HardwareCardVerificationManager
+import org.koin.core.context.GlobalContext
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 
-class QRScannerPage(val input: QrScannerInput) : HSPage() {
+class QRScannerPage(val input: QrScannerInput) : HSPage(requiresUnlockedWallet = true) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {
@@ -37,6 +39,9 @@ class QRScannerPage(val input: QrScannerInput) : HSPage() {
         val deeplinkParser = remember { getKoinInstance<DeeplinkParser>() }
         val tonConnectManager = remember { getKoinInstance<TonConnectManager>() }
         val cardSdkConfigRepository = remember { getKoinInstance<CardSdkConfigRepository>() }
+        val hardwareCardVerificationManager = remember {
+            GlobalContext.getOrNull()?.getOrNull<HardwareCardVerificationManager>()
+        }
         val uiState by viewModel.uiState.collectAsStateWithLifecycle()
         val hostLifecycleOwner = LocalHostLifecycleOwner.current
         val context = LocalContext.current
@@ -55,7 +60,14 @@ class QRScannerPage(val input: QrScannerInput) : HSPage() {
         }
 
         CollectQrScanResult(viewModel) { decoded ->
-            navigateForScanResult(decoded, navigation, hostLifecycleOwner, deeplinkParser, tonConnectManager)
+            navigateForScanResult(
+                decoded = decoded,
+                navigation = navigation,
+                hostLifecycleOwner = hostLifecycleOwner,
+                deeplinkParser = deeplinkParser,
+                tonConnectManager = tonConnectManager,
+                hardwareCardVerificationManager = hardwareCardVerificationManager,
+            )
         }
 
         QRScannerScreen(
@@ -79,14 +91,17 @@ class QRScannerPage(val input: QrScannerInput) : HSPage() {
         hostLifecycleOwner: LifecycleOwner,
         deeplinkParser: DeeplinkParser,
         tonConnectManager: TonConnectManager,
+        hardwareCardVerificationManager: HardwareCardVerificationManager?,
     ) {
         val uri = decoded.toUri()
         if (uri.isTonConnectDeeplink()) {
-            // TonConnectManager.handle emits to dappRequestFlow, which the root TonConnectRequestEffects observes and
-            // opens the TonConnect page. Launch on the host scope so the suspending network call
-            // survives this page being popped.
-            hostLifecycleOwner.lifecycleScope.launch {
-                tonConnectManager.handle(decoded, closeAppOnResult = false)
+            if (hardwareCardVerificationManager?.isActiveAccountLocked != true) {
+                // TonConnectManager.handle emits to dappRequestFlow, which the root TonConnectRequestEffects observes and
+                // opens the TonConnect page. Launch on the host scope so the suspending network call
+                // survives this page being popped.
+                hostLifecycleOwner.lifecycleScope.launch {
+                    tonConnectManager.handle(decoded, closeAppOnResult = false)
+                }
             }
             navigation.navigateUp()
             return

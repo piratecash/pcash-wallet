@@ -1,5 +1,6 @@
 package cash.p.terminal.di
 
+import android.content.Context
 import cash.p.terminal.core.IRestoreSettingsStorage
 import cash.p.terminal.core.managers.RestoreSettingsTrezorMoneroHeightStore
 import cash.p.terminal.core.managers.TrezorMoneroHeightStore
@@ -13,11 +14,13 @@ import cash.p.terminal.core.storage.BlockchainSettingsStorage
 import cash.p.terminal.core.storage.buildAppDatabase
 import cash.p.terminal.core.storage.EnabledWalletsStorage
 import cash.p.terminal.core.storage.EvmSyncSourceStorage
+import cash.p.terminal.core.storage.PendingTangemImportStoreImpl
 import cash.p.terminal.core.storage.RestoreSettingsStorage
 import cash.p.terminal.core.storage.SingleDatabaseStorageRouter
 import cash.p.terminal.core.storage.StaticAppDatabaseProvider
 import cash.p.terminal.core.storage.StorageRouter
 import cash.p.terminal.modules.pin.core.PinDbStorage
+import cash.p.terminal.tangem.domain.usecase.IPendingTangemImportStore
 import cash.p.terminal.wallet.IAccountsStorage
 import cash.p.terminal.wallet.IEnabledWalletStorage
 import io.horizontalsystems.core.IAppNumberFormatter
@@ -36,6 +39,10 @@ val storageModule = module {
     singleOf(::EnabledWalletsStorage) bind IEnabledWalletStorage::class
     singleOf(::BlockchainSettingsStorage)
     singleOf(::EvmSyncSourceStorage)
+    single {
+        val prefs = get<Context>().getSharedPreferences(PendingTangemImportStoreImpl.PREFS_NAME, Context.MODE_PRIVATE)
+        PendingTangemImportStoreImpl(prefs, get(), get())
+    } bind IPendingTangemImportStore::class
 
 
 
