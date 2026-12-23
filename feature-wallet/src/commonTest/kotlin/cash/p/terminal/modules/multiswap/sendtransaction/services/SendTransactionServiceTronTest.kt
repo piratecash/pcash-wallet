@@ -1,6 +1,7 @@
 package cash.p.terminal.modules.multiswap.sendtransaction.services
 
 import cash.p.terminal.core.ISendTronAdapter
+import cash.p.terminal.core.TransactionMaybeSentException
 import cash.p.terminal.core.cancelAndAwait
 import cash.p.terminal.core.ethereum.CautionViewItem
 import cash.p.terminal.core.managers.LocallyCreatedTransactionRepository
@@ -8,7 +9,9 @@ import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionData
 import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionServiceState
 import cash.p.terminal.modules.offline.OfflineOperationGate
 import cash.p.terminal.resources.Res
+import cash.p.terminal.resources.send_rejected_by_network
 import cash.p.terminal.resources.tron_activation_caution
+import cash.p.terminal.resources.tron_transaction_would_fail
 import cash.p.terminal.wallet.IAdapterManager
 import cash.p.terminal.wallet.MarketKitWrapper
 import cash.p.terminal.wallet.Token
@@ -24,8 +27,12 @@ import io.horizontalsystems.core.Translator
 import io.horizontalsystems.core.entities.Blockchain
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.core.entities.Currency
+import io.horizontalsystems.tronkit.TronKit.TransactionError
 import io.horizontalsystems.tronkit.models.AccountResources
 import io.horizontalsystems.tronkit.models.TriggerSmartContract
+import io.horizontalsystems.tronkit.network.CreatedTransaction
+import io.horizontalsystems.tronkit.network.NodeResponseError
+import io.horizontalsystems.tronkit.network.RawData
 import io.horizontalsystems.tronkit.transaction.Fee
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -34,6 +41,7 @@ import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkAll
 import io.mockk.verify
+import kotlin.test.assertFails
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -44,6 +52,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.yield
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -196,10 +205,106 @@ class SendTransactionServiceTronTest : KoinTest {
         assertFalse(ready.loading)
     }
 
+    @Test
+    fun estimateFails_contract_blocksWithReasonUntilNextEstimate() = runOnServiceThread {
+        val contract = mockk<TriggerSmartContract>(relaxed = true)
+        coEvery { adapter.estimateFee(contract) } throws REVERT andThen FREE_BANDWIDTH
+
+        assertBlockedUntilRefresh(SendTransactionData.Tron.WithContract(contract))
+    }
+
+    @Test
+    fun estimateFails_deposit_blocksWithReasonUntilNextEstimate() = runOnServiceThread {
+        var nodeFails = true
+        coEvery { adapter.estimateFee(any(), any()) } answers { if (nodeFails) throw REVERT else FREE_BANDWIDTH }
+
+        assertBlockedUntilRefresh(SendTransactionData.Tron.Regular(TRON_ADDRESS, BigDecimal.ONE)) { nodeFails = false }
+    }
+
+    @Test
+    fun estimateFails_createdTransaction_blocksWithReasonUntilNextEstimate() = runOnServiceThread {
+        val transaction = createdTransaction()
+        coEvery { adapter.estimateFee(transaction) } throws REVERT andThen FREE_BANDWIDTH
+
+        assertBlockedUntilRefresh(SendTransactionData.Tron.WithCreateTransaction(transaction))
+    }
+
+    @Test
+    fun estimateImpossible_createdTransactionWithoutSelector_sendableForItsFeeLimit() = runOnServiceThread {
+        val transaction = createdTransaction()
+        coEvery { adapter.estimateFee(transaction) } throws TransactionError.NoFunctionSelector(mockk(relaxed = true))
+        val service = startService()
+
+        service.setSendTransactionData(SendTransactionData.Tron.WithCreateTransaction(transaction))
+        val state = service.awaitState { it.networkFee != null }
+
+        assertTrue(state.sendable)
+        assertTrue(state.cautions.isEmpty())
+        assertEquals(0, BigDecimal("3").compareTo(state.networkFee?.primary?.value))
+    }
+
+    @Test
+    fun send_rejectedByNetwork_newDataIsSendableAgain() = runOnServiceThread {
+        val service = serviceAfterFailedSend(TransactionError.BroadcastFailed("SIGERROR", "bad", null))
+        assertTrue(service.stateFlow.value.cautions.single().type == CautionViewItem.Type.Error)
+
+        service.setSendTransactionData(SendTransactionData.Tron.WithContract(sentContract))
+        val state = service.awaitState { it.cautions.isEmpty() && it.networkFee != null }
+
+        assertTrue(state.sendable)
+        verify { Translator.getString(Res.string.send_rejected_by_network, "bad") }
+    }
+
+    @Test
+    fun send_maybeSent_warningSurvivesNewData() = runOnServiceThread {
+        val service = serviceAfterFailedSend(TransactionMaybeSentException("hash", null, null))
+
+        service.setSendTransactionData(SendTransactionData.Tron.WithContract(sentContract))
+        val state = service.awaitState { it.networkFee != null }
+
+        assertEquals(CautionViewItem.Type.Warning, state.cautions.single().type)
+    }
+
+    private val sentContract = mockk<TriggerSmartContract>(relaxed = true)
+
+    private suspend fun serviceAfterFailedSend(error: Throwable): SendTransactionServiceTron {
+        coEvery { adapter.estimateFee(sentContract) } returns FREE_BANDWIDTH
+        coEvery { adapter.send(sentContract, any()) } throws error
+        val service = startService()
+        service.setSendTransactionData(SendTransactionData.Tron.WithContract(sentContract))
+        service.awaitState { it.networkFee != null }
+        assertFails { service.send() }
+        return service
+    }
+
+    private suspend fun assertBlockedUntilRefresh(data: SendTransactionData.Tron, onNodeRecovers: () -> Unit = {}) {
+        val service = startService()
+
+        service.setSendTransactionData(data)
+        val blocked = service.awaitState { state -> state.cautions.any { it.type == CautionViewItem.Type.Error } }
+        onNodeRecovers()
+        service.setSendTransactionData(data)
+        val ready = service.awaitState { it.networkFee != null && it.cautions.isEmpty() }
+
+        assertFalse(blocked.sendable)
+        verify { Translator.getString(Res.string.tron_transaction_would_fail) }
+        assertTrue(ready.sendable)
+    }
+
+    private fun createdTransaction() = CreatedTransaction(
+        visible = false,
+        txID = "hash",
+        raw_data = RawData(emptyList(), "0000", "00000000", 1, 1, fee_limit = 3_000_000),
+        raw_data_hex = "00",
+        Error = null,
+    )
+
     private fun runOnServiceThread(block: suspend CoroutineScope.() -> Unit) = runBlocking(serviceDispatcher, block)
 
-    private fun startService() = SendTransactionServiceTron(trxToken).also { service ->
+    private suspend fun startService() = SendTransactionServiceTron(trxToken).also { service ->
         service.start(scope)
+        // The collectors' first, empty amount and address reset the fee: let them run before a test sets its data.
+        yield()
     }
 
     private suspend fun SendTransactionServiceTron.awaitState(
@@ -209,5 +314,7 @@ class SendTransactionServiceTronTest : KoinTest {
     private companion object {
         const val TRON_ADDRESS = "TLa2f6VPqDgRE67v1736s7bJ8Ray5wYjU7"
         const val TIMEOUT_MS = 10_000L
+        val REVERT = NodeResponseError("revert", "CONTRACT_EXE_ERROR")
+        val FREE_BANDWIDTH = listOf(Fee.Bandwidth(points = 345, price = 1_000, source = Fee.Bandwidth.Source.Free))
     }
 }

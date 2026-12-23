@@ -391,6 +391,8 @@
     <string name="send_maybe_sent_title">송금이 전송되었을 수 있습니다</string>
     <string name="send_maybe_sent_description">네트워크가 송금을 확인하지 않았지만 이미 전송되었을 수 있습니다. 다시 보내기 전에 거래 내역을 확인하세요.</string>
     <string name="send_maybe_sent_node_answer">네트워크 응답: %1$s</string>
+    <string name="send_rejected_by_network">네트워크가 거래를 거부했습니다: %1$s</string>
+    <string name="tron_transaction_would_fail">네트워크에서 이 거래가 실행되지 않습니다. 금액과 잔액을 확인하세요.</string>
     <string name="ScanQr_CameraPermission_Title">카메라 접근 권한</string>
     <string name="ScanQr_PleaseGrantCameraPermission">카메라 권한을 허용하십시오</string>
     <string name="ScanQr_NoCameraPermission">카메라 권한이 없습니다</string>

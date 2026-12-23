@@ -390,6 +390,8 @@
     <string name="send_maybe_sent_title">Es posible que la transferencia se haya enviado</string>
     <string name="send_maybe_sent_description">La red no confirmó la transferencia, pero es posible que se haya enviado. Revise el historial de transacciones antes de volver a enviar.</string>
     <string name="send_maybe_sent_node_answer">Respuesta de la red: %1$s</string>
+    <string name="send_rejected_by_network">La red rechazó la transacción: %1$s</string>
+    <string name="tron_transaction_would_fail">La red no ejecutará esta transacción. Compruebe el importe y el saldo.</string>
     <string name="ScanQr_CameraPermission_Title">Permisos de cámara</string>
     <string name="ScanQr_PleaseGrantCameraPermission">Por favor, autorice acceso a la camara</string>
     <string name="ScanQr_NoCameraPermission">No hay permiso de cámara</string>

@@ -356,6 +356,8 @@
     <string name="send_maybe_sent_title">Переказ, можливо, надіслано</string>
     <string name="send_maybe_sent_description">Мережа не підтвердила переказ, але він міг піти. Перевірте історію транзакцій, перш ніж надсилати знову.</string>
     <string name="send_maybe_sent_node_answer">Відповідь мережі: %1$s</string>
+    <string name="send_rejected_by_network">Мережа відхилила транзакцію: %1$s</string>
+    <string name="tron_transaction_would_fail">Мережа не виконає цю транзакцію. Перевірте суму та баланс.</string>
     <string name="ScanQr_CameraPermission_Title">Дозвіл камери</string>
     <string name="ScanQr_PleaseGrantCameraPermission">Будь ласка, надайте дозвіл на доступ до камери</string>
     <string name="ScanQr_NoCameraPermission">Немає дозволу для камери</string>

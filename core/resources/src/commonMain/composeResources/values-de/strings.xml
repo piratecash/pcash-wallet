@@ -389,6 +389,8 @@
     <string name="send_maybe_sent_title">Überweisung wurde möglicherweise gesendet</string>
     <string name="send_maybe_sent_description">Das Netzwerk hat die Überweisung nicht bestätigt, sie wurde aber eventuell trotzdem gesendet. Prüfen Sie den Transaktionsverlauf, bevor Sie erneut senden.</string>
     <string name="send_maybe_sent_node_answer">Antwort des Netzwerks: %1$s</string>
+    <string name="send_rejected_by_network">Das Netzwerk hat die Transaktion abgelehnt: %1$s</string>
+    <string name="tron_transaction_would_fail">Das Netzwerk wird diese Transaktion nicht ausführen. Prüfen Sie Betrag und Guthaben.</string>
     <string name="ScanQr_CameraPermission_Title">Erlaubnis nötig, um die Kamera zu verwalten</string>
     <string name="ScanQr_PleaseGrantCameraPermission">Bitte erteilen Sie der Kamera Genehmigung</string>
     <string name="ScanQr_NoCameraPermission">Keine Kamerarechte</string>
