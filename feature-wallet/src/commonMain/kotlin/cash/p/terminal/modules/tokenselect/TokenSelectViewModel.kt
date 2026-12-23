@@ -53,6 +53,9 @@ class TokenSelectViewModel(
     private var balanceViewItems = listOf<BalanceViewItem2>()
     private val itemsBalanceHidden by lazy { mutableMapOf<Wallet, Boolean>() }
 
+    // Refreshes are launched from several triggers; serialized, the last one started is the one shown.
+    private val refreshMutex = Mutex()
+
     var uiState by mutableStateOf(
         TokenSelectUiState(
             items = balanceViewItems,
@@ -93,9 +96,6 @@ class TokenSelectViewModel(
             }
         }
     }
-
-    // Refreshes are launched from several triggers; serialized, the last one started is the one shown.
-    private val refreshMutex = Mutex()
 
     private suspend fun refreshViewItems(balanceItems: List<BalanceItem>?) = refreshMutex.withLock {
         withContext(dispatcherProvider.io) {
