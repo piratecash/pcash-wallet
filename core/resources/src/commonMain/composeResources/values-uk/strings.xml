@@ -962,6 +962,9 @@
     <string name="TransactionInfo_ContactName">Ім\u0027я контакту</string>
     <string name="TransactionInfo_To">Кому</string>
     <string name="TransactionInfo_From">Від</string>
+    <string name="transaction_info_inputs">Входи</string>
+    <string name="transaction_info_inputs_show_all">Показати всі %1$d</string>
+    <string name="transaction_info_input_address_unknown">Адреса невідома</string>
     <string name="TransactionInfo_Address">Адреса</string>
     <string name="TransactionInfo_Change_Address">Адреса решти</string>
     <string name="TransactionInfo_Spender">Покупець</string>

@@ -363,17 +363,19 @@ private fun TransactionStandardSection(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
-        VSpacer(6.dp)
-        TransactionStandardSubtitle(
-            item = item,
-            showAmount = showAmount,
-            smartMiddleEnabled = smartMiddleEnabled,
-            onHighlightClick = onHighlightClick,
-            modifier = Modifier
-                .fillMaxWidth()
-                .then(transactionScamBlurModifier(isScam))
-                .padding(horizontal = 12.dp),
-        )
+        if (!item.subtitleHidden) {
+            VSpacer(6.dp)
+            TransactionStandardSubtitle(
+                item = item,
+                showAmount = showAmount,
+                smartMiddleEnabled = smartMiddleEnabled,
+                onHighlightClick = onHighlightClick,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(transactionScamBlurModifier(isScam))
+                    .padding(horizontal = 12.dp),
+            )
+        }
         VSpacer(11.dp)
         TransactionCardDivider()
         TransactionFooter(
@@ -474,7 +476,11 @@ private fun TransactionCompactFooter(
     TransactionFooter(
         item = item,
         showAmount = showAmount,
-        poisonText = if (showAmount) item.subtitle else "*****",
+        poisonText = when {
+            item.subtitleHidden -> null
+            showAmount -> item.subtitle
+            else -> "*****"
+        },
         modifier = Modifier.padding(horizontal = 12.dp),
         onInfoClick = onInfoClick,
         smartMiddleContent = smartMiddleContent,

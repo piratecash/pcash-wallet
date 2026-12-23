@@ -871,6 +871,7 @@ data class TransactionViewItem(
     val statusValue: ColoredValue? = null,
     val subtitleAddress: TransactionAddressSubtitle? = null,
     val smartMiddleEnabled: Boolean = true,
+    val subtitleHidden: Boolean = false,
 ) {
 
     sealed class Icon {

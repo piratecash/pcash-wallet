@@ -991,6 +991,9 @@
     <string name="TransactionInfo_ContactName">Nom du contact</string>
     <string name="TransactionInfo_To">À</string>
     <string name="TransactionInfo_From">De</string>
+    <string name="transaction_info_inputs">Entrées</string>
+    <string name="transaction_info_inputs_show_all">Afficher les %1$d</string>
+    <string name="transaction_info_input_address_unknown">Adresse inconnue</string>
     <string name="TransactionInfo_Address">Adresse</string>
     <string name="TransactionInfo_Change_Address">Adresse de monnaie</string>
     <string name="TransactionInfo_Spender">Dépendant</string>

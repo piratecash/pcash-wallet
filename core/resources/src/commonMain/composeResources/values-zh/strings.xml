@@ -989,6 +989,9 @@
     <string name="TransactionInfo_ContactName">联系人姓名</string>
     <string name="TransactionInfo_To">接收人</string>
     <string name="TransactionInfo_From">发送人</string>
+    <string name="transaction_info_inputs">输入</string>
+    <string name="transaction_info_inputs_show_all">显示全部 %1$d 个</string>
+    <string name="transaction_info_input_address_unknown">地址未知</string>
     <string name="TransactionInfo_Address">地址</string>
     <string name="TransactionInfo_Change_Address">找零地址</string>
     <string name="TransactionInfo_Spender">消费人</string>

@@ -72,6 +72,7 @@ import cash.p.terminal.ui.compose.components.TransactionInfoBtcLockCell
 import cash.p.terminal.ui.compose.components.TransactionInfoContactCell
 import cash.p.terminal.ui.compose.components.TransactionInfoDoubleSpendCell
 import cash.p.terminal.ui.compose.components.TransactionInfoExplorerCell
+import cash.p.terminal.ui.compose.components.TransactionInfoInputsCell
 import cash.p.terminal.ui.compose.components.TransactionInfoLinkCell
 import cash.p.terminal.ui.compose.components.TransactionInfoOfflineStatusCell
 import cash.p.terminal.ui.compose.components.TransactionInfoRebroadcastCell
@@ -588,6 +589,19 @@ fun TransactionInfoSection(
 
             is TransactionInfoViewItem.MoneroConfirmationHint -> {
                 MoneroConfirmationHintCell(incoming = item.incoming, minutesLeft = item.minutesLeft)
+                return
+            }
+
+            is TransactionInfoViewItem.Inputs -> {
+                TransactionInfoInputsCell(
+                    addresses = item.addresses,
+                    blockchainType = item.blockchainType,
+                    showCopyWarning = item.showCopyWarning,
+                    hidden = hideSensitiveInfo,
+                    smartMiddleEnabled = smartMiddle.enabled && !hideSensitiveInfo,
+                    onSmartMiddleClick = smartMiddle.onClick?.takeIf { !hideSensitiveInfo },
+                    onValueClick = onSensitiveValueClick.takeIf { hideSensitiveInfo },
+                )
                 return
             }
 

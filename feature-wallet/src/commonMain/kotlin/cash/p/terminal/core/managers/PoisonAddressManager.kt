@@ -7,6 +7,7 @@ import cash.p.terminal.entities.PoisonAddressType
 import cash.p.terminal.entities.transactionrecords.PendingTransactionRecord
 import cash.p.terminal.entities.transactionrecords.TransactionRecord
 import cash.p.terminal.entities.transactionrecords.TransactionRecordType
+import cash.p.terminal.entities.transactionrecords.bitcoin.BitcoinTransactionRecord
 import cash.p.terminal.entities.transactionrecords.evm.EvmTransactionRecord
 import cash.p.terminal.entities.transactionrecords.tron.TronTransactionRecord
 import cash.p.terminal.modules.contacts.ContactsRepository
@@ -62,7 +63,8 @@ class PoisonAddressManager(
         if (existing?.type == PoisonAddressType.SCAM) return PoisonStatus.SUSPICIOUS
 
         if (isSimilarToKnown(normalized, getKnownAddresses(blockchainType, accountId), blockchainType)) {
-            saveScamAddress(normalized, blockchainType, accountId)
+            // A stored address is not overwritten, and announcing a change would make observers recompute forever.
+            if (existing == null) saveScamAddress(normalized, blockchainType, accountId)
             return PoisonStatus.SUSPICIOUS
         }
 
@@ -75,16 +77,27 @@ class PoisonAddressManager(
         val accountId = account.id
         val outgoing = isOutgoing(record)
 
-        val relevantAddress = getRelevantAddress(record, outgoing)
+        val isCreatedByWallet = isCreatedByWallet(record, outgoing, account.isWatchAccount)
 
-        determinePoisonStatus(
-            relevantAddress = relevantAddress,
+        fun statusOf(address: String?) = determinePoisonStatus(
+            relevantAddress = address,
             blockchainType = blockchainType,
             accountId = accountId,
             isOutgoing = outgoing,
-            isCreatedByWallet = isCreatedByWallet(record, outgoing, account.isWatchAccount),
+            isCreatedByWallet = isCreatedByWallet,
         )
+
+        val firstStatus = statusOf(getRelevantAddress(record, outgoing))
+        val anySuspicious = firstStatus == PoisonStatus.SUSPICIOUS ||
+                otherInputAddresses(record).any { statusOf(it) == PoisonStatus.SUSPICIOUS }
+        if (anySuspicious) PoisonStatus.SUSPICIOUS else firstStatus
     }
+
+    private fun otherInputAddresses(record: TransactionRecord): List<String> =
+        (record as? BitcoinTransactionRecord)?.inputAddresses.orEmpty()
+            .filterNotNull()
+            .distinct()
+            .minus(setOfNotNull(record.from))
 
     private fun getRelevantAddress(record: TransactionRecord, outgoing: Boolean): String? {
         // Standard case: use from/to on record

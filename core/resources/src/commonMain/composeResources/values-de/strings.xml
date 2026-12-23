@@ -988,6 +988,9 @@
     <string name="TransactionInfo_ContactName">Kontaktname</string>
     <string name="TransactionInfo_To">An</string>
     <string name="TransactionInfo_From">Von</string>
+    <string name="transaction_info_inputs">Eingänge</string>
+    <string name="transaction_info_inputs_show_all">Alle %1$d anzeigen</string>
+    <string name="transaction_info_input_address_unknown">Adresse unbekannt</string>
     <string name="TransactionInfo_Address">Adresse</string>
     <string name="TransactionInfo_Change_Address">Wechselgeld-Adresse</string>
     <string name="TransactionInfo_Spender">Spender</string>

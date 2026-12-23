@@ -983,6 +983,9 @@
     <string name="TransactionInfo_ContactName">Имя контакта</string>
     <string name="TransactionInfo_To">Кому</string>
     <string name="TransactionInfo_From">От</string>
+    <string name="transaction_info_inputs">Входы</string>
+    <string name="transaction_info_inputs_show_all">Показать все %1$d</string>
+    <string name="transaction_info_input_address_unknown">Адрес неизвестен</string>
     <string name="TransactionInfo_Address">Адрес</string>
     <string name="TransactionInfo_Change_Address">Адрес сдачи</string>
     <string name="TransactionInfo_Spender">Покупатель</string>
