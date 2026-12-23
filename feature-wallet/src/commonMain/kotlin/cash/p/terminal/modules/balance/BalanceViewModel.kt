@@ -23,6 +23,9 @@ import cash.p.terminal.core.storage.ExcludedFromTotalWalletStorage
 import cash.p.terminal.core.storage.PendingMultiSwapStorage
 import cash.p.terminal.core.providers.SharedAppConfig
 import cash.p.terminal.core.supported
+import cash.p.terminal.core.supports
+import cash.p.terminal.featureStacking.ui.staking.StackingType
+import cash.p.terminal.featureStacking.ui.staking.stackingType
 import cash.p.terminal.core.utils.AddressUriParser
 import cash.p.terminal.core.utils.AddressUriResult
 import cash.p.terminal.entities.AddressUri
@@ -48,8 +51,9 @@ import cash.p.terminal.wallet.balance.BalanceViewType
 import cash.p.terminal.wallet.canSwap
 import cash.p.terminal.wallet.entities.TokenQuery
 import cash.p.terminal.wallet.entities.TokenType
+import cash.p.terminal.wallet.hardware.HardwareCardLockState
+import cash.p.terminal.wallet.hardware.HardwareCardVerificationManager
 import cash.p.terminal.wallet.isBackedUpOrNotRequired
-import cash.p.terminal.wallet.isStakingWallet
 import cash.p.terminal.wallet.managers.IBalanceHiddenManager
 import cash.p.terminal.wallet.requiresBackupForActions
 import cash.p.terminal.wallet.tokenQueryId
@@ -84,14 +88,14 @@ class BalanceViewModel(
     private val platformActions: BalancePlatformActions,
     private val addressHandlerFactory: AddressHandlerFactory,
     private val priceManager: PriceManager,
-    private val balanceHiddenManager: IBalanceHiddenManager
+    private val balanceHiddenManager: IBalanceHiddenManager,
 ) : ViewModelUiState<BalanceUiState>(), ITotalBalance by totalBalance {
 
     private var balanceViewType = balanceViewTypeManager.balanceViewTypeFlow.value
     private var viewState: ViewState? = null
     private var balanceViewItems = listOf<BalanceViewItem2>()
     private var isRefreshing = false
-    private var showStackingForWatchAccount = false
+    private var watchStakingType: StackingType? = null
     private var openSendTokenSelect: OpenSendTokenSelect? = null
     private var openRestoreFromQr: OpenRestoreFromQr? = null
     private var openShamirRestore: ShamirPrefill? = null
@@ -110,6 +114,7 @@ class BalanceViewModel(
     private val seedPhraseQrCrypto: SeedPhraseQrCrypto by inject(SeedPhraseQrCrypto::class.java)
     private val pendingMultiSwapStorage: PendingMultiSwapStorage by inject(PendingMultiSwapStorage::class.java)
     private val excludedFromTotalWalletStorage: ExcludedFromTotalWalletStorage = getKoinInstance()
+    private val hardwareCardVerificationManager: HardwareCardVerificationManager by lazy { getKoinInstance() }
     private val offlineModeManager: OfflineModeManager by inject(OfflineModeManager::class.java)
     private val dispatcherProvider: DispatcherProvider by inject(DispatcherProvider::class.java)
     private val emergencyTransferBannerProvider: EmergencyTransferBannerProvider
@@ -190,7 +195,7 @@ class BalanceViewModel(
                     latestMatchedExclusions = excludedState
                     val includedItems = items.orEmpty().filterNot { it.wallet.tokenQueryId in excludedIds }
                     totalBalance.setTotalServiceItems(includedItems.map(BalanceItem::toTotalServiceItem))
-                    detectPirateAndCosanta(items)
+                    detectStakingCoin(items)
                     checkZcashMigrationRequired(items)
                     refreshViewItems(items, excludedIds)
                 }
@@ -251,6 +256,14 @@ class BalanceViewModel(
             }
         }
 
+        viewModelScope.launch {
+            hardwareCardVerificationManager.activeAccountLockStateFlow.collect { lockState ->
+                if (lockState != HardwareCardLockState.UNLOCKED) {
+                    cancelReorder()
+                }
+            }
+        }
+
         service.start()
 
         totalBalance.start(viewModelScope)
@@ -259,7 +272,7 @@ class BalanceViewModel(
     private fun setupUI() {
         val activeAccount = accountManager.activeAccount
         val isMoneroAccount = activeAccount?.type is AccountType.MnemonicMonero
-        isStackingEnabled = !isMoneroAccount
+        isStackingEnabled = activeAccount?.let { BlockchainType.BinanceSmartChain.supports(it.type) } ?: false
         isBackupRequired = activeAccount?.requiresBackupForActions() == true
         isSwapEnabled = !isMoneroAccount && SharedAppConfig.isSwapEnabled &&
                 (activeAccount?.canSwap() == true || isBackupRequired)
@@ -280,7 +293,7 @@ class BalanceViewModel(
         sortTypes = sortTypes,
         manualSortAvailable = service.isPremium,
         reordering = reorderDraft != null,
-        showStackingForWatchAccount = showStackingForWatchAccount,
+        watchStakingType = watchStakingType,
         displayDiffOptionType = displayDiffOptionType,
         displayPricePeriod = displayDiffPricePeriod,
         pendingSwapCount = pendingSwapCount,
@@ -431,9 +444,8 @@ class BalanceViewModel(
         )
     }
 
-    private fun detectPirateAndCosanta(balanceItems: List<BalanceItem>?) {
-        showStackingForWatchAccount =
-            balanceItems?.any { it.wallet.isStakingWallet() } ?: false
+    private fun detectStakingCoin(balanceItems: List<BalanceItem>?) {
+        watchStakingType = balanceItems?.firstNotNullOfOrNull { it.wallet.stackingType() }
     }
 
     /** Offers the Orchard -> Ironwood migration once per session, and only after a backup. */
@@ -612,6 +624,7 @@ class BalanceViewModel(
     }
 
     fun handleScannedData(scannedText: String) {
+        if (hardwareCardVerificationManager.isActiveAccountLocked) return
         addressScanJob?.cancel()
         val connectionLink = platformActions.openConnectionLink(scannedText, viewModelScope) { paired ->
             walletConnectPairingFailed = !paired
@@ -814,12 +827,12 @@ data class BalanceUiState(
     val isRefreshing: Boolean,
     val headerNote: HeaderNote,
     val errorMessage: String?,
+    val watchStakingType: StackingType?,
     val openSend: OpenSendTokenSelect? = null,
     val openRestoreFromQr: OpenRestoreFromQr? = null,
     val openShamirRestore: ShamirPrefill? = null,
     val openOfflineBroadcast: String? = null,
     val balanceTabButtonsEnabled: Boolean,
-    val showStackingForWatchAccount: Boolean,
     val sortType: BalanceSortType,
     val sortTypes: List<BalanceSortType>,
     val displayDiffOptionType: DisplayDiffOptionType,

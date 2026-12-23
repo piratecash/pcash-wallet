@@ -13,7 +13,7 @@ import io.horizontalsystems.core.Translator
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
-class OfflineBroadcastPage(val input: Input?) : HSPage() {
+class OfflineBroadcastPage(val input: Input?) : HSPage(requiresUnlockedWallet = true) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {

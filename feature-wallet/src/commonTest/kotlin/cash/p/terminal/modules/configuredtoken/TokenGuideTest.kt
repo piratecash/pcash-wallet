@@ -39,7 +39,8 @@ class TokenGuideTest {
         )
 
         assertEquals(listOf("Type 145", "Type 0"), bitcoinCash.variantNames())
-        assertEquals(listOf("Unified", "Shielded", "Transparent"), zcash.variantNames())
+        assertEquals(listOf("Unified", "Shielded", "Transparent", "PQ"), zcash.variantNames())
+        assertEquals(TokenType.AddressSpecType.entries.size, zcash.guide?.variants?.size)
     }
 
     @Test

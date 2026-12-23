@@ -14,6 +14,7 @@ import cash.p.terminal.premium.domain.usecase.PremiumType
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.IWalletManager
 import cash.p.terminal.wallet.Wallet
+import cash.p.terminal.wallet.hardware.HardwareCardVerificationStorage
 import cash.p.terminal.wallet.zcashMnemonicAccount
 import io.horizontalsystems.core.BackgroundManager
 import io.horizontalsystems.core.BackgroundManagerState
@@ -52,7 +53,13 @@ class TransactionNotificationCoordinatorTest {
     private val workManager = mockk<WorkManager>(relaxed = true)
     private val accountManager = mockk<IAccountManager>(relaxed = true)
     private val offlineModeManager = mockk<OfflineModeManager>(relaxed = true)
-    private val effectiveMonitoredChains = EffectiveMonitoredChains(localStorage, accountManager, offlineModeManager)
+    private val hardwareCardVerificationStorage = mockk<HardwareCardVerificationStorage>(relaxed = true)
+    private val effectiveMonitoredChains = EffectiveMonitoredChains(
+        localStorage,
+        accountManager,
+        offlineModeManager,
+        hardwareCardVerificationStorage,
+    )
 
     private val walletsAccountIdFlow = MutableStateFlow<String?>("account")
 
@@ -494,5 +501,21 @@ class TransactionNotificationCoordinatorTest {
         dispatcher.scheduler.advanceUntilIdle()
 
         verify { workManager.cancelUniqueWork(any()) }
+    }
+
+    @Test
+    fun onEnterBackground_protectedTangemAccount_doesNotStartServiceOrPolling() {
+        setupAllConditionsMet()
+        val account = zcashMnemonicAccount()
+        every { accountManager.activeAccount } returns account
+        every { hardwareCardVerificationStorage.isVerificationEnabled(account.id) } returns true
+
+        createCoordinator()
+        simulateEnterBackground()
+
+        verify(exactly = 0) { application.startForegroundService(any()) }
+        verify(exactly = 0) {
+            workManager.enqueueUniqueWork(any<String>(), any<ExistingWorkPolicy>(), any<OneTimeWorkRequest>())
+        }
     }
 }

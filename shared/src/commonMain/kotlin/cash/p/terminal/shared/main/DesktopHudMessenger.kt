@@ -39,6 +39,8 @@ class DesktopHudMessenger : HudMessenger {
 
     override fun showError(text: String) = show(text, AppSnackbarVariant.Error)
 
+    override fun showError(text: String, icon: DrawableResource) = show(text, AppSnackbarVariant.Error, icon)
+
     override fun showWarning(text: String, duration: SnackbarDuration) = show(text, AppSnackbarVariant.Warning)
 
     override fun showPremium(text: String, duration: SnackbarDuration) = show(text, AppSnackbarVariant.Premium)

@@ -10,6 +10,7 @@ import cash.p.terminal.core.storage.SingleDatabaseStorageRouter
 import cash.p.terminal.core.storage.StaticAppDatabaseProvider
 import cash.p.terminal.entities.ActiveAccount
 import cash.p.terminal.wallet.entities.AccountRecord
+import cash.p.terminal.wallet.hardware.HardwareCardVerificationStorage
 import cash.p.terminal.wallet.managers.IBalanceHiddenManager
 import cash.p.terminal.wallet.managers.UserManager
 import cash.p.terminal.wallet.useCases.IGetMoneroWalletFilesNameUseCase
@@ -45,6 +46,7 @@ class HiddenWalletAccountVisibilityTest {
         balanceHiddenManager = balanceHiddenManager,
         deletionPreflight = mockk(relaxed = true),
         dispatcherProvider = DefaultDispatcherProvider(),
+        hardwareCardVerificationStorage = mockk<HardwareCardVerificationStorage>(relaxed = true),
     )
 
     @Before

@@ -14,6 +14,7 @@ interface HudMessenger {
     fun showMessage(text: String, action: HudAction)
     fun showInProgress(text: String, duration: SnackbarDuration)
     fun showError(text: String)
+    fun showError(text: String, icon: DrawableResource)
     fun showWarning(text: String, duration: SnackbarDuration = SnackbarDuration.SHORT)
     fun showPremium(text: String, duration: SnackbarDuration)
     fun vibrate()

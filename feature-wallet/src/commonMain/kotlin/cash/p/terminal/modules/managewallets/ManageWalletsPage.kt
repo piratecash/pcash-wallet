@@ -16,7 +16,7 @@ import cash.p.terminal.navigation.rememberResultLauncher
 import cash.p.terminal.navigation.slideFromBottom
 import cash.p.terminal.ui.dialogs.CancelOrScanSheet
 
-class ManageWalletsPage : HSPage() {
+class ManageWalletsPage : HSPage(requiresUnlockedWallet = true) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {

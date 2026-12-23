@@ -9,7 +9,10 @@ import cash.p.terminal.navigation.HSPage
 import io.horizontalsystems.core.common.CommonParcelize
 import org.koin.compose.viewmodel.koinViewModel
 
-class DisplayOptionsPage : HSPage(desktopPresentation = DesktopPresentation.Window(closeOnClickOutside = false)) {
+class DisplayOptionsPage : HSPage(
+    desktopPresentation = DesktopPresentation.Window(closeOnClickOutside = false),
+    requiresUnlockedWallet = true,
+) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {

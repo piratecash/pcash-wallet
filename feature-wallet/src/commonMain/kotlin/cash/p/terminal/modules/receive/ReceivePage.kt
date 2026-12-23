@@ -48,7 +48,7 @@ import cash.p.terminal.resources.beam_address_type_sbbs
 import cash.p.terminal.resources.beam_send_receiver_type
 import cash.p.terminal.resources.ic_down_arrow_20
 
-class ReceivePage(val input: Input) : HSPage() {
+class ReceivePage(val input: Input) : HSPage(requiresUnlockedWallet = true) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {

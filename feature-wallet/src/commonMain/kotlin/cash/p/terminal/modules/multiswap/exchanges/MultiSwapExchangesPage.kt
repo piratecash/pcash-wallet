@@ -50,7 +50,7 @@ import cash.p.terminal.ui_compose.components.rememberHudMessenger
 
 class MultiSwapExchangesPage(
     val pendingMultiSwapId: String? = null,
-) : HSPage() {
+) : HSPage(requiresUnlockedWallet = true) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {

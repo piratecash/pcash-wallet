@@ -7,7 +7,7 @@ import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import kotlinx.parcelize.Parcelize
 
-class WCListPage(val input: Input?) : HSPage() {
+class WCListPage(val input: Input?) : HSPage(requiresUnlockedWallet = true) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {

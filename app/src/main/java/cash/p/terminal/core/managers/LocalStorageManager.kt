@@ -33,6 +33,7 @@ import cash.p.terminal.wallet.BalanceSortType
 import cash.p.terminal.wallet.Derivation
 import cash.p.terminal.wallet.balance.BalanceViewType
 import cash.p.terminal.wallet.entities.EncryptedString
+import cash.p.terminal.wallet.hardware.HardwareCardVerificationStorage
 import cash.p.terminal.wallet.managers.TransactionDisplayLevel
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
@@ -40,14 +41,24 @@ import io.horizontalsystems.core.ILockoutStorage
 import io.horizontalsystems.core.IPinSettingsStorage
 import io.horizontalsystems.core.IThirdKeyboard
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import java.util.UUID
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
 
 @Suppress("VariableNaming") // SharedPreferences keys use UPPER_SNAKE_CASE by convention
 class LocalStorageManager(
-    private val preferences: SharedPreferences
-) : ILocalStorage, IPinSettingsStorage, ILockoutStorage, IThirdKeyboard, IMarketStorage, IUniqueCodeStorage {
+    private val preferences: SharedPreferences,
+    private val hardwareCardVerificationStorage: AndroidHardwareCardVerificationStorage =
+        AndroidHardwareCardVerificationStorage(preferences),
+) : ILocalStorage,
+    IPinSettingsStorage,
+    ILockoutStorage,
+    IThirdKeyboard,
+    IMarketStorage,
+    IUniqueCodeStorage {
 
     private val THIRD_KEYBOARD_WARNING_MSG = "third_keyboard_warning_msg"
     private val SEND_INPUT_TYPE = "send_input_type"
@@ -263,7 +274,7 @@ class LocalStorageManager(
         }
 
     override fun clear() {
-        preferences.edit { clear() }
+        hardwareCardVerificationStorage.clear { preferences.edit { clear() } }
         _smartMiddleEnabledFlow.value = true
     }
 
@@ -1022,5 +1033,75 @@ class LocalStorageManager(
 
     override fun dismissNetworkFeeWarning(blockchainTypeUid: String) {
         preferences.edit { putBoolean(networkFeeWarningKey(blockchainTypeUid), true) }
+    }
+}
+
+private const val HARDWARE_CARD_VERIFICATION_ACCOUNTS = "hardware_card_verification_accounts"
+
+class AndroidHardwareCardVerificationStorage(
+    private val preferences: SharedPreferences,
+) : HardwareCardVerificationStorage {
+
+    private val lock = ReentrantLock()
+    private val _enabledAccountIdsFlow = MutableStateFlow(readEnabledAccountIds())
+    override val enabledAccountIdsFlow: StateFlow<Set<String>> = _enabledAccountIdsFlow.asStateFlow()
+
+    override fun isVerificationEnabled(accountId: String): Boolean =
+        accountId in _enabledAccountIdsFlow.value
+
+    override fun getPinnedWalletPublicKeys(accountId: String): Set<String> =
+        lock.withLock {
+            preferences.getStringSet(pinnedKeysKey(accountId), null)?.toSet().orEmpty()
+        }
+
+    override fun setVerificationEnabled(
+        accountId: String,
+        enabled: Boolean,
+        pinnedWalletPublicKeys: Set<String>,
+    ) {
+        writeVerificationState(
+            accountId = accountId,
+            enabled = enabled,
+            pinnedWalletPublicKeys = if (enabled) pinnedWalletPublicKeys else null,
+        )
+    }
+
+    override fun removeAccount(accountId: String) {
+        writeVerificationState(accountId = accountId, enabled = false, pinnedWalletPublicKeys = null)
+    }
+
+    fun clear(clearPreferences: () -> Unit) {
+        lock.withLock {
+            clearPreferences()
+            _enabledAccountIdsFlow.value = emptySet()
+        }
+    }
+
+    private fun pinnedKeysKey(accountId: String) = "hardware_card_pinned_keys_$accountId"
+
+    private fun readEnabledAccountIds(): Set<String> =
+        preferences.getStringSet(HARDWARE_CARD_VERIFICATION_ACCOUNTS, null)?.toSet().orEmpty()
+
+    private fun writeVerificationState(
+        accountId: String,
+        enabled: Boolean,
+        pinnedWalletPublicKeys: Set<String>?,
+    ) {
+        lock.withLock {
+            val current = readEnabledAccountIds()
+            val updated = if (enabled) current + accountId else current - accountId
+            preferences.edit {
+                putStringSet(HARDWARE_CARD_VERIFICATION_ACCOUNTS, updated)
+                if (pinnedWalletPublicKeys != null) {
+                    putStringSet(
+                        pinnedKeysKey(accountId),
+                        pinnedWalletPublicKeys.map { it.lowercase() }.toSet(),
+                    )
+                } else {
+                    remove(pinnedKeysKey(accountId))
+                }
+            }
+            _enabledAccountIdsFlow.value = updated
+        }
     }
 }

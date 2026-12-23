@@ -1,55 +1,41 @@
 package cash.p.terminal.featureStacking.di
 
 import cash.p.terminal.core.managers.StackingManager
-import cash.p.terminal.featureStacking.ui.PirateInvestmentChartService
 import cash.p.terminal.featureStacking.ui.calculatorScreen.CalculatorViewModel
-import cash.p.terminal.featureStacking.ui.cosantaCoinScreen.CosantaCoinChartViewModel
-import cash.p.terminal.featureStacking.ui.cosantaCoinScreen.CosantaCoinViewModel
-import cash.p.terminal.featureStacking.ui.pirateCoinScreen.PirateCoinChartViewModel
-import cash.p.terminal.featureStacking.ui.pirateCoinScreen.PirateCoinViewModel
+import cash.p.terminal.featureStacking.ui.stackingCoinScreen.StackingCoinViewModel
+import cash.p.terminal.featureStacking.ui.stackingCoinScreen.StakingClock
+import cash.p.terminal.featureStacking.ui.stackingCoinScreen.StakingDateFormatter
+import cash.p.terminal.featureStacking.ui.stackingCoinScreen.StakingDisplayMapper
+import cash.p.terminal.featureStacking.ui.stackingCoinScreen.StakingPriceProvider
+import cash.p.terminal.featureStacking.ui.stackingCoinScreen.StakingWalletSource
+import cash.p.terminal.featureStacking.ui.stackingCoinScreen.SystemStakingClock
 import cash.p.terminal.featureStacking.ui.staking.StackingViewModel
-import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
-import org.koin.core.qualifier.named
+import org.koin.dsl.bind
 import org.koin.dsl.module
 
 val featureStackingModule = module {
     singleOf(::StackingManager)
+    singleOf(::StakingPriceProvider)
+    singleOf(::StakingDateFormatter)
+    singleOf(::SystemStakingClock) bind StakingClock::class
     viewModel { params -> StackingViewModel(params.getOrNull()) }
-    viewModel {
-        PirateCoinViewModel(
-            walletManager = get(),
-            adapterManager = get(),
+    singleOf(::StakingWalletSource)
+    singleOf(::StakingDisplayMapper)
+    viewModel { params ->
+        StackingCoinViewModel(
+            type = params.get(),
+            walletSource = get(),
             piratePlaceRepository = get(),
-            balanceService = get(named("wallet")),
-            accountManager = get(),
-            marketKitWrapper = get(),
+            priceProvider = get(),
+            currencyManager = get(),
             balanceHiddenManager = get(),
-            checkPremiumUseCase = get()
+            checkPremiumUseCase = get(),
+            dispatcherProvider = get(),
+            mapper = get(),
         )
     }
-    viewModel {
-        CosantaCoinViewModel(
-            walletManager = get(),
-            adapterManager = get(),
-            piratePlaceRepository = get(),
-            balanceService = get(named("wallet")),
-            accountManager = get(),
-            marketKitWrapper = get(),
-            balanceHiddenManager = get(),
-            checkPremiumUseCase = get()
-        )
-    }
-    viewModelOf(::PirateCoinChartViewModel)
-    viewModelOf(::CosantaCoinChartViewModel)
-    viewModel {
-        CalculatorViewModel(
-            balanceService = get(named("wallet")),
-            piratePlaceRepository = get(),
-            numberFormatter = get()
-        )
-    }
-    factoryOf(::PirateInvestmentChartService)
+    viewModelOf(::CalculatorViewModel)
 }

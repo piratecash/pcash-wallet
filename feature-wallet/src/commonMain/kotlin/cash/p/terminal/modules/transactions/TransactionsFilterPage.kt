@@ -72,7 +72,7 @@ data class FilterScreenUiState(
     val amlCheckEnabled: Boolean = false
 )
 
-class TransactionsFilterPage : HSPage() {
+class TransactionsFilterPage : HSPage(requiresUnlockedWallet = true) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {

@@ -55,7 +55,7 @@ import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 import cash.p.terminal.modules.walletconnect.WCVerifyAlertCard
 
-class WCRequestPage : HSPage() {
+class WCRequestPage : HSPage(requiresUnlockedWallet = true) {
     private val logger = AppLogger("wallet-connect request")
 
     @Composable

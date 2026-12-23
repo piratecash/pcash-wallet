@@ -9,9 +9,12 @@ import io.horizontalsystems.hdwalletkit.HDKeychain
 import io.horizontalsystems.hdwalletkit.Mnemonic
 import cash.p.terminal.trezorkit.transport.UdpTrezorBackend
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
@@ -90,20 +93,24 @@ object TrezorEmulator {
      * Runs [block] while confirming every prompt the device shows. Presses go straight to the debuglink port:
      * the controller's press-yes pings the wire port, and the emulator then replies to the ping's socket.
      */
-    suspend fun <T> confirming(block: suspend () -> T): T = coroutineScope {
-        val presser = launch(Dispatchers.IO) {
-            DatagramSocket().use { socket ->
-                val press = DatagramPacket(PRESS_YES, PRESS_YES.size, InetAddress.getLoopbackAddress(), udpPort + 1)
-                while (true) {
-                    delay(PRESS_INTERVAL)
-                    socket.send(press)
+    suspend fun <T> confirming(block: suspend () -> T): T {
+        // Boot and load the seed before sending debuglink presses; otherwise a press can collide with load_device.
+        withContext(Dispatchers.IO) { loaded.value }
+        return coroutineScope {
+            val presser = launch(Dispatchers.IO) {
+                DatagramSocket().use { socket ->
+                    val press = DatagramPacket(PRESS_YES, PRESS_YES.size, InetAddress.getLoopbackAddress(), udpPort + 1)
+                    while (true) {
+                        delay(PRESS_INTERVAL)
+                        socket.send(press)
+                    }
                 }
             }
-        }
-        try {
-            block()
-        } finally {
-            presser.cancel()
+            try {
+                block()
+            } finally {
+                withContext(NonCancellable) { presser.cancelAndJoin() }
+            }
         }
     }
 

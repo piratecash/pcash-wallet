@@ -1,5 +1,6 @@
 package cash.p.terminal.tangem.di
 
+import cash.p.terminal.tangem.domain.AndroidNfcStateProvider
 import cash.p.terminal.tangem.domain.policy.TangemHardwareWalletTokenPolicy
 import cash.p.terminal.tangem.domain.sdk.CardSdkConfigRepository
 import cash.p.terminal.tangem.domain.sdk.CardSdkProvider
@@ -24,6 +25,7 @@ import cash.p.terminal.tangem.domain.usecase.TangemImportHardwareServices
 import cash.p.terminal.tangem.domain.usecase.TangemImportWalletServices
 import cash.p.terminal.tangem.domain.usecase.TangemScanUseCase
 import cash.p.terminal.tangem.domain.usecase.ValidateBackUseCase
+import cash.p.terminal.tangem.domain.usecase.VerifyTangemCardUseCase
 import cash.p.terminal.tangem.ui.HardwareWalletOnboardingViewModel
 import cash.p.terminal.tangem.ui.accesscode.AddAccessCodeViewModel
 import cash.p.terminal.tangem.ui.accesscoderecovery.AccessCodeRecoveryViewModel
@@ -59,6 +61,8 @@ val featureTangemModule = module {
     factoryOf(::ClearPendingTangemImportUseCase) bind IClearPendingTangemImportUseCase::class
     factoryOf(::TangemImportWalletServices)
     factoryOf(::TangemImportHardwareServices)
+    singleOf(::AndroidNfcStateProvider)
+    singleOf(::VerifyTangemCardUseCase)
 
     singleOf(::TangemHardwareWalletTokenPolicy)
 

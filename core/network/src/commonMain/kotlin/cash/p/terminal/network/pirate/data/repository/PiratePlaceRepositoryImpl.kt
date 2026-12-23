@@ -15,6 +15,7 @@ import cash.p.terminal.network.pirate.domain.repository.PiratePlaceRepository
 import io.ktor.client.call.body
 import io.ktor.client.statement.HttpResponse
 import io.ktor.http.HttpStatusCode
+import java.math.BigDecimal
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -51,7 +52,7 @@ internal class PiratePlaceRepositoryImpl(
     override suspend fun getInvestmentData(coinGeckoUid: String, address: String, fiat: String) =
         withContext(Dispatchers.IO) {
             placeApi.getInvestmentData(coinGeckoUid = coinGeckoUid, address = address, fiat = fiat)
-                .let(piratePlaceMapper::mapInvestmentData)
+                ?.let(piratePlaceMapper::mapInvestmentData)
         }
 
     override suspend fun getChangeNowCoinAssociation(coinGeckoUid: String) = withContext(Dispatchers.IO) {
@@ -81,14 +82,23 @@ internal class PiratePlaceRepositoryImpl(
                 .let(piratePlaceMapper::mapInvestmentGraphData)
         }
 
-    override suspend fun getStakeData(coinGeckoUid: String, address: String) = withContext(Dispatchers.IO) {
-        placeApi.getStakeData(coinGeckoUid = coinGeckoUid, address = address).let(piratePlaceMapper::mapStakeData)
-    }
+    override suspend fun getStakeData(coinGeckoUid: String, address: String, page: Int, perPage: Int) =
+        withContext(Dispatchers.IO) {
+            placeApi.getStakeData(coinGeckoUid, address, page, perPage).let(piratePlaceMapper::mapStakeData)
+        }
 
-    override suspend fun getCalculatorData(coinGeckoUid: String, amount: Double) =
+    override suspend fun getCalculatorData(coinGeckoUid: String, amount: BigDecimal) =
         withContext(Dispatchers.IO) {
             placeApi.getCalculatorData(coinGeckoUid, amount).let(piratePlaceMapper::mapCalculatorData)
         }
+
+    override suspend fun getStakingRoi() = withContext(Dispatchers.IO) {
+        placeApi.getStakingRoi().let(piratePlaceMapper::mapStakingRoi)
+    }
+
+    override suspend fun getMasternodeReserves() = withContext(Dispatchers.IO) {
+        placeApi.getMasternodeReserves().let(piratePlaceMapper::mapMasternodeReserves)
+    }
 
     override suspend fun getCoinPriceChart(
         coinGeckoUid: String,

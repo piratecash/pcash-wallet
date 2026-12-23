@@ -6,10 +6,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cash.p.terminal.feature.wallet.WalletPlatformPages
+import cash.p.terminal.modules.balance.BalanceAccountsViewModel
+import cash.p.terminal.modules.balance.BalanceScreenState
+import cash.p.terminal.modules.balance.ui.CardVerificationEventsEffect
+import cash.p.terminal.modules.hardwarewallet.HardwareCardLockedView
+import cash.p.terminal.modules.hardwarewallet.maskedWalletName
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.NavigationType
@@ -19,19 +27,25 @@ import cash.p.terminal.navigation.slideFromRightSafely
 import cash.p.terminal.navigation.viewModelStoreOwnerForPage
 import cash.p.terminal.premium.domain.rule.PremiumCoin
 import cash.p.terminal.ui.compose.components.ListErrorView
+import cash.p.terminal.ui_compose.components.AppBar
 import cash.p.terminal.ui_compose.components.HSCircularProgressIndicator
+import cash.p.terminal.ui_compose.components.HsBackButton
 import cash.p.terminal.ui_compose.components.LocalHudMessenger
 import cash.p.terminal.ui_compose.components.openOrNotifyUnsupported
 import cash.p.terminal.ui_compose.components.rememberHudMessenger
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.SyncError
+import cash.p.terminal.resources.premium_title
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
+import cash.p.terminal.wallet.hardware.HardwareCardLockState
+import cash.p.terminal.wallet.hardware.HardwareCardVerificationManager
 import cash.p.terminal.wallet.navigation.WalletPages
 import io.horizontalsystems.core.common.CommonParcelable
 import io.horizontalsystems.core.common.CommonParcelize
 import kotlinx.coroutines.launch
+import org.koin.compose.getKoin
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -39,10 +53,40 @@ private const val LIQUIDITY_LOCK_URL =
     "https://app.uncx.network/lockers/univ3/chain/56/address/0x8cb829111c90e0101492d5a1aa011f09614129e7"
 
 /** With [input] the page is a gate for a Premium action: it reports [Result] and closes once Premium is on. */
-class PremiumPage(val input: CloseOnPremiumInput?) : HSPage() {
+class PremiumPage(val input: CloseOnPremiumInput?) : HSPage(requiresUnlockedWallet = true) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {
+        val koin = getKoin()
+        val verificationManager = remember(koin) { koin.getOrNull<HardwareCardVerificationManager>() }
+        val lockState = verificationManager?.activeAccountLockStateFlow
+            ?.collectAsStateWithLifecycle()?.value
+            ?: HardwareCardLockState.UNLOCKED
+
+        if (verificationManager != null && lockState != HardwareCardLockState.UNLOCKED) {
+            val accountsViewModel = koinViewModel<BalanceAccountsViewModel>()
+            val nfcEnabled by accountsViewModel.nfcEnabledFlow.collectAsStateWithLifecycle()
+            val isBalanceHidden by accountsViewModel.balanceHiddenFlow.collectAsStateWithLifecycle()
+            val accountName = (accountsViewModel.balanceScreenState as? BalanceScreenState.HasAccount)
+                ?.accountViewItem?.name.orEmpty()
+            CardVerificationEventsEffect(accountsViewModel)
+            PremiumLockedContent(
+                walletName = maskedWalletName(accountName, isBalanceHidden),
+                lockState = lockState,
+                nfcEnabled = nfcEnabled,
+                isScanning = accountsViewModel.isScanningCard,
+                onBack = navigation::navigateUpSafely,
+                onScanClick = accountsViewModel::verifyActiveCard,
+            )
+            return
+        }
+
+        PremiumUnlockedContent(navigation)
+    }
+
+    @Composable
+    private fun PremiumUnlockedContent(navigation: HSNavigation) {
+        val hud = rememberHudMessenger()
         val viewModel = rememberPremiumViewModel(navigation)
         val uiState = viewModel.uiState
         PageResumeEffect(onResume = viewModel::refresh, onPause = {})
@@ -54,7 +98,6 @@ class PremiumPage(val input: CloseOnPremiumInput?) : HSPage() {
             }
         }
         val showBackButton = navType == NavigationType.SlideFromRight
-        val hud = rememberHudMessenger()
         LaunchedEffect(Unit) {
             viewModel.trialMessages.collect {
                 val text = getString(it.text)
@@ -158,6 +201,35 @@ private fun rememberBuyAction(navigation: HSNavigation, viewModel: PremiumViewMo
 private fun rememberLiquidityLockAction(navigation: HSNavigation): () -> Unit {
     val platformPages: WalletPlatformPages = koinInject()
     return { platformPages.openMarkdownOrWeblink(navigation, LIQUIDITY_LOCK_URL) }
+}
+
+@Composable
+private fun PremiumLockedContent(
+    walletName: String,
+    lockState: HardwareCardLockState,
+    nfcEnabled: Boolean,
+    isScanning: Boolean,
+    onBack: () -> Unit,
+    onScanClick: () -> Unit,
+) {
+    Scaffold(
+        containerColor = ComposeAppTheme.colors.backgroundBase,
+        topBar = {
+            AppBar(
+                title = stringResource(Res.string.premium_title),
+                navigationIcon = { HsBackButton(onClick = onBack) },
+            )
+        },
+    ) { padding ->
+        HardwareCardLockedView(
+            walletName = walletName,
+            lockState = lockState,
+            nfcEnabled = nfcEnabled,
+            isScanning = isScanning,
+            onScanClick = onScanClick,
+            modifier = Modifier.padding(padding),
+        )
+    }
 }
 
 @Composable

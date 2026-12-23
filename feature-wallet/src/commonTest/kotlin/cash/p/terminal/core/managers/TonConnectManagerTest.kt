@@ -7,7 +7,11 @@ import cash.p.terminal.core.storage.AppDatabase
 import cash.p.terminal.core.storage.SingleDatabaseStorageRouter
 import cash.p.terminal.core.storage.StaticAppDatabaseProvider
 import cash.p.terminal.wallet.Account
+import cash.p.terminal.wallet.ActiveAccountState
 import cash.p.terminal.wallet.IAccountManager
+import cash.p.terminal.wallet.entities.TonWalletVersion
+import cash.p.terminal.wallet.hardware.HardwareCardLockState
+import cash.p.terminal.wallet.hardware.HardwareCardVerificationManager
 import co.touchlab.kermit.LogWriter
 import co.touchlab.kermit.Logger
 import co.touchlab.kermit.Severity
@@ -36,10 +40,12 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -62,12 +68,23 @@ class TonConnectManagerTest {
     private val accountsDeleted = PublishSubject.create<Unit>()
     private val accountsFlow = MutableSharedFlow<List<Account>>(extraBufferCapacity = 8)
     private val visibleAccounts = mutableSetOf(VISIBLE_ID, ACCOUNT_A, ACCOUNT_B)
+    private val activeAccountStateFlow = MutableStateFlow<ActiveAccountState>(ActiveAccountState.NotLoaded)
+    private val verificationManager = mockk<HardwareCardVerificationManager>(relaxed = true) {
+        every { activeAccountLockStateFlow } returns MutableStateFlow(HardwareCardLockState.UNLOCKED)
+        every { enabledAccountIdsFlow } returns MutableStateFlow(emptySet())
+        every { isAccountLocked(any<String>()) } returns false
+        every { isActiveAccountLocked } returns false
+    }
     private val accountManager = mockk<IAccountManager>(relaxed = true) {
         every { accountsDeletedFlowable } returns accountsDeleted.toFlowable(BackpressureStrategy.BUFFER)
         every { accountsFlow } returns this@TonConnectManagerTest.accountsFlow
+        every { activeAccountStateFlow } returns this@TonConnectManagerTest.activeAccountStateFlow
+        every { activeAccount } answers {
+            (this@TonConnectManagerTest.activeAccountStateFlow.value as? ActiveAccountState.ActiveAccount)?.account
+        }
         every { account(any()) } answers { if (firstArg<String>() in this@TonConnectManagerTest.visibleAccounts) mockk() else null }
     }
-    private val storage = FakeStorage()
+    private val storage = FakeTonConnectStorage(keyBytes)
     private val kit = kitMock()
     private val tonApi = mockk<TonApi>()
 
@@ -553,6 +570,7 @@ class TonConnectManagerTest {
 
     @Test
     fun pendingSendRequest_kitEmitsRightAfterStart_isReceived() = runTest(dispatcher) {
+        setActiveAccount(ACCOUNT_A)
         val requests = MutableSharedFlow<SignTransaction>()
         val kitA = kitMock(requests)
         val request = signTransaction(ACCOUNT_A)
@@ -574,6 +592,7 @@ class TonConnectManagerTest {
 
     @Test
     fun sendRequestArrivals_accountHiddenBeforeDelivery_emitsNothingButKeepsRequestPending() = runTest(dispatcher) {
+        setActiveAccount(ACCOUNT_A)
         val requests = MutableSharedFlow<SignTransaction>()
         useAccountScopes(ACCOUNT_A to kitMock(requests))
         val manager = createManager()
@@ -594,6 +613,7 @@ class TonConnectManagerTest {
 
     @Test
     fun takeShowableSendRequest_accountNotVisible_returnsNullAndKeepsRequest() = runTest(dispatcher) {
+        setActiveAccount(ACCOUNT_A)
         val requests = MutableSharedFlow<SignTransaction>()
         useAccountScopes(ACCOUNT_A to kitMock(requests))
         val manager = createManager()
@@ -685,69 +705,30 @@ class TonConnectManagerTest {
         assertEquals(NETWORK_TIME.toLong(), createManager().networkTimeSeconds())
     }
 
-    private fun TestScope.createManager() = TonConnectManager(
-        adapterFactory = mockk(relaxed = true),
-        appName = "P.cash Wallet",
-        appVersion = "1.0",
+    private fun TestScope.createManager() = createTonConnectManager(
         storage = storage,
         accountManager = accountManager,
-        router = SingleDatabaseStorageRouter(StaticAppDatabaseProvider(appDatabase)),
-        dispatcherProvider = TestDispatcherProvider(dispatcher, backgroundScope),
+        appDatabase = appDatabase,
+        dispatcher = dispatcher,
+        verificationManager = verificationManager,
     )
 
+    private fun setActiveAccount(id: String) = setActiveTonAccount(activeAccountStateFlow, id)
+
     /** Desktop shape: one scope per account, each with its own kit. */
-    private fun useAccountScopes(vararg kits: Pair<String, TonConnectKit>) {
-        storage.perAccount = true
-        storage.live = kits.mapTo(mutableSetOf()) { it.first }
-        storage.created.addAll(storage.live)
-        kits.forEach { (scope, scopeKit) ->
-            coEvery { TonConnectKit.getInstance(storage.context(scope), any(), any(), any(), any()) } returns scopeKit
-        }
-    }
+    private fun useAccountScopes(vararg kits: Pair<String, TonConnectKit>) =
+        configureAccountScopes(storage, *kits)
 
     private fun kitMock(requests: MutableSharedFlow<SignTransaction> = MutableSharedFlow()) =
-        mockk<TonConnectKit>(relaxed = true) {
-            every { sendRequestFlow } returns requests
-            every { getDApps() } returns flowOf(emptyList())
-        }
+        tonConnectKitMock(requests)
 
     private fun sendRequest(accountId: String) = mockk<SendRequestEntity> { every { dAppId } returns "$accountId:dapp" }
 
-    private fun dApp(accountId: String) = mockk<DAppEntity> { every { walletId } returns accountId }
+    private fun dApp(walletId: String) = mockDApp(walletId)
 
-    private fun signTransaction(accountId: String): SignTransaction {
-        val dApp = dApp(accountId)
-        return mockk { every { this@mockk.dApp } returns dApp }
-    }
+    private fun signTransaction(accountId: String) = mockSignTransaction(accountId)
 
     private fun keyMismatch() = DatabaseKeyMismatchException("ton-connect", IllegalStateException("wrong key"))
-
-    private inner class FakeStorage : TonConnectStorage {
-        var perAccount = false
-        var live = setOf(GLOBAL)
-        val created = mutableSetOf(GLOBAL)
-        val removedKeys = mutableListOf<String>()
-        var keyIsNew = false
-        var keyGate: CompletableDeferred<Unit>? = null
-        val resolver = DatabaseNameResolver { "resolved-$it" }
-        private val contexts = mutableMapOf<String, PlatformContext>()
-
-        fun context(scope: String) = contexts.getOrPut(scope) { mockk() }
-
-        override fun scopeOf(accountId: String) = if (perAccount) accountId else GLOBAL
-        override val sharedByAccounts get() = !perAccount
-        override fun liveScopes() = live
-        override fun isCreated(scope: String) = scope in created
-        override fun platformContext(scope: String) = context(scope)
-        override fun nameResolver(scope: String) = resolver
-        override suspend fun databaseKey(scope: String): DatabaseKey {
-            keyGate?.await()
-            return DatabaseKey(keyBytes, isNew = keyIsNew)
-        }
-        override fun removeDatabaseKey(scope: String) {
-            removedKeys += scope
-        }
-    }
 
     private class CapturingLogWriter : LogWriter() {
         val entries = mutableListOf<Pair<String, Throwable?>>()
@@ -761,16 +742,262 @@ class TonConnectManagerTest {
         const val GLOBAL = "ton-connect"
         const val VISIBLE_ID = "visible-account"
         const val HIDDEN_ID = "hidden-account"
-        const val ACCOUNT_A = "account-a"
-        const val ACCOUNT_B = "account-b"
+        const val ACCOUNT_A = TON_ACCOUNT_A
+        const val ACCOUNT_B = TON_ACCOUNT_B
         val LIVE_WALLET_IDS = listOf(VISIBLE_ID, "$VISIBLE_ID-w5", HIDDEN_ID, "$HIDDEN_ID-w5")
         const val DELETED_ID = "deleted-account"
         const val MANIFEST_URL = "https://dapp.example.com/manifest.json"
         const val SLOW_URL = "https://slow.example.com/manifest.json"
         const val BOC = "boc"
-        const val VALID_URI = "tc://?v=2&id=client&r=%7B%7D"
+        const val VALID_URI = TON_VALID_URI
         const val MALFORMED_URI = "tc://?v=2"
         const val SECRET = "SECRET-PAYLOAD"
         const val NETWORK_TIME = 1_800_000_000
+    }
+}
+
+class TonConnectHardwareLockTest {
+
+    private val dispatcher = StandardTestDispatcher()
+    private val keyBytes = ByteArray(32) { it.toByte() }
+    private val accountsDao = mockk<AccountsDao>()
+    private val appDatabase = mockk<AppDatabase> { every { accountsDao() } returns accountsDao }
+    private val activeAccountStateFlow = MutableStateFlow<ActiveAccountState>(ActiveAccountState.NotLoaded)
+    private val lockedAccounts = mutableSetOf<String>()
+    private val lockStateFlow = MutableStateFlow(HardwareCardLockState.UNLOCKED)
+    private val enabledAccountIdsFlow = MutableStateFlow<Set<String>>(emptySet())
+    private val verificationManager = mockk<HardwareCardVerificationManager>(relaxed = true) {
+        every { activeAccountLockStateFlow } returns lockStateFlow
+        every { enabledAccountIdsFlow } returns this@TonConnectHardwareLockTest.enabledAccountIdsFlow
+        every { isAccountLocked(any<String>()) } answers { firstArg<String>() in lockedAccounts }
+        every { isActiveAccountLocked } answers { lockStateFlow.value != HardwareCardLockState.UNLOCKED }
+    }
+    private val visibleAccounts = setOf(TON_ACCOUNT_A, TON_ACCOUNT_B)
+    private val accountManager = mockk<IAccountManager>(relaxed = true) {
+        every { accountsDeletedFlowable } returns PublishSubject.create<Unit>().toFlowable(BackpressureStrategy.BUFFER)
+        every { accountsFlow } returns MutableSharedFlow()
+        every { activeAccountStateFlow } returns this@TonConnectHardwareLockTest.activeAccountStateFlow
+        every { activeAccount } answers {
+            (this@TonConnectHardwareLockTest.activeAccountStateFlow.value as? ActiveAccountState.ActiveAccount)?.account
+        }
+        every { account(any()) } answers {
+            if (firstArg<String>() in this@TonConnectHardwareLockTest.visibleAccounts) mockk() else null
+        }
+    }
+    private val storage = FakeTonConnectStorage(keyBytes)
+
+    @BeforeTest
+    fun setUp() {
+        mockkObject(TonKit.Companion, SharedAppConfig, TonConnectKit.Companion)
+        every { SharedAppConfig.tonApiKeys } returns listOf("api-key")
+        every { TonKit.getTonApi(any(), any()) } returns mockk()
+        every { TonKit.getTransactionSigner(any()) } returns mockk()
+        coEvery { TonConnectKit.migrateDatabase(any(), any(), any()) } returns DatabaseMigrationResult(0, 1)
+        every { accountsDao.getIds() } returns emptyList()
+        every { accountsDao.getDeletedIds() } returns emptyList()
+    }
+
+    @AfterTest
+    fun tearDown() {
+        unmockkAll()
+    }
+
+    @Test
+    fun takeShowableSendRequest_lockedTangemAUnderB_keepsRequestUntilAActiveAndUnlocked() = runTest(dispatcher) {
+        val requests = MutableSharedFlow<SignTransaction>()
+        useAccountScopes(TON_ACCOUNT_A to tonConnectKitMock(requests))
+        val manager = createManager()
+        manager.start()
+        runCurrent()
+        val requestA = mockSignTransaction(TonConnectWalletId(TON_ACCOUNT_A, TonWalletVersion.V4R2).value)
+        requests.emit(requestA)
+        runCurrent()
+
+        lockedAccounts.add(TON_ACCOUNT_A)
+        enabledAccountIdsFlow.value = setOf(TON_ACCOUNT_A)
+        setActiveAccount(TON_ACCOUNT_B)
+        lockStateFlow.value = HardwareCardLockState.UNLOCKED
+        assertNull(manager.takeShowableSendRequest())
+        assertSame(requestA, manager.pendingSendRequest.value)
+
+        setActiveAccount(TON_ACCOUNT_A)
+        lockStateFlow.value = HardwareCardLockState.LOCKED
+        assertNull(manager.takeShowableSendRequest())
+        assertSame(requestA, manager.pendingSendRequest.value)
+
+        lockedAccounts.remove(TON_ACCOUNT_A)
+        lockStateFlow.value = HardwareCardLockState.UNLOCKED
+        assertSame(requestA, manager.takeShowableSendRequest())
+        assertNull(manager.pendingSendRequest.value)
+    }
+
+    @Test
+    fun takeShowableSendRequest_ordinaryBWaitingUnderLockedAndUnlockedA_waitsForSwitchToB() = runTest(dispatcher) {
+        val requests = MutableSharedFlow<SignTransaction>()
+        useAccountScopes(TON_ACCOUNT_B to tonConnectKitMock(requests))
+        val manager = createManager()
+        manager.start()
+        runCurrent()
+        val requestB = mockSignTransaction(TON_ACCOUNT_B)
+        requests.emit(requestB)
+        runCurrent()
+
+        lockedAccounts.add(TON_ACCOUNT_A)
+        setActiveAccount(TON_ACCOUNT_A)
+        lockStateFlow.value = HardwareCardLockState.LOCKED
+        assertNull(manager.takeShowableSendRequest())
+        assertSame(requestB, manager.pendingSendRequest.value)
+
+        lockedAccounts.remove(TON_ACCOUNT_A)
+        lockStateFlow.value = HardwareCardLockState.UNLOCKED
+        assertNull(manager.takeShowableSendRequest())
+        assertSame(requestB, manager.pendingSendRequest.value)
+
+        setActiveAccount(TON_ACCOUNT_B)
+        assertSame(requestB, manager.takeShowableSendRequest())
+        assertNull(manager.pendingSendRequest.value)
+    }
+
+    @Test
+    fun dApps_lockedTangemASessionsHiddenWhileBActive() = runTest(dispatcher) {
+        val dAppA = mockDApp(TON_ACCOUNT_A)
+        val dAppB = mockDApp(TON_ACCOUNT_B)
+        val kitA = tonConnectKitMock().also { every { it.getDApps() } returns flowOf(listOf(dAppA)) }
+        val kitB = tonConnectKitMock().also { every { it.getDApps() } returns flowOf(listOf(dAppB)) }
+        useAccountScopes(TON_ACCOUNT_A to kitA, TON_ACCOUNT_B to kitB)
+        lockedAccounts.add(TON_ACCOUNT_A)
+        enabledAccountIdsFlow.value = setOf(TON_ACCOUNT_A)
+        setActiveAccount(TON_ACCOUNT_B)
+        val manager = createManager()
+        val emitted = mutableListOf<List<DAppEntity>>()
+        backgroundScope.launch { manager.dApps.toList(emitted) }
+        manager.start()
+        runCurrent()
+
+        assertEquals(listOf(dAppB), emitted.last())
+
+        lockedAccounts.remove(TON_ACCOUNT_A)
+        enabledAccountIdsFlow.value = emptySet()
+        runCurrent()
+
+        assertEquals(listOf(dAppA, dAppB), emitted.last())
+    }
+
+    @Test
+    fun handle_activeAccountLocked_ignoresRequest() = runTest(dispatcher) {
+        every { TonConnectKit.readData(TON_VALID_URI) } returns mockk()
+        lockStateFlow.value = HardwareCardLockState.LOCKED
+        val manager = createManager()
+        val emitted = mutableListOf<DAppRequest>()
+        backgroundScope.launch { manager.dappRequestFlow.toList(emitted) }
+        runCurrent()
+
+        manager.handle(TON_VALID_URI)
+        runCurrent()
+
+        assertEquals(emptyList(), emitted)
+    }
+
+    private fun TestScope.createManager() = createTonConnectManager(
+        storage = storage,
+        accountManager = accountManager,
+        appDatabase = appDatabase,
+        dispatcher = dispatcher,
+        verificationManager = verificationManager,
+    )
+
+    private fun setActiveAccount(id: String) = setActiveTonAccount(activeAccountStateFlow, id)
+
+    private fun useAccountScopes(vararg kits: Pair<String, TonConnectKit>) =
+        configureAccountScopes(storage, *kits)
+}
+
+private fun TestScope.createTonConnectManager(
+    storage: FakeTonConnectStorage,
+    accountManager: IAccountManager,
+    appDatabase: AppDatabase,
+    dispatcher: TestDispatcher,
+    verificationManager: HardwareCardVerificationManager,
+) = TonConnectManager(
+    adapterFactory = mockk(relaxed = true),
+    appName = "P.cash Wallet",
+    appVersion = "1.0",
+    storage = storage,
+    accountManager = accountManager,
+    router = SingleDatabaseStorageRouter(StaticAppDatabaseProvider(appDatabase)),
+    dispatcherProvider = TestDispatcherProvider(dispatcher, backgroundScope),
+    hardwareCardVerificationManager = verificationManager,
+)
+
+private fun setActiveTonAccount(
+    activeAccountStateFlow: MutableStateFlow<ActiveAccountState>,
+    id: String,
+) {
+    val account = mockk<Account>(relaxed = true) { every { this@mockk.id } returns id }
+    activeAccountStateFlow.value = ActiveAccountState.ActiveAccount(account)
+}
+
+private fun configureAccountScopes(
+    storage: FakeTonConnectStorage,
+    vararg kits: Pair<String, TonConnectKit>,
+) {
+    storage.perAccount = true
+    storage.live = kits.mapTo(mutableSetOf()) { it.first }
+    storage.created.addAll(storage.live)
+    kits.forEach { (scope, scopeKit) ->
+        coEvery { TonConnectKit.getInstance(storage.context(scope), any(), any(), any(), any()) } returns scopeKit
+    }
+}
+
+private const val TON_ACCOUNT_A = "account-a"
+private const val TON_ACCOUNT_B = "account-b"
+private const val TON_VALID_URI = "tc://?v=2&id=client&r=%7B%7D"
+private const val RAW_TON_ADDRESS = "0:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+
+private fun tonConnectKitMock(requests: MutableSharedFlow<SignTransaction> = MutableSharedFlow()) =
+    mockk<TonConnectKit>(relaxed = true) {
+        every { sendRequestFlow } returns requests
+        every { getDApps() } returns flowOf(emptyList())
+    }
+
+private fun mockDApp(walletId: String) = mockk<DAppEntity> {
+    every { accountId } returns RAW_TON_ADDRESS
+    every { this@mockk.walletId } returns walletId
+}
+
+private fun mockSignTransaction(accountId: String): SignTransaction {
+    val dApp = mockDApp(accountId)
+    return mockk { every { this@mockk.dApp } returns dApp }
+}
+
+private class FakeTonConnectStorage(private val keyBytes: ByteArray) : TonConnectStorage {
+    var perAccount = false
+    var live = setOf(GLOBAL)
+    val created = mutableSetOf(GLOBAL)
+    val removedKeys = mutableListOf<String>()
+    var keyIsNew = false
+    var keyGate: CompletableDeferred<Unit>? = null
+    val resolver = DatabaseNameResolver { "resolved-$it" }
+    private val contexts = mutableMapOf<String, PlatformContext>()
+
+    fun context(scope: String) = contexts.getOrPut(scope) { mockk() }
+
+    override fun scopeOf(accountId: String) = if (perAccount) accountId else GLOBAL
+    override val sharedByAccounts get() = !perAccount
+    override fun liveScopes() = live
+    override fun isCreated(scope: String) = scope in created
+    override fun platformContext(scope: String) = context(scope)
+    override fun nameResolver(scope: String) = resolver
+    override suspend fun databaseKey(scope: String): DatabaseKey {
+        keyGate?.await()
+        return DatabaseKey(keyBytes, isNew = keyIsNew)
+    }
+
+    override fun removeDatabaseKey(scope: String) {
+        removedKeys += scope
+    }
+
+    private companion object {
+        const val GLOBAL = "ton-connect"
     }
 }

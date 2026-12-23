@@ -2,6 +2,7 @@ package cash.p.terminal.featureStacking.ui.staking
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
+import cash.p.terminal.featureStacking.ui.calculatorScreen.CalculatorActions
 import cash.p.terminal.featureStacking.ui.calculatorScreen.CalculatorUIState
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.cosanta
@@ -26,8 +27,7 @@ private fun StackingScreenPreview() {
             onBuyClicked = {},
             onClickClose = {},
             onChartClicked = {},
-            onCalculatorValueChanged = { },
-            setCalculatorData = { _, _ -> }
+            calculatorActions = CalculatorActions(onOpen = { _, _ -> }, onValueChange = {}),
         )
     }
 }

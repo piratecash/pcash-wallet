@@ -66,6 +66,7 @@ import cash.p.terminal.resources.zcash_shield_post_quantum_fee_hint
 import cash.p.terminal.resources.hardware_connect_device_to_sync
 import cash.p.terminal.resources.trezor_not_initialized_description
 import cash.p.terminal.manager.IConnectivityManager
+import cash.p.terminal.featureStacking.ui.staking.StackingType
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.IBalanceAdapter
 import cash.p.terminal.wallet.IWalletManager
@@ -1040,6 +1041,47 @@ class TokenBalanceViewModelTest : KoinTest {
         advanceUntilIdle()
 
         assertEquals(TokenBalanceModule.StakingStatus.ACTIVE, viewModel.uiState.stakingStatus)
+    }
+
+    @Test
+    fun stakingStatus_wdashBalanceAtItsOwnThreshold_showsActiveWithWdashType() = runTest(dispatcher) {
+        val wdashWallet = createWDashWallet()
+        testWallet = wdashWallet
+
+        val balanceItem = createBalanceItem(balance = BigDecimal.ONE, wallet = wdashWallet)
+        every { balanceService.balanceItem } returns balanceItem
+        every {
+            balanceViewItemFactory.viewItem(
+                any(), any(), any(), any(), any(), any(), any()
+            )
+        } returns createBalanceViewItem()
+
+        val viewModel = createViewModel()
+        balanceItemFlow.value = balanceItem
+        advanceUntilIdle()
+
+        assertEquals(TokenBalanceModule.StakingStatus.ACTIVE, viewModel.uiState.stakingStatus)
+        assertEquals(StackingType.WDASH, viewModel.uiState.stackingType)
+    }
+
+    @Test
+    fun stakingStatus_wdashBalanceBelowThreshold_showsInactive() = runTest(dispatcher) {
+        val wdashWallet = createWDashWallet()
+        testWallet = wdashWallet
+
+        val balanceItem = createBalanceItem(balance = BigDecimal("0.5"), wallet = wdashWallet)
+        every { balanceService.balanceItem } returns balanceItem
+        every {
+            balanceViewItemFactory.viewItem(
+                any(), any(), any(), any(), any(), any(), any()
+            )
+        } returns createBalanceViewItem()
+
+        val viewModel = createViewModel()
+        balanceItemFlow.value = balanceItem
+        advanceUntilIdle()
+
+        assertEquals(TokenBalanceModule.StakingStatus.INACTIVE, viewModel.uiState.stakingStatus)
     }
 
     // endregion
@@ -3266,21 +3308,30 @@ class TokenBalanceViewModelTest : KoinTest {
         warning = null
     )
 
-    private fun createPirateCashWallet(): Wallet {
-        val pirateCoin = Coin(uid = "pirate-cash", name = "PirateCash", code = "PIRATE")
-        val pirateToken = Token(
-            coin = pirateCoin,
+    private fun createPirateCashWallet() =
+        createBscWallet(
+            Coin(uid = "pirate-cash", name = "PirateCash", code = "PIRATE"),
+            PirateContracts.PIRATE_CONTRACT,
+            18,
+        )
+
+    private fun createWDashWallet() =
+        createBscWallet(Coin(uid = "dash", name = "Dash", code = "DASH"), PirateContracts.WDASH_CONTRACT, 8)
+
+    private fun createBscWallet(coin: Coin, contract: String, decimals: Int): Wallet {
+        val token = Token(
+            coin = coin,
             blockchain = Blockchain(
                 type = BlockchainType.BinanceSmartChain,
                 name = "BNB Smart Chain",
                 eip3091url = null
             ),
-            type = TokenType.Eip20(PirateContracts.PIRATE_CONTRACT),
-            decimals = 18
+            type = TokenType.Eip20(contract),
+            decimals = decimals
         )
         val account = mockk<Account>(relaxed = true)
         val walletFactory = WalletFactory(mockk(relaxed = true))
-        return checkNotNull(walletFactory.create(pirateToken, account, null))
+        return checkNotNull(walletFactory.create(token, account, null))
     }
 
     private fun createBep20Wallet(): Wallet {

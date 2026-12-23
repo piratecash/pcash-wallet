@@ -5,6 +5,7 @@ import cash.p.terminal.core.providers.SharedAppConfig
 import cash.p.terminal.core.storage.StorageRouter
 import cash.p.terminal.core.storage.liveAccountIds
 import cash.p.terminal.wallet.IAccountManager
+import cash.p.terminal.wallet.hardware.HardwareCardVerificationManager
 import co.touchlab.kermit.Logger
 import com.tonapps.wallet.data.core.entity.SendRequestEntity
 import com.tonapps.wallet.data.tonconnect.entities.DAppEntity
@@ -64,6 +65,7 @@ class TonConnectManager(
     private val accountManager: IAccountManager,
     private val router: StorageRouter,
     private val dispatcherProvider: DispatcherProvider,
+    private val hardwareCardVerificationManager: HardwareCardVerificationManager,
 ) {
     private val logger = Logger.withTag("TonConnectManager")
 
@@ -82,14 +84,21 @@ class TonConnectManager(
         .stateIn(dispatcherProvider.applicationScope, SharingStarted.Eagerly, emptySet())
 
     // A narrowed-away scope stays open until its release reaches it; its sessions are not listed meanwhile.
-    val dApps: Flow<List<DAppEntity>> = openEntries.flatMapLatest { entries ->
-        val live = entries.filterKeys(::isLive)
-        if (live.isEmpty()) {
-            flowOf(emptyList())
-        } else {
-            combine(live.values.map { it.dApps }) { it.flatMap { list -> list } }
-        }
-    }.map { dApps -> dApps.filter(::isVisible) }
+    val dApps: Flow<List<DAppEntity>> = combine(
+        openEntries.flatMapLatest { entries ->
+            val live = entries.filterKeys(::isLive)
+            if (live.isEmpty()) {
+                flowOf(emptyList())
+            } else {
+                combine(live.values.map { it.dApps }) { it.flatMap { list -> list } }
+            }
+        },
+        accountManager.activeAccountStateFlow,
+        hardwareCardVerificationManager.activeAccountLockStateFlow,
+        hardwareCardVerificationManager.enabledAccountIdsFlow,
+    ) { dApps, _, _, _ ->
+        dApps.filter(::isVisible)
+    }
 
     private val _pendingSendRequest = MutableStateFlow<SignTransaction?>(null)
     val pendingSendRequest: StateFlow<SignTransaction?> = _pendingSendRequest.asStateFlow()
@@ -172,7 +181,8 @@ class TonConnectManager(
     suspend fun approve(request: SendRequestEntity, boc: String): Boolean =
         onKit(scopeOf(request)) { approve(request, boc) } != null
 
-    suspend fun reject(request: SendRequestEntity): Boolean = onKit(scopeOf(request)) { reject(request) } != null
+    suspend fun reject(request: SendRequestEntity): Boolean =
+        onKit(scopeOf(request)) { reject(request) } != null
 
     suspend fun badRequest(request: SendRequestEntity): Boolean =
         onKit(scopeOf(request)) { badRequest(request) } != null
@@ -187,11 +197,19 @@ class TonConnectManager(
         return request.takeIf { _pendingSendRequest.compareAndSet(it, null) }
     }
 
-    private fun isVisible(request: SignTransaction): Boolean = isVisible(request.dApp)
+    private fun isVisible(request: SignTransaction): Boolean {
+        val ownerAccountId = TonConnectWalletId.parse(request.dApp.walletId).accountId
+        return accountManager.account(ownerAccountId) != null &&
+            ownerAccountId == accountManager.activeAccount?.id &&
+            !hardwareCardVerificationManager.isActiveAccountLocked
+    }
 
-    /** The kit holds the sessions of every level; only wallets loaded for the current one may surface. */
-    private fun isVisible(dApp: DAppEntity): Boolean =
-        accountManager.account(TonConnectWalletId.parse(dApp.walletId).accountId) != null
+    /** The kit holds sessions of every level; only loaded, unlocked wallets may surface. */
+    private fun isVisible(dApp: DAppEntity): Boolean {
+        val ownerAccountId = TonConnectWalletId.parse(dApp.walletId).accountId
+        return accountManager.account(ownerAccountId) != null &&
+            !hardwareCardVerificationManager.isAccountLocked(ownerAccountId)
+    }
 
     /** Chain time decides whether a message is accepted; null when it cannot be fetched. */
     suspend fun networkTimeSeconds(): Long? = try {
@@ -204,6 +222,7 @@ class TonConnectManager(
     }
 
     suspend fun handle(scannedText: String, closeAppOnResult: Boolean = false) {
+        if (hardwareCardVerificationManager.isActiveAccountLocked) return
         try {
             TonConnectKit.readData(scannedText)
             dappRequests.send(DAppRequest(scannedText, closeAppOnResult))
