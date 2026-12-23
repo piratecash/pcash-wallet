@@ -45,6 +45,7 @@ class DesktopPlainSettingsKeysTest {
         storage.zcashIronwoodMigrationTxIds = setOf("$MAIN_ACCOUNT:hash-1")
         storage.bitcoinReplacementLinks = setOf("$DURESS_ACCOUNT|bitcoin|hash-1|uid-1|hash-2|uid-2")
         storage.dismissedNftVersionHints = setOf("$DURESS_ACCOUNT:W5")
+        storage.setManualAssetOrder(MAIN_ACCOUNT, listOf("bitcoin|native"))
         DesktopLevelSettings(fixture.vault).setFlag(0, "aml_check_received_enabled", true)
         storage.transactionHideEnabled = true
         logging.setLogSuccessfulLoginsEnabled(0, true)
@@ -55,7 +56,8 @@ class DesktopPlainSettingsKeysTest {
         assertTrue("transactionHideEnabled" in content, "the control setting must land in the file")
         listOf(
             "zcashAccountIds", "nonRecommendedAccountAlertDismissedAccounts", "zcashIronwoodMigrationTxIds",
-            "bitcoinReplacementLinks", "nftVersionHintsDismissed", "aml_check_received_enabled", MAIN_ACCOUNT,
+            "bitcoinReplacementLinks", "nftVersionHintsDismissed", "balanceManualAssetOrder", "bitcoin|native",
+            "aml_check_received_enabled", MAIN_ACCOUNT,
             DURESS_ACCOUNT, "log.successful", "log.duress", "log.duressWipe",
         ).forEach { assertFalse(it in content, "$it must not be in the open settings file") }
     }

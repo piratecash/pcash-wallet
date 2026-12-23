@@ -32,6 +32,7 @@ import cash.p.terminal.wallet.accountTypeDerivation
 import cash.p.terminal.wallet.bitcoinCashCoinType
 import cash.p.terminal.wallet.entities.FullCoin
 import cash.p.terminal.wallet.entities.TokenType
+import cash.p.terminal.wallet.hardware.HardwareCardVerificationManager
 import cash.p.terminal.wallet.zCashCoinType
 import io.horizontalsystems.core.Translator
 import io.horizontalsystems.core.imageUrl
@@ -49,6 +50,7 @@ class CoinOverviewViewModel(
     accountManager: IAccountManager,
     private val chartIndicatorManager: ChartIndicatorManager,
     private val tokenWalletActions: TokenWalletActions,
+    private val hardwareCardVerificationManager: HardwareCardVerificationManager,
 ) : ViewModel() {
 
     private val _isRefreshing = MutableStateFlow(false)
@@ -109,6 +111,12 @@ class CoinOverviewViewModel(
             }
         }
 
+        viewModelScope.launch {
+            hardwareCardVerificationManager.activeAccountLockStateFlow.collect {
+                refreshTokensVariants()
+            }
+        }
+
         refreshTokensVariants()
     }
 
@@ -127,7 +135,12 @@ class CoinOverviewViewModel(
     }
 
     private fun refreshTokensVariants() {
-        tokenVariants = getTokenVariants(fullCoin, activeAccount, activeWallets)
+        val isLocked = hardwareCardVerificationManager.isActiveAccountLocked
+        tokenVariants = getTokenVariants(
+            fullCoin = fullCoin,
+            account = activeAccount.takeUnless { isLocked },
+            activeWallets = if (isLocked) emptyList() else activeWallets,
+        )
     }
 
     override fun onCleared() {

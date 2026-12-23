@@ -15,6 +15,7 @@ import cash.p.terminal.modules.pin.core.PinManager
 import cash.p.terminal.wallet.AccountDeletionBlockedException
 import io.horizontalsystems.core.BackgroundManager
 import io.horizontalsystems.core.CoreApp
+import io.horizontalsystems.core.ExternalActivityGuard
 import io.horizontalsystems.core.IPinSettingsStorage
 import io.mockk.clearMocks
 import io.mockk.coEvery
@@ -105,6 +106,7 @@ class PinComponentSecureResetLevelTest {
         deleteAllContactsUseCase = deleteAllContactsUseCase,
         dispatcherProvider = TestDispatcherProvider(dispatcher, testScope),
         levelChangeLock = levelChangeLock.lock,
+        externalActivityGuard = ExternalActivityGuard(),
         scope = testScope
     )
 

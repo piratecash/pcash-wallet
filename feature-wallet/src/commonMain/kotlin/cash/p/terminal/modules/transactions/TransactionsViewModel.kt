@@ -29,6 +29,8 @@ import io.horizontalsystems.core.Translator
 import cash.p.terminal.ui_compose.ColoredValue
 import cash.p.terminal.ui_compose.entities.ViewState
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
+import cash.p.terminal.wallet.ActiveAccountState
+import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.IAdapterManager
 import cash.p.terminal.wallet.IWalletManager
 import cash.p.terminal.wallet.Wallet
@@ -109,6 +111,7 @@ class TransactionsViewModel(
 
     private val poisonAddressManager: PoisonAddressManager = getKoinInstance()
     private val addressLabelManager: AddressLabelManager = getKoinInstance()
+    private val accountManager: IAccountManager = getKoinInstance()
 
     var tmpItemToShow: TransactionItem? = null
 
@@ -132,6 +135,12 @@ class TransactionsViewModel(
 
     @Volatile
     private var accountVersion = 0
+
+    @Volatile
+    private var currentAccountId: String? = null
+
+    @Volatile
+    private var hasActiveAccountFromManager = false
 
     @Volatile
     private var cachedConvertedItems: List<TransactionViewItem> = emptyList()
@@ -212,26 +221,20 @@ class TransactionsViewModel(
         }
 
         viewModelScope.launch {
-            var currentAccountId: String? = null
+            accountManager.activeAccountStateFlow.collect { state ->
+                if (state is ActiveAccountState.ActiveAccount) {
+                    hasActiveAccountFromManager = true
+                    handleAccountSwitch(state.account?.id)
+                }
+            }
+        }
+
+        viewModelScope.launch {
             walletManager.activeWalletsFlow.collect { wallets ->
+                if (hasActiveAccountFromManager) return@collect
                 val newAccountId = wallets.firstOrNull()?.account?.id
-                if (newAccountId != null && newAccountId != currentAccountId) {
-                    if (currentAccountId != null) {
-                        accountVersion++
-                        filterVersion++
-                        cachedConvertedItems = emptyList()
-                        viewState = ViewState.Loading
-                        transactions = null
-                        searchScanState = SearchScanState.Idle
-                        transactionListBaseId = null
-                        awaitingAdaptersAfterSwitch = true
-                        service.cancelPendingLoads()
-                        emitState()
-                    }
-                    currentAccountId = newAccountId
-                    // Don't call handleUpdatedWallets here — TransactionAdapterManager
-                    // still holds stale adapters. The adaptersReadyFlow collector will
-                    // call handleUpdatedWallets once adapters are actually ready.
+                if (newAccountId != null) {
+                    handleAccountSwitch(newAccountId)
                 }
             }
         }
@@ -449,7 +452,43 @@ class TransactionsViewModel(
 
     fun showAllTransactions(show: Boolean) = transactionHiddenManager.showAllTransactions(show)
 
+    private fun handleAccountSwitch(newAccountId: String?) {
+        val previousAccountId = currentAccountId
+        if (newAccountId == previousAccountId) return
+        currentAccountId = newAccountId
+        if (previousAccountId == null) return
+
+        refreshViewItemsJob?.cancel()
+        accountVersion++
+        filterVersion++
+        cachedConvertedItems = emptyList()
+        searchScanState = SearchScanState.Idle
+        transactionListBaseId = null
+        service.cancelPendingLoads()
+        if (newAccountId == null ||
+            (walletManager.activeWallets.isEmpty() && transactionAdapterManager.initializationFlow.value)
+        ) {
+            awaitingAdaptersAfterSwitch = false
+            transactions = emptyMap()
+            viewState = ViewState.Success
+        } else {
+            viewState = ViewState.Loading
+            transactions = null
+            awaitingAdaptersAfterSwitch = true
+        }
+        emitState()
+    }
+
     private fun handleUpdatedItems(items: List<TransactionItem>, scanState: SearchScanState) {
+        val activeId = currentAccountId
+        val scopedItems = if (activeId == null) {
+            items
+        } else {
+            items.filter { item ->
+                val itemAccountId = item.record.source.account.id
+                itemAccountId.isEmpty() || itemAccountId == activeId
+            }
+        }
         // During account switch, skip empty emissions to prevent Loading → Success(empty) flash.
         // Both cancelPendingLoads and service.set() (triggered by each adapter batch) clear
         // service items, producing empty emissions. The flag stays true until either:
@@ -457,10 +496,10 @@ class TransactionsViewModel(
         // - initializationFlow signals all adapters ready (fallback for empty accounts)
         // This guard precedes the scan short-circuit: it handles non-search account switches
         // (empty emissions at scanState=Idle, where the short-circuit doesn't apply).
-        if (items.isEmpty() && awaitingAdaptersAfterSwitch) {
+        if (scopedItems.isEmpty() && awaitingAdaptersAfterSwitch) {
             return
         }
-        if (items.isNotEmpty() && awaitingAdaptersAfterSwitch) {
+        if (scopedItems.isNotEmpty() && awaitingAdaptersAfterSwitch) {
             awaitingAdaptersAfterSwitch = false
         }
 
@@ -479,7 +518,7 @@ class TransactionsViewModel(
             val capturedVersion = accountVersion
             val capturedFilterVersion = filterVersion
 
-            val allViewItems = items.map { item ->
+            val allViewItems = scopedItems.map { item ->
                 ensureActive()
                 val matchedSwap = swapStatusMap.value[item.record.uid]
                 transactionViewItem2Factory.convertToViewItemCached(
@@ -498,7 +537,7 @@ class TransactionsViewModel(
                 // list can't reach its bottom to page further, so request the next page until a
                 // visible row appears or the source is exhausted (loadNext is a no-op once exhausted).
                 if (appliedSearchQuery.isEmpty()) {
-                    requestNextPageIfAllFilteredOut(items.size, allViewItems.size, service::loadNext)
+                    requestNextPageIfAllFilteredOut(scopedItems.size, allViewItems.size, service::loadNext)
                 }
             }
         }
@@ -579,7 +618,9 @@ class TransactionsViewModel(
     )
 
     private suspend fun handleUpdatedWallets(wallets: List<Wallet>) {
-        transactionFilterService.setWallets(wallets)
+        val activeId = currentAccountId
+        val scopedWallets = if (activeId == null) wallets else wallets.filter { it.account.id == activeId }
+        transactionFilterService.setWallets(scopedWallets)
     }
 
     fun setFilterTransactionType(filterType: FilterTransactionType) {

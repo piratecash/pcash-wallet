@@ -29,7 +29,7 @@ import cash.p.terminal.resources.Balance_SendHint_CoinName
 import cash.p.terminal.resources.Hud_WaitForSynchronization
 import cash.p.terminal.resources.Send_Title
 
-class SendTokenSelectPage(val input: Input?) : HSPage() {
+class SendTokenSelectPage(val input: Input?) : HSPage(requiresUnlockedWallet = true) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {

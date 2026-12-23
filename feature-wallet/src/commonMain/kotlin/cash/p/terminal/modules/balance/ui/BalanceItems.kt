@@ -4,6 +4,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -29,6 +30,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import cash.p.terminal.core.rememberPremiumAction
 import cash.p.terminal.feature.wallet.FaqTopic
 import cash.p.terminal.feature.wallet.WalletPlatformPages
 import cash.p.terminal.feature.wallet.WalletSendPages
@@ -102,8 +104,10 @@ import cash.p.terminal.ui_compose.components.rememberHudMessenger
 import cash.p.terminal.ui_compose.components.showNotSupportedOnPlatform
 import cash.p.terminal.ui_compose.components.subhead2_grey
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
+import cash.p.terminal.wallet.BalanceSortType
 import cash.p.terminal.wallet.policy.PlatformOperation
 import cash.p.terminal.wallet.policy.PlatformOperationSupport
+import cash.p.terminal.wallet.tokenQueryId
 import io.horizontalsystems.core.Translator
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
@@ -146,6 +150,7 @@ fun BalanceItems(
             nftViewModel.onResume()
             renewalViewModel.onResume()
             gramViewModel.onResume()
+            viewModel.onPageResume()
         },
         onPause = {},
     )
@@ -174,276 +179,337 @@ fun BalanceItems(
         }
     }
 
-    HSSwipeRefresh(
-        refreshing = uiState.isRefreshing,
-        onRefresh = {
-            viewModel.onRefresh()
-            nftViewModel.refresh()
-        }
+    val reordering = uiState.reordering
+    val selectSortType = navigation.rememberPremiumAction<BalanceSortType>(viewModel::setSortType)
+    val listState = rememberSaveable(
+        accountViewItem.id,
+        uiState.sortType,
+        saver = LazyListState.Saver
     ) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            state = rememberSaveable(
-                accountViewItem.id,
-                uiState.sortType,
-                saver = LazyListState.Saver
-            ) {
-                LazyListState()
-            }
+        LazyListState()
+    }
+    val reorderState = rememberBalanceReorderState(
+        listState = listState,
+        assetIds = remember(balanceViewItems) { balanceViewItems.mapTo(HashSet()) { it.wallet.tokenQueryId } },
+        // The press that opens the mode does not lift: the screen rearranges under the finger.
+        onLift = {
+            val lifts = viewModel.uiState.reordering
+            if (!lifts) viewModel.startReorder()
+            if (viewModel.uiState.reordering) hud.vibrate()
+            lifts
+        },
+        onMove = { from, to ->
+            viewModel.moveReorderItem(from, to)
+            hud.vibrate()
+        },
+    )
+    LaunchedEffect(reordering) {
+        if (reordering) revealedCardId = null else reorderState.onDragEnd()
+    }
+
+    BalanceReorderFrame(reordering, viewModel::cancelReorder, viewModel::finishReorder) { bottomPadding ->
+        HSSwipeRefresh(
+            refreshing = uiState.isRefreshing,
+            onRefresh = {
+                viewModel.onRefresh()
+                nftViewModel.refresh()
+            },
+            enabled = !reordering,
         ) {
-            item {
-                val standardActionsVisible =
-                    uiState.balanceTabButtonsEnabled && !accountViewItem.isWatchAccount
-                val watchStakingVisible =
-                    uiState.showStackingForWatchAccount && accountViewItem.isWatchAccount
-                BalanceSummary(
-                    modifier = Modifier.padding(vertical = 12.dp),
-                    totalState = totalState,
-                    onToggleVisibility = remember {
-                        {
-                            viewModel.toggleBalanceVisibility()
-                            hud.vibrate()
-                        }
-                    },
-                    onToggleTotalType = remember {
-                        {
-                            viewModel.toggleTotalType()
-                            hud.vibrate()
-                        }
-                    },
-                    actions = when {
-                        standardActionsVisible -> {
-                            {
-                                BalanceActionButton(
-                                    icon = Res.drawable.ic_arrow_up_right_24,
-                                    label = stringResource(Res.string.Balance_Send),
-                                    iconRotation = -90f,
-                                    onClick = {
-                                        navigation.openIfSupported(operationSupport, PlatformOperation.Send, hud) {
-                                            pages.sendTokenSelect(null)
-                                        }
-                                    },
-                                )
-                                BalanceActionButton(
-                                    icon = Res.drawable.ic_arrow_down_left_24,
-                                    label = stringResource(Res.string.Balance_Receive),
-                                    dimmed = viewModel.isBackupRequired,
-                                    onClick = {
-                                        navigation.openIfBackedUp(
-                                            viewModel.getBackupRequirementState(),
-                                            Res.string.Balance_Receive_BackupRequired_Description,
-                                        ) {
-                                            viewModel.getSingleWalletForReceive()
-                                            navigation.slideFromRight(ReceiveChooseCoinPage())
-                                        }
-                                    },
-                                )
-                                if (viewModel.isSwapEnabled) {
-                                    BalanceActionButton(
-                                        icon = Res.drawable.ic_swap_24,
-                                        label = stringResource(Res.string.Swap),
-                                        dimmed = viewModel.isBackupRequired,
-                                        onClick = {
-                                            navigation.openSwap(
-                                                operationSupport,
-                                                viewModel.getBackupRequirementState(),
-                                                hud,
-                                            ) { pages.swapFrom(null) }
-                                        },
-                                    )
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .reorderContainer(
+                        state = reorderState,
+                        enabled = uiState.sortType == BalanceSortType.Manual,
+                        handlesShown = reordering,
+                    ),
+                state = listState,
+                contentPadding = PaddingValues(bottom = bottomPadding),
+            ) {
+                item {
+                    val standardActionsVisible =
+                        uiState.balanceTabButtonsEnabled && !accountViewItem.isWatchAccount
+                    val watchStakingVisible =
+                        uiState.watchStakingType != null && accountViewItem.isWatchAccount
+                    DimmedWhile(active = reordering) {
+                        BalanceSummary(
+                            modifier = Modifier.padding(vertical = 12.dp),
+                            totalState = totalState,
+                            onToggleVisibility = remember {
+                                {
+                                    viewModel.toggleBalanceVisibility()
+                                    hud.vibrate()
                                 }
-                                if (viewModel.isStackingEnabled) {
-                                    BalanceActionButton(
-                                        icon = Res.drawable.ic_coins_stacking,
-                                        label = stringResource(Res.string.stacking),
-                                        onClick = {
-                                            navigation.slideFromRight(StackingPage(null))
-                                        },
-                                    )
+                            },
+                            onToggleTotalType = remember {
+                                {
+                                    viewModel.toggleTotalType()
+                                    hud.vibrate()
                                 }
-                            }
-                        }
+                            },
+                            actions = when {
+                                standardActionsVisible -> {
+                                    {
+                                        BalanceActionButton(
+                                            icon = Res.drawable.ic_arrow_up_right_24,
+                                            label = stringResource(Res.string.Balance_Send),
+                                            iconRotation = -90f,
+                                            onClick = {
+                                                navigation.openIfSupported(
+                                                    operationSupport,
+                                                    PlatformOperation.Send,
+                                                    hud,
+                                                ) {
+                                                    pages.sendTokenSelect(null)
+                                                }
+                                            },
+                                        )
+                                        BalanceActionButton(
+                                            icon = Res.drawable.ic_arrow_down_left_24,
+                                            label = stringResource(Res.string.Balance_Receive),
+                                            dimmed = viewModel.isBackupRequired,
+                                            onClick = {
+                                                navigation.openIfBackedUp(
+                                                    viewModel.getBackupRequirementState(),
+                                                    Res.string.Balance_Receive_BackupRequired_Description,
+                                                ) {
+                                                    viewModel.getSingleWalletForReceive()
+                                                    navigation.slideFromRight(ReceiveChooseCoinPage())
+                                                }
+                                            },
+                                        )
+                                        if (viewModel.isSwapEnabled) {
+                                            BalanceActionButton(
+                                                icon = Res.drawable.ic_swap_24,
+                                                label = stringResource(Res.string.Swap),
+                                                dimmed = viewModel.isBackupRequired,
+                                                onClick = {
+                                                    navigation.openSwap(
+                                                        operationSupport,
+                                                        viewModel.getBackupRequirementState(),
+                                                        hud,
+                                                    ) { pages.swapFrom(null) }
+                                                },
+                                            )
+                                        }
+                                        if (viewModel.isStackingEnabled) {
+                                            BalanceActionButton(
+                                                icon = Res.drawable.ic_coins_stacking,
+                                                label = stringResource(Res.string.stacking),
+                                                onClick = {
+                                                    navigation.slideFromRight(StackingPage(null))
+                                                },
+                                            )
+                                        }
+                                    }
+                                }
 
-                        watchStakingVisible -> {
-                            {
-                                BalanceActionButton(
-                                    icon = Res.drawable.ic_coins_stacking,
-                                    label = stringResource(Res.string.staking_details),
-                                    onClick = {
-                                        navigation.slideFromRight(StackingPage(null))
-                                    },
-                                )
-                            }
-                        }
+                                watchStakingVisible -> {
+                                    {
+                                        BalanceActionButton(
+                                            icon = Res.drawable.ic_coins_stacking,
+                                            label = stringResource(Res.string.staking_details),
+                                            onClick = {
+                                                navigation.slideFromRight(StackingPage(uiState.watchStakingType))
+                                            },
+                                        )
+                                    }
+                                }
 
-                        else -> null
-                    },
-                )
-            }
+                                else -> null
+                            },
+                        )
+                    }
+                }
 
-            stickyHeader {
-                BalanceFilters(
-                    sort = Select(uiState.sortType, uiState.sortTypes),
-                    displayDiffOptionType = uiState.displayDiffOptionType,
-                    displayPricePeriod = uiState.displayPricePeriod,
-                    isWatchAccount = accountViewItem.isWatchAccount,
-                    onSelectSortType = viewModel::setSortType,
-                    onDisplayPricePeriod = viewModel::setDisplayPricePeriod,
-                    onSettingsClick = {
-                        navigation.slideFromBottom(DisplayOptionsPage())
-                    },
-                )
-            }
-
-            item {
-                when (uiState.headerNote) {
-                    HeaderNote.None -> Unit
-                    HeaderNote.NonStandardAccount -> {
-                        NoteError(
-                            modifier = Modifier.padding(
-                                start = 16.dp,
-                                end = 16.dp,
-                                top = 12.dp,
-                                bottom = 24.dp
+                stickyHeader(key = BALANCE_HEADER_KEY) {
+                    if (reordering) {
+                        BalanceReorderHint(dropping = reorderState.isDragging)
+                    } else {
+                        BalanceFilters(
+                            sortMenu = BalanceSortMenu(
+                                sort = Select(uiState.sortType, uiState.sortTypes),
+                                manualAvailable = uiState.manualSortAvailable,
                             ),
-                            text = stringResource(Res.string.AccountRecovery_MigrationRequired),
-                            onClick = {
-                                navigation.openFaq(FaqTopic.MigrationRequired)
-                            }
-                        )
-                    }
-
-                    HeaderNote.NonRecommendedAccount -> {
-                        NoteWarning(
-                            modifier = Modifier.padding(
-                                start = 16.dp,
-                                end = 16.dp,
-                                top = 12.dp,
-                                bottom = 24.dp
-                            ),
-                            text = stringResource(Res.string.AccountRecovery_MigrationRecommended),
-                            onClick = {
-                                navigation.openFaq(FaqTopic.MigrationRecommended)
+                            displayDiffOptionType = uiState.displayDiffOptionType,
+                            displayPricePeriod = uiState.displayPricePeriod,
+                            isWatchAccount = accountViewItem.isWatchAccount,
+                            onSelectSortType = {
+                                if (it == BalanceSortType.Manual) selectSortType(it) else viewModel.setSortType(it)
                             },
-                            onClose = {
-                                viewModel.onCloseHeaderNote(HeaderNote.NonRecommendedAccount)
-                            }
+                            onDisplayPricePeriod = viewModel::setDisplayPricePeriod,
+                            onSettingsClick = {
+                                navigation.slideFromBottom(DisplayOptionsPage())
+                            },
                         )
                     }
                 }
-            }
 
-            uiState.emergencyTransferBanner?.let { banner ->
+                // Items above the assets stay and only go empty in the mode: an index shift would make
+                // animateItem slide every asset in from the bottom edge.
                 item {
-                    EmergencyTransferBannerRow(
-                        banner = banner,
-                        modifier = Modifier.padding(vertical = 22.dp, horizontal = 16.dp),
-                        onClick = {
-                            val input = EmergencyReportInput(banner.destinationAccountId, banner.transferId)
-                            navigation.slideFromRight(EmergencyReportPage(input))
-                        }
-                    )
-                }
-            }
-
-            if (uiState.pendingSwapCount > 0 && swapSupported) {
-                item {
-                    PendingSwapBanner(
-                        count = uiState.pendingSwapCount,
-                        modifier = Modifier.padding(vertical = 22.dp, horizontal = 16.dp),
-                        onClick = {
-                            val swapId = uiState.singlePendingSwapId.takeIf { uiState.pendingSwapCount == 1 }
-                            navigation.openOrNotifyUnsupported(pages.multiSwapExchanges(swapId), hud)
-                        }
-                    )
-                }
-            }
-
-            if (balanceViewItems.isEmpty()) {
-                item {
-                    NoCoinsBlock()
-                }
-            } else {
-                wallets(
-                    items = balanceViewItems,
-                    key = {
-                        it.wallet.token.tokenQuery.id
-                    }
-                ) { item ->
-                    BalanceCardSwipable(
-                        viewItem = item,
-                        revealed = revealedCardId == item.wallet.hashCode(),
-                        onReveal = { walletHashCode ->
-                            if (revealedCardId != walletHashCode) {
-                                revealedCardId = walletHashCode
-                            }
-                        },
-                        onConceal = {
-                            revealedCardId = null
-                        },
-                        actions = BalanceCardActions(
-                            onClick = {
-                                if (item.notSupportedOnPlatform) hud.showNotSupportedOnPlatform() else onItemClick(item)
-                            },
-                            onBalanceClick = {
-                                hud.vibrate()
-                                onBalanceClick(item)
-                            },
-                            onClickSyncError = {
-                                onClickSyncError.invoke(item)
-                            },
-                            onDisable = {
-                                onDisable.invoke(item)
-                                revealedCardId = null
-                            },
-                            onExcludedBadgeClick = viewModel::onExcludedBadgeClick,
-                        ),
-                    )
-                }
-                val renewalState = renewalViewModel.uiState
-                if (renewalState.domains.isNotEmpty()) {
-                    item(key = "domain_renewal") {
-                        NftDomainRenewalBanner(
-                            count = renewalState.domains.size,
-                            renewUntil = remember { renewUntilText() },
-                            hidden = renewalState.hidden,
-                            onClick = { navigation.slideFromRight(NftDomainRenewPage()) },
-                            modifier = Modifier.padding(top = 16.dp),
-                        )
-                    }
-                }
-                item(key = "nft_collections") {
-                    val openAll = { navigation.slideFromRight(NftCollectionPage(NftCollectionSource.AllWallets)) }
-                    NftCollectionsSection(
-                        title = {
-                            NftSectionTitle(
-                                title = stringResource(Res.string.nft_collections),
-                                hidden = nftViewModel.uiState.hidden,
-                                onClick = openAll,
-                                gapAbove = 20.dp,
-                                trailingCount = nftViewModel.uiState.totalCount,
+                    if (!reordering) when (uiState.headerNote) {
+                        HeaderNote.None -> Unit
+                        HeaderNote.NonStandardAccount -> {
+                            NoteError(
+                                modifier = Modifier.padding(
+                                    start = 16.dp,
+                                    end = 16.dp,
+                                    top = 12.dp,
+                                    bottom = 24.dp
+                                ),
+                                text = stringResource(Res.string.AccountRecovery_MigrationRequired),
+                                onClick = {
+                                    navigation.openFaq(FaqTopic.MigrationRequired)
+                                }
                             )
-                        },
-                        items = nftViewModel.uiState.items,
-                        hidden = nftViewModel.uiState.hidden,
-                        onItemClick = { navigation.slideFromRight(NftPreviewPage(it, NftCollectionSource.AllWallets)) },
-                        onShowAll = openAll,
-                        allCollectionsHidden = nftViewModel.uiState.allCollectionsHidden,
-                        onManage = { navigation.slideFromRight(NftManagePage(NftCollectionSource.AllWallets)) },
-                        modifier = Modifier.padding(bottom = 16.dp),
+                        }
+
+                        HeaderNote.NonRecommendedAccount -> {
+                            NoteWarning(
+                                modifier = Modifier.padding(
+                                    start = 16.dp,
+                                    end = 16.dp,
+                                    top = 12.dp,
+                                    bottom = 24.dp
+                                ),
+                                text = stringResource(Res.string.AccountRecovery_MigrationRecommended),
+                                onClick = {
+                                    navigation.openFaq(FaqTopic.MigrationRecommended)
+                                },
+                                onClose = {
+                                    viewModel.onCloseHeaderNote(HeaderNote.NonRecommendedAccount)
+                                }
+                            )
+                        }
+                    }
+                }
+
+                uiState.emergencyTransferBanner?.let { banner ->
+                    item {
+                        if (!reordering) EmergencyTransferBannerRow(
+                            banner = banner,
+                            modifier = Modifier.padding(vertical = 22.dp, horizontal = 16.dp),
+                            onClick = {
+                                val input = EmergencyReportInput(banner.destinationAccountId, banner.transferId)
+                                navigation.slideFromRight(EmergencyReportPage(input))
+                            }
+                        )
+                    }
+                }
+
+                if (uiState.pendingSwapCount > 0 && swapSupported) {
+                    item {
+                        if (!reordering) PendingSwapBanner(
+                            count = uiState.pendingSwapCount,
+                            modifier = Modifier.padding(vertical = 22.dp, horizontal = 16.dp),
+                            onClick = {
+                                val swapId = uiState.singlePendingSwapId.takeIf { uiState.pendingSwapCount == 1 }
+                                navigation.openOrNotifyUnsupported(pages.multiSwapExchanges(swapId), hud)
+                            }
+                        )
+                    }
+                }
+
+                if (balanceViewItems.isEmpty()) {
+                    item {
+                        NoCoinsBlock()
+                    }
+                } else {
+                    wallets(
+                        items = balanceViewItems,
+                        key = {
+                            it.wallet.token.tokenQuery.id
+                        }
+                    ) { item ->
+                        if (reordering) {
+                            BalanceReorderItem(item, reorderState)
+                        } else {
+                            BalanceCardSwipable(
+                                viewItem = item,
+                                revealed = revealedCardId == item.wallet.hashCode(),
+                                onReveal = { walletHashCode ->
+                                    if (revealedCardId != walletHashCode) {
+                                        revealedCardId = walletHashCode
+                                    }
+                                },
+                                onConceal = {
+                                    revealedCardId = null
+                                },
+                                actions = BalanceCardActions(
+                                    onClick = {
+                                        if (item.notSupportedOnPlatform) {
+                                            hud.showNotSupportedOnPlatform()
+                                        } else {
+                                            onItemClick(item)
+                                        }
+                                    },
+                                    onBalanceClick = {
+                                        hud.vibrate()
+                                        onBalanceClick(item)
+                                    },
+                                    onClickSyncError = {
+                                        onClickSyncError.invoke(item)
+                                    },
+                                    onDisable = {
+                                        onDisable.invoke(item)
+                                        revealedCardId = null
+                                    },
+                                    onExcludedBadgeClick = viewModel::onExcludedBadgeClick,
+                                ),
+                            )
+                        }
+                    }
+                    val renewalState = renewalViewModel.uiState
+                    if (renewalState.domains.isNotEmpty() && !reordering) {
+                        item(key = "domain_renewal") {
+                            NftDomainRenewalBanner(
+                                count = renewalState.domains.size,
+                                renewUntil = remember { renewUntilText() },
+                                hidden = renewalState.hidden,
+                                onClick = { navigation.slideFromRight(NftDomainRenewPage()) },
+                                modifier = Modifier.padding(top = 16.dp),
+                            )
+                        }
+                    }
+                    if (!reordering) item(key = "nft_collections") {
+                        val openAll = { navigation.slideFromRight(NftCollectionPage(NftCollectionSource.AllWallets)) }
+                        NftCollectionsSection(
+                            title = {
+                                NftSectionTitle(
+                                    title = stringResource(Res.string.nft_collections),
+                                    hidden = nftViewModel.uiState.hidden,
+                                    onClick = openAll,
+                                    gapAbove = 20.dp,
+                                    trailingCount = nftViewModel.uiState.totalCount,
+                                )
+                            },
+                            items = nftViewModel.uiState.items,
+                            hidden = nftViewModel.uiState.hidden,
+                            onItemClick = {
+                                navigation.slideFromRight(NftPreviewPage(it, NftCollectionSource.AllWallets))
+                            },
+                            onShowAll = openAll,
+                            allCollectionsHidden = nftViewModel.uiState.allCollectionsHidden,
+                            onManage = { navigation.slideFromRight(NftManagePage(NftCollectionSource.AllWallets)) },
+                            modifier = Modifier.padding(bottom = 16.dp),
+                        )
+                    }
+                }
+                val nftState = nftViewModel.uiState
+                if (!reordering) {
+                    nftGramHints(
+                        state = gramViewModel.uiState,
+                        gridShown = balanceViewItems.isNotEmpty() &&
+                            (nftState.items.isNotEmpty() || nftState.allCollectionsHidden),
+                        onInfo = openNftGramInfo,
+                        onAdd = gramViewModel::add,
+                        onAddDefault = gramViewModel::addDefault,
+                        onDismiss = gramViewModel::dismiss,
                     )
                 }
             }
-            val nftState = nftViewModel.uiState
-            nftGramHints(
-                state = gramViewModel.uiState,
-                gridShown = balanceViewItems.isNotEmpty() &&
-                    (nftState.items.isNotEmpty() || nftState.allCollectionsHidden),
-                onInfo = openNftGramInfo,
-                onAdd = gramViewModel::add,
-                onAddDefault = gramViewModel::addDefault,
-                onDismiss = gramViewModel::dismiss,
-            )
         }
     }
     if (gramViewModel.uiState.openCoinManager) {

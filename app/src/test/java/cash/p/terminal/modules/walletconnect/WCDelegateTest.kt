@@ -40,6 +40,7 @@ class WCDelegateTest {
         val wcManager = WCManager(
             accountManager = mockk(relaxed = true),
             dispatcherProvider = mockk(relaxed = true),
+            hardwareCardVerificationManager = mockk(relaxed = true),
         ).apply {
             addWcHandler(WCHandlerEvm(evmBlockchainManager, mockk(relaxed = true)))
         }

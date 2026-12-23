@@ -1,12 +1,14 @@
 package cash.p.terminal.network.pirate.domain.enity
 
+import java.math.BigDecimal
+
 data class InvestmentGraphData(
     val points: List<PricePoint>
 )
 
 data class PricePoint(
-    val value: Double,
-    val balance: Double,
+    val value: BigDecimal,
+    val balance: BigDecimal,
     val from: Long,
     val to: Long,
     val price: Map<String, String>,

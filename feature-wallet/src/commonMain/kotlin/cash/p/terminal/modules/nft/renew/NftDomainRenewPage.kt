@@ -14,7 +14,7 @@ import cash.p.terminal.navigation.navigateUpSafely
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
-class NftDomainRenewPage : HSPage() {
+class NftDomainRenewPage : HSPage(requiresUnlockedWallet = true) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {

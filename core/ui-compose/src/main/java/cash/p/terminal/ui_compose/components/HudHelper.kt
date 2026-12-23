@@ -108,6 +108,7 @@ object HudHelper {
         text: String,
         gravity: SnackbarGravity = SnackbarGravity.BOTTOM,
         duration: SnackbarDuration = SnackbarDuration.LONG,
+        iconResource: DrawableResource? = null,
     ): CustomSnackbar? {
         return showHudNotification(
             contentView = contentView,
@@ -115,6 +116,7 @@ object HudHelper {
             variant = AppSnackbarVariant.Error,
             duration = duration,
             gravity = gravity,
+            iconResource = iconResource,
         )
     }
 

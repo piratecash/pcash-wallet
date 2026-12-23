@@ -36,6 +36,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import java.math.BigDecimal
 import java.math.BigInteger
+import java.math.RoundingMode
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -93,11 +94,12 @@ class GetSpecialProposalDataUseCaseTest {
         every { marketKitWrapper.coinPrice(any(), any()) } returns null
         every { currencyManager.baseCurrency } returns Currency("USD", "$", 2)
         coEvery { piratePlaceRepository.getCalculatorData(any(), any()) } answers {
-            val stake = secondArg<Double>()
+            val yearly = secondArg<BigDecimal>() * YEARLY_RATE
+            val monthly = yearly.divide(BigDecimal(12), 8, RoundingMode.HALF_UP)
             CalculatorData(
                 items = listOf(
-                    CalculatorItemData(PeriodType.YEAR, stake * YEARLY_RATE, emptyMap()),
-                    CalculatorItemData(PeriodType.MONTH, stake * YEARLY_RATE / 12, emptyMap())
+                    CalculatorItemData(PeriodType.YEAR, yearly, emptyMap()),
+                    CalculatorItemData(PeriodType.MONTH, monthly, emptyMap())
                 )
             )
         }
@@ -258,7 +260,7 @@ class GetSpecialProposalDataUseCaseTest {
     private companion object {
         const val ACCOUNT_ID = "account-id"
         const val ADDRESS = "0x0000000000000000000000000000000000000001"
-        const val YEARLY_RATE = 4.0
+        val YEARLY_RATE = BigDecimal(4)
         const val EXPECTED_ROI = "400.0%"
     }
 }

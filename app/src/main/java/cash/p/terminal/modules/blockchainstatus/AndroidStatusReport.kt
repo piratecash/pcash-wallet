@@ -13,6 +13,7 @@ import androidx.compose.ui.platform.LocalContext
 import cash.p.terminal.BuildConfig
 import cash.p.terminal.R
 import cash.p.terminal.core.App
+import io.horizontalsystems.core.ExternalActivityGuard
 import io.horizontalsystems.core.IPinComponent
 import io.horizontalsystems.core.launchExternalActivity
 import kotlinx.coroutines.launch
@@ -41,6 +42,7 @@ class AndroidStatusReportBuildInfo : StatusReportBuildInfo {
 class AndroidStatusReportExporter(
     private val statusReportFile: StatusReportFile,
     private val pinComponent: IPinComponent,
+    private val externalActivityGuard: ExternalActivityGuard,
 ) : StatusReportExporter {
 
     @Composable
@@ -54,7 +56,9 @@ class AndroidStatusReportExporter(
                     putExtra(Intent.EXTRA_TEXT, getString(report.shareText))
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
-                context.startActivity(Intent.createChooser(intent, null))
+                externalActivityGuard.runExternalActivity {
+                    context.startActivity(Intent.createChooser(intent, null))
+                }
             }
         }
     }

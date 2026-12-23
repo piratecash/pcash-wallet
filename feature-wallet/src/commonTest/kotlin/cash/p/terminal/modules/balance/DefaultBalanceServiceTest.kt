@@ -2,6 +2,9 @@ package cash.p.terminal.modules.balance
 
 import cash.p.terminal.core.BalanceSettingsStorage
 import cash.p.terminal.manager.IConnectivityManager
+import cash.p.terminal.premium.domain.usecase.CheckPremiumUseCase
+import cash.p.terminal.premium.domain.usecase.PremiumType
+import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.BalanceSortType
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.Token
@@ -18,6 +21,7 @@ import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.tonkit.Address
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import io.reactivex.Observable
 import io.reactivex.subjects.BehaviorSubject
 import io.reactivex.subjects.PublishSubject
@@ -55,6 +59,11 @@ class DefaultBalanceServiceTest {
     }
     private val accountManager = mockk<IAccountManager>(relaxed = true) {
         every { activeAccount } returns null
+    }
+    @Volatile
+    private var premiumType = PremiumType.NONE
+    private val checkPremiumUseCase = mockk<CheckPremiumUseCase> {
+        every { getPremiumType() } answers { premiumType }
     }
     private val service = createService()
 
@@ -181,6 +190,160 @@ class DefaultBalanceServiceTest {
         assertEquals(listOf(correctedEqWallet), items.map { it.wallet })
     }
 
+    @Test
+    fun sortType_manualSelectedAfterPremiumGained_appliesTheSavedOrderAtOnce() = runBlocking {
+        every { localStorage.sortType } returns BalanceSortType.Name
+        every { localStorage.manualAssetOrder(ACCOUNT_ID) } returns ids("tron", "bitcoin", "ethereum")
+        val service = startedServiceWith(
+            nativeWallet("bitcoin", BigDecimal.ONE),
+            nativeWallet("ethereum", BigDecimal.TEN),
+            nativeWallet("tron", BigDecimal.ZERO),
+        )
+
+        premiumType = PremiumType.PIRATE
+        service.sortType = BalanceSortType.Manual
+
+        assertEquals(BalanceSortType.Manual, service.effectiveSortType)
+        assertEquals(listOf("tron", "bitcoin", "ethereum"), service.coinUids())
+        service.close()
+    }
+
+    @Test
+    fun refreshPremium_premiumLostThenRegained_sortsByBalanceThenReturnsToTheStoredOrder() = runBlocking {
+        premiumType = PremiumType.PIRATE
+        val service = startedManualBitcoinBeforeEthereum()
+        assertEquals(listOf("bitcoin", "ethereum"), service.coinUids())
+
+        premiumType = PremiumType.NONE
+        service.refreshPremium()
+
+        assertEquals(BalanceSortType.Value, service.effectiveSortType)
+        assertEquals(BalanceSortType.Manual, service.sortType)
+        assertEquals(listOf("ethereum", "bitcoin"), service.coinUids())
+        verify(exactly = 0) { localStorage.sortType = any() }
+        verify(exactly = 0) { localStorage.setManualAssetOrder(any(), any()) }
+
+        premiumType = PremiumType.TRIAL
+        service.refreshPremium()
+
+        assertEquals(BalanceSortType.Manual, service.effectiveSortType)
+        assertEquals(listOf("bitcoin", "ethereum"), service.coinUids())
+        service.close()
+    }
+
+    @Test
+    fun applyCachedPremium_premiumAfterTheList_resortsToTheStoredOrder() = runBlocking {
+        val service = startedManualBitcoinBeforeEthereum()
+        assertEquals(listOf("ethereum", "bitcoin"), service.coinUids())
+
+        service.applyCachedPremium(PremiumType.PIRATE)
+
+        assertEquals(BalanceSortType.Manual, service.effectiveSortType)
+        assertEquals(listOf("bitcoin", "ethereum"), service.coinUids())
+        service.close()
+    }
+
+    @Test
+    fun applyCachedPremium_none_keepsPremium() = runBlocking {
+        premiumType = PremiumType.PIRATE
+        val service = startedManualBitcoinBeforeEthereum()
+
+        service.applyCachedPremium(PremiumType.NONE)
+
+        assertEquals(BalanceSortType.Manual, service.effectiveSortType)
+        assertEquals(listOf("bitcoin", "ethereum"), service.coinUids())
+        service.close()
+    }
+
+    @Test
+    fun saveManualOrder_activeAccount_storesAndShowsTheNewOrder() = runBlocking {
+        premiumType = PremiumType.PIRATE
+        every { localStorage.sortType } returns BalanceSortType.Manual
+        val service = startedServiceWith(
+            nativeWallet("bitcoin", BigDecimal.ONE),
+            nativeWallet("ethereum", BigDecimal.TEN),
+        )
+        assertEquals(listOf("ethereum", "bitcoin"), service.coinUids())
+
+        service.saveManualOrder(ACCOUNT_ID, ids("bitcoin", "ethereum"))
+
+        assertEquals(listOf("bitcoin", "ethereum"), service.coinUids())
+        verify { localStorage.setManualAssetOrder(ACCOUNT_ID, ids("bitcoin", "ethereum")) }
+        service.close()
+    }
+
+    @Test
+    fun handleWalletsUpdate_assetsAddedToASavedManualOrder_appendsThemByBalance() = runBlocking {
+        premiumType = PremiumType.PIRATE
+        every { localStorage.sortType } returns BalanceSortType.Manual
+        every { localStorage.manualAssetOrder(ACCOUNT_ID) } returns ids("bitcoin", "ethereum")
+        val ethereum = nativeWallet("ethereum", BigDecimal.TEN)
+        val bitcoin = nativeWallet("bitcoin", BigDecimal.ONE)
+        val wallets = BehaviorSubject.createDefault(listOf(ethereum, bitcoin))
+        val service = startedService(wallets)
+        assertEquals(listOf("bitcoin", "ethereum"), service.coinUids())
+
+        val tron = nativeWallet("tron", BigDecimal.ONE)
+        wallets.onNext(listOf(ethereum, bitcoin, tron))
+        service.awaitCoinUids("bitcoin", "ethereum", "tron")
+        val solana = nativeWallet("solana", BigDecimal.TEN)
+        wallets.onNext(listOf(ethereum, bitcoin, tron, solana))
+        service.awaitCoinUids("bitcoin", "ethereum", "solana", "tron")
+        service.close()
+    }
+
+    /** Manual sort saved as bitcoin, ethereum; ethereum holds the larger balance. */
+    private suspend fun startedManualBitcoinBeforeEthereum(): DefaultBalanceService {
+        every { localStorage.sortType } returns BalanceSortType.Manual
+        every { localStorage.manualAssetOrder(ACCOUNT_ID) } returns ids("bitcoin", "ethereum")
+        return startedServiceWith(
+            nativeWallet("bitcoin", BigDecimal.ONE),
+            nativeWallet("ethereum", BigDecimal.TEN),
+        )
+    }
+
+    private suspend fun startedServiceWith(vararg wallets: Wallet) = startedService(Observable.just(wallets.toList()))
+
+    private suspend fun startedService(wallets: Observable<List<Wallet>>): DefaultBalanceService {
+        walletUpdates = wallets
+        every { adapterRepository.balanceData(any()) } answers {
+            BalanceData(balances.getValue(firstArg<Wallet>().coin.uid))
+        }
+        return createService().apply {
+            start()
+            withTimeoutOrNull(TIMEOUT_MS) { awaitWalletsLoaded() }
+        }
+    }
+
+    private val balances = mutableMapOf<String, BigDecimal>()
+
+    private fun nativeWallet(uid: String, balance: BigDecimal): Wallet {
+        balances[uid] = balance
+        val coin = Coin(uid = uid, name = uid, code = uid)
+        val token = mockk<Token>(relaxed = true) {
+            every { tokenQuery } returns tokenQuery(uid)
+            every { blockchainType } returns BlockchainType.Ethereum
+            every { type } returns TokenType.Native
+        }
+        val account = mockk<Account> { every { id } returns ACCOUNT_ID }
+        return mockk(relaxed = true) {
+            every { this@mockk.token } returns token
+            every { this@mockk.coin } returns coin
+            every { this@mockk.account } returns account
+        }
+    }
+
+    private fun tokenQuery(uid: String) = TokenQuery(BlockchainType.Ethereum, TokenType.Eip20(uid))
+
+    private fun ids(vararg uids: String) = uids.map { tokenQuery(it).id }
+
+    private fun DefaultBalanceService.coinUids() = balanceItemsFlow.value.orEmpty().map { it.wallet.coin.uid }
+
+    private suspend fun DefaultBalanceService.awaitCoinUids(vararg uids: String) {
+        val reached = withTimeoutOrNull(TIMEOUT_MS) { balanceItemsFlow.first { coinUids() == uids.toList() } }
+        assertNotNull(reached, "expected ${uids.toList()}, got ${coinUids()}")
+    }
+
     private fun tonJettonWallet(type: TokenType, custom: Boolean, decimals: Int): Wallet {
         val tonBlockchain = Blockchain(BlockchainType.Ton, "TON", null)
         val query = TokenQuery(BlockchainType.Ton, type)
@@ -229,10 +392,12 @@ class DefaultBalanceServiceTest {
             mockk<IConnectivityManager>(relaxed = true),
             BalanceSorter(),
             accountManager,
+            checkPremiumUseCase,
         ) as DefaultBalanceService
 
     private companion object {
-        const val CONSTRUCTOR_PARAMS = 7
+        const val CONSTRUCTOR_PARAMS = 8
+        const val ACCOUNT_ID = "account-1"
         const val TIMEOUT_MS = 5_000L
         const val PENDING_CHECK_MS = 200L
         const val TON_USDT_MASTER = "EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs"

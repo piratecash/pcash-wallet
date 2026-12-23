@@ -47,12 +47,14 @@ import cash.p.terminal.ui.helpers.LinkHelper
 import cash.p.terminal.ui_compose.components.ConnectionStatusView
 import cash.p.terminal.ui_compose.components.CustomSnackbar
 import cash.p.terminal.ui_compose.components.HudHelper
+import cash.p.terminal.ui_compose.components.LocalExternalActivityGuard
 import cash.p.terminal.ui_compose.components.LocalHudMessenger
 import cash.p.terminal.ui_compose.components.LocalUrlOpener
 import cash.p.terminal.ui_compose.components.SnackbarDuration
 import cash.p.terminal.ui_compose.components.UrlOpener
 import cash.p.terminal.ui_compose.components.rememberHudMessenger
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
+import io.horizontalsystems.core.ExternalActivityGuard
 import io.horizontalsystems.core.Translator
 import io.horizontalsystems.core.hideKeyboard
 import kotlinx.coroutines.delay
@@ -62,6 +64,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import org.jetbrains.compose.resources.StringResource
+import org.koin.core.context.GlobalContext
 
 /** Root of the app's navigation; [isLocked] keeps sheets from drawing above the lock overlay. */
 @Composable
@@ -75,11 +78,13 @@ fun Nav3Host(
     val view = LocalView.current
     val hudMessenger = rememberHudMessenger()
     val urlOpener = remember(activity) { ActivityUrlOpener(activity) }
+    val externalActivityGuard = remember { GlobalContext.getOrNull()?.getOrNull<ExternalActivityGuard>() }
     ComposeAppTheme {
         CompositionLocalProvider(
             LocalHostLifecycleOwner provides LocalLifecycleOwner.current,
             LocalHudMessenger provides hudMessenger,
             LocalUrlOpener provides urlOpener,
+            LocalExternalActivityGuard provides externalActivityGuard,
         ) {
             LaunchedEffect(ledgerUserOperations, ledgerOpeningApp, hudMessenger, view) {
                 fun show(message: StringResource, appName: String) =

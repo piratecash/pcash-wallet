@@ -25,8 +25,13 @@ import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.error_no_active_account
+import cash.p.terminal.resources.icon_add_to_wallet_24
 import cash.p.terminal.resources.monero_keys_unavailable
 import cash.p.terminal.resources.spend_key
+import cash.p.terminal.resources.tangem_card_not_scanned_snackbar
+import cash.p.terminal.resources.tangem_card_verification_disabled_snackbar
+import cash.p.terminal.resources.tangem_card_verification_enabled_snackbar
+import cash.p.terminal.resources.tangem_wrong_card_title
 import cash.p.terminal.resources.view_key
 
 class ManageAccountPage(val input: Input) : HSPage() {
@@ -62,7 +67,12 @@ private fun ManageAccountContent(navigation: HSNavigation, input: ManageAccountP
 
     LaunchedEffect(Unit) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            viewModel.accessCodeRecoveryPages.collect { navigation.slideFromRight(it) }
+            launch { viewModel.accessCodeRecoveryPages.collect { navigation.slideFromRight(it) } }
+            launch {
+                viewModel.cardVerificationEvents.collect { event ->
+                    showCardVerificationEvent(hudMessenger, event)
+                }
+            }
         }
     }
 
@@ -93,8 +103,28 @@ private fun ManageAccountContent(navigation: HSNavigation, input: ManageAccountP
 
                 else -> viewModel.onActionClick(action)
             }
-        }
+        },
+        onCardVerificationToggleClick = viewModel::onCardVerificationToggleClick,
+        onConfirmCardVerificationToggle = viewModel::onConfirmCardVerificationToggle,
+        onDismissCardVerificationSheet = viewModel::onDismissCardVerificationSheet,
     )
+}
+
+private suspend fun showCardVerificationEvent(
+    hudMessenger: HudMessenger,
+    event: ManageAccountModule.CardVerificationEvent,
+) {
+    val icon = Res.drawable.icon_add_to_wallet_24
+    when (event) {
+        ManageAccountModule.CardVerificationEvent.Enabled ->
+            hudMessenger.showSuccess(getString(Res.string.tangem_card_verification_enabled_snackbar), icon)
+        ManageAccountModule.CardVerificationEvent.Disabled ->
+            hudMessenger.showSuccess(getString(Res.string.tangem_card_verification_disabled_snackbar), icon)
+        ManageAccountModule.CardVerificationEvent.WrongCard ->
+            hudMessenger.showError(getString(Res.string.tangem_wrong_card_title), icon)
+        ManageAccountModule.CardVerificationEvent.NotScanned ->
+            hudMessenger.showError(getString(Res.string.tangem_card_not_scanned_snackbar), icon)
+    }
 }
 
 private fun openMoneroKey(

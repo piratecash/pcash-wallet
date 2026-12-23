@@ -9,9 +9,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
-import cash.p.terminal.feature.miniapp.R
 import cash.p.terminal.feature.miniapp.ui.TELEGRAM_BOT_URL
 import cash.p.terminal.feature.miniapp.ui.components.MiniAppStepScaffold
 import cash.p.terminal.feature.miniapp.ui.components.StepDescriptionStyle
@@ -29,8 +27,12 @@ import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.PageResumeEffect
 import cash.p.terminal.navigation.navigateUpSafely
+import cash.p.terminal.resources.Button_Retry
 import cash.p.terminal.resources.Res
+import cash.p.terminal.resources.connect_mini_app_step_1
+import cash.p.terminal.resources.connect_mini_app_title
 import cash.p.terminal.resources.ic_close_24
+import cash.p.terminal.resources.icon_add_to_wallet_24
 import cash.p.terminal.strings.helpers.TranslatableString
 import cash.p.terminal.ui_compose.components.AppBar
 import cash.p.terminal.ui_compose.components.ButtonPrimaryYellow
@@ -41,12 +43,14 @@ import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.navigation.WalletPages
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.stringResource
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 import org.koin.core.parameter.parametersOf
 import org.koin.java.KoinJavaComponent.inject
 
-class ConnectMiniAppPage(val input: ConnectMiniAppDeeplinkInput?) : HSPage() {
+class ConnectMiniAppPage(val input: ConnectMiniAppDeeplinkInput?) : HSPage(requiresUnlockedWallet = true) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {
@@ -76,11 +80,17 @@ private fun ConnectMiniAppContent(
     val hud = LocalHudMessenger.current
     val uiState = viewModel.uiState
 
+    LaunchedEffect(uiState.verificationErrorRes) {
+        val errorRes = uiState.verificationErrorRes ?: return@LaunchedEffect
+        hud.showError(getString(errorRes), Res.drawable.icon_add_to_wallet_24)
+        viewModel.onVerificationErrorShown()
+    }
+
     Scaffold(
         containerColor = ComposeAppTheme.colors.backgroundBase,
         topBar = {
             AppBar(
-                title = stringResource(R.string.connect_mini_app_title),
+                title = stringResource(Res.string.connect_mini_app_title),
                 menuItems = listOf(
                     MenuItem(
                         title = TranslatableString.PlainString(""),
@@ -104,7 +114,7 @@ private fun ConnectMiniAppContent(
                 when {
                     uiState.tokenCheckError != null -> {
                         MiniAppStepScaffold(
-                            stepTitle = stringResource(R.string.connect_mini_app_step_1),
+                            stepTitle = stringResource(Res.string.connect_mini_app_step_1),
                             stepDescription = uiState.tokenCheckError.orEmpty(),
                             descriptionStyle = StepDescriptionStyle.Red,
                             stepIndicatorState = stepIndicatorState,
@@ -112,7 +122,7 @@ private fun ConnectMiniAppContent(
                             bottomContent = {
                                 ButtonPrimaryYellow(
                                     modifier = Modifier.fillMaxWidth(),
-                                    title = stringResource(R.string.Button_Retry),
+                                    title = stringResource(Res.string.Button_Retry),
                                     onClick = viewModel::onRetryTokenCheck
                                 )
                             },
@@ -138,7 +148,7 @@ private fun ConnectMiniAppContent(
                         )
                     }
 
-                    uiState.walletItems.size > 1 && uiState.chosenAccountId == null -> {
+                    shouldShowMiniAppWalletSelection(uiState) -> {
                         WalletSelectionScreen(
                             isLoading = uiState.isLoading,
                             walletItems = uiState.walletItems,

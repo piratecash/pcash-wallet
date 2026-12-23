@@ -24,6 +24,8 @@ import cash.p.terminal.premium.domain.PremiumSettings
 import cash.p.terminal.ui_compose.entities.ViewState
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountOrigin
+import cash.p.terminal.wallet.ActiveAccountState
+import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.IAdapterManager
 import cash.p.terminal.wallet.IWalletManager
 import cash.p.terminal.wallet.MarketKitWrapper
@@ -100,12 +102,14 @@ class TransactionsViewModelWalletSwitchTest : KoinTest {
     private val adapterManager = mockk<IAdapterManager>(relaxed = true)
     private val swapProviderTransactionsStorage = mockk<SwapProviderTransactionsStorage>(relaxed = true)
     private val contactsRepository = mockk<ContactsRepository>(relaxed = true)
+    private val accountManager = mockk<IAccountManager>(relaxed = true)
     private val numberFormatter = mockk<IAppNumberFormatter> {
         every { format(any(), 0, 0, any(), any()) } answers { "#${firstArg<Number>()}" }
     }
     private val searchScanStateFlow = MutableStateFlow<SearchScanState>(SearchScanState.Idle)
 
     // Controllable flows
+    private lateinit var activeAccountStateFlow: MutableStateFlow<ActiveAccountState>
     private lateinit var activeWalletsFlow: MutableStateFlow<List<Wallet>>
     private lateinit var adaptersReadyFlow: MutableStateFlow<Map<TransactionSource, ITransactionsAdapter>>
     private lateinit var initializationFlow: MutableStateFlow<Boolean>
@@ -132,6 +136,7 @@ class TransactionsViewModelWalletSwitchTest : KoinTest {
                         every { labelsChangedFlow } returns MutableSharedFlow()
                     }
                 }
+                single<IAccountManager> { accountManager }
             }
         )
     }
@@ -140,6 +145,7 @@ class TransactionsViewModelWalletSwitchTest : KoinTest {
     fun setUp() {
         Dispatchers.setMain(dispatcher)
 
+        activeAccountStateFlow = MutableStateFlow(ActiveAccountState.NotLoaded)
         activeWalletsFlow = MutableStateFlow(emptyList())
         adaptersReadyFlow = MutableStateFlow(emptyMap())
         initializationFlow = MutableStateFlow(false)
@@ -169,6 +175,7 @@ class TransactionsViewModelWalletSwitchTest : KoinTest {
             )
         )
 
+        every { accountManager.activeAccountStateFlow } returns activeAccountStateFlow
         every { walletManager.activeWalletsFlow } returns activeWalletsFlow
         every { walletManager.activeWallets } returns emptyList()
         every { transactionAdapterManager.adaptersReadyFlow } returns adaptersReadyFlow
@@ -341,6 +348,85 @@ class TransactionsViewModelWalletSwitchTest : KoinTest {
         // Then: must NOT be stuck on Loading — should show Success with empty list
         assertEquals(ViewState.Success, viewModel.uiState.viewState)
         assertTrue(viewModel.uiState.transactions?.isEmpty() == true)
+    }
+
+    @Test
+    fun walletSwitch_toEmptyWalletViaActiveAccount_clearsOldTransactionsAndIgnoresStaleItems() = runTest(dispatcher) {
+        val walletA = createWallet("account-A")
+        val accountA = walletA.account
+        val accountB = Account(
+            id = "account-B",
+            name = "Empty B",
+            type = mockk(relaxed = true),
+            origin = AccountOrigin.Created,
+            level = 0,
+        )
+        activeAccountStateFlow.value = ActiveAccountState.ActiveAccount(accountA)
+        every { walletManager.activeWallets } returns listOf(walletA)
+        activeWalletsFlow.value = listOf(walletA)
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        emitAdaptersReady()
+        advanceUntilIdle()
+        transactionItemsFlow.value = listOf(createTransactionItem("tx-a1", accountId = "account-A"))
+        advanceUntilIdle()
+        assertEquals(1, viewModel.uiState.transactions?.values?.flatten()?.size)
+
+        activeAccountStateFlow.value = ActiveAccountState.ActiveAccount(accountB)
+        advanceUntilIdle()
+
+        assertEquals(ViewState.Loading, viewModel.uiState.viewState)
+        assertNull(viewModel.uiState.transactions)
+
+        // Stale emission from account A before wallet manager finishes clearing wallets must be ignored.
+        transactionItemsFlow.value = listOf(createTransactionItem("tx-a2", accountId = "account-A"))
+        advanceUntilIdle()
+        assertEquals(ViewState.Loading, viewModel.uiState.viewState)
+        assertNull(viewModel.uiState.transactions)
+
+        every { walletManager.activeWallets } returns emptyList()
+        activeWalletsFlow.value = emptyList()
+        transactionItemsFlow.value = emptyList()
+        initializationFlow.value = true
+        advanceUntilIdle()
+
+        assertEquals(ViewState.Success, viewModel.uiState.viewState)
+        assertTrue(viewModel.uiState.transactions?.isEmpty() == true)
+    }
+
+    @Test
+    fun walletSwitch_emptyToEmptyViaActiveAccount_doesNotStayOnLoading() = runTest(dispatcher) {
+        val accountA = Account("account-A", "Empty A", mockk(relaxed = true), AccountOrigin.Created, 0)
+        val accountB = Account("account-B", "Empty B", mockk(relaxed = true), AccountOrigin.Created, 0)
+        initializationFlow.value = true
+        activeAccountStateFlow.value = ActiveAccountState.ActiveAccount(accountA)
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        activeAccountStateFlow.value = ActiveAccountState.ActiveAccount(accountB)
+        advanceUntilIdle()
+
+        assertEquals(ViewState.Success, viewModel.uiState.viewState)
+        assertTrue(viewModel.uiState.transactions?.isEmpty() == true)
+    }
+
+    @Test
+    fun walletSwitch_staleWalletsReplayAfterActiveAccountAnnouncement_doesNotReverseOwnership() = runTest(dispatcher) {
+        val walletA = createWallet("account-A")
+        val accountB = Account("account-B", "Empty B", mockk(relaxed = true), AccountOrigin.Created, 0)
+        activeAccountStateFlow.value = ActiveAccountState.ActiveAccount(accountB)
+        every { walletManager.activeWallets } returns listOf(walletA)
+        activeWalletsFlow.value = listOf(walletA)
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        transactionItemsFlow.value = listOf(createTransactionItem("tx-a1", accountId = "account-A"))
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.transactions.isNullOrEmpty())
     }
 
     // endregion
@@ -701,11 +787,12 @@ class TransactionsViewModelWalletSwitchTest : KoinTest {
         return wallet
     }
 
-    private fun createTransactionItem(uid: String): TransactionItem {
+    private fun createTransactionItem(uid: String, accountId: String = ""): TransactionItem {
         val record = mockk<TransactionRecord>(relaxed = true) {
             every { this@mockk.uid } returns uid
             every { timestamp } returns System.currentTimeMillis() / 1000
             every { spam } returns false
+            every { source.account.id } returns accountId
         }
         return TransactionItem(
             record = record,

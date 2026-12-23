@@ -59,6 +59,12 @@ class HSNavigation(val backStack: NavBackStack<HSPage>) {
 
     fun removeTrailingBottomSheets() = mutate { removeTrailingBottomSheetsInPlace() }
 
+    fun popWalletPages() = mutate {
+        val firstWalletIndex = (1 until backStack.size).firstOrNull { backStack[it].requiresUnlockedWallet }
+        if (firstWalletIndex != null) removeFrom(firstWalletIndex)
+        removeTrailingBottomSheetsInPlace()
+    }
+
     fun lastOrNull(): HSPage? = backStack.lastOrNull()
 
     fun lastNonSheetOrNull(): HSPage? = backStack.lastOrNull { !it.bottomSheet }

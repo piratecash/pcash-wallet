@@ -67,6 +67,8 @@ object MainModule {
         val wcSupportState: WCManager.SupportState?,
         val openSend: OpenSendTokenSelect?,
         val walletSwitchPremiumTypes: Map<String, PremiumType> = emptyMap(),
+        val activeAccountLoaded: Boolean = false,
+        val isHardwareCardLocked: Boolean = false,
     )
 }
 

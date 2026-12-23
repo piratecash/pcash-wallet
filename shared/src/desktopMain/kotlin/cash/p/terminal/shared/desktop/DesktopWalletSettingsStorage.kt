@@ -5,6 +5,8 @@ import cash.p.terminal.core.BalanceSettingsStorage
 import cash.p.terminal.core.NetworkSettingsStorage
 import cash.p.terminal.core.ReleaseNotesStorage
 import cash.p.terminal.core.TransactionSettingsStorage
+import cash.p.terminal.core.decodeManualAssetOrder
+import cash.p.terminal.core.encodeManualAssetOrder
 import cash.p.terminal.core.tor.TorSettings
 import cash.p.terminal.core.tryOrNull
 import cash.p.terminal.entities.AppVersion
@@ -82,6 +84,12 @@ class DesktopWalletSettingsStorage(
     override var dismissedNftVersionHints: Set<String>
         get() = accountSettings.strings(NFT_VERSION_HINTS_DISMISSED)
         set(value) = accountSettings.setStrings(NFT_VERSION_HINTS_DISMISSED, value) { it.substringBefore(':') }
+
+    override fun manualAssetOrder(accountId: String): List<String> =
+        decodeManualAssetOrder(accountSettings.string(accountId, MANUAL_ASSET_ORDER))
+
+    override fun setManualAssetOrder(accountId: String, tokenQueryIds: List<String>) =
+        accountSettings.setString(accountId, MANUAL_ASSET_ORDER, encodeManualAssetOrder(tokenQueryIds))
 
     // Public data, the same for every user, so it lives in the plain settings file.
     override var trustedNftCollections: Set<String>
@@ -217,6 +225,7 @@ class DesktopWalletSettingsStorage(
         const val SHOW_NFT_COLLECTIONS = "showNftCollections"
         const val NFT_VERSION_HINTS_DISMISSED = "nftVersionHintsDismissed"
         const val TRUSTED_NFT_COLLECTIONS = "trustedNftCollections"
+        const val MANUAL_ASSET_ORDER = "balanceManualAssetOrder"
         const val TRANSACTION_HIDE = "transactionHideEnabled"
         const val TRANSACTION_HIDE_PIN = "transactionHideSecretPin"
         const val TRANSACTION_DISPLAY_LEVEL = "transactionDisplayLevel"

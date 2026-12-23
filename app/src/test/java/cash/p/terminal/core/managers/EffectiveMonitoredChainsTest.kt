@@ -2,6 +2,7 @@ package cash.p.terminal.core.managers
 
 import cash.p.terminal.core.ILocalStorage
 import cash.p.terminal.wallet.IAccountManager
+import cash.p.terminal.wallet.hardware.HardwareCardVerificationStorage
 import cash.p.terminal.wallet.zcashMnemonicAccount
 import io.horizontalsystems.core.entities.BlockchainType
 import io.mockk.every
@@ -16,9 +17,14 @@ class EffectiveMonitoredChainsTest {
     private val localStorage = mockk<ILocalStorage>(relaxed = true)
     private val accountManager = mockk<IAccountManager>(relaxed = true)
     private val offlineModeManager = mockk<OfflineModeManager>(relaxed = true)
+    private val hardwareCardVerificationStorage = mockk<HardwareCardVerificationStorage>(relaxed = true)
 
-    private val effectiveMonitoredChains =
-        EffectiveMonitoredChains(localStorage, accountManager, offlineModeManager)
+    private val effectiveMonitoredChains = EffectiveMonitoredChains(
+        localStorage,
+        accountManager,
+        offlineModeManager,
+        hardwareCardVerificationStorage,
+    )
 
     private val account = zcashMnemonicAccount("account-1")
 
@@ -50,6 +56,16 @@ class EffectiveMonitoredChainsTest {
 
         effectiveMonitoredChains.chains()
 
+        verify(exactly = 0) { localStorage.pushEnabledBlockchainUids = any() }
+    }
+
+    @Test
+    fun chains_protectedTangemAccount_returnsEmptySetWithoutMutatingSavedUids() {
+        every { accountManager.activeAccount } returns account
+        every { localStorage.pushEnabledBlockchainUids } returns setOf(BlockchainType.Bitcoin.uid)
+        every { hardwareCardVerificationStorage.isVerificationEnabled(account.id) } returns true
+
+        assertTrue(effectiveMonitoredChains.chains().isEmpty())
         verify(exactly = 0) { localStorage.pushEnabledBlockchainUids = any() }
     }
 }

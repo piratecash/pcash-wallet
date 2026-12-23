@@ -19,7 +19,7 @@ private fun BalanceFiltersPreview() {
     ComposeAppTheme {
         val sort = Select(
             BalanceSortType.Value,
-            listOf(BalanceSortType.Value, BalanceSortType.Name, BalanceSortType.PercentGrowth),
+            listOf(BalanceSortType.Value, BalanceSortType.Name, BalanceSortType.PercentGrowth, BalanceSortType.Manual),
         )
         Column(modifier = Modifier.background(ComposeAppTheme.colors.backgroundBase)) {
             listOf(
@@ -28,7 +28,7 @@ private fun BalanceFiltersPreview() {
                 DisplayDiffOptionType.BOTH to true,
             ).forEach { (displayDiffOptionType, isWatchAccount) ->
                 BalanceFilters(
-                    sort = sort,
+                    sortMenu = BalanceSortMenu(sort, manualAvailable = true),
                     displayDiffOptionType = displayDiffOptionType,
                     displayPricePeriod = DisplayPricePeriod.ONE_DAY,
                     isWatchAccount = isWatchAccount,

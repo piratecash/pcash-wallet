@@ -23,6 +23,9 @@ import cash.p.terminal.core.storage.ExcludedFromTotalWalletStorage
 import cash.p.terminal.core.storage.PendingMultiSwapStorage
 import cash.p.terminal.core.providers.SharedAppConfig
 import cash.p.terminal.core.supported
+import cash.p.terminal.core.supports
+import cash.p.terminal.featureStacking.ui.staking.StackingType
+import cash.p.terminal.featureStacking.ui.staking.stackingType
 import cash.p.terminal.core.utils.AddressUriParser
 import cash.p.terminal.core.utils.AddressUriResult
 import cash.p.terminal.entities.AddressUri
@@ -48,8 +51,9 @@ import cash.p.terminal.wallet.balance.BalanceViewType
 import cash.p.terminal.wallet.canSwap
 import cash.p.terminal.wallet.entities.TokenQuery
 import cash.p.terminal.wallet.entities.TokenType
+import cash.p.terminal.wallet.hardware.HardwareCardLockState
+import cash.p.terminal.wallet.hardware.HardwareCardVerificationManager
 import cash.p.terminal.wallet.isBackedUpOrNotRequired
-import cash.p.terminal.wallet.isStakingWallet
 import cash.p.terminal.wallet.managers.IBalanceHiddenManager
 import cash.p.terminal.wallet.requiresBackupForActions
 import cash.p.terminal.wallet.tokenQueryId
@@ -84,14 +88,14 @@ class BalanceViewModel(
     private val platformActions: BalancePlatformActions,
     private val addressHandlerFactory: AddressHandlerFactory,
     private val priceManager: PriceManager,
-    private val balanceHiddenManager: IBalanceHiddenManager
+    private val balanceHiddenManager: IBalanceHiddenManager,
 ) : ViewModelUiState<BalanceUiState>(), ITotalBalance by totalBalance {
 
     private var balanceViewType = balanceViewTypeManager.balanceViewTypeFlow.value
     private var viewState: ViewState? = null
     private var balanceViewItems = listOf<BalanceViewItem2>()
     private var isRefreshing = false
-    private var showStackingForWatchAccount = false
+    private var watchStakingType: StackingType? = null
     private var openSendTokenSelect: OpenSendTokenSelect? = null
     private var openRestoreFromQr: OpenRestoreFromQr? = null
     private var openShamirRestore: ShamirPrefill? = null
@@ -110,6 +114,7 @@ class BalanceViewModel(
     private val seedPhraseQrCrypto: SeedPhraseQrCrypto by inject(SeedPhraseQrCrypto::class.java)
     private val pendingMultiSwapStorage: PendingMultiSwapStorage by inject(PendingMultiSwapStorage::class.java)
     private val excludedFromTotalWalletStorage: ExcludedFromTotalWalletStorage = getKoinInstance()
+    private val hardwareCardVerificationManager: HardwareCardVerificationManager by lazy { getKoinInstance() }
     private val offlineModeManager: OfflineModeManager by inject(OfflineModeManager::class.java)
     private val dispatcherProvider: DispatcherProvider by inject(DispatcherProvider::class.java)
     private val emergencyTransferBannerProvider: EmergencyTransferBannerProvider
@@ -119,9 +124,16 @@ class BalanceViewModel(
     private var singlePendingSwapId: String? = null
     private var emergencyTransferBanner: EmergencyTransferBanner? = null
 
-    private val sortTypes =
-        listOf(BalanceSortType.Value, BalanceSortType.Name, BalanceSortType.PercentGrowth)
-    private var sortType = service.sortType
+    private val sortTypes = listOf(
+        BalanceSortType.Value,
+        BalanceSortType.Name,
+        BalanceSortType.PercentGrowth,
+        BalanceSortType.Manual,
+    )
+
+    /** The order the user is arranging; it stays on screen until saved or dropped. */
+    @Volatile
+    private var reorderDraft: ReorderDraft? = null
 
     private var displayDiffPricePeriod = localStorage.displayDiffPricePeriod
 
@@ -157,8 +169,17 @@ class BalanceViewModel(
         viewModelScope.launch(dispatcherProvider.default) {
             accountManager.activeAccountStateFlow.collect {
                 setupUI()
+                // Renaming the active account re-emits it: the draft survives that, not a switch.
+                if (reorderDraft?.accountId != accountManager.activeAccount?.id) reorderDraft = null
                 // Retracts a migration offer belonging to the previous account right away instead
                 // of leaving it on screen until some later emission happens to refresh the state.
+                refreshPremium()
+            }
+        }
+
+        viewModelScope.launch(dispatcherProvider.default) {
+            service.cachedPremiumTypeFlow.collect {
+                service.applyCachedPremium(it)
                 emitState()
             }
         }
@@ -174,7 +195,7 @@ class BalanceViewModel(
                     latestMatchedExclusions = excludedState
                     val includedItems = items.orEmpty().filterNot { it.wallet.tokenQueryId in excludedIds }
                     totalBalance.setTotalServiceItems(includedItems.map(BalanceItem::toTotalServiceItem))
-                    detectPirateAndCosanta(items)
+                    detectStakingCoin(items)
                     checkZcashMigrationRequired(items)
                     refreshViewItems(items, excludedIds)
                 }
@@ -235,6 +256,14 @@ class BalanceViewModel(
             }
         }
 
+        viewModelScope.launch {
+            hardwareCardVerificationManager.activeAccountLockStateFlow.collect { lockState ->
+                if (lockState != HardwareCardLockState.UNLOCKED) {
+                    cancelReorder()
+                }
+            }
+        }
+
         service.start()
 
         totalBalance.start(viewModelScope)
@@ -243,14 +272,14 @@ class BalanceViewModel(
     private fun setupUI() {
         val activeAccount = accountManager.activeAccount
         val isMoneroAccount = activeAccount?.type is AccountType.MnemonicMonero
-        isStackingEnabled = !isMoneroAccount
+        isStackingEnabled = activeAccount?.let { BlockchainType.BinanceSmartChain.supports(it.type) } ?: false
         isBackupRequired = activeAccount?.requiresBackupForActions() == true
         isSwapEnabled = !isMoneroAccount && SharedAppConfig.isSwapEnabled &&
                 (activeAccount?.canSwap() == true || isBackupRequired)
     }
 
     override fun createState() = BalanceUiState(
-        balanceViewItems = activeAccountRows().orEmpty(),
+        balanceViewItems = shownRows(),
         viewState = viewState.takeIf { activeAccountRows() != null },
         isRefreshing = isRefreshing,
         headerNote = headerNote(),
@@ -260,9 +289,11 @@ class BalanceViewModel(
         openShamirRestore = openShamirRestore,
         openOfflineBroadcast = openOfflineBroadcast,
         balanceTabButtonsEnabled = balanceTabButtonsEnabled,
-        sortType = sortType,
+        sortType = service.effectiveSortType,
         sortTypes = sortTypes,
-        showStackingForWatchAccount = showStackingForWatchAccount,
+        manualSortAvailable = service.isPremium,
+        reordering = reorderDraft != null,
+        watchStakingType = watchStakingType,
         displayDiffOptionType = displayDiffOptionType,
         displayPricePeriod = displayDiffPricePeriod,
         pendingSwapCount = pendingSwapCount,
@@ -274,6 +305,13 @@ class BalanceViewModel(
             ?.takeIf { it.account.id == accountManager.activeAccount?.id },
         showExcludedInfoSheet = showExcludedInfoSheet,
     )
+
+    private fun shownRows(): List<BalanceViewItem2> {
+        val rows = activeAccountRows().orEmpty()
+        val draft = reorderDraft ?: return rows
+        // Wallets enabled during the edit go to the end; disabled ones drop out.
+        return rows.arrangedBy(draft.tokenQueryIds, { it.wallet.tokenQueryId }) { it }
+    }
 
     /** Null while the rows still belong to the previous account: they stay until the new account's list is built. */
     private fun activeAccountRows(): List<BalanceViewItem2>? = balanceViewItems.takeIf { rows ->
@@ -347,6 +385,10 @@ class BalanceViewModel(
 
         viewState = if (balanceItems == null) null else ViewState.Success
         balanceViewItems = refreshedItems
+        // The service re-reads Premium on wallet updates too, so the draft may have lost its ground.
+        reorderDraft = reorderDraft
+            ?.takeIf { manualSortEffective }
+            ?.copy(tokenQueryIds = shownRows().map { it.wallet.tokenQueryId })
         emitState()
     }
 
@@ -369,6 +411,8 @@ class BalanceViewModel(
             excludedFromTotal = balanceItem.wallet.tokenQueryId in excludedIds,
         )
     }
+
+    private data class ReorderDraft(val accountId: String, val tokenQueryIds: List<String>)
 
     private data class BalanceItemsSnapshot(
         val items: List<BalanceItem>?,
@@ -400,9 +444,8 @@ class BalanceViewModel(
         )
     }
 
-    private fun detectPirateAndCosanta(balanceItems: List<BalanceItem>?) {
-        showStackingForWatchAccount =
-            balanceItems?.any { it.wallet.isStakingWallet() } ?: false
+    private fun detectStakingCoin(balanceItems: List<BalanceItem>?) {
+        watchStakingType = balanceItems?.firstNotNullOfOrNull { it.wallet.stackingType() }
     }
 
     /** Offers the Orchard -> Ironwood migration once per session, and only after a backup. */
@@ -469,13 +512,56 @@ class BalanceViewModel(
     }
 
     fun setSortType(sortType: BalanceSortType) {
-        this.sortType = sortType
-        emitState()
-
         viewModelScope.launch(dispatcherProvider.default) {
             service.sortType = sortType
+            emitState()
         }
     }
+
+    fun startReorder() {
+        refreshPremium()
+        if (!manualSortEffective) return
+        val accountId = accountManager.activeAccount?.id ?: return
+        reorderDraft = ReorderDraft(accountId, shownRows().map { it.wallet.tokenQueryId })
+        emitState()
+    }
+
+    fun moveReorderItem(fromId: String, toId: String) {
+        val draft = reorderDraft ?: return
+        val ids = draft.tokenQueryIds.toMutableList()
+        val from = ids.indexOf(fromId)
+        val to = ids.indexOf(toId)
+        if (from < 0 || to < 0) return
+        ids.add(to, ids.removeAt(from))
+        reorderDraft = draft.copy(tokenQueryIds = ids)
+        emitState()
+    }
+
+    fun cancelReorder() {
+        reorderDraft = null
+        emitState()
+    }
+
+    fun finishReorder() {
+        refreshPremium()
+        val draft = reorderDraft ?: return
+        // Keeps the arranged order on screen until the re-sorted list arrives.
+        balanceViewItems = shownRows()
+        reorderDraft = null
+        service.saveManualOrder(draft.accountId, draft.tokenQueryIds)
+        emitState()
+    }
+
+    fun onPageResume() = refreshPremium()
+
+    /** Emits even when the re-sorted list is unchanged: the chip must follow a Premium change. */
+    private fun refreshPremium() {
+        service.refreshPremium()
+        if (!manualSortEffective) reorderDraft = null
+        emitState()
+    }
+
+    private val manualSortEffective get() = service.effectiveSortType == BalanceSortType.Manual
 
     fun setDisplayPricePeriod(displayPricePeriod: DisplayPricePeriod) {
         localStorage.displayDiffPricePeriod = displayPricePeriod
@@ -538,6 +624,7 @@ class BalanceViewModel(
     }
 
     fun handleScannedData(scannedText: String) {
+        if (hardwareCardVerificationManager.isActiveAccountLocked) return
         addressScanJob?.cancel()
         val connectionLink = platformActions.openConnectionLink(scannedText, viewModelScope) { paired ->
             walletConnectPairingFailed = !paired
@@ -740,12 +827,12 @@ data class BalanceUiState(
     val isRefreshing: Boolean,
     val headerNote: HeaderNote,
     val errorMessage: String?,
+    val watchStakingType: StackingType?,
     val openSend: OpenSendTokenSelect? = null,
     val openRestoreFromQr: OpenRestoreFromQr? = null,
     val openShamirRestore: ShamirPrefill? = null,
     val openOfflineBroadcast: String? = null,
     val balanceTabButtonsEnabled: Boolean,
-    val showStackingForWatchAccount: Boolean,
     val sortType: BalanceSortType,
     val sortTypes: List<BalanceSortType>,
     val displayDiffOptionType: DisplayDiffOptionType,
@@ -755,6 +842,8 @@ data class BalanceUiState(
     val emergencyTransferBanner: EmergencyTransferBanner? = null,
     val zcashMigrationAlertWallet: Wallet? = null,
     val showExcludedInfoSheet: Boolean = false,
+    val manualSortAvailable: Boolean = false,
+    val reordering: Boolean = false,
 )
 
 data class OpenSendTokenSelect(

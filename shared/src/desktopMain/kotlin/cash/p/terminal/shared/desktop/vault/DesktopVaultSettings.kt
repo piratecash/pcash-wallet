@@ -24,6 +24,14 @@ class DesktopAccountSettings(private val vault: DesktopVault) {
         }
     }
 
+    fun string(accountId: String, name: String): String? =
+        vault.openSession()?.account(accountId)?.setting(name)
+
+    fun setString(accountId: String, name: String, value: String) {
+        val account = vault.openSession()?.account(accountId) ?: return logDropped()
+        account.putSetting(name, value)
+    }
+
     private companion object {
         const val SEPARATOR = ","
     }

@@ -17,6 +17,7 @@ import androidx.core.content.FileProvider
 import cash.p.terminal.resources.Button_Share
 import cash.p.terminal.resources.Res
 import io.horizontalsystems.core.DispatcherProvider
+import io.horizontalsystems.core.ExternalActivityGuard
 import io.horizontalsystems.core.IPinComponent
 import io.horizontalsystems.core.launchExternalActivity
 import kotlinx.coroutines.CancellationException
@@ -30,6 +31,7 @@ class AndroidOfflineTransactionFiles(
     private val fileTransfer: OfflineTransactionFileTransfer,
     private val pinComponent: IPinComponent,
     private val dispatcherProvider: DispatcherProvider,
+    private val externalActivityGuard: ExternalActivityGuard,
 ) : OfflineTransactionFiles {
 
     override suspend fun read(location: String): OfflineTransactionFileTransfer.ReadResult {
@@ -128,7 +130,9 @@ class AndroidOfflineTransactionFiles(
                 clipData = ClipData.newRawUri(title, uri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            context.startActivity(Intent.createChooser(shareIntent, title))
+            externalActivityGuard.runExternalActivity {
+                context.startActivity(Intent.createChooser(shareIntent, title))
+            }
             true
         } catch (_: RuntimeException) {
             false
