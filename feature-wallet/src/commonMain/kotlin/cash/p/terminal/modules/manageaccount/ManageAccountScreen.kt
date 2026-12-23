@@ -203,12 +203,7 @@ private fun ManageAccountContent(
 ) {
     val openAuthorized = navigation.rememberSecretAction<HSPage>(navigation::slideFromRight)
     val openSheetAuthorized = navigation.rememberSecretAction<HSPage>(navigation::slideFromBottom)
-    val walletPlatformPages = koinInject<WalletPlatformPages>()
-    val transferToTangemPage = if (viewState.canShowTransferToTangem) {
-        remember(walletPlatformPages, account.id) { walletPlatformPages.tangemImport.transferToTangem(account) }
-    } else {
-        null
-    }
+    val transferToTangemPage = rememberTransferToTangemPage(account, viewState.canShowTransferToTangem)
 
     Column(
         modifier = Modifier.verticalScroll(rememberScrollState())
@@ -257,18 +252,32 @@ private fun ManageAccountContent(
             )
         }
         VSpacer(if (transferToTangemPage != null) 24.dp else 32.dp)
-        CellUniversalLawrenceSection(
-            listOf {
-                RedActionItem(
-                    title = stringResource(Res.string.ManageAccount_Unlink),
-                    icon = painterResource(Res.drawable.ic_delete_20)
-                ) {
-                    navigation.slideFromBottom(UnlinkAccountSheet(account))
-                }
-            }
-        )
+        UnlinkAccountSection(onClick = { navigation.slideFromBottom(UnlinkAccountSheet(account)) })
         VSpacer(32.dp)
     }
+}
+
+@Composable
+private fun rememberTransferToTangemPage(account: Account, show: Boolean): HSPage? {
+    val walletPlatformPages = koinInject<WalletPlatformPages>()
+    return if (show) {
+        remember(walletPlatformPages, account.id) { walletPlatformPages.tangemImport.transferToTangem(account) }
+    } else {
+        null
+    }
+}
+
+@Composable
+private fun UnlinkAccountSection(onClick: () -> Unit) {
+    CellUniversalLawrenceSection(
+        listOf {
+            RedActionItem(
+                title = stringResource(Res.string.ManageAccount_Unlink),
+                icon = painterResource(Res.drawable.ic_delete_20),
+                onClick = onClick,
+            )
+        }
+    )
 }
 
 @Composable
@@ -900,6 +909,14 @@ private fun YellowActionItemPreview() {
 private fun EmergencyTransferActionPreview() {
     ComposeAppTheme {
         EmergencyTransferAction(onClick = {})
+    }
+}
+
+@Preview
+@Composable
+private fun UnlinkAccountSectionPreview() {
+    ComposeAppTheme {
+        UnlinkAccountSection(onClick = {})
     }
 }
 
