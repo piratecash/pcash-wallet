@@ -23,6 +23,7 @@ import io.horizontalsystems.core.BackgroundManagerState
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.hdwalletkit.Curve
 import io.horizontalsystems.hdwalletkit.HDWallet
+import com.tonapps.blockchain.ton.contract.HashSigner
 import io.horizontalsystems.tonkit.core.TonHttpClient
 import io.horizontalsystems.tonkit.core.TonKit
 import io.horizontalsystems.tonkit.core.TonWallet
@@ -47,6 +48,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.io.bytestring.ByteString
+import org.ton.bitstring.BitString
 import org.ton.kotlin.crypto.PublicKeyEd25519
 import co.touchlab.kermit.Logger
 import java.util.concurrent.atomic.AtomicInteger
@@ -141,6 +143,13 @@ class TonKitManager(
     /** Derives the key, so call it off the main thread. */
     suspend fun getReceiveAddress(account: Account, version: TonWalletVersion): String =
         getTonWallet(account, version, BlockchainType.Ton).address(Network.MainNet).toUserFriendly(false)
+
+    fun hardwareReceiveAddress(derivedPublicKey: ByteArray, version: TonWalletVersion): String =
+        TonWallet.FullAccess(
+            PublicKeyEd25519(ByteString(derivedPublicKey)),
+            VerificationOnlyTonHashSigner,
+            version.kitVersion,
+        ).address(Network.MainNet).toUserFriendly(false)
 
     // Under the lifecycle lock so it cannot interleave with clear() of the same account.
     suspend fun getNonActiveTonKitWrapper(
@@ -444,6 +453,12 @@ fun Account.toTonWallet(
     else -> throw IllegalArgumentException(
         "Account type ${this.javaClass.simpleName} can not be converted to TonKit.WalletType"
     )
+}
+
+private object VerificationOnlyTonHashSigner : HashSigner {
+    override fun sign(hash: BitString): BitString {
+        throw UnsupportedOperationException("Verification-only TON signer cannot sign")
+    }
 }
 
 private val TonWalletVersion.kitVersion: KitTonWalletVersion

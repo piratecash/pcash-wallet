@@ -5,18 +5,27 @@ import cash.p.terminal.core.policy.CompositeScanToAddUseCase
 import cash.p.terminal.core.usecase.AndroidMoneroWalletStorage
 import cash.p.terminal.core.usecase.CheckGooglePlayUpdateUseCase
 import cash.p.terminal.core.usecase.CreateHardwareWalletUseCase
+import cash.p.terminal.core.usecase.FinalizeTangemImportPersistence
+import cash.p.terminal.core.usecase.FinalizeTangemImportUseCase
+import cash.p.terminal.core.usecase.TangemImportAccountProvider
+import cash.p.terminal.core.usecase.TangemImportAddressVerifier
 import cash.p.terminal.ledger.domain.LedgerHardwareWalletTokenPolicy
 import cash.p.terminal.core.usecase.GetMoneroWalletFilesNameUseCase
 import cash.p.terminal.core.usecase.MoneroWalletStorage
 import cash.p.terminal.domain.usecase.ClearLegacyZcashDataUseCase
 import cash.p.terminal.domain.usecase.DeleteAllContactsUseCase
+import cash.p.terminal.domain.usecase.ResetCleaners
 import cash.p.terminal.domain.usecase.ResetUseCase
 import cash.p.terminal.manager.ITorConnectionStatusUseCase
 import cash.p.terminal.modules.pin.SendZecOnDuressUseCase
 import cash.p.terminal.modules.softwareupdate.domain.GooglePlayUpdateAvailabilityProvider
 import cash.p.terminal.modules.tor.TorConnectionStatusUseCase
 import cash.p.terminal.tangem.domain.policy.TangemHardwareWalletTokenPolicy
+import cash.p.terminal.tangem.domain.usecase.BuildHardwarePublicKeyUseCase
 import cash.p.terminal.tangem.domain.usecase.ICreateHardwareWalletUseCase
+import cash.p.terminal.tangem.domain.usecase.IFinalizeTangemImportUseCase
+import cash.p.terminal.tangem.domain.usecase.ITangemImportAccountProvider
+import cash.p.terminal.tangem.domain.usecase.ITangemImportAddressVerifier
 import cash.p.terminal.trezor.domain.policy.TrezorHardwareWalletTokenPolicy
 import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.policy.HardwareWalletTokenPolicy
@@ -32,10 +41,16 @@ val useCaseModule = module {
     factoryOf(::AndroidMoneroWalletStorage) bind MoneroWalletStorage::class
     factoryOf(::CheckGooglePlayUpdateUseCase) bind GooglePlayUpdateAvailabilityProvider::class
     factoryOf(::CreateHardwareWalletUseCase) bind ICreateHardwareWalletUseCase::class
+    factoryOf(::BuildHardwarePublicKeyUseCase)
+    factoryOf(::TangemImportAccountProvider) bind ITangemImportAccountProvider::class
+    factoryOf(::TangemImportAddressVerifier) bind ITangemImportAddressVerifier::class
+    factoryOf(::FinalizeTangemImportPersistence)
+    factoryOf(::FinalizeTangemImportUseCase) bind IFinalizeTangemImportUseCase::class
     factoryOf(::GetMoneroWalletFilesNameUseCase) bind IGetMoneroWalletFilesNameUseCase::class
     singleOf(::TorConnectionStatusUseCase) bind ITorConnectionStatusUseCase::class
     factoryOf(::ClearLegacyZcashDataUseCase)
     singleOf(::DeleteAllContactsUseCase)
+    singleOf(::ResetCleaners)
     singleOf(::ResetUseCase)
     singleOf(::SendZecOnDuressUseCase)
     single<HardwareWalletTokenPolicy> {

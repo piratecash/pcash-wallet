@@ -1,10 +1,15 @@
 package cash.p.terminal.modules.main
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cash.p.terminal.core.managers.FaqManager
 import cash.p.terminal.feature.wallet.FaqTopic
+import cash.p.terminal.feature.wallet.TangemImportPlatformPages
 import cash.p.terminal.feature.wallet.WalletPlatformPages
 import cash.p.terminal.feature.wallet.WalletSendPages
+import cash.p.terminal.feature.wallet.rememberSecretAction
 import cash.p.terminal.modules.backuplocal.BackupLocalPage
 import cash.p.terminal.modules.blockchainstatus.BlockchainStatusPage
 import cash.p.terminal.modules.coin.CoinPage
@@ -12,6 +17,7 @@ import cash.p.terminal.modules.createaccount.CreateAccountPage
 import cash.p.terminal.modules.hardwarewallet.HardwareWalletPage
 import cash.p.terminal.modules.hardwarewallet.TangemCardOption
 import cash.p.terminal.modules.manageaccounts.ManageAccountsModule
+import cash.p.terminal.modules.manageaccounts.PendingTangemImportViewModel
 import cash.p.terminal.modules.market.MarketPages
 import cash.p.terminal.modules.markdown.MarkdownPage
 import cash.p.terminal.modules.markdown.openMarkdownOrWeblink
@@ -29,16 +35,23 @@ import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.QrScannerInput
 import cash.p.terminal.tangem.domain.sdk.TangemSdkManager
+import cash.p.terminal.tangem.domain.usecase.INfcStatusProvider
 import cash.p.terminal.tangem.ui.accesscoderecovery.AccessCodeRecoverySheet
+import cash.p.terminal.tangem.ui.importwallet.TangemImportPage
+import cash.p.terminal.tangem.ui.importwallet.TangemImportPendingTransferSheet
 import cash.p.terminal.ui_compose.CoinFragmentInput
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.navigation.WalletPages
 import com.tangem.common.doOnSuccess
+import io.horizontalsystems.core.IPinComponent
 import io.horizontalsystems.core.entities.Blockchain
+import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
 
 class AppPagesImpl(
     private val tangemSdkManager: TangemSdkManager,
+    private val nfcStatusProvider: INfcStatusProvider,
 ) : AppPages, WalletPages, MarketPages, WalletPlatformPages, WalletSendPages {
     override fun coin(coinUid: String): HSPage = CoinPage(CoinFragmentInput(coinUid))
     override fun createAccount(): HSPage = CreateAccountPage(null)
@@ -57,6 +70,43 @@ class AppPagesImpl(
 
     override fun resetToFactory(account: Account): HSPage =
         ResetToFactorySettingsPage(ResetToFactorySettingsPage.Input(account))
+
+    override val tangemImport: TangemImportPlatformPages = object : TangemImportPlatformPages {
+        override fun transferToTangem(account: Account): HSPage? =
+            if (nfcStatusProvider.hasNfcHardware()) {
+                TangemImportPage(TangemImportPage.Input(accountId = account.id, resumePending = false))
+            } else {
+                null
+            }
+
+        @Composable
+        override fun PendingTangemImportHost(navigation: HSNavigation) {
+            val pinComponent = koinInject<IPinComponent>()
+            val isLocked by pinComponent.isLockedFlow.collectAsStateWithLifecycle()
+            if (isLocked) return
+
+            val viewModel = koinViewModel<PendingTangemImportViewModel>()
+            val pendingState by viewModel.uiState.collectAsStateWithLifecycle()
+            val openAuthorized = navigation.rememberSecretAction<TangemImportPage.Input> { input ->
+                navigation.slideFromRight(TangemImportPage(input))
+            }
+
+            val state = pendingState ?: return
+            key(state.accountId, state.stage) {
+                TangemImportPendingTransferSheet(
+                    accountName = state.accountName,
+                    stage = state.stage,
+                    onDismiss = { viewModel.onDismiss(state.accountId, state.stage) },
+                    onContinue = {
+                        viewModel.onDismiss(state.accountId, state.stage)
+                        openAuthorized(TangemImportPage.Input(accountId = state.accountId, resumePending = true))
+                    },
+                    onCancel = { viewModel.onCancelTransfer(state.accountId) },
+                )
+            }
+        }
+    }
+
     override fun faq(topic: FaqTopic): HSPage = FaqManager.faqPage(topic)
     override fun appIcon(): HSPage = AppIconPage()
     override fun privacy(): HSPage = PrivacyPage()

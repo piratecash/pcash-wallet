@@ -233,6 +233,91 @@ class ManageAccountViewModelTest {
     }
 
     @Test
+    fun viewState_eligibleBackedUpMnemonic_showsAndEnablesTangemImport() {
+        val viewModel = createViewModel(
+            account("mnemonic", AccountType.Mnemonic(MNEMONIC_WORDS, "", MnemonicScheme.Standard), isBackedUp = true)
+        )
+
+        assertTrue(viewModel.viewState.canShowTransferToTangem)
+        assertTrue(viewModel.viewState.canTransferToTangem)
+    }
+
+    @Test
+    fun viewState_eligibleUnbackedUpMnemonic_showsAndDisablesTangemImport() {
+        val viewModel = createViewModel(
+            account("mnemonic", AccountType.Mnemonic(MNEMONIC_WORDS, "", MnemonicScheme.Standard), isBackedUp = false)
+        )
+
+        assertTrue(viewModel.viewState.canShowTransferToTangem)
+        assertFalse(viewModel.viewState.canTransferToTangem)
+    }
+
+    @Test
+    fun viewState_eligibleMnemonicBecomesBackedUp_enablesTangemImport() = runTest(dispatcher) {
+        val accountsFlow = MutableSharedFlow<List<Account>>()
+        every { accountManager.accountsFlow } returns accountsFlow
+        val unbacked = account(
+            "mnemonic",
+            AccountType.Mnemonic(MNEMONIC_WORDS, "", MnemonicScheme.Standard),
+            isBackedUp = false,
+        )
+        val viewModel = createViewModel(unbacked)
+        assertFalse(viewModel.viewState.canTransferToTangem)
+
+        accountsFlow.emit(listOf(unbacked.copy(isBackedUp = true)))
+        advanceUntilIdle()
+
+        assertTrue(viewModel.viewState.canShowTransferToTangem)
+        assertTrue(viewModel.viewState.canTransferToTangem)
+    }
+
+    @Test
+    fun viewState_nonStandardMnemonic_hidesTangemImport() {
+        val invalidChecksum = List(12) { "abandon" }
+        val viewModel = createViewModel(
+            account("nonstandard", AccountType.Mnemonic(invalidChecksum, "", MnemonicScheme.Standard))
+        )
+
+        assertFalse(viewModel.viewState.canShowTransferToTangem)
+        assertFalse(viewModel.viewState.canTransferToTangem)
+    }
+
+    @Test
+    fun viewState_nonEnglishMnemonic_hidesTangemImport() {
+        val viewModel = createViewModel(
+            account("spanish", AccountType.Mnemonic(SPANISH_WORDS, "", MnemonicScheme.Standard))
+        )
+
+        assertFalse(viewModel.viewState.canShowTransferToTangem)
+        assertFalse(viewModel.viewState.canTransferToTangem)
+    }
+
+    @Test
+    fun viewState_ledgerMnemonic_hidesTangemImport() {
+        val viewModel = createViewModel(
+            account("ledger", AccountType.Mnemonic(MNEMONIC_WORDS, "", MnemonicScheme.Ledger))
+        )
+
+        assertFalse(viewModel.viewState.canShowTransferToTangem)
+        assertFalse(viewModel.viewState.canTransferToTangem)
+    }
+
+    @Test
+    fun viewState_hardwareWatchAndShamirAccounts_hideTangemImport() {
+        val accounts = listOf(
+            account("card", AccountType.HardwareCard("card", 0, "key", 0)),
+            account("watch", AccountType.EvmAddress(EVM_ADDRESS)),
+            account("slip39", SLIP39),
+        )
+
+        accounts.forEach { acc ->
+            val viewModel = createViewModel(acc)
+            assertFalse(viewModel.viewState.canShowTransferToTangem)
+            assertFalse(viewModel.viewState.canTransferToTangem)
+        }
+    }
+
+    @Test
     fun viewState_supportedHardwareCard_showsCardVerification() {
         val viewModel = createViewModel(hardwareCardAccount("card"))
 
@@ -430,6 +515,7 @@ class ManageAccountViewModelTest {
         const val ZCASH_SPENDING_KEY = "secret-extended-key-main1qsaplingspendingkey"
         const val EVM_ADDRESS = "0x0000000000000000000000000000000000000001"
         val MNEMONIC_WORDS = List(11) { "abandon" } + "about"
+        val SPANISH_WORDS = List(11) { "a\u0301baco" } + "abierto"
         val SLIP39 = AccountType.Slip39(List(20) { "academic" }, passphrase = "", seed = ByteArray(16))
     }
 }

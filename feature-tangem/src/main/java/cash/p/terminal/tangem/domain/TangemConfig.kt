@@ -53,4 +53,11 @@ object TangemConfig {
         return blockchainType in excludedBlockChainTypeForHardwareWallet ||
                 tokenType in excludedTokenTypesForHardwareWallet
     }
+
+    fun isExcludedForSoftwareImport(token: Token): Boolean {
+        return isExcludedForHardwareCard(token.blockchainType, token.type) ||
+            token.blockchainType == BlockchainType.Solana ||
+            (token.blockchainType == BlockchainType.BitcoinCash &&
+                token.type == TokenType.AddressTyped(TokenType.AddressType.Type0))
+    }
 }
