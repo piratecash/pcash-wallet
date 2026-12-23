@@ -1,14 +1,23 @@
 package cash.p.terminal.tangem.domain.sdk
 
 import androidx.annotation.DrawableRes
-import cash.p.terminal.core.R
+import cash.p.terminal.resources.Res
+import cash.p.terminal.resources.initial_message_change_access_code_body
+import cash.p.terminal.resources.initial_message_create_wallet_body
+import cash.p.terminal.resources.initial_message_reset_backup_card_header
+import cash.p.terminal.resources.initial_message_tap_header
+import cash.p.terminal.resources.reset_to_factory_settings
 import cash.p.terminal.tangem.domain.model.ProductType
 import cash.p.terminal.tangem.domain.model.ScanResponse
 import cash.p.terminal.tangem.domain.task.CreateProductWalletTask
+import cash.p.terminal.tangem.domain.task.ImportPrimaryCardResult
+import cash.p.terminal.tangem.domain.task.ImportProductWalletTask
 import cash.p.terminal.tangem.domain.task.MultiSignHashTask
 import cash.p.terminal.tangem.domain.task.ResetBackupCardTask
 import cash.p.terminal.tangem.domain.task.ResetToFactorySettingsTask
 import cash.p.terminal.tangem.domain.task.ScanProductTask
+import cash.p.terminal.tangem.domain.task.VerifyPrimaryAndDeriveTask
+import cash.p.terminal.tangem.domain.task.VerifyPrimaryCardResult
 import cash.p.terminal.tangem.domain.task.reponse.CreateProductWalletTaskResponse
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.entities.TokenQuery
@@ -22,6 +31,7 @@ import com.tangem.common.UserCodeType
 import com.tangem.common.authentication.AuthenticationManager
 import com.tangem.common.authentication.keystore.KeystoreManager
 import com.tangem.common.card.Card
+import com.tangem.common.core.CardIdDisplayFormat
 import com.tangem.common.core.CardSessionRunnable
 import com.tangem.common.core.TangemSdkError
 import com.tangem.common.core.UserCodeRequestPolicy
@@ -30,6 +40,7 @@ import com.tangem.common.doOnSuccess
 import com.tangem.common.extensions.ByteArrayKey
 import com.tangem.common.services.secure.SecureStorage
 import com.tangem.common.usersCode.UserCodeRepository
+import com.tangem.crypto.bip39.Mnemonic
 import com.tangem.crypto.hdWallet.DerivationPath
 import com.tangem.crypto.hdWallet.bip32.ExtendedPublicKey
 import com.tangem.operations.ScanTask
@@ -38,12 +49,12 @@ import com.tangem.operations.derivation.DerivationTaskResponse
 import com.tangem.operations.derivation.DeriveMultipleWalletPublicKeysTask
 import com.tangem.operations.derivation.DeriveWalletPublicKeyTask
 import com.tangem.operations.pins.SetUserCodeCommand
+import com.tangem.operations.preflightread.CardIdPreflightReadFilter
 import com.tangem.operations.preflightread.PreflightReadFilter
 import com.tangem.operations.sign.SignData
 import com.tangem.operations.sign.SignHashResponse
 import com.tangem.operations.sign.SignResponse
 import com.tangem.operations.usersetttings.SetUserCodeRecoveryAllowedTask
-import io.horizontalsystems.core.CoreApp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.coroutineScope
@@ -52,6 +63,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.getString
 import kotlin.coroutines.resume
 
 class TangemSdkManager(
@@ -134,23 +146,27 @@ class TangemSdkManager(
         cardId: String?,
         blockchainsToDerive: List<TokenQuery>,
         allowsRequestAccessCodeFromRepository: Boolean = false,
-        message: Message? = null
+        message: Message? = null,
+        maskCardId: Boolean = false,
     ): CompletionResult<ScanResponse> {
-        return coroutineScope {
-            runTaskAsyncReturnOnMain(
-                runnable = ScanProductTask(
-                    card = null,
-                    blockchainsToDerive = blockchainsToDerive,
-                    allowsRequestAccessCodeFromRepository = allowsRequestAccessCodeFromRepository,
-                ),
-                cardId = cardId,
-                initialMessage = message
-            ).also {
-                if (it is CompletionResult.Success) {
-                    lastScanResponse = it.data
+        val runScan: suspend () -> CompletionResult<ScanResponse> = {
+            coroutineScope {
+                runTaskAsyncReturnOnMain(
+                    runnable = ScanProductTask(
+                        card = null,
+                        blockchainsToDerive = blockchainsToDerive,
+                        allowsRequestAccessCodeFromRepository = allowsRequestAccessCodeFromRepository,
+                    ),
+                    cardId = cardId,
+                    initialMessage = message,
+                ).also {
+                    if (it is CompletionResult.Success) {
+                        lastScanResponse = it.data
+                    }
                 }
             }
         }
+        return if (maskCardId) tangemSdk.withMaskedCardIdDisplay { runScan() } else runScan()
     }
 
     suspend fun sign(
@@ -247,7 +263,7 @@ class TangemSdkManager(
                 shouldReset = shouldReset,
             ),
             cardId = scanResponse.card.cardId,
-            initialMessage = Message(CoreApp.instance.getString(R.string.initial_message_create_wallet_body)),
+            initialMessage = Message(getString(Res.string.initial_message_create_wallet_body)),
             iconScanRes = null,
             preflightReadFilter = null,
         ).doOnResult { tangemSdk.config.setupForProduct(com.tangem.common.core.ProductType.ANY) }
@@ -260,6 +276,63 @@ class TangemSdkManager(
                     )
                 }
             }
+    }
+
+    suspend fun importProductWallet(
+        mnemonic: Mnemonic,
+        passphrase: String,
+        blockchainsToDerive: List<TokenQuery>,
+    ): CompletionResult<ImportPrimaryCardResult> = tangemSdk.withMaskedCardIdDisplay {
+        val previousAttestationMode = getAttestationMode()
+        setAttestationMode(AttestationTask.Mode.Normal)
+        try {
+            val initialMessageBody = getString(Res.string.initial_message_create_wallet_body)
+            runTaskAsyncReturnOnMain(
+                runnable = ImportProductWalletTask(
+                    mnemonic = mnemonic,
+                    passphrase = passphrase,
+                    blockchainsToDerive = blockchainsToDerive,
+                ),
+                initialMessage = Message(initialMessageBody),
+            ).doOnSuccess { result ->
+                when (result) {
+                    is ImportPrimaryCardResult.Success -> {
+                        lastScanResponse = result.response
+                    }
+
+                    is ImportPrimaryCardResult.UnsupportedWallet1Card -> {
+                        if (result.card.wallets.isEmpty()) {
+                            lastScanResponse = result.scanResponse
+                        }
+                    }
+
+                    else -> Unit
+                }
+            }
+        } finally {
+            setAttestationMode(previousAttestationMode)
+        }
+    }
+
+    suspend fun verifyPrimaryAndDerive(
+        cardId: String,
+        expectedWalletPublicKeys: Set<String>,
+        requireNoBackup: Boolean,
+        blockchainsToDerive: List<TokenQuery>,
+    ): CompletionResult<VerifyPrimaryCardResult> = tangemSdk.withMaskedCardIdDisplay {
+        runTaskAsyncReturnOnMain(
+            runnable = VerifyPrimaryAndDeriveTask(
+                expectedWalletPublicKeys = expectedWalletPublicKeys,
+                requireNoBackup = requireNoBackup,
+                blockchainsToDerive = blockchainsToDerive,
+            ),
+            cardId = cardId,
+            preflightReadFilter = CardIdPreflightReadFilter(cardId),
+        )
+    }
+
+    internal fun cancelSession() {
+        cardSdkConfigRepository.cancelSession()
     }
 
     suspend fun derivePublicKeys(
@@ -294,7 +367,7 @@ class TangemSdkManager(
                 allowsRequestAccessCodeFromRepository = allowsRequestAccessCodeFromRepository,
             ),
             cardId = cardId,
-            initialMessage = Message(CoreApp.instance.getString(R.string.reset_to_factory_settings)),
+            initialMessage = Message(getString(Res.string.reset_to_factory_settings)),
         )
     }
 
@@ -305,8 +378,8 @@ class TangemSdkManager(
         return runTaskAsyncReturnOnMain(
             runnable = ResetBackupCardTask(firstWalletPublicKey),
             initialMessage = Message(
-                CoreApp.instance.getString(
-                    R.string.initial_message_reset_backup_card_header,
+                getString(
+                    Res.string.initial_message_reset_backup_card_header,
                     cardNumber.toString(),
                 ),
             ),
@@ -345,7 +418,7 @@ class TangemSdkManager(
         return runTaskAsyncReturnOnMain(
             SetUserCodeCommand.changeAccessCode(null),
             cardId,
-            initialMessage = Message(CoreApp.instance.getString(R.string.initial_message_change_access_code_body)),
+            initialMessage = Message(getString(Res.string.initial_message_change_access_code_body)),
         )
     }
 
@@ -364,7 +437,7 @@ class TangemSdkManager(
         return runTaskAsyncReturnOnMain(
             SetUserCodeRecoveryAllowedTask(enabled),
             cardId,
-            initialMessage = Message(CoreApp.instance.getString(R.string.initial_message_tap_header)),
+            initialMessage = Message(getString(Res.string.initial_message_tap_header)),
         )
     }
 
@@ -459,3 +532,15 @@ class TangemSdkManager(
         private const val MAX_INITIALIZE_ATTEMPTS = 10
     }
 }
+
+internal inline fun <T> TangemSdk.withMaskedCardIdDisplay(block: () -> T): T {
+    val previousFormat = config.cardIdDisplayFormat
+    config.cardIdDisplayFormat = CardIdDisplayFormat.LastMasked(MASKED_CARD_ID_DIGITS)
+    return try {
+        block()
+    } finally {
+        config.cardIdDisplayFormat = previousFormat
+    }
+}
+
+private const val MASKED_CARD_ID_DIGITS = 4

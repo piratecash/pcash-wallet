@@ -23,6 +23,16 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
+/** Tangem import entry point and recovery host provided by platforms with NFC hardware. */
+interface TangemImportPlatformPages {
+    fun transferToTangem(account: Account): HSPage? = null
+
+    @Composable
+    fun PendingTangemImportHost(navigation: HSNavigation) = Unit
+}
+
+private object NoOpTangemImportPlatformPages : TangemImportPlatformPages
+
 /**
  * Pages and hardware-card flows of the wallet screens that only a platform provides.
  * A `null` page hides its entry, so this is the single place that decides availability.
@@ -40,6 +50,10 @@ interface WalletPlatformPages {
 
     /** Reports [ResetToFactoryResult]. */
     fun resetToFactory(account: Account): HSPage?
+
+    val tangemImport: TangemImportPlatformPages
+        get() = NoOpTangemImportPlatformPages
+
     fun faq(topic: FaqTopic): HSPage?
 
     /** The app-icon picker; `null` hides its row in Appearance. */

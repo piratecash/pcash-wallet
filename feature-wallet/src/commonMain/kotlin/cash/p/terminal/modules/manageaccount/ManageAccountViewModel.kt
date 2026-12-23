@@ -24,6 +24,7 @@ import cash.p.terminal.wallet.IWalletManager
 import cash.p.terminal.wallet.canBeDuplicated
 import cash.p.terminal.wallet.hardware.HardwareCardVerificationManager
 import cash.p.terminal.wallet.hardware.HardwareCardVerificationResult
+import cash.p.terminal.wallet.isEligibleForTangemImport
 import cash.p.terminal.wallet.isLedgerMnemonic
 import cash.p.terminal.wallet.normalizedAccountName
 import cash.p.terminal.wallet.entities.TokenType
@@ -63,6 +64,8 @@ class ManageAccountViewModel(
             canBeDuplicated = account.canBeDuplicated(),
             isLedgerMnemonic = account.type.isLedgerMnemonic,
             canEmergencyTransfer = account.canTakePartInEmergencyTransfer,
+            canShowTransferToTangem = account.isEligibleForTangemImport(),
+            canTransferToTangem = account.isEligibleForTangemImport() && account.hasAnyBackup,
             showCardVerification = showCardVerification,
             cardVerificationEnabled = showCardVerification &&
                 hardwareCardVerificationManager.isVerificationEnabled(account.id),
@@ -338,9 +341,12 @@ class ManageAccountViewModel(
     private suspend fun handleUpdatedAccounts(accounts: List<Account>) {
         val account = accounts.find { it.id == account.id }
         viewState = if (account != null) {
+            val canShowTangemImport = account.isEligibleForTangemImport()
             viewState.copy(
                 keyActions = getKeyActions(account),
-                backupActions = getBackupItems(account)
+                backupActions = getBackupItems(account),
+                canShowTransferToTangem = canShowTangemImport,
+                canTransferToTangem = canShowTangemImport && account.hasAnyBackup,
             )
         } else {
             viewState.copy(closeScreen = true)
