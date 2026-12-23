@@ -104,6 +104,7 @@ import cash.p.terminal.resources.emergency_transfer_entry
 import cash.p.terminal.resources.forgot_access_code
 import cash.p.terminal.resources.ic_arrow_right
 import cash.p.terminal.resources.ic_attention_20
+import cash.p.terminal.resources.ic_card
 import cash.p.terminal.resources.ic_checkmark_20
 import cash.p.terminal.resources.ic_copy_24px
 import cash.p.terminal.resources.ic_delete_20
@@ -121,6 +122,8 @@ import cash.p.terminal.resources.signed
 import cash.p.terminal.resources.spend_key
 import cash.p.terminal.resources.tangem_card_verification_info
 import cash.p.terminal.resources.tangem_card_verification_title
+import cash.p.terminal.resources.tangem_import_entry_section_header
+import cash.p.terminal.resources.tangem_import_entry_title
 import cash.p.terminal.resources.view_key
 import cash.p.terminal.resources.manage_account_ledger_note
 
@@ -200,6 +203,7 @@ private fun ManageAccountContent(
 ) {
     val openAuthorized = navigation.rememberSecretAction<HSPage>(navigation::slideFromRight)
     val openSheetAuthorized = navigation.rememberSecretAction<HSPage>(navigation::slideFromBottom)
+    val transferToTangemPage = rememberTransferToTangemPage(account, viewState.canShowTransferToTangem)
 
     Column(
         modifier = Modifier.verticalScroll(rememberScrollState())
@@ -240,19 +244,40 @@ private fun ManageAccountContent(
             VSpacer(32.dp)
             EmergencyTransferAction(onClick = { openAuthorized(EmergencyDestinationPage(account.id)) })
         }
-        VSpacer(32.dp)
-        CellUniversalLawrenceSection(
-            listOf {
-                RedActionItem(
-                    title = stringResource(Res.string.ManageAccount_Unlink),
-                    icon = painterResource(Res.drawable.ic_delete_20)
-                ) {
-                    navigation.slideFromBottom(UnlinkAccountSheet(account))
-                }
-            }
-        )
+        if (transferToTangemPage != null) {
+            VSpacer(32.dp)
+            TransferToTangemSection(
+                enabled = viewState.canTransferToTangem,
+                onClick = { openAuthorized(transferToTangemPage) },
+            )
+        }
+        VSpacer(if (transferToTangemPage != null) 24.dp else 32.dp)
+        UnlinkAccountSection(onClick = { navigation.slideFromBottom(UnlinkAccountSheet(account)) })
         VSpacer(32.dp)
     }
+}
+
+@Composable
+private fun rememberTransferToTangemPage(account: Account, show: Boolean): HSPage? {
+    val walletPlatformPages = koinInject<WalletPlatformPages>()
+    return if (show) {
+        remember(walletPlatformPages, account.id) { walletPlatformPages.tangemImport.transferToTangem(account) }
+    } else {
+        null
+    }
+}
+
+@Composable
+private fun UnlinkAccountSection(onClick: () -> Unit) {
+    CellUniversalLawrenceSection(
+        listOf {
+            RedActionItem(
+                title = stringResource(Res.string.ManageAccount_Unlink),
+                icon = painterResource(Res.drawable.ic_delete_20),
+                onClick = onClick,
+            )
+        }
+    )
 }
 
 @Composable
@@ -366,6 +391,24 @@ private fun CardVerificationRow(
             onCheckedChange = onCheckedChange,
         )
     }
+}
+
+@Composable
+internal fun TransferToTangemSection(
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    HeaderText(stringResource(Res.string.tangem_import_entry_section_header))
+    CellUniversalLawrenceSection(
+        listOf {
+            HsSettingCell(
+                title = Res.string.tangem_import_entry_title,
+                icon = Res.drawable.ic_card,
+                enabled = enabled,
+                onClick = onClick,
+            )
+        }
+    )
 }
 
 @Composable
@@ -866,6 +909,26 @@ private fun YellowActionItemPreview() {
 private fun EmergencyTransferActionPreview() {
     ComposeAppTheme {
         EmergencyTransferAction(onClick = {})
+    }
+}
+
+@Preview
+@Composable
+private fun UnlinkAccountSectionPreview() {
+    ComposeAppTheme {
+        UnlinkAccountSection(onClick = {})
+    }
+}
+
+@Preview
+@Composable
+private fun TransferToTangemSectionPreview() {
+    ComposeAppTheme {
+        Column {
+            TransferToTangemSection(enabled = true, onClick = {})
+            VSpacer(16.dp)
+            TransferToTangemSection(enabled = false, onClick = {})
+        }
     }
 }
 

@@ -10,7 +10,14 @@ import io.horizontalsystems.core.IBackgroundManager
 import cash.p.terminal.core.managers.AndroidEvmHardwareSigners
 import cash.p.terminal.core.managers.AndroidHardwareCardVerificationManager
 import cash.p.terminal.core.managers.AndroidHardwareCardVerificationStorage
+import cash.p.terminal.core.managers.AndroidNfcStatusProvider
 import cash.p.terminal.core.managers.AndroidPlatformAccountDataCleaner
+import cash.p.terminal.core.managers.TangemImportAccountDeletionCleaner
+import cash.p.terminal.core.usecase.TangemImportMnemonicFactoryImpl
+import cash.p.terminal.core.usecase.TangemImportNavigationFactoryImpl
+import cash.p.terminal.tangem.domain.usecase.INfcStatusProvider
+import cash.p.terminal.tangem.domain.usecase.ITangemImportMnemonicFactory
+import cash.p.terminal.tangem.domain.usecase.ITangemImportNavigationFactory
 import cash.p.terminal.core.managers.PlatformAccountDataCleaner
 import cash.p.terminal.core.adapters.zcash.ZcashHardwareSigners
 import cash.p.terminal.core.adapters.AndroidBitcoinHardwareSigners
@@ -332,6 +339,10 @@ val managerModule = module {
     singleOf(::AndroidTonHardwareSigners) bind TonHardwareSigners::class
     singleOf(::TrezorHardwareSigners) bind ZcashHardwareSigners::class
     singleOf(::AndroidPlatformAccountDataCleaner) bind PlatformAccountDataCleaner::class
+    singleOf(::AndroidNfcStatusProvider) bind INfcStatusProvider::class
+    singleOf(::TangemImportAccountDeletionCleaner)
+    singleOf(::TangemImportMnemonicFactoryImpl) bind ITangemImportMnemonicFactory::class
+    singleOf(::TangemImportNavigationFactoryImpl) bind ITangemImportNavigationFactory::class
     single<EvmBlockchains> { get<EvmBlockchainManager>() }
     single<PlatformChainSupport> { AndroidPlatformChainSupport }
     single<PlatformOperationSupport> { AndroidPlatformOperationSupport }

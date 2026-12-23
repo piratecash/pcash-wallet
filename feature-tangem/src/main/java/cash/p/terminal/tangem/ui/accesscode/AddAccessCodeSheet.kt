@@ -2,6 +2,7 @@ package cash.p.terminal.tangem.ui.accesscode
 
 import android.os.Parcelable
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
@@ -63,6 +64,7 @@ private fun AddAccessCodeScreen(
     onCloseClick: () -> Unit
 ) {
     BottomSheetHeader(
+        modifier = Modifier.imePadding(),
         iconPainter = painterResource(R.drawable.ic_attention_24),
         iconTint = ColorFilter.tint(ComposeAppTheme.colors.brandDefault),
         title = stringResource(R.string.access_code),
