@@ -32,6 +32,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -113,6 +114,18 @@ class TokenSelectViewModelTest {
 
         assertFalse(viewModel.uiState.isLoading)
         assertFalse(viewModel.uiState.noItems)
+        assertEquals(1, viewModel.uiState.items.size)
+    }
+
+    @Test
+    fun uiState_walletsLoadedBeforeCreation_showsItems() = runTest(dispatcher) {
+        balanceItems.value = listOf(balanceItem(BalanceData(available = BigDecimal.ONE)))
+        // Already loaded: the first refresh runs synchronously from init.
+        walletsLoaded.complete(Unit)
+
+        val viewModel = viewModel()
+
+        assertFalse(viewModel.uiState.isLoading)
         assertEquals(1, viewModel.uiState.items.size)
     }
 
