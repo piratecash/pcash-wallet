@@ -4,6 +4,15 @@ import cash.p.terminal.core.IFeeRateProvider
 import cash.p.terminal.core.adapters.BitcoinBaseAdapter
 import cash.p.terminal.core.managers.EvmKitWrapper
 import cash.p.terminal.entities.transactionrecords.bitcoin.BitcoinTransactionRecord
+import cash.p.terminal.modules.coin.page.CoinPageKey
+import cash.p.terminal.modules.coin.page.CoinPageViewModel
+import cash.p.terminal.modules.market.finance.FinanceTab
+import cash.p.terminal.modules.market.finance.FinanceViewModel
+import cash.p.terminal.modules.market.home.MarketPickViewModel
+import cash.p.terminal.modules.market.home.PickKind
+import cash.p.terminal.modules.market.home.RankLimit
+import cash.p.terminal.modules.market.picker.CoinPickerViewModel
+import cash.p.terminal.modules.market.picker.PickerPurpose
 import cash.p.terminal.modules.transactionInfo.options.SpeedUpCancelType
 import cash.p.terminal.modules.transactionInfo.resendbitcoin.ResendBitcoinViewModel
 import cash.p.terminal.modules.zcashmigration.ZcashMigrationViewModel
@@ -110,7 +119,7 @@ import cash.p.terminal.feature.wallet.LocalizedAssetReader
 import cash.p.terminal.feature.wallet.SecretActionAuthorizer
 import cash.p.terminal.feature.wallet.WalletPlatformPages
 import cash.p.terminal.feature.wallet.WalletSendPages
-import cash.p.terminal.featureStacking.ui.staking.StackingType
+import cash.p.terminal.wallet.StackingType
 import cash.p.terminal.navigation.AppPages
 import cash.p.terminal.premium.domain.usecase.CheckPremiumUseCase
 import cash.p.terminal.shared.DesktopTestGraph
@@ -162,35 +171,9 @@ import cash.p.terminal.modules.backuplocal.fullbackup.SelectBackupItemsViewModel
 import cash.p.terminal.modules.backuplocal.password.BackupLocalPasswordViewModel
 import cash.p.terminal.modules.backuplocal.password.BackupType
 import cash.p.terminal.modules.btcblockchainsettings.BtcBlockchainSettingsService
-import cash.p.terminal.modules.chart.ChartCurrencyValueFormatterShortened
-import cash.p.terminal.modules.chart.ChartIndicatorSetting
-import cash.p.terminal.modules.coin.CoinService
 import cash.p.terminal.modules.settings.appearance.AppearanceViewModel
 import cash.p.terminal.modules.evmnetwork.EvmNetworkViewModel
 import cash.p.terminal.modules.evmnetwork.addrpc.AddRpcViewModel
-import cash.p.terminal.modules.coin.CoinViewFactory
-import cash.p.terminal.modules.coin.CoinViewModel
-import cash.p.terminal.modules.coin.analytics.CoinAnalyticsModule.RankType
-import cash.p.terminal.modules.coin.analytics.CoinAnalyticsService
-import cash.p.terminal.modules.coin.analytics.CoinAnalyticsViewModel
-import cash.p.terminal.modules.coin.audits.CoinAuditsViewModel
-import cash.p.terminal.modules.coin.coinmarkets.CoinMarketsService
-import cash.p.terminal.modules.coin.coinmarkets.CoinMarketsViewModel
-import cash.p.terminal.modules.coin.detectors.DetectorsViewModel
-import cash.p.terminal.modules.coin.indicators.MacdSettingViewModel
-import cash.p.terminal.modules.coin.indicators.MovingAverageSettingViewModel
-import cash.p.terminal.modules.coin.indicators.RsiSettingViewModel
-import cash.p.terminal.modules.coin.investments.CoinInvestmentsService
-import cash.p.terminal.modules.coin.investments.CoinInvestmentsViewModel
-import cash.p.terminal.modules.coin.majorholders.CoinMajorHoldersViewModel
-import cash.p.terminal.modules.coin.overview.CoinOverviewChartService
-import cash.p.terminal.modules.coin.overview.CoinOverviewService
-import cash.p.terminal.modules.coin.overview.CoinOverviewViewModel
-import cash.p.terminal.modules.coin.ranks.CoinRankViewModel
-import cash.p.terminal.modules.coin.reports.CoinReportsService
-import cash.p.terminal.modules.coin.reports.CoinReportsViewModel
-import cash.p.terminal.modules.coin.treasuries.CoinTreasuriesService
-import cash.p.terminal.modules.coin.treasuries.CoinTreasuriesViewModel
 import cash.p.terminal.modules.createaccount.passphraseterms.PassphraseTermsViewModel
 import cash.p.terminal.modules.manageaccount.backupconfirmkey.BackupConfirmKeyViewModel
 import cash.p.terminal.modules.manageaccount.recoveryphrase.RecoveryPhrasePage
@@ -207,30 +190,6 @@ import cash.p.terminal.modules.nft.NftPreviewViewModel
 import cash.p.terminal.modules.nft.renew.NftDomainRenewViewModel
 import cash.p.terminal.modules.nft.burn.NftBurnViewModel
 import cash.p.terminal.entities.NftItemRecord
-import cash.p.terminal.modules.market.SortingField
-import cash.p.terminal.modules.market.TopMarket
-import cash.p.terminal.modules.market.category.CoinCategoryMarketDataChartService
-import cash.p.terminal.modules.market.category.MarketCategoryService
-import cash.p.terminal.modules.market.category.MarketCategoryViewModel
-import cash.p.terminal.modules.market.filters.MarketFiltersService
-import cash.p.terminal.modules.market.filters.MarketFiltersViewModel
-import cash.p.terminal.modules.market.filtersresult.MarketFiltersResultService
-import cash.p.terminal.modules.market.filtersresult.MarketFiltersResultViewModel
-import cash.p.terminal.modules.market.metricspage.MetricsPageChartService
-import cash.p.terminal.modules.market.metricspage.MetricsPageViewModel
-import cash.p.terminal.modules.market.platform.MarketPlatformCoinsRepository
-import cash.p.terminal.modules.market.platform.MarketPlatformViewModel
-import cash.p.terminal.modules.market.platform.PlatformChartService
-import cash.p.terminal.modules.market.topcoins.MarketTopCoinsViewModel
-import cash.p.terminal.modules.market.topplatforms.Platform
-import cash.p.terminal.modules.market.tvl.TvlChartService
-import cash.p.terminal.modules.market.tvl.TvlChartViewModel
-import cash.p.terminal.modules.market.tvl.TvlService
-import cash.p.terminal.modules.market.tvl.TvlViewItemFactory
-import cash.p.terminal.modules.market.tvl.TvlViewModel
-import cash.p.terminal.modules.metricchart.MetricsType
-import cash.p.terminal.modules.metricchart.ProChartModule
-import cash.p.terminal.modules.metricchart.ProChartService
 import cash.p.terminal.modules.restorelocal.RestoreLocalViewModel
 import cash.p.terminal.modules.watchaddress.WatchAddressViewModel
 import cash.p.terminal.modules.watchaddress.selectblockchains.SelectBlockchainsViewModel
@@ -246,7 +205,6 @@ import cash.p.terminal.core.managers.AddressLabelManager
 import cash.p.terminal.modules.balance.BalancePlatformActions
 import cash.p.terminal.modules.chart.ChartIndicatorManager
 import cash.p.terminal.core.managers.CoinManager
-import cash.p.terminal.wallet.providers.CryptoCompareProvider
 import io.horizontalsystems.core.CurrencyManager
 import cash.p.terminal.core.managers.DeletedAccountsCleanup
 import cash.p.terminal.shared.main.DesktopHudMessenger
@@ -254,7 +212,6 @@ import cash.p.terminal.core.managers.EvmHardwareSigners
 import cash.p.terminal.core.managers.EvmSignerFactory
 import cash.p.terminal.data.repository.EvmTransactionRepository
 import cash.p.terminal.network.pirate.domain.useCase.FiatCurrencyRateService
-import cash.p.terminal.modules.market.tvl.GlobalMarketRepository
 import cash.p.terminal.modules.managewallets.HardwareWalletKeyProvisioner
 import cash.p.terminal.wallet.policy.HardwareWalletTokenPolicy
 import cash.p.terminal.wallet.IAccountCleaner
@@ -277,14 +234,10 @@ import cash.p.terminal.shared.settings.SettingsPages
 import cash.p.terminal.modules.blockchainstatus.StatusReportExporter
 import cash.p.terminal.core.storage.SwapProviderTransactionsStorage
 import cash.p.terminal.core.usecase.SyncPendingMultiSwapUseCase
-import cash.p.terminal.modules.coin.overview.TokenWalletActions
+import cash.p.terminal.modules.coin.TokenWalletActions
 import cash.p.terminal.core.usecase.UpdateSwapProviderTransactionsStatusUseCase
 import cash.p.terminal.network.alphaaml.api.AlphaAmlApi
-import io.horizontalsystems.chartview.chart.AbstractChartService
-import io.horizontalsystems.chartview.chart.ChartModule
-import io.horizontalsystems.chartview.chart.ChartViewModel
 import io.horizontalsystems.core.entities.Blockchain
-import io.horizontalsystems.core.entities.Currency
 import io.horizontalsystems.ethereumkit.core.EthereumKit
 import io.horizontalsystems.ethereumkit.models.RpcSource
 import io.ktor.client.engine.HttpClientEngine
@@ -546,37 +499,13 @@ class DesktopKoinGraphTest {
     }
 
     private fun marketInjections() = arrayOf(
-        definition<MarketTopCoinsViewModel>(TopMarket::class, SortingField::class),
-        definition<MarketFiltersViewModel>(MarketFiltersService::class),
-        definition<MarketFiltersResultViewModel>(MarketFiltersResultService::class),
-        definition<MarketCategoryViewModel>(MarketCategoryService::class),
-        definition<MarketPlatformViewModel>(Platform::class, MarketPlatformCoinsRepository::class),
-        definition<ChartViewModel>(AbstractChartService::class, ChartModule.ChartNumberFormatter::class),
-        definition<CoinCategoryMarketDataChartService>(String::class),
-        definition<PlatformChartService>(Platform::class),
-        definition<TvlViewModel>(TvlService::class, TvlViewItemFactory::class),
-        definition<TvlChartViewModel>(TvlChartService::class, ChartCurrencyValueFormatterShortened::class),
-        definition<MetricsPageViewModel>(MetricsType::class),
-        definition<MetricsPageChartService>(MetricsType::class),
+        definition<MarketPickViewModel>(PickKind::class, RankLimit::class),
+        definition<FinanceViewModel>(FinanceTab::class),
+        definition<CoinPickerViewModel>(PickerPurpose::class),
     )
 
     private fun coinPageInjections() = arrayOf(
-        definition<CoinViewModel>(FullCoin::class, CoinService::class, List::class),
-        definition<CoinOverviewViewModel>(FullCoin::class, CoinOverviewService::class, CoinViewFactory::class),
-        definition<CoinOverviewChartService>(String::class),
-        definition<ProChartService>(String::class, ProChartModule.ChartType::class),
-        definition<MovingAverageSettingViewModel>(ChartIndicatorSetting::class),
-        definition<MacdSettingViewModel>(ChartIndicatorSetting::class),
-        definition<RsiSettingViewModel>(ChartIndicatorSetting::class),
-        definition<CoinAnalyticsViewModel>(CoinAnalyticsService::class, String::class),
-        definition<CoinAuditsViewModel>(List::class),
-        definition<CoinMarketsViewModel>(CoinMarketsService::class),
-        definition<CoinInvestmentsViewModel>(CoinInvestmentsService::class),
-        definition<CoinMajorHoldersViewModel>(String::class, Blockchain::class, CoinViewFactory::class),
-        definition<CoinReportsViewModel>(CoinReportsService::class),
-        definition<CoinTreasuriesViewModel>(CoinTreasuriesService::class),
-        definition<DetectorsViewModel>(String::class, List::class),
-        definition<CoinRankViewModel>(RankType::class, Currency::class),
+        definition<CoinPageViewModel>(CoinPageKey::class),
     )
 
     private fun sendInjections() = arrayOf(
@@ -754,13 +683,11 @@ class DesktopKoinGraphTest {
             AddressLabelManager::class,
             ChartIndicatorManager::class,
             CoinManager::class,
-            CryptoCompareProvider::class,
             CurrencyManager::class,
             DesktopHudMessenger::class,
             EvmHardwareSigners::class,
             EvmSignerFactory::class,
             FiatCurrencyRateService::class,
-            GlobalMarketRepository::class,
             HardwareWalletTokenPolicy::class,
             IBackupManager::class,
             IConnectivityManager::class,

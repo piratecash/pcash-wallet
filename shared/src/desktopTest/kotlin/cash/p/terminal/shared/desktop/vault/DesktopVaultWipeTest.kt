@@ -70,7 +70,7 @@ class DesktopVaultWipeTest {
             Gson(),
             dispatcherProvider,
         )
-        val chartIndicatorManager = ChartIndicatorManager(indicatorStorage, settingsStore, dispatcherProvider)
+        val chartIndicatorManager = ChartIndicatorManager(indicatorStorage, settingsStore)
         val languageManager = DesktopLanguageManager(settingsStore)
         val systemLocaleTag = Locale.getDefault().toLanguageTag()
         val vault = vault(settingsStore, favoritesManager, currencyManager, chartIndicatorManager, languageManager)
@@ -82,7 +82,7 @@ class DesktopVaultWipeTest {
         currencyManager.setBaseCurrencyCode("EUR")
         favoritesManager.add("bitcoin")
         languageManager.currentLocaleTag = "ru"
-        indicatorStorage.disable(ChartIndicatorSetting.defaults().first().id)
+        indicatorStorage.insertAll(listOf(ChartIndicatorSetting.defaults().first().copy(enabled = false)))
 
         assertEquals(WipeOutcome.SUCCESS, vault.wipe())
 
@@ -95,7 +95,7 @@ class DesktopVaultWipeTest {
         assertEquals(DefaultCurrencyManager.DEFAULT_CURRENCY_CODE, currencyManager.baseCurrency.code)
         assertEquals(
             ChartIndicatorSetting.defaults().map { it.id to it.enabled },
-            indicatorStorage.allFlow().first().map { it.id to it.enabled },
+            indicatorStorage.all().map { it.id to it.enabled },
         )
         assertEquals(systemLocaleTag, languageManager.currentLocaleTag)
         assertEquals(systemLocaleTag, Locale.getDefault().toLanguageTag())

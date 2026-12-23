@@ -18,7 +18,7 @@ import cash.p.terminal.modules.multiswap.exchange.LegStatus
 import cash.p.terminal.modules.multiswap.exchange.LegUiState
 import cash.p.terminal.modules.multiswap.exchange.MultiSwapExchangePresentation
 import cash.p.terminal.modules.multiswap.exchange.MultiSwapExchangeUiState
-import cash.p.terminal.ui.compose.components.swapinput.AmountInputResult
+import io.horizontalsystems.core.AmountInputResult
 import cash.p.terminal.wallet.badge
 import cash.p.terminal.wallet.coinImageUrl
 import cash.p.terminal.wallet.MarketKitWrapper

@@ -22,8 +22,6 @@ import cash.p.terminal.shared.main.MainDestination
 import cash.p.terminal.shared.main.launchDestination
 import cash.p.terminal.shared.main.rememberedMainTab
 import cash.p.terminal.modules.coin.CoinPage
-import cash.p.terminal.modules.market.platform.MarketPlatformPage
-import cash.p.terminal.modules.market.topplatforms.Platform
 import cash.p.terminal.modules.walletconnect.WCManager
 import cash.p.terminal.modules.walletconnect.WCSessionManager
 import cash.p.terminal.modules.walletconnect.list.WCListPage
@@ -342,15 +340,6 @@ class MainViewModel(
                     deeplinkString.contains("coin-page") -> {
                         uid?.let {
                             deeplinkPage = DeeplinkPage(CoinPage(CoinFragmentInput(it)), fromBottom = false)
-                            tab = MainDestination.Market
-                        }
-                    }
-
-                    deeplinkString.contains("top-platforms") -> {
-                        val title = deepLink.getQueryParameterSafe("title")
-                        if (title != null && uid != null) {
-                            val platform = Platform(uid, title)
-                            deeplinkPage = DeeplinkPage(MarketPlatformPage(platform), fromBottom = false)
                             tab = MainDestination.Market
                         }
                     }

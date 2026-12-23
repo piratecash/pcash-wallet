@@ -1,7 +1,7 @@
 package cash.p.terminal.featureStacking.ui.calculatorScreen
 
 import cash.p.terminal.featureStacking.ui.stackingCoinScreen.StakingPriceProvider
-import cash.p.terminal.featureStacking.ui.staking.StackingType
+import cash.p.terminal.wallet.StackingType
 import cash.p.terminal.network.pirate.domain.enity.CalculatorData
 import cash.p.terminal.network.pirate.domain.enity.CalculatorItemData
 import cash.p.terminal.network.pirate.domain.enity.PeriodType

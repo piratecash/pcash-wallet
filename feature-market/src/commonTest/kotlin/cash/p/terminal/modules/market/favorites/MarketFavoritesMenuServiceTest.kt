@@ -1,6 +1,7 @@
 package cash.p.terminal.modules.market.favorites
 
 import cash.p.terminal.modules.market.TimeDuration
+import cash.p.terminal.modules.market.SortingField
 import cash.p.terminal.wallet.favorites.MarketFavoritesChangeListener
 import io.horizontalsystems.core.MarketSettingsStore
 import io.mockk.every
@@ -16,10 +17,10 @@ class MarketFavoritesMenuServiceTest {
     private val service = MarketFavoritesMenuService(settings, changeListener)
 
     @Test
-    fun listSorting_set_writesNameAndNotifiesOnce() {
-        service.listSorting = WatchlistSorting.Gainers
+    fun sorting_set_writesNameAndNotifiesTheWidgetOnce() {
+        service.sorting = SortingField.TopGainers
 
-        verify(exactly = 1) { settings.marketFavoritesSorting = "Gainers" }
+        verify(exactly = 1) { settings.marketCoinsSorting = "TopGainers" }
         verify(exactly = 1) { changeListener.onFavoritesChanged() }
     }
 
@@ -32,27 +33,19 @@ class MarketFavoritesMenuServiceTest {
     }
 
     @Test
-    fun showSignals_set_writesValueAndNotifiesOnce() {
-        service.showSignals = true
+    fun sorting_storedName_returnsMatchingSorting() {
+        every { settings.marketCoinsSorting } returns "LowestCap"
 
-        verify(exactly = 1) { settings.marketFavoritesShowSignals = true }
-        verify(exactly = 1) { changeListener.onFavoritesChanged() }
+        assertEquals(SortingField.LowestCap, service.sorting)
     }
 
     @Test
-    fun listSorting_storedName_returnsMatchingSorting() {
-        every { settings.marketFavoritesSorting } returns "LowestCap"
+    fun sorting_nullOrUnknownName_returnsHighestCap() {
+        every { settings.marketCoinsSorting } returns null
+        assertEquals(SortingField.HighestCap, service.sorting)
 
-        assertEquals(WatchlistSorting.LowestCap, service.listSorting)
-    }
-
-    @Test
-    fun listSorting_nullOrUnknownName_returnsManual() {
-        every { settings.marketFavoritesSorting } returns null
-        assertEquals(WatchlistSorting.Manual, service.listSorting)
-
-        every { settings.marketFavoritesSorting } returns "Removed"
-        assertEquals(WatchlistSorting.Manual, service.listSorting)
+        every { settings.marketCoinsSorting } returns "Removed"
+        assertEquals(SortingField.HighestCap, service.sorting)
     }
 
     @Test

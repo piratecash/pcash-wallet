@@ -68,6 +68,22 @@ class SafeNavigationInNavDisplayTest {
     }
 
     @Test
+    fun navigateUpSafely_calledBySheetUncoveredBySheetOnTop_closesIt() {
+        val send = SendPage()
+        val lower = SelfClosingPage(bottomSheet = true)
+        val upper = SelfClosingPage(bottomSheet = true)
+        push(send, lower, upper)
+        composeRule.runOnIdle { upper.closeRequested = true }
+        composeRule.waitForIdle()
+        BackNavigationGate.release()
+
+        composeRule.runOnIdle { lower.closeRequested = true }
+        composeRule.waitForIdle()
+
+        assertEquals(listOf(root, send), backStack.toList())
+    }
+
+    @Test
     fun navigateUpSafely_calledBySettledTopPage_closesPage() {
         val page = SelfClosingPage()
         push(page)

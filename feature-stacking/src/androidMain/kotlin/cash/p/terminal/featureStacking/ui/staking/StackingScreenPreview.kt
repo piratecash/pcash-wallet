@@ -9,6 +9,7 @@ import cash.p.terminal.resources.cosanta
 import cash.p.terminal.resources.pirate_cash
 import cash.p.terminal.ui_compose.components.TabItem
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
+import cash.p.terminal.wallet.StackingType
 import org.jetbrains.compose.resources.stringResource
 
 @Preview(showBackground = true)

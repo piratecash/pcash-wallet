@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -13,6 +14,7 @@ import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -20,6 +22,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performScrollToNode
 import androidx.navigation3.runtime.NavBackStack
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.espresso.Espresso
 import cash.p.terminal.modules.balance.BalanceViewItem
 import cash.p.terminal.modules.balance.SyncingProgress
 import cash.p.terminal.modules.displayoptions.DisplayDiffOptionType
@@ -91,6 +94,30 @@ class TokenBalanceSearchScrollTest {
 
         composeTestRule.onNode(hasSetTextAction()).assertIsFocused().assertIsDisplayed()
         composeTestRule.onNodeWithText(BALANCE).assertDoesNotExist()
+    }
+
+    @Test
+    fun searchClick_appBarAbove_noSecondBackButtonAndEmptyFieldClosesWithX() {
+        setContent()
+        composeTestRule.onNodeWithContentDescription("Search").performClick()
+        composeTestRule.onAllNodesWithContentDescription("Back").assertCountEquals(1)
+
+        composeTestRule.onNodeWithContentDescription("Close").performClick()
+
+        composeTestRule.onNode(hasSetTextAction()).assertDoesNotExist()
+        composeTestRule.onNodeWithContentDescription("Search").assertIsDisplayed()
+    }
+
+    @Test
+    fun systemBack_searchActive_closesSearch() {
+        setContent()
+        composeTestRule.onNodeWithContentDescription("Search").performClick()
+        composeTestRule.waitForIdle()
+
+        Espresso.pressBack()
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNode(hasSetTextAction()).assertDoesNotExist()
     }
 
     @Test

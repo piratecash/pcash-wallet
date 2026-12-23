@@ -24,8 +24,8 @@ import cash.p.terminal.core.storage.PendingMultiSwapStorage
 import cash.p.terminal.core.providers.SharedAppConfig
 import cash.p.terminal.core.supported
 import cash.p.terminal.core.supports
-import cash.p.terminal.featureStacking.ui.staking.StackingType
-import cash.p.terminal.featureStacking.ui.staking.stackingType
+import cash.p.terminal.wallet.StackingType
+import cash.p.terminal.wallet.stackingType
 import cash.p.terminal.core.utils.AddressUriParser
 import cash.p.terminal.core.utils.AddressUriResult
 import cash.p.terminal.entities.AddressUri

@@ -237,7 +237,6 @@ import cash.p.terminal.modules.balance.AndroidBalancePlatformActions
 import cash.p.terminal.modules.balance.BalancePlatformActions
 import cash.p.terminal.modules.managewallets.AndroidHardwareWalletKeyProvisioner
 import cash.p.terminal.modules.managewallets.HardwareWalletKeyProvisioner
-import cash.p.terminal.modules.coin.overview.MarketFeatureConfig
 import cash.p.terminal.modules.walletconnect.WCSessionManager
 import cash.p.terminal.modules.walletconnect.handler.WCHandlerEvm
 import cash.p.terminal.modules.walletconnect.stellar.WCHandlerStellar
@@ -478,7 +477,6 @@ val managerModule = module {
         WalletPlatformPages::class,
         WalletSendPages::class,
     )
-    single { MarketFeatureConfig(AppConfigProvider.guidesUrl) }
     singleOf(::BalanceViewTypeManager)
     singleOf(::DeviceFlipDetector)
     singleOf(::BalanceHideOnFlipManager) { createdAtStart() } bind BalanceHideOnFlipHandler::class

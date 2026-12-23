@@ -103,7 +103,6 @@ ktor = "3.4.2"
 kotlinx-serialization-json = "1.10.0"
 androidx-constraintlayout = "2.2.1"
 android-core-ktx = "1.18.0"
-twitterText = "3.1.0"
 workRuntimeKtx = "2.11.2"
 workRxjava2 = "2.11.2"
 zcashSdkKmp = "v1.8.1"
@@ -191,6 +190,7 @@ coil-gif = { group = "io.coil-kt.coil3", name = "coil-gif", version.ref = "coil"
 compottie = { group = "io.github.alexzhirkevich", name = "compottie", version.ref = "compottie" }
 androidx-annotation = { group = "androidx.annotation", name = "annotation", version.ref = "annotation" }
 leakcanary-android = { module = "com.squareup.leakcanary:leakcanary-android", version.ref = "leakcanaryAndroid" }
+leakcanary-android-process = { module = "com.squareup.leakcanary:leakcanary-android-process", version.ref = "leakcanaryAndroid" }
 lifecycle-viewmodel-ktx = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-ktx", version.ref = "lifecycle-viewmodel-compose" }
 lifecycle-viewmodel-compose = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-compose", version.ref = "lifecycle-viewmodel-compose" }
 lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycle-viewmodel-compose" }
@@ -299,7 +299,6 @@ kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-cor
 ktor-kotlinx-serialization = { group = "io.ktor", name = "ktor-serialization-kotlinx-json", version.ref = "ktor" }
 javax-inject = { group = "javax.inject", name = "javax.inject", version.ref = "javax-inject" }
 androidx-material3-android = { group = "androidx.compose.material3", name = "material3-android" }
-twitter-text = { module = "com.twitter.twittertext:twitter-text", version.ref = "twitterText" }
 web3j-core = { module = "org.web3j:core", version.ref = "coreVersion" }
 web3j-crypto = { module = "org.web3j:crypto", version.ref = "coreVersion" }
 zcash-sdk-kmp = { module = "com.github.piratecash.zcash-sdk-kmp:zcash-sdk", version.ref = "zcashSdkKmp" }

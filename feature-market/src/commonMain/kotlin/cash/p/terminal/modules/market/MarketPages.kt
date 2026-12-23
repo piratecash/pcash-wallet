@@ -5,4 +5,5 @@ import cash.p.terminal.navigation.HSPage
 /** Pages of the Android shell that market screens open; `null` means the platform has no such page. */
 interface MarketPages {
     fun markdown(url: String): HSPage?
+    fun staking(coinUid: String): HSPage?
 }

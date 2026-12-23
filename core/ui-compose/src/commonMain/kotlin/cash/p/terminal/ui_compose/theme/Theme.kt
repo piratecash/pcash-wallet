@@ -72,6 +72,13 @@ val lightPalette = Colors(
     premiumHeaderFade60 = BaseL.copy(alpha = 0.6f),
     premiumHeaderFade0 = BaseL.copy(alpha = 0f),
     premiumTitleShadow = BaseL.copy(alpha = 0.9f),
+    chartSeriesA = ChartSeriesAL,
+    chartSeriesB = ChartSeriesBL,
+    chartRatio = ChartRatioL,
+    chartSeriesA12 = ChartSeriesAL.copy(alpha = 0.12f),
+    chartSeriesB12 = ChartSeriesBL.copy(alpha = 0.12f),
+    chartRatio12 = ChartRatioL.copy(alpha = 0.12f),
+    portfolioShares = PortfolioShares,
 )
 
 val darkPalette = Colors(
@@ -136,6 +143,13 @@ val darkPalette = Colors(
     premiumHeaderFade60 = BaseD.copy(alpha = 0.6f),
     premiumHeaderFade0 = BaseD.copy(alpha = 0f),
     premiumTitleShadow = Color.Black.copy(alpha = 0.9f),
+    chartSeriesA = ChartSeriesAD,
+    chartSeriesB = ChartSeriesBD,
+    chartRatio = ChartRatioD,
+    chartSeriesA12 = ChartSeriesAD.copy(alpha = 0.12f),
+    chartSeriesB12 = ChartSeriesBD.copy(alpha = 0.12f),
+    chartRatio12 = ChartRatioD.copy(alpha = 0.12f),
+    portfolioShares = PortfolioShares,
 )
 
 @Composable

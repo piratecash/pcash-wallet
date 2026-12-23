@@ -6,7 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cash.p.terminal.featureStacking.ui.StakingChartDisplayMode
 import cash.p.terminal.featureStacking.ui.dailyRates
-import cash.p.terminal.featureStacking.ui.staking.StackingType
+import cash.p.terminal.wallet.StackingType
 import cash.p.terminal.network.data.entity.ChartPeriod
 import cash.p.terminal.network.pirate.domain.enity.StakePage
 import cash.p.terminal.network.pirate.domain.enity.TrialPremiumResult

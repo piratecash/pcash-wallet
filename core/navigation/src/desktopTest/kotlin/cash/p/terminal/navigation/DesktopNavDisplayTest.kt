@@ -44,7 +44,7 @@ class DesktopNavDisplayTest {
     }
 
     @Test
-    fun viewModelStoreOwnerForRoot_fromChildPage_returnsRootPageOwner() = runComposeUiTest {
+    fun viewModelStoreOwnerForPage_rootFromChildPage_returnsRootPageOwner() = runComposeUiTest {
         val rootOwners = mutableListOf<ViewModelStoreOwner>()
         val childOwners = mutableListOf<ViewModelStoreOwner>()
         backStack.clear()
@@ -70,9 +70,9 @@ private class LabeledSheet(private val label: String) : HSBottomSheet(
 private open class OwnerCapturingPage(private val owners: MutableList<ViewModelStoreOwner>) : HSPage() {
     @Composable
     override fun GetContent(navigation: HSNavigation) {
-        owners += navigation.viewModelStoreOwnerForRoot()
+        owners += navigation.viewModelStoreOwnerForPage(OwnerCapturingRootPage::class)
     }
 }
 
-// A distinct class, as the lookup resolves the root by class.
+// A distinct class, as the lookup finds the owner page by class.
 private class OwnerCapturingRootPage(owners: MutableList<ViewModelStoreOwner>) : OwnerCapturingPage(owners)

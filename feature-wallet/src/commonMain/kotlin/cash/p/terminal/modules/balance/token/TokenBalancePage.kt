@@ -16,7 +16,7 @@ import cash.p.terminal.feature.wallet.SecretActionAuthorizer
 import cash.p.terminal.feature.wallet.WalletPlatformPages
 import cash.p.terminal.feature.wallet.rescanConfirmation
 import cash.p.terminal.featureStacking.ui.staking.StackingPage
-import cash.p.terminal.featureStacking.ui.staking.stackingType
+import cash.p.terminal.wallet.stackingType
 import cash.p.terminal.modules.balance.token.TokenBalanceModule.HistoryRescanRowState
 import cash.p.terminal.modules.balance.token.TokenBalanceModule.HistoryRescanUiState
 import cash.p.terminal.modules.balance.token.addresspoisoning.AddressPoisoningViewModel

@@ -57,6 +57,10 @@ naming:
     active: false  # multiple top-level declarations per file is common
 
 style:
+  FunctionOnlyReturningConstant:
+    active: true
+    # A nonDebug stub mirrors the debug variant's function signature, so it cannot become a constant.
+    excludes: ['**/src/nonDebug/**']
   ForbiddenComment:
     active: true
     # TODO comments stay allowed; only ticket references are banned (they go stale).

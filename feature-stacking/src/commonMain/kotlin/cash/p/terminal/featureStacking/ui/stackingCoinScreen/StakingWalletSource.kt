@@ -1,7 +1,7 @@
 package cash.p.terminal.featureStacking.ui.stackingCoinScreen
 
-import cash.p.terminal.featureStacking.ui.staking.StackingType
-import cash.p.terminal.featureStacking.ui.staking.stackingType
+import cash.p.terminal.wallet.StackingType
+import cash.p.terminal.wallet.stackingType
 import cash.p.terminal.premium.domain.PremiumNetworkGate
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.IAdapterManager

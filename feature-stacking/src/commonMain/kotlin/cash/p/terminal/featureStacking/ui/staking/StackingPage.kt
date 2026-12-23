@@ -10,6 +10,7 @@ import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.navigateUpSafely
 import cash.p.terminal.ui_compose.components.LocalHudMessenger
 import cash.p.terminal.ui_compose.components.openOrNotifyUnsupported
+import cash.p.terminal.wallet.StackingType
 import cash.p.terminal.wallet.navigation.WalletPages
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel

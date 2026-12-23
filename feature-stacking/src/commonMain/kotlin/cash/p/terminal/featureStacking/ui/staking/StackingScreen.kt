@@ -30,6 +30,7 @@ import cash.p.terminal.ui_compose.components.BottomSheetSurface
 import cash.p.terminal.ui_compose.components.HsBackButton
 import cash.p.terminal.ui_compose.components.Tabs
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
+import cash.p.terminal.wallet.StackingType
 import cash.p.terminal.wallet.Token
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource

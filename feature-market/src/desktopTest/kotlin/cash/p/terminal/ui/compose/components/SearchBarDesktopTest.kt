@@ -58,7 +58,8 @@ class SearchBarDesktopTest {
         }
 
         onNode(hasSetTextAction()).performTextInput("btc")
-        onNodeWithContentDescription("Cancel").assertIsDisplayed().performClick()
+        onNodeWithContentDescription("Clear search").assertIsDisplayed().performClick()
+        waitForIdle()
 
         assertEquals(listOf("btc", ""), texts)
     }
@@ -82,7 +83,7 @@ class SearchBarDesktopTest {
         waitForIdle()
 
         onNodeWithText("bitcoin").assertIsDisplayed()
-        onNodeWithContentDescription("Cancel").assertIsDisplayed()
+        onNodeWithContentDescription("Clear search").assertIsDisplayed()
         onNodeWithContentDescription("Search").assertDoesNotExist()
         // The caller's filter does not survive a recreation everywhere, so it hears the query again.
         assertEquals(listOf("bitcoin", "bitcoin"), texts)

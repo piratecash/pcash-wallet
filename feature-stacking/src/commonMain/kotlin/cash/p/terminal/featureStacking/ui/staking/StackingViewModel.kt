@@ -7,6 +7,7 @@ import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.cosanta
 import cash.p.terminal.resources.pirate_cash
 import cash.p.terminal.ui_compose.components.TabItem
+import cash.p.terminal.wallet.StackingType
 import io.horizontalsystems.core.Translator
 
 internal class StackingViewModel(initialType: StackingType?) : ViewModel() {

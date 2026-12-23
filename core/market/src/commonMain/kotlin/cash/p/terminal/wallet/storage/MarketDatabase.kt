@@ -5,11 +5,11 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.RoomDatabaseConstructor
 import androidx.room.TypeConverters
+import androidx.room.migration.Migration
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
 import cash.p.terminal.wallet.models.CoinHistoricalPrice
 import cash.p.terminal.wallet.models.CoinPrice
-import cash.p.terminal.wallet.models.GlobalMarketInfo
 import cash.p.terminal.wallet.models.SyncerState
 import co.touchlab.kermit.Logger
 import java.io.InputStream
@@ -26,10 +26,9 @@ private val logger = Logger.withTag("MarketDatabase")
         TokenRecord::class,
         CoinPrice::class,
         CoinHistoricalPrice::class,
-        GlobalMarketInfo::class,
         SyncerState::class,
     ],
-    version = 18,
+    version = 19,
     exportSchema = false
 )
 @TypeConverters(DatabaseTypeConverters::class)
@@ -38,7 +37,6 @@ abstract class MarketDatabase : RoomDatabase() {
     internal abstract fun coinDao(): CoinDao
     abstract fun coinPriceDao(): CoinPriceDao
     abstract fun coinHistoricalPriceDao(): CoinHistoricalPriceDao
-    abstract fun globalMarketInfoDao(): GlobalMarketInfoDao
     abstract fun syncerStateDao(): SyncerStateDao
 
     companion object {
@@ -62,6 +60,13 @@ abstract class MarketDatabase : RoomDatabase() {
 
             return insertCount
         }
+    }
+}
+
+/** Explicit, because the destructive fallback would throw away the synced coin catalog and prices. */
+internal object MarketMigration18To19 : Migration(18, 19) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("DROP TABLE IF EXISTS GlobalMarketInfo")
     }
 }
 

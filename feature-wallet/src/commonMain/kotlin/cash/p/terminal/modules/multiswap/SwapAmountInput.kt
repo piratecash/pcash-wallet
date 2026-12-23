@@ -1,7 +1,7 @@
 package cash.p.terminal.modules.multiswap
 
-import cash.p.terminal.ui.compose.components.swapinput.AmountInputResult
-import cash.p.terminal.ui.compose.components.swapinput.parseAmountInput
+import io.horizontalsystems.core.AmountInputResult
+import io.horizontalsystems.core.parseAmountInput
 import java.math.BigDecimal
 import java.math.RoundingMode
 

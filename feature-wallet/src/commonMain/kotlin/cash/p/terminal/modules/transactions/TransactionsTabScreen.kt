@@ -70,9 +70,9 @@ import cash.p.terminal.ui_compose.TransparentModalBottomSheet
 import cash.p.terminal.ui_compose.ColorName
 import cash.p.terminal.ui_compose.ColoredValue
 import cash.p.terminal.ui_compose.components.AppBar
-import cash.p.terminal.ui_compose.components.HsBackButton
 import cash.p.terminal.ui_compose.components.LocalHudMessenger
 import cash.p.terminal.ui_compose.components.MenuItem
+import cash.p.terminal.ui_compose.components.SearchBarRow
 import cash.p.terminal.ui_compose.components.SnackbarDuration
 import cash.p.terminal.ui_compose.components.subhead1_grey
 import cash.p.terminal.ui_compose.entities.ViewState
@@ -334,18 +334,16 @@ private fun TransactionsAppBar(
 ) {
     val calendarItems = listOfNotNull(onCalendarClick?.let { calendarMenuItem(uiState.period.active, it) })
     if (uiState.searchActive) {
-        AppBar(
-            title = {
-                TransactionSearchField(
-                    query = uiState.searchQuery,
-                    onQueryChange = onSearchQueryChange,
-                )
+        SearchBarRow(
+            query = uiState.searchQuery,
+            onQueryChange = onSearchQueryChange,
+            onBack = onSearchClose,
+            endPadding = if (onCalendarClick == null) 16.dp else 4.dp,
+            trailing = {
+                onCalendarClick?.let {
+                    TransactionCalendarButton(active = uiState.period.active, onClick = it)
+                }
             },
-            navigationIcon = {
-                HsBackButton(onClick = onSearchClose)
-            },
-            menuItems = calendarItems,
-            showSpinner = false
         )
     } else {
         AppBar(

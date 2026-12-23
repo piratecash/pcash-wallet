@@ -9,8 +9,8 @@ import cash.p.terminal.wallet.favorites.MarketFavoritesManager
 import cash.p.terminal.wallet.favorites.MarketFavoritesMigration
 
 /**
- * Seeds the favorites DataStore from the pre-KMP Android stores: the `FavoriteCoin` table and the
- * manual order CSV in the default SharedPreferences.
+ * Seeds the favorites DataStore from the pre-KMP `FavoriteCoin` table and drops the manual order CSV those
+ * versions kept in the default SharedPreferences.
  */
 class MarketFavoritesDataMigration(
     private val dao: MarketFavoritesDao,
@@ -23,10 +23,6 @@ class MarketFavoritesDataMigration(
     override suspend fun migrate(currentData: Preferences): Preferences =
         currentData.toMutablePreferences().apply {
             set(MarketFavoritesManager.FAVORITE_COIN_UIDS, dao.getAll().map { it.coinUid }.toSet())
-            set(
-                MarketFavoritesManager.MANUAL_SORTING_ORDER,
-                preferences.getString(MANUAL_SORTING_ORDER_KEY, null).orEmpty()
-            )
             set(MIGRATED, true)
         }.toPreferences()
 

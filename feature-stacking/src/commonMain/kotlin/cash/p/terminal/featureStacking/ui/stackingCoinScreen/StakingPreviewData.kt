@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import cash.p.terminal.featureStacking.ui.StakingChartDisplayMode
-import cash.p.terminal.featureStacking.ui.staking.StackingType
+import cash.p.terminal.wallet.StackingType
 import cash.p.terminal.network.pirate.domain.enity.MasternodeType
 import cash.p.terminal.premium.domain.usecase.PremiumType
 import cash.p.terminal.wallet.Token

@@ -62,7 +62,7 @@ import cash.p.terminal.resources.staking_chart_unavailable
 import cash.p.terminal.resources.staking_chart_units
 import cash.p.terminal.resources.week_period
 import cash.p.terminal.resources.year_period
-import cash.p.terminal.featureStacking.ui.staking.StackingType
+import cash.p.terminal.wallet.StackingType
 import cash.p.terminal.ui_compose.components.ButtonSecondaryDefault
 import cash.p.terminal.ui_compose.components.HSCircularProgressIndicator
 import cash.p.terminal.ui_compose.components.plateBackground

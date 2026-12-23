@@ -23,7 +23,6 @@ import cash.p.terminal.modules.market.MarketModule
 import cash.p.terminal.modules.market.TimeDuration
 import cash.p.terminal.modules.premium.settings.PollingInterval
 import cash.p.terminal.modules.softwareupdate.domain.UpdateCheckInterval
-import cash.p.terminal.modules.market.favorites.WatchlistSorting
 import cash.p.terminal.modules.settings.appearance.AppIcon
 import cash.p.terminal.modules.settings.appearance.PriceChangeInterval
 import cash.p.terminal.modules.calculator.domain.CalculatorAutoLockOption
@@ -47,6 +46,8 @@ import kotlinx.coroutines.flow.update
 import java.util.UUID
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
+import kotlin.properties.ReadWriteProperty
+import kotlin.reflect.KProperty
 
 @Suppress("VariableNaming") // SharedPreferences keys use UPPER_SNAKE_CASE by convention
 class LocalStorageManager(
@@ -95,9 +96,8 @@ class LocalStorageManager(
     private val LAUNCH_PAGE = "launch_page"
     private val APP_ICON = "app_icon"
     private val MAIN_TAB = "main_tab"
-    private val MARKET_FAVORITES_SORTING = "market_favorites_sorting"
-    private val MARKET_FAVORITES_SHOW_SIGNALS = "market_favorites_show_signals"
     private val MARKET_FAVORITES_TIME_DURATION = "market_favorites_time_duration"
+    private val MARKET_CUSTOM_METRICS = "market_custom_metrics"
     private val RELAUNCH_BY_SETTING_CHANGE = "relaunch_by_setting_change"
     private val MARKETS_TAB_ENABLED = "markets_tab_enabled"
     private val BALANCE_AUTO_HIDE_ENABLED = "balance_auto_hide_enabled"
@@ -158,13 +158,6 @@ class LocalStorageManager(
                 null -> editor.remove(SEND_INPUT_TYPE).apply()
                 else -> editor.putString(SEND_INPUT_TYPE, value.name).apply()
             }
-        }
-
-    override var marketSearchRecentCoinUids: List<String>
-        get() = preferences.getString("marketSearchRecentCoinUids", null)?.split(",") ?: listOf()
-        set(value) {
-            preferences.edit().putString("marketSearchRecentCoinUids", value.joinToString(","))
-                .apply()
         }
 
     override var zcashAccountIds: Set<String>
@@ -607,20 +600,6 @@ class LocalStorageManager(
             preferences.edit().putString(MAIN_TAB, value?.name).apply()
         }
 
-    override var marketFavoritesSorting: WatchlistSorting?
-        get() = preferences.getString(MARKET_FAVORITES_SORTING, null)?.let {
-            WatchlistSorting.valueOf(it)
-        }
-        set(value) {
-            preferences.edit().putString(MARKET_FAVORITES_SORTING, value?.name).apply()
-        }
-
-    override var marketFavoritesShowSignals: Boolean
-        get() = preferences.getBoolean(MARKET_FAVORITES_SHOW_SIGNALS, false)
-        set(value) {
-            preferences.edit().putBoolean(MARKET_FAVORITES_SHOW_SIGNALS, value).apply()
-        }
-
     override var marketFavoritesPeriod: TimeDuration?
         get() = preferences.getString(MARKET_FAVORITES_TIME_DURATION, null)?.let {
             TimeDuration.entries.find { period -> period.name == it }
@@ -628,6 +607,32 @@ class LocalStorageManager(
         set(value) {
             preferences.edit().putString(MARKET_FAVORITES_TIME_DURATION, value?.name).apply()
         }
+
+    override var marketCollectionsEnabled by preferences.delegate("market_collections_enabled", true)
+
+    override var marketSparklinesEnabled by preferences.delegate("market_sparklines_enabled", true)
+
+    override var marketPageSize by preferences.delegate("market_page_size", 10)
+
+    override var marketMetricsPreset by nullableString("market_metrics_preset")
+
+    override var marketPeriod by nullableString("market_period")
+
+    override var marketCoinsSorting by nullableString("market_coins_sorting")
+
+    override var marketCustomMetrics: List<String>
+        get() = preferences.getString(MARKET_CUSTOM_METRICS, null)?.split(",")?.filter { it.isNotEmpty() }.orEmpty()
+        set(value) {
+            preferences.edit { putString(MARKET_CUSTOM_METRICS, value.joinToString(",")) }
+        }
+
+    private fun nullableString(key: String) = object : ReadWriteProperty<Any, String?> {
+        override fun getValue(thisRef: Any, property: KProperty<*>) = preferences.getString(key, null)
+
+        override fun setValue(thisRef: Any, property: KProperty<*>, value: String?) {
+            preferences.edit { putString(key, value) }
+        }
+    }
 
     override var relaunchBySettingChange: Boolean
         get() = preferences.getBoolean(RELAUNCH_BY_SETTING_CHANGE, false)

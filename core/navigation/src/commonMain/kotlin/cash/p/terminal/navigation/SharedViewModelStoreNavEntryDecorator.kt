@@ -91,11 +91,6 @@ fun HSNavigation.viewModelStoreOwnerForPage(klass: KClass<out HSPage>): ViewMode
     return rememberChildViewModelStoreOwner(rootViewModelStore, pageKey)
 }
 
-/** The ViewModel store of the root page, the first entry of the back stack. */
-@Composable
-fun HSNavigation.viewModelStoreOwnerForRoot(): ViewModelStoreOwner =
-    viewModelStoreOwnerForPage(backStack.first()::class)
-
 @Composable
 private fun rememberChildViewModelStoreOwner(rootViewModelStore: ViewModelStore, contentKey: Any): ViewModelStoreOwner {
     val savedStateRegistryOwner = LocalSavedStateRegistryOwner.current
