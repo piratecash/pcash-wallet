@@ -64,24 +64,25 @@ class EvmFeeService(
     }
 
     override suspend fun retry() = withContext(serialDispatcher) {
-        _transactionStatusFlow.tryEmit(DataState.Loading)
         if (gasPriceInfoState is DataState.Error) {
+            _transactionStatusFlow.tryEmit(DataState.Loading)
             gasPriceService.retry()
         } else {
-            gasPriceInfoJob?.cancel()
             sync()
         }
     }
 
     private fun sync() {
+        // An estimate for the previous price or data must neither stay sendable nor arrive late.
+        gasPriceInfoJob?.cancel()
+        _transactionStatusFlow.tryEmit(DataState.Loading)
+
         when (val gasPriceInfoState = gasPriceInfoState) {
             is DataState.Error -> {
                 _transactionStatusFlow.tryEmit(gasPriceInfoState)
             }
 
-            DataState.Loading -> {
-                _transactionStatusFlow.tryEmit(DataState.Loading)
-            }
+            DataState.Loading -> Unit
 
             is DataState.Success -> {
                 sync(gasPriceInfoState.data)
@@ -90,23 +91,18 @@ class EvmFeeService(
     }
 
     private fun sync(gasPriceInfo: GasPriceInfo) {
-        gasPriceInfoJob?.cancel()
-        val transactionData = transactionData
+        val transactionData = transactionData ?: return
 
-        if (transactionData != null) {
-            gasPriceInfoJob = coroutineScope.launch {
-                try {
-                    val transaction = feeDataSingle(gasPriceInfo, transactionData)
-                    ensureActive()
-                    sync(transaction)
-                } catch (e: CancellationException) {
-                    // do nothing
-                } catch (e: Throwable) {
-                    _transactionStatusFlow.tryEmit(DataState.Error(e))
-                }
+        gasPriceInfoJob = coroutineScope.launch {
+            try {
+                val transaction = feeDataSingle(gasPriceInfo, transactionData)
+                ensureActive()
+                sync(transaction)
+            } catch (e: CancellationException) {
+                // do nothing
+            } catch (e: Throwable) {
+                _transactionStatusFlow.tryEmit(DataState.Error(e))
             }
-        } else {
-            _transactionStatusFlow.tryEmit(DataState.Loading)
         }
     }
 
@@ -212,9 +208,6 @@ class EvmFeeService(
 
     suspend fun setTransactionData(transactionData: TransactionData) = withContext(serialDispatcher) {
         this@EvmFeeService.transactionData = transactionData
-        // The estimate for the previous data must not stay sendable while the new one runs.
-        _transactionStatusFlow.tryEmit(DataState.Loading)
-        gasPriceInfoJob?.cancel()
         sync()
     }
 

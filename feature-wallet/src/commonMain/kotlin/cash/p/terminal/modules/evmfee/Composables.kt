@@ -145,7 +145,7 @@ fun Eip1559FeeSettings(
                     warnings = priorityFee.warnings,
                     errors = priorityFee.errors,
                     onValueChange = {
-                        viewModel.onSelectGasPrice(maxFee.weiValue, priorityFee.wei(it))
+                        viewModel.onSelectPriorityFee(maxFee.weiValue, priorityFee.wei(it))
                     },
                     onClickIncrement = {
                         viewModel.onIncrementPriorityFee(maxFee.weiValue, priorityFee.weiValue)

@@ -106,6 +106,7 @@ class SendTransactionServiceEvm(
             Eip1559GasPriceService(
                 gasProvider = gasPriceProvider,
                 refreshSignalFlowable = Flowable.empty(),
+                chain = evmKit.chain,
                 initialGasPrice = initialGasPrice as? GasPrice.Eip1559
             )
         } else {

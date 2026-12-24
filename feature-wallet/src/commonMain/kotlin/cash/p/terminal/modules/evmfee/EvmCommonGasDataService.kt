@@ -114,7 +114,7 @@ internal suspend fun recommendedGasPrice(evmKit: EthereumKit): GasPrice =
     if (evmKit.chain.isEIP1559Supported) {
         val feeHistory = Eip1559GasPriceProvider(evmKit)
             .feeHistorySingle(BLOCKS_COUNT, DefaultBlockParameter.Latest, REWARD_PERCENTILE).await()
-        Eip1559FeeHistory.recommendedGasPrice(feeHistory)
+        Eip1559FeeHistory.recommendedGasPrice(evmKit.chain, feeHistory)
     } else {
         GasPrice.Legacy(LegacyGasPriceProvider(evmKit).gasPriceSingle().await())
     }
