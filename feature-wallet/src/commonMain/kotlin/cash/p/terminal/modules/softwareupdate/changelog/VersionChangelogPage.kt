@@ -1,13 +1,12 @@
 package cash.p.terminal.modules.softwareupdate.changelog
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
 import cash.p.terminal.modules.releasenotes.ReleaseNotesScreen
 import cash.p.terminal.modules.softwareupdate.domain.ChangelogRequest
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.navigateUpSafely
-import cash.p.terminal.ui.helpers.LinkHelper
+import cash.p.terminal.ui_compose.components.LocalUrlOpener
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -19,7 +18,7 @@ class VersionChangelogPage(
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {
-        val context = LocalContext.current
+        val urlOpener = LocalUrlOpener.current
         val request = if (isActiveBranch) {
             ChangelogRequest.active(minor, tagName)
         } else {
@@ -34,7 +33,7 @@ class VersionChangelogPage(
             onRetryClick = viewModel::retry,
             onWhatsNewShown = {},
             onShowChangelogToggle = viewModel::onShowChangelogToggle,
-            onUrlClick = { url -> LinkHelper.openLinkInAppBrowser(context, url) },
+            onUrlClick = urlOpener::open,
         )
     }
 }

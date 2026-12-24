@@ -4,9 +4,6 @@ import cash.p.terminal.modules.hardwarewallet.HardwareCardViewModel
 import cash.p.terminal.modules.main.MainActivityViewModel
 import cash.p.terminal.modules.main.MainViewModel
 import cash.p.terminal.modules.manageaccounts.PendingTangemImportViewModel
-import cash.p.terminal.modules.softwareupdate.SoftwareUpdateViewModel
-import cash.p.terminal.modules.softwareupdate.changelog.VersionChangelogViewModel
-import cash.p.terminal.modules.softwareupdate.history.VersionHistoryViewModel
 import cash.p.terminal.modules.settings.security.tor.SecurityTorSettingsViewModel
 import cash.p.terminal.modules.pin.unlock.PinUnlockViewModel
 import cash.p.terminal.modules.markdown.localreader.MarkdownLocalViewModel
@@ -43,9 +40,6 @@ val viewModelModule = module {
 
     viewModelOf(::MainViewModel)
     viewModelOf(::MainActivityViewModel)
-    viewModelOf(::SoftwareUpdateViewModel)
-    viewModelOf(::VersionHistoryViewModel)
-    viewModel { params -> VersionChangelogViewModel(params.get(), get(), get()) }
     viewModelOf(::GuidesViewModel)
     viewModelOf(::WCRequestEvmViewModel)
     viewModelOf(::PrivacyViewModel)

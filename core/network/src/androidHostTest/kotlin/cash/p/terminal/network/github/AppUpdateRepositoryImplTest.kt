@@ -34,6 +34,17 @@ class AppUpdateRepositoryImplTest {
     }
 
     @Test
+    fun getVersionHistoryMinors_wholeMajorFile_isListedAboveOlderMajors() = runTest {
+        coEvery { api.getFolderContents("release-notes/en") } returns listOf(
+            GithubContentDto("0.61.x.md"),
+            GithubContentDto("1.x.x.md"),
+            GithubContentDto("0.60.x.md"),
+        )
+
+        assertEquals(listOf("1.x", "0.61", "0.60"), repository.getVersionHistoryMinors())
+    }
+
+    @Test
     fun getChangelogMarkdown_activeBranchWithTag_usesTaggedRootChangelog() = runTest {
         coEvery { api.getRawFile("changelog_en.md", RELEASE_TAG) } returns "root en"
 

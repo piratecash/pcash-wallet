@@ -5,8 +5,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import cash.p.terminal.core.ILocalStorage
-import cash.p.terminal.core.providers.AppConfigProvider
+import cash.p.terminal.core.ReleaseNotesStorage
+import cash.p.terminal.core.providers.SharedAppConfig
 import cash.p.terminal.modules.releasenotes.ReleaseNotesUiState
 import cash.p.terminal.modules.softwareupdate.domain.ChangelogRequest
 import cash.p.terminal.modules.softwareupdate.domain.GetReleaseChangelogUseCase
@@ -22,17 +22,17 @@ import kotlinx.coroutines.launch
 class VersionChangelogViewModel(
     private val request: ChangelogRequest,
     private val getReleaseChangelogUseCase: GetReleaseChangelogUseCase,
-    private val localStorage: ILocalStorage,
+    private val releaseNotesStorage: ReleaseNotesStorage,
 ) : ViewModel() {
 
     var uiState by mutableStateOf(
         ReleaseNotesUiState(
             viewState = ViewState.Loading,
             markdownContent = null,
-            twitterUrl = AppConfigProvider.appTwitterLink,
-            telegramUrl = AppConfigProvider.appTelegramLink,
-            redditUrl = AppConfigProvider.appRedditLink,
-            showChangelogAfterUpdate = localStorage.showChangelogAfterUpdate,
+            twitterUrl = SharedAppConfig.appTwitterLink,
+            telegramUrl = SharedAppConfig.appTelegramLink,
+            redditUrl = SharedAppConfig.appRedditLink,
+            showChangelogAfterUpdate = releaseNotesStorage.showChangelogAfterUpdate,
         )
     )
         private set
@@ -44,8 +44,8 @@ class VersionChangelogViewModel(
     fun retry() = load()
 
     fun onShowChangelogToggle() {
-        localStorage.showChangelogAfterUpdate = !localStorage.showChangelogAfterUpdate
-        uiState = uiState.copy(showChangelogAfterUpdate = localStorage.showChangelogAfterUpdate)
+        releaseNotesStorage.showChangelogAfterUpdate = !releaseNotesStorage.showChangelogAfterUpdate
+        uiState = uiState.copy(showChangelogAfterUpdate = releaseNotesStorage.showChangelogAfterUpdate)
     }
 
     private fun load() {

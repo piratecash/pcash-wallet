@@ -20,6 +20,7 @@ import cash.p.terminal.network.binance.api.BinanceApi
 import cash.p.terminal.network.data.AppHeadersProvider
 import cash.p.terminal.network.di.networkModule
 import cash.p.terminal.network.evmlabel.api.EvmLabelApi
+import cash.p.terminal.network.github.domain.repository.AppUpdateRepository
 import cash.p.terminal.network.pirate.domain.market.CoinCard
 import cash.p.terminal.network.pirate.domain.market.CoinsPage
 import cash.p.terminal.network.pirate.domain.market.MarketCoin
@@ -139,6 +140,13 @@ internal object DesktopTestGraph {
         single<AppHeadersProvider> { mockk(relaxed = true) }
         single { DesktopAppVersion("1.0.0") }
         single<EvmLabelApi> { mockk { coEvery { updatesStatus() } throws IOException("No network in tests") } }
+        single<AppUpdateRepository> {
+            mockk {
+                coEvery { getLatestRelease() } throws IOException("No network in tests")
+                coEvery { getVersionHistoryMinors() } throws IOException("No network in tests")
+                coEvery { getChangelogMarkdown(any(), any(), any(), any()) } throws IOException("No network in tests")
+            }
+        }
     }
 
     private fun bitcoinCard(): CoinCard = mockk(relaxed = true) {

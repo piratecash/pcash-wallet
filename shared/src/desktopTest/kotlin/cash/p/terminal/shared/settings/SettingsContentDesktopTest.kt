@@ -12,7 +12,10 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.runComposeUiTest
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
+import cash.p.terminal.shared.shows
 import kotlin.test.Test
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlin.test.assertEquals
 
 @OptIn(ExperimentalTestApi::class)
@@ -65,12 +68,28 @@ class SettingsContentDesktopTest {
         hiddenRows.values.forEach { title -> onNodeWithText(title).performScrollTo().assertExists() }
     }
 
+    @Test
+    fun settingsContent_updateAvailable_marksTheRowWithADotInsteadOfTheAlertIcon() = runComposeUiTest {
+        var dotColor = Color.Unspecified
+        setContent {
+            ComposeAppTheme {
+                dotColor = ComposeAppTheme.colors.statusError
+                SettingsContent()
+            }
+        }
+
+        val updates = onNodeWithText("Software Updates").performScrollTo()
+        assertTrue(updates.shows(dotColor))
+        assertFalse(updates.shows(alertColor))
+        assertTrue(onNodeWithText("About App").performScrollTo().shows(alertColor))
+    }
+
     @Composable
     private fun SettingsContent(hiddenActions: Set<SettingsAction> = emptySet()) = SettingsContent(
         uiState = state,
         appVersion = "1.2.3",
         onAction = {},
-        alertPainter = ColorPainter(Color.Red),
+        alertPainter = ColorPainter(alertColor),
         hiddenActions = hiddenActions,
     )
 
@@ -80,6 +99,7 @@ class SettingsContentDesktopTest {
     }
 
     private companion object {
+        val alertColor = Color.Green
         val hiddenRows = mapOf(
             SettingsAction.MiniApp to "Mini App",
             SettingsAction.WalletConnect to "WalletConnect",

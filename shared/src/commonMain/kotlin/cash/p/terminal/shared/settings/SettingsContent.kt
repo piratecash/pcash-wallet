@@ -328,7 +328,7 @@ private fun ApplicationSettingsSection(
                 SettingsCell(
                     title = Res.string.software_update_title,
                     icon = Res.drawable.ic_refresh,
-                    alertPainter = alertPainter.takeIf { uiState.isUpdateAvailable },
+                    showAlertDot = uiState.isUpdateAvailable,
                     onClick = onAction.callbackFor(SettingsAction.SoftwareUpdate),
                 )
             },

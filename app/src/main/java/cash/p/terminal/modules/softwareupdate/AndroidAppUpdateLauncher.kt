@@ -13,31 +13,24 @@ import androidx.compose.ui.platform.LocalContext
 import cash.p.terminal.core.getKoinInstance
 import cash.p.terminal.core.tryOrNull
 import cash.p.terminal.core.usecase.toGooglePlayUpdateAvailability
-import cash.p.terminal.modules.softwareupdate.changelog.VersionChangelogPage
-import cash.p.terminal.modules.softwareupdate.domain.ChangelogRequest
 import cash.p.terminal.modules.softwareupdate.domain.GooglePlayUpdateAvailability
 import cash.p.terminal.modules.softwareupdate.domain.InstallSource
 import cash.p.terminal.modules.softwareupdate.domain.InstallSourceProvider
-import cash.p.terminal.modules.softwareupdate.history.VersionHistoryPage
-import cash.p.terminal.navigation.HSNavigation
-import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.PageResumeEffect
-import cash.p.terminal.navigation.navigateUpSafely
 import cash.p.terminal.network.github.domain.entity.AppRelease
 import com.google.android.play.core.appupdate.AppUpdateInfo
 import com.google.android.play.core.appupdate.AppUpdateManager
 import com.google.android.play.core.appupdate.AppUpdateOptions
 import com.google.android.play.core.install.model.AppUpdateType
-import org.koin.compose.viewmodel.koinViewModel
 
-class SoftwareUpdatePage : HSPage() {
+class AndroidAppUpdateLauncher(
+    private val installSourceProvider: InstallSourceProvider,
+) : AppUpdateLauncher {
 
     @Composable
-    override fun GetContent(navigation: HSNavigation) {
-        val viewModel: SoftwareUpdateViewModel = koinViewModel()
+    override fun rememberUpdateAction(): (AppRelease?) -> Unit {
         val context = LocalContext.current
         val appUpdateManager = remember { getKoinInstance<AppUpdateManager>() }
-        val installSourceProvider = remember { getKoinInstance<InstallSourceProvider>() }
         val updateFlowLauncher = rememberLauncherForActivityResult(
             ActivityResultContracts.StartIntentSenderForResult()
         ) { }
@@ -55,28 +48,10 @@ class SoftwareUpdatePage : HSPage() {
             onPause = {}
         )
 
-        SoftwareUpdateScreen(
-            uiState = viewModel.uiState,
-            onBack = navigation::navigateUpSafely,
-            onIntervalChange = viewModel::onIntervalChange,
-            onRetry = viewModel::retry,
-            onHistoryClick = { navigation.slideFromRight(VersionHistoryPage()) },
-            onDetailsClick = { request -> navigation.navigateToChangelog(request) },
-            onUpdateNowClick = { release ->
-                onUpdateNow(context, appUpdateManager, installSourceProvider, updateFlowLauncher, release)
-            },
-        )
+        return { release ->
+            onUpdateNow(context, appUpdateManager, installSourceProvider, updateFlowLauncher, release)
+        }
     }
-}
-
-internal fun HSNavigation.navigateToChangelog(request: ChangelogRequest) {
-    slideFromRight(
-        VersionChangelogPage(
-            minor = request.minor,
-            isActiveBranch = request.isActiveBranch,
-            tagName = request.tagName,
-        )
-    )
 }
 
 private fun onUpdateNow(

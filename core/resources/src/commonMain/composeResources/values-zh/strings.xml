@@ -2168,13 +2168,15 @@
     <string name="update_details_ellipsis">详情…</string>
     <string name="update_details">详情</string>
     <string name="update_version_label">版本 %1$s</string>
-    <string name="update_current_version_section">当前版本</string>
+    <string name="update_current_version_section">最新版本</string>
     <string name="update_old_versions_section">旧版本</string>
     <string name="update_checking">正在检查更新…</string>
+    <string name="update_check_failed">无法检查更新</string>
     <string name="update_improvements_fixes">本次更新：%1$d 项改进，%2$d 项修复</string>
     <string name="update_source_google_play">Play Market</string>
     <string name="update_source_fdroid">F-Droid</string>
     <string name="update_source_github">GitHub</string>
+    <string name="file_size_megabytes">%1$d MB</string>
     <string name="update_screen_title">更新</string>
     <string name="update_interval_day_full">1天</string>
     <string name="update_interval_week_full">1周</string>

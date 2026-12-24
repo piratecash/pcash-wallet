@@ -6,6 +6,7 @@ import cash.p.terminal.premium.data.LevelSettings
 import cash.p.terminal.ui.compose.BalanceHideOnFlipHandler
 import cash.p.terminal.modules.contacts.ContactsFileStorage
 import cash.p.terminal.modules.contacts.DeleteContactsPinSettings
+import cash.p.terminal.core.AppUpdateStorage
 import cash.p.terminal.core.AppVersionStorage
 import cash.p.terminal.core.BalanceSettingsStorage
 import cash.p.terminal.core.IRestoreSettingsStorage
@@ -113,7 +114,12 @@ import cash.p.terminal.modules.settings.appstatus.AppStatusPlatformInfo
 import cash.p.terminal.modules.settings.appearance.LaunchScreenService
 import cash.p.terminal.modules.send.offline.OfflineQrImageSaver
 import cash.p.terminal.modules.send.offline.OfflineTransactionFiles
+import cash.p.terminal.modules.softwareupdate.AppUpdateLauncher
+import cash.p.terminal.modules.softwareupdate.domain.GooglePlayUpdateAvailability
+import cash.p.terminal.modules.softwareupdate.domain.GooglePlayUpdateAvailabilityProvider
+import cash.p.terminal.modules.softwareupdate.domain.InstallSourceProvider
 import cash.p.terminal.modules.theme.ThemeService
+import cash.p.terminal.shared.desktop.qrscanner.DesktopOs
 import cash.p.terminal.navigation.AppPages
 import cash.p.terminal.premium.data.database.PremiumDatabaseRouter
 import cash.p.terminal.shared.desktop.vault.DesktopAccountSettings
@@ -277,8 +283,12 @@ internal val desktopWalletModule = module {
     singleOf(::DesktopAppRestarter) bind AppRestarter::class
     singleOf(::DesktopWalletSettingsStorage) binds arrayOf(
         BalanceSettingsStorage::class, TransactionSettingsStorage::class, NetworkSettingsStorage::class,
-        ReleaseNotesStorage::class, AppVersionStorage::class, SwapProvidersStorage::class,
+        ReleaseNotesStorage::class, AppVersionStorage::class, SwapProvidersStorage::class, AppUpdateStorage::class,
     )
+    single<InstallSourceProvider> { DesktopInstallSourceProvider(DesktopOs.current) }
+    single { GooglePlayUpdateAvailabilityProvider { GooglePlayUpdateAvailability.NotAvailable } }
+    singleOf(::DesktopAppUpdateLauncher) bind AppUpdateLauncher::class
+    singleOf(::DesktopUpdateAutoCheck)
     single<PlatformChainSupport> { DesktopPlatformChainSupport }
     single<PlatformOperationSupport> { DesktopPlatformOperationSupport }
     single<BalanceHideOnFlipHandler> { DesktopBalanceHideOnFlipHandler }

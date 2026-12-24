@@ -653,7 +653,6 @@
     <ID>ForbiddenCall:App.kt$App.&lt;no name provided&gt;$Timber.tag(cipherTag).d("NOT ENABLED")</ID>
     <ID>ForbiddenCall:App.kt$App.&lt;no name provided&gt;$Timber.tag(cipherTag).d("NOT INSTALLED")</ID>
     <ID>ForbiddenCall:BtcLikeTransactionsPoller.kt$BtcLikeTransactionsPoller$Timber.tag("TxPoller").w("BTC(%s) poll timed out", wallet.token.blockchainType.uid)</ID>
-    <ID>ForbiddenCall:CheckAppUpdateUseCase.kt$CheckAppUpdateUseCase$Timber.e(e, "Update check failed")</ID>
     <ID>ForbiddenCall:CheckGooglePlayUpdateUseCase.kt$CheckGooglePlayUpdateUseCase$Timber.e(e, "Google Play update check failed")</ID>
     <ID>ForbiddenCall:ConnectMiniAppViewModel.kt$ConnectMiniAppViewModel$Timber.e(error, "Failed to add tokens")</ID>
     <ID>ForbiddenCall:ConnectMiniAppViewModel.kt$ConnectMiniAppViewModel$Timber.e(error, "Failed to check token availability")</ID>
@@ -831,7 +830,6 @@
     <ID>JvmApiInCommonMain:AppLog.kt$import java.util.concurrent.Executors</ID>
     <ID>JvmApiInCommonMain:AppLog.kt$import java.util.concurrent.TimeUnit</ID>
     <ID>JvmApiInCommonMain:AppLogger.kt$import java.util.UUID</ID>
-    <ID>JvmApiInCommonMain:AppRelease.kt$import java.time.Instant</ID>
     <ID>JvmApiInCommonMain:BackendSwapProvider.kt$BackendSwapProvider$System.currentTimeMillis()</ID>
     <ID>JvmApiInCommonMain:BackendSwapProvider.kt$import java.util.UUID</ID>
     <ID>JvmApiInCommonMain:BackupLocalModule.kt$import com.google.gson.annotations.SerializedName</ID>

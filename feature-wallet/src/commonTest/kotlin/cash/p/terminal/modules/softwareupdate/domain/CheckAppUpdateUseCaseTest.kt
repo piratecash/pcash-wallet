@@ -1,10 +1,10 @@
 package cash.p.terminal.modules.softwareupdate.domain
 
-import cash.p.terminal.core.ILocalStorage
+import cash.p.terminal.core.AppUpdateStorage
 import cash.p.terminal.core.TestDispatcherProvider
-import cash.p.terminal.core.managers.LanguageManager
 import cash.p.terminal.network.github.domain.entity.AppRelease
 import cash.p.terminal.network.github.domain.repository.AppUpdateRepository
+import io.horizontalsystems.core.ILanguageManager
 import io.horizontalsystems.core.ISystemInfoManager
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -20,7 +20,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Before
 import org.junit.Test
-import java.time.Instant
+import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CheckAppUpdateUseCaseTest {
@@ -28,8 +28,8 @@ class CheckAppUpdateUseCaseTest {
     private val dispatcher = UnconfinedTestDispatcher()
     private val repository = mockk<AppUpdateRepository>()
     private val systemInfoManager = mockk<ISystemInfoManager>()
-    private val localStorage = mockk<ILocalStorage>(relaxed = true)
-    private val languageManager = mockk<LanguageManager>()
+    private val storage = mockk<AppUpdateStorage>(relaxed = true)
+    private val languageManager = mockk<ILanguageManager>()
     private val timeProvider = mockk<TimeProvider>()
     private val installSourceProvider = mockk<InstallSourceProvider>()
     private val googlePlayUpdateAvailabilityProvider = mockk<GooglePlayUpdateAvailabilityProvider>()
@@ -41,10 +41,11 @@ class CheckAppUpdateUseCaseTest {
         every { languageManager.currentLanguage } returns "en"
         every { timeProvider.now() } returns CHECK_TIME
         every { installSourceProvider.installSource } returns InstallSource.OTHER
+        every { installSourceProvider.canUpdateTo(any()) } returns true
         useCase = CheckAppUpdateUseCase(
             repository = repository,
             systemInfoManager = systemInfoManager,
-            localStorage = localStorage,
+            storage = storage,
             languageManager = languageManager,
             dispatcherProvider = TestDispatcherProvider(dispatcher, CoroutineScope(dispatcher)),
             timeProvider = timeProvider,
@@ -84,8 +85,8 @@ class CheckAppUpdateUseCaseTest {
                 language = "en",
             )
         }
-        verify { localStorage.latestKnownVersion = "0.58.0" }
-        verify { localStorage.lastUpdateCheckTimestamp = CHECK_TIME }
+        verify { storage.latestKnownVersion = "0.58.0" }
+        verify { storage.lastUpdateCheckTimestamp = CHECK_TIME }
     }
 
     @Test
@@ -96,7 +97,7 @@ class CheckAppUpdateUseCaseTest {
 
         assertEquals(UpdateStatus.UpToDate(latest), useCase())
         coVerify(exactly = 0) { repository.getChangelogMarkdown(any(), any(), any(), any()) }
-        verify { localStorage.lastUpdateCheckTimestamp = CHECK_TIME }
+        verify { storage.lastUpdateCheckTimestamp = CHECK_TIME }
     }
 
     @Test
@@ -106,7 +107,34 @@ class CheckAppUpdateUseCaseTest {
 
         assertEquals(UpdateStatus.UpToDate(release = null), useCase())
         coVerify(exactly = 0) { repository.getChangelogMarkdown(any(), any(), any(), any()) }
-        verify { localStorage.lastUpdateCheckTimestamp = CHECK_TIME }
+        verify { storage.lastUpdateCheckTimestamp = CHECK_TIME }
+    }
+
+    @Test
+    fun invoke_newerVersionWithoutFileForPlatform_returnsUpToDateAndForgetsKnownVersion() = runTest(dispatcher) {
+        every { systemInfoManager.appVersion } returns "0.57.0"
+        every { installSourceProvider.canUpdateTo(any()) } returns false
+        coEvery { repository.getLatestRelease() } returns release("0.58.0", "0.58")
+
+        assertEquals(UpdateStatus.UpToDate(release = null), useCase())
+
+        verify { storage.latestKnownVersion = null }
+        verify(exactly = 0) { storage.latestKnownVersion = "0.58.0" }
+        verify { storage.lastUpdateCheckTimestamp = CHECK_TIME }
+    }
+
+    @Test
+    fun invoke_fileForPlatformAppearsLater_returnsAvailable() = runTest(dispatcher) {
+        every { systemInfoManager.appVersion } returns "0.57.0"
+        every { installSourceProvider.canUpdateTo(any()) } returnsMany listOf(false, true)
+        val latest = release("0.58.0", "0.58")
+        coEvery { repository.getLatestRelease() } returns latest
+        coEvery { repository.getChangelogMarkdown(any(), any(), any(), any()) } returns null
+        useCase()
+
+        assertEquals(UpdateStatus.Available(latest, changelogSnippet = null), useCase())
+
+        verify { storage.latestKnownVersion = "0.58.0" }
     }
 
     @Test
@@ -115,7 +143,7 @@ class CheckAppUpdateUseCaseTest {
         coEvery { repository.getLatestRelease() } throws RuntimeException("network")
 
         assertEquals(UpdateStatus.Error, useCase())
-        verify(exactly = 0) { localStorage.lastUpdateCheckTimestamp = any() }
+        verify(exactly = 0) { storage.lastUpdateCheckTimestamp = any() }
     }
 
     @Test
@@ -129,8 +157,8 @@ class CheckAppUpdateUseCaseTest {
         assertEquals(UpdateStatus.UpToDate(release = null), useCase())
 
         coVerify(exactly = 0) { repository.getLatestRelease() }
-        verify(exactly = 0) { localStorage.latestKnownVersion = any() }
-        verify { localStorage.lastUpdateCheckTimestamp = CHECK_TIME }
+        verify(exactly = 0) { storage.latestKnownVersion = any() }
+        verify { storage.lastUpdateCheckTimestamp = CHECK_TIME }
     }
 
     @Test
@@ -149,8 +177,8 @@ class CheckAppUpdateUseCaseTest {
         )
 
         coVerify(exactly = 0) { repository.getLatestRelease() }
-        verify(exactly = 0) { localStorage.latestKnownVersion = any() }
-        verify { localStorage.lastUpdateCheckTimestamp = CHECK_TIME }
+        verify(exactly = 0) { storage.latestKnownVersion = any() }
+        verify { storage.lastUpdateCheckTimestamp = CHECK_TIME }
     }
 
     @Test
@@ -163,7 +191,7 @@ class CheckAppUpdateUseCaseTest {
             runTest(dispatcher) { useCase() }
         }
 
-        verify(exactly = 0) { localStorage.lastUpdateCheckTimestamp = any() }
+        verify(exactly = 0) { storage.lastUpdateCheckTimestamp = any() }
     }
 
     @Test
@@ -191,8 +219,8 @@ class CheckAppUpdateUseCaseTest {
         assertEquals(UpdateStatus.Error, useCase())
 
         coVerify(exactly = 0) { repository.getLatestRelease() }
-        verify(exactly = 0) { localStorage.latestKnownVersion = any() }
-        verify(exactly = 0) { localStorage.lastUpdateCheckTimestamp = any() }
+        verify(exactly = 0) { storage.latestKnownVersion = any() }
+        verify(exactly = 0) { storage.lastUpdateCheckTimestamp = any() }
     }
 
     @Test
@@ -205,17 +233,16 @@ class CheckAppUpdateUseCaseTest {
         assertEquals(UpdateStatus.UpToDate(latest), useCase())
 
         coVerify(exactly = 0) { googlePlayUpdateAvailabilityProvider.getAvailability() }
-        verify { localStorage.latestKnownVersion = latest.version }
+        verify { storage.latestKnownVersion = latest.version }
     }
 
     private fun release(version: String, minor: String) = AppRelease(
         version = version,
         minor = minor,
         tagName = "v$version-fdroid",
-        publishedAt = Instant.EPOCH,
+        publishedAt = Instant.fromEpochMilliseconds(0),
         htmlUrl = "https://example",
-        apkSizeBytes = 1L,
-        apkDownloadUrl = "https://example.apk",
+        assets = emptyList(),
     )
 
     private companion object {
