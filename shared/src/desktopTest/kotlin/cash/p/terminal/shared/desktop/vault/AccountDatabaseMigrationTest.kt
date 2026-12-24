@@ -7,6 +7,7 @@ import cash.p.terminal.entities.EmergencyTransferAsset
 import cash.p.terminal.entities.EmergencyTransferAttempt
 import cash.p.terminal.entities.EmergencyTransferWithDetails
 import cash.p.terminal.entities.ExcludedFromTotalWallet
+import cash.p.terminal.modules.walletconnect.storage.WalletConnectSentTransaction
 import cash.p.terminal.shared.desktop.vault.VaultLevelsFixture.Companion.MAIN_ACCOUNT
 import cash.p.terminal.vault.EnvelopePayload
 import cash.p.terminal.vault.Hkdf
@@ -30,23 +31,23 @@ class AccountDatabaseMigrationTest {
     fun tearDown() = runBlocking { fixture.tearDown() }
 
     @Test
-    fun unlock_version1AccountDatabaseWithoutExcludedTable_migratesTo3AndKeepsRows() = runBlocking {
+    fun unlock_version1AccountDatabaseWithoutExcludedTable_migratesTo4AndKeepsRows() = runBlocking {
         verifyMigrationFromVersion1(dropExcludedTable = true)
     }
 
     @Test
-    fun unlock_version1AccountDatabaseWithExistingTable_migratesTo3AndKeepsRows() = runBlocking {
+    fun unlock_version1AccountDatabaseWithExistingTable_migratesTo4AndKeepsRows() = runBlocking {
         verifyMigrationFromVersion1(dropExcludedTable = false)
     }
 
     @Test
-    fun relogin_version2AccountStore_migratesTo3AndKeepsRows() = runBlocking {
+    fun relogin_version2AccountStore_migratesTo4AndKeepsRows() = runBlocking {
         fixture.create()
         fixture.addAccount(ACCOUNT)
         fixture.writeSwap(ACCOUNT)
         val (file, key) = storeFileAndKey()
         fixture.restart()
-        downgradeToVersion2(file, key)
+        downgrade(file, key, version = 2, PRE_RELEASE_MISSING_TABLES + "WalletConnectSentTransaction")
 
         fixture.reloginOk()
 
@@ -63,6 +64,26 @@ class AccountDatabaseMigrationTest {
             listOf(EmergencyTransferWithDetails(transfer, listOf(asset), listOf(attempt))),
             store.emergencyTransferDao().getBySourceAccountId("source"),
         )
+    }
+
+    @Test
+    fun relogin_version3AccountStore_createsSentTransactionTable() = runBlocking {
+        fixture.create()
+        fixture.addAccount(ACCOUNT)
+        fixture.writeSwap(ACCOUNT)
+        val (file, key) = storeFileAndKey()
+        fixture.restart()
+        downgrade(file, key, version = 3, listOf("WalletConnectSentTransaction"))
+
+        fixture.reloginOk()
+
+        val store = fixture.store(ACCOUNT)
+        assertEquals(1, store.pendingMultiSwapDao().getAllOnceByAccountId(ACCOUNT).size)
+        val transaction = WalletConnectSentTransaction(
+            "topic", 1L, ACCOUNT, "eip155:1", "0xto", "1", "0x", 7L, 21_000L, 5L, null, null, "0xhash", false,
+        )
+        store.wcSessionDao().insertSentTransaction(transaction)
+        assertEquals(listOf(transaction), store.wcSessionDao().getSentTransactions(ACCOUNT))
     }
 
     private suspend fun verifyMigrationFromVersion1(dropExcludedTable: Boolean) {
@@ -99,7 +120,7 @@ class AccountDatabaseMigrationTest {
             fixture.vault.close()
             assertEquals(1L, readUserVersion(sharedFile, sharedKey))
             assertEquals(1L, readUserVersion(safeFile, safeKey))
-            assertEquals(3L, readUserVersion(storeFile, storeKey))
+            assertEquals(4L, readUserVersion(storeFile, storeKey))
             assertCascadingForeignKey(storeFile, storeKey)
         } finally {
             sharedKey.fill(0)
@@ -174,10 +195,10 @@ class AccountDatabaseMigrationTest {
         return fixture.files.accountStoreFile(pointer.storageId) to pointer.storeKey
     }
 
-    private fun downgradeToVersion2(file: File, key: ByteArray) {
+    private fun downgrade(file: File, key: ByteArray, version: Int, missingTables: List<String>) {
         withStoreDatabase(file, key) { connection ->
-            PRE_RELEASE_MISSING_TABLES.forEach { connection.execSQL("DROP TABLE $it") }
-            connection.execSQL("PRAGMA user_version = 2")
+            missingTables.forEach { connection.execSQL("DROP TABLE $it") }
+            connection.execSQL("PRAGMA user_version = $version")
         }
     }
 

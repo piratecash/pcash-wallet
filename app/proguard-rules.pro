@@ -20,10 +20,6 @@
 -keep class cash.p.terminal.wallet.providers.HistoricalCoinPriceResponse { <fields>; <init>(...); }
 -keep class cash.p.terminal.modules.multiswap.providers.AllBridgeAPI$Response$** { <fields>; <init>(...); }
 -keep class cash.p.terminal.modules.multiswap.providers.ThornodeAPI$Response$** { <fields>; <init>(...); }
--keep class cash.p.terminal.modules.walletconnect.WCWalletRequestHandler$* { <fields>; <init>(...); }
--keep class cash.p.terminal.modules.walletconnect.request.sendtransaction.WCEthereumTransaction { <fields>; <init>(...); }
--keep class cash.p.terminal.modules.walletconnect.stellar.WCActionStellarSignXdr$Params { <fields>; <init>(...); }
--keep class cash.p.terminal.modules.walletconnect.stellar.WCActionStellarSignAndSubmitXdr$Params { <fields>; <init>(...); }
 -keep class cash.p.terminal.widgets.MarketWidgetState { <fields>; <init>(...); }
 -keep class cash.p.terminal.widgets.MarketWidgetItem { <fields>; <init>(...); }
 

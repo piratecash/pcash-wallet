@@ -1,6 +1,12 @@
 package cash.p.terminal.shared.main
 
 import androidx.compose.runtime.remember
+import cash.p.terminal.modules.walletconnect.SupportState
+import cash.p.terminal.modules.walletconnect.WCManager
+import cash.p.terminal.modules.walletconnect.WCUnavailableSheet
+import cash.p.terminal.modules.walletconnect.WalletConnectCounters
+import cash.p.terminal.modules.walletconnect.WalletConnectEntry
+import cash.p.terminal.modules.walletconnect.list.WCListPage
 import kotlinx.coroutines.flow.emptyFlow
 import cash.p.terminal.core.managers.TransactionHiddenManager
 import cash.p.terminal.core.ITermsManager
@@ -188,6 +194,46 @@ class DesktopMainPageDesktopTest {
     }
 
     @Test
+    fun settings_walletConnect_opensTheConnectionList() = runDesktopComposeUiTest {
+        useWalletConnect(SupportState.Supported)
+
+        openSetting("WalletConnect")
+
+        assertIs<WCListPage>(navigation.lastOrNull())
+    }
+
+    @Test
+    fun settings_walletConnectUnavailable_explainsIt() = runDesktopComposeUiTest {
+        useWalletConnect(SupportState.Unavailable)
+
+        openSetting("WalletConnect")
+
+        assertIs<WCUnavailableSheet>(navigation.lastOrNull())
+        onNodeWithText("WalletConnect is unavailable. Restart the app.").assertExists()
+    }
+
+    @Test
+    fun settings_walletConnectRow_showsPendingRequestsBeforeConnections() = runDesktopComposeUiTest {
+        val counters = MutableStateFlow(WalletConnectCounters(sessions = 41))
+        loadKoinModules(
+            module { single<WalletConnectEntry> { mockk { every { this@mockk.counters } returns counters } } }
+        )
+        showApp()
+        onNodeWithContentDescription(SETTINGS).performClick()
+        onNodeWithText("41", useUnmergedTree = true).assertExists()
+
+        runOnIdle { counters.value = WalletConnectCounters(sessions = 41, pendingRequests = 73) }
+
+        onNodeWithText("73", useUnmergedTree = true).assertExists()
+        onNodeWithText("41", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    private fun useWalletConnect(state: SupportState) {
+        val wcManager = mockk<WCManager>(relaxed = true) { every { getWalletConnectSupportState() } returns state }
+        loadKoinModules(module { single { wcManager } })
+    }
+
+    @Test
     fun settings_blockchainSettings_opensBlockchainSettings() = runDesktopComposeUiTest {
         showApp()
         onNodeWithContentDescription(SETTINGS).performClick()
@@ -202,7 +248,7 @@ class DesktopMainPageDesktopTest {
         showApp()
         onNodeWithContentDescription(SETTINGS).performClick()
 
-        listOf("Mini App", "WalletConnect", "Software Updates", "Advanced Security", "Rate Us")
+        listOf("Mini App", "Software Updates", "Advanced Security", "Rate Us")
             .forEach { onNodeWithText(it).assertDoesNotExist() }
         onNodeWithText("About App").performScrollTo().assertExists()
     }

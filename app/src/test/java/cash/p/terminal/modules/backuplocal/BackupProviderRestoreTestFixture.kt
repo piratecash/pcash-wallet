@@ -142,6 +142,11 @@ internal abstract class BackupProviderRestoreTestFixture {
         blockchainSettingsBackup = blockchainSettingsBackup,
     )
 
+    // EncryptDecryptManager.generateMac needs EthereumKit's ETH-KECCAK-256 digest, also in subclass fields.
+    init {
+        EthereumKit.init()
+    }
+
     // Settings restore switches to Main for theme and language.
     @Before
     fun setUpMainDispatcher() {
@@ -150,10 +155,6 @@ internal abstract class BackupProviderRestoreTestFixture {
 
     @Before
     fun setUp() {
-        // Creating a real V4 binary goes through EncryptDecryptManager.generateMac, which needs
-        // EthereumKit's ETH-KECCAK-256 digest.
-        EthereumKit.init()
-
         mockkStatic(Base64::class)
         every { Base64.encodeToString(any(), any()) } answers {
             java.util.Base64.getEncoder().encodeToString(firstArg())

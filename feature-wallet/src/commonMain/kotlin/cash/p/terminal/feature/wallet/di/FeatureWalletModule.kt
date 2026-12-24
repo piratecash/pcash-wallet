@@ -467,7 +467,8 @@ val featureWalletModule = module {
     }
     singleOf(::AccountStorageCleaner)
     singleOf(::AccountCleaner) bind IAccountCleaner::class
-    singleOf(::DeletedAccountsCleanup)
+    // getAll: a platform without WalletConnect has no listener.
+    single { DeletedAccountsCleanup(get(), get(), get(), get(), get(), getAll()) }
     singleOf(::BeamDeletionState)
     single<AccountDeletionPreflight> {
         // Key wrapping depends on KeyStoreCleaner, which itself needs the AccountManager guarded here.

@@ -36,6 +36,7 @@ import cash.p.terminal.resources.Res
 import cash.p.terminal.shared.desktop.DesktopAppRestarter
 import cash.p.terminal.shared.desktop.DesktopHiddenWalletEntry
 import cash.p.terminal.shared.desktop.DesktopWipeCoordinator
+import cash.p.terminal.shared.desktop.WalletConnectRequestEffects
 import cash.p.terminal.shared.desktop.WipeProgress
 import cash.p.terminal.shared.desktop.rememberDesktopDarkTheme
 import cash.p.terminal.shared.desktop.vault.DesktopVault
@@ -88,6 +89,7 @@ fun DesktopRoot(
             OpenCreateWalletForNewHiddenWallet(navigation)
             // Desktop has no dApp-opened session to return to, so the outcome needs no handling.
             TonConnectRequestEffects(navigation) { _, _ -> }
+            WalletConnectRequestEffects(navigation)
             PcashApp(navigation)
         },
         wipeFailed = wipeFailed,

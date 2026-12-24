@@ -549,6 +549,12 @@
     <string name="WalletConnect_Error_UnsupportedMethods">Méthodes non prises en charge : %s</string>
     <string name="WalletConnect_Error_UnsupportedEvents">Événements non pris en charge : %s</string>
     <string name="WalletConnect_Error_RequestNotFoundError">Erreur : requête introuvable</string>
+    <string name="wallet_connect_request_expired">La requête a expiré</string>
+    <string name="wallet_connect_unavailable">WalletConnect n’est pas disponible. Redémarrez l’application.</string>
+    <string name="wallet_connect_request_already_answered">Une réponse a déjà été donnée à cette requête</string>
+    <string name="wallet_connect_transaction_status_unknown">Le statut de la transaction est inconnu. Vérifiez l\u0027historique des transactions.</string>
+    <string name="wallet_connect_answer_not_delivered">La transaction a été envoyée, mais la réponse n\u0027a pas été transmise à la dApp.</string>
+    <string name="wallet_connect_request_before_update">Cette requête est arrivée avant la mise à jour. Vérifiez l\u0027historique des transactions et recommencez depuis la dApp.</string>
     <string name="WalletConnect_NoConnection">Vous n\u0027avez aucune dapp connectée</string>
     <string name="WalletConnect_PendingRequests">Demandes en attente</string>
     <string name="wallet_connect_verify_scam_title">Arnaque connue</string>

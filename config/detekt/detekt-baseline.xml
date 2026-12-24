@@ -20,31 +20,6 @@
     <ID>AppSingletonAccess:SendTransactionServiceBeamTest.kt$SendTransactionServiceBeamTest$App.currencyManager</ID>
     <ID>AppSingletonAccess:SendTransactionServiceBeamTest.kt$SendTransactionServiceBeamTest$App.marketKit</ID>
     <ID>AppSingletonAccess:SetDuressPinViewModel.kt$SetDuressPinViewModel.Factory$App.userManager</ID>
-    <ID>AppSingletonAccess:WCActionStellarSignAndSubmitXdr.kt$WCActionStellarSignAndSubmitXdr$App.marketKit</ID>
-    <ID>AppSingletonAccess:WCDelegate.kt$WCDelegate$App.wcSessionManager</ID>
-    <ID>AppSingletonAccess:WCManager.kt$WCManager$App.evmBlockchainManager</ID>
-    <ID>AppSingletonAccess:WCRequestPreViewModel.kt$WCRequestPreViewModel$App.wcManager</ID>
-    <ID>AppSingletonAccess:WCRequestRouterViewModel.kt$WCRequestRouterViewModel$App.evmBlockchainManager</ID>
-    <ID>AppSingletonAccess:WCSendEthereumTransactionRequestViewModel.kt$WCSendEthereumTransactionRequestViewModel$App.evmBlockchainManager</ID>
-    <ID>AppSingletonAccess:WCSendEthereumTransactionRequestViewModel.kt$WCSendEthereumTransactionRequestViewModel.Factory$App.coinManager</ID>
-    <ID>AppSingletonAccess:WCSendEthereumTransactionRequestViewModel.kt$WCSendEthereumTransactionRequestViewModel.Factory$App.contactsRepository</ID>
-    <ID>AppSingletonAccess:WCSendEthereumTransactionRequestViewModel.kt$WCSendEthereumTransactionRequestViewModel.Factory$App.currencyManager</ID>
-    <ID>AppSingletonAccess:WCSendEthereumTransactionRequestViewModel.kt$WCSendEthereumTransactionRequestViewModel.Factory$App.evmBlockchainManager</ID>
-    <ID>AppSingletonAccess:WCSendEthereumTransactionRequestViewModel.kt$WCSendEthereumTransactionRequestViewModel.Factory$App.evmLabelManager</ID>
-    <ID>AppSingletonAccess:WCSendEthereumTransactionRequestViewModel.kt$WCSendEthereumTransactionRequestViewModel.Factory$App.marketKit</ID>
-    <ID>AppSingletonAccess:WCSessionModule.kt$WCSessionModule.Factory$App.accountManager</ID>
-    <ID>AppSingletonAccess:WCSessionModule.kt$WCSessionModule.Factory$App.connectivityManager</ID>
-    <ID>AppSingletonAccess:WCSessionModule.kt$WCSessionModule.Factory$App.wcManager</ID>
-    <ID>AppSingletonAccess:WCSessionModule.kt$WCSessionModule.Factory$App.wcSessionManager</ID>
-    <ID>AppSingletonAccess:WCSignEthereumTransactionRequestViewModel.kt$WCSignEthereumTransactionRequestViewModel.Factory$App.coinManager</ID>
-    <ID>AppSingletonAccess:WCSignEthereumTransactionRequestViewModel.kt$WCSignEthereumTransactionRequestViewModel.Factory$App.contactsRepository</ID>
-    <ID>AppSingletonAccess:WCSignEthereumTransactionRequestViewModel.kt$WCSignEthereumTransactionRequestViewModel.Factory$App.currencyManager</ID>
-    <ID>AppSingletonAccess:WCSignEthereumTransactionRequestViewModel.kt$WCSignEthereumTransactionRequestViewModel.Factory$App.evmBlockchainManager</ID>
-    <ID>AppSingletonAccess:WCSignEthereumTransactionRequestViewModel.kt$WCSignEthereumTransactionRequestViewModel.Factory$App.evmLabelManager</ID>
-    <ID>AppSingletonAccess:WCSignEthereumTransactionRequestViewModel.kt$WCSignEthereumTransactionRequestViewModel.Factory$App.marketKit</ID>
-    <ID>AppSingletonAccess:WalletConnectListModule.kt$WalletConnectListModule.Factory$App.evmBlockchainManager</ID>
-    <ID>AppSingletonAccess:WalletConnectListModule.kt$WalletConnectListModule.Factory$App.wcSessionManager</ID>
-    <ID>AppSingletonAccess:WalletConnectListViewModel.kt$WalletConnectListViewModel$App.wcManager</ID>
     <ID>ComplexCondition:AdapterExceptions.kt$errorBody?.contains("Try to leave the buffer of ETH for gas") == true || errorBody?.contains("you may not have enough ETH balance for gas fee") == true || errorBody?.contains("Not enough ETH balance") == true || errorBody?.contains("insufficient funds for transfer") == true</ID>
     <ID>ComplexCondition:CreateAdvancedAccountViewModel.kt$CreateAdvancedAccountViewModel$loading || (showPassphraseBlock &amp;&amp; passphraseEnabled &amp;&amp; passphraseIsInvalid())</ID>
     <ID>ComplexCondition:EvmAccountManager.kt$EvmAccountManager$initial &amp;&amp; account.origin == AccountOrigin.Restored &amp;&amp; !account.isWatchAccount &amp;&amp; !shouldAutoEnableTokens</ID>
@@ -164,7 +139,6 @@
     <ID>ComposableParamOrder:TokenSelectScreen.kt$TokenSelectScreen</ID>
     <ID>ComposableParamOrder:TransactionsScreen.kt$TransactionCell</ID>
     <ID>ComposableParamOrder:UnifiedCoinAddressCheck.kt$SecurityCheckCard</ID>
-    <ID>ComposableParamOrder:WCSessionCell.kt$WCSessionCell</ID>
     <ID>ConstructorParameterNaming:AssetsDto.kt$AssetDto$val contract_address: String</ID>
     <ID>ConstructorParameterNaming:AssetsDto.kt$AssetDto$val dex_price_usd: String? = null</ID>
     <ID>ConstructorParameterNaming:AssetsDto.kt$AssetDto$val pair_priority: Int? = null</ID>
@@ -599,8 +573,6 @@
     <ID>DefaultParameterBeforeRequired:VaultEntities.kt$VaultSafeMeta$val isHiddenRoot: Boolean</ID>
     <ID>DefaultParameterBeforeRequired:VaultEntities.kt$VaultSafeMeta$val premiumKey: ByteArray</ID>
     <ID>DefaultParameterBeforeRequired:VaultEntities.kt$VaultSafeMeta$val slotPool: Set&lt;Int&gt;</ID>
-    <ID>DefaultParameterBeforeRequired:WCSessionCell.kt$navigation: HSNavigation</ID>
-    <ID>DefaultParameterBeforeRequired:WCSessionCell.kt$session: WalletConnectListModule.SessionViewItem</ID>
     <ID>DefaultParameterBeforeRequired:YiFiQuoteDto.kt$YiFiQuoteDto$@Serializable(with = FlexibleBigDecimalSerializer::class) val estimatedOutput: BigDecimal</ID>
     <ID>DefaultParameterBeforeRequired:YiFiQuoteDto.kt$YiFiQuoteDto$val exchangerName: String</ID>
     <ID>DefaultParameterBeforeRequired:YiFiQuoteDto.kt$YiFiQuoteDto$val provider: String</ID>
@@ -714,16 +686,6 @@
     <ID>ForbiddenCall:TransactionPollingWorker.kt$TransactionPollingWorker.Companion$Timber.tag(TAG).e(e, "Failed to cancel polling worker chain")</ID>
     <ID>ForbiddenCall:TransactionPollingWorker.kt$TransactionPollingWorker.Companion$Timber.tag(TAG).e(e, "Failed to start polling worker")</ID>
     <ID>ForbiddenCall:TronTransactionsPoller.kt$TronTransactionsPoller$Timber.tag("TxPoller").w("Tron poll timed out")</ID>
-    <ID>ForbiddenCall:WCDelegate.kt$WCDelegate$Timber.d("WCDelegate onConnectionStateChange: ${state.isAvailable}")</ID>
-    <ID>ForbiddenCall:WCDelegate.kt$WCDelegate$Timber.d("WCDelegate onError: ${error.throwable.message}")</ID>
-    <ID>ForbiddenCall:WCDelegate.kt$WCDelegate$Timber.d("WCDelegate onSessionAuthenticate: $sessionAuthenticate")</ID>
-    <ID>ForbiddenCall:WCDelegate.kt$WCDelegate$Timber.d("WCDelegate onSessionDelete")</ID>
-    <ID>ForbiddenCall:WCDelegate.kt$WCDelegate$Timber.d("WCDelegate onSessionExtend")</ID>
-    <ID>ForbiddenCall:WCDelegate.kt$WCDelegate$Timber.d("WCDelegate onSessionProposal")</ID>
-    <ID>ForbiddenCall:WCDelegate.kt$WCDelegate$Timber.d("WCDelegate onSessionRequest: $sessionRequest")</ID>
-    <ID>ForbiddenCall:WCHandlerStellar.kt$WCHandlerStellar$Timber.d(ex)</ID>
-    <ID>ForbiddenCall:WCSessionList.kt$collectAsState(initial = WalletConnectListUiState())</ID>
-    <ID>ForbiddenCall:WCSessionScreen.kt$collectAsState(initial = WalletConnectListUiState())</ID>
     <ID>FunctionNaming:AddressCheckerPagePreviews.kt$@Preview @Composable fun Preview_AddressChecker()</ID>
     <ID>FunctionNaming:BiometricDisabledDialog.kt$@Preview @Composable fun Preview_BiometricDisabledDialog()</ID>
     <ID>FunctionNaming:BottomSheetHeaderPreviews.kt$@Preview @Composable private fun BottomSheetHeader_Preview()</ID>
@@ -1337,14 +1299,9 @@
     <ID>LongMethod:UnifiedCoinAddressCheck.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun UnifiedAddressCheckScreen( navigation: HSNavigation, onClose: () -&gt; Unit, onPremiumClick: () -&gt; Unit, initialAddress: String? = null, )</ID>
     <ID>LongMethod:UnlinkAccountSheet.kt$@Composable private fun UnlinkAccountScreen(navigation: HSNavigation, account: Account)</ID>
     <ID>LongMethod:UtxoExpertModeScreen.kt$@Composable fun UtxoExpertModeScreen( adapter: ISendBitcoinAdapter, token: Token, customUnspentOutputs: List&lt;UnspentOutputInfo&gt;?, updateUnspentOutputs: (List&lt;UnspentOutputInfo&gt;) -&gt; Unit, onBackClick: () -&gt; Unit )</ID>
-    <ID>LongMethod:WCRequestPage.kt$WCRequestPage$@Composable fun WcRequestEvm(navigation: HSNavigation)</ID>
-    <ID>LongMethod:WCSessionCell.kt$@Composable fun WCSessionCell( shape: Shape, showDivider: Boolean = false, session: WalletConnectListModule.SessionViewItem, navigation: HSNavigation, )</ID>
-    <ID>LongMethod:WCSessionPage.kt$@Composable private fun ColumnScope.WCSessionListContent( navigation: HSNavigation, viewModel: WCSessionViewModel )</ID>
-    <ID>LongMethod:WCSessionScreen.kt$@Composable fun WCSessionsScreen( navigation: HSNavigation, deepLinkUri: String?, windowInsets: WindowInsets = NavigationBarDefaults.windowInsets, )</ID>
     <ID>LongMethod:WalletStorage.kt$WalletStorage$override suspend fun wallets(account: Account): List&lt;Wallet&gt;</ID>
     <ID>LongMethod:WatchAddressPage.kt$@Composable fun WatchAddressScreen(navigation: HSNavigation, popUpToInclusiveId: KClass&lt;out HSPage&gt;, inclusive: Boolean)</ID>
     <ID>LongMethod:WatchAddressService.kt$WatchAddressService$fun tokens(accountType: AccountType): List&lt;Token&gt;</ID>
-    <ID>LongMethod:WcRequestScreen.kt$@Composable fun WcRequestScreen( navigation: HSNavigation, sessionRequest: Wallet.Model.SessionRequest, wcAction: AbstractWCAction )</ID>
     <ID>LongMethod:ZcashConfigurePage.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun ZcashConfigureScreen( onCloseClick: () -&gt; Unit, onCloseWithResult: (TokenConfig) -&gt; Unit, initialConfig: TokenConfig? = null, windowInsets: WindowInsets = NavigationBarDefaults.windowInsets )</ID>
     <ID>LongParameterList:AdapterFactory.kt$AdapterFactory$( private val btcBlockchainManager: BtcBlockchainManager, private val evmBlockchainManager: EvmBlockchainManager, private val evmSyncSourceManager: EvmSyncSourceManager, private val solanaKitManager: SolanaKitManager, private val tronKitManager: TronKitManager, private val tonKitManager: TonKitManager, private val stellarKitManager: StellarKitManager, private val thorchainKitManagers: ThorchainKitManagers, private val moneroKitManager: MoneroKitManager, private val backgroundManager: IBackgroundManager, private val restoreSettingsManager: RestoreSettingsManager, private val coinManager: ICoinManager, private val evmLabelManager: EvmLabelManager, private val appearanceSettingsStore: AppearanceSettingsStore, private val masterNodesRepository: MasterNodesRepository, private val getBnbAddressUseCase: GetBnbAddressUseCase, private val feeRateProvider: FeeRateProvider, private val dispatcherProvider: DispatcherProvider, private val walletManager: IWalletManager, private val platformChainSupport: PlatformChainSupport, private val zcashHardwareSigners: ZcashHardwareSigners, private val stackingManager: StackingManager, )</ID>
     <ID>LongParameterList:AdapterInterfaces.kt$ISendBitcoinAdapter$( amount: BigDecimal, address: String, memo: String?, feeRate: Int, unspentOutputs: List&lt;UnspentOutputInfo&gt;?, pluginData: Map&lt;Byte, IPluginData&gt;?, transactionSorting: TransactionDataSortMode?, rbfEnabled: Boolean, changeToFirstInput: Boolean, utxoFilters: UtxoFilters )</ID>
@@ -1509,11 +1466,8 @@
     <ID>Material2:TransactionsFilterPage.kt$import androidx.compose.material.Text</ID>
     <ID>Material2:UnifiedCoinAddressCheck.kt$import androidx.compose.material.Card</ID>
     <ID>Material2:UtxoExpertModeScreen.kt$import androidx.compose.material.Divider</ID>
-    <ID>Material2:WCSessionCell.kt$import androidx.compose.material.Divider</ID>
-    <ID>Material2:WCSessionPage.kt$import androidx.compose.material.Text</ID>
     <ID>Material2:WCSessionScreen.kt$import androidx.compose.material.ModalBottomSheetValue</ID>
     <ID>Material2:WCSessionScreen.kt$import androidx.compose.material.rememberModalBottomSheetState</ID>
-    <ID>Material2:WcRequestScreen.kt$import androidx.compose.material.Scaffold</ID>
     <ID>MaxLineLength:AccountManager.kt$AccountManager$if (applied) state.copy(accounts = LinkedHashMap(state.accounts).apply { put(account.id, account) }) else state</ID>
     <ID>MaxLineLength:AccountManager.kt$AccountManager$if (id in state.accounts) state.copy(accounts = LinkedHashMap(state.accounts).apply { remove(id) }) else state</ID>
     <ID>MaxLineLength:AddressCheckApiTest.kt$AddressCheckApiTest$val result = ChainalysisApi(client, "https://chainalysis.example/api/risk/v1", "key").hasIdentifications("0xabc")</ID>
@@ -1973,7 +1927,6 @@
     <ID>ModifierMissing:ManagePasscodeSection.kt$ManagePasscodeSection</ID>
     <ID>ModifierMissing:MarkdownFooter.kt$MarkdownFooter</ID>
     <ID>ModifierMissing:MarketScreen.kt$MarketScreen</ID>
-    <ID>ModifierMissing:MessageToSign.kt$MessageToSign</ID>
     <ID>ModifierMissing:MiniAppScreen.kt$MiniAppScreen</ID>
     <ID>ModifierMissing:MoneroConfigurePage.kt$BirthdayHeightAppBar</ID>
     <ID>ModifierMissing:NetworkSelectScreen.kt$NetworkCell</ID>
@@ -2100,23 +2053,7 @@
     <ID>ModifierMissing:UsedAddressesScreen.kt$TransactionInfoAddressCell</ID>
     <ID>ModifierMissing:UsedAddressesScreen.kt$UsedAddressScreen</ID>
     <ID>ModifierMissing:UtxoExpertModeScreen.kt$UtxoExpertModeScreen</ID>
-    <ID>ModifierMissing:WCErrorNoAccountSheet.kt$WalletConnectErrorNoAccount</ID>
-    <ID>ModifierMissing:WCRequestPage.kt$ActionButtons</ID>
-    <ID>ModifierMissing:WCRequestPage.kt$WCNewSignRequestScreen</ID>
-    <ID>ModifierMissing:WCRequestPage.kt$WCRequestPage$WcRequestEvm</ID>
-    <ID>ModifierMissing:WCRequestPage.kt$WcRequestError</ID>
-    <ID>ModifierMissing:WCSendEthScreen.kt$WCSendEthRequestScreen</ID>
-    <ID>ModifierMissing:WCSessionCell.kt$WCSessionCell</ID>
-    <ID>ModifierMissing:WCSessionCells.kt$BlockchainCell</ID>
-    <ID>ModifierMissing:WCSessionCells.kt$StatusCell</ID>
-    <ID>ModifierMissing:WCSessionError.kt$WCSessionError</ID>
-    <ID>ModifierMissing:WCSessionList.kt$WCSessionList</ID>
-    <ID>ModifierMissing:WCSessionPage.kt$RequestCell</ID>
-    <ID>ModifierMissing:WCSessionPage.kt$WCSessionScreen</ID>
-    <ID>ModifierMissing:WCSessionScreen.kt$WCSessionsScreen</ID>
-    <ID>ModifierMissing:WCSignEthereumTransactionRequestScreen.kt$WCSignEthereumTransactionRequestScreen</ID>
     <ID>ModifierMissing:WatchAddressPage.kt$WatchAddressScreen</ID>
-    <ID>ModifierMissing:WcRequestScreen.kt$WcRequestScreen</ID>
     <ID>ModifierMissing:ZcashConfigurePage.kt$ZcashConfigureScreen</ID>
     <ID>ModifierNotUsedAtRoot:Cell.kt$modifier = modifier .fillMaxWidth() .padding(horizontal = 16.dp)</ID>
     <ID>ModifierNotUsedAtRoot:HSRow.kt$modifier = modifier</ID>
@@ -2194,7 +2131,6 @@
     <ID>NestedViewModelScopeLaunch:TransactionsViewModel.kt$TransactionsViewModel$handleUpdatedItems(distinct, scanState)</ID>
     <ID>NestedViewModelScopeLaunch:TransactionsViewModel.kt$TransactionsViewModel$observeSwapsForToken(state.selectedToken)</ID>
     <ID>NestedViewModelScopeLaunch:UnifiedAddressCheckerViewModel.kt$UnifiedAddressCheckerViewModel$onEnterAddress(address)</ID>
-    <ID>NestedViewModelScopeLaunch:WalletConnectListViewModel.kt$WalletConnectListViewModel$syncPendingRequestsCountMap()</ID>
     <ID>NotNullAssertion:Account.kt$AccountType.BitcoinAddress.Companion$TokenType.fromId(split[2])!!</ID>
     <ID>NotNullAssertion:AccountsStorage.kt$AccountsStorage$accountType!!</ID>
     <ID>NotNullAssertion:AccountsStorage.kt$AccountsStorage$record.key!!</ID>
@@ -2272,10 +2208,6 @@
     <ID>NotNullAssertion:TransactionViewItemFactory.kt$TransactionViewItemFactory$value!!</ID>
     <ID>NotNullAssertion:TronTransactionRecord.kt$TronTransactionRecord$incomingEvents!!</ID>
     <ID>NotNullAssertion:TronTransactionRecord.kt$TronTransactionRecord$outgoingEvents!!</ID>
-    <ID>NotNullAssertion:WCActionStellarSignAndSubmitXdr.kt$WCActionStellarSignAndSubmitXdr$App.marketKit.token(TokenQuery(BlockchainType.Stellar, TokenType.Native))!!</ID>
-    <ID>NotNullAssertion:WCSendEthereumTransactionRequestViewModel.kt$WCSendEthereumTransactionRequestViewModel$App.evmBlockchainManager.getBaseToken(blockchainType)!!</ID>
-    <ID>NotNullAssertion:WCSendEthereumTransactionRequestViewModel.kt$WCSendEthereumTransactionRequestViewModel.Factory$App.evmBlockchainManager.getBaseToken(blockchainType)!!</ID>
-    <ID>NotNullAssertion:WCSignEthereumTransactionRequestViewModel.kt$WCSignEthereumTransactionRequestViewModel.Factory$App.evmBlockchainManager.getBaseToken(blockchainType)!!</ID>
     <ID>NotNullAssertion:WatchAddressViewModel.kt$WatchAddressViewModel$it.blockchainType!!</ID>
     <ID>ParameterNaming:AccessCodeRecoverySheet.kt$onSaveClicked</ID>
     <ID>ParameterNaming:AddressScreen.kt$onDone</ID>
@@ -2344,7 +2276,6 @@
     <ID>PreviewPublic:SemiCircleChart.kt$SemiCircleChartPreview</ID>
     <ID>PreviewPublic:TermsListPreviews.kt$TermsListPreview</ID>
     <ID>PreviewPublic:UnifiedCoinAddressCheckPreviews.kt$SecurityCheckScreenPreview</ID>
-    <ID>PreviewPublic:WCSessionError.kt$PreviewWCSessionsEmpty</ID>
     <ID>PrintStackTrace:EncryptDecryptManager.kt$EncryptDecryptManager.Companion$e</ID>
     <ID>PrintStackTrace:SendEvmNonceService.kt$SendEvmNonceService$e</ID>
     <ID>PrintStackTrace:SendTransactionServiceFactory.kt$SendTransactionServiceFactory$e</ID>
@@ -2516,7 +2447,6 @@
     <ID>ThrowingExceptionsWithoutMessageOrCause:SendTronModule.kt$IllegalArgumentException()</ID>
     <ID>ThrowingExceptionsWithoutMessageOrCause:ThorchainKitManagerTest.kt$ThorchainKitManagerTest$IllegalStateException()</ID>
     <ID>ThrowingExceptionsWithoutMessageOrCause:UnifiedAddressCheckerViewModel.kt$UnifiedAddressCheckerViewModel$Exception()</ID>
-    <ID>ThrowingExceptionsWithoutMessageOrCause:WCRequestEvmViewModel.kt$WCRequestEvmViewModel$IllegalArgumentException()</ID>
     <ID>ThrowingExceptionsWithoutMessageOrCause:WatchAddressViewModel.kt$WatchAddressViewModel$Exception()</ID>
     <ID>ThrowsCount:BackupLocalModule.kt$BackupLocalModule$@Throws(IllegalStateException::class) suspend fun getAccountTypeFromData(accountType: String, data: ByteArray): AccountType?</ID>
     <ID>ThrowsCount:ChangeNowProvider.kt$ChangeNowProvider$private suspend fun getExchangeAmountOrThrow( tickerFrom: String, tickerTo: String, amountIn: BigDecimal ): ExchangeAmount</ID>
@@ -2526,8 +2456,6 @@
     <ID>ThrowsCount:RestorePrivateKeyViewModel.kt$RestorePrivateKeyViewModel$@Throws(Exception::class) private fun accountType(text: String): AccountType</ID>
     <ID>ThrowsCount:SendSolanaViewModel.kt$SendSolanaViewModel$private fun checkBalancesAtSend()</ID>
     <ID>ThrowsCount:TronAddressParser.kt$TronAddressParser$fun parseXpubToTronAddress(xPubKey: String): TronAddressAndPublicKey</ID>
-    <ID>ThrowsCount:WCManager.kt$WCManager$fun validate(requiredNamespaces: Map&lt;String, Wallet.Model.Namespace.Proposal&gt;)</ID>
-    <ID>ThrowsCount:WCRequestEvmViewModel.kt$WCRequestEvmViewModel$suspend fun allow()</ID>
     <ID>ThrowsCount:WalletBackupProvider.kt$BackupFileValidator$fun validateBinary(data: ByteArray)</ID>
     <ID>TooGenericExceptionThrown:APIClient.kt$APIClient$throw RuntimeException(e)</ID>
     <ID>TooGenericExceptionThrown:BackupLocalPasswordViewModel.kt$BackupLocalPasswordViewModel$throw Exception("Account is NULL")</ID>
@@ -2537,7 +2465,6 @@
     <ID>TooGenericExceptionThrown:HardwareWalletSchnorrSigner.kt$HardwareWalletSchnorrSigner$throw Error("No signature returned from signing operation")</ID>
     <ID>TooGenericExceptionThrown:HsProvider.kt$HsProvider$throw Exception("Price not found")</ID>
     <ID>TooGenericExceptionThrown:PollingSessionTest.kt$PollingSessionTest$throw RuntimeException("fail")</ID>
-    <ID>TooGenericExceptionThrown:WCRequestEvmViewModel.kt$WCRequestEvmViewModel$throw Exception("Invalid Data")</ID>
     <ID>TooGenericExceptionThrown:WalletBackupProvider.kt$BackupFileValidator$throw Exception("Invalid binary format: missing magic bytes")</ID>
     <ID>TooGenericExceptionThrown:WalletBackupProvider.kt$BackupFileValidator$throw Exception("Invalid container size")</ID>
     <ID>TooGenericExceptionThrown:WalletBackupProvider.kt$BackupFileValidator$throw Exception("Invalid json format")</ID>
@@ -2626,8 +2553,6 @@
     <ID>UnnecessaryFullyQualifiedNameRule:MainViewModel.kt$MainViewModel$cash.p.terminal.strings.helpers.Translator.getString(R.string.DeeplinkScheme)</ID>
     <ID>UnnecessaryFullyQualifiedNameRule:SolanaWalletManager.kt$SolanaWalletManager$cash.p.terminal.wallet.entities.EnabledWallet( tokenQueryId = token.tokenQuery.id, accountId = account.id, coinName = token.coin.name, coinCode = token.coin.code, coinDecimals = token.decimals, coinImage = token.coin.image )</ID>
     <ID>UnnecessaryFullyQualifiedNameRule:TransactionInfoServiceTest.kt$TransactionInfoServiceTest$cash.p.terminal.modules.transactions.FilterTransactionType.All</ID>
-    <ID>UnnecessaryFullyQualifiedNameRule:WCErrorNoAccountSheet.kt$cash.p.terminal.ui_compose.theme.ComposeAppTheme { WalletConnectErrorNoAccount({}) }</ID>
-    <ID>UnnecessaryFullyQualifiedNameRule:WCSessionError.kt$cash.p.terminal.ui_compose.theme.ComposeAppTheme { WCSessionError("Error text", HSNavigation(NavBackStack())) }</ID>
     <ID>UnusedParameter:BtcTxFixtures.kt$BtcTxFixtures$type: ScriptType</ID>
     <ID>UnusedParameter:Composables.kt$navigation: HSNavigation</ID>
     <ID>UnusedParameter:DonateAddressesPage.kt$chainUid: String</ID>
@@ -2651,7 +2576,6 @@
     <ID>UnusedPrivateProperty:SeedPhraseQrCryptoTest.kt$SeedPhraseQrCryptoTest$val basePassword = realProvider.generateTimePassword(0)</ID>
     <ID>UnusedPrivateProperty:SendTransactionServiceSolanaTest.kt$SendTransactionServiceSolanaTest$val coinManager = mockk&lt;cash.p.terminal.core.managers.CoinManager&gt;(relaxed = true) { every { getToken(any()) } returns testToken }</ID>
     <ID>UnusedPrivateProperty:SendTransactionServiceSolanaTest.kt$SendTransactionServiceSolanaTest$val solanaKitManager = mockk&lt;SolanaKitManager&gt;(relaxed = true) { every { this@mockk.solanaKitWrapper } returns solanaKitWrapper }</ID>
-    <ID>UnusedPrivateProperty:WalletConnectListViewModel.kt$WalletConnectListViewModel$private val evmBlockchainManager: EvmBlockchainManager</ID>
     <ID>UseCheckOrError:ActivateTrialPremiumUseCase.kt$ActivateTrialPremiumUseCase$throw IllegalStateException("Wallet address not found")</ID>
     <ID>UseCheckOrError:AddEvmTokenBlockchainService.kt$AddEvmTokenBlockchainService.Companion$throw IllegalStateException("No HTTP RPC Source for blockchain ${blockchain.type}")</ID>
     <ID>UseCheckOrError:AwtCopiedSecretClipboardTest.kt$AwtCopiedSecretClipboardTest.BusyClipboard$throw IllegalStateException("cannot open system clipboard")</ID>
@@ -2696,7 +2620,6 @@
     <ID>UseRequire:TronAddressParser.kt$TronAddressParser$throw IllegalArgumentException("Invalid xPub checksum.")</ID>
     <ID>UseRequire:ValidateMoneroMnemonicUseCase.kt$ValidateMoneroMnemonicUseCase$throw IllegalArgumentException( "Invalid Monero checksum: expected \"$expectedChecksumWord\" at position 25, got \"$checksumWord\"" )</ID>
     <ID>UseRequire:ValidateMoneroMnemonicUseCase.kt$ValidateMoneroMnemonicUseCase$throw IllegalArgumentException("Monero mnemonic must be 25 words long")</ID>
-    <ID>UseRequire:WCRequestEvmViewModel.kt$WCRequestEvmViewModel$throw IllegalArgumentException()</ID>
     <ID>UseRequire:WalletBackupProvider.kt$WalletBackupProvider$throw IllegalArgumentException("Hardware wallets cannot be backed up")</ID>
     <ID>VariableNaming:DeniableEncryptionManagerTest.kt$DeniableEncryptionManagerTest$// Valid size buckets for container (must match DeniableEncryptionManager) private val SIZE_BUCKETS = listOf(50_000, 100_000, 200_000, 500_000, 1_000_000, 5_000_000, 10_000_000)</ID>
     <ID>VariableNaming:KeyStoreManager.kt$KeyStoreManager$private val ANDROID_KEY_STORE = "AndroidKeyStore"</ID>
@@ -2747,8 +2670,6 @@
     <ID>ViewModelForwarding:SendZCashConfirmationScreen.kt$OfflineSignableConfirmationHost( navigation = navigation, sendViewModel = sendViewModel, sourceChangeable = false, onChangeSourceClick = {}, ) { onRequestOfflineSign -&gt; ZCashOnlineConfirmation( navigation = navigation, sendViewModel = sendViewModel, sendEntryPoint = sendEntryPoint, onRequestOfflineSign = onRequestOfflineSign, ) }</ID>
     <ID>ViewModelForwarding:SendZCashConfirmationScreen.kt$ZCashOnlineConfirmation( navigation = navigation, sendViewModel = sendViewModel, sendEntryPoint = sendEntryPoint, onRequestOfflineSign = onRequestOfflineSign, )</ID>
     <ID>ViewModelForwarding:SendZCashScreen.kt$SendZCashScreen( title = title, navigation = navigation, viewModel = viewModel, amountInputModeViewModel = amountInputModeViewModel, prefilledData = prefilledData, addressCheckerControl = addressCheckerControl, onNextClick = onNextClick, onOfflineSignClick = { navigation.slideFromRight(OfflineSignPage(SendZCashViewModel::class)) }, )</ID>
-    <ID>ViewModelForwarding:WCSessionPage.kt$ActionButtons(viewModel, it)</ID>
-    <ID>ViewModelForwarding:WCSessionPage.kt$WCSessionListContent(navigation, viewModel)</ID>
     <ID>ViewModelInjection:BeamSendScreen.kt$addressViewModel</ID>
     <ID>ViewModelInjection:Eip20ApprovePage.kt$viewModel</ID>
     <ID>ViewModelInjection:Eip20RevokeConfirmPage.kt$viewModel</ID>
@@ -2762,11 +2683,5 @@
     <ID>ViewModelInjection:SwapPage.kt$viewModel</ID>
     <ID>ViewModelInjection:SwapSettingsScreen.kt$viewModel</ID>
     <ID>ViewModelInjection:SwapTransactionSettingsScreen.kt$viewModel</ID>
-    <ID>ViewModelInjection:WCEvmTransactionSettingsPage.kt$viewModel</ID>
-    <ID>ViewModelInjection:WCSendEthScreen.kt$viewModel</ID>
-    <ID>ViewModelInjection:WCSessionScreen.kt$viewModel</ID>
-    <ID>ViewModelInjection:WCSignEthereumTransactionRequestScreen.kt$viewModel</ID>
-    <ID>ViewModelInjection:WcRequestPreScreen.kt$viewModelPre</ID>
-    <ID>ViewModelInjection:WcRequestScreen.kt$viewModel</ID>
   </CurrentIssues>
 </SmellBaseline>

@@ -553,6 +553,12 @@
     <string name="WalletConnect_Error_UnsupportedMethods">روش‌های پشتیبانی‌نشده: %s</string>
     <string name="WalletConnect_Error_UnsupportedEvents">رویدادهای پشتیبانی‌نشده: %s</string>
     <string name="WalletConnect_Error_RequestNotFoundError">خطا: درخواست پیدا نشد</string>
+    <string name="wallet_connect_request_expired">درخواست منقضی شده است</string>
+    <string name="wallet_connect_unavailable">WalletConnect در دسترس نیست. برنامه را دوباره راه‌اندازی کنید.</string>
+    <string name="wallet_connect_request_already_answered">به این درخواست قبلاً پاسخ داده شده است</string>
+    <string name="wallet_connect_transaction_status_unknown">وضعیت تراکنش نامشخص است. تاریخچهٔ تراکنش‌ها را بررسی کنید.</string>
+    <string name="wallet_connect_answer_not_delivered">تراکنش ارسال شد، اما پاسخ به dApp نرسید.</string>
+    <string name="wallet_connect_request_before_update">این درخواست پیش از به‌روزرسانی رسیده است. تاریخچهٔ تراکنش‌ها را بررسی کنید و آن را از dApp تکرار کنید.</string>
     <string name="WalletConnect_NoConnection">هیچ dApp متصلی ندارید</string>
     <string name="WalletConnect_PendingRequests">درخواست‌های در انتظار</string>
     <string name="wallet_connect_verify_scam_title">کلاهبرداری شناخته‌شده</string>

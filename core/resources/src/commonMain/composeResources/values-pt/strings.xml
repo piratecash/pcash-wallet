@@ -553,6 +553,12 @@
     <string name="WalletConnect_Error_UnsupportedMethods">Métodos não suportados: %s</string>
     <string name="WalletConnect_Error_UnsupportedEvents">Eventos não suportados: %s</string>
     <string name="WalletConnect_Error_RequestNotFoundError">Erro: pedido não encontrado</string>
+    <string name="wallet_connect_request_expired">O pedido expirou</string>
+    <string name="wallet_connect_unavailable">O WalletConnect não está disponível. Reinicie a aplicação.</string>
+    <string name="wallet_connect_request_already_answered">O pedido já foi respondido</string>
+    <string name="wallet_connect_transaction_status_unknown">O estado da transação é desconhecido. Verifique o histórico de transações.</string>
+    <string name="wallet_connect_answer_not_delivered">A transação foi enviada, mas a resposta não foi entregue à dApp.</string>
+    <string name="wallet_connect_request_before_update">Este pedido chegou antes da atualização. Verifique o histórico de transações e repita-o a partir da dApp.</string>
     <string name="WalletConnect_NoConnection">Não tem quaisquer dApps ligadas</string>
     <string name="WalletConnect_PendingRequests">Pedidos pendentes</string>
     <string name="wallet_connect_verify_scam_title">Fraude conhecida</string>

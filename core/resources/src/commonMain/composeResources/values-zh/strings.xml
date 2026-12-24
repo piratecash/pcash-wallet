@@ -549,6 +549,12 @@
     <string name="WalletConnect_Error_UnsupportedMethods">不支持的方法：%s</string>
     <string name="WalletConnect_Error_UnsupportedEvents">不支持的事件：%s</string>
     <string name="WalletConnect_Error_RequestNotFoundError">未找到请求</string>
+    <string name="wallet_connect_request_expired">请求已过期</string>
+    <string name="wallet_connect_unavailable">WalletConnect 不可用。请重启应用。</string>
+    <string name="wallet_connect_request_already_answered">该请求已被回应</string>
+    <string name="wallet_connect_transaction_status_unknown">交易状态未知。请查看交易记录。</string>
+    <string name="wallet_connect_answer_not_delivered">交易已发送，但响应未送达 dApp。</string>
+    <string name="wallet_connect_request_before_update">该请求在更新之前收到。请查看交易记录，并在 dApp 中重新发起。</string>
     <string name="WalletConnect_NoConnection">你没有任何已连接的 dApp</string>
     <string name="WalletConnect_PendingRequests">待处理请求</string>
     <string name="wallet_connect_verify_scam_title">已知诈骗</string>

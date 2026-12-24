@@ -1,6 +1,7 @@
 package cash.p.terminal.modules.multiswap.sendtransaction.services
 
 import cash.p.terminal.core.ICoinManager
+import cash.p.terminal.core.OfflineEvmSignRequest
 import cash.p.terminal.core.adapters.BaseEvmAdapter
 import cash.p.terminal.core.managers.EvmBlockchainManager
 import cash.p.terminal.core.managers.EvmKitManager
@@ -54,6 +55,8 @@ import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.spyk
 import io.mockk.unmockkAll
+import io.mockk.verify
+import io.mockk.verifyOrder
 import io.reactivex.Single
 import junit.framework.TestCase.assertTrue
 import kotlinx.coroutines.Dispatchers
@@ -87,6 +90,7 @@ import java.net.ConnectException
 import java.lang.reflect.Field
 import java.math.BigDecimal
 import java.math.BigInteger
+import kotlin.test.assertFailsWith
 import cash.p.terminal.wallet.MnemonicScheme
 
 /** The signature, not the broadcast result, identifies the transaction being sent. */
@@ -232,6 +236,47 @@ class SendTransactionServiceEvmTest : KoinTest {
             evmKit.send(rawTransaction, signature)
         }
         coVerify { pendingRegistrar.deleteFailed(PENDING_TX_ID) }
+    }
+
+    @Test
+    fun send_guardRefusesAfterSigning_broadcastsNothing() = runTest(dispatcher) {
+        val service = createService(
+            SendTransactionServiceEvm(bnbToken, broadcastGuard = { throw IllegalStateException("expired") })
+        )
+
+        assertFailsWith<IllegalStateException> { service.send() }
+
+        coVerify(exactly = 1) { signer.signature(rawTransaction) }
+        verify(exactly = 0) { evmKit.send(rawTransaction, signature) }
+        coVerify(exactly = 0) { locallyCreatedTransactionRepository.markCreated(testWallet, signedHashString) }
+        coVerify { pendingRegistrar.deleteFailed(PENDING_TX_ID) }
+    }
+
+    @Test
+    fun send_guardPasses_seesTheSignedTransactionBeforeBroadcast() = runTest(dispatcher) {
+        val guard = mockk<BroadcastGuard>(relaxed = true)
+        every { evmKit.send(rawTransaction, signature) } returns Single.just(mockk(relaxed = true))
+
+        createService(SendTransactionServiceEvm(bnbToken, broadcastGuard = guard)).send()
+
+        verifyOrder {
+            guard.beforeBroadcast(match { it.hash == signedHashString && it.rawTransaction === rawTransaction })
+            evmKit.send(rawTransaction, signature)
+        }
+    }
+
+    @Test
+    fun resend_recordedRequest_signsItsExactParamsWithoutAnEstimateOrPendingDraft() = runTest(dispatcher) {
+        val gasPrice = GasPrice.Legacy(5)
+        every { evmKit.chain } returns Chain.BinanceSmartChain
+        every { evmKit.send(rawTransaction, signature) } returns Single.just(mockk(relaxed = true))
+
+        SendTransactionServiceEvm(bnbToken)
+            .resend(OfflineEvmSignRequest(transactionData, gasPrice, gasLimit = 30_000, nonce = 7))
+
+        verify(exactly = 1) { evmKit.rawTransaction(transactionData, gasPrice, 30_000, 7) }
+        verify(exactly = 1) { evmKit.send(rawTransaction, signature) }
+        coVerify(exactly = 0) { pendingRegistrar.register(any()) }
     }
 
     @Test
@@ -541,8 +586,10 @@ class SendTransactionServiceEvmTest : KoinTest {
         estimatedFor = estimatedFor,
     )
 
-    private fun createService(): SendTransactionServiceEvm {
-        val service = spyk(SendTransactionServiceEvm(bnbToken), recordPrivateCalls = true)
+    private fun createService(
+        original: SendTransactionServiceEvm = SendTransactionServiceEvm(bnbToken),
+    ): SendTransactionServiceEvm {
+        val service = spyk(original, recordPrivateCalls = true)
         every { service["requireValidTransaction"]() } returns SendEvmSettingsService.Transaction(
             transactionData = transactionData,
             gasData = GasData(gasLimit = 21_000, gasPrice = GasPrice.Legacy(1_000_000_000)),

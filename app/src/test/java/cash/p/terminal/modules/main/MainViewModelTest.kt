@@ -11,6 +11,7 @@ import cash.p.terminal.feature.logging.domain.usecase.LogLoginAttemptUseCase
 import cash.p.terminal.modules.coin.CoinPage
 import cash.p.terminal.modules.multiswap.SwapPage
 import cash.p.terminal.modules.softwareupdate.AppUpdateChecker
+import cash.p.terminal.modules.walletconnect.SupportState
 import cash.p.terminal.modules.walletconnect.WCManager
 import cash.p.terminal.modules.walletconnect.WCSessionManager
 import cash.p.terminal.modules.walletconnect.list.WCListPage
@@ -235,7 +236,7 @@ class MainViewModelTest {
 
     @Test
     fun handleDeepLink_walletConnectSupported_opensWcListPageFromRight() = runTest(dispatcher) {
-        every { wcManager.getWalletConnectSupportState() } returns WCManager.SupportState.Supported
+        every { wcManager.getWalletConnectSupportState() } returns SupportState.Supported
         val link = "wc:topic@2?relay-protocol=irn&symKey=key"
 
         val deeplinkPage = resolveDeepLink(link)
@@ -352,7 +353,7 @@ class MainViewModelTest {
     fun handleDeepLink_lockedHardwareCard_blocksWalletUrisAndAllowsPublicMarketUris() = runTest(dispatcher) {
         every { accountManager.activeAccountStateFlow } returns
             MutableStateFlow(ActiveAccountState.ActiveAccount(mockk(relaxed = true)))
-        every { wcManager.getWalletConnectSupportState() } returns WCManager.SupportState.Supported
+        every { wcManager.getWalletConnectSupportState() } returns SupportState.Supported
         activeAccountLockStateFlow.value = HardwareCardLockState.LOCKED
         val viewModel = createViewModel()
 

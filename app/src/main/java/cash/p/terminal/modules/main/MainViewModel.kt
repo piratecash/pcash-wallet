@@ -22,6 +22,7 @@ import cash.p.terminal.shared.main.MainDestination
 import cash.p.terminal.shared.main.launchDestination
 import cash.p.terminal.shared.main.rememberedMainTab
 import cash.p.terminal.modules.coin.CoinPage
+import cash.p.terminal.modules.walletconnect.SupportState
 import cash.p.terminal.modules.walletconnect.WCManager
 import cash.p.terminal.modules.walletconnect.WCSessionManager
 import cash.p.terminal.modules.walletconnect.list.WCListPage
@@ -102,7 +103,7 @@ class MainViewModel(
     private var contentHidden = pinComponent.isPinSet
     private var showWhatsNew = false
     private var activeWallet = accountManager.activeAccount
-    private var wcSupportState: WCManager.SupportState? = null
+    private var wcSupportState: SupportState? = null
     private var torEnabled = localStorage.torEnabled
     private var openSendTokenSelect: OpenSendTokenSelect? = null
     private var activeAccountLoaded = false
@@ -348,7 +349,7 @@ class MainViewModel(
 
             deeplinkString.startsWith("wc:") -> {
                 wcSupportState = wcManager.getWalletConnectSupportState()
-                if (wcSupportState == WCManager.SupportState.Supported) {
+                if (wcSupportState == SupportState.Supported) {
                     deeplinkPage =
                         DeeplinkPage(WCListPage(WCListPage.Input(deeplinkString)), fromBottom = false)
                     tab = MainDestination.Settings

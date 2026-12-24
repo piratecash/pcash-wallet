@@ -8,7 +8,7 @@ import android.net.Uri
 import cash.p.terminal.core.App
 import cash.p.terminal.modules.balance.OpenSendTokenSelect
 import cash.p.terminal.modules.settings.appearance.AppIcon
-import cash.p.terminal.modules.walletconnect.WCManager
+import cash.p.terminal.modules.walletconnect.SupportState
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.premium.domain.usecase.PremiumType
@@ -64,7 +64,7 @@ object MainModule {
         val showWhatsNew: Boolean,
         val activeWallet: Account?,
         val torEnabled: Boolean,
-        val wcSupportState: WCManager.SupportState?,
+        val wcSupportState: SupportState?,
         val openSend: OpenSendTokenSelect?,
         val walletSwitchPremiumTypes: Map<String, PremiumType> = emptyMap(),
         val activeAccountLoaded: Boolean = false,

@@ -356,6 +356,19 @@ import cash.p.terminal.modules.send.address.EnterAddressValidator
 import cash.p.terminal.core.address.AddressCheckManager
 import cash.p.terminal.modules.sendevmtransaction.SendEvmTransactionViewItemFactory
 import cash.p.terminal.modules.address.AddressViewModel as SendAddressViewModel
+import cash.p.terminal.core.ethereum.EvmCoinService
+import cash.p.terminal.modules.walletconnect.AccountTypeNotSupportedSheet
+import cash.p.terminal.modules.walletconnect.AccountTypeNotSupportedViewModel
+import cash.p.terminal.modules.walletconnect.list.WalletConnectListViewModel
+import cash.p.terminal.modules.walletconnect.request.AbstractWCAction
+import cash.p.terminal.modules.walletconnect.request.WCRequest
+import cash.p.terminal.modules.walletconnect.request.WCRequestEvmViewModel
+import cash.p.terminal.modules.walletconnect.request.WCRequestPreViewModel
+import cash.p.terminal.modules.walletconnect.request.WCRequestViewModel
+import cash.p.terminal.modules.walletconnect.request.sendtransaction.WCSendEthereumTransactionRequestViewModel
+import cash.p.terminal.modules.walletconnect.request.sendtransaction.WalletConnectTransaction
+import cash.p.terminal.modules.walletconnect.request.signtransaction.WCSignEthereumTransactionRequestViewModel
+import cash.p.terminal.modules.walletconnect.session.WCSessionViewModel
 import cash.p.terminal.modules.tonconnect.TonConnectSendRequestViewModel
 import io.horizontalsystems.tonkit.models.SignTransaction
 
@@ -402,9 +415,27 @@ class DesktopKoinGraphTest {
                 *coinPageInjections(),
                 *walletPageInjections(),
                 *sendInjections(),
-            ),
+            ) + injectedParameters(definition<DeletedAccountsCleanup>(List::class)) + walletConnectInjections(),
         )
     }
+
+    @OptIn(KoinExperimentalAPI::class)
+    private fun walletConnectInjections() = injectedParameters(
+        definition<AccountTypeNotSupportedViewModel>(AccountTypeNotSupportedSheet.Input::class),
+        definition<WalletConnectListViewModel>(String::class),
+        definition<WCSessionViewModel>(Account::class, String::class),
+        definition<WCRequestPreViewModel>(WCRequest::class),
+        definition<WCRequestEvmViewModel>(WCRequest::class),
+        definition<WCRequestViewModel>(WCRequest::class, AbstractWCAction::class),
+        definition<WCSendEthereumTransactionRequestViewModel>(
+            SendEvmTransactionViewItemFactory::class, String::class, WalletConnectTransaction::class, Token::class,
+            EvmKitWrapper::class, WCRequest::class,
+        ),
+        definition<WCSignEthereumTransactionRequestViewModel>(
+            EvmKitWrapper::class, EvmCoinService::class, SendEvmTransactionViewItemFactory::class, String::class,
+            WalletConnectTransaction::class, WCRequest::class,
+        ),
+    )
 
     /** `verify` sees constructors only; these are fetched by composables and `getKoinInstance` on desktop screens. */
     @OptIn(ExperimentalCoroutinesApi::class)

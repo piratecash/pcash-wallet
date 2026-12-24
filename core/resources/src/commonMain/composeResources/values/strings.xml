@@ -671,6 +671,12 @@ Proceed only if you\u0027re sure.</string>
     <string name="WalletConnect_Error_UnsupportedMethods">Unsupported methods: %s</string>
     <string name="WalletConnect_Error_UnsupportedEvents">Unsupported events: %s</string>
     <string name="WalletConnect_Error_RequestNotFoundError">Request not found</string>
+    <string name="wallet_connect_request_expired">Request expired</string>
+    <string name="wallet_connect_unavailable">WalletConnect is unavailable. Restart the app.</string>
+    <string name="wallet_connect_request_already_answered">Request already answered</string>
+    <string name="wallet_connect_transaction_status_unknown">The transaction status is unknown. Check the transaction history.</string>
+    <string name="wallet_connect_answer_not_delivered">The transaction was sent, but the answer was not delivered to the dApp.</string>
+    <string name="wallet_connect_request_before_update">This request arrived before the update. Check the transaction history and repeat it from the dApp.</string>
     <string name="WalletConnect_NoConnection">You don\u0027t have any connected dApps</string>
     <string name="WalletConnect_PendingRequests">Pending Requests</string>
     <string name="wallet_connect_verify_scam_title">Known scam</string>

@@ -553,6 +553,12 @@
     <string name="WalletConnect_Error_UnsupportedMethods">Desteklenmeyen yöntemler: %s</string>
     <string name="WalletConnect_Error_UnsupportedEvents">Desteklenmeyen olaylar: %s</string>
     <string name="WalletConnect_Error_RequestNotFoundError">Hata: istek bulunamadı</string>
+    <string name="wallet_connect_request_expired">İsteğin süresi doldu</string>
+    <string name="wallet_connect_unavailable">WalletConnect kullanılamıyor. Uygulamayı yeniden başlatın.</string>
+    <string name="wallet_connect_request_already_answered">İstek zaten yanıtlandı</string>
+    <string name="wallet_connect_transaction_status_unknown">İşlemin durumu bilinmiyor. İşlem geçmişini kontrol edin.</string>
+    <string name="wallet_connect_answer_not_delivered">İşlem gönderildi, ancak yanıt dApp\u0027e iletilemedi.</string>
+    <string name="wallet_connect_request_before_update">Bu istek güncellemeden önce geldi. İşlem geçmişini kontrol edin ve isteği dApp üzerinden tekrarlayın.</string>
     <string name="WalletConnect_NoConnection">Bağlı dApp\u0027iniz yok</string>
     <string name="WalletConnect_PendingRequests">Bekleyen istekler</string>
     <string name="wallet_connect_verify_scam_title">Bilinen dolandırıcılık</string>

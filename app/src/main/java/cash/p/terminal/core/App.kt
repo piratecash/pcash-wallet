@@ -29,7 +29,6 @@ import cash.p.terminal.core.managers.WalletServicesStarter
 import cash.p.terminal.core.managers.WalletActivator
 import cash.p.terminal.core.managers.WordsManager
 import cash.p.terminal.core.managers.ZcashBirthdayProvider
-import cash.p.terminal.core.providers.AppConfigProvider
 import cash.p.terminal.core.providers.SharedAppConfig
 import cash.p.terminal.core.storage.AppDatabase
 import cash.p.terminal.core.storage.BlockchainSettingsStorage
@@ -39,8 +38,8 @@ import cash.p.terminal.modules.balance.BalanceViewTypeManager
 import cash.p.terminal.modules.contacts.ContactsRepository
 import cash.p.terminal.modules.theme.ThemeType
 import cash.p.terminal.modules.walletconnect.WCDelegate
-import cash.p.terminal.modules.walletconnect.WCManager
 import cash.p.terminal.modules.walletconnect.WCSessionManager
+import cash.p.terminal.network.data.WalletConnectAppMetaData
 import cash.p.terminal.strings.helpers.LocaleHelper
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.MarketKitWrapper
@@ -68,7 +67,6 @@ import com.m2049r.levin.util.NetCipherHelper
 import com.m2049r.levin.util.NetCipherHelper.OnStatusChangedListener
 import com.m2049r.xmrwallet.model.WalletManager
 import com.piratecash.monero.net.MoneroProxy
-import com.reown.android.Core
 import com.reown.android.CoreClient
 import com.reown.android.relay.ConnectionType
 import com.reown.walletkit.client.Wallet
@@ -132,8 +130,6 @@ class App : CoreApp(), WorkConfiguration.Provider, SingletonImageLoader.Factory 
         val numberFormatter: IAppNumberFormatter by inject(IAppNumberFormatter::class.java)
         val rateAppManager: IRateAppManager by inject(IRateAppManager::class.java)
         val coinManager: ICoinManager by inject(ICoinManager::class.java)
-        val wcSessionManager: WCSessionManager by inject(WCSessionManager::class.java)
-        val wcManager: WCManager by inject(WCManager::class.java)
         val termsManager: ITermsManager by inject(ITermsManager::class.java)
         val marketFavoritesManager: MarketFavoritesManager by inject(MarketFavoritesManager::class.java)
         val marketKit: MarketKitWrapper by inject(MarketKitWrapper::class.java)
@@ -312,21 +308,10 @@ class App : CoreApp(), WorkConfiguration.Provider, SingletonImageLoader.Factory 
     }
 
     private fun initializeWalletConnectV2() {
-        val projectId = AppConfigProvider.walletConnectProjectId
-        val serverUrl = "wss://${AppConfigProvider.walletConnectUrl}?projectId=$projectId"
-        val connectionType = ConnectionType.AUTOMATIC
-        val appMetaData = Core.Model.AppMetaData(
-            name = AppConfigProvider.walletConnectAppMetaDataName,
-            description = "",
-            url = AppConfigProvider.walletConnectAppMetaDataUrl,
-            icons = listOf(AppConfigProvider.walletConnectAppMetaDataIcon),
-            redirect = null,
-        )
-
         CoreClient.initialize(
-            metaData = appMetaData,
-            relayServerUrl = serverUrl,
-            connectionType = connectionType,
+            metaData = WCDelegate.appMetaData,
+            relayServerUrl = WalletConnectAppMetaData.relayServerUrl,
+            connectionType = ConnectionType.AUTOMATIC,
             application = this,
             onError = { error ->
                 logError(error.throwable, "CoreClient.initialize error")
@@ -384,6 +369,8 @@ class App : CoreApp(), WorkConfiguration.Provider, SingletonImageLoader.Factory 
 
             initializeWalletConnectV2()
             WCDelegate.initialize()
+            // At once, before the relay can settle an approval left unfinished by the previous version.
+            launch { get<WCSessionManager>().start() }
             // After WalletKit: a wc: deep link opens as soon as the active account is announced.
             if (!pinComponent.isPinSet) {
                 pinComponent.initDefaultPinLevel()
@@ -401,7 +388,6 @@ class App : CoreApp(), WorkConfiguration.Provider, SingletonImageLoader.Factory 
             rateAppManager.onAppLaunch()
             get<LedgerTokenDescriptorSync>().start()
             walletServicesStarter.scheduleAccountDataCleanup()
-            wcSessionManager.start()
             get<TangemImportAccountDeletionCleaner>().start()
 
             AppVersionManager(get(), localStorage).apply { storeAppVersion() }

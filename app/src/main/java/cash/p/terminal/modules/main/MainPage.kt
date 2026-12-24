@@ -28,7 +28,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import cash.p.terminal.R
 import cash.p.terminal.core.rememberAuthorizedShowAllTransactionsAction
 import cash.p.terminal.core.managers.RateAppManager
 import cash.p.terminal.core.notifications.TransactionNotificationManager
@@ -37,7 +36,6 @@ import cash.p.terminal.modules.balance.ui.BalanceScreen
 import cash.p.terminal.shared.main.MainDestination
 import cash.p.terminal.shared.main.MainDestinationIcon
 import cash.p.terminal.shared.main.MainDestinationTitle
-import cash.p.terminal.modules.manageaccount.dialogs.BackupRequiredSheet
 import cash.p.terminal.modules.market.MarketScreen
 import cash.p.terminal.modules.rateapp.RateApp
 import cash.p.terminal.modules.releasenotes.ReleaseNotesPage
@@ -50,9 +48,8 @@ import cash.p.terminal.modules.transactionInfo.TransactionInfoPage
 import cash.p.terminal.modules.transactions.TransactionsFilterPage
 import cash.p.terminal.modules.transactions.TransactionsViewModel
 import cash.p.terminal.modules.transactions.TransactionsScreen
-import cash.p.terminal.modules.walletconnect.AccountTypeNotSupportedSheet
-import cash.p.terminal.modules.walletconnect.WCErrorNoAccountSheet
-import cash.p.terminal.modules.walletconnect.WCManager.SupportState
+import cash.p.terminal.modules.walletconnect.SupportState
+import cash.p.terminal.modules.walletconnect.openWalletConnectNotSupported
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.PageResumeEffect
@@ -66,8 +63,6 @@ import cash.p.terminal.ui.compose.BalanceHideOnFlipHandling
 import cash.p.terminal.ui_compose.ModalOverlayTracker
 import cash.p.terminal.resources.DeeplinkScheme
 import cash.p.terminal.resources.Res
-import cash.p.terminal.resources.WalletConnect_Error_NeedBackup
-import cash.p.terminal.resources.WalletConnect_Title
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
@@ -334,36 +329,11 @@ private fun MainScreen(
         )
     }
 
-    if (uiState.wcSupportState != null) {
-        when (val wcSupportState = uiState.wcSupportState) {
-            SupportState.NotSupportedDueToNoActiveAccount -> {
-                navigation.slideFromBottom(WCErrorNoAccountSheet())
-            }
-
-            SupportState.NotSupportedDueToLockedHardwareCard -> {
-                viewModel.onSelect(MainDestination.Balance)
-            }
-
-            is SupportState.NotSupportedDueToNonBackedUpAccount -> {
-                val text = stringResource(Res.string.WalletConnect_Error_NeedBackup)
-                navigation.slideFromBottom(
-                    BackupRequiredSheet(BackupRequiredSheet.Input(wcSupportState.account, text))
-                )
-            }
-
-            is SupportState.NotSupported -> {
-                navigation.slideFromBottom(
-                    AccountTypeNotSupportedSheet(
-                        AccountTypeNotSupportedSheet.Input(
-                            iconResId = R.drawable.ic_wallet_connect_24,
-                            titleResId = R.string.WalletConnect_Title,
-                            connectionLabel = stringResource(Res.string.WalletConnect_Title)
-                        )
-                    )
-                )
-            }
-
-            SupportState.Supported -> Unit
+    uiState.wcSupportState?.let { wcSupportState ->
+        if (wcSupportState == SupportState.NotSupportedDueToLockedHardwareCard) {
+            viewModel.onSelect(MainDestination.Balance)
+        } else {
+            navigation.openWalletConnectNotSupported(wcSupportState)
         }
         viewModel.wcSupportStateHandled()
     }
