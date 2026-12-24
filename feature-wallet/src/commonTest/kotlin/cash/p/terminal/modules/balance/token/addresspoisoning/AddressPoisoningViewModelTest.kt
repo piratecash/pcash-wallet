@@ -7,6 +7,7 @@ import cash.p.terminal.resources.TransactionInfo_Sent
 import cash.p.terminal.resources.Transactions_To
 import cash.p.terminal.strings.helpers.SmartMiddleFinder
 import cash.p.terminal.wallet.MarketKitWrapper
+import cash.p.terminal.wallet.testCoinAmountFormatter
 import io.horizontalsystems.core.CurrencyManager
 import io.horizontalsystems.core.IAppNumberFormatter
 import io.horizontalsystems.core.Translator
@@ -119,5 +120,6 @@ class AddressPoisoningViewModelTest {
         marketKit = marketKit,
         currencyManager = currencyManager,
         numberFormatter = numberFormatter,
+        coinAmountFormatter = testCoinAmountFormatter(numberFormatter),
     )
 }

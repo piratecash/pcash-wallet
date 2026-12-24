@@ -14,6 +14,7 @@ import cash.p.terminal.resources.Send_Error_MinimumAmount
 import cash.p.terminal.resources.Send_Warning_LowFee
 import cash.p.terminal.resources.Send_Warning_LowFee_Description
 import cash.p.terminal.resources.Swap_ErrorInsufficientBalance
+import cash.p.terminal.wallet.amount.CoinAmountFormatter
 import io.horizontalsystems.core.IAppNumberFormatter
 import io.horizontalsystems.core.entities.CurrencyValue
 import cash.p.terminal.strings.helpers.TranslatableString
@@ -59,7 +60,9 @@ object SendModule {
             val prefix = if (approximate) "~" else ""
             return prefix + when (this) {
                 is CoinValueInfo -> {
-                    numberFormatter.formatCoinFull(value, coinValue.coin.code, coinValue.decimal)
+                    val formatter = getKoinInstance<CoinAmountFormatter>()
+                    val unit = formatter.unit(coinValue.blockchainType, coinValue.coin.code, coinValue.decimal)
+                    formatter.full(value, unit)
                 }
 
                 is CurrencyValueInfo -> {

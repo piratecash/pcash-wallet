@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.navigation3.runtime.NavBackStack
 import cash.p.terminal.core.HSCaution
 import cash.p.terminal.entities.CoinValue
+import cash.p.terminal.wallet.testCoinAmountFormatter
 import io.horizontalsystems.core.entities.CurrencyValue
 import cash.p.terminal.modules.multiswap.MultiSwapRoute
 import cash.p.terminal.modules.multiswap.NoEnabledSwapProvider
@@ -129,6 +130,7 @@ abstract class BaseSwapRedesignScreenshotTest(private val fileSuffix: String) {
             modules(
                 module {
                     single { numberFormatter }
+                    single { testCoinAmountFormatter(numberFormatter) }
                     single<LocalizedResources> { AndroidLocalizedResources() }
                 }
             )

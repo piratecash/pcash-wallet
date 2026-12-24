@@ -14,6 +14,8 @@ import cash.p.terminal.core.managers.PendingTransactionRegistrar
 import cash.p.terminal.core.managers.PoisonAddressManager
 import cash.p.terminal.entities.Address
 import cash.p.terminal.manager.IConnectivityManager
+import cash.p.terminal.modules.amount.AmountInputType
+import cash.p.terminal.modules.amount.AmountInputViewModel2
 import cash.p.terminal.modules.contacts.ContactsRepository
 import cash.p.terminal.modules.pin.core.UptimeProvider
 import cash.p.terminal.modules.send.SendResult
@@ -32,6 +34,8 @@ import cash.p.terminal.wallet.MarketKitWrapper
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.wallet.WalletFactory
+import cash.p.terminal.wallet.amount.BitcoinUnit
+import cash.p.terminal.wallet.amount.amountUnit
 import cash.p.terminal.wallet.entities.Coin
 import cash.p.terminal.wallet.entities.TokenType
 import cash.p.terminal.wallet.managers.IBalanceHiddenManager
@@ -398,6 +402,26 @@ class SendBitcoinViewModelTest {
         advanceUntilIdle()
 
         assertEquals(SendResult.Sent(RECORD_UID), viewModel.sendResult)
+    }
+
+    @Test
+    fun onClickSend_amountTypedInSats_adapterGetsBtc() = runTest(mainDispatcher) {
+        val sats = amountUnit(BlockchainType.Bitcoin, "BTC", 8, BitcoinUnit.Sats)
+        val field = AmountInputViewModel2(sats, 2, AmountInputType.COIN)
+        every { amountService.setAmount(any()) } answers {
+            amountStateFlow.value = amountStateFlow.value.copy(amount = firstArg())
+        }
+        val viewModel = createSendableViewModel()
+
+        field.onEnterAmount("1240000")
+        viewModel.onEnterAmount(field.coinAmount)
+        advanceUntilIdle()
+        viewModel.onClickSend()
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) {
+            adapter.send(BigDecimal("0.0124"), any(), any(), any(), any(), any(), any(), any(), any(), any())
+        }
     }
 
     private fun TestScope.createSendableViewModel(): SendBitcoinViewModel {

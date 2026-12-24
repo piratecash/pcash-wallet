@@ -1947,6 +1947,7 @@
 
     <!-- Display options -->
     <string name="display_options">گزینه‌های نمایش</string>
+    <string name="display_options_bitcoin_unit">واحد بیت‌کوین</string>
     <string name="display_options_price_period">دوره قیمت</string>
     <string name="display_options_percent_change">% تغییر</string>
     <string name="display_options_price_change">تغییر قیمت</string>
@@ -3176,6 +3177,7 @@
     <string name="swap_status_enter_amount">مشخص کنید چه مقدار می‌خواهید بپردازید یا دریافت کنید.</string>
     <string name="swap_status_calculating">در حال مقایسه نرخ‌ها و محاسبه کارمزد…</string>
     <string name="swap_status_invalid_amount">مبلغ را بررسی کنید. تا %1$d رقم اعشار مجاز است.</string>
+    <string name="swap_status_whole_sats">مبلغ را بررسی کنید. مقدار sats باید عدد صحیح باشد.</string>
     <string name="swap_status_zero_amount">مبلغ باید بیشتر از صفر باشد.</string>
     <string name="swap_status_no_coin">در کیف پول شما %1$s وجود ندارد. ارز دیگری انتخاب کنید.</string>
     <string name="swap_status_insufficient_hidden">%1$s کافی نیست. مبلغ را کاهش دهید.</string>

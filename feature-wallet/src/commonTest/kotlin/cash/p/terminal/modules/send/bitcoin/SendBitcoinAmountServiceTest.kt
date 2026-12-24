@@ -6,6 +6,7 @@ import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.IAdapterManager
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.Wallet
+import cash.p.terminal.wallet.amount.AmountUnit
 import cash.p.terminal.wallet.entities.BalanceData
 import cash.p.terminal.wallet.entities.Coin
 import cash.p.terminal.wallet.entities.TokenType
@@ -49,7 +50,7 @@ class SendBitcoinAmountServiceTest {
     private fun service(wallet: Wallet): SendBitcoinAmountService {
         return SendBitcoinAmountService(
             adapter = adapter,
-            coinCode = "LTC",
+            unit = AmountUnit("LTC", 8),
             amountValidator = AmountValidator(),
             adapterManager = adapterManager,
             wallet = wallet

@@ -6,6 +6,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import cash.p.terminal.wallet.amount.AmountUnit
+import cash.p.terminal.wallet.amount.CoinAmountFormatter
 import org.jetbrains.compose.resources.stringResource
 import cash.p.terminal.navigation.HSNavigation
 import io.horizontalsystems.core.entities.CurrencyValue
@@ -16,25 +18,23 @@ import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.Send_Fee
 import cash.p.terminal.resources.Send_Fee_Info
 import cash.p.terminal.core.getKoinInstance
-import io.horizontalsystems.core.IAppNumberFormatter
 
 @Composable
 fun HSFeeRaw(
-    title: String = stringResource(Res.string.Send_Fee),
-    info: String = stringResource(Res.string.Send_Fee_Info),
-    coinCode: String,
-    coinDecimal: Int,
+    unit: AmountUnit,
     fee: BigDecimal?,
     amountInputType: AmountInputType,
     rate: CurrencyValue?,
     navigation: HSNavigation,
+    title: String = stringResource(Res.string.Send_Fee),
+    info: String = stringResource(Res.string.Send_Fee_Info),
     viewState: ViewState? = null
 ) {
 
     var formatted by remember { mutableStateOf<FeeItem?>(null) }
 
-    LaunchedEffect(fee, amountInputType, rate) {
-        formatted = getFormatted(fee, rate, coinCode, coinDecimal, amountInputType)
+    LaunchedEffect(fee, amountInputType, rate, unit) {
+        formatted = getFormatted(fee, rate, unit, amountInputType)
     }
 
     FeeCell(
@@ -48,14 +48,13 @@ fun HSFeeRaw(
 private fun getFormatted(
     fee: BigDecimal?,
     rate: CurrencyValue?,
-    coinCode: String,
-    coinDecimal: Int,
+    unit: AmountUnit,
     amountInputType: AmountInputType
 ): FeeItem? {
 
     if (fee == null) return null
 
-    val coinAmount = getKoinInstance<IAppNumberFormatter>().formatCoinFull(fee, coinCode, coinDecimal)
+    val coinAmount = getKoinInstance<CoinAmountFormatter>().full(fee, unit)
     val currencyAmount = rate?.let {
         it.copy(value = fee.times(it.value)).getFormattedFull()
     }

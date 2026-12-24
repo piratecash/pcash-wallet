@@ -23,6 +23,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
+import cash.p.terminal.wallet.amount.AmountUnit
+import cash.p.terminal.wallet.amount.CoinAmountFormatter
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.SpanStyle
@@ -69,7 +71,6 @@ import cash.p.terminal.resources.offline_transaction_sign_title
 import cash.p.terminal.resources.offline_transaction_signing
 import cash.p.terminal.resources.offline_transaction_what_you_sign
 import cash.p.terminal.core.getKoinInstance
-import io.horizontalsystems.core.IAppNumberFormatter
 import io.horizontalsystems.core.Translator
 import org.jetbrains.compose.resources.StringResource
 import androidx.compose.runtime.getValue
@@ -79,8 +80,8 @@ import androidx.compose.runtime.setValue
 internal fun OfflineSignScreen(
     confirmationData: SendConfirmationData,
     blockchainName: String,
-    coinMaxAllowedDecimals: Int,
-    feeCoinMaxAllowedDecimals: Int,
+    unit: AmountUnit,
+    feeUnit: AmountUnit,
     rate: CurrencyValue?,
     signState: OfflineSignState,
     callbacks: OfflineSignCallbacks,
@@ -93,8 +94,8 @@ internal fun OfflineSignScreen(
     val contentState = OfflineSignContentState(
         summaryState = confirmationData.toOfflineSignSummaryState(
             blockchainName = blockchainName,
-            coinMaxAllowedDecimals = coinMaxAllowedDecimals,
-            feeCoinMaxAllowedDecimals = feeCoinMaxAllowedDecimals,
+            unit = unit,
+            feeUnit = feeUnit,
             rate = rate,
         ),
         signState = signState,
@@ -410,24 +411,14 @@ private val OfflineTransactionFormat.infoDescriptionRes: StringResource
 
 private fun SendConfirmationData.toOfflineSignSummaryState(
     blockchainName: String,
-    coinMaxAllowedDecimals: Int,
-    feeCoinMaxAllowedDecimals: Int,
+    unit: AmountUnit,
+    feeUnit: AmountUnit,
     rate: CurrencyValue?,
 ): OfflineSignSummaryState =
     OfflineSignSummaryState(
         blockchainName = blockchainName,
-        amount = getKoinInstance<IAppNumberFormatter>().formatCoinFull(
-            amount,
-            coin.code,
-            coinMaxAllowedDecimals,
-        ),
+        amount = getKoinInstance<CoinAmountFormatter>().full(amount, unit),
         amountFiat = rate?.copy(value = amount.times(rate.value))?.getFormattedFull().orEmpty(),
         recipient = address.hex,
-        fee = fee?.let {
-            getKoinInstance<IAppNumberFormatter>().formatCoinFull(
-                it,
-                feeCoin.code,
-                feeCoinMaxAllowedDecimals,
-            )
-        } ?: "---",
+        fee = fee?.let { getKoinInstance<CoinAmountFormatter>().full(it, feeUnit) } ?: "---",
     )

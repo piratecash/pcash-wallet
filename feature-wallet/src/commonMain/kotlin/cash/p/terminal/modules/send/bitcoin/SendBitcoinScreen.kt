@@ -28,6 +28,7 @@ import cash.p.terminal.modules.address.AddressParserViewModel
 import cash.p.terminal.modules.address.AmountUnique
 import cash.p.terminal.modules.address.HSAddressInput
 import cash.p.terminal.modules.amount.AmountInputModeViewModel
+import cash.p.terminal.modules.amount.rememberAmountUnit
 import cash.p.terminal.modules.amount.HSAmountInput
 import cash.p.terminal.modules.fee.FeeInfoSection
 import cash.p.terminal.modules.memo.HSMemoInput
@@ -188,6 +189,7 @@ internal fun SendBitcoinScreen(
                         rate = rate,
                         amountUnique = amountUnique,
                         percentageAmountUnique = percentageAmountUnique,
+                        unit = rememberAmountUnit(wallet.token),
                     )
 
                     if (uiState.isMemoAvailable) {

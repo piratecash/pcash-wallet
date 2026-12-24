@@ -26,6 +26,7 @@ import cash.p.terminal.core.titleResId
 import cash.p.terminal.resources.Balance_Receive_UsedAddresses
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.ic_arrow_right
+import cash.p.terminal.modules.amount.rememberAmountUnit
 import cash.p.terminal.modules.receive.ui.ReceiveAddressScreen
 import cash.p.terminal.modules.receive.ui.UsedAddressesParams
 import cash.p.terminal.modules.receive.viewmodels.ReceiveAddressViewModel
@@ -122,6 +123,7 @@ fun ReceiveScreen(navigation: HSNavigation, wallet: Wallet, receiveEntryPoint: K
     ReceiveAddressScreen(
         title = stringResource(Res.string.Deposit_Title, wallet.coin.code),
         uiState = uiState,
+        amountUnit = rememberAmountUnit(wallet.token),
         setAmount = { amount -> addressViewModel.setAmount(amount) },
         onErrorClick = { addressViewModel.onErrorClick() },
         allowSetAmount = wallet.token.blockchainType != BlockchainType.Beam,

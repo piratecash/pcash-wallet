@@ -1,5 +1,9 @@
 package cash.p.terminal.modules.transactions
 
+import cash.p.terminal.entities.unit
+import cash.p.terminal.wallet.amount.AmountUnit
+import cash.p.terminal.wallet.amount.BitcoinUnit
+import cash.p.terminal.wallet.amount.CoinAmountFormatter
 import org.jetbrains.compose.resources.StringResource
 import cash.p.beam.BeamTransactionDirection
 import cash.p.terminal.entities.transactionrecords.beam.BeamTransactionRecord
@@ -43,7 +47,6 @@ import cash.p.terminal.ui_compose.amountColor
 import cash.p.terminal.wallet.MarketKitWrapper
 import cash.p.terminal.wallet.alternativeImageUrl
 import cash.p.terminal.wallet.coinImageUrl
-import io.horizontalsystems.core.IAppNumberFormatter
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.core.entities.CurrencyValue
 import io.horizontalsystems.core.helpers.DateHelper
@@ -70,7 +73,7 @@ class TransactionViewItemFactory(
     private val balanceHiddenManager: BalanceHiddenManager,
     private val swapProviderTransactionsStorage: SwapProviderTransactionsStorage,
     private val swapTransactionMatcher: SwapTransactionMatcher,
-    private val numberFormatter: IAppNumberFormatter,
+    private val coinAmountFormatter: CoinAmountFormatter,
     private val marketKit: MarketKitWrapper,
     private val localStorage: TransactionSettingsStorage,
     private val poisonAddressManager: PoisonAddressManager,
@@ -79,6 +82,7 @@ class TransactionViewItemFactory(
     private data class CacheKey(
         val transactionItemVersion: Long,
         val matchedSwapStatus: String?,
+        val bitcoinUnit: BitcoinUnit,
     )
 
     private data class SubtitleResult(
@@ -95,6 +99,9 @@ class TransactionViewItemFactory(
 
     val smartMiddleEnabledFlow: StateFlow<Boolean>
         get() = localStorage.smartMiddleEnabledFlow
+
+    val bitcoinUnitFlow: StateFlow<BitcoinUnit>
+        get() = coinAmountFormatter.bitcoinUnitFlow
 
     @Volatile
     private var showAmount = !balanceHiddenManager.balanceHidden
@@ -170,6 +177,7 @@ class TransactionViewItemFactory(
         val cacheKey = CacheKey(
             transactionItemVersion = transactionItem.cacheVersion,
             matchedSwapStatus = swap?.status,
+            bitcoinUnit = bitcoinUnitFlow.value,
         )
 
         cache[transactionItem.record.uid]?.get(cacheKey)?.let { cached ->
@@ -1661,12 +1669,14 @@ class TransactionViewItemFactory(
 
         val valueInFormatted = getFormattedAmount(
             coinUid = transaction.coinUidIn,
+            blockchainTypeUid = transaction.blockchainTypeIn,
             amount = transaction.amountIn,
             negative = true
         )
 
         val valueOutFormatted = getFormattedAmount(
             coinUid = transaction.coinUidOut,
+            blockchainTypeUid = transaction.blockchainTypeOut,
             amount = transaction.amountOut,
             negative = false
         )
@@ -1713,6 +1723,7 @@ class TransactionViewItemFactory(
 
     private fun getFormattedAmount(
         coinUid: String,
+        blockchainTypeUid: String,
         amount: BigDecimal,
         negative: Boolean
     ): String {
@@ -1721,13 +1732,13 @@ class TransactionViewItemFactory(
             ?: marketKit.coin(coinUid)?.code
             ?: coinUid.uppercase()
 
-        val numberFormatted = numberFormatter.formatCoinShort(
-            amount,
-            coinCode,
-            8
-        )
-        return "$sign $numberFormatted"
+        val unit = coinAmountFormatter.unit(BlockchainType.fromUid(blockchainTypeUid), coinCode, 8)
+        return "$sign ${listAmount(amount, unit)}"
     }
+
+    /** Sats are whole, so shortening them would hide digits of the amount. */
+    private fun listAmount(amount: BigDecimal, unit: AmountUnit): String =
+        if (unit.isSats) coinAmountFormatter.full(amount, unit) else coinAmountFormatter.short(amount, unit)
 
     private fun createViewItemFromTronTransactionRecord(
         transactionItem: TransactionItem,
@@ -1972,11 +1983,7 @@ class TransactionViewItemFactory(
     }
 
     private fun getCurrencyString(currencyValue: CurrencyValue): String {
-        return numberFormatter.formatFiatShort(
-            currencyValue.value.abs(),
-            currencyValue.currency.symbol,
-            2
-        )
+        return currencyValue.copy(value = currencyValue.value.abs()).getFormattedShort()
     }
 
     private fun getCoinString(
@@ -1990,11 +1997,7 @@ class TransactionViewItemFactory(
                 decimalValue > BigDecimal.ZERO -> "+"
                 else -> ""
             }
-            sign + numberFormatter.formatCoinShort(
-                decimalValue.abs(),
-                transactionValue.coinCode,
-                transactionValue.decimals ?: 8,
-            )
+            sign + listAmount(decimalValue.abs(), coinAmountFormatter.unit(transactionValue))
         } ?: ""
     }
 

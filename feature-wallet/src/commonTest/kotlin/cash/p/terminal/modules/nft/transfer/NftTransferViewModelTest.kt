@@ -38,6 +38,7 @@ import cash.p.terminal.wallet.MarketKitWrapper
 import cash.p.terminal.wallet.WalletFactory
 import cash.p.terminal.wallet.entities.BalanceData
 import cash.p.terminal.wallet.managers.IBalanceHiddenManager
+import cash.p.terminal.wallet.testCoinAmountFormatter
 import io.horizontalsystems.core.IAppNumberFormatter
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.tonkit.FriendlyAddress
@@ -131,6 +132,7 @@ class NftTransferViewModelTest {
                 single { offlineGate }
                 single<UptimeProvider> { mockk(relaxed = true) }
                 single { numberFormatter }
+                single { testCoinAmountFormatter(numberFormatter) }
             })
         }
     }

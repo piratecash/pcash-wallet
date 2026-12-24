@@ -3,8 +3,10 @@ package cash.p.terminal.modules.multiswap
 import cash.p.terminal.modules.multiswap.providers.IMultiSwapProvider
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.entities.Coin
+import cash.p.terminal.wallet.testCoinAmountFormatter
 import io.horizontalsystems.core.CurrencyManager
 import io.horizontalsystems.core.IAppNumberFormatter
+import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.core.entities.Currency
 import io.mockk.every
 import io.mockk.mockk
@@ -39,6 +41,7 @@ class SwapSelectProviderViewModelTest {
     private val testToken = mockk<Token> {
         every { coin } returns testCoin
         every { decimals } returns 8
+        every { blockchainType } returns BlockchainType.Bitcoin
     }
 
     private val assetFiatRateService = mockk<AssetFiatRateService> {
@@ -57,6 +60,7 @@ class SwapSelectProviderViewModelTest {
         startKoin {
             modules(module {
                 single<IAppNumberFormatter> { numberFormatter }
+                single { testCoinAmountFormatter(numberFormatter) }
                 single<CurrencyManager> { currencyManager }
             })
         }

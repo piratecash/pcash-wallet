@@ -1944,6 +1944,7 @@ Uygulama, kolaylık sağlaması için basit bir şifreyle yedek oluşturmanıza 
 
     <!-- Display options -->
     <string name="display_options">Görüntüleme seçenekleri</string>
+    <string name="display_options_bitcoin_unit">Bitcoin birimi</string>
     <string name="display_options_price_period">Fiyat dönemi</string>
     <string name="display_options_percent_change">% Değişim</string>
     <string name="display_options_price_change">Fiyat değişimi</string>
@@ -3172,6 +3173,7 @@ Uygulama, kolaylık sağlaması için basit bir şifreyle yedek oluşturmanıza 
     <string name="swap_status_enter_amount">Ne kadar ödemek veya almak istediğinizi girin.</string>
     <string name="swap_status_calculating">Kurlar karşılaştırılıyor ve ücret hesaplanıyor…</string>
     <string name="swap_status_invalid_amount">Tutarı kontrol edin. Virgülden sonra en fazla %1$d basamak girilebilir.</string>
+    <string name="swap_status_whole_sats">Tutarı kontrol edin. Sats tam sayı olarak girilir.</string>
     <string name="swap_status_zero_amount">Tutar sıfırdan büyük olmalıdır.</string>
     <string name="swap_status_no_coin">Cüzdanınızda %1$s yok. Başka bir coin seçin.</string>
     <string name="swap_status_insufficient_hidden">Yeterli %1$s yok. Tutarı azaltın.</string>

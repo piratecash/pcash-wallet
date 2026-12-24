@@ -1,5 +1,8 @@
 package cash.p.terminal.modules.transactionInfo
 
+import cash.p.terminal.wallet.TestBitcoinUnitProvider
+import cash.p.terminal.wallet.amount.BitcoinUnit
+import cash.p.terminal.wallet.amount.CoinAmountFormatter
 import org.jetbrains.compose.resources.StringResource
 import cash.p.terminal.core.TestCoreApp
 import cash.p.terminal.core.TransactionDeliveryInfo
@@ -132,6 +135,7 @@ class TransactionInfoViewItemFactoryTest {
     private val addressLabelManager = mockk<AddressLabelManager>(relaxed = true)
     private val contactsRepository = mockk<ContactsRepository>(relaxed = true)
     private val numberFormatter = mockk<IAppNumberFormatter>(relaxed = true)
+    private val unitProvider = TestBitcoinUnitProvider()
     private val beamWallet = mockk<Wallet>(relaxed = true)
     private val allOperationsSupported = mockk<PlatformOperationSupport> {
         every { supports(any()) } returns true
@@ -150,6 +154,7 @@ class TransactionInfoViewItemFactoryTest {
             modules(
                 module {
                     single { numberFormatter }
+                    single { CoinAmountFormatter(numberFormatter, unitProvider) }
                     single { contactsRepository }
                     single { addressLabelManager }
                     single {
@@ -237,6 +242,59 @@ class TransactionInfoViewItemFactoryTest {
         assertEquals(Translator.getString(Res.string.TransactionInfo_To), recipient.title)
         assertEquals("---", recipient.value)
     }
+
+    @Test
+    fun getSendSectionItems_satsChosen_onlyBitcoinChainAmountIsInSats() {
+        useRealCoinFormatter()
+        unitProvider.bitcoinUnitFlow.value = BitcoinUnit.Sats
+
+        assertEquals("-384,304 sats", sentAmount(BlockchainType.Bitcoin))
+        assertEquals("-0.00384304 BTC", sentAmount(BlockchainType.Thorchain))
+    }
+
+    private fun sentAmount(blockchainType: BlockchainType): String {
+        val token = pendingRecord("to").token.copy(blockchain = Blockchain(blockchainType, blockchainType.uid, null))
+        return TransactionViewItemFactoryHelper.getSendSectionItems(
+            value = TransactionValue.CoinValue(token, BigDecimal("-0.00384304")),
+            toAddress = null,
+            coinPrice = null,
+            hideAmount = false,
+            blockchainType = blockchainType,
+        ).filterIsInstance<TransactionInfoViewItem.Amount>().single().coinValue.value
+    }
+
+    @Test
+    fun getSwapProviderAmountSectionItems_satsChosen_amountsInSatsAndRateInBtc() {
+        useRealCoinFormatter()
+        unitProvider.bitcoinUnitFlow.value = BitcoinUnit.Sats
+
+        assertEquals(
+            listOf("1,000,000 sats", "900,000 sats", "-10.00%", "1 ETH = 0.0045 BTC"),
+            swapAmountValues(BlockchainType.Bitcoin),
+        )
+        assertEquals(
+            listOf("0.01 BTC", "0.009 BTC", "-10.00%", "1 ETH = 0.0045 BTC"),
+            swapAmountValues(BlockchainType.Thorchain),
+        )
+    }
+
+    private fun swapAmountValues(blockchainTypeOut: BlockchainType) =
+        TransactionViewItemFactoryHelper.getSwapProviderAmountSectionItems(
+            amountOut = BigDecimal("0.01"),
+            amountOutReal = BigDecimal("0.009"),
+            amountIn = BigDecimal("2"),
+            coinCodeOut = "BTC",
+            coinCodeIn = "ETH",
+            blockchainTypeOut = blockchainTypeOut,
+            hideAmount = false,
+        ).map {
+            when (it) {
+                is TransactionInfoViewItem.ValueClickable -> it.value
+                is TransactionInfoViewItem.ValueColored -> it.value
+                is TransactionInfoViewItem.Value -> it.value
+                else -> error("Unexpected row $it")
+            }
+        }
 
     @Test
     fun getReceiveSectionItems_knownAddress_showsLabelInTitleAndKeepsFullAddress() {

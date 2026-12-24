@@ -32,6 +32,7 @@ import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import cash.p.terminal.wallet.Wallet
+import cash.p.terminal.modules.amount.rememberAmountUnit
 import cash.p.terminal.modules.receive.ui.ReceiveAddressScreen
 import cash.p.terminal.ui_compose.BottomSheetHeader
 import cash.p.terminal.ui_compose.components.ButtonPrimaryTransparent
@@ -141,6 +142,7 @@ fun ReceiveStellarAssetScreen(
         ReceiveAddressScreen(
             title = stringResource(Res.string.Deposit_Title, wallet.coin.code),
             uiState = uiState,
+            amountUnit = rememberAmountUnit(wallet.token),
             setAmount = viewModel::setAmount,
             onErrorClick = viewModel::onErrorClick,
             bottomContent = {

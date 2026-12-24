@@ -325,7 +325,7 @@ class ReceiveAddressViewModel internal constructor(
             val parser = AddressUriParser(wallet.token.blockchainType, wallet.token.type)
             val addressUri = AddressUri(wallet.token.blockchainType.uriScheme ?: "")
             addressUri.address = newUri
-            addressUri.parameters[AddressUri.Field.amountField(wallet.token.blockchainType)] = it.toString()
+            addressUri.parameters[AddressUri.Field.amountField(wallet.token.blockchainType)] = it.toPlainString()
             addressUri.parameters[AddressUri.Field.BlockchainUid] = wallet.token.blockchainType.uid
             wallet.token.tokenQuery.paymentUriTokenUid?.let { addressUri.parameters[AddressUri.Field.TokenUid] = it }
             newUri = parser.uri(addressUri)

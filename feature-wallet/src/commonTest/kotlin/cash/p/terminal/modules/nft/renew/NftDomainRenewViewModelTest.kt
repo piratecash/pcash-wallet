@@ -27,6 +27,7 @@ import cash.p.terminal.wallet.entities.BalanceData
 import cash.p.terminal.wallet.entities.Coin
 import cash.p.terminal.wallet.entities.TokenType
 import cash.p.terminal.wallet.managers.IBalanceHiddenManager
+import cash.p.terminal.wallet.testCoinAmountFormatter
 import io.horizontalsystems.core.IAppNumberFormatter
 import io.horizontalsystems.core.entities.Blockchain
 import io.horizontalsystems.core.entities.BlockchainType
@@ -131,7 +132,12 @@ class NftDomainRenewViewModelTest {
         givenEstimate(adapterB, fee = "0.02", required = "0.04")
         coEvery { adapterA.renewDomains(any()) } answers { NftBroadcastResult(firstArg(), error = null) }
         coEvery { adapterB.renewDomains(any()) } answers { NftBroadcastResult(firstArg(), error = null) }
-        startKoin { modules(module { single { numberFormatter } }) }
+        startKoin {
+            modules(module {
+                single { numberFormatter }
+                single { testCoinAmountFormatter(numberFormatter) }
+            })
+        }
     }
 
     @After

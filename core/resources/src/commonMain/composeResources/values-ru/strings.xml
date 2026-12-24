@@ -2186,6 +2186,7 @@
 
     <!-- Параметры отображения -->
     <string name="display_options">Параметры отображения</string>
+    <string name="display_options_bitcoin_unit">Единица Bitcoin</string>
     <string name="display_options_price_period">Период цены</string>
     <string name="display_options_percent_change">% Изменение</string>
     <string name="display_options_price_change">Изменение цены</string>
@@ -3391,6 +3392,7 @@
     <string name="swap_status_enter_amount">Укажите, сколько хотите заплатить или получить.</string>
     <string name="swap_status_calculating">Сравниваем курсы и считаем комиссию…</string>
     <string name="swap_status_invalid_amount">Проверьте сумму. Можно ввести до %1$d знаков после запятой.</string>
+    <string name="swap_status_whole_sats">Проверьте сумму. Количество sats — целое число.</string>
     <string name="swap_status_zero_amount">Сумма должна быть больше нуля.</string>
     <string name="swap_status_no_coin">В кошельке нет %1$s. Выберите другую монету.</string>
     <string name="swap_status_insufficient_hidden">Недостаточно %1$s. Уменьшите сумму.</string>

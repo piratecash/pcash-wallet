@@ -1103,7 +1103,7 @@ class TokenBalanceViewModel(
             displayDiffOptionType = priceManager.displayDiffOptionType,
         )
 
-        this.balanceViewItem = balanceViewItem.copy(
+        this.balanceViewItem = if (balanceViewItem.inSats) balanceViewItem else balanceViewItem.copy(
             primaryValue = balanceViewItem.primaryValue.copy(
                 value = balanceViewItem.primaryValue.value + " " + balanceViewItem.wallet.coin.code
             )

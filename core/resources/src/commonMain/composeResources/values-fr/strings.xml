@@ -1942,6 +1942,7 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
 
     <!-- Display options -->
     <string name="display_options">Options d\u0027affichage</string>
+    <string name="display_options_bitcoin_unit">Unité Bitcoin</string>
     <string name="display_options_price_period">Période de prix</string>
     <string name="display_options_percent_change">% Changement</string>
     <string name="display_options_price_change">Changement de prix</string>
@@ -3186,6 +3187,7 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <string name="swap_status_enter_amount">Indiquez combien vous voulez payer ou recevoir.</string>
     <string name="swap_status_calculating">Comparaison des taux et calcul des frais…</string>
     <string name="swap_status_invalid_amount">Vérifiez le montant. Jusqu’à %1$d décimales sont autorisées.</string>
+    <string name="swap_status_whole_sats">Vérifiez le montant. Les sats se saisissent en nombre entier.</string>
     <string name="swap_status_zero_amount">Le montant doit être supérieur à zéro.</string>
     <string name="swap_status_no_coin">Vous n’avez pas de %1$s dans votre portefeuille. Choisissez une autre pièce.</string>
     <string name="swap_status_insufficient_hidden">Pas assez de %1$s. Réduisez le montant.</string>

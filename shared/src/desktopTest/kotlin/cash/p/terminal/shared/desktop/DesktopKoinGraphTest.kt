@@ -35,6 +35,7 @@ import cash.p.terminal.core.managers.BtcBlockchainManager
 import cash.p.terminal.core.managers.EvmBlockchainManager
 import cash.p.terminal.core.managers.MoneroHardwareGateway
 import cash.p.terminal.core.managers.TrezorAttachments
+import cash.p.terminal.wallet.amount.AmountUnit
 import cash.p.terminal.wallet.useCases.ScanToAddUseCase
 import cash.p.terminal.core.managers.TrezorMoneroHeightStore
 import cash.p.terminal.trezor.domain.usecase.ICreateTrezorWalletUseCase
@@ -510,7 +511,7 @@ class DesktopKoinGraphTest {
 
     private fun sendInjections() = arrayOf(
         definition<AmountInputModeViewModel>(String::class),
-        definition<AmountInputViewModel2>(String::class, Int::class, AmountInputType::class),
+        definition<AmountInputViewModel2>(AmountUnit::class, Int::class, AmountInputType::class),
         definition<AddressParserViewModel>(IAddressParser::class, PrefilledData::class),
         definition<SendAddressViewModel>(BlockchainType::class, Address::class),
         definition<SendBitcoinViewModel>(ISendBitcoinAdapter::class, Wallet::class, Address::class, Boolean::class),

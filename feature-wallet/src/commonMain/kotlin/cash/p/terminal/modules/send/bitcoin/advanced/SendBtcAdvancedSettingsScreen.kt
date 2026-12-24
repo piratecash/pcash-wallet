@@ -25,6 +25,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
+import cash.p.terminal.wallet.amount.CoinAmountFormatter
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
@@ -72,6 +73,7 @@ import cash.p.terminal.resources.Send_Utxo_Description
 import cash.p.terminal.resources.ic_arrow_up_right_12
 import cash.p.terminal.resources.ic_checkmark_20
 import cash.p.terminal.resources.ic_down_arrow_20
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -146,8 +148,7 @@ fun SendBtcAdvancedSettingsScreen(
                     CellUniversalLawrenceSection(
                         listOf {
                             HSFeeRaw(
-                                coinCode = wallet.coin.code,
-                                coinDecimal = sendBitcoinViewModel.coinMaxAllowedDecimals,
+                                unit = koinInject<CoinAmountFormatter>().unit(wallet.token),
                                 fee = sendUiState.fee,
                                 amountInputType = amountInputType,
                                 rate = rate,

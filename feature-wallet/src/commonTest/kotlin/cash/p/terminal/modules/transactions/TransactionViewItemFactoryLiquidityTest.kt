@@ -28,6 +28,7 @@ import cash.p.terminal.resources.transactions_liquidity_removed
 import cash.p.terminal.ui_compose.ColorName
 import cash.p.terminal.ui_compose.ColoredValue
 import cash.p.terminal.wallet.Token
+import cash.p.terminal.wallet.testCoinAmountFormatter
 import cash.p.terminal.wallet.transaction.TransactionSource
 import io.horizontalsystems.core.IAppNumberFormatter
 import io.horizontalsystems.core.Translator
@@ -93,7 +94,7 @@ class TransactionViewItemFactoryLiquidityTest {
             balanceHiddenManager = balanceHiddenManager,
             swapProviderTransactionsStorage = swapProviderTransactionsStorage,
             swapTransactionMatcher = swapTransactionMatcher,
-            numberFormatter = appNumberFormatter,
+            coinAmountFormatter = testCoinAmountFormatter(appNumberFormatter),
             marketKit = mockk(relaxed = true),
             localStorage = localStorage,
             poisonAddressManager = poisonAddressManager,

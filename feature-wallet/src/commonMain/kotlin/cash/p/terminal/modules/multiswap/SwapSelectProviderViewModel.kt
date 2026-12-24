@@ -5,8 +5,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import cash.p.terminal.core.getKoinInstance
 import cash.p.terminal.core.tryOrNull
-import cash.p.terminal.entities.CoinValue
 import cash.p.terminal.wallet.Token
+import cash.p.terminal.wallet.amount.CoinAmountFormatter
 import io.horizontalsystems.core.ViewModelUiState
 import io.horizontalsystems.core.entities.CurrencyValue
 import kotlinx.coroutines.flow.Flow
@@ -18,7 +18,6 @@ import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.swap_sort_best_rate
 import cash.p.terminal.resources.swap_sort_best_time
 import io.horizontalsystems.core.CurrencyManager
-import io.horizontalsystems.core.IAppNumberFormatter
 import org.jetbrains.compose.resources.StringResource
 import kotlin.reflect.KClass
 import androidx.lifecycle.viewmodel.CreationExtras
@@ -30,6 +29,7 @@ class SwapSelectProviderViewModel(
     quoteUpdates: Flow<List<SwapProviderQuote>> = emptyFlow(),
 ) : ViewModelUiState<SwapSelectProviderUiState>() {
     private val currencyManager = getKoinInstance<CurrencyManager>()
+    private val coinAmountFormatter = getKoinInstance<CoinAmountFormatter>()
 
     private val currency = currencyManager.baseCurrency
     private var token: Token = displayToken(quotes.first())
@@ -81,11 +81,7 @@ class SwapSelectProviderViewModel(
             val amount = displayAmount(quote)
             val token = displayToken(quote)
             val fiatAmount = getFiatValue(amount)?.getFormattedFull()
-            val tokenAmount = getKoinInstance<IAppNumberFormatter>().formatCoinFull(
-                value = amount,
-                code = token.coin.code,
-                coinDecimals = token.decimals
-            )
+            val tokenAmount = coinAmountFormatter.full(amount, coinAmountFormatter.unit(token))
             val (rateFrom, rateTo) = getRateString(
                 tokenIn = quote.tokenIn,
                 tokenOut = quote.tokenOut,
@@ -179,17 +175,11 @@ class SwapSelectProviderViewModel(
             if (isRegularRateDirection) {
                 val price = amountOut.divide(amountIn, tokenOut.decimals, RoundingMode.HALF_EVEN)
                     .stripTrailingZeros()
-                CoinValue(tokenIn, BigDecimal.ONE).getFormattedFull() to CoinValue(
-                    tokenOut,
-                    price
-                ).getFormattedFull()
+                formatRateAmount(tokenIn, BigDecimal.ONE) to formatRateAmount(tokenOut, price)
             } else {
                 val price = amountIn.divide(amountOut, tokenIn.decimals, RoundingMode.HALF_EVEN)
                     .stripTrailingZeros()
-                CoinValue(tokenOut, BigDecimal.ONE).getFormattedFull() to CoinValue(
-                    tokenIn,
-                    price
-                ).getFormattedFull()
+                formatRateAmount(tokenOut, BigDecimal.ONE) to formatRateAmount(tokenIn, price)
             }
         } catch (e: ArithmeticException) {
             "" to ""

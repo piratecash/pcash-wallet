@@ -41,6 +41,7 @@ import android.app.Application
 import android.content.Context
 import cash.p.terminal.feature.miniapp.ui.connect.ConnectMiniAppDeeplinkInput
 import cash.p.terminal.feature.miniapp.ui.connect.ConnectMiniAppViewModel
+import cash.p.terminal.wallet.amount.AmountUnit
 import cash.p.terminal.wallet.StackingType
 import cash.p.terminal.modules.blockchainstatus.BlockchainStatusProvider
 import cash.p.terminal.modules.blockchainstatus.BlockchainStatusViewModel
@@ -343,7 +344,7 @@ class KoinGraphTest : KoinTest {
 
     private fun sendInjections() = arrayOf(
         definition<AmountInputModeViewModel>(String::class),
-        definition<AmountInputViewModel2>(String::class, Int::class, AmountInputType::class),
+        definition<AmountInputViewModel2>(AmountUnit::class, Int::class, AmountInputType::class),
         definition<AddressParserViewModel>(IAddressParser::class, PrefilledData::class),
         definition<SendAddressViewModel>(BlockchainType::class, Address::class),
         definition<SendBitcoinViewModel>(ISendBitcoinAdapter::class, Wallet::class, Address::class, Boolean::class),

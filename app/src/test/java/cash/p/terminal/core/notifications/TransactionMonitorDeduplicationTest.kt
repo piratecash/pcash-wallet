@@ -9,6 +9,7 @@ import cash.p.terminal.core.managers.EffectiveMonitoredChains
 import cash.p.terminal.core.managers.OfflineModeManager
 import cash.p.terminal.core.managers.TransactionAdapterManager
 import cash.p.terminal.core.notifications.polling.TransactionPollingManager
+import cash.p.terminal.wallet.testCoinAmountFormatter
 import io.horizontalsystems.core.BackgroundManager
 import cash.p.terminal.entities.TransactionValue
 import cash.p.terminal.entities.transactionrecords.TransactionRecord
@@ -141,6 +142,7 @@ class TransactionMonitorDeduplicationTest {
         checkPremiumUseCase = checkPremiumUseCase,
         currencyManager = currencyManager,
         numberFormatter = numberFormatter,
+        coinAmountFormatter = testCoinAmountFormatter(numberFormatter),
         pollingManager = pollingManager,
         effectiveMonitoredChains = effectiveMonitoredChains,
     )

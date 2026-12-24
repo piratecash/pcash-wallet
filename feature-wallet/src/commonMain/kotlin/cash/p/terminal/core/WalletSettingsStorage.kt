@@ -5,18 +5,22 @@ import cash.p.terminal.modules.balance.token.addresspoisoning.AddressPoisoningVi
 import cash.p.terminal.modules.displayoptions.DisplayDiffOptionType
 import cash.p.terminal.modules.displayoptions.DisplayPricePeriod
 import cash.p.terminal.wallet.BalanceSortType
+import cash.p.terminal.wallet.amount.BitcoinUnit
+import cash.p.terminal.wallet.amount.BitcoinUnitProvider
 import cash.p.terminal.wallet.entities.EncryptedString
 import cash.p.terminal.wallet.managers.TransactionDisplayLevel
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
-interface BalanceSettingsStorage {
+interface BalanceSettingsStorage : BitcoinUnitProvider {
     var sortType: BalanceSortType
     var balanceHidden: Boolean
     var balanceAutoHideEnabled: Boolean
     var balanceTotalCoinUid: String?
     var isRoundingAmountMainPage: Boolean
+    val isRoundingAmountMainPageFlow: StateFlow<Boolean>
+    var bitcoinUnit: BitcoinUnit
     var displayDiffPricePeriod: DisplayPricePeriod
     val displayDiffPricePeriodFlow: StateFlow<DisplayPricePeriod>
     var displayDiffOptionType: DisplayDiffOptionType

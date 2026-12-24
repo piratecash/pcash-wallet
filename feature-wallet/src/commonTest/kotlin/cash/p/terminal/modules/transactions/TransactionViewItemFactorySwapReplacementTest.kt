@@ -19,6 +19,7 @@ import cash.p.terminal.modules.multiswap.providers.AndroidUnstoppableProviderTit
 import cash.p.terminal.modules.transactions.poison_status.PoisonStatus
 import cash.p.terminal.network.swaprepository.SwapProvider
 import cash.p.terminal.wallet.WalletFactory
+import cash.p.terminal.wallet.testCoinAmountFormatter
 import io.horizontalsystems.core.IAppNumberFormatter
 import io.horizontalsystems.core.Translator
 import io.horizontalsystems.core.helpers.DateHelper
@@ -103,7 +104,7 @@ class TransactionViewItemFactorySwapReplacementTest {
             balanceHiddenManager = balanceHiddenManager,
             swapProviderTransactionsStorage = swapStorage,
             swapTransactionMatcher = mockk(relaxed = true),
-            numberFormatter = numberFormatter,
+            coinAmountFormatter = testCoinAmountFormatter(numberFormatter),
             marketKit = mockk(relaxed = true),
             localStorage = settingsStorage,
             poisonAddressManager = poisonAddressManager,

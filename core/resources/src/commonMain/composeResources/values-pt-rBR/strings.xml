@@ -1944,6 +1944,7 @@ O aplicativo permite que você crie um backup com uma senha simples para sua con
 
     <!-- Display options -->
     <string name="display_options">Opções de exibição</string>
+    <string name="display_options_bitcoin_unit">Unidade do Bitcoin</string>
     <string name="display_options_price_period">Período de preço</string>
     <string name="display_options_percent_change">% Mudança</string>
     <string name="display_options_price_change">Mudança de preço</string>
@@ -3188,6 +3189,7 @@ O aplicativo permite que você crie um backup com uma senha simples para sua con
     <string name="swap_status_enter_amount">Informe quanto você quer pagar ou receber.</string>
     <string name="swap_status_calculating">Comparando taxas e calculando a comissão…</string>
     <string name="swap_status_invalid_amount">Confira o valor. São permitidas até %1$d casas decimais.</string>
+    <string name="swap_status_whole_sats">Confira o valor. Os sats são informados como número inteiro.</string>
     <string name="swap_status_zero_amount">O valor precisa ser maior que zero.</string>
     <string name="swap_status_no_coin">Você não tem %1$s na carteira. Escolha outra moeda.</string>
     <string name="swap_status_insufficient_hidden">%1$s insuficiente. Reduza o valor.</string>

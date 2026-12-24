@@ -25,8 +25,11 @@ import cash.p.terminal.wallet.IAdapterManager
 import cash.p.terminal.wallet.IBalanceAdapter
 import cash.p.terminal.wallet.IWalletManager
 import cash.p.terminal.wallet.MarketKitWrapper
+import cash.p.terminal.wallet.TestBitcoinUnitProvider
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.Wallet
+import cash.p.terminal.wallet.amount.BitcoinUnit
+import cash.p.terminal.wallet.amount.CoinAmountFormatter
 import cash.p.terminal.wallet.entities.BalanceData
 import cash.p.terminal.wallet.entities.Coin
 import cash.p.terminal.wallet.entities.FullCoin
@@ -94,6 +97,7 @@ class MultiSwapExchangeViewModelTest {
     private val assetFiatRateService = mockk<AssetFiatRateService>(relaxed = true)
     private val marketKit = mockk<MarketKitWrapper>(relaxed = true)
     private val numberFormatter = mockk<IAppNumberFormatter>(relaxed = true)
+    private val bitcoinUnitProvider = TestBitcoinUnitProvider()
     private val syncPendingMultiSwapUseCase = mockk<SyncPendingMultiSwapUseCase>(relaxed = true)
     private val adapterManager = mockk<IAdapterManager>(relaxed = true)
     private val balanceHiddenManager = mockk<IBalanceHiddenManager>(relaxed = true) {
@@ -911,6 +915,21 @@ class MultiSwapExchangeViewModelTest {
         assertFalse(requireNotNull(vm.uiState?.actionCreate).inProgress)
     }
 
+    @Test
+    fun uiState_satsChosen_legAmountsCarryTheirOwnUnit() = runTest(dispatcher) {
+        every { numberFormatter.formatCoinFull(any(), any(), any()) } answers {
+            "${firstArg<BigDecimal>().toPlainString()} ${secondArg<String?>()}"
+        }
+        bitcoinUnitProvider.bitcoinUnitFlow.value = BitcoinUnit.Sats
+        val vm = createViewModel()
+        swapsFlow.value = listOf(completedLeg1Swap())
+        advanceUntilIdle()
+
+        val leg1 = requireNotNull(vm.uiState).leg1
+        assertEquals("100000000 sats", leg1.amountInFormatted)
+        assertEquals("0.5", leg1.amountOutFormatted?.substringBefore(" "))
+    }
+
     // --- helpers ---
 
     private fun createMockTimerStateFlow(): MutableSharedFlow<TimerService.State> {
@@ -958,7 +977,7 @@ class MultiSwapExchangeViewModelTest {
             pendingMultiSwapId = "test-swap",
             pendingMultiSwapStorage = pendingMultiSwapStorage,
             marketKit = marketKit,
-            numberFormatter = numberFormatter,
+            coinAmountFormatter = CoinAmountFormatter(numberFormatter, bitcoinUnitProvider),
             onChainMonitor = onChainMonitor,
             swapQuoteService = swapQuoteService,
             swapProvidersRepository = swapProvidersRepository,

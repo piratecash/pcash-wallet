@@ -31,10 +31,12 @@ import cash.p.terminal.wallet.IWalletManager
 import cash.p.terminal.wallet.MarketKitWrapper
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.Wallet
+import cash.p.terminal.wallet.amount.BitcoinUnit
 import cash.p.terminal.wallet.entities.Coin
 import cash.p.terminal.wallet.entities.TokenType
 import cash.p.terminal.wallet.managers.TransactionDisplayLevel
 import cash.p.terminal.wallet.managers.TransactionHiddenState
+import cash.p.terminal.wallet.testCoinAmountFormatter
 import cash.p.terminal.wallet.transaction.TransactionSource
 import io.horizontalsystems.core.IAppNumberFormatter
 import io.horizontalsystems.core.Translator
@@ -109,6 +111,7 @@ class TransactionsViewModelWalletSwitchTest : KoinTest {
     private val searchScanStateFlow = MutableStateFlow<SearchScanState>(SearchScanState.Idle)
 
     // Controllable flows
+    private val bitcoinUnitFlow = MutableStateFlow(BitcoinUnit.Btc)
     private lateinit var activeAccountStateFlow: MutableStateFlow<ActiveAccountState>
     private lateinit var activeWalletsFlow: MutableStateFlow<List<Wallet>>
     private lateinit var adaptersReadyFlow: MutableStateFlow<Map<TransactionSource, ITransactionsAdapter>>
@@ -198,6 +201,7 @@ class TransactionsViewModelWalletSwitchTest : KoinTest {
         every { premiumSettings.getAmlCheckShowAlert() } returns false
         every { swapProviderTransactionsStorage.observeAll() } returns flowOf(emptyList())
         every { transactionViewItemFactory.smartMiddleEnabledFlow } returns MutableStateFlow(true)
+        every { transactionViewItemFactory.bitcoinUnitFlow } returns bitcoinUnitFlow
 
         coEvery { transactionViewItemFactory.convertToViewItemCached(any(), any(), any()) } answers {
             createMockViewItem(firstArg<TransactionItem>().record.uid)
@@ -659,6 +663,19 @@ class TransactionsViewModelWalletSwitchTest : KoinTest {
         assertEquals(listOf(false, false), afterCommitToCompact.map { it.smartMiddleEnabled })
     }
 
+    @Test
+    fun bitcoinUnitFlow_unitChanges_listIsConvertedAgain() = runTest(dispatcher) {
+        createViewModel()
+        transactionItemsFlow.value = listOf(createPendingTransactionItem("tx-1"))
+        advanceUntilIdle()
+        clearMocks(transactionViewItemFactory, answers = false)
+
+        bitcoinUnitFlow.value = BitcoinUnit.Sats
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { transactionViewItemFactory.convertToViewItemCached(any(), any(), any()) }
+    }
+
     private fun createRealTransactionViewItemFactory(
         modeProvider: () -> AddressPoisoningViewMode,
         smartMiddleFlow: MutableStateFlow<Boolean>,
@@ -695,7 +712,7 @@ class TransactionsViewModelWalletSwitchTest : KoinTest {
             swapTransactionMatcher = mockk<SwapTransactionMatcher>(relaxed = true) {
                 every { findMatchingSwap(any()) } returns null
             },
-            numberFormatter = numberFormatter,
+            coinAmountFormatter = testCoinAmountFormatter(numberFormatter),
             marketKit = mockk<MarketKitWrapper>(relaxed = true),
             localStorage = settingsStorage,
             poisonAddressManager = mockk<PoisonAddressManager>(relaxed = true) {
@@ -737,33 +754,6 @@ class TransactionsViewModelWalletSwitchTest : KoinTest {
         dispatcherProvider = TestDispatcherProvider(dispatcher, this),
     )
 
-    private fun createPendingTransactionItem(uid: String): TransactionItem {
-        val blockchain = Blockchain(BlockchainType.Ethereum, "Ethereum", null)
-        val token = Token(
-            coin = Coin("ethereum", "Ethereum", "ETH"),
-            blockchain = blockchain,
-            type = TokenType.Native,
-            decimals = 18,
-        )
-        val source = TransactionSource(blockchain, mockk<Account>(relaxed = true), null)
-        return TransactionItem(
-            record = PendingTransactionRecord(
-                uid = uid,
-                transactionHash = "hash-$uid",
-                timestamp = 1_700_000_000L,
-                source = source,
-                token = token,
-                amount = BigDecimal("1"),
-                toAddress = "0x7a3B9c41De0f5c0ffee29d8b3a6e17f4E7c2d9A0",
-                fromAddress = "0x1111111111111111111111111111111111111111",
-                expiresAt = Long.MAX_VALUE,
-                memo = null,
-            ),
-            currencyValue = null,
-            lastBlockInfo = null,
-        )
-    }
-
     private fun emitAdaptersReady() {
         adapterVersion++
         val source = mockk<TransactionSource>(relaxed = true)
@@ -771,20 +761,6 @@ class TransactionsViewModelWalletSwitchTest : KoinTest {
         adaptersReadyFlow.value = HashMap<TransactionSource, ITransactionsAdapter>().apply {
             put(source, adapter)
         }
-    }
-
-    private fun createWallet(accountId: String): Wallet {
-        val account = Account(
-            id = accountId,
-            name = "Test $accountId",
-            type = mockk(relaxed = true),
-            origin = AccountOrigin.Created,
-            level = 0,
-        )
-        val wallet = mockk<Wallet>(relaxed = true)
-        every { wallet.account } returns account
-        every { wallet.transactionSource } returns mockk(relaxed = true)
-        return wallet
     }
 
     private fun createTransactionItem(uid: String, accountId: String = ""): TransactionItem {
@@ -801,16 +777,57 @@ class TransactionsViewModelWalletSwitchTest : KoinTest {
         )
     }
 
-    private fun createMockViewItem(
-        uid: String,
-        swapTransactionId: String? = null,
-        isSwap: Boolean = swapTransactionId != null,
-    ) = mockk<TransactionViewItem>(relaxed = true) {
-        every { this@mockk.uid } returns uid
-        every { formattedDate } returns "DATE"
-        every { this@mockk.isSwap } returns isSwap
-        every { changeNowTransactionId } returns swapTransactionId
-    }
-
     // endregion
+}
+
+private fun createMockViewItem(
+    uid: String,
+    swapTransactionId: String? = null,
+    isSwap: Boolean = swapTransactionId != null,
+) = mockk<TransactionViewItem>(relaxed = true) {
+    every { this@mockk.uid } returns uid
+    every { formattedDate } returns "DATE"
+    every { this@mockk.isSwap } returns isSwap
+    every { changeNowTransactionId } returns swapTransactionId
+}
+
+private fun createPendingTransactionItem(uid: String): TransactionItem {
+    val blockchain = Blockchain(BlockchainType.Ethereum, "Ethereum", null)
+    val token = Token(
+        coin = Coin("ethereum", "Ethereum", "ETH"),
+        blockchain = blockchain,
+        type = TokenType.Native,
+        decimals = 18,
+    )
+    val source = TransactionSource(blockchain, mockk<Account>(relaxed = true), null)
+    return TransactionItem(
+        record = PendingTransactionRecord(
+            uid = uid,
+            transactionHash = "hash-$uid",
+            timestamp = 1_700_000_000L,
+            source = source,
+            token = token,
+            amount = BigDecimal("1"),
+            toAddress = "0x7a3B9c41De0f5c0ffee29d8b3a6e17f4E7c2d9A0",
+            fromAddress = "0x1111111111111111111111111111111111111111",
+            expiresAt = Long.MAX_VALUE,
+            memo = null,
+        ),
+        currencyValue = null,
+        lastBlockInfo = null,
+    )
+}
+
+private fun createWallet(accountId: String): Wallet {
+    val account = Account(
+        id = accountId,
+        name = "Test $accountId",
+        type = mockk(relaxed = true),
+        origin = AccountOrigin.Created,
+        level = 0,
+    )
+    val wallet = mockk<Wallet>(relaxed = true)
+    every { wallet.account } returns account
+    every { wallet.transactionSource } returns mockk(relaxed = true)
+    return wallet
 }

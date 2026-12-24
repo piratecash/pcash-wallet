@@ -34,13 +34,14 @@ import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.IWalletManager
 import cash.p.terminal.wallet.MarketKitWrapper
 import cash.p.terminal.wallet.Token
+import cash.p.terminal.wallet.amount.AmountUnit
+import cash.p.terminal.wallet.amount.CoinAmountFormatter
 import cash.p.terminal.wallet.badge
 import cash.p.terminal.wallet.entities.TokenQuery
 import cash.p.terminal.wallet.managers.IBalanceHiddenManager
 import cash.p.terminal.wallet.useCases.WalletUseCase
 import cash.p.terminal.wallet.coinImageUrl
 import io.horizontalsystems.core.CurrencyManager
-import io.horizontalsystems.core.IAppNumberFormatter
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.core.entities.Currency
 import kotlinx.coroutines.Job
@@ -58,7 +59,7 @@ class MultiSwapExchangeViewModel(
     private val pendingMultiSwapId: String,
     private val pendingMultiSwapStorage: PendingMultiSwapStorage,
     private val marketKit: MarketKitWrapper,
-    private val numberFormatter: IAppNumberFormatter,
+    private val coinAmountFormatter: CoinAmountFormatter,
     private val onChainMonitor: MultiSwapOnChainMonitor,
     private val swapQuoteService: SwapQuoteService,
     private val swapProvidersRepository: SwapProvidersRepository,
@@ -412,6 +413,11 @@ class MultiSwapExchangeViewModel(
         // Leg2 amounts: use quote data if available, otherwise stored/expected values
         val leg2AmountOut = selectedLeg2Quote?.amountOut ?: swap.leg2AmountOut ?: swap.expectedAmountOut
         val fiatAmountOut = fiatAmount(tokenOut, leg2AmountOut)
+        val unitIn = swapUnit(swap.blockchainTypeIn, coinInCode)
+        val unitOut = swapUnit(swap.blockchainTypeOut, coinOutCode)
+        val amountIntermediateFormatted = swap.leg1AmountOut?.let {
+            coinAmountFormatter.full(it, swapUnit(swap.blockchainTypeIntermediate, intermediateCoinCode))
+        }
         val leg1PriceImpact = PriceImpactService.fiatPriceImpact(fiatAmountIntermediate, fiatAmountIn)
         val leg2PriceImpact = PriceImpactService.fiatPriceImpact(fiatAmountOut, fiatAmountIntermediate)
 
@@ -430,12 +436,10 @@ class MultiSwapExchangeViewModel(
                 currency = currency,
                 badgeIn = tokenIn?.badge,
                 badgeOut = tokenIntermediate?.badge,
-                coinIn = coinInCode,
-                coinOut = intermediateCoinCode,
                 coinIconUrlIn = coinImageUrl(swap.coinUidIn),
                 coinIconUrlOut = coinImageUrl(swap.coinUidIntermediate),
-                amountInFormatted = numberFormatter.formatCoinFull(swap.amountIn, null, 8),
-                amountOutFormatted = swap.leg1AmountOut?.let { numberFormatter.formatCoinFull(it, null, 8) },
+                amountInFormatted = coinAmountFormatter.full(swap.amountIn, unitIn),
+                amountOutFormatted = amountIntermediateFormatted,
                 priceImpact = leg1PriceImpact,
                 priceImpactLevel = PriceImpactService.priceImpactLevel(leg1PriceImpact),
                 riskType = leg1Provider?.riskType,
@@ -454,12 +458,10 @@ class MultiSwapExchangeViewModel(
                 currency = currency,
                 badgeIn = tokenIntermediate?.badge,
                 badgeOut = tokenOut?.badge,
-                coinIn = intermediateCoinCode,
-                coinOut = coinOutCode,
                 coinIconUrlIn = coinImageUrl(swap.coinUidIntermediate),
                 coinIconUrlOut = coinImageUrl(swap.coinUidOut),
-                amountInFormatted = swap.leg1AmountOut?.let { numberFormatter.formatCoinFull(it, null, 8) },
-                amountOutFormatted = numberFormatter.formatCoinFull(leg2AmountOut, null, 8),
+                amountInFormatted = amountIntermediateFormatted,
+                amountOutFormatted = coinAmountFormatter.full(leg2AmountOut, unitOut),
                 priceImpact = leg2PriceImpact,
                 priceImpactLevel = PriceImpactService.priceImpactLevel(leg2PriceImpact),
                 riskType = leg2Provider?.riskType,
@@ -473,6 +475,9 @@ class MultiSwapExchangeViewModel(
             actionCreate = actionCreate,
         )
     }
+
+    private fun swapUnit(blockchainTypeUid: String, coinCode: String): AmountUnit =
+        coinAmountFormatter.unit(BlockchainType.fromUid(blockchainTypeUid), coinCode, 8)
 
     fun pauseTimer() {
         timerService.stop()
@@ -577,8 +582,6 @@ data class LegUiState(
     val currency: Currency? = null,
     val badgeIn: String? = null,
     val badgeOut: String? = null,
-    val coinIn: String,
-    val coinOut: String,
     val coinIconUrlIn: String? = null,
     val coinIconUrlOut: String? = null,
     val amountInFormatted: String? = null,

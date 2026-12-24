@@ -19,6 +19,7 @@ import cash.p.terminal.modules.displayoptions.DisplayPricePeriod
 import cash.p.terminal.modules.multiswap.providers.SwapProvidersStorage
 import cash.p.terminal.shared.desktop.vault.DesktopAccountSettings
 import cash.p.terminal.wallet.BalanceSortType
+import cash.p.terminal.wallet.amount.BitcoinUnit
 import cash.p.terminal.wallet.entities.EncryptedString
 import cash.p.terminal.wallet.managers.TransactionDisplayLevel
 import io.horizontalsystems.core.DesktopSettingsStore
@@ -53,9 +54,17 @@ class DesktopWalletSettingsStorage(
         get() = store.string(BALANCE_TOTAL_COIN_UID)
         set(value) = store.setString(BALANCE_TOTAL_COIN_UID, value)
 
+    override val isRoundingAmountMainPageFlow: StateFlow<Boolean> = store.flagFlow(ROUNDING_AMOUNT, default = true)
+
     override var isRoundingAmountMainPage: Boolean
-        get() = store.flag(ROUNDING_AMOUNT) ?: true
+        get() = isRoundingAmountMainPageFlow.value
         set(value) = store.setFlag(ROUNDING_AMOUNT, value)
+
+    override val bitcoinUnitFlow: StateFlow<BitcoinUnit> = store.stringFlow(BITCOIN_UNIT, BitcoinUnit::fromName)
+
+    override var bitcoinUnit: BitcoinUnit
+        get() = bitcoinUnitFlow.value
+        set(value) = store.setString(BITCOIN_UNIT, value.name)
 
     override val displayDiffPricePeriodFlow: StateFlow<DisplayPricePeriod> =
         store.stringFlow(PRICE_PERIOD) { it.toEnumOrNull<DisplayPricePeriod>() ?: DisplayPricePeriod.ONE_DAY }
@@ -219,6 +228,7 @@ class DesktopWalletSettingsStorage(
         const val BALANCE_AUTO_HIDE = "balanceAutoHideEnabled"
         const val BALANCE_TOTAL_COIN_UID = "balanceTotalCoinUid"
         const val ROUNDING_AMOUNT = "roundingAmountMainPage"
+        const val BITCOIN_UNIT = "bitcoinUnit"
         const val PRICE_PERIOD = "displayDiffPricePeriod"
         const val DIFF_OPTION_TYPE = "displayDiffOptionType"
         const val NON_RECOMMENDED_DISMISSED = "nonRecommendedAccountAlertDismissedAccounts"

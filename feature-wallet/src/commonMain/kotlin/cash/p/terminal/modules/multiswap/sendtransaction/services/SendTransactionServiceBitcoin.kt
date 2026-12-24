@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import cash.p.terminal.wallet.amount.CoinAmountFormatter
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
@@ -74,6 +75,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.koin.compose.koinInject
 import org.koin.java.KoinJavaComponent.inject
 import java.math.BigDecimal
 import kotlin.getValue
@@ -94,7 +96,13 @@ class SendTransactionServiceBitcoin(
     private val feeRateService = SendBitcoinFeeRateService(provider)
     private var bitcoinFeeInfo = feeService.bitcoinFeeInfoFlow.value
     private val amountService =
-        SendBitcoinAmountService(adapter, wallet.coin.code, AmountValidator(), adapterManager, wallet)
+        SendBitcoinAmountService(
+            adapter,
+            getKoinInstance<CoinAmountFormatter>().unit(token),
+            AmountValidator(),
+            adapterManager,
+            wallet,
+        )
     private val addressService = SendBitcoinAddressService(adapter)
     private val localStorage: TransactionSettingsStorage by inject(TransactionSettingsStorage::class.java)
     private val btcBlockchainManager: BtcBlockchainManager by inject(BtcBlockchainManager::class.java)
@@ -349,8 +357,7 @@ fun SendBtcFeeSettingsScreen(
         CellUniversalLawrenceSection(
             listOf {
                 HSFeeRaw(
-                    coinCode = viewModel.token.coin.code,
-                    coinDecimal = viewModel.coinMaxAllowedDecimals,
+                    unit = koinInject<CoinAmountFormatter>().unit(viewModel.token),
                     fee = uiState.fee,
                     amountInputType = AmountInputType.COIN,
                     rate = uiState.rate,
