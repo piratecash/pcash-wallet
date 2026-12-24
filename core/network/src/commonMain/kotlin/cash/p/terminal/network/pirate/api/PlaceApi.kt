@@ -38,10 +38,7 @@ internal class PlaceApi(
     }
 
     suspend fun getCoinInfo(coinGeckoUid: String): PiratePlaceCoinDto {
-        return httpClient.get {
-            url(PIRATE_BASE_PLACE_URL + "coins/$coinGeckoUid")
-            appHeaders(appHeadersProvider)
-        }.parseResponse()
+        return httpClient.getPlace(coinPath(coinGeckoUid), appHeadersProvider).parseResponse()
     }
 
     suspend fun getCoinsPriceChange(
@@ -62,19 +59,13 @@ internal class PlaceApi(
         coinGeckoUid: String,
         periodType: ChartPeriod
     ): List<List<String>> {
-        return httpClient.get {
-            url(PIRATE_BASE_PLACE_URL + "coins/$coinGeckoUid/graph/usd/${periodType.value}")
-            appHeaders(appHeadersProvider)
-        }.parseResponse()
+        return httpClient.getPlace(priceGraphPath(coinGeckoUid, periodType), appHeadersProvider).parseResponse()
     }
 
     suspend fun getMarketTickers(
         coinGeckoUid: String
     ): List<MarketTickerDto> {
-        return httpClient.get {
-            url(PIRATE_BASE_PLACE_URL + "coins/$coinGeckoUid/tickers")
-            appHeaders(appHeadersProvider)
-        }.parseResponse()
+        return httpClient.getPlace(tickersPath(coinGeckoUid), appHeadersProvider).parseResponse()
     }
 
     suspend fun getInvestmentData(coinGeckoUid: String, address: String, fiat: String): InvestmentDataDto? {

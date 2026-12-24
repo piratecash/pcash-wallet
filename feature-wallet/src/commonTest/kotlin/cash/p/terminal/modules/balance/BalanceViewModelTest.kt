@@ -8,7 +8,7 @@ import cash.p.terminal.core.managers.PriceManager
 import cash.p.terminal.core.managers.SeedPhraseQrCrypto
 import cash.p.terminal.core.storage.ExcludedFromTotalWalletStorage
 import cash.p.terminal.core.storage.PendingMultiSwapStorage
-import cash.p.terminal.featureStacking.ui.staking.StackingType
+import cash.p.terminal.wallet.StackingType
 import cash.p.terminal.modules.address.AddressHandlerFactory
 import cash.p.terminal.modules.address.AddressParserChain
 import cash.p.terminal.modules.address.IAddressHandler

@@ -737,9 +737,7 @@ abstract class BitcoinBaseAdapter(
     }
 
     fun transactionRecord(transaction: TransactionInfo): BitcoinTransactionRecord {
-        val from = transaction.inputs.find { input ->
-            input.address?.isNotBlank() == true
-        }?.address
+        val inputAddresses = receivedInputAddresses(transaction)
 
         var transactionLockInfo: TransactionLockInfo? = null
         val lockedOutput = transaction.outputs.firstOrNull { it.pluginId == HodlerPlugin.id }
@@ -779,7 +777,7 @@ abstract class BitcoinBaseAdapter(
             showRawTransaction = transaction.status == TransactionStatus.NEW || transaction.status ==
                     TransactionStatus.INVALID,
             amount = if (incoming) amount else amount.negate(),
-            from = from.takeIf { incoming },
+            from = inputAddresses.firstNotNullOfOrNull { it },
             to = outputs.filter { !it.changeOutput }.mapNotNull { it.address }.distinct(),
             changeAddresses = outputs.filter { it.changeOutput }.mapNotNull { it.address }.distinct(),
             sentToSelf = transaction.type == TransactionType.SentToSelf,
@@ -798,8 +796,15 @@ abstract class BitcoinBaseAdapter(
             canRebroadcast = !incoming && transaction.status == TransactionStatus.NEW &&
                 replacement.replacedByHash == null && transaction.conflictingTxHash == null,
             hasDeliveryStatus = true,
-        )
+        ).also { it.inputAddresses = inputAddresses }
     }
+
+    private fun receivedInputAddresses(transaction: TransactionInfo): List<String?> =
+        if (transaction.type == TransactionType.Incoming) {
+            transaction.inputs.map { it.address?.takeIf(String::isNotBlank) }
+        } else {
+            emptyList()
+        }
 
     private fun replacementRole(transaction: TransactionInfo): BitcoinReplacementRole {
         val chain = replacementRegistry.chainOf(

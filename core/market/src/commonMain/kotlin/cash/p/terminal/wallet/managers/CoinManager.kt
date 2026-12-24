@@ -6,8 +6,6 @@ import io.horizontalsystems.core.entities.Blockchain
 import cash.p.terminal.wallet.entities.Coin
 import cash.p.terminal.wallet.entities.FullCoin
 import cash.p.terminal.wallet.entities.TokenQuery
-import cash.p.terminal.wallet.models.DefiMarketInfo
-import cash.p.terminal.wallet.models.DefiMarketInfoResponse
 import cash.p.terminal.wallet.models.MarketInfo
 import cash.p.terminal.wallet.models.MarketInfoRaw
 import cash.p.terminal.wallet.storage.CoinStorage
@@ -72,16 +70,6 @@ class CoinManager(
                 } catch (e: Exception) {
                 }
             }
-        }
-    }
-
-    fun getDefiMarketInfos(rawDefiMarketInfos: List<DefiMarketInfoResponse>): List<DefiMarketInfo> {
-        val fullCoins = storage.fullCoins(rawDefiMarketInfos.mapNotNull { it.uid })
-        val hashMap = fullCoins.map { it.coin.uid to it }.toMap()
-
-        return rawDefiMarketInfos.map { rawDefiMarketInfo ->
-            val fullCoin = hashMap[rawDefiMarketInfo.uid]
-            DefiMarketInfo(rawDefiMarketInfo, fullCoin)
         }
     }
 

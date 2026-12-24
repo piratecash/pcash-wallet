@@ -3,6 +3,7 @@ package cash.p.terminal.modules.send.tron
 import cash.p.terminal.core.ISendTronAdapter
 import cash.p.terminal.core.ServiceState
 import cash.p.terminal.wallet.Token
+import io.horizontalsystems.tronkit.TronKit.TransactionError
 import io.horizontalsystems.tronkit.models.Address
 import io.horizontalsystems.tronkit.models.Contract
 import io.horizontalsystems.tronkit.network.CreatedTransaction
@@ -123,5 +124,9 @@ class SendTronFeeService(private val adapter: ISendTronAdapter, private val feeT
     ) {
         val estimating: Boolean
             get() = fee == null && error == null
+
+        // Ready-made contract data without a selector cannot be simulated at all; its fee is the signed fee_limit.
+        val estimateFailed: Boolean
+            get() = error != null && error !is TransactionError.NoFunctionSelector
     }
 }

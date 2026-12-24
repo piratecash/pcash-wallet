@@ -28,7 +28,6 @@ import cash.p.terminal.network.feerate.api.FeeRateApi
 import cash.p.terminal.network.feerate.api.FeeRateApiImpl
 import cash.p.terminal.network.github.di.networkGithubModule
 import cash.p.terminal.network.pirate.di.networkPirateModule
-import cash.p.terminal.network.piratenews.di.networkPirateNewsModule
 import cash.p.terminal.network.quickex.data.repository.QuickexRepositoryImpl
 import cash.p.terminal.network.quickex.di.networkQuickexModule
 import cash.p.terminal.network.stonfi.di.networkStonFiModule
@@ -89,7 +88,6 @@ private val commonNetworkModule = module {
         networkUnstoppableModule,
         networkYiFiModule,
         networkBackendSwapModule,
-        networkPirateNewsModule,
         networkStonFiModule,
         networkZcashModule,
         networkGithubModule,

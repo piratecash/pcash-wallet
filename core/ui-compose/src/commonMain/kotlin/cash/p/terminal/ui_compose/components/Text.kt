@@ -49,27 +49,6 @@ fun headline1_grey(
 }
 
 @Composable
-fun headline1_bran(
-    text: String,
-    modifier: Modifier = Modifier,
-    textAlign: TextAlign? = null,
-    overflow: TextOverflow = TextOverflow.Clip,
-    maxLines: Int = Int.MAX_VALUE,
-    onTextLayout: (TextLayoutResult) -> Unit = {}
-) {
-    Text(
-        text = text,
-        modifier = modifier,
-        textAlign = textAlign,
-        overflow = overflow,
-        maxLines = maxLines,
-        onTextLayout = onTextLayout,
-        style = ComposeAppTheme.typography.headline1,
-        color = ComposeAppTheme.colors.textPrimary,
-    )
-}
-
-@Composable
 fun body_bran(
     text: String,
     modifier: Modifier = Modifier,
@@ -318,24 +297,6 @@ fun B4(
         onTextLayout = onTextLayout,
         style = ComposeAppTheme.typography.body,
         color = ComposeAppTheme.colors.statusSuccess,
-    )
-}
-@Composable
-fun body_remus(
-    text: String,
-    modifier: Modifier = Modifier,
-    textAlign: TextAlign? = null,
-    overflow: TextOverflow = TextOverflow.Clip,
-    maxLines: Int = Int.MAX_VALUE,
-    onTextLayout: (TextLayoutResult) -> Unit = {}
-) {
-    B4(
-        text = text,
-        modifier = modifier,
-        textAlign = textAlign,
-        overflow = overflow,
-        maxLines = maxLines,
-        onTextLayout = onTextLayout,
     )
 }
 
@@ -1311,24 +1272,6 @@ fun F4(
         onTextLayout = onTextLayout,
         style = ComposeAppTheme.typography.caption,
         color = ComposeAppTheme.colors.statusSuccess,
-    )
-}
-@Composable
-fun caption_remus(
-    text: String,
-    modifier: Modifier = Modifier,
-    textAlign: TextAlign? = null,
-    overflow: TextOverflow = TextOverflow.Clip,
-    maxLines: Int = Int.MAX_VALUE,
-    onTextLayout: (TextLayoutResult) -> Unit = {}
-) {
-    F4(
-        text = text,
-        modifier = modifier,
-        textAlign = textAlign,
-        overflow = overflow,
-        maxLines = maxLines,
-        onTextLayout = onTextLayout,
     )
 }
 

@@ -64,6 +64,10 @@ class BitcoinTransactionRecord(
     sentToSelf = sentToSelf
 ) {
 
+    /** Bitcoin-kit receipts only: every input in transaction order, null where the address is unknown. */
+    var inputAddresses: List<String?> = emptyList()
+        internal set
+
     fun withMainAmount(amount: BigDecimal): BitcoinTransactionRecord {
         return BitcoinTransactionRecord(
             token = token,
@@ -96,7 +100,7 @@ class BitcoinTransactionRecord(
             ownReplacementConflict = ownReplacementConflict,
             canRebroadcast = canRebroadcast,
             hasDeliveryStatus = hasDeliveryStatus,
-        )
+        ).also { it.inputAddresses = inputAddresses }
     }
 
     override fun changedBy(oldBlockInfo: LastBlockInfo?, newBlockInfo: LastBlockInfo?): Boolean {

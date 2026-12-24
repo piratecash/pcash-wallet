@@ -19,14 +19,11 @@ class MarketKitSyncTest {
             coEvery { sync(any()) } throws IllegalStateException("database or disk is full")
         }
         val marketKit = MarketKit(
-            marketOverviewManager = mockk(),
             coinManager = mockk(),
             coinSyncer = coinSyncer,
             coinPriceManager = mockk(),
             coinHistoricalPriceManager = mockk(),
             coinPriceSyncManager = mockk(),
-            postManager = mockk(),
-            globalMarketInfoManager = mockk(),
             hsProvider = mockk(),
         )
 

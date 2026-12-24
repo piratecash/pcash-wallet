@@ -9,6 +9,8 @@ import cash.p.terminal.feature.wallet.WalletPlatformPages
 import cash.p.terminal.feature.wallet.WalletSendPages
 import cash.p.terminal.modules.backuplocal.BackupLocalPage
 import cash.p.terminal.modules.blockchainstatus.BlockchainStatusPage
+import cash.p.terminal.modules.balance.token.TokenBalancePage
+import cash.p.terminal.modules.managewallets.ManageWalletsPage
 import cash.p.terminal.modules.coin.CoinPage
 import cash.p.terminal.modules.createaccount.CreateAccountPage
 import cash.p.terminal.modules.hardwarewallet.HardwareWalletPage
@@ -33,6 +35,7 @@ import cash.p.terminal.ui_compose.CoinFragmentInput
 import cash.p.terminal.ui_compose.components.UrlOpener
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.Token
+import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.wallet.navigation.WalletPages
 import io.horizontalsystems.core.entities.Blockchain
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -48,6 +51,8 @@ class DesktopWalletPages(private val urlOpener: UrlOpener) :
     override fun restoreAccount(): HSPage = RestoreAccountPage(null)
     override fun backupKey(input: BackupKeyInput): HSPage = BackupKeyPage(input)
     override fun backupLocal(account: Account): HSPage = BackupLocalPage(account)
+    override fun tokenBalance(wallet: Wallet): HSPage = TokenBalancePage(wallet)
+    override fun manageWallets(): HSPage = ManageWalletsPage()
 
     override fun qrScanner(input: QrScannerInput): HSPage = DesktopQrScannerPage(input)
 

@@ -40,6 +40,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,6 +63,7 @@ import cash.p.terminal.navigation.slideFromRight
 import cash.p.terminal.resources.ManageCoins_AddToken
 import cash.p.terminal.resources.ManageCoins_NoResults
 import cash.p.terminal.resources.ManageCoins_title
+import cash.p.terminal.resources.ManageCoins_Search
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.entries_count
 import cash.p.terminal.resources.ic_add_yellow
@@ -107,6 +109,7 @@ internal fun ManageWalletsScreen(
     restoreSettingsViewModel: IRestoreSettingsUi
 ) {
     val groupsList by manageWalletsCallback.groupsList.collectAsStateWithLifecycle()
+    var filter by rememberSaveable { mutableStateOf("") }
     val hud = rememberHudMessenger()
     val mainPage = koinInject<WalletPlatformPages>().mainPage
     val focusManager = LocalFocusManager.current
@@ -163,7 +166,12 @@ internal fun ManageWalletsScreen(
             )
 
             SearchField(
-                onSearchTextChanged = manageWalletsCallback::updateFilter,
+                query = filter,
+                onQueryChange = {
+                    filter = it
+                    manageWalletsCallback.updateFilter(it)
+                },
+                placeholder = stringResource(Res.string.ManageCoins_Search),
                 modifier = Modifier.padding(
                     horizontal = 16.dp,
                     vertical = 12.dp

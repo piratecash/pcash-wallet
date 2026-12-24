@@ -8,8 +8,6 @@ import cash.p.terminal.modules.contacts.Mode
 import cash.p.terminal.modules.manageaccount.ManageAccountPage
 import cash.p.terminal.modules.manageaccounts.ManageAccountsModule
 import cash.p.terminal.modules.manageaccounts.ManageAccountsPage
-import cash.p.terminal.modules.market.platform.MarketPlatformPage
-import cash.p.terminal.modules.market.topplatforms.Platform
 import cash.p.terminal.modules.multiswap.SwapPage
 import cash.p.terminal.modules.qrscanner.QRScannerPage
 import cash.p.terminal.modules.receive.ReceivePage
@@ -29,7 +27,6 @@ class MainPageDeferredDeeplinkTest {
     fun shouldOpenDeferredDeeplink_publicPagesAllowedWhileLockedAndUnlocked() {
         val publicPages = listOf(
             CoinPage(CoinFragmentInput("bitcoin")),
-            MarketPlatformPage(Platform("ethereum", "Ethereum")),
             ContactsPage(ContactsPage.Input(Mode.Full)),
             ManageAccountPage(ManageAccountPage.Input("account-id")),
             ManageAccountsPage(ManageAccountsModule.Mode.Manage),
@@ -64,8 +61,6 @@ class MainPageDeferredDeeplinkTest {
     fun isPublicMarketDeeplink_recognizesHierarchicalAndOpaqueMarketUris() {
         assertTrue(isPublicMarketDeeplink("pcash://coin-page?uid=bitcoin"))
         assertTrue(isPublicMarketDeeplink("pcash:coin-page?uid=bitcoin"))
-        assertTrue(isPublicMarketDeeplink("pcash://top-platforms?uid=ethereum&title=Ethereum"))
-        assertTrue(isPublicMarketDeeplink("pcash:top-platforms?uid=ethereum&title=Ethereum"))
     }
 
     @Test

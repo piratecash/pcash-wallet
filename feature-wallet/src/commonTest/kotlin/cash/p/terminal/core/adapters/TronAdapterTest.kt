@@ -2,6 +2,7 @@ package cash.p.terminal.core.adapters
 
 import cash.p.terminal.core.managers.TronKitWrapper
 import io.horizontalsystems.tronkit.TronKit
+import io.horizontalsystems.tronkit.TronKit.TransactionError
 import io.horizontalsystems.tronkit.models.Address
 import io.horizontalsystems.tronkit.models.Contract
 import io.horizontalsystems.tronkit.models.TransferContract
@@ -11,12 +12,14 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlin.test.assertFailsWith
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Test
 import java.math.BigDecimal
 import java.math.BigInteger
@@ -72,6 +75,20 @@ class TronAdapterTest {
         coVerify(timeout = TIMEOUT_MS) { tronKit.estimateFee(any<Contract>()) }
 
         assertEquals(0, BigDecimal("8.9").compareTo(adapter.maxSpendableBalance))
+    }
+
+    @Test
+    fun send_rejectedByNetwork_isNotReportedAsMaybeSent() = runBlocking {
+        val refusal = TransactionError.BroadcastFailed("SIGERROR", "bad signature", "hash")
+        coEvery { tronKit.send(any<Contract>(), any(), any()) } throws refusal
+        val signingAdapter = TronAdapter(TronKitWrapper(tronKit, signer = mockk()))
+
+        val error = assertFailsWith<TransactionError.BroadcastFailed> {
+            signingAdapter.send(BigDecimal.ONE, Address.fromBase58(OWN_ADDRESS), null)
+        }
+        signingAdapter.stop()
+
+        assertSame(refusal, error)
     }
 
     private companion object {

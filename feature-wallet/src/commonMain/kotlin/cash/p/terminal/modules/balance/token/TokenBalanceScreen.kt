@@ -79,7 +79,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cash.p.terminal.core.Caution
 import cash.p.terminal.core.MoneroSpendReadiness
 import cash.p.terminal.core.rememberPremiumToggle
-import cash.p.terminal.featureStacking.ui.staking.StackingType
+import cash.p.terminal.wallet.StackingType
 import cash.p.terminal.feature.wallet.WalletSendPages
 import cash.p.terminal.modules.balance.BackupRequiredError
 import cash.p.terminal.modules.balance.BalancePlatformActions
@@ -124,11 +124,11 @@ import cash.p.terminal.modules.transactions.TransactionPeriod
 import cash.p.terminal.modules.transactions.TransactionPeriodEmptyView
 import cash.p.terminal.modules.transactions.TransactionPeriodEndFooter
 import cash.p.terminal.modules.transactions.TransactionPeriodUiState
-import cash.p.terminal.modules.transactions.TransactionSearchField
 import cash.p.terminal.modules.transactions.TransactionViewItem
 import cash.p.terminal.modules.transactions.TransactionsViewModel
 import cash.p.terminal.modules.transactions.transactionList
 import cash.p.terminal.modules.transactions.transactionsHiddenBlock
+import cash.p.terminal.modules.moneroconfigure.ScreenBackHandler
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.navigateUpSafely
@@ -233,6 +233,7 @@ import cash.p.terminal.ui_compose.components.openOrNotifyUnsupported
 import cash.p.terminal.ui_compose.components.InfoBottomSheet
 import cash.p.terminal.ui_compose.components.MenuItem
 import cash.p.terminal.ui_compose.components.RowUniversal
+import cash.p.terminal.ui_compose.components.SearchField
 import cash.p.terminal.ui_compose.components.SecondaryButtonDefaults
 import cash.p.terminal.ui_compose.components.SnackbarDuration
 import cash.p.terminal.ui_compose.components.TextImportant
@@ -654,6 +655,7 @@ private fun TokenBalanceBody(
         derivedStateOf { stickyTransactionDate(listViewState.listState, uidToDate) }
     }
 
+    ScreenBackHandler(onBack = actions.onSearchClose, isBackEnabled = uiState.searchActive)
     TokenBalanceScrollEffects(
         listState = listViewState.listState,
         searchActive = uiState.searchActive,
@@ -1147,17 +1149,19 @@ private fun HistoryControls(
     // The period bar brings its own 12dp top margin.
     val rowBottomPadding = if (uiState.period.active) 0.dp else 12.dp
     if (uiState.searchActive) {
+        // No back button of its own: the app bar above already has one.
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 4.dp, top = 12.dp, end = 4.dp, bottom = rowBottomPadding),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = rowBottomPadding),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            HsBackButton(onClick = onSearchClose)
-            TransactionSearchField(
+            SearchField(
                 query = uiState.searchQuery,
                 onQueryChange = onSearchQueryChange,
                 modifier = Modifier.weight(1f),
+                autoFocus = true,
+                onClose = onSearchClose,
             )
             TransactionCalendarButton(active = uiState.period.active, onClick = onCalendarClick)
         }

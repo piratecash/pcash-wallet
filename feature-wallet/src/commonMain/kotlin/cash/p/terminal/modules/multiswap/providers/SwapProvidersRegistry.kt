@@ -7,11 +7,9 @@ class SwapProvidersRegistry(
     changeNowProvider: ChangeNowProvider,
     quickexProvider: QuickexProvider,
     // Temporarily hidden; restore together with the list entry below.
-    // Exolix stays in UnstoppableProvider.EXCLUDED either way.
     // exolixProvider: ExolixProvider,
     baltexProvider: BaltexProvider,
-    // Hidden until YiFi gets a feature flag; restore together with the list entry below
-    // and LetsExchange in UnstoppableProvider.EXCLUDED.
+    // Hidden until YiFi gets a feature flag; restore together with the list entry below.
     // yiFiProvider: YiFiProvider,
     stonFiProvider: StonFiProvider,
     unstoppableProvidersFactory: UnstoppableProvidersFactory,

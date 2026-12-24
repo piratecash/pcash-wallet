@@ -167,6 +167,25 @@ class NetworkErrorTrackerTest {
     }
 
     @Test
+    fun sanitizeNetworkUrl_commaSeparatedBatch_redactsEveryItem() {
+        val hash = "a1b2c3d4".repeat(8)
+        val address = "bitcoincash:qp4926384summer1234567890abcdef1234567lrhf"
+
+        listOf("$hash,$hash,$hash", "$address,$address").forEach { batch ->
+            val sanitized = sanitizeNetworkUrl("https://api.blockchair.com/dashboards/$batch?limit=10")
+
+            assertEquals("https://api.blockchair.com/dashboards/redacted?limit=10", sanitized)
+        }
+    }
+
+    @Test
+    fun sanitizeNetworkUrl_shortBatch_keepsSegment() {
+        val url = "https://example.com/blocks/850001,850002,850003"
+
+        assertEquals(url, sanitizeNetworkUrl(url))
+    }
+
+    @Test
     fun sanitizeNetworkUrl_shortPercentEncodedSegment_keepsSegment() {
         val url = "https://example.com/assets/a%20b/logo.png"
 

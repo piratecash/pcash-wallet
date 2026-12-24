@@ -94,7 +94,7 @@ internal class DesktopSettingsBackupFixture {
         Gson(),
         dispatcherProvider,
     )
-    val chartIndicatorManager = ChartIndicatorManager(indicatorStorage, settingsStore, dispatcherProvider)
+    val chartIndicatorManager = ChartIndicatorManager(indicatorStorage, settingsStore)
     private val coinManager = mockk<ICoinManager> {
         every { getToken(any()) } answers { token(firstArg()) }
     }

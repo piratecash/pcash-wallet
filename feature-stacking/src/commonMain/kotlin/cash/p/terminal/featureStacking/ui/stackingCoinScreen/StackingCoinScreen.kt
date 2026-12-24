@@ -33,7 +33,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import cash.p.terminal.featureStacking.ui.StakingChartDisplayMode
-import cash.p.terminal.featureStacking.ui.staking.StackingType
+import cash.p.terminal.wallet.StackingType
 import cash.p.terminal.premium.domain.usecase.PremiumType
 import cash.p.terminal.resources.Button_Retry
 import cash.p.terminal.resources.Hud_Text_Copied

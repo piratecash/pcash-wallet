@@ -42,19 +42,15 @@ kotlin {
                 implementation(project(":core:resources"))
                 implementation(project(":core:network"))
                 implementation(project(":core:storage"))
-                implementation(project(":components:chartview"))
 
                 implementation(libs.compose.multiplatform.runtime)
                 implementation(libs.compose.multiplatform.ui)
                 implementation(libs.compose.multiplatform.foundation)
                 implementation(libs.compose.multiplatform.material3)
+                implementation(libs.compose.multiplatform.ui.tooling.preview)
                 implementation(libs.jetbrains.lifecycle.viewmodel)
                 implementation(libs.jetbrains.lifecycle.viewmodel.compose)
                 implementation(libs.jetbrains.lifecycle.runtime.compose)
-                implementation(libs.coil.compose)
-                implementation(libs.richtext.markdown)
-                implementation(libs.richtext.ui.material3)
-                implementation(libs.richtext.commonmark)
 
                 implementation(project.dependencies.platform(libs.koin.bom))
                 implementation(libs.koin.core)
@@ -64,7 +60,6 @@ kotlin {
                 implementation(libs.kotlinx.coroutines.rx2)
                 implementation(libs.rxjava)
                 implementation(libs.ethereum.kit)
-                implementation(libs.retrofit)
                 implementation(libs.kermit)
             }
         }

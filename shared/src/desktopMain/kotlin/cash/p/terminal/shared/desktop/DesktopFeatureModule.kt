@@ -11,7 +11,6 @@ import cash.p.terminal.core.managers.NumberFormatter
 import cash.p.terminal.core.IClipboardManager
 import cash.p.terminal.manager.IConnectivityManager
 import cash.p.terminal.modules.chart.ChartIndicatorStorage
-import cash.p.terminal.modules.coin.overview.MarketFeatureConfig
 import cash.p.terminal.modules.market.MarketPages
 import cash.p.terminal.modules.pin.core.ILockoutManager
 import cash.p.terminal.modules.pin.core.ILockoutUntilDateFactory
@@ -117,9 +116,6 @@ import org.koin.dsl.bind
 import org.koin.dsl.binds
 import org.koin.dsl.module
 
-private const val GUIDES_URL =
-    "https://raw.githubusercontent.com/horizontalsystems/blockchain-crypto-guides/v1.2/index.json"
-
 /** Desktop implementations of the seams the shared features resolve from the host Koin graph. */
 val desktopFeatureModule = module {
     includes(
@@ -148,7 +144,6 @@ val desktopFeatureModule = module {
     single {
         DesktopChartIndicatorStorage(desktopAppDataFile("chart_indicators.preferences_pb"), Gson(), get())
     } bind ChartIndicatorStorage::class
-    single { MarketFeatureConfig(GUIDES_URL) }
 
     singleOf(::DefaultCurrencyManager) bind CurrencyManager::class
     singleOf(::NumberFormatter) bind IAppNumberFormatter::class

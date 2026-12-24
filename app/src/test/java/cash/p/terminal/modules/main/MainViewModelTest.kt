@@ -9,8 +9,6 @@ import cash.p.terminal.core.deeplink.DeeplinkParser
 import cash.p.terminal.core.managers.ReleaseNotesManager
 import cash.p.terminal.feature.logging.domain.usecase.LogLoginAttemptUseCase
 import cash.p.terminal.modules.coin.CoinPage
-import cash.p.terminal.modules.market.platform.MarketPlatformPage
-import cash.p.terminal.modules.market.topplatforms.Platform
 import cash.p.terminal.modules.multiswap.SwapPage
 import cash.p.terminal.modules.softwareupdate.AppUpdateChecker
 import cash.p.terminal.modules.walletconnect.WCManager
@@ -231,11 +229,8 @@ class MainViewModelTest {
     }
 
     @Test
-    fun handleDeepLink_topPlatforms_opensMarketPlatformPageFromRight() = runTest(dispatcher) {
-        val deeplinkPage = resolveDeepLink("pcash://top-platforms?uid=ethereum&title=Ethereum")
-
-        assertEquals(false, deeplinkPage?.fromBottom)
-        assertEquals(Platform("ethereum", "Ethereum"), assertIs<MarketPlatformPage>(deeplinkPage?.page).input)
+    fun handleDeepLink_topPlatforms_opensNoPage() = runTest(dispatcher) {
+        assertNull(resolveDeepLink("pcash://top-platforms?uid=ethereum&title=Ethereum"))
     }
 
     @Test
@@ -351,12 +346,6 @@ class MainViewModelTest {
         activeAccountLockStateFlow.value = HardwareCardLockState.LOCKED
         advanceUntilIdle()
         assertIs<CoinPage>(viewModel.uiState.deeplinkPage?.page)
-
-        activeAccountLockStateFlow.value = HardwareCardLockState.UNLOCKED
-        viewModel.handleDeepLink(Uri.parse("pcash://top-platforms?uid=ethereum&title=Ethereum"))
-        activeAccountLockStateFlow.value = HardwareCardLockState.LOCKED
-        advanceUntilIdle()
-        assertIs<MarketPlatformPage>(viewModel.uiState.deeplinkPage?.page)
     }
 
     @Test
@@ -372,6 +361,7 @@ class MainViewModelTest {
             "pcash://premium",
             "pcash://auth?token=jwt",
             "wc:topic@2?relay-protocol=irn&symKey=key",
+            "pcash://top-platforms?uid=ethereum&title=Ethereum",
         ).forEach { link ->
             viewModel.handleDeepLink(Uri.parse(link))
             advanceUntilIdle()
@@ -382,10 +372,6 @@ class MainViewModelTest {
         viewModel.handleDeepLink(Uri.parse("pcash://coin-page?uid=bitcoin"))
         advanceUntilIdle()
         assertIs<CoinPage>(viewModel.uiState.deeplinkPage?.page)
-
-        viewModel.handleDeepLink(Uri.parse("pcash://top-platforms?uid=ethereum&title=Ethereum"))
-        advanceUntilIdle()
-        assertIs<MarketPlatformPage>(viewModel.uiState.deeplinkPage?.page)
     }
 
     @Test
@@ -420,11 +406,6 @@ class MainViewModelTest {
         advanceUntilIdle()
         assertTrue(viewModel.uiState.selectedTabIndex in viewModel.uiState.mainNavItems.indices)
         assertIs<CoinPage>(viewModel.uiState.deeplinkPage?.page)
-
-        viewModel.handleDeepLink(Uri.parse("pcash://top-platforms?uid=defi&title=DeFi"))
-        advanceUntilIdle()
-        assertTrue(viewModel.uiState.selectedTabIndex in viewModel.uiState.mainNavItems.indices)
-        assertIs<MarketPlatformPage>(viewModel.uiState.deeplinkPage?.page)
     }
 
     @Test

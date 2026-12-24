@@ -36,6 +36,7 @@ import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -880,6 +881,41 @@ class PoisonAddressManagerTest {
     }
 
     @Test
+    fun getPoisonStatus_bitcoinIncomingSecondInputScam_returnsSuspicious() = runTest {
+        val scamInput = "ltc1q_second_input"
+        val uid = BlockchainType.Litecoin.uid
+        every { dao.get(scamInput, uid, accountId) } returns
+                PoisonAddress(scamInput, uid, accountId, PoisonAddressType.SCAM)
+
+        val record = createBitcoinRecord(
+            transactionRecordType = TransactionRecordType.BITCOIN_INCOMING,
+            from = "ltc1q_first_input",
+            inputAddresses = listOf("ltc1q_first_input", null, scamInput),
+        )
+
+        assertEquals(PoisonStatus.SUSPICIOUS, manager.getPoisonStatus(record))
+    }
+
+    @Test
+    fun determinePoisonStatus_storedAddressSimilarToKnown_suspiciousWithoutChangeEvent() = runTest {
+        val stored = "ltc1qaaaaaaaaaaaaaaaaaxyz"
+        val type = BlockchainType.Litecoin
+        stubKnownAddress("ltc1qbbbbbbbbbbbbbbbbbxyz", type)
+        every { dao.get(stored, type.uid, accountId) } returns
+                PoisonAddress(stored, type.uid, accountId, PoisonAddressType.KNOWN, sendCount = 1)
+        var changes = 0
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            manager.poisonDbChangedFlow.collect { changes++ }
+        }
+        val changesBefore = changes
+
+        assertEquals(PoisonStatus.SUSPICIOUS, determineIncomingPoisonStatus(stored, type))
+
+        assertEquals(changesBefore, changes)
+        verify(exactly = 0) { dao.insertIgnore(any()) }
+    }
+
+    @Test
     fun getPoisonStatus_incomingEvmNoFrom_prefersIncomingEvents() = runTest {
         val senderAddr = "0xincoming_sender_address"
         val recipientAddr = "0xoutgoing_recipient_addr"
@@ -1256,6 +1292,7 @@ class PoisonAddressManagerTest {
         from: String? = null,
         isWatch: Boolean = false,
         recordBlockchainType: BlockchainType = BlockchainType.Litecoin,
+        inputAddresses: List<String?> = emptyList(),
     ): BitcoinTransactionRecord {
         val token = createToken(recordBlockchainType)
         return BitcoinTransactionRecord(
@@ -1278,7 +1315,7 @@ class PoisonAddressManagerTest {
             lockInfo = null,
             conflictingHash = null,
             showRawTransaction = false,
-        )
+        ).also { it.inputAddresses = inputAddresses }
     }
 
     private fun createSolanaRecord(

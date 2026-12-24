@@ -1,5 +1,6 @@
 package cash.p.terminal.featureStacking.ui.staking
 
+import cash.p.terminal.wallet.StackingType
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

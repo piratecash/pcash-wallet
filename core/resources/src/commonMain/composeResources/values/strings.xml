@@ -107,7 +107,6 @@
     <string name="Button_Copy">Copy</string>
     <string name="Button_Browser">Browser</string>
     <string name="Button_Delete">Delete</string>
-    <string name="Button_LearnMore">Learn More</string>
     <string name="Button_Activate">Activate</string>
     <string name="Button_Later">Later</string>
     <string name="Button_Sign">Sign</string>
@@ -121,8 +120,6 @@
     <string name="check_fee_warning">Make sure you have at least %s for fees or the transaction may fail</string>
     <string name="Error_AssetNotEnabled">The recipient hasn\u0027t enabled %s, therefore they are unable to receive it.</string>
 
-    <string name="Error_OutOfRange">Can\u0027t be less than %1$s or more than %2$s</string>
-    <string name="Error_NotInteger">Wrong integer number</string>
     <string name="Error">Error</string>
     <string name="NotAvailable">n/a</string>
     <string name="Idle" translatable="false">-</string>
@@ -272,82 +269,12 @@
     <string name="Restore_ZCash_SlowSyncWarningText">The initial synchronization with the blockchain can consume a lot of internet traffic.</string>
 
     <!--Market-->
-    <string name="Market_Field_MarketCap">MCap</string>
-    <string name="Market_Field_Volume">Vol</string>
-    <string name="Market_Field_PriceDiff">Price</string>
     <string name="Market_Title">Markets</string>
-    <string name="Market_Search">Search</string>
-    <string name="Market_Search_Sections_RecentTitle">RECENT</string>
-    <string name="Market_Search_Sections_PopularTitle">POPULAR</string>
-    <string name="Market_FilterSection_MarketParameters">MARKET PARAMETERS</string>
     <string name="Market_FilterSection_PriceParameters">PRICE PARAMETERS</string>
-    <string name="Market_FilterSection_NetworkParameters">NETWORK PARAMETERS</string>
-    <string name="Market_FilterSection_Indicators">INDICATORS</string>
-    <string name="Market_Field_HighestCap">Highest Cap</string>
-    <string name="Market_Field_LowestCap">Lowest Cap</string>
-    <string name="Market_Field_HighestVolume">Highest Volume</string>
-    <string name="Market_Field_LowestVolume">Lowest Volume</string>
-    <string name="Market_Sort_PopupTitle">Sort by</string>
-    <string name="Market_BtcDominance">BTC Dominance</string>
     <string name="Market_Volume24h">24h Volume</string>
-    <string name="Market_SeeAll">See All</string>
-    <string name="Market_Tab_Posts">News</string>
-    <string name="Market_Tab_Coins">Coins</string>
-    <string name="Market_Tab_Platform">Platforms</string>
-    <string name="Market_Tab_Pairs">Pairs</string>
-    <string name="Market_Tab_Sectors">Sectors</string>
     <string name="Market_Tab_Watchlist">Watchlist</string>
     <string name="Market_Tab_Watchlist_EmptyList">Your watchlist is empty.</string>
-    <string name="Market_Category_TopCoins">Top Coins</string>
-    <string name="Market_Signals">Signals</string>
-    <string name="Market_Volume">Volume</string>
-    <string name="Market_MarketCap">Market Cap</string>
-    <string name="Market_TVL">TVL</string>
-    <string name="Market_Signal_Description">Below signals are based on the Bollinger Bands and RSI technical price indicators over approx. the last 30 days. These signals are algorithmic and can change frequently.</string>
-    <string name="Market_Signal_StrongBuy_Description">High confidence in price increase.</string>
-    <string name="Market_Signal_Buy_Description">Likely price increase in near future.</string>
-    <string name="Market_Signal_Neutral_Descripion">No clear trend, market is in equilibrium.</string>
-    <string name="Market_Signal_Sell_Description">Likely price decrease in near future.</string>
-    <string name="Market_Signal_StrongSell_Description">High probability of price decrease.</string>
-    <string name="Market_Signal_Risky_Description">Elevated risk level, requires caution.</string>
-    <string name="Market_Signal_Warning">Always remember to apply risk management, and note that this is not financial advice.</string>
-    <string name="Market_Signal_TurnOn">Turn on</string>
 
-    <string name="Market_Top_100">Top 100</string>
-    <string name="Market_Top_200">Top 200</string>
-    <string name="Market_Top_300">Top 300</string>
-    <string name="Market_Top_500">Top 500</string>
-
-    <!--Market Overview-->
-    <string name="Market_Overview_TopPairs">Top Market Pairs</string>
-    <string name="Market_Overview_Sectors">Sectors</string>
-
-    <!--Market Top Platforms-->
-    <string name="MarketTopPlatforms_Title">Top Platforms</string>
-    <string name="MarketTopPlatforms_Protocols">Protocols: %s</string>
-    <string name="MarketPlatformCoins_PlatformEcosystem">%s Ecosystem</string>
-    <string name="MarketPlatformCoins_PlatformEcosystemDescription">Market cap of all protocols on the %s chain</string>
-
-    <!--Market Global Metrics-->
-    <string name="MarketGlobalMetrics_TotalMarketCap">Total Cap</string>
-    <string name="MarketGlobalMetrics_Volume">24h Vol.</string>
-    <string name="MarketGlobalMetrics_TvlInDefi">TVL</string>
-    <string name="MarketGlobalMetrics_EtfInflow">ETF</string>
-    <string name="MarketGlobalMetrics_TotalMarketCapDescription">Total market value of all cryptocurrencies.</string>
-    <string name="MarketGlobalMetrics_VolumeDescription">The 24h trading volume of the crypto market.</string>
-    <string name="MarketGlobalMetrics_TvlInDefiDescription">Total Value Locked (TVL) in DeFi.</string>
-    <string name="MarketGlobalMetrics_ChainSelectorTitle">Filter by chain</string>
-    <string name="MarketGlobalMetrics_ChainSelectorAll">All</string>
-    <string name="MarketGlobalMetrics_NoCoin">This project doesn\u0027t have a coin</string>
-
-    <!-- ETF-->
-    <string name="MarketEtf_Title">Total Net Inflow</string>
-    <string name="MarketEtf_Description">The net inflow of an ETF equals its cash inflows minus outflows.</string>
-    <string name="MarketEtf_HighestAssets">Highest Assets</string>
-    <string name="MarketEtf_LowestAssets">Lowest Assets</string>
-    <string name="MarketEtf_Inflow">Inflow</string>
-    <string name="MarketEtf_Outflow">Outflow</string>
-    <string name="MarketEtf_TotalNetAssets">Total Net Assets</string>
 
     <!--Market Search-->
     <string name="EmptyResults">No results found</string>
@@ -379,98 +306,18 @@
     <string name="transactions_calendar_period_selected">Calendar, period selected</string>
     <string name="transactions_search_not_found_in_period">Not found among %1$s transactions of the selected period</string>
     <string name="transactions_search_no_more_in_period">No other matches among %1$s transactions of the selected period</string>
-    <string name="Market_Filters">Filters</string>
-    <string name="Market_AdvancedSearch_Results">Results</string>
     <string name="Market_Search_Hint">Search</string>
-    <string name="Market_Filter_ChooseSet">Choose Set</string>
-    <string name="Market_Filter_MarketCap">Market Cap</string>
-    <string name="Market_Filter_Volume">Trading Volume</string>
-    <string name="Market_Filter_Volume24h">Trading Volume (24h)</string>
-    <string name="Market_Filter_PricePeriod">Price Period</string>
-    <string name="Market_Filter_TradingSignals">Trading Signals</string>
-    <string name="Market_Filter_PriceChange">Price Change</string>
     <string name="Market_PriceChange_24H">24 Hours</string>
     <string name="Market_PriceChange_Utc">Midnight UTC</string>
     <string name="Market_Filter_Blockchains">Blockchains</string>
-    <string name="Market_Filter_OutperformedBtc">Outperformed BTC</string>
-    <string name="Market_Filter_OutperformedEth">Outperformed ETH</string>
-    <string name="Market_Filter_OutperformedBnb">Outperformed BNB</string>
-    <string name="Market_Filter_PriceCloseToAth">Price Close To ATH</string>
-    <string name="Market_Filter_PriceCloseToAtl">Price Close To ATL</string>
-    <string name="Market_Filter_ListedOnTopExchanges">Listed on Top Exchanges</string>
-    <string name="Market_Filter_SolidCex">Good CEX Volume</string>
-    <string name="Market_Filter_SolidCex_Description">Overall Score is Good or Excellent</string>
-    <string name="Market_Filter_SolidDex">Good DEX Volume</string>
-    <string name="Market_Filter_SolidDex_Description">Overall Score is Good or Excellent</string>
-    <string name="Market_Filter_GoodDistribution">Good Distribution</string>
-    <string name="Market_Filter_GoodDistribution_Description">Overall Score is Good or Excellent</string>
-    <string name="Market_Filter_StrongBuy">Strong Buy</string>
-    <string name="Market_Filter_Buy">Buy</string>
-    <string name="Market_Filter_Neutral">Neutral</string>
-    <string name="Market_Filter_StrongSell">Strong Sell</string>
-    <string name="Market_Filter_Sell">Sell</string>
-    <string name="Market_Filter_RiskToTrade">Risky</string>
 
-    <string name="Market_Filter_Top_100">Top 100</string>
-    <string name="Market_Filter_Top_250">Top 250</string>
-    <string name="Market_Filter_Top_500">Top 500</string>
-    <string name="Market_Filter_Top_1000">Top 1000</string>
-    <string name="Market_Filter_Top_1500">Top 1500</string>
-    <string name="Market_Filter_ShowResults">Show Results</string>
-    <string name="Market_Filter_ShowResults_Counter">Show Results: %d</string>
 
-    <string name="Market_Filter_Range_0_5M">&lt; 5M</string>
-    <string name="Market_Filter_Range_5M_20M">5M - 20M</string>
-    <string name="Market_Filter_Range_20M_100M">20M - 100M</string>
-    <string name="Market_Filter_Range_100M_1B">100M - 1B</string>
-    <string name="Market_Filter_Range_1B_5B">1B - 5B</string>
-    <string name="Market_Filter_Range_5B_More">&gt; 5B</string>
 
-    <string name="Market_Filter_Range_0_10M">&lt; 10M</string>
-    <string name="Market_Filter_Range_10M_40M">10M - 40M</string>
-    <string name="Market_Filter_Range_40M_200M">40M - 200M</string>
-    <string name="Market_Filter_Range_200M_2B">200M - 2B</string>
-    <string name="Market_Filter_Range_2B_10B">2B - 10B</string>
-    <string name="Market_Filter_Range_10B_More">&gt; 10B</string>
 
-    <string name="Market_Filter_Range_0_50M">&lt; 50M</string>
-    <string name="Market_Filter_Range_50M_200M">50M - 200M</string>
-    <string name="Market_Filter_Range_200M_1B">200M - 1B</string>
-    <string name="Market_Filter_Range_1B_10B">1B - 10B</string>
-    <string name="Market_Filter_Range_10B_50B">10B - 50B</string>
-    <string name="Market_Filter_Range_50B_More">&gt; 50B</string>
 
-    <string name="Market_Filter_Range_0_500M">&lt; 500M</string>
-    <string name="Market_Filter_Range_500M_2B">500M - 2B</string>
-    <string name="Market_Filter_Range_10B_100B">10B - 100B</string>
-    <string name="Market_Filter_Range_100B_500B">100B - 500B</string>
-    <string name="Market_Filter_Range_500B_More">&gt; 500B</string>
 
-    <string name="Market_Filter_TimePeriod_1D">1 Day</string>
-    <string name="Market_Filter_TimePeriod_1W">1 Week</string>
-    <string name="Market_Filter_TimePeriod_2W">2 Weeks</string>
-    <string name="Market_Filter_TimePeriod_1M">1 Month</string>
-    <string name="Market_Filter_TimePeriod_3M">3 Months</string>
-    <string name="Market_Filter_TimePeriod_6M">6 Months</string>
-    <string name="Market_Filter_TimePeriod_1Y">1 Year</string>
 
-    <string name="Market_Filter_PriceChange_Positive_10_plus" translatable="false">&gt; +10%</string>
-    <string name="Market_Filter_PriceChange_Positive_25_plus" translatable="false">&gt; +25%</string>
-    <string name="Market_Filter_PriceChange_Positive_50_plus" translatable="false">&gt; +50%</string>
-    <string name="Market_Filter_PriceChange_Positive_100_plus" translatable="false">&gt; +100%</string>
-    <string name="Market_Filter_PriceChange_Negative_10_minus" translatable="false">&lt; -10%</string>
-    <string name="Market_Filter_PriceChange_Negative_25_minus" translatable="false">&lt; -25%</string>
-    <string name="Market_Filter_PriceChange_Negative_50_minus" translatable="false">&lt; -50%</string>
-    <string name="Market_Filter_PriceChange_Negative_75_minus" translatable="false">&lt; -75%</string>
 
-    <string name="Market_Sorting_Manual">Manual</string>
-    <string name="Market_Sorting_Gainers">Gainers</string>
-    <string name="Market_Sorting_Losers">Losers</string>
-    <string name="Market_Sorting_HighestCap">Highest Cap</string>
-    <string name="Market_Sorting_LowestCap">Lowest Cap</string>
-
-    <!--TVL Rank-->
-    <string name="TvlRank_MultiChain">Multi-Chain</string>
 
     <!--Balance-->
     <string name="Balance_Title">Balance</string>
@@ -554,9 +401,6 @@
     <string name="Balance_Receive_Trustline">Trustline</string>
     <string name="Balance_Reserved_Title">Reserved</string>
     <string name="Info_Reserved_Title">Reserved</string>
-
-    <!--Send NFT-->
-    <string name="SendNft_Title">Send</string>
 
     <!--Send-->
     <string name="Send_EnterAddress">Enter Address</string>
@@ -642,6 +486,8 @@ Proceed only if you\u0027re sure.</string>
     <string name="send_maybe_sent_title">Transfer may have been sent</string>
     <string name="send_maybe_sent_description">The network did not confirm the transfer, but it may have gone out. Check the transaction history before sending again.</string>
     <string name="send_maybe_sent_node_answer">Network response: %1$s</string>
+    <string name="send_rejected_by_network">The network rejected the transaction: %1$s</string>
+    <string name="tron_transaction_would_fail">The network will not execute this transaction. Check the amount and the balance.</string>
 
     <string name="ScanQr_CameraPermission_Title">Camera permission</string>
     <string name="ScanQr_PleaseGrantCameraPermission">Please grant the camera permission</string>
@@ -1233,6 +1079,9 @@ Proceed only if you\u0027re sure.</string>
     <string name="TransactionInfo_ContactName">Contact Name</string>
     <string name="TransactionInfo_To">To</string>
     <string name="TransactionInfo_From">From</string>
+    <string name="transaction_info_inputs">Inputs</string>
+    <string name="transaction_info_inputs_show_all">Show all %1$d</string>
+    <string name="transaction_info_input_address_unknown">Address unknown</string>
     <string name="TransactionInfo_Address">Address</string>
     <string name="TransactionInfo_Change_Address">Change\nAddress</string>
     <string name="TransactionInfo_Spender">Spender</string>
@@ -1812,10 +1661,6 @@ Proceed only if you\u0027re sure.</string>
     <string name="Hud_Text_Done">Done</string>
     <string name="Hud_Text_Verified">Verified</string>
     <string name="Hud_Text_EmailAddressCopied">Email address copied</string>
-    <string name="Hud_Added_To_Watchlist">Added To Watchlist</string>
-    <string name="Hud_Added_To_Wallet">Added To Wallet</string>
-    <string name="Hud_Removed_From_Wallet">Removed from Wallet</string>
-    <string name="Hud_Removed_from_Watchlist">Removed from Watchlist</string>
     <string name="Hud_Removed">Removed</string>
     <string name="Hud_UnknownError" translatable="false">%s</string>
     <string name="Hud_WaitForSynchronization">Wait for synchronization</string>
@@ -2155,10 +2000,6 @@ Proceed only if you\u0027re sure.</string>
 
     <!--Coin Page-->
     <string name="Coin_Info">Coin Info</string>
-    <string name="Coin_Tab_Overview">Price</string>
-    <string name="Coin_Tab_Market">Markets</string>
-    <string name="Coin_Tab_Details">Analytics</string>
-    <string name="Coin_Tab_Tweets">Tweets</string>
     <string name="typical_fee"><![CDATA[Typical fee < 0.0001 ZEC]]></string>
 
     <string name="CoinPage_TimeDuration_Hour">1H</string>
@@ -2170,241 +2011,37 @@ Proceed only if you\u0027re sure.</string>
     <string name="Timestamp_Today">Today</string>
     <string name="Timestamp_Yesterday">Yesterday</string>
 
-    <string name="CoinPage_TradingVolume">Trading Volume</string>
-    <string name="CoinPage_Audits_PoweredBy">Powered by Defiyield.app</string>
-    <string name="CoinPage_Audits_Issues">Issues: %d</string>
-    <string name="CoinPage_Treasuries" translatable="false">Treasuries</string>
-    <string name="CoinPage_Treasuries_FilterTitle">Filters</string>
-    <string name="CoinPage_Treasuries_PoweredBy">Powered by Bitcointreasuries.net</string>
-    <string name="CoinPage_Reports">Reports</string>
-    <string name="CoinPage_FundsInvested">Funds Invested</string>
-    <string name="CoinPage_Overview">Overview</string>
-    <string name="CoinPage_Contracts">Contracts</string>
-    <string name="CoinPage_Blockchains">Blockchains</string>
-    <string name="CoinPage_Bips">BIPs</string>
-    <string name="CoinPage_CoinTypes">Coin Types</string>
-    <string name="CoinPage_Links">Links</string>
-    <string name="CoinPage_Guide">Guide</string>
-    <string name="CoinPage_Website">Website</string>
-    <string name="CoinPage_Whitepaper">Whitepaper</string>
     <string name="CoinPage_Reddit" translatable="false">Reddit</string>
     <string name="CoinPage_Twitter" translatable="false">Twitter</string>
-    <string name="CoinPage_Twitter_NotAvailable">No twitter available</string>
-    <string name="CoinPage_Twitter_NoTweets">No tweets yet</string>
-    <string name="CoinPage_Twitter_Quoted">Quoted %s</string>
-    <string name="CoinPage_Twitter_Retweeted">Retweeted %s</string>
-    <string name="CoinPage_Twitter_Replied">Replying to %s</string>
-    <string name="CoinPage_Twitter_SeeOnTwitter">See on Twitter</string>
     <string name="CoinPage_Telegram" translatable="false">Telegram</string>
-    <string name="CoinPage_Github" translatable="false">Github</string>
-    <string name="CoinPage_MarketCap">Market Cap</string>
-    <string name="CoinPage_DilutedMarketCap">Diluted MCap</string>
-    <string name="CoinPage_inCirculation">In Circulation</string>
-    <string name="CoinPage_TotalSupply">Total Supply</string>
     <string name="CoinPage_MarketCap_Thousand">K</string>
     <string name="CoinPage_MarketCap_Million">M</string>
     <string name="CoinPage_MarketCap_Billion">B</string>
     <string name="CoinPage_MarketCap_Trillion">T</string>
     <string name="CoinPage_MarketCap_Quadrillion">Q</string>
-    <string name="CoinPage_Volume">Vol</string>
     <string name="CoinPage_NoData">No Data</string>
-    <string name="CoinPage_NoDataAvailable">No data available</string>
-    <string name="CoinPage_AddToWallet">Add To Wallet</string>
-    <string name="CoinPage_InWallet">In Wallet</string>
     <string name="CoinPage_Favorite">Favorite</string>
     <string name="CoinPage_Unfavorite">Unfavorite</string>
-    <string name="CoinPage_Performance_Week">1 Week</string>
-    <string name="CoinPage_Performance_Month">1 Month</string>
     <string name="CoinPage_ShowMore">Show More</string>
     <string name="CoinPage_ShowLess">Show Less</string>
-    <string name="CoinPage_LaunchDate">Inception Date</string>
-    <string name="CoinPage_Tvl">Total Value Locked</string>
-    <string name="CoinPage_MajorHolders_InTopWallets">in Top 10 Holders</string>
-    <string name="CoinPage_MajorHolders_HoldersNumber">Total Holders: %s</string>
-    <string name="CoinPage_CoinInvestments_Lead">Lead</string>
-    <string name="CoinPage_CoinNotFound">[%s]\nNot found</string>
-    <string name="CoinPage_Indicators">Indicators</string>
-    <string name="CoinPage_MovingAverages">Moving Averages</string>
-    <string name="CoinPage_OscillatorsSettings">Oscillators</string>
-    <string name="CoinPage_EmaSettingsDescription">The EMA, SMA, and WMA are moving averages used in technical analysis:\n\nEMA emphasizes recent prices for quicker reactions.\nSMA averages price data for a general trend view.\nWMA balances sensitivity and noise reduction by linearly weighting recent data.</string>
-    <string name="CoinPage_RsiSettingsDescription">The Relative Strength Index (RSI) is a momentum oscillator that measures price speed and change, identifying overbought (above 70) or oversold (below 30) market conditions. It can also detect price reversals through divergences.</string>
-    <string name="CoinPage_MacdSettingsDescription">The Moving Average Convergence Divergence (MACD) is a momentum indicator that tracks the relationship between two EMAs of a security\u0027s price. It signals buying or selling opportunities when the MACD line (12-period EMA minus 26-period EMA) crosses the 9-period EMA, known as the signal line.</string>
-    <string name="CoinPage_Type">Type</string>
-    <string name="CoinPage_Period">Period</string>
-    <string name="CoinPage_RsiLength">RSI Length</string>
-    <string name="CoinPage_FastLength">Fast Length</string>
-    <string name="CoinPage_SlowLength">Slow Length</string>
-    <string name="CoinPage_SignalSmoothing">Signal Smoothing</string>
-    <string name="CoinPage_IndicatorsAlertText">Indicators available only for P.CASH Wallet premium users.</string>
-    <string name="CoinPage_AiGeneratedText">This is an AI-generated description based on the provided reference material for the given cryptocurrency. It may contain errors.</string>
-    <string name="CoinPage_MarketsLabel_Verified">VERIFIED</string>
-    <string name="CoinPage_MarketsVerifiedMenu_Verified">Verified</string>
-    <string name="CoinPage_MarketsVerifiedMenu_All">All</string>
+    <string name="CoinPage_CoinNotFound">[%1$s]\nNot found</string>
 
     // Coin Page -> Analytics
-    <string name="CoinAnalytics_CexVolume_Info1">Total trading volume for the token on leading centralized exchanges over a 30-day period.</string>
-    <string name="CoinAnalytics_CexVolume_Info2">Chart showing variation in daily trading volume for the token on leading centralized exchanges over 1 year period.</string>
-    <string name="CoinAnalytics_CexVolume_Info3">Token\u0027s rank is based on trading volume on leading centralized exchanges over a 30-day period.</string>
-    <string name="CoinAnalytics_CexVolume_Info4">List of all tokens ranked based on trading volume on centralized exchanges over 24H / 7D / 1M intervals.</string>
 
-    <string name="CoinAnalytics_DexVolume_Info1">Total trading volume for the token on leading decentralized exchanges over 30-day period.</string>
-    <string name="CoinAnalytics_DexVolume_Info2">Chart showing variation in daily trading volume for the token on leading decentralized exchanges over 1 year period.</string>
-    <string name="CoinAnalytics_DexVolume_Info3">Token\u0027s rank is based on trading volume on leading decentralized exchanges over a 30-day period.</string>
-    <string name="CoinAnalytics_DexVolume_Info4">List of all tokens ranked based on trading volume on decentralized exchanges over 24H / 7D / 1M intervals.</string>
 
-    <string name="CoinAnalytics_DexVolume_TrackedDexes">DEXes that are being tracked:</string>
-    <string name="CoinAnalytics_DexVolume_TrackedDexes_Info1" translatable="false">Ethereum : Uniswap V2/3, Sushiswap</string>
-    <string name="CoinAnalytics_DexVolume_TrackedDexes_Info2" translatable="false">Binance-Smart-Chain : PancakeSwap</string>
 
-    <string name="CoinAnalytics_DexLiquidity_Info1">Total currently available liquidity for the token on leading decentralized exchanges.</string>
-    <string name="CoinAnalytics_DexLiquidity_Info2">Chart showing variation in available liquidity for the token on leading decentralized exchanges over 1 year period.</string>
-    <string name="CoinAnalytics_DexLiquidity_Info3">List of all tokens ranked based on available liquidity for the token on leading decentralized exchanges.</string>
 
-    <string name="CoinAnalytics_DexLiquidity_TrackedDexes">DEXes that are being tracked:</string>
-    <string name="CoinAnalytics_DexLiquidity_TrackedDexes_Info1" translatable="false">Ethereum : Uniswap V2/3, Balancer V1/2, Bancor V2, Curve, Sushiswap</string>
-    <string name="CoinAnalytics_DexLiquidity_TrackedDexes_Info2" translatable="false">Binance-Smart-Chain : PancakeSwap, DODO V1/2</string>
 
-    <string name="CoinAnalytics_ActiveAddresses_Info1">Total number of unique daily active addresses over 24-hour period.</string>
-    <string name="CoinAnalytics_ActiveAddresses_Info2">Chart showing variation in daily active address count over 1 year period.</string>
-    <string name="CoinAnalytics_ActiveAddresses_Info3">Total number of unique blockchain addresses transacting with token over 30-day period.</string>
-    <string name="CoinAnalytics_ActiveAddresses_Info4">Token\u0027s rank based on the number of active wallets transacting with the token 30-day period.</string>
-    <string name="CoinAnalytics_ActiveAddresses_Info5">List of all tokens ranked based on the number of daily active addresses transacting with the token over 24h / 7D / 1M intervals.</string>
 
-    <string name="CoinAnalytics_TransactionCount_Info1">Total number of unique blockchain transactions with token over a 30-day period.</string>
-    <string name="CoinAnalytics_TransactionCount_Info2">Chart showing variation in transaction count over 1 year period.</string>
-    <string name="CoinAnalytics_TransactionCount_Info3">Token\u0027s rank based on the number of transactions with the token 30-day period.</string>
-    <string name="CoinAnalytics_TransactionCount_Info4">List of all tokens ranked based on the number of transactions with the token over 24h / 7D / 1M intervals.</string>
-    <string name="CoinAnalytics_TransactionCount_Info5">The total number of tokens transferred over the blockchain over the 30 day period.</string>
 
-    <string name="CoinAnalytics_Holders_Info1">Total number of unique addresses holding the token on various blockchains.</string>
-    <string name="CoinAnalytics_Holders_Info2">Top 10 wallets holding the token on each blockchain.</string>
-    <string name="CoinAnalytics_Holders_TrackedBlockchains">Tracked blockchains: Ethereum, Binance Smart Chain, Optimism, Arbitrum, Celo, Cronos, Avalanche, Fantom, Polygon</string>
 
-    <string name="CoinAnalytics_ProjectTVL_Info1">Total-Value-Locked (or Assets Under Management) in the project\u0027s smart contracts.</string>
-    <string name="CoinAnalytics_ProjectTVL_Info2">Chart showing variation Total-Value-Locked in project\u0027s smart contracts over 1 year period.</string>
-    <string name="CoinAnalytics_ProjectTVL_Info3">Token\u0027s rank is based on current Total-Value-Locked.</string>
-    <string name="CoinAnalytics_ProjectTVL_Info4">List of all tokens ranked based on current Total-Value-Locked.</string>
-    <string name="CoinAnalytics_ProjectTVL_Info5">Market Cap / TVL ratio for the project.</string>
 
-    <string name="CoinAnalytics_ProjectNoAnalyticData">This project has no analytical data</string>
-    <string name="CoinAnalytics_ThreeDots" translatable="false">•••</string>
-    <string name="CoinAnalytics_CexVolume">CEX Volume</string>
-    <string name="CoinAnalytics_CexVolumeRank">CEX Volume Rank</string>
-    <string name="CoinAnalytics_CexVolumeRank_Description">Tokens ranked by trading volume for the token on centralized exchanges.</string>
-    <string name="CoinAnalytics_DexVolume">DEX Volume</string>
-    <string name="CoinAnalytics_DexVolumeRank">DEX Volume Rank</string>
-    <string name="CoinAnalytics_DexVolumeRank_Description">Tokens are ranked by trading volume for the token on decentralized exchanges.</string>
-    <string name="CoinAnalytics_DexLiquidity">DEX Liquidity</string>
-    <string name="CoinAnalytics_DexLiquidityRank">DEX Liquidity Rank</string>
-    <string name="CoinAnalytics_DexLiquidityRank_Description">Tokens are ranked by available liquidity on decentralized exchanges.</string>
-    <string name="CoinAnalytics_ActiveAddresses">Daily Active Addresses</string>
-    <string name="CoinAnalytics_ActiveAddressesRank">Active Addresses Rank</string>
-    <string name="CoinAnalytics_ActiveAddressesRank_Description">Tokens are ranked by a number of unique addresses transacting with the token.</string>
-    <string name="CoinAnalytics_TransactionCount">Transaction Count</string>
-    <string name="CoinAnalytics_TransactionCountRank">Tx Count Rank</string>
-    <string name="CoinAnalytics_Holders">Holders</string>
-    <string name="CoinAnalytics_ProjectTvl">Project TVL</string>
-    <string name="CoinAnalytics_ProjectTvl_FullTitle">Project TVL (Total Value Locked)</string>
-    <string name="CoinAnalytics_TvlRatio">M.Cap / TVL Ratio</string>
-    <string name="CoinAnalytics_ProjectRevenue">Project Revenue</string>
-    <string name="CoinAnalytics_ProjectFee">Project Fee</string>
-    <string name="CoinAnalytics_ProjectRevenueRank">Project Revenue Rank</string>
-    <string name="CoinAnalytics_ProjectFeeRank">Project Fee Rank</string>
-    <string name="CoinAnalytics_HoldersRank">Holders Rank</string>
-    <string name="CoinAnalytics_ProjectRevenueRank_Description">Tokens are ranked by revenue generated for holders via mechanisms i.e. staking or token burns.</string>
-    <string name="CoinAnalytics_ProjectFeeRank_Description">Tokens are ranked according to fees generated by respective projects. The way fees are collected varies from project to project.</string>
-    <string name="CoinAnalytics_HoldersRank_Description">Ranking tokens by unique addresses holding them on multiple blockchains.</string>
-    <string name="CoinAnalytics_OtherData">Other Data</string>
-    <string name="CoinAnalytics_Reports">Reports</string>
-    <string name="CoinAnalytics_Funding">Funding</string>
-    <string name="CoinAnalytics_Treasuries" translatable="false">Treasuries</string>
-    <string name="Coin_Analytics_Audits">Audits</string>
-    <string name="Coin_Analytics_Last30d">last 30d</string>
-    <string name="Coin_Analytics_Current">current</string>
-    <string name="Coin_Analytics_Rank">Rank</string>
-    <string name="Coin_Analytics_30DayRank">30-Day Rank</string>
-    <string name="Coin_Analytics_30DayUniqueAddress">30-Day Unique Addresses</string>
-    <string name="Coin_Analytics_30DayVolume">30-Day Volume</string>
-    <string name="Coin_Analytics_OverallScore">Overall Score</string>
-    <string name="Coin_Analytics_OverallScore_Excellent">Excellent</string>
-    <string name="Coin_Analytics_OverallScore_Good">Good</string>
-    <string name="Coin_Analytics_OverallScore_Fair">Fair</string>
-    <string name="Coin_Analytics_OverallScore_Poor">Poor</string>
-    <string name="Coin_Analytics_OverallScore_CexVolume">The overall score is based on the average daily trading volume on centralized exchanges over the last 7 days.</string>
-    <string name="Coin_Analytics_OverallScore_DexVolume">The overall score is based on the average daily trading volume on decentralized exchanges over the last 7 days.</string>
-    <string name="Coin_Analytics_OverallScore_DexLiquidity">The overall score is based on the total available liquidity on decentralized exchanges.</string>
-    <string name="Coin_Analytics_OverallScore_ActiveAddresses">The overall score is based on the average daily active addresses over the last 7 days.</string>
-    <string name="Coin_Analytics_OverallScore_ProjectTvl">The overall score is based on the total value locked (assets under management) on the project represented by the given token.</string>
-    <string name="Coin_Analytics_OverallScore_TransactionCount">The overall score is based on the average daily transaction count over the last 7 days.</string>
-    <string name="Coin_Analytics_OverallScore_Holders">The overall score is based on the total number of addresses holding the respective tokens.</string>
-    <string name="Coin_Analytics_Period_30m">30 minutes</string>
-    <string name="Coin_Analytics_Period_1h">1 hour</string>
-    <string name="Coin_Analytics_Period_4h">4 hours</string>
-    <string name="Coin_Analytics_Period_8h">8 hours</string>
-    <string name="Coin_Analytics_Period_1d">1 day</string>
-    <string name="Coin_Analytics_Period_1w">1 week</string>
-    <string name="Coin_Analytics_Period_1m">1 month</string>
-    <string name="Coin_Analytics_Indicators_StrongBuy">Strong Buy</string>
-    <string name="Coin_Analytics_Indicators_StrongSell">Strong Sell</string>
-    <string name="Coin_Analytics_Indicators_Sell">Sell</string>
-    <string name="Coin_Analytics_Indicators_Buy">Buy</string>
-    <string name="Coin_Analytics_Indicators_Neutral">Neutral</string>
-    <string name="CoinAnalytics_SmartContractAnalysis">Smart Contract Analysis</string>
-    <string name="CoinAnalytics_HighRiskItems">High Risk Items</string>
-    <string name="CoinAnalytics_MediumRiskItems">Medium Risk Items</string>
-    <string name="Coin_Analytics_Indicators_Risky">Risky</string>
-    <string name="CoinAnalytics_AttentionRequired">Attention Required</string>
-    <string name="CoinAnalytics_PoweredByDeFi">Powered by De.Fi</string>
-    <string name="CoinAnalytics_CountItems">%d Items</string>
 
-    <string name="TechnicalAdvice_Title">Trading Assistant</string>
-    <string name="TechnicalAdvice_IndicatorsDisclaimer">Always remember to apply risk management, and note that this is not financial advice.</string>
-    <string name="TechnicalAdvice_OverBought">overbought</string>
-    <string name="TechnicalAdvice_OverSold">oversold</string>
-    <string name="TechnicalAdvice_Down">down</string>
-    <string name="TechnicalAdvice_Up">up</string>
-    <string name="TechnicalAdvice_OverMain">The actions with the asset are risky.</string>
-    <string name="TechnicalAdvice_OverIndicators_SignalDate">Starting from the %s</string>
-    <string name="TechnicalAdvice_OverIndicators">The asset is outside the Bollinger Band channel and %s.</string>
-    <string name="TechnicalAdvice_OverRsi"> RSI = %1$s, This also indicates that the asset is %2$s.</string>
-    <string name="TechnicalAdvice_OverAdvice"> There might be a strong %sward movement, so it\u0027s better to wait for the asset price to return to the channel.</string>
-    <string name="TechnicalAdvice_StrongIndicators">the asset was %s, but now it has returned to the Bollinger Band channel. This indicates a possible trend reversal.</string>
-    <string name="TechnicalAdvice_StrongRsi">Meanwhile, the RSI is %1$s, which still indicates that it is %2$s.</string>
-    <string name="TechnicalAdvice_StrongAdvice">This could be a very strong signal to enter the market. Keep in mind that there may be several attempts of %sward movement after returning to the channel, so do not forget about risk management.</string>
-    <string name="TechnicalAdvice_StableRsi">Meanwhile, the RSI is %s, which also indicates a trend reversal (RSI crossed the boundary at 70%%).</string>
-    <string name="TechnicalAdvice_NeutralIndicators">the asset was in the overbought/oversold zone, but at the moment the price has returned to the Bollinger Band channel in the neutral zone. The RSI is %s also confirms the absence of a strong trend, so overall the asset price is moving towards averaging and further movement is possible in any direction.</string>
-    <string name="TechnicalAdvice_NeutralAdvice">In general, the asset price is moving towards averaging and further movement is possible in any direction.</string>
-    <string name="TechnicalAdvice_OtherTitle">Please note:</string>
-    <string name="TechnicalAdvice_EmaAbove">above</string>
-    <string name="TechnicalAdvice_EmaBelow">below</string>
-    <string name="TechnicalAdvice_EmaGrowth">growth</string>
-    <string name="TechnicalAdvice_EmaDecrease">decrease</string>
-    <string name="TechnicalAdvice_EmaAdvice">EMA 200. Determines the overall sentiment and trend. The daily price of the asset is located %1$s the EMA (%2$s). This means that globally the asset is set for %3$s.</string>
-    <string name="TechnicalAdvice_MacdPositive">above</string>
-    <string name="TechnicalAdvice_MacdNegative">below</string>
-    <string name="TechnicalAdvice_MacdAdvice">MACD. Assesses the strength of the trend considering the average price change. The daily value of the histogram is %1$s (%2$s). The price of the asset globally may move %3$s.</string>
-    <string name="TechnicalAdvice_InfoTitle">Technical Indicators</string>
-    <string name="TechnicalAdvice_InfoDescription">We use the Bollinger Bands + RSI strategy to determine trading signals. All calculations are based on daily candlesticks and provide advice for a moderately long term. The essence of the strategy is that the asset price should reach an extreme, breaking out of the Bollinger Bands channel, and the RSI should be in the overbought/oversold zone. After the price returns to the channel, there is a high probability of the price returning to the mean values or attempting to break the channel from the other side. Note that the strategy may give several false signals during strong market movements before a correct signal appears.\n\nPlease remember that it is very important to apply risk management to trading and remember to cut losses if the market situation changes!</string>
-    <string name="TechnicalAdvice_ShowDetails">Show Details</string>
-    <string name="TechnicalAdvice_HideDetails">Hide Details</string>
-    <string name="TechnicalAdvice_Indicators_StrongBuy">Strong Buy</string>
-    <string name="TechnicalAdvice_Indicators_Buy">Buy</string>
-    <string name="TechnicalAdvice_Indicators_Neutral">Neutral</string>
-    <string name="TechnicalAdvice_Indicators_Sell">Sell</string>
-    <string name="TechnicalAdvice_Indicators_StrongSell">Strong Sell</string>
-    <string name="TechnicalAdvice_Indicators_RiskyToTrade">Risky</string>
 
-    <string name="Detectors_TokenDetectors">Token Detectors</string>
-    <string name="Detectors_GeneralDetectors">General Detectors</string>
-    <string name="Detectors_IssuesCount">Issues %d</string>
 
     <!--Rate list-->
     <string name="RateList_TopGainers">Gainers</string>
-    <string name="RateList_TopLosers">Losers</string>
 
-    <string name="Market_DaysAgo">%dd. ago</string>
-    <string name="Market_HoursAgo">%dh. ago</string>
-    <string name="Market_MinutesAgo">%dm. ago</string>
 
     <!-- Balance Sync Error -->
     <string name="BalanceSyncError_Title">Sync Error</string>
@@ -4095,4 +3732,286 @@ Proceed only if you\u0027re sure.</string>
     <string name="tangem_wrong_card_title">This card belongs to another wallet</string>
     <string name="tangem_wrong_card_description">Access to \u0022%1$s\u0022 opens only with its Tangem card. Tap the primary or backup card of this wallet.</string>
     <string name="tangem_card_verified_snackbar">Card verified</string>
+    <string name="market_finance">Finance</string>
+    <string name="market_search_hint">Name or ticker</string>
+    <string name="market_pick_pcash">P.CASH</string>
+    <string name="market_pick_volume">Volume</string>
+    <string name="market_pick_gainers">Gainers</string>
+    <string name="market_pick_losers">Losers</string>
+    <string name="market_dynamics_period">Dynamics · %1$s</string>
+    <string name="market_period_hour">1 h</string>
+    <string name="market_period_day">24 h</string>
+    <string name="market_period_week">7 d</string>
+    <string name="market_period_month">30 d</string>
+    <string name="market_period_year">1 y</string>
+    <string name="market_period_max">Max</string>
+    <string name="market_segment_hour">1h</string>
+    <string name="market_segment_day">24h</string>
+    <string name="market_segment_week">7d</string>
+    <string name="market_segment_month">1m</string>
+    <string name="market_segment_year">1y</string>
+    <string name="market_segment_max">max</string>
+    <string name="market_all_count">All %1$d</string>
+    <string name="market_all">All</string>
+    <string name="market_volume_caption">Volume for 24 h</string>
+    <string name="market_top_limit">Top %1$d</string>
+    <string name="market_rank_limit_title">By market cap</string>
+    <string name="market_tab_all_coins">All coins</string>
+    <string name="market_tab_wallet">In wallet</string>
+    <string name="market_sort_cap">Market cap</string>
+    <string name="market_sort_price">Price</string>
+    <string name="market_sort_change">Change for %1$s</string>
+    <string name="market_sort_volume">Volume for 24 hours</string>
+    <string name="market_sort_title">Sorting</string>
+    <string name="market_sort_order">Order</string>
+    <string name="market_sort_desc">Descending</string>
+    <string name="market_sort_asc">Ascending</string>
+    <string name="market_show_more">Show %1$d more</string>
+    <string name="market_found_count">Found %1$d</string>
+    <string name="market_periods_title">Period and metrics</string>
+    <string name="market_price_change_section">Price change</string>
+    <string name="market_list_metric_section">List metric</string>
+    <string name="market_configure_metrics">Configure metrics</string>
+    <string name="market_metric_header_price">Price · %1$s</string>
+    <string name="market_metric_price_change">Price and change</string>
+    <string name="market_metric_volume_24h">Volume 24h</string>
+    <string name="market_metric_market_cap">Market cap</string>
+    <string name="market_metric_price_btc">BTC price</string>
+    <string name="market_metric_price_eth">ETH price</string>
+    <string name="market_metric_change_1h">1h %</string>
+    <string name="market_metric_change_24h">24h %</string>
+    <string name="market_metric_change_7d">7d %</string>
+    <string name="market_metric_change_30d">1m %</string>
+    <string name="market_metric_change_1y">1y %</string>
+    <string name="market_metric_all_time">All time</string>
+    <string name="market_metric_high_24h">24h high</string>
+    <string name="market_metric_low_24h">24h low</string>
+    <string name="market_metric_volume_7d">Volume 7d</string>
+    <string name="market_metric_volume_30d">Volume 30d</string>
+    <string name="market_metric_rank_24h">Rank 24h</string>
+    <string name="market_metric_rank_30d">Rank 30d</string>
+    <string name="market_preset_classic">Classic</string>
+    <string name="market_preset_price_change">Price change</string>
+    <string name="market_preset_trader">Trader</string>
+    <string name="market_preset_top_growth">Top gainers</string>
+    <string name="market_preset_simple">Simple</string>
+    <string name="market_preset_custom">Custom</string>
+    <string name="market_settings_title">Markets settings</string>
+    <string name="market_settings_list_section">Coin list</string>
+    <string name="market_settings_collections">P.CASH picks</string>
+    <string name="market_settings_sparklines">Charts in the list</string>
+    <string name="market_metrics_title">List metrics</string>
+    <string name="market_metrics_page_size">Coins at a time</string>
+    <string name="market_metrics_preset">Metric set</string>
+    <string name="market_metrics_order">Metric order</string>
+    <string name="market_metrics_reset">Reset</string>
+    <string name="market_metrics_add">Add metric</string>
+    <string name="market_pick_pcash_title">P.CASH picks</string>
+    <string name="market_ecosystem">P.CASH ecosystem</string>
+    <string name="market_wallet_assets">Assets in wallet</string>
+    <string name="market_wallet_by_query">By search</string>
+    <string name="market_previous_coins">Previous coins</string>
+    <string name="market_next_coins">Next coins</string>
+    <string name="market_move_up">Move up</string>
+    <string name="market_move_down">Move down</string>
+    <string name="market_wallet_portfolio">Full portfolio</string>
+    <string name="market_wallet_no_account">Create or restore a wallet to see your coins here</string>
+    <string name="market_wallet_no_coins">No coins in the wallet yet</string>
+    <string name="market_empty_favorites">Tap the star next to a coin to add it to favorites</string>
+    <string name="market_not_found">Coin not found</string>
+    <string name="market_clear_search">Clear search</string>
+    <plurals name="market_coins_count">
+        <item quantity="one">%1$d coin</item>
+        <item quantity="other">%1$d coins</item>
+    </plurals>
+    <string name="coin_tab_overview">Overview</string>
+    <string name="coin_tab_analytics">Analytics</string>
+    <string name="coin_tab_markets">Markets</string>
+    <string name="coin_pin_price">Pin price on scroll</string>
+    <string name="coin_unpin_price">Unpin price on scroll</string>
+    <string name="coin_previous_by_rank">Previous by rank</string>
+    <string name="coin_next_by_rank">Next by rank</string>
+    <string name="coin_bitcoin_price">%1$s · %2$s satoshi</string>
+    <string name="coin_chart_price">Price</string>
+    <string name="coin_chart_rank">Rank</string>
+    <string name="coin_chart_hybrid">Hybrid</string>
+    <string name="coin_compare">Compare</string>
+    <string name="coin_compare_with">Compare with %1$s</string>
+    <string name="coin_replace_coin">Replace %1$s</string>
+    <string name="coin_chart_settings">Chart settings</string>
+    <string name="coin_chart_expand">Expand chart</string>
+    <string name="coin_chart_collapse">Collapse chart</string>
+    <string name="coin_swap_sides">Swap pair</string>
+    <string name="coin_end_compare">End comparison</string>
+    <string name="coin_unit_price">1 %1$s ≈ %2$s</string>
+    <string name="coin_pair_rate">1 %1$s ≈ %2$s %3$s</string>
+    <string name="coin_pair_rate_title">%1$s/%2$s rate</string>
+    <string name="coin_rank_by_cap">Rank by market cap</string>
+    <string name="coin_select_lines">Select lines below the chart</string>
+    <string name="coin_no_common_data">No common data</string>
+    <string name="coin_no_data">Data unavailable</string>
+    <string name="coin_chart_unavailable">Chart unavailable</string>
+    <string name="coin_scale_joined">Shared scale</string>
+    <string name="coin_scale_separate">Separate scales</string>
+    <string name="coin_axis_note">Each line has its own scale</string>
+    <string name="coin_range_min">Min</string>
+    <string name="coin_range_max">Max</string>
+    <string name="coin_best">Best</string>
+    <string name="coin_worst">Worst</string>
+    <string name="coin_best_rank">Best rank</string>
+    <string name="coin_worst_rank">Worst rank</string>
+    <string name="coin_rank_unchanged">Rank unchanged</string>
+    <string name="coin_unchanged">Unchanged</string>
+    <string name="coin_toggle_bounds">Show or hide bounds of %1$s</string>
+    <string name="coin_table_period">Period</string>
+    <string name="coin_how_calculated">How the pair change is calculated</string>
+    <string name="coin_explain_first">The rate shows how much %2$s one %1$s costs.</string>
+    <string name="coin_explain_second">The pair change is calculated from the rates at the start and the end of the period. Each price on the chart has its own scale.</string>
+    <string name="coin_option_extremes">Minimum and maximum</string>
+    <string name="coin_option_current">Current value</string>
+    <string name="coin_option_range">Range selection</string>
+    <string name="coin_option_whole_period">Whole period</string>
+    <string name="coin_action_wallet">Wallet</string>
+    <string name="coin_action_converter">Converter</string>
+    <string name="coin_action_networks">Networks</string>
+    <string name="coin_action_about">About the coin</string>
+    <string name="coin_in_wallet">In wallet</string>
+    <string name="coin_wallet_title">Wallet</string>
+    <string name="coin_my_networks">My networks</string>
+    <string name="coin_add">Add</string>
+    <string name="coin_to_converter">To converter</string>
+    <string name="coin_to_converter_sheet">Use balance in converter</string>
+    <string name="coin_staking_sheet">Staking %1$s</string>
+    <string name="coin_wallet_sheet_title">Wallet · %1$s</string>
+    <string name="coin_converter_title">Converter</string>
+    <string name="coin_converter_from">From</string>
+    <string name="coin_converter_to">To</string>
+    <string name="coin_converter_stale">Rate as of %1$s</string>
+    <string name="coin_converter_no_rate">No rate for %1$s</string>
+    <string name="coin_converter_invalid">Enter a number from 0</string>
+    <string name="coin_converter_error">Rate unavailable</string>
+    <string name="coin_flip_currencies">Swap currencies</string>
+    <string name="coin_market_title">Market</string>
+    <string name="coin_networks_title">Networks and contracts</string>
+    <string name="coin_main_network">Main network</string>
+    <string name="coin_add_to_wallet">Add to wallet</string>
+    <string name="coin_about_title">About %1$s</string>
+    <string name="coin_faq_top_market">Where is %1$s traded?</string>
+    <string name="coin_faq_day_price">How did the price change over the day?</string>
+    <string name="coin_faq_circulating">How much %1$s is in circulation?</string>
+    <string name="coin_top_market_answer">%1$s · %2$s is the pair with the largest volume. Its share of the 24 h volume is %3$s.</string>
+    <string name="coin_day_price_answer">%1$s → %2$s (%3$s).</string>
+    <string name="coin_link_all_markets">All markets</string>
+    <string name="coin_link_day_chart">24 h chart</string>
+    <string name="coin_link_emission">Supply data</string>
+    <string name="coin_links_title">Links</string>
+    <string name="coin_group_website">Website</string>
+    <string name="coin_group_websites">Websites</string>
+    <string name="coin_group_explorers">Explorers</string>
+    <string name="coin_group_community">Community</string>
+    <string name="coin_group_source">Source code</string>
+    <string name="coin_api_id">API ID</string>
+    <string name="coin_explorer">Explorer</string>
+    <string name="coin_copy_address">Copy address</string>
+    <string name="coin_network_subtitle">%1$s · %2$s</string>
+    <string name="coin_main_network_text">The main %1$s network uses its own coin. No contract address is needed.</string>
+    <string name="coin_confirm_add_title">Add to wallet?</string>
+    <string name="coin_confirm_hide_title">Hide in wallet?</string>
+    <string name="coin_confirm_add_text">The coin will appear in the wallet list.</string>
+    <string name="coin_confirm_hide_text">The coin will disappear from the wallet list. Its balance is zero.</string>
+    <string name="coin_link_copied">Link copied</string>
+    <string name="coin_pick_from">From which currency</string>
+    <string name="coin_pick_to">To which currency</string>
+    <string name="coin_picker_popular">Popular</string>
+    <string name="coin_picker_currencies">Currencies</string>
+    <string name="coin_picker_crypto">Cryptocurrencies · %1$s</string>
+    <string name="coin_picker_all_crypto">Cryptocurrencies</string>
+    <string name="coin_info_label">About “%1$s”</string>
+    <string name="coin_range_title">Price range</string>
+    <string name="coin_open_price_chart">Open price chart</string>
+    <string name="coin_range_low">Minimum</string>
+    <string name="coin_range_high">Maximum</string>
+    <string name="coin_pairs_title">Pair performance</string>
+    <string name="coin_pair_column">Pair</string>
+    <string name="coin_period_month_short">1 mo.</string>
+    <string name="coin_pair_add">Choose a coin to compare</string>
+    <string name="coin_history_title">Historical prices</string>
+    <string name="coin_ath_label">Maximum · ATH</string>
+    <string name="coin_atl_label">Minimum · ATL</string>
+    <string name="coin_fdv">Fully diluted valuation (FDV)</string>
+    <string name="coin_supply_title">%1$s supply</string>
+    <string name="coin_circulating">in circulation</string>
+    <string name="coin_supply_of_max">Of maximum supply</string>
+    <string name="coin_supply_of_total">Of total supply</string>
+    <string name="coin_total_supply">Total supply</string>
+    <string name="coin_max_supply">Maximum supply</string>
+    <string name="coin_help_market_title">Market metrics</string>
+    <string name="coin_help_extremes">Minimum and maximum</string>
+    <string name="coin_help_extremes_text">The lowest and highest %1$s price over the chosen period. The dot on the scale shows where the current price sits between them.</string>
+    <string name="coin_help_chart">Chart</string>
+    <string name="coin_help_chart_text">Tap the line to open the detailed chart with the same period in “Overview”.</string>
+    <string name="coin_pair_rate_help">Pair rate</string>
+    <string name="coin_pair_rate_help_text">How many units of the second currency one %1$s costs. The percent shows how this rate changed over a day, a week or a month.</string>
+    <string name="coin_pair_compare_help">Comparison</string>
+    <string name="coin_pair_compare_help_text">Tap a percent to open the matching chart in “Overview”. The “+” button adds or replaces the coin to compare with.</string>
+    <string name="coin_ath_help">Maximum (ATH)</string>
+    <string name="coin_ath_help_text">The highest price in the whole history and the date it was recorded.</string>
+    <string name="coin_atl_help">Minimum (ATL)</string>
+    <string name="coin_atl_help_text">The lowest recorded price and its date.</string>
+    <string name="coin_history_change">Change</string>
+    <string name="coin_history_change_text">The percent next to each price shows how far the current price is from it.</string>
+    <string name="coin_cap_help">The current price of the coin multiplied by the number of coins in circulation.</string>
+    <string name="coin_rank_help_text">The place by market capitalization among all coins. Tap the rank row to see its history.</string>
+    <string name="coin_volume_help">Trading volume</string>
+    <string name="coin_volume_help_text">The value of trades over the last 24 hours. The row opens the trading pairs.</string>
+    <string name="coin_fdv_help">The current price multiplied by the maximum supply, or by the total supply if there is no maximum.</string>
+    <string name="coin_circulating_help">In circulation</string>
+    <string name="coin_circulating_help_text">Coins available to market participants. The scale shows their share of the maximum supply, or of the total supply if there is no maximum.</string>
+    <string name="coin_total_help">How many coins have been issued, burned ones excluded. It can include locked coins.</string>
+    <string name="coin_max_help">The most coins that can ever exist. A dash means the value is unknown.</string>
+    <string name="coin_markets_title">Top markets</string>
+    <string name="coin_markets_configure">Configure the market list</string>
+    <string name="coin_markets_none">This coin has no markets</string>
+    <string name="coin_markets_empty">No pairs match the filters</string>
+    <string name="coin_markets_reset_filters">Reset filters</string>
+    <string name="coin_quote_all">All pairs</string>
+    <string name="coin_quote_others">Others</string>
+    <string name="coin_quote_title">Trading pair</string>
+    <string name="coin_quote_share_section">Volume share for 24 h</string>
+    <string name="coin_markets_settings_pairs">Trading pairs</string>
+    <string name="coin_markets_only_verified">Verified</string>
+    <string name="coin_markets_settings_metric">Main metric</string>
+    <string name="coin_markets_unit_volume">Volume in %1$s</string>
+    <string name="coin_markets_unit_percent">Volume share, %</string>
+    <string name="coin_markets_help_volume">24 h volume</string>
+    <string name="coin_markets_help_volume_text">The bar shows which share of %1$s trading falls on each currency. Tap a currency under the bar to keep only its pairs.</string>
+    <string name="coin_markets_help_order">Place in the list</string>
+    <string name="coin_markets_help_order_text">Pairs are ordered by daily volume. When filtering, the place and the share are counted over all markets of the coin.</string>
+    <string name="coin_markets_help_verified">Verified pairs</string>
+    <string name="coin_markets_help_verified_text">A check mark means the exchange is on the verified list. The “Verified” filter keeps only such pairs.</string>
+    <string name="coin_market_rate">%1$s rate</string>
+    <string name="coin_market_share">Volume share</string>
+    <string name="coin_market_verification">Pair check</string>
+    <string name="coin_market_verified">Verified</string>
+    <string name="coin_market_not_marked">Not marked</string>
+    <string name="coin_market_rank">№ %1$d by volume</string>
+    <string name="coin_market_chart_button">%1$s chart</string>
+    <string name="coin_market_converter_button">%1$s converter</string>
+    <string name="coin_confirm_scan_text">This network needs a key from your hardware wallet. Coin management will open: choose the network there, then scan the card or connect the device.</string>
+    <string name="market_finance_portfolio">Portfolio</string>
+    <string name="market_finance_assets_period">Assets in wallet · %1$s</string>
+    <string name="market_finance_portfolio_note">Change for the period at current balances</string>
+    <string name="market_finance_ecosystem_period">P.CASH ecosystem coins · last 24 hours</string>
+    <string name="market_finance_volume">Volume</string>
+    <string name="market_finance_staking">Staking</string>
+    <string name="market_finance_calculate_staking">Calculate staking</string>
+    <string name="market_staking_invalid">Enter 0.000001 to 9,999,999 with up to 6 decimal places.</string>
+    <string name="market_staking_rate">Indicative rate</string>
+    <string name="market_staking_rate_value">%1$s per year</string>
+    <string name="market_staking_period">Period</string>
+    <string name="market_staking_day">Day</string>
+    <string name="market_staking_week">Week</string>
+    <string name="market_staking_30_days">30 days</string>
+    <string name="market_staking_year">Year</string>
+    <string name="market_staking_open">Open %1$s</string>
 </resources>

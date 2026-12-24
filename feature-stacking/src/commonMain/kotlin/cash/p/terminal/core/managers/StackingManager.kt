@@ -4,7 +4,7 @@ import cash.p.terminal.core.storage.StorageRouter
 import cash.p.terminal.core.storage.sessionLevel
 import cash.p.terminal.core.tryOrNull
 import cash.p.terminal.entities.StackingCache
-import cash.p.terminal.featureStacking.ui.staking.stackingType
+import cash.p.terminal.wallet.stackingType
 import cash.p.terminal.network.pirate.domain.repository.PiratePlaceRepository
 import cash.p.terminal.premium.domain.PremiumNetworkGate
 import cash.p.terminal.wallet.Wallet

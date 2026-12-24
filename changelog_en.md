@@ -1,3 +1,48 @@
+## 🚀 Version 2.4.269 Update
+_Release date: December 23, 2026_
+
+### ✨ New Features
+
+- **Redesigned Markets**
+  Browse All Coins, Favorites, and In Wallet with customizable metrics and redesigned coin pages. Compare two coins on a chart or convert amounts between crypto and fiat currencies. The news feed and Platforms widget have been removed.
+
+- **Redesigned staking for PIRATE, COSA, and wDASH**
+  One screen now shows an interactive earnings chart and payout history with status updates. Past payouts remain visible after you withdraw your coins. For wDASH, the app now shows DASH masternode pool details.
+
+- **Added software wallet import to Tangem Wallet 2.0**
+  You can import a supported wallet with an English BIP-39 recovery phrase onto Tangem cards from wallet settings. You need a wallet backup and at least two blank cards. The app checks that addresses match and lists any incompatible assets.
+
+- **Added manual asset sorting for Premium**
+  Drag coins and tokens into your preferred order on the main screen. The order is saved separately for each wallet.
+
+### ⚙️ Improvements
+
+- **Added optional Tangem card verification when opening a wallet**
+  Enable this setting to require a scan of your primary or backup card before viewing balances and history after unlocking the app or switching to the wallet.
+
+- **Unstoppable swaps now use NEAR routes only**
+  Existing swaps remain in your history and their statuses continue to update. Other swap providers are unchanged.
+
+- **Added ZEC PQ information to Coin Manager**
+  The Zcash address guide now notes that PQ transactions are public and that after NU8, Sapling addresses can only receive transfers from other Sapling addresses.
+
+- **Made it easier to enter your own randomness when creating a wallet**
+  The input buttons stay visible above the list, so you don't have to scroll back up after each coin flip or dice roll.
+
+### 🐛 Fixes
+
+- **Incoming payments no longer show an input address as the sender**
+  History rows for incoming BTC, LTC, BCH, DOGE, DASH, XEC, PIRATE, and COSA payments no longer show an input address. Expand the Inputs section in the transaction details to see the full list.
+
+- **Improved error handling on TRON**
+  If the app can't estimate the network fee, it explains why and prevents you from confirming the transfer or swap. Transactions rejected by the network are not shown as sent.
+
+- **Fixed a crash when opening the coin picker for sending**
+  The app no longer closes when opening the coin picker from the Send or Donate screen.
+
+- **Fixed back navigation from the emergency transfer report**
+  When you open the report in the source wallet, going back returns you to that same wallet.
+
 ## 🚀 Version 2.3.268 Update
 _Release date: December 19, 2026_
 

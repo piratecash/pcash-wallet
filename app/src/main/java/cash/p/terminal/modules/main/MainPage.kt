@@ -446,7 +446,7 @@ internal fun isPublicMarketDeeplink(uri: String?, scheme: String = "pcash"): Boo
     if (!uri.startsWith(prefix)) return false
     val afterScheme = uri.removePrefix(prefix).removePrefix("//")
     val target = afterScheme.substringBefore('?').substringBefore('/').substringBefore('#')
-    return target == "coin-page" || target == "top-platforms"
+    return target == "coin-page"
 }
 
 internal fun shouldOpenDeferredDeeplink(page: HSPage, isHardwareCardLocked: Boolean): Boolean =

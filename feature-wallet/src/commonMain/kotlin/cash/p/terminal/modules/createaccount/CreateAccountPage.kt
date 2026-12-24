@@ -20,7 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import cash.p.terminal.core.displayNameStringRes
-import cash.p.terminal.modules.coin.overview.ui.Loading
+import cash.p.terminal.ui_compose.components.Loading
 import cash.p.terminal.modules.createaccount.humanentropy.HumanEntropyGatePage
 import cash.p.terminal.modules.mnemonic.NonEnglishMnemonicTermsScreen
 import cash.p.terminal.navigation.HSNavigation

@@ -661,6 +661,54 @@ class TransactionViewItemFactoryCacheTest {
     }
 
     @Test
+    fun convertToViewItemCached_bitcoinIncoming_hidesSubtitle() = runTest {
+        stubNoSwapMatch()
+        val token = createZcashToken().run {
+            copy(blockchain = blockchain.copy(type = BlockchainType.Bitcoin))
+        }
+
+        val viewItem = factory.convertToViewItemCached(createTransactionItem(incomingRecord(token, from = "sender")))
+
+        assertTrue(viewItem.subtitleHidden)
+        assertEquals("", viewItem.subtitle)
+        assertNull(viewItem.subtitleAddress)
+    }
+
+    @Test
+    fun convertToViewItemCached_zcashIncoming_keepsPlaceholderSubtitle() = runTest {
+        stubNoSwapMatch()
+
+        val viewItem = factory.convertToViewItemCached(
+            createTransactionItem(incomingRecord(createZcashToken(), from = null))
+        )
+
+        assertEquals(false, viewItem.subtitleHidden)
+        assertEquals("---", viewItem.subtitle)
+    }
+
+    private fun incomingRecord(token: Token, from: String?) = BitcoinTransactionRecord(
+        token = token,
+        amount = ZEC_AMOUNT,
+        to = null,
+        from = from,
+        changeAddresses = null,
+        uid = PENDING_UID,
+        transactionHash = TX_HASH,
+        transactionIndex = 0,
+        blockHeight = 3_612_000,
+        confirmationsThreshold = 1,
+        timestamp = PENDING_TIMESTAMP,
+        failed = false,
+        memo = null,
+        source = TransactionSource(token.blockchain, mockk<Account>(relaxed = true), null),
+        transactionRecordType = TransactionRecordType.BITCOIN_INCOMING,
+        fee = null,
+        lockInfo = null,
+        conflictingHash = null,
+        showRawTransaction = false,
+    )
+
+    @Test
     fun convertToViewItemCached_beamDirections_showsSignedAmountAndCounterparty() = runTest {
         val titles = listOf(
             Res.string.Transactions_Receive, Res.string.Transactions_Send, Res.string.Transactions_Send

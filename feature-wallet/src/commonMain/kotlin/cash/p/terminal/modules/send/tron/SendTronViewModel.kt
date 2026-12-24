@@ -12,10 +12,13 @@ import cash.p.terminal.resources.offline_transaction_anchor_required
 import cash.p.terminal.resources.send_error_address_unavailable
 import cash.p.terminal.resources.send_error_amount_unavailable
 import cash.p.terminal.resources.send_error_fee_rate_unavailable
+import co.touchlab.kermit.Logger
 import io.horizontalsystems.core.logger.AppLogger
 import cash.p.terminal.core.HSCaution
 import cash.p.terminal.core.TransactionMaybeSentException
+import cash.p.terminal.core.adapters.toTronFailure
 import cash.p.terminal.core.toCaution
+import cash.p.terminal.core.toResString
 import cash.p.terminal.core.ISendTronAdapter
 import cash.p.terminal.core.LocalizedException
 import cash.p.terminal.core.OfflineTransactionAdapter
@@ -316,11 +319,10 @@ class SendTronViewModel(
             val txId = adapter.send(amount, destinationTronAddress, feeLimitForTransaction())
             locallyCreatedTransactionRepository.markCreated(wallet, txId)
 
-            onSendSuccess(address.hex)
             sendResult = SendResult.Sent(txId)
             logger.info("success")
 
-            recentAddressManager.setRecentAddress(address, BlockchainType.Tron)
+            rememberRecipient(address)
         } catch (e: TransactionMaybeSentException) {
             locallyCreatedTransactionRepository.markCreated(wallet, e.transactionHash)
             cautions = listOf(e.toCaution())
@@ -335,6 +337,16 @@ class SendTronViewModel(
             }
             sendResult = SendResult.Failed(createCaution(e))
             logger.warning("failed", e)
+        }
+    }
+
+    // The transfer is already out: a storage failure here must not show it as failed and allow a second one.
+    private fun rememberRecipient(address: Address) {
+        try {
+            onSendSuccess(address.hex)
+            recentAddressManager.setRecentAddress(address, BlockchainType.Tron)
+        } catch (e: Exception) {
+            Logger.withTag("SendTronViewModel").w(e) { "Recipient of a sent transfer is not saved" }
         }
     }
 
@@ -465,11 +477,12 @@ class SendTronViewModel(
             addressQuery = address.hex
         ).firstOrNull()
 
-    private fun createCaution(error: Throwable) = error.hardwareWalletCaution() ?: when (error) {
-        is UnknownHostException -> HSCaution(TranslatableString.ResString(Res.string.Hud_Text_NoInternet))
-        is LocalizedException -> HSCaution(TranslatableString.ResString(error.errorTextRes))
-        else -> HSCaution(TranslatableString.PlainString(error.message ?: ""))
-    }
+    private fun createCaution(error: Throwable) = error.hardwareWalletCaution()
+        ?: when (val failure = error.toTronFailure()) {
+            is UnknownHostException -> HSCaution(TranslatableString.ResString(Res.string.Hud_Text_NoInternet))
+            is LocalizedException -> HSCaution(failure.toResString())
+            else -> HSCaution(TranslatableString.PlainString(failure.message ?: ""))
+        }
 
     private fun handleUpdatedAmountState(amountState: SendAmountService.State) {
         this.amountState = amountState

@@ -10,7 +10,6 @@ import cash.p.terminal.core.managers.MarketFavoritesDataMigration.Companion.MIGR
 import cash.p.terminal.core.storage.FavoriteCoin
 import cash.p.terminal.core.storage.MarketFavoritesDao
 import cash.p.terminal.wallet.favorites.MarketFavoritesManager.Companion.FAVORITE_COIN_UIDS
-import cash.p.terminal.wallet.favorites.MarketFavoritesManager.Companion.MANUAL_SORTING_ORDER
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -47,14 +46,14 @@ class MarketFavoritesDataMigrationTest {
     }
 
     @Test
-    fun migrate_favoriteRowsAndOrderCsv_writesBothKeysAndFlag() = runTest {
+    fun migrate_favoriteRowsAndOrderCsv_writesFavoritesAndFlagWithoutTheOrder() = runTest {
         every { dao.getAll() } returns listOf(FavoriteCoin("bitcoin"), FavoriteCoin("dash"))
         preferences.edit(commit = true) { putString(MANUAL_SORTING_ORDER_KEY, "dash,bitcoin") }
 
         val migrated = migration().migrate(emptyPreferences())
 
         assertEquals(setOf("bitcoin", "dash"), migrated[FAVORITE_COIN_UIDS])
-        assertEquals("dash,bitcoin", migrated[MANUAL_SORTING_ORDER])
+        assertEquals(setOf(FAVORITE_COIN_UIDS, MIGRATED), migrated.asMap().keys)
         assertTrue(migrated[MIGRATED] == true)
     }
 
@@ -73,22 +72,10 @@ class MarketFavoritesDataMigrationTest {
     }
 
     @Test
-    fun migrate_emptySources_writesEmptyFavoritesAndOrder() = runTest {
+    fun migrate_emptySources_writesEmptyFavorites() = runTest {
         val migrated = migration().migrate(emptyPreferences())
 
         assertEquals(emptySet(), migrated[FAVORITE_COIN_UIDS])
-        assertEquals("", migrated[MANUAL_SORTING_ORDER])
-    }
-
-    @Test
-    fun migrate_orderCsvWithUidMissingFromFavorites_preservesOrderAsStored() = runTest {
-        every { dao.getAll() } returns listOf(FavoriteCoin("bitcoin"))
-        preferences.edit(commit = true) { putString(MANUAL_SORTING_ORDER_KEY, "bitcoin,zcash") }
-
-        val migrated = migration().migrate(emptyPreferences())
-
-        assertEquals(setOf("bitcoin"), migrated[FAVORITE_COIN_UIDS])
-        assertEquals("bitcoin,zcash", migrated[MANUAL_SORTING_ORDER])
     }
 
     @Test

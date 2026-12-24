@@ -13,6 +13,7 @@ import cash.p.terminal.wallet.storage.InitialCoinsCallback
 import cash.p.terminal.wallet.storage.InitialCoinsSource
 import cash.p.terminal.wallet.storage.MARKET_DATABASE_NAME
 import cash.p.terminal.wallet.storage.MarketDatabase
+import cash.p.terminal.wallet.storage.MarketMigration18To19
 import okhttp3.Cache
 import org.koin.core.module.Module
 import org.koin.core.qualifier.named
@@ -34,6 +35,7 @@ internal actual fun platformMarketModule(): Module = module {
     single {
         Room.databaseBuilder(get<Context>(), MarketDatabase::class.java, MARKET_DATABASE_NAME)
             .addCallback(InitialCoinsCallback(get()))
+            .addMigrations(MarketMigration18To19)
             .fallbackToDestructiveMigration()
             .allowMainThreadQueries()
             .build()

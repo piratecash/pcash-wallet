@@ -25,7 +25,7 @@ import cash.p.terminal.core.iconPlaceholder
 import cash.p.terminal.wallet.imageUrl
 import cash.p.terminal.modules.receive.viewmodels.CoinForReceiveType
 import cash.p.terminal.modules.receive.viewmodels.ReceiveTokenSelectViewModel
-import cash.p.terminal.modules.coin.overview.ui.Loading
+import cash.p.terminal.ui_compose.components.Loading
 import cash.p.terminal.ui_compose.components.HSCircularProgressIndicator
 import cash.p.terminal.ui_compose.components.HsImage
 import cash.p.terminal.ui_compose.components.RowUniversal

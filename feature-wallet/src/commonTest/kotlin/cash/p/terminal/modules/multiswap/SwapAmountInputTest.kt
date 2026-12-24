@@ -1,6 +1,6 @@
 package cash.p.terminal.modules.multiswap
 
-import cash.p.terminal.ui.compose.components.swapinput.AmountInputResult
+import io.horizontalsystems.core.AmountInputResult
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
