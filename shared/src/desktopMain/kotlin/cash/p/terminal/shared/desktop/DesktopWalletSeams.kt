@@ -42,7 +42,7 @@ import java.nio.ByteBuffer
 import java.security.MessageDigest
 import java.security.SecureRandom
 
-/** TON Connect only (no WalletConnect, no store rating); the app content is not composed while locked. */
+/** TON Connect only (no WalletConnect); the app content is not composed while locked. */
 class DesktopBalancePlatformActions(private val tonConnectManager: TonConnectManager) : BalancePlatformActions {
     override val appLocked: StateFlow<Boolean> = MutableStateFlow(false)
     override val connectionsSupported = true
@@ -52,9 +52,6 @@ class DesktopBalancePlatformActions(private val tonConnectManager: TonConnectMan
         scope: CoroutineScope,
         onPairingResult: (paired: Boolean) -> Unit,
     ) = tonConnectManager.openConnectionLink(text, scope)
-
-    override fun onBalancePageActive() = Unit
-    override fun onBalancePageInactive() = Unit
 }
 
 /** TON has no Trezor signer and desktop has no cards, so no hardware account reaches the TON kit. */
