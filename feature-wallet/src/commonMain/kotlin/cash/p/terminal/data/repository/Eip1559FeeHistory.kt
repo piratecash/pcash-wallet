@@ -1,7 +1,12 @@
 package cash.p.terminal.data.repository
 
 import io.horizontalsystems.ethereumkit.core.eip1559.FeeHistory
+import io.horizontalsystems.ethereumkit.models.Chain
 import io.horizontalsystems.ethereumkit.models.GasPrice
+
+/** The chain accepts a zero tip and charges any declared one, so a tip is paid only when the user asks for it. */
+val Chain.hasOptionalPriorityFee: Boolean
+    get() = this == Chain.RobinhoodChain
 
 /** Fee-history window and recommended price shared by the max-spendable fee estimate and the send flow. */
 object Eip1559FeeHistory {
@@ -15,8 +20,9 @@ object Eip1559FeeHistory {
     fun recommendedBaseFee(feeHistory: FeeHistory, minBaseFee: Long? = null): Long =
         maxOf(feeHistory.baseFeePerGas.takeLast(LAST_N_RECOMMENDED_BASE_FEES).max(), minBaseFee ?: 0L)
 
-    fun recommendedPriorityFee(feeHistory: FeeHistory, minPriorityFee: Long? = null): Long {
-        val priorityFees = feeHistory.reward.mapNotNull { it.firstOrNull() }
+    fun recommendedPriorityFee(chain: Chain, feeHistory: FeeHistory, minPriorityFee: Long? = null): Long {
+        val priorityFees =
+            if (chain.hasOptionalPriorityFee) emptyList() else feeHistory.reward.mapNotNull { it.firstOrNull() }
         val average = if (priorityFees.isNotEmpty()) priorityFees.sum() / priorityFees.size else 0L
         return maxOf(average, minPriorityFee ?: 0L)
     }
@@ -26,6 +32,6 @@ object Eip1559FeeHistory {
         priorityFee
     )
 
-    fun recommendedGasPrice(feeHistory: FeeHistory): GasPrice.Eip1559 =
-        recommendedGasPrice(recommendedBaseFee(feeHistory), recommendedPriorityFee(feeHistory))
+    fun recommendedGasPrice(chain: Chain, feeHistory: FeeHistory): GasPrice.Eip1559 =
+        recommendedGasPrice(recommendedBaseFee(feeHistory), recommendedPriorityFee(chain, feeHistory))
 }

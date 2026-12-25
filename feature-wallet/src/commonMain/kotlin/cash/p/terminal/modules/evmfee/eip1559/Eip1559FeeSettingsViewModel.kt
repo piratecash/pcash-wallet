@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cash.p.terminal.core.ethereum.EvmCoinService
 import cash.p.terminal.core.feePriceScale
+import cash.p.terminal.core.feePriceStep
 import cash.p.terminal.ui_compose.entities.DataState
 import cash.p.terminal.entities.FeePriceScale
 import cash.p.terminal.ui_compose.entities.ViewState
@@ -31,6 +32,7 @@ class Eip1559FeeSettingsViewModel(
 ) : ViewModel() {
 
     private val scale = coinService.token.blockchainType.feePriceScale
+    private val feeStep = coinService.token.blockchainType.feePriceStep
 
     var feeSummaryViewItem by mutableStateOf<FeeSummaryViewItem?>(null)
         private set
@@ -62,20 +64,24 @@ class Eip1559FeeSettingsViewModel(
         gasPriceService.setGasPrice(maxFee, priorityFee)
     }
 
+    fun onSelectPriorityFee(maxFee: Long, priorityFee: Long) {
+        gasPriceService.setPriorityFee(maxFee, priorityFee)
+    }
+
     fun onIncrementMaxFee(maxFee: Long, priorityFee: Long) {
-        gasPriceService.setGasPrice(maxFee + scale.scaleValue, priorityFee)
+        gasPriceService.setGasPrice(maxFee + feeStep, priorityFee)
     }
 
     fun onDecrementMaxFee(maxFee: Long, priorityFee: Long) {
-        gasPriceService.setGasPrice((maxFee - scale.scaleValue).coerceAtLeast(0), priorityFee)
+        gasPriceService.setGasPrice((maxFee - feeStep).coerceAtLeast(0), priorityFee)
     }
 
     fun onIncrementPriorityFee(maxFee: Long, priorityFee: Long) {
-        gasPriceService.setGasPrice(maxFee, priorityFee + scale.scaleValue)
+        onSelectPriorityFee(maxFee, priorityFee + feeStep)
     }
 
     fun onDecrementPriorityFee(maxFee: Long, priorityFee: Long) {
-        gasPriceService.setGasPrice(maxFee, (priorityFee - scale.scaleValue).coerceAtLeast(0))
+        onSelectPriorityFee(maxFee, priorityFee - feeStep)
     }
 
     private fun sync(state: DataState<GasPriceInfo>) {

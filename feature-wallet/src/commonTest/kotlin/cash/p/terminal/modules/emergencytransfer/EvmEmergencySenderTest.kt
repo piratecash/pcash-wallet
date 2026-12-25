@@ -109,13 +109,18 @@ class EvmEmergencySenderTest {
 
     @Test
     fun quote_eip1559High_doublesMaxFeeAndPriority() = runTest {
-        every { evmKit.chain } returns Chain.Ethereum
-
-        val normal = gasPrice(sender.quote(ethWallet, RECIPIENT, FeeLevel.Normal) as Quote.Ready) as GasPrice.Eip1559
-        val high = gasPrice(sender.quote(ethWallet, RECIPIENT, FeeLevel.High) as Quote.Ready) as GasPrice.Eip1559
+        val (normal, high) = eip1559NormalAndHigh(Chain.Ethereum)
 
         assertEquals(normal.maxFeePerGas * 2, high.maxFeePerGas)
         assertEquals(normal.maxPriorityFeePerGas * 2, high.maxPriorityFeePerGas)
+    }
+
+    @Test
+    fun quote_robinhoodHigh_doublesMaxFeeWithoutPriority() = runTest {
+        val (normal, high) = eip1559NormalAndHigh(Chain.RobinhoodChain)
+
+        assertEquals(normal.maxFeePerGas * 2, high.maxFeePerGas)
+        assertEquals(0L, high.maxPriorityFeePerGas)
     }
 
     @Test
@@ -217,6 +222,13 @@ class EvmEmergencySenderTest {
 
         assertEquals(AssetState.NotSent(SkipReason.Error), sender.send(quote, recorder))
         coVerify { pendingRegistrar.deleteFailed("draft") }
+    }
+
+    private suspend fun eip1559NormalAndHigh(chain: Chain): List<GasPrice.Eip1559> {
+        every { evmKit.chain } returns chain
+        return listOf(FeeLevel.Normal, FeeLevel.High).map {
+            gasPrice(sender.quote(ethWallet, RECIPIENT, it) as Quote.Ready) as GasPrice.Eip1559
+        }
     }
 
     private fun gasPrice(quote: Quote.Ready) = (quote.params as EvmEmergencySender.Params).gasData.gasPrice
