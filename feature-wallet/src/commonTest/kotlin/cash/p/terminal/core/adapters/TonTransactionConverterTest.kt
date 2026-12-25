@@ -555,6 +555,34 @@ class TonTransactionConverterTest {
     }
 
     @Test
+    fun liquidityValues_removeWithSmallTonPayout_keepsPayoutAndFee() {
+        val record = historyRecord(-265_000_000L, burn(), refund(200_000_000L), receiveJetton())
+
+        val (incoming, _) = record.liquidityValues()
+
+        assertEquals(2, incoming.size)
+        assertFee("0.265", record)
+    }
+
+    @Test
+    fun liquidityValues_removeWithReturnFromLpMaster_hidesOnlyReturn() {
+        val lpMaster = item.copy(address = usdt.address)
+        val record = historyRecord(
+            -265_000_000L,
+            burn(),
+            refund(200_000_000L, sender = lpMaster),
+            receiveJetton(),
+            refund(50_000_000L),
+        )
+
+        val (incoming, _) = record.liquidityValues()
+
+        assertEquals(2, incoming.size)
+        assertEquals(3, record.shownActions.size)
+        assertFee("0.065", record)
+    }
+
+    @Test
     fun liquidityValues_removeWithTwoReceives_returnsBothAsIncomingWithoutLpBurn() {
         val record = liquidityRecord(burn(), receiveJetton(amount = 7), receiveJetton(amount = 3))
 
@@ -709,11 +737,6 @@ class TonTransactionConverterTest {
     private fun event(extra: Long, vararg actions: Action) =
         Event("e", 1L, 1_715_000_000L, false, true, extra, actions.toList())
 
-    private fun nftTransfer(from: AccountAddress, to: AccountAddress) = action(
-        Action.Type.NftTransfer,
-        nftTransfer = NftTransfer(Address.parse(NFT_RAW), from, to, null),
-    )
-
     private fun nftRecord(address: String) = NftItemRecord(
         accountId = account.id,
         blockchainType = BlockchainType.Ton,
@@ -743,31 +766,6 @@ class TonTransactionConverterTest {
         return converter(TokenType.Native, v4r2Address, TonWalletVersion.V4R2, coinManager)
             .createTransactionRecord(event)
     }
-
-    private fun tonTransfer(from: AccountAddress, to: AccountAddress) = action(
-        Action.Type.TonTransfer,
-        tonTransfer = TonTransfer(from, to, BigInteger.valueOf(1_000_000_000L), null),
-    )
-
-    private fun sendJetton(comment: String?) = action(
-        Action.Type.JettonTransfer,
-        jettonTransfer = JettonTransfer(own, other, v4r2Address, w5Address, BigInteger.TEN, comment, usdt),
-    )
-
-    private fun receiveJetton(amount: Long = 10) = action(
-        Action.Type.JettonTransfer,
-        jettonTransfer = JettonTransfer(other, own, w5Address, v4r2Address, BigInteger.valueOf(amount), null, usdt),
-    )
-
-    private fun burn(
-        sender: AccountAddress = own,
-        amount: BigInteger = BigInteger.TEN,
-        status: Action.Status = Action.Status.OK,
-    ) = action(
-        Action.Type.JettonBurn,
-        status = status,
-        jettonBurn = JettonBurn(sender, v4r2Address, amount, usdt),
-    )
 
     private fun converter(
         tokenType: TokenType,
@@ -809,6 +807,36 @@ class TonTransactionConverterTest {
 private fun refund(amount: Long, sender: AccountAddress = item) = action(
     Action.Type.TonTransfer,
     tonTransfer = TonTransfer(sender, own, BigInteger.valueOf(amount), null),
+)
+
+private fun nftTransfer(from: AccountAddress, to: AccountAddress) = action(
+    Action.Type.NftTransfer,
+    nftTransfer = NftTransfer(Address.parse(NFT_RAW), from, to, null),
+)
+
+private fun tonTransfer(from: AccountAddress, to: AccountAddress) = action(
+    Action.Type.TonTransfer,
+    tonTransfer = TonTransfer(from, to, BigInteger.valueOf(1_000_000_000L), null),
+)
+
+private fun sendJetton(comment: String?) = action(
+    Action.Type.JettonTransfer,
+    jettonTransfer = JettonTransfer(own, other, own.address, other.address, BigInteger.TEN, comment, usdt),
+)
+
+private fun receiveJetton(amount: Long = 10) = action(
+    Action.Type.JettonTransfer,
+    jettonTransfer = JettonTransfer(other, own, other.address, own.address, BigInteger.valueOf(amount), null, usdt),
+)
+
+private fun burn(
+    sender: AccountAddress = own,
+    amount: BigInteger = BigInteger.TEN,
+    status: Action.Status = Action.Status.OK,
+) = action(
+    Action.Type.JettonBurn,
+    status = status,
+    jettonBurn = JettonBurn(sender, own.address, amount, usdt),
 )
 
 private fun contractCall(tonAttached: Long) = action(

@@ -87,16 +87,22 @@ class TonTransactionConverter(
     /**
      * Unspent TON a contract sends back is not income. `extra` covers it only when the wallet paid for the operation
      * and nothing failed. A contract call keeps its return visible, because the attached TON is shown next to it.
+     * After a burn only the token's master returns TON (TEP-74); TON from anyone else is the payout.
      */
     private fun Event.returnedRemainders(): Map<Int, TonTransfer> {
         val paidByWallet = tags(address).any { it.type == Tag.Type.Outgoing || it.type == Tag.Type.Swap }
         if (!paidByWallet || actions.any { it.status == Action.Status.FAILED || it.smartContractExec != null }) {
             return emptyMap()
         }
+        val burnedMasters = actions.mapNotNull { action ->
+            action.jettonBurn?.takeIf { it.sender.address == address }?.jetton?.address
+        }
         var left = -extra.toBigInteger()
         return actions.withIndex().mapNotNull { (index, action) ->
-            val transfer = action.receivedTon()?.takeIf { !it.sender.isWallet && it.amount <= left }
-                ?: return@mapNotNull null
+            val transfer = action.receivedTon()?.takeIf {
+                !it.sender.isWallet && it.amount <= left &&
+                        (burnedMasters.isEmpty() || it.sender.address in burnedMasters)
+            } ?: return@mapNotNull null
             left -= transfer.amount
             index to transfer
         }.toMap()
