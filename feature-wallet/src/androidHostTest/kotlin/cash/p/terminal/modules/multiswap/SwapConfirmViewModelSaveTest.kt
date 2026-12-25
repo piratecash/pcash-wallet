@@ -601,7 +601,8 @@ class SwapConfirmViewModelSaveTest : SwapConfirmViewModelTestBase() {
         advanceUntilIdle()
 
         vm.onTransactionCompleted(
-            SendTransactionResult.Btc(uid = "btc-uid", canonicalHashReversedHex = "btc-canonical-hash")
+            testTransaction,
+            SendTransactionResult.Btc(uid = "btc-uid", canonicalHashReversedHex = "btc-canonical-hash"),
         )
 
         assertNotEquals("btc-uid", "btc-canonical-hash")
@@ -632,7 +633,7 @@ class SwapConfirmViewModelSaveTest : SwapConfirmViewModelTestBase() {
             every { transaction } returns evmTransaction
         }
 
-        vm.onTransactionCompleted(SendTransactionResult.Evm(fullTransaction))
+        vm.onTransactionCompleted(testTransaction, SendTransactionResult.Evm(fullTransaction))
 
         coVerify(exactly = 1) {
             swapProviderTransactionsStorage.save(
@@ -651,7 +652,8 @@ class SwapConfirmViewModelSaveTest : SwapConfirmViewModelTestBase() {
         advanceUntilIdle()
 
         vm.onTransactionCompleted(
-            SendTransactionResult.Btc(uid = "btc-uid", canonicalHashReversedHex = "btc-canonical-hash")
+            testTransaction,
+            SendTransactionResult.Btc(uid = "btc-uid", canonicalHashReversedHex = "btc-canonical-hash"),
         )
 
         verify(exactly = 1) { provider.onTransactionCompleted(any(), any()) }

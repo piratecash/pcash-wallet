@@ -1,7 +1,9 @@
 package cash.p.terminal.di
 
+import cash.p.terminal.core.usecase.FetchFixedRateQuoteUseCase
 import cash.p.terminal.core.usecase.FetchSwapQuotesUseCase
 import cash.p.terminal.core.usecase.IterativeExactOutSearch
+import cash.p.terminal.core.usecase.SwapQuoteFetchers
 import cash.p.terminal.entities.UnstoppableProviderTitles
 import cash.p.terminal.modules.multiswap.AssetFiatRateService
 import cash.p.terminal.modules.multiswap.CexMinimumAmount
@@ -86,6 +88,8 @@ val swapProvidersModule = module {
     singleOf(::AssetFiatRateService)
     singleOf(::CexMinimumAmount)
     factoryOf(::FetchSwapQuotesUseCase)
+    factoryOf(::FetchFixedRateQuoteUseCase)
+    factoryOf(::SwapQuoteFetchers)
     factoryOf(::TokenBalanceService)
     factoryOf(::IterativeExactOutSearch)
     viewModelOf(::MultiSwapExchangesViewModel)

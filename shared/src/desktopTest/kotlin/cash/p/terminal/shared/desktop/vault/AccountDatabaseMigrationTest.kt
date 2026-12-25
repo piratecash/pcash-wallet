@@ -7,6 +7,8 @@ import cash.p.terminal.entities.EmergencyTransferAsset
 import cash.p.terminal.entities.EmergencyTransferAttempt
 import cash.p.terminal.entities.EmergencyTransferWithDetails
 import cash.p.terminal.entities.ExcludedFromTotalWallet
+import cash.p.terminal.entities.SwapProviderTransaction
+import cash.p.terminal.network.swaprepository.SwapProvider
 import cash.p.terminal.shared.desktop.vault.VaultLevelsFixture.Companion.MAIN_ACCOUNT
 import cash.p.terminal.vault.EnvelopePayload
 import cash.p.terminal.vault.Hkdf
@@ -30,17 +32,17 @@ class AccountDatabaseMigrationTest {
     fun tearDown() = runBlocking { fixture.tearDown() }
 
     @Test
-    fun unlock_version1AccountDatabaseWithoutExcludedTable_migratesTo3AndKeepsRows() = runBlocking {
+    fun unlock_version1AccountDatabaseWithoutExcludedTable_migratesTo4AndKeepsRows() = runBlocking {
         verifyMigrationFromVersion1(dropExcludedTable = true)
     }
 
     @Test
-    fun unlock_version1AccountDatabaseWithExistingTable_migratesTo3AndKeepsRows() = runBlocking {
+    fun unlock_version1AccountDatabaseWithExistingTable_migratesTo4AndKeepsRows() = runBlocking {
         verifyMigrationFromVersion1(dropExcludedTable = false)
     }
 
     @Test
-    fun relogin_version2AccountStore_migratesTo3AndKeepsRows() = runBlocking {
+    fun relogin_version2AccountStore_migratesTo4AndKeepsRows() = runBlocking {
         fixture.create()
         fixture.addAccount(ACCOUNT)
         fixture.writeSwap(ACCOUNT)
@@ -63,6 +65,23 @@ class AccountDatabaseMigrationTest {
             listOf(EmergencyTransferWithDetails(transfer, listOf(asset), listOf(attempt))),
             store.emergencyTransferDao().getBySourceAccountId("source"),
         )
+    }
+
+    @Test
+    fun relogin_version3AccountStore_migratesTo4AndKeepsSwapAsFloating() = runBlocking {
+        fixture.create()
+        fixture.addAccount(ACCOUNT)
+        fixture.store(ACCOUNT).swapProviderTransactionsDao().insert(SWAP.copy(fixedRate = true))
+        val (file, key) = storeFileAndKey()
+        fixture.restart()
+        withStoreDatabase(file, key) { connection ->
+            connection.execSQL(DROP_FIXED_RATE)
+            connection.execSQL("PRAGMA user_version = 3")
+        }
+
+        fixture.reloginOk()
+
+        assertEquals(listOf(SWAP), fixture.store(ACCOUNT).swapProviderTransactionsDao().getAllRows())
     }
 
     private suspend fun verifyMigrationFromVersion1(dropExcludedTable: Boolean) {
@@ -99,7 +118,7 @@ class AccountDatabaseMigrationTest {
             fixture.vault.close()
             assertEquals(1L, readUserVersion(sharedFile, sharedKey))
             assertEquals(1L, readUserVersion(safeFile, safeKey))
-            assertEquals(3L, readUserVersion(storeFile, storeKey))
+            assertEquals(4L, readUserVersion(storeFile, storeKey))
             assertCascadingForeignKey(storeFile, storeKey)
         } finally {
             sharedKey.fill(0)
@@ -165,6 +184,7 @@ class AccountDatabaseMigrationTest {
             if (dropExcludedTable) {
                 connection.execSQL("DROP TABLE ExcludedFromTotalWallet")
             }
+            connection.execSQL(DROP_FIXED_RATE)
             connection.execSQL("PRAGMA user_version = 1")
         }
     }
@@ -177,6 +197,7 @@ class AccountDatabaseMigrationTest {
     private fun downgradeToVersion2(file: File, key: ByteArray) {
         withStoreDatabase(file, key) { connection ->
             PRE_RELEASE_MISSING_TABLES.forEach { connection.execSQL("DROP TABLE $it") }
+            connection.execSQL(DROP_FIXED_RATE)
             connection.execSQL("PRAGMA user_version = 2")
         }
     }
@@ -205,9 +226,26 @@ class AccountDatabaseMigrationTest {
     private companion object {
         const val TOKEN_QUERY_ID = "bitcoin|native"
         const val ACCOUNT = "account"
+        const val DROP_FIXED_RATE = "ALTER TABLE SwapProviderTransaction DROP COLUMN fixedRate"
         // A pre-release build reached 2 without ExcludedFromTotalWallet.
         val PRE_RELEASE_MISSING_TABLES = listOf(
             "EmergencyTransfer", "EmergencyTransferAsset", "EmergencyTransferAttempt", "ExcludedFromTotalWallet",
+        )
+        val SWAP = SwapProviderTransaction(
+            date = 1L,
+            outgoingRecordUid = "outgoing",
+            transactionId = "order-1",
+            status = "finished",
+            provider = SwapProvider.CHANGENOW,
+            coinUidIn = "bitcoin",
+            blockchainTypeIn = "bitcoin",
+            amountIn = BigDecimal.ONE,
+            addressIn = "in",
+            coinUidOut = "tron",
+            blockchainTypeOut = "tron",
+            amountOut = BigDecimal.TEN,
+            addressOut = "out",
+            accountId = ACCOUNT,
         )
     }
 }

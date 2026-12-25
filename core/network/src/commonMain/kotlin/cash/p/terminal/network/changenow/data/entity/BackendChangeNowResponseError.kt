@@ -13,6 +13,8 @@ data class BackendChangeNowResponseError(
         const val OUT_OF_RANGE = "out_of_range"
         const val NOT_VALID_REFUND_ADDRESS = "not_valid_refund_address"
         const val NOT_VALID_ADDRESS = "not_valid_address"
+        const val NOT_VALID_FIXED_RATE_PAIR = "not_valid_fixed_rate_pair"
+        const val RATE_ID_EXPIRED = "rate_id_not_found_or_expired"
     }
     override fun toString(): String {
         return "BackendChangeNowResponseError(error=$error, message=$message)"

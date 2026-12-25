@@ -42,6 +42,7 @@ internal class BaltexApi(
         toCurrency: String,
         toNetwork: String,
         amount: BigDecimal,
+        flow: String? = null,
     ): BaltexRateDto {
         return httpClient.get {
             url(BASE_URL + "rate")
@@ -52,6 +53,7 @@ internal class BaltexApi(
             parameter("toCurrency", toCurrency)
             parameter("toNetwork", toNetwork)
             parameter("amount", amount.toPlainString())
+            parameter("flow", flow)
         }.parseBaltexResponse()
     }
 

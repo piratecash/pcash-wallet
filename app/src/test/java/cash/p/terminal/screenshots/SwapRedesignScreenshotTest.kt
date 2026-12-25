@@ -12,8 +12,10 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
-import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onLast
 import androidx.navigation3.runtime.NavBackStack
+import cash.p.terminal.core.IClipboardManager
 import cash.p.terminal.core.HSCaution
 import cash.p.terminal.entities.CoinValue
 import io.horizontalsystems.core.entities.CurrencyValue
@@ -106,7 +108,7 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], application = Application::class)
-abstract class BaseSwapRedesignScreenshotTest(private val fileSuffix: String) {
+abstract class SwapScreenshotFixture(private val fileSuffix: String) {
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
@@ -130,6 +132,7 @@ abstract class BaseSwapRedesignScreenshotTest(private val fileSuffix: String) {
                 module {
                     single { numberFormatter }
                     single<LocalizedResources> { AndroidLocalizedResources() }
+                    single { mockk<IClipboardManager>(relaxed = true) }
                 }
             )
         }
@@ -152,6 +155,309 @@ abstract class BaseSwapRedesignScreenshotTest(private val fileSuffix: String) {
         unmockkAll()
     }
 
+    protected fun form(
+        name: String,
+        state: SwapUiState,
+        timeRemainingProgress: Float? = null,
+        scrollToEnd: Boolean = false,
+    ) = capture(name, scrollToEnd) {
+        SwapScreenSnapshot(state, HSNavigation(NavBackStack<HSPage>()), timeRemainingProgress)
+    }
+
+    protected class ReviewCase(
+        val tokenIn: Token,
+        val tokenOut: Token,
+        val amountIn: String,
+        val amountOut: String,
+        val fiatIn: String,
+        val fiatOut: String,
+        val displayBalance: String,
+        val feeCoinBalance: String?,
+        val fee: SendModule.AmountData,
+    )
+
+    protected fun ethFee(amount: String, fiat: String) = SendModule.AmountData(
+        SendModule.AmountInfo.CoinValueInfo(CoinValue(eth, BigDecimal(amount))),
+        SendModule.AmountInfo.CurrencyValueInfo(CurrencyValue(usd, BigDecimal(fiat))),
+    )
+
+    protected fun review(
+        name: String,
+        case: ReviewCase,
+        swapProvider: IMultiSwapProvider = provider,
+        customize: (SwapConfirmUiState) -> SwapConfirmUiState = { it },
+    ) {
+        val state = customize(confirmState(case))
+        val balance = SwapConfirmBalanceParams(
+            provider = swapProvider,
+            displayBalance = BigDecimal(case.displayBalance),
+            balanceHidden = false,
+            feeToken = eth,
+            feeCoinBalance = case.feeCoinBalance?.let(::BigDecimal),
+        )
+        capture(name) {
+            SwapConfirmScreenSnapshot(
+                state,
+                SwapConfirmNavigation(HSNavigation(NavBackStack<HSPage>()), HSPage::class),
+                balance,
+            )
+        }
+    }
+
+    protected fun capture(
+        name: String,
+        scrollToEnd: Boolean = false,
+        prepare: () -> Unit = {},
+        content: @Composable () -> Unit,
+    ) {
+        // Spinners animate forever: the clock is advanced by hand, otherwise waiting for idle never ends.
+        composeRule.mainClock.autoAdvance = false
+        var dark by mutableStateOf(false)
+        composeRule.setContent { ComposeAppTheme(darkTheme = dark) { content() } }
+        composeRule.mainClock.advanceTimeBy(FRAME_SETTLE_MS)
+        prepare()
+        listOf(false to "light", true to "dark").forEach { (isDark, theme) ->
+            dark = isDark
+            Snapshot.sendApplyNotifications()
+            composeRule.mainClock.advanceTimeBy(FRAME_SETTLE_MS)
+            record(name, theme)
+            if (scrollToEnd) {
+                scrollForm(down = true)
+                record("${name}Scrolled", theme)
+                scrollForm(down = false)
+            }
+        }
+    }
+
+    private fun record(name: String, theme: String) =
+        composeRule.onAllNodes(isRoot()).onLast()
+            .captureRoboImage("build/outputs/roborazzi/SwapRedesign_${name}${fileSuffix}_$theme.png")
+
+    private fun scrollForm(down: Boolean) {
+        composeRule.onAllNodes(hasScrollAction())[0].performTouchInput {
+            if (down) swipeUp(durationMillis = 100) else swipeDown(durationMillis = 100)
+        }
+        composeRule.mainClock.advanceTimeBy(FRAME_SETTLE_MS)
+    }
+
+    protected fun side(
+        text: String = "",
+        mode: SwapInputMode = SwapInputMode.Token,
+        coin: String = "",
+        fiat: String = "",
+        price: String? = null,
+        formatError: Boolean = false,
+        highlight: Boolean = false,
+        pending: Boolean = false,
+        fiatEditable: Boolean = true,
+        unavailable: Boolean = false,
+    ) = SwapInputSideState(
+        coinText = if (mode == SwapInputMode.Token) text else coin,
+        fiatText = if (mode == SwapInputMode.Fiat) text else fiat,
+        source = mode.takeIf { it == SwapInputMode.Fiat },
+        fiatEditable = fiatEditable,
+        price = price?.let(::BigDecimal),
+        formatError = formatError,
+        highlight = highlight,
+        pending = pending,
+        unavailable = unavailable,
+    )
+
+    private val usd = Currency("USD", "$", 2)
+    protected val eth = token("ethereum", "ETH", BlockchainType.Ethereum, 18, "Ethereum")
+    protected val usdt = token(
+        "tether", "USDT", BlockchainType.Ethereum, 6, "Ethereum",
+        TokenType.Eip20("0xdac17f958d2ee523a2206206994597c13d831ec7"),
+    )
+    protected val btc = token(
+        "bitcoin", "BTC", BlockchainType.Bitcoin, 8, "Bitcoin",
+        TokenType.Derived(TokenType.Derivation.Bip84),
+    )
+
+    protected val provider = mockk<IMultiSwapProvider>(relaxed = true).also {
+        every { it.title } returns "Uniswap"
+        every { it.icon } returns Res.drawable.uniswap
+        every { it.iconUrl } returns null
+        every { it.riskType } returns ProviderRiskType.Auto
+    }
+
+    protected val base = SwapUiState(
+        amountIn = BigDecimal.ONE,
+        displayAmountOut = null,
+        tokenIn = eth,
+        tokenOut = usdt,
+        quoting = false,
+        quotes = emptyList(),
+        preferredProvider = null,
+        quote = null,
+        error = null,
+        availableBalance = BigDecimal("2.5"),
+        displayBalance = BigDecimal("2.5"),
+        networkFee = null,
+        networkFeeLoading = false,
+        networkFeeFiatAmount = null,
+        feeToken = eth,
+        feeCoinBalance = null,
+        insufficientFeeBalance = false,
+        feeBalanceRequired = null,
+        balanceHidden = false,
+        refundNotice = null,
+        refundAddressError = false,
+        priceImpact = null,
+        priceImpactLevel = null,
+        priceImpactCaution = null,
+        fiatAmountIn = BigDecimal("3120"),
+        fiatAmountOut = null,
+        currency = usd,
+        fiatAmountInInputEnabled = true,
+        fiatAmountOutInputEnabled = true,
+        timeout = false,
+        multiSwapRoute = null,
+        direction = SwapAmountDirection.In,
+        requestedAmountOut = null,
+        amountInMax = null,
+        amountOutAccuracy = SwapAmountAccuracy.Exact,
+        quoteCautions = emptyList(),
+        maxSpendAmount = BigDecimal("2.4979"),
+        topInput = side(),
+        bottomInput = side(),
+    )
+
+    protected fun quoted(action: ISwapProviderAction? = null): SwapUiState {
+        val quote = swapQuote(eth, usdt, BigDecimal.ONE, BigDecimal("3120.5"), action)
+        return base.copy(
+            quote = quote,
+            quotes = listOf(quote),
+            quoteMatchesInput = true,
+            displayAmountOut = BigDecimal("3120.5"),
+            fiatAmountOut = BigDecimal("3118"),
+            networkFee = BigDecimal("0.0021"),
+            networkFeeFiatAmount = BigDecimal("6.55"),
+            priceImpact = BigDecimal("-0.12"),
+            priceImpactLevel = PriceImpactLevel.Normal,
+            topInput = side(text = "1", fiat = "3120", price = "3120"),
+            bottomInput = side(text = "3 120.5", fiat = "3118", price = "1"),
+        )
+    }
+
+    protected val usdtBase = base.copy(
+        tokenIn = usdt,
+        tokenOut = btc,
+        amountIn = BigDecimal("120"),
+        availableBalance = BigDecimal("242"),
+        displayBalance = BigDecimal("242"),
+        maxSpendAmount = BigDecimal("242"),
+        feeCoinBalance = BigDecimal("1.52"),
+        fiatAmountIn = BigDecimal("119.93"),
+        topInput = side(text = "120", fiat = "119.93", price = "0.9994"),
+    )
+
+    protected fun quotedUsdt(action: ISwapProviderAction? = null): SwapUiState {
+        val quote = swapQuote(usdt, btc, BigDecimal("120"), BigDecimal("0.00250217"), action)
+        return usdtBase.copy(
+            quote = quote,
+            quotes = listOf(quote),
+            quoteMatchesInput = true,
+            displayAmountOut = BigDecimal("0.00250217"),
+            fiatAmountOut = BigDecimal("119.45"),
+            networkFee = BigDecimal("0.0004"),
+            networkFeeFiatAmount = BigDecimal("0.59"),
+            priceImpact = BigDecimal("-0.4"),
+            priceImpactLevel = PriceImpactLevel.Normal,
+            bottomInput = side(text = "0.00250217", fiat = "119.45", price = "47738"),
+        )
+    }
+
+    protected fun route(): MultiSwapRoute {
+        val leg1 = swapQuote(eth, usdt, BigDecimal.ONE, BigDecimal("3120.5"))
+        val leg2 = swapQuote(usdt, btc, BigDecimal("3120.5"), BigDecimal("0.045"))
+        return MultiSwapRoute(usdt, listOf(leg1), listOf(leg2), BigDecimal("0.01"), leg1, leg2)
+    }
+
+    private fun swapQuote(
+        tokenIn: Token,
+        tokenOut: Token,
+        amountIn: BigDecimal,
+        amountOut: BigDecimal,
+        action: ISwapProviderAction? = null,
+    ) = SwapProviderQuote(
+        provider = provider,
+        swapQuote = FakeQuote(tokenIn, tokenOut, amountIn, amountOut, action),
+    )
+
+    private fun confirmState(case: ReviewCase): SwapConfirmUiState {
+        val amountIn = BigDecimal(case.amountIn)
+        val amountOut = BigDecimal(case.amountOut)
+        val fiatOut = BigDecimal(case.fiatOut)
+        return SwapConfirmUiState(
+            expiresIn = 25,
+            expired = false,
+            loading = false,
+            tokenIn = case.tokenIn,
+            tokenOut = case.tokenOut,
+            amountIn = amountIn,
+            amountInMax = null,
+            amountOut = amountOut,
+            amountOutMin = amountOut * BigDecimal("0.995"),
+            fiatAmountIn = BigDecimal(case.fiatIn),
+            fiatAmountOut = fiatOut,
+            fiatAmountOutMin = fiatOut * BigDecimal("0.995"),
+            currency = usd,
+            networkFee = case.fee,
+            cautions = emptyList(),
+            feeCaution = null,
+            validQuote = true,
+            reapprovalRequired = false,
+            priceImpact = BigDecimal("-0.12"),
+            priceImpactLevel = PriceImpactLevel.Normal,
+            quoteFields = emptyList(),
+            transactionFields = emptyList(),
+            criticalError = null,
+            isAdvancedSettingsAvailable = false,
+            mevProtectionAvailable = false,
+            mevProtectionEnabled = false,
+            totalDebit = swapTotalDebit(
+                tokenIn = case.tokenIn,
+                amountIn = amountIn,
+                amountInMax = null,
+                tokenInRate = BigDecimal(case.fiatIn).divide(amountIn, 8, RoundingMode.HALF_UP),
+                networkFee = case.fee,
+                totalNativeDebit = null,
+            ),
+        )
+    }
+
+    private fun token(
+        uid: String,
+        code: String,
+        type: BlockchainType,
+        decimals: Int,
+        blockchainName: String,
+        tokenType: TokenType = TokenType.Native,
+    ) = Token(
+        coin = Coin(uid = uid, name = code, code = code),
+        blockchain = Blockchain(type, blockchainName, null),
+        type = tokenType,
+        decimals = decimals,
+    )
+
+    protected class FakeQuote(
+        override val tokenIn: Token,
+        override val tokenOut: Token,
+        override val amountIn: BigDecimal,
+        override val amountOut: BigDecimal,
+        override val actionRequired: ISwapProviderAction?,
+        override val fixedRate: Boolean = false,
+    ) : ISwapQuote {
+        override val priceImpact: BigDecimal? = BigDecimal("-0.12")
+        override val fields: List<DataField> = emptyList()
+        override val settings: List<ISwapSetting> = listOf(mockk(relaxed = true))
+        override val cautions: List<HSCaution> = emptyList()
+        override val estimationTime: Long? = 30
+    }
+}
+
+abstract class BaseSwapRedesignScreenshotTest(fileSuffix: String) : SwapScreenshotFixture(fileSuffix) {
     @Test fun main_withQuote() = form("Main", quotedUsdt(), timeRemainingProgress = 0.6f)
 
     @Test fun main_fiatTyped() = form(
@@ -448,297 +754,6 @@ abstract class BaseSwapRedesignScreenshotTest(private val fileSuffix: String) {
             text = stringResource(Res.string.swap_help_text),
             onDismiss = {},
         )
-    }
-
-    private fun form(
-        name: String,
-        state: SwapUiState,
-        timeRemainingProgress: Float? = null,
-        scrollToEnd: Boolean = false,
-    ) = capture(name, scrollToEnd) {
-        SwapScreenSnapshot(state, HSNavigation(NavBackStack<HSPage>()), timeRemainingProgress)
-    }
-
-    private class ReviewCase(
-        val tokenIn: Token,
-        val tokenOut: Token,
-        val amountIn: String,
-        val amountOut: String,
-        val fiatIn: String,
-        val fiatOut: String,
-        val displayBalance: String,
-        val feeCoinBalance: String?,
-        val fee: SendModule.AmountData,
-    )
-
-    private fun ethFee(amount: String, fiat: String) = SendModule.AmountData(
-        SendModule.AmountInfo.CoinValueInfo(CoinValue(eth, BigDecimal(amount))),
-        SendModule.AmountInfo.CurrencyValueInfo(CurrencyValue(usd, BigDecimal(fiat))),
-    )
-
-    private fun review(
-        name: String,
-        case: ReviewCase,
-        customize: (SwapConfirmUiState) -> SwapConfirmUiState = { it },
-    ) {
-        val state = customize(confirmState(case))
-        val balance = SwapConfirmBalanceParams(
-            provider = provider,
-            displayBalance = BigDecimal(case.displayBalance),
-            balanceHidden = false,
-            feeToken = eth,
-            feeCoinBalance = case.feeCoinBalance?.let(::BigDecimal),
-        )
-        capture(name) {
-            SwapConfirmScreenSnapshot(
-                state,
-                SwapConfirmNavigation(HSNavigation(NavBackStack<HSPage>()), HSPage::class),
-                balance,
-            )
-        }
-    }
-
-    private fun capture(name: String, scrollToEnd: Boolean = false, content: @Composable () -> Unit) {
-        // Spinners animate forever: the clock is advanced by hand, otherwise waiting for idle never ends.
-        composeRule.mainClock.autoAdvance = false
-        var dark by mutableStateOf(false)
-        composeRule.setContent { ComposeAppTheme(darkTheme = dark) { content() } }
-        listOf(false to "light", true to "dark").forEach { (isDark, theme) ->
-            dark = isDark
-            Snapshot.sendApplyNotifications()
-            composeRule.mainClock.advanceTimeBy(FRAME_SETTLE_MS)
-            record(name, theme)
-            if (scrollToEnd) {
-                scrollForm(down = true)
-                record("${name}Scrolled", theme)
-                scrollForm(down = false)
-            }
-        }
-    }
-
-    private fun record(name: String, theme: String) =
-        composeRule.onRoot().captureRoboImage("build/outputs/roborazzi/SwapRedesign_${name}${fileSuffix}_$theme.png")
-
-    private fun scrollForm(down: Boolean) {
-        composeRule.onAllNodes(hasScrollAction())[0].performTouchInput {
-            if (down) swipeUp(durationMillis = 100) else swipeDown(durationMillis = 100)
-        }
-        composeRule.mainClock.advanceTimeBy(FRAME_SETTLE_MS)
-    }
-
-    private fun side(
-        text: String = "",
-        mode: SwapInputMode = SwapInputMode.Token,
-        coin: String = "",
-        fiat: String = "",
-        price: String? = null,
-        formatError: Boolean = false,
-        highlight: Boolean = false,
-        pending: Boolean = false,
-        fiatEditable: Boolean = true,
-        unavailable: Boolean = false,
-    ) = SwapInputSideState(
-        coinText = if (mode == SwapInputMode.Token) text else coin,
-        fiatText = if (mode == SwapInputMode.Fiat) text else fiat,
-        source = mode.takeIf { it == SwapInputMode.Fiat },
-        fiatEditable = fiatEditable,
-        price = price?.let(::BigDecimal),
-        formatError = formatError,
-        highlight = highlight,
-        pending = pending,
-        unavailable = unavailable,
-    )
-
-    private val usd = Currency("USD", "$", 2)
-    private val eth = token("ethereum", "ETH", BlockchainType.Ethereum, 18, "Ethereum")
-    private val usdt = token(
-        "tether", "USDT", BlockchainType.Ethereum, 6, "Ethereum",
-        TokenType.Eip20("0xdac17f958d2ee523a2206206994597c13d831ec7"),
-    )
-    private val btc = token(
-        "bitcoin", "BTC", BlockchainType.Bitcoin, 8, "Bitcoin",
-        TokenType.Derived(TokenType.Derivation.Bip84),
-    )
-
-    private val provider = mockk<IMultiSwapProvider>(relaxed = true).also {
-        every { it.title } returns "Uniswap"
-        every { it.icon } returns Res.drawable.uniswap
-        every { it.iconUrl } returns null
-        every { it.riskType } returns ProviderRiskType.Auto
-    }
-
-    private val base = SwapUiState(
-        amountIn = BigDecimal.ONE,
-        displayAmountOut = null,
-        tokenIn = eth,
-        tokenOut = usdt,
-        quoting = false,
-        quotes = emptyList(),
-        preferredProvider = null,
-        quote = null,
-        error = null,
-        availableBalance = BigDecimal("2.5"),
-        displayBalance = BigDecimal("2.5"),
-        networkFee = null,
-        networkFeeLoading = false,
-        networkFeeFiatAmount = null,
-        feeToken = eth,
-        feeCoinBalance = null,
-        insufficientFeeBalance = false,
-        feeBalanceRequired = null,
-        balanceHidden = false,
-        refundNotice = null,
-        refundAddressError = false,
-        priceImpact = null,
-        priceImpactLevel = null,
-        priceImpactCaution = null,
-        fiatAmountIn = BigDecimal("3120"),
-        fiatAmountOut = null,
-        currency = usd,
-        fiatAmountInInputEnabled = true,
-        fiatAmountOutInputEnabled = true,
-        timeout = false,
-        multiSwapRoute = null,
-        direction = SwapAmountDirection.In,
-        requestedAmountOut = null,
-        amountInMax = null,
-        amountOutAccuracy = SwapAmountAccuracy.Exact,
-        quoteCautions = emptyList(),
-        maxSpendAmount = BigDecimal("2.4979"),
-        topInput = side(),
-        bottomInput = side(),
-    )
-
-    private fun quoted(action: ISwapProviderAction? = null): SwapUiState {
-        val quote = swapQuote(eth, usdt, BigDecimal.ONE, BigDecimal("3120.5"), action)
-        return base.copy(
-            quote = quote,
-            quotes = listOf(quote),
-            quoteMatchesInput = true,
-            displayAmountOut = BigDecimal("3120.5"),
-            fiatAmountOut = BigDecimal("3118"),
-            networkFee = BigDecimal("0.0021"),
-            networkFeeFiatAmount = BigDecimal("6.55"),
-            priceImpact = BigDecimal("-0.12"),
-            priceImpactLevel = PriceImpactLevel.Normal,
-            topInput = side(text = "1", fiat = "3120", price = "3120"),
-            bottomInput = side(text = "3 120.5", fiat = "3118", price = "1"),
-        )
-    }
-
-    private val usdtBase = base.copy(
-        tokenIn = usdt,
-        tokenOut = btc,
-        amountIn = BigDecimal("120"),
-        availableBalance = BigDecimal("242"),
-        displayBalance = BigDecimal("242"),
-        maxSpendAmount = BigDecimal("242"),
-        feeCoinBalance = BigDecimal("1.52"),
-        fiatAmountIn = BigDecimal("119.93"),
-        topInput = side(text = "120", fiat = "119.93", price = "0.9994"),
-    )
-
-    private fun quotedUsdt(action: ISwapProviderAction? = null): SwapUiState {
-        val quote = swapQuote(usdt, btc, BigDecimal("120"), BigDecimal("0.00250217"), action)
-        return usdtBase.copy(
-            quote = quote,
-            quotes = listOf(quote),
-            quoteMatchesInput = true,
-            displayAmountOut = BigDecimal("0.00250217"),
-            fiatAmountOut = BigDecimal("119.45"),
-            networkFee = BigDecimal("0.0004"),
-            networkFeeFiatAmount = BigDecimal("0.59"),
-            priceImpact = BigDecimal("-0.4"),
-            priceImpactLevel = PriceImpactLevel.Normal,
-            bottomInput = side(text = "0.00250217", fiat = "119.45", price = "47738"),
-        )
-    }
-
-    private fun route(): MultiSwapRoute {
-        val leg1 = swapQuote(eth, usdt, BigDecimal.ONE, BigDecimal("3120.5"))
-        val leg2 = swapQuote(usdt, btc, BigDecimal("3120.5"), BigDecimal("0.045"))
-        return MultiSwapRoute(usdt, listOf(leg1), listOf(leg2), BigDecimal("0.01"), leg1, leg2)
-    }
-
-    private fun swapQuote(
-        tokenIn: Token,
-        tokenOut: Token,
-        amountIn: BigDecimal,
-        amountOut: BigDecimal,
-        action: ISwapProviderAction? = null,
-    ) = SwapProviderQuote(
-        provider = provider,
-        swapQuote = FakeQuote(tokenIn, tokenOut, amountIn, amountOut, action),
-    )
-
-    private fun confirmState(case: ReviewCase): SwapConfirmUiState {
-        val amountIn = BigDecimal(case.amountIn)
-        val amountOut = BigDecimal(case.amountOut)
-        val fiatOut = BigDecimal(case.fiatOut)
-        return SwapConfirmUiState(
-            expiresIn = 25,
-            expired = false,
-            loading = false,
-            tokenIn = case.tokenIn,
-            tokenOut = case.tokenOut,
-            amountIn = amountIn,
-            amountInMax = null,
-            amountOut = amountOut,
-            amountOutMin = amountOut * BigDecimal("0.995"),
-            fiatAmountIn = BigDecimal(case.fiatIn),
-            fiatAmountOut = fiatOut,
-            fiatAmountOutMin = fiatOut * BigDecimal("0.995"),
-            currency = usd,
-            networkFee = case.fee,
-            cautions = emptyList(),
-            feeCaution = null,
-            validQuote = true,
-            reapprovalRequired = false,
-            priceImpact = BigDecimal("-0.12"),
-            priceImpactLevel = PriceImpactLevel.Normal,
-            quoteFields = emptyList(),
-            transactionFields = emptyList(),
-            criticalError = null,
-            isAdvancedSettingsAvailable = false,
-            mevProtectionAvailable = false,
-            mevProtectionEnabled = false,
-            totalDebit = swapTotalDebit(
-                tokenIn = case.tokenIn,
-                amountIn = amountIn,
-                amountInMax = null,
-                tokenInRate = BigDecimal(case.fiatIn).divide(amountIn, 8, RoundingMode.HALF_UP),
-                networkFee = case.fee,
-                totalNativeDebit = null,
-            ),
-        )
-    }
-
-    private fun token(
-        uid: String,
-        code: String,
-        type: BlockchainType,
-        decimals: Int,
-        blockchainName: String,
-        tokenType: TokenType = TokenType.Native,
-    ) = Token(
-        coin = Coin(uid = uid, name = code, code = code),
-        blockchain = Blockchain(type, blockchainName, null),
-        type = tokenType,
-        decimals = decimals,
-    )
-
-    private class FakeQuote(
-        override val tokenIn: Token,
-        override val tokenOut: Token,
-        override val amountIn: BigDecimal,
-        override val amountOut: BigDecimal,
-        override val actionRequired: ISwapProviderAction?,
-    ) : ISwapQuote {
-        override val priceImpact: BigDecimal? = BigDecimal("-0.12")
-        override val fields: List<DataField> = emptyList()
-        override val settings: List<ISwapSetting> = listOf(mockk(relaxed = true))
-        override val cautions: List<HSCaution> = emptyList()
-        override val estimationTime: Long? = 30
     }
 }
 

@@ -108,6 +108,7 @@ class Migration_128_129Test {
         database.nftItemDao().replace(DEST_A, BlockchainType.Ton, OWNER, listOf(NFT_ITEM))
         val sqlite = database.openHelper.writableDatabase
         if (dropNewTables) NEW_TABLES.forEach { sqlite.execSQL("DROP TABLE $it") }
+        sqlite.execSQL("ALTER TABLE SwapProviderTransaction DROP COLUMN fixedRate")
         sqlite.version = 128
         database.close()
     }

@@ -362,7 +362,7 @@ class QuickexProvider(
                 tokenOut = tokenOut,
                 amountIn = amountIn,
                 amountOut = transaction.amountToGet,
-                amountOutMin = transaction.amountToGet,
+                amountOutMin = null, // floating rate
                 sendTransactionData = providerSupport.buildTransactionData(
                     tokenIn = tokenIn,
                     amountIn = amountIn,

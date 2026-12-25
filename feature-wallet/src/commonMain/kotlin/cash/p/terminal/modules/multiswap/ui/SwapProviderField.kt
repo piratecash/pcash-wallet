@@ -22,8 +22,9 @@ fun SwapProviderField(
     title: String,
     iconId: DrawableResource,
     iconUrl: String? = null,
+    borderTop: Boolean = true,
 ) {
-    CellUniversal(borderTop = true) {
+    CellUniversal(borderTop = borderTop) {
         HSRow(
             verticalAlignment = Alignment.CenterVertically
         ) {

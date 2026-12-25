@@ -109,7 +109,7 @@ class FetchSwapQuotesUseCase(
     ): SwapProviderQuote? {
         val provider = supportedProvider.provider
         return try {
-            withTimeoutOrNull(timeout(direction)) {
+            withTimeoutOrNull(swapQuoteTimeoutMs(direction)) {
                 when {
                     direction == SwapAmountDirection.In -> SwapProviderQuote(
                         provider = provider,
@@ -137,7 +137,7 @@ class FetchSwapQuotesUseCase(
                         tokenOut,
                         amount,
                         settings,
-                        onProviderError,
+                        onProviderError = onProviderError,
                     )
                 }
             }
@@ -150,11 +150,6 @@ class FetchSwapQuotesUseCase(
         }
     }
 
-    private fun timeout(direction: SwapAmountDirection): Long = when (direction) {
-        SwapAmountDirection.In -> EXACT_IN_TIMEOUT_MS
-        SwapAmountDirection.Out -> EXACT_OUT_TIMEOUT_MS
-    }
-
     data class SupportedProvider(
         val provider: IMultiSwapProvider,
         val nativeExactOut: Boolean,
@@ -162,7 +157,10 @@ class FetchSwapQuotesUseCase(
 
     private companion object {
         const val SUPPORTS_TIMEOUT_MS = 5_000L
-        const val EXACT_IN_TIMEOUT_MS = 5_000L
-        const val EXACT_OUT_TIMEOUT_MS = 12_000L
     }
+}
+
+internal fun swapQuoteTimeoutMs(direction: SwapAmountDirection): Long = when (direction) {
+    SwapAmountDirection.In -> 5_000L
+    SwapAmountDirection.Out -> 12_000L
 }

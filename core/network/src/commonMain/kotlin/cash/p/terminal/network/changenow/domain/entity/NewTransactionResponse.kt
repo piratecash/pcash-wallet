@@ -16,9 +16,8 @@ data class NewTransactionResponse(
     val amount: BigDecimal
 ) {
     val mandatoryMemo: String
-        get() = if (payinExtraIdName == "Memo") {
-            payinExtraId.orEmpty()
-        } else {
-            ""
-        }
+        get() = mandatoryMemo(payinExtraIdName, payinExtraId)
 }
+
+internal fun mandatoryMemo(payinExtraIdName: String?, payinExtraId: String?): String =
+    if (payinExtraIdName == "Memo") payinExtraId.orEmpty() else ""

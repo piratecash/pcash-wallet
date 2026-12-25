@@ -57,6 +57,9 @@ import io.horizontalsystems.ethereumkit.models.Address
 import io.horizontalsystems.ethereumkit.models.Transaction as EvmKitTransaction
 import io.horizontalsystems.thorchainkit.models.Transaction
 import io.mockk.every
+import io.horizontalsystems.core.entities.Currency
+import io.horizontalsystems.core.entities.CurrencyValue
+import cash.p.terminal.modules.transactions.toUniversalStatus
 import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkAll
@@ -78,13 +81,20 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.math.BigDecimal
 import java.util.Locale
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.Swap_ErrorInsufficientBalance
+import cash.p.terminal.resources.Swap_PriceImpact
+import cash.p.terminal.resources.ic_change_now
+import cash.p.terminal.resources.ic_changelly
+import cash.p.terminal.resources.ic_unstoppable_pegasus
+import cash.p.terminal.resources.Swap_SwapProvider_Title
 import cash.p.terminal.resources.TransactionInfo_ExecutedRate
 import cash.p.terminal.resources.TransactionInfo_Fee
 import cash.p.terminal.resources.TransactionInfo_From
 import cash.p.terminal.resources.TransactionInfo_Price
-import cash.p.terminal.resources.TransactionInfo_PriceImpact
 import cash.p.terminal.resources.TransactionInfo_Status
 import cash.p.terminal.resources.TransactionInfo_To
 import cash.p.terminal.network.changenow.domain.entity.TransactionStatusEnum
@@ -108,6 +118,7 @@ import cash.p.terminal.resources.ic_support_24
 import cash.p.terminal.resources.icon_24_nft_placeholder
 import cash.p.terminal.resources.swap_duration
 import cash.p.terminal.resources.swap_duration_approximate
+import cash.p.terminal.resources.swap_rate_type
 import cash.p.terminal.resources.transaction_info_delegation_contract
 import cash.p.terminal.resources.transaction_info_delegation_warning
 import cash.p.terminal.resources.transaction_info_executed_amount
@@ -528,14 +539,20 @@ class TransactionInfoViewItemFactoryTest {
         assertEquals("", first.rightValue)
     }
 
-    private fun tonLiquidityRecord() = TonTransactionRecord(
+    private fun tonLiquidityRecord() =
+        tonRecord(liquidityOperation = LiquidityOperation(LiquidityOperation.Direction.Remove, failed = false))
+
+    private fun tonRecord(
+        actions: List<TonTransactionRecord.Action> = emptyList(),
+        liquidityOperation: LiquidityOperation? = null,
+    ) = TonTransactionRecord(
         source = mockk<TransactionSource>(relaxed = true) {
             every { blockchain } returns mockk(relaxed = true) { every { type } returns BlockchainType.Ton }
         },
         event = Event("ton-event", 1L, 1_000L, false, false, 0L, emptyList()),
         token = mockk<Token>(relaxed = true),
-        actions = emptyList(),
-        liquidityOperation = LiquidityOperation(LiquidityOperation.Direction.Remove, failed = false),
+        actions = actions,
+        liquidityOperation = liquidityOperation,
     )
 
     private fun liquidityContractCall(): EvmTransactionRecord {
@@ -1000,9 +1017,9 @@ class TransactionInfoViewItemFactoryTest {
         assertEquals(
             listOf(
                 Res.string.transaction_info_executed_amount,
-                Res.string.TransactionInfo_PriceImpact,
                 Res.string.TransactionInfo_ExecutedRate,
                 Res.string.TransactionInfo_Price,
+                Res.string.Swap_PriceImpact,
             ).map { Translator.getString(it) },
             awaitingTitles
         )
@@ -1014,7 +1031,8 @@ class TransactionInfoViewItemFactoryTest {
         val items = swapItems(externalStatus = TransactionStatus.Completed)
 
         assertTrue(items.filterIsInstance<TransactionInfoViewItem.AwaitingSwapResult>().isEmpty())
-        assertTrue(items.none { it is TransactionInfoViewItem.ValueColored || it is TransactionInfoViewItem.PriceWithToggle })
+        assertTrue(items.none { it is TransactionInfoViewItem.PriceDeviation })
+        assertTrue(items.none { it is TransactionInfoViewItem.PriceWithToggle })
     }
 
     @Test
@@ -1022,7 +1040,275 @@ class TransactionInfoViewItemFactoryTest {
         val items = swapItems(externalStatus = TransactionStatus.Pending, amountOutReal = BigDecimal("9"))
 
         assertTrue(items.filterIsInstance<TransactionInfoViewItem.AwaitingSwapResult>().isEmpty())
-        assertTrue(items.any { it is TransactionInfoViewItem.ValueColored })
+        assertTrue(items.any { it is TransactionInfoViewItem.PriceWithToggle })
+    }
+
+    @Test
+    fun getViewItemSections_finishedFixedRateSwap_showsDetailsInOrder() {
+        val section = swapDetailsSection(
+            providerSwapItem.copy(
+                fixedRate = true,
+                swapAmountOutReal = BigDecimal.TEN,
+                swapTransactionStatus = TransactionStatusEnum.FINISHED,
+                externalStatus = TransactionStatus.Completed,
+                swapDuration = SwapDuration(65_000L, approximate = false),
+            )
+        )
+
+        assertEquals(
+            listOf(
+                "price", "deviation", "guaranteed", providerRow, rateRow,
+                Translator.getString(Res.string.swap_duration),
+            ),
+            section.rowNames(),
+        )
+    }
+
+    @Test
+    fun getViewItemSections_fixedRateSwapInProgress_showsPlaceholdersAndGuaranteedAmount() {
+        val section = swapDetailsSection(providerSwapItem.copy(fixedRate = true))
+
+        assertEquals(
+            listOf(
+                "awaiting " + Translator.getString(Res.string.TransactionInfo_Price),
+                "awaiting " + Translator.getString(Res.string.Swap_PriceImpact),
+                "guaranteed",
+                providerRow,
+                rateRow,
+            ),
+            section.rowNames(),
+        )
+    }
+
+    @Test
+    fun getViewItemSections_floatingSwap_hasNoGuaranteedAmountAndNoRateType() {
+        val section = swapDetailsSection(
+            providerSwapItem.copy(swapAmountOutReal = BigDecimal.TEN, externalStatus = TransactionStatus.Completed)
+        )
+
+        assertEquals(listOf("price", "deviation", providerRow), section.rowNames())
+    }
+
+    @Test
+    fun getViewItemSections_receivedLessThanMarketPrice_showsDeviationFromTheMarketNotFromTheOffer() {
+        // 1 BTC of 1000 against 9 ETH of 100; the provider had announced 10 ETH, then 9.
+        val section = swapDetailsSection(
+            providerSwapItem.copy(swapAmountOut = BigDecimal("9"), swapAmountOutReal = BigDecimal("9"))
+        )
+
+        val deviation = section.filterIsInstance<TransactionInfoViewItem.PriceDeviation>().single()
+        assertEquals(0, BigDecimal("-10").compareTo(deviation.percent))
+    }
+
+    @Test
+    fun getViewItemSections_marketRateUnknown_hidesDeviation() {
+        val section = swapDetailsSection(
+            providerSwapItem.copy(swapAmountOutReal = BigDecimal.TEN, rates = marketRates - "ethereum")
+        )
+
+        assertEquals(listOf("price", providerRow), section.rowNames())
+    }
+
+    @Test
+    fun getViewItemSections_fixedRateSwap_guaranteesTheStoredAmountUnlessHidden() {
+        every { numberFormatter.formatFiatFull(any(), any()) } answers { "$${firstArg<BigDecimal>().toPlainString()}" }
+        fun guaranteed(hidden: Boolean) =
+            swapDetailsSection(providerSwapItem.copy(fixedRate = true, hideAmount = hidden))
+                .filterIsInstance<TransactionInfoViewItem.GuaranteedAmount>().single()
+
+        val shown = guaranteed(hidden = false)
+        val masked = guaranteed(hidden = true)
+
+        assertEquals("10 ETH" to "$1000", shown.value to shown.fiatValue)
+        assertEquals("*****" to "*****", masked.value to masked.fiatValue)
+    }
+
+    @Test
+    fun getViewItemSections_marketRateZero_hidesDeviation() {
+        val unpriced = CurrencyValue(marketRates.getValue("ethereum").currency, BigDecimal("0.00"))
+        val section = swapDetailsSection(
+            providerSwapItem.copy(
+                swapAmountOutReal = BigDecimal.TEN,
+                rates = marketRates + ("ethereum" to unpriced),
+            )
+        )
+
+        assertTrue(section.none { it is TransactionInfoViewItem.PriceDeviation })
+    }
+
+    @Test
+    fun getViewItemSections_evmDexSwap_showsPriceDeviationAndProvider() {
+        val section = evmSwapDetails(EvmTransactionRecord.Amount.Exact(tokenValue("ETH", BigDecimal.TEN, "ethereum")))
+
+        assertEquals(listOf("price", "deviation", providerRow), section.rowNames())
+    }
+
+    @Test
+    fun getViewItemSections_evmDexSwapWithMinimumOnly_hidesDeviation() {
+        val minimum = EvmTransactionRecord.Amount.Extremum(tokenValue("ETH", BigDecimal.TEN, "ethereum"))
+
+        val section = evmSwapDetails(minimum)
+
+        assertEquals(listOf("price", providerRow), section.rowNames())
+    }
+
+    @Test
+    fun getViewItemSections_tonDexSwap_showsPriceDeviationAndRouter() {
+        val section = tonSwapDetails(valueOut = BigDecimal.TEN)
+
+        assertEquals(listOf("price", "deviation", providerRow), section.rowNames())
+        assertEquals("STON.fi", section.filterIsInstance<TransactionInfoViewItem.Value>().single().value)
+    }
+
+    @Test
+    fun getViewItemSections_tonDexSwapWithUnknownOutput_hidesDeviation() {
+        val section = tonSwapDetails(valueOut = BigDecimal.ZERO)
+
+        assertTrue(section.none { it is TransactionInfoViewItem.PriceDeviation })
+    }
+
+    private fun tonSwapDetails(valueOut: BigDecimal): List<TransactionInfoViewItem> {
+        val action = TonTransactionRecord.Action(
+            TonTransactionRecord.Action.Type.Swap(
+                routerName = "STON.fi",
+                routerAddress = "router",
+                valueIn = tokenValue("BTC", BigDecimal("-1"), "bitcoin"),
+                valueOut = tokenValue("ETH", valueOut, "ethereum"),
+            ),
+            TransactionStatus.Completed,
+        )
+        val item = transactionInfoItem(tonRecord(actions = listOf(action))).copy(rates = marketRates)
+        return swapDetailsSection(item, BlockchainType.Ton)
+    }
+
+    @Test
+    fun getViewItemSections_floatingSwapOfAnExchangeService_offersItsSupport() {
+        val sections = sectionsOf(providerSwapItem.copy(swapTransactionId = "order-1"))
+
+        val row = sections.flatten().filterIsInstance<TransactionInfoViewItem.ProviderSupport>().single()
+        assertEquals("order-1", row.support.exchangeId)
+    }
+
+    @Test
+    fun getViewItemSections_fixedRateSwapOlderThanHalfAnHour_endsWithDelayWarning() {
+        // UNKNOWN is a status our app does not know: the swap is not over.
+        listOf(TransactionStatusEnum.WAITING, TransactionStatusEnum.EXCHANGING, TransactionStatusEnum.UNKNOWN).forEach {
+            val lastSection = sectionsOf(fixedRateSwap(age = 31.minutes, status = it)).last()
+
+            val warning = lastSection.single() as TransactionInfoViewItem.WarningMessage
+            assertEquals("string:swap_fixed_rate_delayed_notice:${SwapProvider.CHANGENOW.title}", warning.message)
+        }
+    }
+
+    @Test
+    fun getViewItemSections_fixedRateSwapYoungerThanHalfAnHour_hasNoDelayWarning() {
+        assertNoDelayWarning(fixedRateSwap(age = 29.minutes, status = TransactionStatusEnum.WAITING))
+    }
+
+    @Test
+    fun getViewItemSections_finishedFixedRateSwap_hasNoDelayWarning() {
+        listOf(
+            TransactionStatusEnum.FINISHED, TransactionStatusEnum.FAILED, TransactionStatusEnum.REFUNDED,
+        ).forEach { assertNoDelayWarning(fixedRateSwap(age = 31.minutes, status = it)) }
+    }
+
+    @Test
+    fun getViewItemSections_oldFloatingSwap_hasNoDelayWarning() {
+        assertNoDelayWarning(
+            fixedRateSwap(age = 31.minutes, status = TransactionStatusEnum.WAITING).copy(fixedRate = false)
+        )
+    }
+
+    @Test
+    fun getViewItemSections_providerSwap_showsIconOfActualProvider() {
+        fun iconOf(provider: SwapProvider, subProviderId: String?) =
+            sectionsOf(providerSwapItem.copy(swapProvider = provider, swapSubProviderId = subProviderId)).flatten()
+                .filterIsInstance<TransactionInfoViewItem.Provider>().singleOrNull()?.icon
+
+        assertEquals(Res.drawable.ic_change_now, iconOf(SwapProvider.CHANGENOW, null))
+        assertEquals(Res.drawable.ic_changelly, iconOf(SwapProvider.PCASH_BACKEND, "changelly"))
+        assertEquals(Res.drawable.ic_unstoppable_pegasus, iconOf(SwapProvider.UNSTOPPABLE, "PEGASUS"))
+        assertNull(iconOf(SwapProvider.UNSTOPPABLE, "removed"))
+    }
+
+    private val providerRow get() = Translator.getString(Res.string.Swap_SwapProvider_Title)
+    private val rateRow get() = Translator.getString(Res.string.swap_rate_type)
+
+    private val marketRates = mapOf(
+        "bitcoin" to CurrencyValue(Currency("USD", "$", 2), BigDecimal(1000)),
+        "ethereum" to CurrencyValue(Currency("USD", "$", 2), BigDecimal(100)),
+    )
+
+    private val providerSwapItem
+        get() = transactionInfoItem(pendingRecord(toAddress = "")).copy(
+            rates = marketRates,
+            swapAmountOut = BigDecimal.TEN,
+            swapAmountIn = BigDecimal.ONE,
+            swapCoinCodeOut = "ETH",
+            swapCoinCodeIn = "BTC",
+            swapCoinUidOut = "ethereum",
+            swapCoinUidIn = "bitcoin",
+            swapProvider = SwapProvider.CHANGENOW,
+            externalStatus = TransactionStatus.Pending,
+        )
+
+    private fun fixedRateSwap(age: Duration, status: TransactionStatusEnum) = providerSwapItem.copy(
+        fixedRate = true,
+        swapDate = (Clock.System.now() - age).toEpochMilliseconds(),
+        swapTransactionStatus = status,
+        externalStatus = status.toUniversalStatus(),
+    )
+
+    private fun sectionsOf(item: TransactionInfoItem, blockchainType: BlockchainType = BlockchainType.Bitcoin) =
+        TransactionInfoViewItemFactory(
+            offlineOperationGate = mockk(relaxed = true),
+            wallet = null,
+            blockchainType = blockchainType,
+            evmKitWrapper = null,
+            platformOperationSupport = allOperationsSupported,
+            unstoppableProviderTitles = mockk(relaxed = true),
+        ).getViewItemSections(item)
+
+    private fun assertNoDelayWarning(item: TransactionInfoItem) {
+        assertTrue(sectionsOf(item).flatten().none { it is TransactionInfoViewItem.WarningMessage })
+    }
+
+    private fun swapDetailsSection(
+        item: TransactionInfoItem,
+        blockchainType: BlockchainType = BlockchainType.Bitcoin,
+    ) = sectionsOf(item, blockchainType).single { providerRow in it.rowNames() }
+
+    private fun evmSwapDetails(amountOut: EvmTransactionRecord.Amount): List<TransactionInfoViewItem> {
+        val record = EvmTransactionRecord(
+            transaction = mockk<EvmKitTransaction>(relaxed = true) { every { hashString } returns "0xabc" },
+            token = mockk<Token>(relaxed = true),
+            source = mockk<TransactionSource>(relaxed = true) {
+                every { blockchain } returns mockk(relaxed = true) {
+                    every { type } returns BlockchainType.BinanceSmartChain
+                }
+            },
+            protected = false,
+            transactionRecordType = TransactionRecordType.EVM_SWAP,
+            exchangeAddress = BRIDGE_ADDRESS,
+            amountIn = EvmTransactionRecord.Amount.Exact(tokenValue("BTC", BigDecimal("-1"), "bitcoin")),
+            amountOut = amountOut,
+        )
+        return swapDetailsSection(
+            transactionInfoItem(record).copy(rates = marketRates),
+            BlockchainType.BinanceSmartChain,
+        )
+    }
+
+    private fun List<TransactionInfoViewItem>.rowNames() = mapNotNull {
+        when (it) {
+            is TransactionInfoViewItem.PriceWithToggle -> "price"
+            is TransactionInfoViewItem.PriceDeviation -> "deviation"
+            is TransactionInfoViewItem.GuaranteedAmount -> "guaranteed"
+            is TransactionInfoViewItem.AwaitingSwapResult -> "awaiting ${it.title}"
+            is TransactionInfoViewItem.Provider -> providerRow
+            is TransactionInfoViewItem.Value -> it.title
+            else -> null
+        }
     }
 
     private fun List<TransactionInfoViewItem>.hasRealRow(title: String) = any {
@@ -1620,11 +1906,13 @@ class TransactionInfoViewItemFactoryTest {
     private fun tokenValue(
         code: String = "COSA",
         value: BigDecimal = BigDecimal.ONE,
+        coinUid: String = "",
     ) = TransactionValue.TokenValue(
         tokenName = "COSA",
         tokenCode = code,
         tokenDecimals = 18,
         value = value,
+        coinUid = coinUid,
     )
 
     private fun pendingRecord(toAddress: String, amount: BigDecimal = BigDecimal.ZERO): PendingTransactionRecord {

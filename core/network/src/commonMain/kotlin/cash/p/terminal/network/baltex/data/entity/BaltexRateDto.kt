@@ -10,4 +10,7 @@ internal data class BaltexRateDto(
     val min: BigDecimal? = null,
     @Serializable(with = FlexibleNullableBigDecimalSerializer::class)
     val toAmount: BigDecimal? = null,
+    @Serializable(with = FlexibleNullableBigDecimalSerializer::class)
+    val max: BigDecimal? = null,
+    val rateId: String? = null,
 )

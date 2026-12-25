@@ -3,6 +3,7 @@ package cash.p.terminal.network.changenow.data.repository
 import cash.p.terminal.network.changenow.api.ChangeNowApi
 import cash.p.terminal.network.changenow.data.entity.request.NewTransactionRequest
 import cash.p.terminal.network.changenow.data.mapper.ChangeNowMapper
+import cash.p.terminal.network.changenow.domain.entity.FixedRateOrderRequest
 import cash.p.terminal.network.changenow.domain.entity.TransactionStatusEnum
 import cash.p.terminal.network.changenow.domain.repository.ChangeNowRepository
 import cash.p.terminal.network.swaprepository.SwapProviderStatusRequest
@@ -43,6 +44,39 @@ internal class ChangeNowRepositoryImpl(
     ) = withContext(Dispatchers.IO) {
         changeNowApi.createTransaction(newTransactionRequest)
             .let(changeNowMapper::mapNewTransactionResponseDto)
+    }
+
+    override suspend fun getFixedRateQuote(
+        tickerFrom: String,
+        tickerTo: String,
+        amount: BigDecimal,
+        reverse: Boolean,
+    ) = withContext(Dispatchers.IO) {
+        if (reverse) {
+            changeNowApi.getFixedRateDeposit(tickerFrom, tickerTo, amount)
+                .let(changeNowMapper::mapFixedRateDepositDto)
+        } else {
+            changeNowApi.getFixedRateAmount(tickerFrom, tickerTo, amount)
+                .let(changeNowMapper::mapFixedRateAmountDto)
+        }
+    }
+
+    override suspend fun getFixedRateRange(
+        tickerFrom: String,
+        tickerTo: String,
+    ) = withContext(Dispatchers.IO) {
+        changeNowApi.getFixedRateRange(tickerFrom, tickerTo)
+            .let(changeNowMapper::mapFixedRateRangeDto)
+    }
+
+    override suspend fun createFixedRateTransaction(
+        request: FixedRateOrderRequest,
+        rateId: String,
+    ) = withContext(Dispatchers.IO) {
+        changeNowApi.createFixedRateTransaction(
+            request = changeNowMapper.mapFixedRateOrderRequest(request, rateId),
+            reverse = request.reverse,
+        ).let { changeNowMapper.mapFixedRateTransactionDto(it, request.reverse) }
     }
 
     override suspend fun getTransactionStatus(

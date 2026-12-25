@@ -57,6 +57,7 @@ abstract class SwapConfirmViewModelTestBase {
     protected val localStorage = mockk<TransactionSettingsStorage>(relaxed = true)
     protected val swapProviderTransactionsStorage = mockk<SwapProviderTransactionsStorage>(relaxed = true)
     protected val poisonAddressManager = mockk<PoisonAddressManager>(relaxed = true)
+    protected val assetFiatRateService = mockk<AssetFiatRateService>(relaxed = true)
 
     protected val previewWallet = WalletFactory.previewWallet()
     protected val token: Token = previewWallet.token
@@ -133,7 +134,6 @@ abstract class SwapConfirmViewModelTestBase {
         sendTransactionSettings = MutableStateFlow(SendTransactionSettings.Common)
         val sendTransactionService = serviceOverride ?: sendTransactionServiceMock()
         val adapterManager = mockk<IAdapterManager>(relaxed = true)
-        val assetFiatRateService = mockk<AssetFiatRateService>(relaxed = true)
         val currencyManager = mockk<CurrencyManager> {
             every { baseCurrency } returns Currency("USD", "$", 2)
         }
@@ -149,9 +149,9 @@ abstract class SwapConfirmViewModelTestBase {
             ),
             currencyManager = currencyManager,
             fiatServices = SwapConfirmFiatServices(
-                input = FiatService(assetFiatRateService),
-                output = FiatService(assetFiatRateService),
-                outputMinimum = FiatService(assetFiatRateService),
+                input = FiatService(assetFiatRateService, dispatcher),
+                output = FiatService(assetFiatRateService, dispatcher),
+                outputMinimum = FiatService(assetFiatRateService, dispatcher),
             ),
             sendTransactionService = sendTransactionService,
             timerService = timerService,
