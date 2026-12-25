@@ -207,6 +207,9 @@ custom-rules:
   NotNullAssertion:
     active: true
     excludes: &testSources ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/jvmTest/**', '**/androidUnitTest/**', '**/androidInstrumentedTest/**', '**/androidHostTest/**', '**/desktopTest/**', '**/jvmCommonTest/**', '**/testDebug/**']
+  RealTimeWaitInTest:
+    active: true
+    includes: *testSources
   ViewModelContextParameter:
     active: true
   RunCatchingGetOrNull:
