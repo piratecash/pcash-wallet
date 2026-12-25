@@ -3,7 +3,11 @@ package cash.p.terminal.shared
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
@@ -12,6 +16,12 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import cash.p.terminal.feature.market.di.marketFeatureModule
+import cash.p.terminal.ledger.di.LEDGER_TOKEN_DESCRIPTORS
+import cash.p.terminal.ledger.domain.LedgerAttachments
+import cash.p.terminal.ledger.domain.LedgerConnector
+import cash.p.terminal.ledger.domain.LedgerNotFoundException
+import cash.p.terminal.ledgerkit.device.LedgerModel
+import cash.p.terminal.ledgerkit.transport.LedgerTransport
 import cash.p.terminal.modules.chart.ChartIndicatorStorage
 import cash.p.terminal.shared.desktop.DesktopAppVersion
 import cash.p.terminal.shared.desktop.DesktopChartIndicatorStorage
@@ -52,6 +62,9 @@ import java.io.File
 import java.io.IOException
 import java.math.BigDecimal
 import kotlin.io.path.createTempDirectory
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.runBlocking
 import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
@@ -123,6 +136,14 @@ internal object DesktopTestGraph {
         single {
             DesktopChartIndicatorStorage(File(dataDir, "indicators.preferences_pb"), Gson(), DefaultDispatcherProvider())
         } bind ChartIndicatorStorage::class
+        single<DataStore<Preferences>>(LEDGER_TOKEN_DESCRIPTORS) {
+            PreferenceDataStoreFactory.create(
+                corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+                produceFile = { File(dataDir, "ledger_token_descriptors.preferences_pb") },
+            )
+        }
+        single<LedgerConnector> { NoLedgerConnector }
+        single<LedgerAttachments> { NoLedgerAttachments }
     }
 
     /** Over the real network module, so nothing here calls out; the headers come from `desktopApp`. */
@@ -170,6 +191,17 @@ internal object DesktopTestGraph {
         isCurrency = false,
         isRealCurrency = false,
     )
+}
+
+private object NoLedgerConnector : LedgerConnector {
+    override val awaitingPermission: StateFlow<Boolean> = MutableStateFlow(false)
+    override val isDevicePresent: Boolean = false
+    override val model: LedgerModel = LedgerModel.Unknown
+    override suspend fun open(): LedgerTransport = throw LedgerNotFoundException()
+}
+
+private object NoLedgerAttachments : LedgerAttachments {
+    override val attached = emptyFlow<Unit>()
 }
 
 private class TestHostOwner : LifecycleOwner, ViewModelStoreOwner {

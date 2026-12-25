@@ -35,3 +35,11 @@ Source of the shipped natives:
 | Windows x64 | `0842e81`, unmodified | `v1.0.27`, release tarball, unpatched | https://github.com/sparrowwallet/sparrow/issues/2092 |
 | macOS arm64 | not published | `v1.0.27` (the binary reports libusb 1.0.27.11882) | https://github.com/usb4java/libusb4java |
 | Linux x64 | not published | `v1.0.27` (the binary reports libusb 1.0.27.11882) | https://github.com/usb4java/libusb4java |
+
+The desktop package includes hid4java and hidapi for talking to a Ledger hardware wallet over USB HID.
+MIT text: `hid4java-MIT.txt`; BSD-3-Clause text: `hidapi-BSD-3-Clause.txt`.
+
+| Component | License | Upstream |
+|---|---|---|
+| hid4java 0.8.0 (Java HID wrapper) | MIT | https://github.com/gary-rowe/hid4java |
+| hidapi (native USB HID library, bundled by hid4java) | BSD-3-Clause | https://github.com/libusb/hidapi |

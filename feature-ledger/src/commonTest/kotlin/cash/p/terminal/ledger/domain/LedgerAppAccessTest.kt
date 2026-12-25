@@ -385,6 +385,48 @@ class LedgerAppAccessTest {
     }
 
     @Test
+    fun verifyIdentity_appSwitchReconnectInOtherAccount_invalidatesPriorAccountProof() = runTest {
+        val solana = TokenQuery(BlockchainType.Solana, TokenType.Native)
+        val apps = mapOf("Ethereum" to "1.12.0", "Solana" to "1.9.0")
+        val deviceA = FakeLedgerDevice(installedApps = apps)
+        val deviceB = FakeLedgerDevice(installedApps = apps, keyPrefix = "B-")
+        val accountBId = "ledger-account-b"
+        val accountB = mockk<Account> {
+            every { id } returns accountBId
+            every { type } returns AccountType.LedgerDevice("device-b", "NanoX", "B-sol-key")
+            every { isHardwareWalletAccount } returns true
+        }
+        val storedA = storeKey(ethereum, "eth-key")
+        coEvery { storage.getAllPublicKeys(ACCOUNT_ID) } returns listOf(storedA)
+        val storedB = HardwarePublicKey(
+            accountId = accountBId,
+            blockchainType = solana.blockchainType.uid,
+            type = HardwarePublicKeyType.PUBLIC_KEY,
+            tokenType = solana.tokenType,
+            key = SecretString("B-sol-key"),
+            derivationPath = "m/44'/501'/0'",
+            publicKey = byteArrayOf(1),
+            derivedPublicKey = byteArrayOf(1),
+        )
+        coEvery { storage.getKey(accountBId, solana.blockchainType, solana.tokenType) } returns storedB
+        // Account B quits Ethereum on A and opens Solana on B within the 5 s reconnect window.
+        var opens = 0
+        val swappedSession = LedgerSession { (if (opens++ < 2) deviceA else deviceB).provider.open() }
+        val swappedAccess = access(
+            deviceA,
+            FakeKeyFetcher("Ethereum", deviceA, mapOf(ethereum to "eth-key")),
+            FakeKeyFetcher("Solana", deviceB, mapOf(solana to "sol-key")),
+            session = swappedSession,
+        )
+        swappedAccess.withLedgerApp(account, ethereum) {}
+        swappedAccess.withLedgerApp(accountB, solana) {}
+
+        assertFailsWith<LedgerIdentityMismatchException> {
+            swappedAccess.verifyIdentity(account, emptyList())
+        }
+    }
+
+    @Test
     fun signWithLedgerApp_garbledAnswer_throwsSigningFailed() = runTest {
         val device = FakeLedgerDevice(installedApps = mapOf("Ethereum" to "1.12.0"))
         storeKey(ethereum, "eth-key")

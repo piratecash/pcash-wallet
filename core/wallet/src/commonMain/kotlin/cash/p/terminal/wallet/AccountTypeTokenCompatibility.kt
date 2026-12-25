@@ -10,7 +10,10 @@ fun AccountType.isCompatibleWith(blockchainType: BlockchainType, tokenType: Toke
     if (this is AccountType.ThorchainAddress) return blockchainType == BlockchainType.Thorchain
     if (this is AccountType.MayachainAddress) return blockchainType == BlockchainType.Mayachain
 
-    if (blockchainType == BlockchainType.Thorchain || blockchainType == BlockchainType.Mayachain) {
+    if (blockchainType == BlockchainType.Thorchain) {
+        return this is SeedAccountType || this is AccountType.LedgerDevice
+    }
+    if (blockchainType == BlockchainType.Mayachain) {
         return this is SeedAccountType
     }
 

@@ -69,6 +69,9 @@
     <string name="ledger_install_identity_app">같은 Ledger인지 확인하려면 Ledger Live에서 다음 앱 중 하나를 설치하세요: %1$s</string>
     <string name="ledger_not_found">Ledger를 찾을 수 없습니다. USB 케이블로 연결하고 잠금을 해제하세요.</string>
     <string name="ledger_usb_permission_denied">Ledger에 대한 USB 접근이 거부되었습니다</string>
+    <string name="ledger_usb_os_access_denied">시스템이 Ledger 접근을 차단하고 있습니다. Ledger 안내에 따라 udev 규칙을 추가한 뒤 다시 연결하세요.</string>
+    <string name="ledger_usb_claimed_by_other_app">다른 앱이 Ledger를 사용하고 있습니다. Ledger Live를 닫고 다시 시도하세요.</string>
+    <string name="ledger_multiple_devices">여러 개의 Ledger 기기가 연결되어 있습니다. 하나만 연결한 뒤 다시 시도하세요.</string>
     <string name="ledger_device_locked">Ledger 잠금을 해제하세요</string>
     <string name="ledger_device_not_set_up">Ledger가 아직 설정되지 않았습니다. Ledger Live에서 설정하고 앱을 설치한 후 다시 연결하세요</string>
     <string name="ledger_no_supported_apps">이 Ledger에서 추가된 지원 네트워크가 없습니다</string>

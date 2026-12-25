@@ -49,6 +49,16 @@ class AccountTypeTokenCompatibilityTest {
     }
 
     @Test
+    fun isCompatibleWith_ledgerDevice_supportsThorchainAndRejectsMayachain() {
+        val ledger = AccountType.LedgerDevice("device-id", "NanoX", "public-key")
+
+        assertTrue(ledger.isCompatibleWith(BlockchainType.Thorchain, TokenType.Native))
+        assertTrue(ledger.isCompatibleWith(BlockchainType.Thorchain, TokenType.ThorchainAsset("tcy")))
+        assertFalse(ledger.isCompatibleWith(BlockchainType.Mayachain, TokenType.Native))
+        assertFalse(ledger.isCompatibleWith(BlockchainType.Mayachain, TokenType.ThorchainAsset("maya")))
+    }
+
+    @Test
     fun isCompatibleWith_slip39_supportsSeedChainsExceptZcashAndBeam() {
         val slip39 = AccountType.Slip39(listOf("word"), "", ByteArray(16))
 

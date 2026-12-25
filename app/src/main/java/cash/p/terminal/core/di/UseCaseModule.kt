@@ -5,12 +5,10 @@ import cash.p.terminal.core.policy.CompositeScanToAddUseCase
 import cash.p.terminal.core.usecase.AndroidMoneroWalletStorage
 import cash.p.terminal.core.usecase.CheckGooglePlayUpdateUseCase
 import cash.p.terminal.core.usecase.CreateHardwareWalletUseCase
-import cash.p.terminal.core.usecase.CreateLedgerWalletUseCase
 import cash.p.terminal.core.usecase.FinalizeTangemImportPersistence
 import cash.p.terminal.core.usecase.FinalizeTangemImportUseCase
 import cash.p.terminal.core.usecase.TangemImportAccountProvider
 import cash.p.terminal.core.usecase.TangemImportAddressVerifier
-import cash.p.terminal.ledger.domain.ICreateLedgerWalletUseCase
 import cash.p.terminal.ledger.domain.LedgerHardwareWalletTokenPolicy
 import cash.p.terminal.core.usecase.GetMoneroWalletFilesNameUseCase
 import cash.p.terminal.core.usecase.MoneroWalletStorage
@@ -43,7 +41,6 @@ val useCaseModule = module {
     factoryOf(::AndroidMoneroWalletStorage) bind MoneroWalletStorage::class
     factoryOf(::CheckGooglePlayUpdateUseCase) bind GooglePlayUpdateAvailabilityProvider::class
     factoryOf(::CreateHardwareWalletUseCase) bind ICreateHardwareWalletUseCase::class
-    factoryOf(::CreateLedgerWalletUseCase) bind ICreateLedgerWalletUseCase::class
     factoryOf(::BuildHardwarePublicKeyUseCase)
     factoryOf(::TangemImportAccountProvider) bind ITangemImportAccountProvider::class
     factoryOf(::TangemImportAddressVerifier) bind ITangemImportAddressVerifier::class

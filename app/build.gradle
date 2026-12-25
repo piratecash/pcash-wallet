@@ -224,7 +224,7 @@ android {
 
     }
 
-    // Debug-only code (speculos Ledger transport) has a no-op twin here, so release builds never contain it.
+    // Debug-only code (LeakCanary process check) has a no-op twin here, so release builds never contain it.
     sourceSets {
         release.kotlin.srcDir 'src/nonDebug/java'
         qa.kotlin.srcDir 'src/nonDebug/java'

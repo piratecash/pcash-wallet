@@ -61,6 +61,9 @@
     <string name="ledger_install_identity_app">To confirm this is the same Ledger, install any of these apps via Ledger Live: %1$s</string>
     <string name="ledger_not_found">Ledger not found. Connect it with a USB cable and unlock it.</string>
     <string name="ledger_usb_permission_denied">USB access to the Ledger was denied</string>
+    <string name="ledger_usb_os_access_denied">System blocks access to Ledger. Add the udev rules from Ledger\u0027s instructions and reconnect.</string>
+    <string name="ledger_usb_claimed_by_other_app">Ledger is used by another app. Close Ledger Live and try again.</string>
+    <string name="ledger_multiple_devices">Multiple Ledger devices are connected. Leave only one connected and try again.</string>
     <string name="ledger_device_locked">Unlock your Ledger</string>
     <string name="ledger_device_not_set_up">Ledger is not set up yet. Set it up and install apps via Ledger Live, then connect again</string>
     <string name="ledger_no_supported_apps">No supported networks were added from this Ledger</string>

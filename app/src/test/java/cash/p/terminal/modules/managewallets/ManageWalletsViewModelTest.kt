@@ -104,10 +104,12 @@ class ManageWalletsViewModelTest : KoinTest {
                     AndroidHardwareWalletKeyProvisioner(
                         tangemScanUseCase,
                         TrezorHardwareWalletKeyProvisioner(fetchTrezorPublicKeys, addMonero, accountManager),
-                        addMonero,
-                        accountManager,
-                        ledgerScanToAdd,
-                        hardwarePublicKeyStorage,
+                        LedgerHardwareWalletKeyProvisioner(
+                            addMonero,
+                            accountManager,
+                            ledgerScanToAdd,
+                            hardwarePublicKeyStorage,
+                        ),
                     )
                 }
                 single { offlineOperationGate }

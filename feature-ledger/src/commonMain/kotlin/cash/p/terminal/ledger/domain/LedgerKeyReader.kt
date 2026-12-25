@@ -10,7 +10,11 @@ data class LedgerAppProgress(val index: Int, val total: Int, val appName: String
 
 class LedgerSkippedApp(val appName: String, val reason: Exception)
 
-class LedgerKeyRead(val keys: List<LedgerKey>, val skipped: List<LedgerSkippedApp>) {
+class LedgerKeyRead(
+    val keys: List<LedgerKey>,
+    val skipped: List<LedgerSkippedApp>,
+    val verifiedGeneration: Long? = null,
+) {
     val skippedApps: List<String> get() = skipped.map { it.appName }
 }
 
@@ -47,8 +51,8 @@ class LedgerKeyReader(
                 skipped += LedgerSkippedApp(fetcher.appName, error.forApp(fetcher.appName))
             }
         }
-        ensureSameDevice(keys, steps, expectedConnection, onOpeningApp)
-        LedgerKeyRead(keys, skipped)
+        val verifiedGeneration = ensureSameDevice(keys, steps, expectedConnection, onOpeningApp)
+        LedgerKeyRead(keys, skipped, verifiedGeneration)
     }
 
     private suspend fun <T> inApp(
@@ -73,18 +77,22 @@ class LedgerKeyReader(
         steps: Int,
         expectedConnection: Long?,
         onOpeningApp: (LedgerAppProgress) -> Unit,
-    ) {
-        val first = keys.firstOrNull() ?: return
+    ): Long? {
+        val first = keys.firstOrNull() ?: return null
         val fetcher = checkNotNull(fetchers.fetcherFor(first.spec.query))
-        if (keys.all { fetchers.fetcherFor(it.spec.query) == fetcher }) return
+        if (keys.all { fetchers.fetcherFor(it.spec.query) == fetcher }) return null
+        var verifiedGeneration: Long? = null
         val sameDevice = try {
             inApp(fetcher, LedgerAppProgress(steps, steps, fetcher.appName), expectedConnection, onOpeningApp) {
-                fetcher.holdsKey(it, first.spec.query, first.key, first.publicKey)
+                fetcher.holdsKey(it, first.spec.query, first.key, first.publicKey).also { holds ->
+                    if (holds) verifiedGeneration = session.transportGeneration
+                }
             }
         } catch (error: LedgerException) {
             throw error.forApp(fetcher.appName)
         }
         if (!sameDevice) throw LedgerIdentityMismatchException()
+        return verifiedGeneration
     }
 
     private val LedgerException.isSkippable: Boolean

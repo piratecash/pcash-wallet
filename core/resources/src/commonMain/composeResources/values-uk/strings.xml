@@ -54,6 +54,9 @@
     <string name="ledger_install_identity_app">Щоб підтвердити, що це той самий Ledger, встановіть через Ledger Live будь-який із застосунків: %1$s</string>
     <string name="ledger_not_found">Ledger не знайдено. Підключіть його кабелем USB і розблокуйте.</string>
     <string name="ledger_usb_permission_denied">Доступ до Ledger через USB заборонено</string>
+    <string name="ledger_usb_os_access_denied">Система блокує доступ до Ledger. Додайте правила udev за інструкцією Ledger і перепідключіть пристрій.</string>
+    <string name="ledger_usb_claimed_by_other_app">Ledger використовується іншою програмою. Закрийте Ledger Live і спробуйте ще раз.</string>
+    <string name="ledger_multiple_devices">Підключено кілька пристроїв Ledger. Залиште підключеним лише один і спробуйте ще раз.</string>
     <string name="ledger_device_locked">Розблокуйте Ledger</string>
     <string name="ledger_device_not_set_up">Ledger ще не налаштовано. Налаштуйте його та встановіть застосунки через Ledger Live, потім підключіть знову</string>
     <string name="ledger_no_supported_apps">З цього Ledger не додано жодної підтримуваної мережі</string>

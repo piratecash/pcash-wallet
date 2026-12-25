@@ -35,6 +35,40 @@ import cash.p.terminal.core.managers.BtcBlockchainManager
 import cash.p.terminal.core.managers.EvmBlockchainManager
 import cash.p.terminal.core.managers.MoneroHardwareGateway
 import cash.p.terminal.core.managers.TrezorAttachments
+import cash.p.terminal.modules.chart.ChartIndicatorStorage
+import cash.p.terminal.ledger.di.LEDGER_TOKEN_DESCRIPTORS
+import cash.p.terminal.ledger.domain.ICreateLedgerWalletUseCase
+import cash.p.terminal.ledger.domain.LedgerAddressVerification
+import cash.p.terminal.ledger.domain.LedgerAppAccess
+import cash.p.terminal.ledger.domain.LedgerAppKeyFetchers
+import cash.p.terminal.ledger.domain.LedgerAttachments
+import cash.p.terminal.ledger.domain.LedgerConnector
+import cash.p.terminal.ledger.domain.LedgerHardwareWalletTokenPolicy
+import cash.p.terminal.ledger.domain.LedgerUserOperations
+import cash.p.terminal.ledger.ethereum.LedgerTokenDescriptorStore
+import cash.p.terminal.ledger.ethereum.LedgerTokenDescriptorSync
+import cash.p.terminal.ledger.ui.LedgerVerifyAddressViewModel
+import cash.p.terminal.ledger.ui.LedgerWalletViewModel
+import cash.p.terminal.ledgerkit.LedgerSession
+import cash.p.terminal.ledgerkit.transport.LedgerTransportProvider
+import cash.p.terminal.shared.desktop.vault.DesktopPreferencesReset
+import cash.p.terminal.shared.desktop.vault.DesktopVaultFiles
+import cash.p.terminal.shared.desktop.vault.TEST_ARGON2
+import cash.p.terminal.shared.desktop.vault.TEST_NOISE
+import cash.p.terminal.vault.PasswordVault
+import cash.p.terminal.wallet.favorites.MarketFavoritesManager
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
+import io.horizontalsystems.core.BaseCurrencyStorage
+import io.horizontalsystems.core.DefaultDispatcherProvider
+import io.horizontalsystems.core.DesktopSettingsStore
+import io.horizontalsystems.core.ILockoutStorage
+import io.horizontalsystems.core.MarketSettingsStore
+import io.horizontalsystems.core.PasswordlessMarkStorage
+import org.koin.dsl.bind
+import org.koin.dsl.binds
+import org.koin.dsl.koinApplication
 import cash.p.terminal.wallet.useCases.ScanToAddUseCase
 import cash.p.terminal.core.managers.TrezorMoneroHeightStore
 import cash.p.terminal.trezor.domain.usecase.ICreateTrezorWalletUseCase
@@ -257,7 +291,6 @@ import org.koin.core.annotation.KoinExperimentalAPI
 import org.koin.dsl.module
 import org.koin.test.verify.ParameterTypeInjection
 import org.koin.test.verify.definition
-import org.koin.test.verify.injectedParameters
 import org.koin.test.verify.verify
 import cash.p.terminal.modules.backupalert.BackupAlertViewModel
 import cash.p.terminal.modules.basecurrency.BaseCurrencySettingsViewModel
@@ -374,7 +407,7 @@ class DesktopKoinGraphTest {
 
         desktopGraph.verify(
             extraTypes = providedOutsideTheGraph + builtFromInjectedParameters + stakingPageParameters,
-            injections = injectedParameters(
+            injections = listOf(
                 definition<PassphraseTermsViewModel>(Array<String>::class),
                 definition<HiddenWalletTermsViewModel>(Array<String>::class),
                 definition<DuressPasswordViewModel>(List::class),
@@ -401,11 +434,12 @@ class DesktopKoinGraphTest {
                 definition<AddRpcViewModel>(Blockchain::class),
                 definition<SwapSelectCoinViewModel>(Token::class, Account::class),
                 definition<TonConnectSendRequestViewModel>(SignTransaction::class),
-                *marketInjections(),
-                *coinPageInjections(),
-                *walletPageInjections(),
-                *sendInjections(),
-            ),
+                definition<LedgerSession>(LedgerTransportProvider::class),
+                definition<LedgerAppKeyFetchers>(List::class),
+                definition<LedgerAddressVerification>(List::class),
+                definition<LedgerWalletViewModel>(String::class),
+                definition<LedgerVerifyAddressViewModel>(Wallet::class),
+            ) + marketInjections() + coinPageInjections() + walletPageInjections() + sendInjections(),
         )
     }
 
@@ -467,6 +501,57 @@ class DesktopKoinGraphTest {
         }
     }
 
+    @Test
+    fun get_desktopPreferencesReset_resolvesProductionBindingWithoutCycle() {
+        val tempDir = createTempDirectory().toFile()
+        val koinApp = koinApplication {
+            modules(
+                networkModule,
+                marketModule,
+                marketFeatureModule,
+                desktopFeatureModule,
+                DesktopTestGraph.networkStandIns,
+                module {
+                    single { DesktopTestGraph.marketKitMock() }
+                    single { DesktopVaultFiles(tempDir) }
+                    single { PasswordVault(get<DesktopVaultFiles>().vaultFile, TEST_ARGON2) }
+                    single { TEST_NOISE }
+                    single { DesktopSettingsStore(File(tempDir, "settings.preferences_pb")) } binds arrayOf(
+                        MarketSettingsStore::class,
+                        BaseCurrencyStorage::class,
+                        ILockoutStorage::class,
+                        PasswordlessMarkStorage::class,
+                    )
+                    single {
+                        MarketFavoritesManager(
+                            PreferenceDataStoreFactory.create { File(tempDir, "favorites.preferences_pb") },
+                            mockk(relaxed = true),
+                        )
+                    }
+                    single {
+                        DesktopChartIndicatorStorage(
+                            File(tempDir, "indicators.preferences_pb"),
+                            Gson(),
+                            DefaultDispatcherProvider(),
+                        )
+                    } bind ChartIndicatorStorage::class
+                    single<DataStore<Preferences>>(LEDGER_TOKEN_DESCRIPTORS) {
+                        PreferenceDataStoreFactory.create {
+                            File(tempDir, "ledger_token_descriptors.preferences_pb")
+                        }
+                    }
+                },
+            )
+        }
+        try {
+            assertIs<DesktopPreferencesReset>(koinApp.koin.get<DesktopPreferencesReset>())
+            assertIs<LedgerTokenDescriptorSync>(koinApp.koin.get<LedgerTokenDescriptorSync>())
+        } finally {
+            koinApp.close()
+            tempDir.deleteRecursively()
+        }
+    }
+
     /** The storage opens at the first unlock: until then these may stop at it, and at nothing else. */
     private fun assertStopsOnlyAtTheLockedStorage(type: KClass<*>, resolve: () -> Unit) {
         try {
@@ -500,21 +585,23 @@ class DesktopKoinGraphTest {
             AddressCheckBlockchainSelectorViewModel::class to null,
             UnifiedAddressCheckerViewModel::class to { parametersOf("address") },
             internalClass("hardwarewallet.HardwareWalletViewModel") to null,
+            LedgerWalletViewModel::class to { parametersOf("Ledger") },
+            LedgerVerifyAddressViewModel::class to { parametersOf(wallet) },
             // Not BlockchainStatusViewModel: its init reads the locked log DB on IO; verify() covers it.
         )
     }
 
-    private fun marketInjections() = arrayOf(
+    private fun marketInjections() = listOf(
         definition<MarketPickViewModel>(PickKind::class, RankLimit::class),
         definition<FinanceViewModel>(FinanceTab::class),
         definition<CoinPickerViewModel>(PickerPurpose::class),
     )
 
-    private fun coinPageInjections() = arrayOf(
+    private fun coinPageInjections() = listOf(
         definition<CoinPageViewModel>(CoinPageKey::class),
     )
 
-    private fun sendInjections() = arrayOf(
+    private fun sendInjections() = listOf(
         definition<AmountInputModeViewModel>(String::class),
         definition<AmountInputViewModel2>(String::class, Int::class, AmountInputType::class),
         definition<AddressParserViewModel>(IAddressParser::class, PrefilledData::class),
@@ -555,7 +642,7 @@ class DesktopKoinGraphTest {
     /** These send classes are internal to feature-wallet; a rename fails here with ClassNotFoundException. */
     private fun internalClass(name: String) = Class.forName("cash.p.terminal.modules.$name").kotlin
 
-    private fun walletPageInjections() = arrayOf(
+    private fun walletPageInjections() = listOf(
         definition<OfflineModeToggleViewModel>(Wallet::class),
         definition<TokenBalanceViewModel>(Wallet::class),
         definition<CreationBlockViewModel>(Wallet::class),
@@ -689,6 +776,14 @@ class DesktopKoinGraphTest {
             MoneroHardwareGateway::class,
             TrezorAttachments::class,
             TrezorMoneroHeightStore::class,
+            LedgerSession::class,
+            LedgerAppAccess::class,
+            LedgerUserOperations::class,
+            LedgerConnector::class,
+            LedgerAttachments::class,
+            LedgerTokenDescriptorSync::class,
+            LedgerTokenDescriptorStore::class,
+            LedgerHardwareWalletTokenPolicy::class,
             AddressLabelManager::class,
             ChartIndicatorManager::class,
             CoinManager::class,
@@ -729,6 +824,7 @@ class DesktopKoinGraphTest {
             HardwareWalletKeyProvisioner::class,
             ScanToAddUseCase::class,
             ICreateTrezorWalletUseCase::class,
+            ICreateLedgerWalletUseCase::class,
             CheckPremiumUseCase::class,
             BalancePlatformActions::class,
             TonConnectManager::class,

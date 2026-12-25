@@ -69,6 +69,9 @@
     <string name="ledger_install_identity_app">Bunun aynı Ledger olduğunu doğrulamak için şu uygulamalardan herhangi birini Ledger Live üzerinden yükleyin: %1$s</string>
     <string name="ledger_not_found">Ledger bulunamadı. USB kablosuyla bağlayın ve kilidini açın.</string>
     <string name="ledger_usb_permission_denied">Ledger\u0027a USB erişimi reddedildi</string>
+    <string name="ledger_usb_os_access_denied">Sistem Ledger\u0027a erişimi engelliyor. Ledger talimatlarına göre udev kurallarını ekleyin ve cihazı yeniden bağlayın.</string>
+    <string name="ledger_usb_claimed_by_other_app">Ledger başka bir uygulama tarafından kullanılıyor. Ledger Live\u0027ı kapatıp tekrar deneyin.</string>
+    <string name="ledger_multiple_devices">Birden fazla Ledger cihazı bağlı. Yalnızca birini bağlı bırakıp tekrar deneyin.</string>
     <string name="ledger_device_locked">Ledger\u0027ınızın kilidini açın</string>
     <string name="ledger_device_not_set_up">Ledger henüz kurulmadı. Ledger Live ile kurun ve uygulamaları yükleyin, ardından yeniden bağlayın</string>
     <string name="ledger_no_supported_apps">Bu Ledger\u0027dan desteklenen hiçbir ağ eklenmedi</string>
