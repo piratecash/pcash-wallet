@@ -148,6 +148,7 @@ class RestoreSettingsServiceTest : KoinTest {
     @Test
     fun approveSettings_zcashCreatedAccount_usesLatestCheckpoint() {
         val account = account(origin = AccountOrigin.Created)
+        every { manager.settings(account, BlockchainType.Zcash) } returns RestoreSettings()
         every {
             manager.getSettingValueForCreatedAccount(
                 RestoreSettingType.BirthdayHeight,
@@ -162,6 +163,50 @@ class RestoreSettingsServiceTest : KoinTest {
 
         assertEquals(ZCASH_CHECKPOINT, approveObserver.values().single().settings.birthdayHeight)
         assertEquals(0, requestObserver.valueCount())
+    }
+
+    @Test
+    fun approveSettings_createdAccountWithStoredHeight_keepsTheStoredHeight() {
+        listOf(zcashToken(), moneroToken(), litecoinMwebToken()).forEach { token ->
+            assertEquals(STORED_HEIGHT, approvedHeightForCreated(token, storedHeight = STORED_HEIGHT), token.coin.code)
+        }
+        assertEquals(0, approvedHeightForCreated(zcashToken(), storedHeight = 0))
+    }
+
+    @Test
+    fun approveSettings_createdAccountWithFailedHeightLookup_replacesTheStoredHeight() {
+        assertEquals(FRESH_HEIGHT, approvedHeightForCreated(moneroToken(), storedHeight = -1))
+    }
+
+    @Test
+    fun enter_zcashAsNewOnHardwareWallet_usesTheOldHeight() {
+        every { accountManager.activeAccount } returns account(
+            origin = AccountOrigin.Created,
+            type = AccountType.LedgerDevice("device-id", "NanoSPlus", "wallet-key"),
+        )
+        every { zcashBirthdayProvider.getLatestCheckpointBlockHeight() } returns FRESH_HEIGHT
+        every { zcashBirthdayProvider.heightForUnknownCreationDate } returns ZCASH_CHECKPOINT
+        val service = service()
+        val observer = service.approveSettingsObservable.test()
+
+        service.enter(TokenConfig(birthdayHeight = null, restoreAsNew = true), zcashToken())
+
+        assertEquals(ZCASH_CHECKPOINT, observer.values().single().settings.birthdayHeight)
+    }
+
+    private fun approvedHeightForCreated(token: Token, storedHeight: Long): Long? {
+        val account = account(origin = AccountOrigin.Created)
+        every { manager.settings(account, token.blockchainType) } returns
+            RestoreSettings().apply { birthdayHeight = storedHeight }
+        every {
+            manager.getSettingValueForCreatedAccount(RestoreSettingType.BirthdayHeight, token.blockchainType)
+        } returns FRESH_HEIGHT.toString()
+        val service = service()
+        val observer = service.approveSettingsObservable.test()
+
+        service.approveSettings(token, account)
+
+        return observer.values().single().settings.birthdayHeight
     }
 
     @Test
@@ -244,5 +289,7 @@ class RestoreSettingsServiceTest : KoinTest {
         const val LITECOIN_CHECKPOINT = 3_000_000L
         const val ZCASH_CHECKPOINT = 2_000_000L
         const val MONERO_STORED_HEIGHT = 3_100_000L
+        const val STORED_HEIGHT = 2_900_000L
+        const val FRESH_HEIGHT = 3_700_000L
     }
 }

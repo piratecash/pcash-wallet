@@ -11,6 +11,7 @@ import cash.p.terminal.wallet.Account
 import io.horizontalsystems.core.entities.BlockchainType
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import org.junit.After
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -54,6 +55,13 @@ class PredefinedBlockchainSettingsProviderTest {
         provider().prepareNew(account, BlockchainType.Zcash)
 
         assertTrue(databaseFiles.isPristine(ACCOUNT_ID))
+    }
+
+    @Test
+    fun prepareNew_zcash_savesTheHeightForANewWallet() {
+        provider().prepareNew(account, BlockchainType.Zcash)
+
+        verify { manager.save(match { it.birthdayHeight == 2_500_000L }, account, BlockchainType.Zcash) }
     }
 
     @Test

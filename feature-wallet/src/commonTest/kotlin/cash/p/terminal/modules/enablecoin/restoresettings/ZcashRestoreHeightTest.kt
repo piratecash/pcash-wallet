@@ -11,6 +11,7 @@ class ZcashRestoreHeightTest {
 
     private val zcashBirthdayProvider = mockk<ZcashBirthdayProvider> {
         every { getLatestCheckpointBlockHeight() } returns CHECKPOINT
+        every { heightForUnknownCreationDate } returns OLD_HEIGHT
     }
 
     @Test
@@ -35,6 +36,13 @@ class ZcashRestoreHeightTest {
     }
 
     @Test
+    fun zcashBirthdayHeight_newHardwareWalletWithoutHeight_usesTheOldHeight() {
+        val config = TokenConfig(birthdayHeight = null, restoreAsNew = true)
+
+        assertEquals(OLD_HEIGHT, config.zcashBirthdayHeight(zcashBirthdayProvider, hardwareWallet = true))
+    }
+
+    @Test
     fun zcashBirthdayHeight_existingWalletWithoutHeight_leavesTheHeightUnset() {
         val config = TokenConfig(birthdayHeight = null, restoreAsNew = false)
 
@@ -42,6 +50,7 @@ class ZcashRestoreHeightTest {
     }
 
     private companion object {
-        const val CHECKPOINT = 3_424_810L
+        const val CHECKPOINT = 3_700_000L
+        const val OLD_HEIGHT = 3_424_810L
     }
 }

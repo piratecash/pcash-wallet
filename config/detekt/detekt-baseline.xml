@@ -146,7 +146,6 @@
     <ID>ComposableParamOrder:RestorePhraseScreen.kt$SuggestionsBar</ID>
     <ID>ComposableParamOrder:RowWithArrow.kt$RowWithArrow</ID>
     <ID>ComposableParamOrder:SearchBar.kt$SearchBar</ID>
-    <ID>ComposableParamOrder:SearchBarV2.kt$SearchBarV2</ID>
     <ID>ComposableParamOrder:SemiCircleChart.kt$SemiCircleChart</ID>
     <ID>ComposableParamOrder:SuggestionsBar.kt$SuggestionsBar</ID>
     <ID>ComposableParamOrder:SwapConfirmScreen.kt$TokenRow</ID>
@@ -506,7 +505,6 @@
     <ID>DefaultParameterBeforeRequired:ScanToAddUseCase.kt$ScanToAddUseCase$accountId: String</ID>
     <ID>DefaultParameterBeforeRequired:ScanToAddUseCase.kt$ScanToAddUseCase$cardId: String</ID>
     <ID>DefaultParameterBeforeRequired:SearchBar.kt$onClose: () -&gt; Unit</ID>
-    <ID>DefaultParameterBeforeRequired:SearchBarV2.kt$onClose: () -&gt; Unit</ID>
     <ID>DefaultParameterBeforeRequired:SeedPhraseQrCrypto.kt$SeedPhraseQrCrypto.JsonPayloadV2$@SerialName("words") val words: List&lt;String&gt;</ID>
     <ID>DefaultParameterBeforeRequired:SemiCircleChart.kt$percentValues: List&lt;Float&gt;</ID>
     <ID>DefaultParameterBeforeRequired:SemiCircleChart.kt$title: String</ID>
@@ -655,7 +653,6 @@
     <ID>ForbiddenCall:CheckAppUpdateUseCase.kt$CheckAppUpdateUseCase$Timber.e(e, "Update check failed")</ID>
     <ID>ForbiddenCall:CheckGooglePlayUpdateUseCase.kt$CheckGooglePlayUpdateUseCase$Timber.e(e, "Google Play update check failed")</ID>
     <ID>ForbiddenCall:ConnectMiniAppViewModel.kt$ConnectMiniAppViewModel$Timber.e(error, "Failed to add tokens")</ID>
-    <ID>ForbiddenCall:ConnectMiniAppViewModel.kt$ConnectMiniAppViewModel$Timber.e(error, "Failed to check token availability")</ID>
     <ID>ForbiddenCall:ConnectMiniAppViewModel.kt$ConnectMiniAppViewModel$Timber.e(error, "Failed to load special proposal data")</ID>
     <ID>ForbiddenCall:ConnectMiniAppViewModel.kt$ConnectMiniAppViewModel$Timber.e(error, "Failed to submit pcash wallet")</ID>
     <ID>ForbiddenCall:ConnectionStatusView.kt$collectAsState( initial = true )</ID>
@@ -1168,7 +1165,6 @@
     <ID>LongMethod:BackupLocalPassword.kt$@Composable fun LocalBackupPasswordScreen( backupType: BackupType, navigation: HSNavigation, onBackClick: () -&gt; Unit, onFinish: () -&gt; Unit )</ID>
     <ID>LongMethod:BackupManagerPage.kt$@OptIn(ExperimentalMaterialApi::class) @Composable private fun BackupManagerScreen( onBackClick: () -&gt; Unit, onRestoreBackup: (backupFilePath: String, fileName: String?) -&gt; Unit, onCreateBackup: () -&gt; Unit, )</ID>
     <ID>LongMethod:BackupV4DecryptionTest.kt$BackupV4DecryptionTest$@Test fun `backup with hardware_card type is parsed correctly`()</ID>
-    <ID>LongMethod:BalanceForAccount.kt$@Composable fun BalanceForAccount( navigation: HSNavigation, accountViewItem: AccountViewItem, paddingValuesParent: PaddingValues, refreshRequests: Flow&lt;Unit&gt;, )</ID>
     <ID>LongMethod:BalanceItems.kt$@OptIn(ExperimentalFoundationApi::class) @Composable fun BalanceItems( balanceViewItems: List&lt;BalanceViewItem2&gt;, viewModel: BalanceViewModel, onItemClick: (BalanceViewItem2) -&gt; Unit, onBalanceClick: (BalanceViewItem2) -&gt; Unit, accountViewItem: AccountViewItem, navigation: HSNavigation, uiState: BalanceUiState, totalState: TotalUIState, )</ID>
     <ID>LongMethod:BalanceNoAccount.kt$@Composable fun BalanceNoAccount( navigation: HSNavigation, paddingValuesParent: PaddingValues )</ID>
     <ID>LongMethod:BalanceViewItemFactory.kt$BalanceViewItemFactory$fun viewItem( item: BalanceItem, currency: Currency, hideBalance: Boolean, watchAccount: Boolean, balanceViewType: BalanceViewType, isSwappable: Boolean, displayDiffOptionType: DisplayDiffOptionType = DisplayDiffOptionType.BOTH, ): BalanceViewItem</ID>
@@ -1216,7 +1212,6 @@
     <ID>LongMethod:LoggingSettingsScreen.kt$@Composable fun LoggingSettingsScreen( uiState: LoggingSettingsUiState, cameraAccess: LoginCameraAccess, onLogSuccessfulLoginsToggle: (Boolean) -&gt; Unit, onSelfieOnSuccessfulLoginToggle: (Boolean) -&gt; Unit, onLogUnsuccessfulLoginsToggle: (Boolean) -&gt; Unit, onSelfieOnUnsuccessfulLoginToggle: (Boolean) -&gt; Unit, onLogIntoDuressModeToggle: (Boolean) -&gt; Unit, onSelfieOnDuressLoginToggle: (Boolean) -&gt; Unit, onPasscodeToggle: (Boolean) -&gt; Unit, onDeleteAllContactsPasscodeToggle: (Boolean) -&gt; Unit, onSendLoginNotificationClick: (() -&gt; Unit)?, onDeleteAllAuthDataOnDuressToggle: (Boolean) -&gt; Unit, onAutoDeletePeriodChanged: (AutoDeletePeriod) -&gt; Unit, onDeleteAllLogs: () -&gt; Unit, onClose: () -&gt; Unit, unsuccessfulSelfieIsShared: Boolean = false, )</ID>
     <ID>LongMethod:MainActivity.kt$MainActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>LongMethod:MainPage.kt$@Composable private fun MainScreen( transactionsViewModel: TransactionsViewModel, navigation: HSNavigation, intentLiveData: Intent?, intentHandled: () -&gt; Unit, viewModel: MainViewModel = koinViewModel() )</ID>
-    <ID>LongMethod:ManageAccountScreen.kt$@Composable internal fun ManageAccountScreen( navigation: HSNavigation, viewState: ManageAccountModule.ViewState, account: Account, onCloseClicked: () -&gt; Unit, onSaveClicked: () -&gt; Unit, onNameChanged: (String) -&gt; Unit, onActionClick: (KeyAction) -&gt; Unit, )</ID>
     <ID>LongMethod:ManageAccountScreen.kt$@Composable private fun KeyActions( viewState: ManageAccountModule.ViewState, account: Account, onActionClick: (KeyAction) -&gt; Unit, navigation: HSNavigation )</ID>
     <ID>LongMethod:ManageWalletsScreen.kt$@Composable private fun TokenRow( viewItem: CoinViewItem&lt;Token&gt;, startPadding: Dp, iconSize: Dp, onItemClick: () -&gt; Unit, onInfoClick: () -&gt; Unit )</ID>
     <ID>LongMethod:ManageWalletsScreen.kt$@OptIn(ExperimentalAnimationApi::class) @Composable internal fun ManageWalletsScreen( navigation: HSNavigation, manageWalletsCallback: ManageWalletsCallback, onBackPressed: () -&gt; Unit, requestScan: () -&gt; Unit, restoreSettingsViewModel: IRestoreSettingsUi )</ID>
@@ -1258,8 +1253,6 @@
     <ID>LongMethod:RestorePrivateKeyScreen.kt$@Composable fun RestorePrivateKey( navigation: HSNavigation, restoreMenuViewModel: RestoreMenuViewModel, mainViewModel: RestoreViewModel, openSelectCoinsScreen: () -&gt; Unit, onBackClick: () -&gt; Unit, )</ID>
     <ID>LongMethod:SafetyRulesScreen.kt$@Composable fun SafetyRulesScreen( uiState: SafetyRulesUiState, onCheckboxToggle: (Int) -&gt; Unit, onAgreeClick: () -&gt; Unit, onRiskItClick: () -&gt; Unit, onCancelClick: () -&gt; Unit, )</ID>
     <ID>LongMethod:SearchBar.kt$@OptIn(ExperimentalMaterial3Api::class) @ExperimentalAnimationApi @Composable fun SearchBar( title: String, searchHintText: String = "", searchOnlyMode: Boolean = false, searchModeInitial: Boolean = false, focusRequester: FocusRequester = remember { FocusRequester() }, menuItems: List&lt;MenuItem&gt; = listOf(), onClose: () -&gt; Unit, onSearchTextChanged: (String) -&gt; Unit = {}, )</ID>
-    <ID>LongMethod:SearchBarV2.kt$@OptIn(ExperimentalMaterial3Api::class) @ExperimentalAnimationApi @Composable fun SearchBarV2( title: String, searchHintText: String = "", searchOnlyMode: Boolean = false, searchModeInitial: Boolean = false, focusRequester: FocusRequester = remember { FocusRequester() }, menuItems: List&lt;MenuItem&gt; = listOf(), onClose: () -&gt; Unit, onSearchTextChanged: (String) -&gt; Unit = {}, )</ID>
-    <ID>LongMethod:SearchField.kt$@Composable fun SearchField( onSearchTextChanged: (String) -&gt; Unit, modifier: Modifier = Modifier, focusRequester: FocusRequester = remember { FocusRequester() }, )</ID>
     <ID>LongMethod:SecretKeyScreen.kt$@Composable fun SecretKeyScreen( navigation: HSNavigation, secretKey: String, title: String, hideScreenText: String, )</ID>
     <ID>LongMethod:SecurityCheckPage.kt$@Composable fun AddressCheck( addressValidationInProgress: Boolean, addressValidationError: Throwable?, checkResults: Map&lt;AddressCheckType, AddressCheckData&gt;, onClick: (type: AddressCheckType) -&gt; Unit )</ID>
     <ID>LongMethod:SecurityCheckPage.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun SecurityCheckScreen( navigation: HSNavigation, input: SecurityCheckPage.SecurityCheckInput )</ID>
@@ -1313,7 +1306,6 @@
     <ID>LongMethod:TransactionRecordRepositoryWalletSwitchTest.kt$TransactionRecordRepositoryWalletSwitchTest$@Test fun concurrentSetAndReload_doesNotThrowConcurrentModificationException()</ID>
     <ID>LongMethod:TransactionRecordRepositoryWalletSwitchTest.kt$TransactionRecordRepositoryWalletSwitchTest$@Test fun switchAccountWithSameFilters_slowGetTransactions_oldResultDiscarded()</ID>
     <ID>LongMethod:TransactionRecordRepositoryWalletSwitchTest.kt$TransactionRecordRepositoryWalletSwitchTest$@Test fun switchContactInSwapFilter_extraSwapAdaptersUseNewContact()</ID>
-    <ID>LongMethod:TransactionSearchComponents.kt$@Composable fun TransactionSearchField( query: String, onQueryChange: (String) -&gt; Unit, modifier: Modifier = Modifier, )</ID>
     <ID>LongMethod:TransactionSpeedUpCancelPage.kt$@Composable private fun TransactionSpeedUpCancelScreen( navigation: HSNavigation, page: TransactionSpeedUpCancelPage, input: TransactionSpeedUpCancelPage.Input, evmKitWrapper: EvmKitWrapper, )</ID>
     <ID>LongMethod:TransactionViewItemFactory.kt$TransactionViewItemFactory$private fun convertToViewItem( transactionItem: TransactionItem, matchedSwap: SwapProviderTransaction? = null ): TransactionViewItem</ID>
     <ID>LongMethod:TransactionViewItemFactory.kt$TransactionViewItemFactory$private fun createViewItemFromEvmTransactionRecord( record: EvmTransactionRecord, transactionItem: TransactionItem, progress: Float?, icon: TransactionViewItem.Icon?, ): TransactionViewItem</ID>
@@ -1373,7 +1365,6 @@
     <ID>LongParameterList:LitecoinAdapterTest.kt$LitecoinAdapterTest$( uid: String, type: MwebTransactionType, kind: MwebTransactionKind, amount: Long, fee: Long?, address: String?, transactionHash: String?, outputIds: List&lt;String&gt;, inputOutputIds: List&lt;String&gt; = emptyList(), timestamp: Long, height: Int?, pending: Boolean )</ID>
     <ID>LongParameterList:LoggingSettingsScreen.kt$( uiState: LoggingSettingsUiState, cameraAccess: LoginCameraAccess, onLogSuccessfulLoginsToggle: (Boolean) -&gt; Unit, onSelfieOnSuccessfulLoginToggle: (Boolean) -&gt; Unit, onLogUnsuccessfulLoginsToggle: (Boolean) -&gt; Unit, onSelfieOnUnsuccessfulLoginToggle: (Boolean) -&gt; Unit, onLogIntoDuressModeToggle: (Boolean) -&gt; Unit, onSelfieOnDuressLoginToggle: (Boolean) -&gt; Unit, onPasscodeToggle: (Boolean) -&gt; Unit, onDeleteAllContactsPasscodeToggle: (Boolean) -&gt; Unit, onSendLoginNotificationClick: (() -&gt; Unit)?, onDeleteAllAuthDataOnDuressToggle: (Boolean) -&gt; Unit, onAutoDeletePeriodChanged: (AutoDeletePeriod) -&gt; Unit, onDeleteAllLogs: () -&gt; Unit, onClose: () -&gt; Unit, unsuccessfulSelfieIsShared: Boolean = false, )</ID>
     <ID>LongParameterList:MainActivityViewModel.kt$MainActivityViewModel$( private val userManager: DefaultUserManager, private val accountManager: IAccountManager, private val systemInfoManager: ISystemInfoManager, private val localStorage: ILocalStorage, private val checkPremiumUseCase: CheckPremiumUseCase, private val calculatorModeService: CalculatorModeService, private val dispatcherProvider: DispatcherProvider, pinComponent: IPinComponent, private val keyStoreManager: IKeyStoreManager, private val loginRecordRepository: ILoginRecordRepository, )</ID>
-    <ID>LongParameterList:MainSettingsScreen.kt$( action: SettingsAction, navigation: HSNavigation, offlineBroadcastScanner: QrScannerLauncher, viewModel: MainSettingsViewModel, context: Context, rawTxScanTitle: String, walletConnectTitle: String, tonConnectTitle: String, importTransactionFile: () -&gt; Unit, )</ID>
     <ID>LongParameterList:MainSettingsViewModel.kt$MainSettingsViewModel$( private val backupManager: IBackupManager, private val systemInfoManager: ISystemInfoManager, private val termsManager: ITermsManager, private val pinComponent: IPinComponent, private val wcSessionManager: WCSessionManager, private val wcManager: WCManager, private val accountManager: IAccountManager, private val languageManager: LanguageManager, private val currencyManager: CurrencyManager, appUpdateChecker: AppUpdateChecker, private val localStorage: ILocalStorage, private val logLoginAttemptUseCase: LogLoginAttemptUseCase, )</ID>
     <ID>LongParameterList:MainViewModel.kt$MainViewModel$( private val pinComponent: IPinComponent, rateAppManager: IRateAppManager, private val backupManager: IBackupManager, private val termsManager: ITermsManager, private val accountManager: IAccountManager, private val releaseNotesManager: ReleaseNotesManager, private val localStorage: ILocalStorage, wcSessionManager: WCSessionManager, private val wcManager: WCManager, private val logLoginAttemptUseCase: LogLoginAttemptUseCase, private val deeplinkParser: DeeplinkParser )</ID>
     <ID>LongParameterList:MoneroKitManager.kt$MoneroKitManager$( private val moneroWalletServiceProvider: MoneroWalletServiceProvider, private val backgroundManager: IBackgroundManager, private val restoreSettingsManager: RestoreSettingsManager, private val backgroundKeepAliveManager: BackgroundKeepAliveManager, private val connectivityManager: IConnectivityManager, private val dispatcherProvider: DispatcherProvider, private val storageRouter: StorageRouter, private val removeMoneroWalletFilesUseCase: IRemoveMoneroWalletFilesUseCase, private val networkErrorTracker: NetworkErrorTracker, private val offlineModeManager: OfflineModeManager, )</ID>
@@ -1482,9 +1473,6 @@
     <ID>Material2:RestoreLocalPage.kt$import androidx.compose.material.rememberModalBottomSheetState</ID>
     <ID>Material2:RippleConfiguration.kt$import androidx.compose.material.ExperimentalMaterialApi</ID>
     <ID>Material2:RippleConfiguration.kt$import androidx.compose.material.RippleConfiguration</ID>
-    <ID>Material2:SearchBarV2.kt$import androidx.compose.material.OutlinedTextField</ID>
-    <ID>Material2:SearchBarV2.kt$import androidx.compose.material.Text</ID>
-    <ID>Material2:SearchBarV2.kt$import androidx.compose.material.TextFieldDefaults</ID>
     <ID>Material2:SecretKeyScreen.kt$import androidx.compose.material.ModalBottomSheetValue</ID>
     <ID>Material2:SecretKeyScreen.kt$import androidx.compose.material.rememberModalBottomSheetState</ID>
     <ID>Material2:SelectBlockchainsPage.kt$import androidx.compose.material.Divider</ID>
@@ -1890,7 +1878,6 @@
     <ID>ModifierMissing:BackupRequiredSheet.kt$BackupRequiredScreen</ID>
     <ID>ModifierMissing:BalanceCard.kt$BalanceCard</ID>
     <ID>ModifierMissing:BalanceCard.kt$BalanceCardInner</ID>
-    <ID>ModifierMissing:BalanceForAccount.kt$BalanceForAccount</ID>
     <ID>ModifierMissing:BalanceForAccount.kt$BalanceTitleRow</ID>
     <ID>ModifierMissing:BalanceItems.kt$BalanceItems</ID>
     <ID>ModifierMissing:BalanceNoAccount.kt$BalanceNoAccount</ID>
@@ -2002,7 +1989,6 @@
     <ID>ModifierMissing:RootedDeviceScreen.kt$RootedDeviceScreen</ID>
     <ID>ModifierMissing:SafetyRulesScreen.kt$SafetyRulesScreen</ID>
     <ID>ModifierMissing:SearchBar.kt$SearchBar</ID>
-    <ID>ModifierMissing:SearchBarV2.kt$SearchBarV2</ID>
     <ID>ModifierMissing:SecretKeyScreen.kt$SecretKeyScreen</ID>
     <ID>ModifierMissing:SecurityCheckPage.kt$AddressCheck</ID>
     <ID>ModifierMissing:SecurityCheckPage.kt$CheckLocked</ID>
@@ -2168,8 +2154,6 @@
     <ID>NestedFunctionType:OfflineSignConfirmation.kt$(onRequestOfflineSign: (() -&gt; Unit)?) -&gt; Unit</ID>
     <ID>NestedViewModelScopeLaunch:BaseSendViewModel.kt$BaseSendViewModel$recomputeGrace()</ID>
     <ID>NestedViewModelScopeLaunch:BlockchainSettingsViewModel.kt$BlockchainSettingsViewModel$sync(it)</ID>
-    <ID>NestedViewModelScopeLaunch:ConnectMiniAppViewModel.kt$ConnectMiniAppViewModel$checkTokenAvailability()</ID>
-    <ID>NestedViewModelScopeLaunch:ConnectMiniAppViewModel.kt$ConnectMiniAppViewModel$checkWalletStatus()</ID>
     <ID>NestedViewModelScopeLaunch:FaqViewModel.kt$FaqViewModel$launch { dataState.viewState?.let { viewState = it } if (dataState is DataState.Success) { didFetchFaqSections(dataState.data) } }</ID>
     <ID>NestedViewModelScopeLaunch:GuidesViewModel.kt$GuidesViewModel$launch { dataState.viewState?.let { viewState = it emitState() } if (dataState is DataState.Success) { didFetchGuideCategories(dataState.data) } }</ID>
     <ID>NestedViewModelScopeLaunch:ManageWalletsViewModel.kt$ManageWalletsViewModel$showError(Translator.getString(Res.string.error_no_active_account))</ID>
@@ -2199,7 +2183,6 @@
     <ID>NotNullAssertion:AccountsStorage.kt$AccountsStorage$record.words!!</ID>
     <ID>NotNullAssertion:Address.kt$this.purpose!!</ID>
     <ID>NotNullAssertion:BackupHardwareWalletUseCase.kt$BackupHardwareWalletUseCase$backgroundManager.currentActivity!!</ID>
-    <ID>NotNullAssertion:BalanceAccountsViewModel.kt$BalanceAccountsViewModel$activeAccountState.account!!</ID>
     <ID>NotNullAssertion:BiometricPromptDialog.kt$context?.let { createBiometricPrompt(it, onSuccess, onError) }!!</ID>
     <ID>NotNullAssertion:ChangeNowMapper.kt$ChangeNowMapper$dto.minAmount!!</ID>
     <ID>NotNullAssertion:ChecklistConfirmationSheet.kt$checkedItems[item.index]!!</ID>
@@ -2217,8 +2200,6 @@
     <ID>NotNullAssertion:ResendBitcoinViewModel.kt$ResendBitcoinViewModel$record.fee!!.decimalValue!!</ID>
     <ID>NotNullAssertion:ResendBitcoinViewModel.kt$ResendBitcoinViewModel$record.mainValue.decimalValue!!</ID>
     <ID>NotNullAssertion:ResendBitcoinViewModel.kt$ResendBitcoinViewModel$record.to?.firstOrNull()!!</ID>
-    <ID>NotNullAssertion:SearchBar.kt$menuItem.icon!!</ID>
-    <ID>NotNullAssertion:SearchBarV2.kt$menuItem.icon!!</ID>
     <ID>NotNullAssertion:SendTransactionServiceBitcoin.kt$SendTransactionServiceBitcoin$FeeRateProviderFactory.provider(token.blockchainType)!!</ID>
     <ID>NotNullAssertion:SendTransactionServiceBitcoin.kt$SendTransactionServiceBitcoin$addressState.validAddress?.hex!!</ID>
     <ID>NotNullAssertion:SendTransactionServiceBitcoin.kt$SendTransactionServiceBitcoin$amountState.amount!!</ID>
@@ -2302,8 +2283,6 @@
     <ID>ParameterNaming:ReleaseNotesPage.kt$onWhatsNewShown</ID>
     <ID>ParameterNaming:RootedDeviceScreen.kt$onIgnoreWarningClicked</ID>
     <ID>ParameterNaming:SearchBar.kt$onSearchTextChanged</ID>
-    <ID>ParameterNaming:SearchBarV2.kt$onSearchTextChanged</ID>
-    <ID>ParameterNaming:SearchField.kt$onSearchTextChanged</ID>
     <ID>ParameterNaming:SecuritySettingsPage.kt$onChangeDisplayClicked</ID>
     <ID>ParameterNaming:SecuritySettingsPage.kt$onDisableTransactionAutoHidePinClicked</ID>
     <ID>ParameterNaming:SecuritySettingsPage.kt$onSetTransactionAutoHidePinClicked</ID>
@@ -2402,7 +2381,6 @@
     <ID>RawSharedPreferencesEditor:LocalStorageManager.kt$LocalStorageManager$preferences.edit().putString(LAUNCH_PAGE, value?.name).apply()</ID>
     <ID>RawSharedPreferencesEditor:LocalStorageManager.kt$LocalStorageManager$preferences.edit().putString(MAIN_TAB, value?.name).apply()</ID>
     <ID>RawSharedPreferencesEditor:LocalStorageManager.kt$LocalStorageManager$preferences.edit().putString(MARKET_CURRENT_TAB, value?.name).apply()</ID>
-    <ID>RawSharedPreferencesEditor:LocalStorageManager.kt$LocalStorageManager$preferences.edit().putString(MARKET_FAVORITES_SORTING, value?.name).apply()</ID>
     <ID>RawSharedPreferencesEditor:LocalStorageManager.kt$LocalStorageManager$preferences.edit().putString(MARKET_FAVORITES_TIME_DURATION, value?.name).apply()</ID>
     <ID>RawSharedPreferencesEditor:LocalStorageManager.kt$LocalStorageManager$preferences.edit().putString(NOTIFICATION_ID, value).apply()</ID>
     <ID>RawSharedPreferencesEditor:LocalStorageManager.kt$LocalStorageManager$preferences.edit().putString(PIN, value).apply()</ID>
@@ -2416,13 +2394,51 @@
     <ID>RawSharedPreferencesEditor:LocalStorageManager.kt$LocalStorageManager$preferences.edit().remove(FAILED_ATTEMPTS).apply()</ID>
     <ID>RawSharedPreferencesEditor:LocalStorageManager.kt$LocalStorageManager$preferences.edit().remove(LOCKOUT_TIMESTAMP).apply()</ID>
     <ID>RawSharedPreferencesEditor:SharedPreferencesBeamResetMarker.kt$SharedPreferencesBeamResetMarker$preferences.edit().putBoolean(KEY, true).commit()</ID>
+    <ID>RealTimeWaitInTest:ActivateTokenViewModelTest.kt$ActivateTokenViewModelTest$delay(POLL_INTERVAL_MS)</ID>
+    <ID>RealTimeWaitInTest:BitcoinAdapterOfflinePollingTest.kt$BitcoinAdapterOfflinePollingTest$verify(timeout = COLLECTOR_TIMEOUT_MS) { kit.onEnterBackground() }</ID>
+    <ID>RealTimeWaitInTest:CoinDaoRelationRaceTest.kt$CoinDaoRelationRaceTest$sleep(TimeUnit.SECONDS.toMillis(5))</ID>
+    <ID>RealTimeWaitInTest:DefaultBalanceServiceTest.kt$DefaultBalanceServiceTest$sleep(1)</ID>
+    <ID>RealTimeWaitInTest:DesktopLevelChangeTest.kt$DesktopLevelChangeTest$delay(POLL_MS)</ID>
+    <ID>RealTimeWaitInTest:DesktopLevelChangeTest.kt$DesktopLevelChangeTest$sleep(SETTLE_MS)</ID>
+    <ID>RealTimeWaitInTest:DesktopLockFlowDesktopTest.kt$DesktopLockFlowDesktopTest$sleep(SETTLE_MS)</ID>
+    <ID>RealTimeWaitInTest:DesktopWalletStorageTest.kt$DesktopWalletStorageTest$delay(POLL_MS)</ID>
+    <ID>RealTimeWaitInTest:DuplicateWalletViewModelTest.kt$DuplicateWalletViewModelTest$delay(10)</ID>
+    <ID>RealTimeWaitInTest:Eip1559GasPriceServiceTest.kt$Eip1559GasPriceServiceTest$delay(POLL_MS)</ID>
+    <ID>RealTimeWaitInTest:HumanEntropyViewModelTest.kt$HumanEntropyViewModelTest$delay(5)</ID>
+    <ID>RealTimeWaitInTest:LitecoinKitPoolTest.kt$LitecoinKitPoolTest$sleep(50)</ID>
+    <ID>RealTimeWaitInTest:MarketSearchBarDesktopTest.kt$MarketSearchBarDesktopTest$sleep(10)</ID>
+    <ID>RealTimeWaitInTest:MarketSearchBarDesktopTest.kt$MarketSearchBarDesktopTest$sleep(100)</ID>
+    <ID>RealTimeWaitInTest:MarketSearchBarDesktopTest.kt$MarketSearchBarDesktopTest$sleep(30)</ID>
+    <ID>RealTimeWaitInTest:RecoveryPhraseViewModelTest.kt$RecoveryPhraseViewModelTest$delay(10)</ID>
+    <ID>RealTimeWaitInTest:SendZecOnDuressUseCaseNu8Test.kt$SendZecOnDuressUseCaseNu8Test$delay(1)</ID>
+    <ID>RealTimeWaitInTest:ThorchainKitManagerTest.kt$ThorchainKitManagerTest$delay(POLL_STEP_MS)</ID>
+    <ID>RealTimeWaitInTest:TokenBalanceServiceTest.kt$TokenBalanceServiceTest$delay(10)</ID>
+    <ID>RealTimeWaitInTest:TokenTransactionsServiceServiceVersionTest.kt$TokenTransactionsServiceServiceVersionTest$sleep(LEGACY_ADAPTER_READY_TIMEOUT_WINDOW_MS)</ID>
+    <ID>RealTimeWaitInTest:TokenTransactionsServiceServiceVersionTest.kt$TokenTransactionsServiceServiceVersionTest$sleep(SETTLE_MS)</ID>
+    <ID>RealTimeWaitInTest:TokenTransactionsServiceServiceVersionTest.kt$TokenTransactionsServiceServiceVersionTest$verify(timeout = 5_000) { repository.loadNext() }</ID>
+    <ID>RealTimeWaitInTest:TokenTransactionsServiceServiceVersionTest.kt$TokenTransactionsServiceServiceVersionTest$verify(timeout = ADAPTER_WAIT_MS) { rateRepository.fetchHistoricalRate(HistoricalRateKey("bitcoin", 1_700_000_000L)) }</ID>
+    <ID>RealTimeWaitInTest:TokenTransactionsServiceServiceVersionTest.kt$sleep(LEGACY_ADAPTER_READY_TIMEOUT_WINDOW_MS)</ID>
+    <ID>RealTimeWaitInTest:TokenTransactionsServiceServiceVersionTest.kt$verify(timeout = ADAPTER_WAIT_MS, exactly = 1) { repository.reloadItems() }</ID>
+    <ID>RealTimeWaitInTest:TokenTransactionsServiceTestSupport.kt$sleep(10)</ID>
+    <ID>RealTimeWaitInTest:TonStellarKitManagerOfflineGateTest.kt$TonKitManagerOfflineGateTest$coVerify(timeout = 5_000, exactly = 1) { mockTonKit.startListener() }</ID>
+    <ID>RealTimeWaitInTest:TonStellarKitManagerOfflineGateTest.kt$TonKitManagerOfflineGateTest$coVerify(timeout = 5_000, exactly = 1) { mockTonKit.stop() }</ID>
+    <ID>RealTimeWaitInTest:TonStellarKitManagerOfflineGateTest.kt$TonKitManagerOfflineGateTest$coVerify(timeout = 5_000, exactly = 1) { nextKit.stop() }</ID>
+    <ID>RealTimeWaitInTest:TonStellarKitManagerOfflineGateTest.kt$TonKitManagerOfflineGateTest$coVerify(timeout = 5_000, exactly = 2) { mockTonKit.startListener() }</ID>
+    <ID>RealTimeWaitInTest:TonStellarKitManagerOfflineGateTest.kt$TonKitManagerOfflineGateTest$coVerify(timeout = 5_000, exactly = 2) { mockTonKit.stop() }</ID>
+    <ID>RealTimeWaitInTest:TonStellarKitManagerOfflineGateTest.kt$TonKitManagerOfflineGateTest$sleep(1_500)</ID>
+    <ID>RealTimeWaitInTest:TonStellarKitManagerOfflineGateTest.kt$TonKitManagerOfflineGateTest$verify(timeout = 5_000) { offlineModeManager.isNetworkPaused(OfflineKey(nextAccount.id, BlockchainType.Ton)) }</ID>
+    <ID>RealTimeWaitInTest:TonStellarKitManagerOfflineGateTest.kt$TonKitManagerOfflineGateTest$verify(timeout = 5_000, atLeast = versions.size) { backgroundManager.stateFlow }</ID>
+    <ID>RealTimeWaitInTest:TorManagerTest.kt$TorManagerTest$sleep(Long.MAX_VALUE)</ID>
+    <ID>RealTimeWaitInTest:TorManagerTest.kt$TorManagerTest$sleep(PUMP_INTERVAL_MILLIS)</ID>
+    <ID>RealTimeWaitInTest:TronAdapterTest.kt$TronAdapterTest$coVerify(timeout = TIMEOUT_MS) { tronKit.estimateFee(any&lt;Contract&gt;()) }</ID>
+    <ID>RealTimeWaitInTest:WalletManagerTest.kt$WalletManagerTest$verify(timeout = TIMEOUT) { storage.forgetLoadedWallets() }</ID>
+    <ID>RealTimeWaitInTest:ZcashAdapterTestFixture.kt$CapturedAppLog$sleep(10)</ID>
     <ID>RethrowCaughtException:UnifiedAddressCheckerViewModel.kt$UnifiedAddressCheckerViewModel$throw e</ID>
     <ID>ReturnCount:DeniableEncryptionManager.kt$DeniableEncryptionManager$fun extractMessageFromBytes(container: ByteArray, password: String): ByteArray?</ID>
     <ID>ReturnCount:SyncPendingMultiSwapUseCase.kt$SyncPendingMultiSwapUseCase$private suspend fun findSwapProviderTransaction( providerTransactionId: String?, transactionId: String?, providerId: String, sideOut: SwapSide, amountOut: BigDecimal?, accountId: String, legStartTime: Long, ): SwapProviderTransaction?</ID>
     <ID>ReturnCount:TokenType.kt$TokenType.Companion$fun fromType(type: String, reference: String = ""): TokenType</ID>
     <ID>ReturnCount:TonConnectSendRequestViewModel.kt$TonConnectSendRequestViewModel$private suspend fun prepareEnv()</ID>
     <ID>ReturnCount:TonTransactionConverter.kt$TonTransactionConverter$private fun getActionType(action: Action, nftItems: Map&lt;String, NftItemRecord&gt;): TonTransactionRecord.Action.Type</ID>
-    <ID>RunCatchingGetOrNull:CollectDerivationsUseCase.kt$CollectDerivationsUseCase$runCatching { derivationConfig.derivations( blockchainType, tokenType.getPurpose() ).values.firstOrNull() }.getOrNull()</ID>
     <ID>RunCatchingGetOrNull:GetChangeNowAssociatedCoinTickerUseCase.kt$GetChangeNowAssociatedCoinTickerUseCase$runCatching { placeRepository.getChangeNowCoinAssociation(coinUid) .find { it.blockchain == blockchain }?.ticker }.getOrNull()</ID>
     <ID>SpreadOperator:AdapterExceptions.kt$(errorTextRes, *formatArgs)</ID>
     <ID>SpreadOperator:DesktopKoinGraphTest.kt$DesktopKoinGraphTest$( definition&lt;PassphraseTermsViewModel&gt;(Array&lt;String&gt;::class), definition&lt;HiddenWalletTermsViewModel&gt;(Array&lt;String&gt;::class), definition&lt;DuressPasswordViewModel&gt;(List::class), definition&lt;ConfirmPasswordViewModel&gt;(ConfirmPasswordPage.Check::class), definition&lt;LoggingDetailViewModel&gt;(Long::class), definition&lt;JournalSecretCheckViewModel&gt;(JournalSecretKind::class), definition&lt;JournalSecretPasswordViewModel&gt;(JournalSecretKind::class), definition&lt;SafetyRulesViewModel&gt;(SafetyRulesModule.SafetyRulesMode::class, List::class), definition&lt;ManageAccountsViewModel&gt;(ManageAccountsModule.Mode::class), definition&lt;NftCollectionsViewModel&gt;(NftCollectionSource::class), definition&lt;NftManageViewModel&gt;(NftCollectionSource::class), definition&lt;NftPreviewViewModel&gt;(NftCollectionSource::class, NftItemRecord::class), definition&lt;NftDomainRenewViewModel&gt;(List::class, Boolean::class), definition&lt;NftBurnViewModel&gt;(NftItemRecord::class, String::class, Boolean::class), definition&lt;WatchAddressViewModel&gt;(AddressParserChain::class), definition&lt;SelectBlockchainsViewModel&gt;(AccountType::class), definition&lt;BackupConfirmKeyViewModel&gt;(IRandomProvider::class), definition&lt;ShamirBackupViewModel&gt;(String::class, IRandomProvider::class, SecureRandom::class), definition&lt;RecoveryPhraseViewModel&gt;(RecoveryPhrasePage.RecoveryPhraseType::class), definition&lt;SelectBackupItemsViewModel&gt;(BackupViewItemFactory::class), definition&lt;BackupLocalPasswordViewModel&gt;(BackupType::class, PassphraseValidator::class), definition&lt;RestoreLocalViewModel&gt;(String::class, BackupViewItemFactory::class), definition&lt;EvmNetworkViewModel&gt;(Blockchain::class), definition&lt;AddRpcViewModel&gt;(Blockchain::class), definition&lt;SwapSelectCoinViewModel&gt;(Token::class, Account::class), definition&lt;TonConnectSendRequestViewModel&gt;(SignTransaction::class), *marketInjections(), *coinPageInjections(), *walletPageInjections(), *sendInjections(), )</ID>
@@ -2620,7 +2636,6 @@
     <ID>UnnecessaryFullyQualifiedNameRule:BiometricDisabledDialog.kt$cash.p.terminal.ui_compose.theme.ComposeAppTheme { BiometricDisabledDialog({}) }</ID>
     <ID>UnnecessaryFullyQualifiedNameRule:Exceptions.kt$NoDataException$cash.p.terminal.strings.helpers.Translator.getString(R.string.CoinPage_NoData)</ID>
     <ID>UnnecessaryFullyQualifiedNameRule:MainSettingsScreen.kt$cash.p.terminal.ui_compose.theme.ComposeAppTheme { Column { CellSingleLineLawrenceSection( listOf({ HsSettingCell( R.string.Settings_Faq, R.drawable.ic_faq_20, showAlert = true, onClick = { } ) }, { HsSettingCell( R.string.Guides_Title, R.drawable.ic_academy_20, onClick = { } ) }) ) Spacer(Modifier.height(32.dp)) CellSingleLineLawrenceSection( listOf { HsSettingCell( R.string.Settings_WalletConnect, R.drawable.ic_wallet_connect_20, counterBadge = "13", onClick = { } ) } ) } }</ID>
-    <ID>UnnecessaryFullyQualifiedNameRule:MainViewModel.kt$MainViewModel$cash.p.terminal.strings.helpers.Translator.getString(R.string.DeeplinkScheme)</ID>
     <ID>UnnecessaryFullyQualifiedNameRule:SolanaWalletManager.kt$SolanaWalletManager$cash.p.terminal.wallet.entities.EnabledWallet( tokenQueryId = token.tokenQuery.id, accountId = account.id, coinName = token.coin.name, coinCode = token.coin.code, coinDecimals = token.decimals, coinImage = token.coin.image )</ID>
     <ID>UnnecessaryFullyQualifiedNameRule:TransactionInfoServiceTest.kt$TransactionInfoServiceTest$cash.p.terminal.modules.transactions.FilterTransactionType.All</ID>
     <ID>UnnecessaryFullyQualifiedNameRule:WCErrorNoAccountSheet.kt$cash.p.terminal.ui_compose.theme.ComposeAppTheme { WalletConnectErrorNoAccount({}) }</ID>

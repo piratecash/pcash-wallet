@@ -24,6 +24,7 @@ class CustomRuleSetProvider : RuleSetProvider {
             ForbiddenCall(config),
             ExceptionClassNameShown(config),
             DirectModalBottomSheet(config),
+            RealTimeWaitInTest(config),
         )
     )
 }
