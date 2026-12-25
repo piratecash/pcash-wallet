@@ -13,6 +13,7 @@ import cash.p.terminal.ledger.domain.LedgerAppAccess
 import cash.p.terminal.ledger.ethereum.LedgerTokenDescriptorSync
 import cash.p.terminal.ledgerkit.LedgerSession
 import cash.p.terminal.modules.contacts.ContactsRepository
+import cash.p.terminal.modules.walletconnect.WCDelegate
 import cash.p.terminal.premium.domain.usecase.CheckPremiumUseCase
 import cash.p.terminal.shared.desktop.vault.DesktopStorageSession
 import cash.p.terminal.shared.desktop.vault.DesktopVault
@@ -71,7 +72,7 @@ class DesktopWalletSession(
                     if (servicesStarted.compareAndSet(false, true)) launch { startWalletServices() }
                 }
                 DesktopVaultState.NoVault -> onWiped()
-                DesktopVaultState.Locked -> Unit
+                DesktopVaultState.Locked -> accountHolders.onLocked()
             }
         }
     }
@@ -144,6 +145,8 @@ class DesktopWalletSession(
     }
 
     private suspend fun startWalletServices() = whileSessionOpen {
+        // Before the services: the cleanup of deleted accounts already uses the SDK.
+        accountHolders.startWalletConnect()
         walletServicesStarter.value.start()
         servicesMutex.withLock {
             if (sessionOpen) startAccountHolderServicesLocked()
@@ -191,6 +194,11 @@ class DesktopLedgerSessionHolders(
     val appAccess: LedgerAppAccess,
 )
 
+class DesktopDappConnectors(
+    val tonConnectManager: Lazy<TonConnectManager>,
+    val walletConnect: Lazy<DesktopWalletConnect>,
+)
+
 /** The wallet services that keep per-account state beyond what follows the account flows on its own. */
 class DesktopWalletAccountHolders(
     private val adapterManager: Lazy<IAdapterManager>,
@@ -198,7 +206,7 @@ class DesktopWalletAccountHolders(
     private val offlineModeManager: Lazy<OfflineModeManager>,
     private val bitcoinKitDatabaseManager: Lazy<BitcoinKitDatabaseManager>,
     private val amlStatusManager: Lazy<AmlStatusManager>,
-    private val tonConnectManager: Lazy<TonConnectManager>,
+    private val dappConnectors: DesktopDappConnectors,
     private val moneroHardwareGateway: Lazy<MoneroHardwareGateway>,
     private val ledger: DesktopLedgerSessionHolders,
     private val logGate: DesktopLogGate,
@@ -218,20 +226,28 @@ class DesktopWalletAccountHolders(
         transactionAdapterManager.value.awaitReleased(keptAccountIds)
         offlineModeManager.value.retainAccounts(keptAccountIds)
         bitcoinKitDatabaseManager.value.retainAccounts(keptAccountIds)
-        tonConnectManager.value.retainAccounts(keptAccountIds)
+        dappConnectors.tonConnectManager.value.retainAccounts(keptAccountIds)
     }
 
     /** A narrowing that fails before any release leaves no one to end it. */
     suspend fun onSessionClosed() {
         logGate.reset()
+        WCDelegate.dropPendingProposal()
         stopDescriptorSync()
         ledger.appAccess.retainProofs(emptySet())
         ledger.session.close()
-        if (tonConnectManager.isInitialized()) tonConnectManager.value.retainAccounts(emptySet())
+        if (dappConnectors.tonConnectManager.isInitialized()) {
+            dappConnectors.tonConnectManager.value.retainAccounts(emptySet())
+        }
         moneroHardwareGateway.value.retainSessions(emptySet())
     }
 
-    fun startTonConnect() = tonConnectManager.value.start()
+    /** As Android: nobody may approve later what was on screen when the wallet was locked. */
+    fun onLocked() = WCDelegate.dropPendingProposal()
+
+    suspend fun startWalletConnect() = dappConnectors.walletConnect.value.start()
+
+    fun startTonConnect() = dappConnectors.tonConnectManager.value.start()
 
     fun startDescriptorSync() = ledger.tokenDescriptorSync.value.start()
 
@@ -242,5 +258,9 @@ class DesktopWalletAccountHolders(
     suspend fun onSessionOpened() = offlineModeManager.value.reload()
 
     /** Reads for the current level, so it comes after the level is set. */
-    fun onLevelChanged() = amlStatusManager.value.reloadEnabled()
+    fun onLevelChanged() {
+        amlStatusManager.value.reloadEnabled()
+        // One that arrived under the lock belongs to the level that was locked.
+        WCDelegate.dropPendingProposal()
+    }
 }

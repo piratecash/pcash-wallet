@@ -35,6 +35,8 @@ import cash.p.terminal.modules.emergencytransfer.EmergencyTransferBanner
 import cash.p.terminal.modules.emergencytransfer.EmergencyTransferBannerProvider
 import cash.p.terminal.modules.displayoptions.DisplayPricePeriod
 import cash.p.terminal.modules.sendtokenselect.PrefilledData
+import cash.p.terminal.modules.walletconnect.ConnectionLinkResult
+import cash.p.terminal.modules.walletconnect.SupportState
 import cash.p.terminal.resources.Balance_Error_InvalidQrCode
 import cash.p.terminal.resources.Res
 import cash.p.terminal.ui_compose.entities.ViewState
@@ -145,6 +147,8 @@ class BalanceViewModel(
         private set
 
     var walletConnectPairingFailed by mutableStateOf(false)
+        private set
+    var walletConnectNotSupported by mutableStateOf<SupportState?>(null)
         private set
 
     private var displayDiffOptionType = localStorage.displayDiffOptionType
@@ -483,6 +487,7 @@ class BalanceViewModel(
 
     fun onHandleRoute() {
         walletConnectPairingFailed = false
+        walletConnectNotSupported = null
     }
 
     override fun onCleared() {
@@ -626,10 +631,17 @@ class BalanceViewModel(
     fun handleScannedData(scannedText: String) {
         if (hardwareCardVerificationManager.isActiveAccountLocked) return
         addressScanJob?.cancel()
-        val connectionLink = platformActions.openConnectionLink(scannedText, viewModelScope) { paired ->
-            walletConnectPairingFailed = !paired
+        viewModelScope.launch {
+            when (val result = platformActions.openConnectionLink(scannedText, viewModelScope)) {
+                null -> handleScannedWalletData(scannedText)
+                ConnectionLinkResult.Paired -> Unit
+                ConnectionLinkResult.InvalidLink -> walletConnectPairingFailed = true
+                is ConnectionLinkResult.WalletConnectNotSupported -> walletConnectNotSupported = result.supportState
+            }
         }
-        if (connectionLink) return
+    }
+
+    private fun handleScannedWalletData(scannedText: String) {
         val shamirShare = scannedText.toShamirPrefillOrNull()
         if (scannedText.startsWith(SeedPhraseQrCrypto.QR_PREFIX)) {
             handleEncryptedSeedQr(scannedText)

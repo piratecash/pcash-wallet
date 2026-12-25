@@ -1,5 +1,6 @@
 package cash.p.terminal.di
 
+import cash.p.terminal.modules.walletconnect.WalletConnectAvailability
 import cash.p.terminal.ui.compose.BalanceHideOnFlipHandler
 import cash.p.terminal.core.BalanceSettingsStorage
 import cash.p.terminal.core.TransactionSettingsStorage
@@ -219,8 +220,6 @@ import cash.p.terminal.modules.pin.DuressSecretController
 import cash.p.terminal.modules.pin.DuressSecretPages
 import cash.p.terminal.modules.pin.PinDuressSecretController
 import cash.p.terminal.modules.pin.hiddenwallet.HiddenWalletPinPolicy
-import cash.p.terminal.modules.walletconnect.WCManager
-import cash.p.terminal.modules.walletconnect.WCWalletRequestHandler
 import cash.p.terminal.wallet.favorites.MarketFavoritesChangeListener
 import cash.p.terminal.wallet.favorites.MarketFavoritesMigration
 import cash.p.terminal.widgets.MarketWatchlistResetCleaner
@@ -234,10 +233,6 @@ import cash.p.terminal.modules.balance.AndroidBalancePlatformActions
 import cash.p.terminal.modules.balance.BalancePlatformActions
 import cash.p.terminal.modules.managewallets.AndroidHardwareWalletKeyProvisioner
 import cash.p.terminal.modules.managewallets.HardwareWalletKeyProvisioner
-import cash.p.terminal.modules.walletconnect.WCSessionManager
-import cash.p.terminal.modules.walletconnect.handler.WCHandlerEvm
-import cash.p.terminal.modules.walletconnect.stellar.WCHandlerStellar
-import cash.p.terminal.modules.walletconnect.storage.WCSessionStorage
 import cash.p.terminal.network.data.AppHeadersProvider
 import cash.p.terminal.network.pirate.di.PREMIUM_API_BASE_URL_QUALIFIER
 import cash.p.terminal.premium.di.PREMIUM_IS_DEBUG_QUALIFIER
@@ -421,19 +416,6 @@ val managerModule = module {
     singleOf(::AndroidBackupFileLauncher) bind BackupFileLauncher::class
     singleOf(::AndroidDeleteContactsPinSettings) bind DeleteContactsPinSettings::class
     singleOf(::RateAppManager) bind IRateAppManager::class
-    singleOf(::WCSessionStorage)
-    single {
-        WCManager(
-            accountManager = get(),
-            dispatcherProvider = get(),
-            hardwareCardVerificationManager = get(),
-        ).also {
-            it.addWcHandler(WCHandlerEvm(get(), get()))
-            it.addWcHandler(WCHandlerStellar(get(), get()))
-        }
-    }
-    singleOf(::WCSessionManager)
-    factoryOf(::WCWalletRequestHandler)
 
     singleOf(::Mnemonic)
 
@@ -562,6 +544,7 @@ val managerModule = module {
     // Guides
     single { GuidesManager }
     singleOf(::GuidesRepository)
+    single { WalletConnectAvailability(available = true) }
 
     // Pending transactions
     singleOf(::OfflineQrCodeSaver) bind OfflineQrImageSaver::class

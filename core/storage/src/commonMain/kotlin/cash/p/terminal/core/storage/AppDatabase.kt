@@ -37,6 +37,7 @@ import cash.p.terminal.entities.UserDeletedWallet
 import cash.p.terminal.entities.ZcashSingleUseAddress
 import cash.p.terminal.modules.chart.ChartIndicatorSetting
 import cash.p.terminal.modules.pin.core.Pin
+import cash.p.terminal.modules.walletconnect.storage.WalletConnectSentTransaction
 import cash.p.terminal.modules.walletconnect.storage.WalletConnectV2Session
 import cash.p.terminal.wallet.entities.AccountRecord
 import cash.p.terminal.wallet.entities.EnabledWallet
@@ -46,7 +47,7 @@ import io.horizontalsystems.core.storage.LogEntry
 const val APP_DATABASE_NAME = "db_p_cash"
 
 @Database(
-    version = 129,
+    version = 130,
     exportSchema = false,
     entities = [
         EnabledWallet::class,
@@ -57,6 +58,7 @@ const val APP_DATABASE_NAME = "db_p_cash"
         LogEntry::class,
         FavoriteCoin::class,
         WalletConnectV2Session::class,
+        WalletConnectSentTransaction::class,
         RestoreSettingRecord::class,
         ActiveAccount::class,
         AddressLabel::class,

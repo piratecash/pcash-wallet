@@ -1,10 +1,13 @@
 package cash.p.terminal.shared.desktop.session
 
+import androidx.sqlite.SQLiteDriver
+import androidx.sqlite.execSQL
 import cash.p.terminal.core.TestDispatcherProvider
 import cash.p.terminal.feature.market.di.marketFeatureModule
 import cash.p.terminal.modules.chart.ChartIndicatorStorage
 import cash.p.terminal.network.di.networkModule
 import cash.p.terminal.shared.desktop.DesktopChartIndicatorStorage
+import cash.p.terminal.shared.desktop.WalletConnectSdk
 import cash.p.terminal.shared.desktop.vault.TEST_ARGON2
 import cash.p.terminal.shared.desktop.vault.TEST_NOISE
 import cash.p.terminal.vault.Argon2Params
@@ -41,6 +44,7 @@ import io.horizontalsystems.ethereumkit.core.EthereumKit
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -66,6 +70,7 @@ internal class DesktopWalletGraph(
     val dataDirectory: File,
     val piratePlaceRepository: PiratePlaceRepository = mockk(relaxed = true),
     private val argon2: Argon2Params = TEST_ARGON2,
+    private val walletConnectSdk: WalletConnectSdk = TestWalletConnectSdk(IOException("No WalletConnect in tests")),
 ) {
     // A process holds one DataStore per file, and a restart in the same JVM cannot release the first one.
     private val settingsStore = DesktopSettingsStore(File(dataDirectory, "settings.preferences_pb"))
@@ -152,6 +157,7 @@ internal class DesktopWalletGraph(
         single<DispatcherProvider> { TestDispatcherProvider(Dispatchers.Unconfined, scope) }
         single { piratePlaceRepository }
         single { relauncher }
+        single { walletConnectSdk }
         single<StorageCheckpoints> { checkpoints }
         single { chartIndicatorStorage } bind ChartIndicatorStorage::class
         single<MarketFavoritesManager> { mockk { coEvery { getAll() } returns emptyList() } }
@@ -162,6 +168,24 @@ internal class DesktopWalletGraph(
                 every { activeWallets } answers { wallets.value }
             }
         }
+    }
+}
+
+/** Opens the databases the real SDK opens, without its network; then fails when [failure] is given. */
+internal class TestWalletConnectSdk(private val failure: Throwable? = null) : WalletConnectSdk {
+    val directories = mutableListOf<File>()
+
+    override fun initialize(storageDirectory: File, databaseDriver: SQLiteDriver) {
+        directories += storageDirectory
+        SDK_DATABASES.forEach { name ->
+            databaseDriver.open(File(storageDirectory, name).path)
+                .execSQL("CREATE TABLE IF NOT EXISTS wc_topics (id TEXT)")
+        }
+        failure?.let { throw it }
+    }
+
+    private companion object {
+        val SDK_DATABASES = listOf("WalletConnectKeys.db", "WalletConnectAndroidCore.db", "WalletConnectV2.db")
     }
 }
 

@@ -550,6 +550,12 @@
     <string name="WalletConnect_Error_UnsupportedMethods">Nicht unterstützte Methoden: %s</string>
     <string name="WalletConnect_Error_UnsupportedEvents">Nicht unterstützte Ereignisse: %s</string>
     <string name="WalletConnect_Error_RequestNotFoundError">Fehler: Anfrage nicht gefunden</string>
+    <string name="wallet_connect_request_expired">Anfrage abgelaufen</string>
+    <string name="wallet_connect_unavailable">WalletConnect ist nicht verfügbar. Starten Sie die App neu.</string>
+    <string name="wallet_connect_request_already_answered">Anfrage bereits beantwortet</string>
+    <string name="wallet_connect_transaction_status_unknown">Der Status der Transaktion ist unbekannt. Prüfen Sie den Transaktionsverlauf.</string>
+    <string name="wallet_connect_answer_not_delivered">Die Transaktion wurde gesendet, aber die Antwort wurde der dApp nicht zugestellt.</string>
+    <string name="wallet_connect_request_before_update">Diese Anfrage ist vor dem Update eingegangen. Prüfen Sie den Transaktionsverlauf und wiederholen Sie sie in der dApp.</string>
     <string name="WalletConnect_NoConnection">Sie haben keine verbundenen dApps</string>
     <string name="WalletConnect_PendingRequests">Ausstehende Anfragen</string>
     <string name="wallet_connect_verify_scam_title">Bekannter Betrug</string>

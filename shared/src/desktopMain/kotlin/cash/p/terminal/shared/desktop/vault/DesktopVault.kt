@@ -51,7 +51,9 @@ class DesktopVault(
 ) {
     private val logger = Logger.withTag("DesktopVault")
     private val releaseScope = CoroutineScope(dispatcherProvider.io + SupervisorJob())
-    private val mutex = Mutex()
+
+    /** Held by every vault operation; a coroutine takes it directly, blocking code goes through [exclusive]. */
+    internal val mutex = Mutex()
     private val lock = object : VaultLock {
         override fun <T> exclusive(block: () -> T): T = runBlocking { mutex.withLock { block() } }
     }

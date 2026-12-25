@@ -23,13 +23,16 @@ import cash.p.terminal.widgets.MarketWidget
 import androidx.datastore.core.DataMigration
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
+import com.reown.walletkit.client.WalletKit
 import io.mockk.Called
 import io.mockk.coEvery
 import io.mockk.coVerifyOrder
 import io.mockk.coVerify
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
 import io.mockk.mockkObject
+import io.mockk.runs
 import io.mockk.unmockkAll
 import io.mockk.verify
 import kotlinx.coroutines.CoroutineScope
@@ -158,7 +161,7 @@ class ResetUseCaseTest {
 
     @Test
     fun invoke_intentOrBeamCleanupFails_hasNoGlobalDestructiveEffects() = runTest {
-        mockkObject(WCDelegate)
+        mockkObject(WCDelegate, WalletKit)
         coEvery { preflight.prepareExplicitReset() } throws AccountDeletionBlockedException()
 
         assertFailsWith<AccountDeletionBlockedException> { reset()() }
@@ -184,7 +187,7 @@ class ResetUseCaseTest {
 
     @Test
     fun invoke_tangemClearAllBlocked_stopsBeforeBeamAndDestructiveSteps() = runTest {
-        mockkObject(WCDelegate)
+        mockkObject(WCDelegate, WalletKit)
         coEvery { clearPendingTangemImportUseCase.clearAllOrThrow() } throws AccountDeletionBlockedException()
 
         assertFailsWith<AccountDeletionBlockedException> { reset()() }
@@ -192,9 +195,21 @@ class ResetUseCaseTest {
         coVerify(exactly = 1) { clearPendingTangemImportUseCase.clearAllOrThrow() }
         coVerify(exactly = 0) { preflight.prepareExplicitReset() }
         verify {
-            listOf(WCDelegate, context, localStorage, database, keyStoreCleaner, contacts, glance, icons) wasNot Called
+            listOf(
+                WCDelegate, WalletKit, context, localStorage, database, keyStoreCleaner, contacts, glance, icons,
+            ) wasNot Called
         }
         coVerify(exactly = 0) { preflight.finishExplicitReset() }
+    }
+
+    @Test
+    fun invoke_sessionDeletionFails_stillDeletesPairings() = runTest {
+        prepareFilePurge()
+        every { WalletKit.deleteAllSessionsLocally() } throws IOException("sessions")
+
+        reset()()
+
+        verify(exactly = 1) { WCDelegate.deleteAllPairings(any()) }
     }
 
     @Test
@@ -207,7 +222,7 @@ class ResetUseCaseTest {
         coVerifyOrder {
             clearPendingTangemImportUseCase.clearAllOrThrow()
             preflight.prepareExplicitReset()
-            WCDelegate.getActiveSessions()
+            WalletKit.deleteAllSessionsLocally()
             keyStoreCleaner.cleanExplicitReset()
         }
         verify { listOf(context, database, contacts, glance, icons) wasNot Called }
@@ -309,8 +324,8 @@ class ResetUseCaseTest {
     }
 
     private fun prepareReset() {
-        mockkObject(WCDelegate)
-        every { WCDelegate.getActiveSessions() } returns emptyList()
+        mockkObject(WCDelegate, WalletKit)
+        every { WalletKit.deleteAllSessionsLocally() } just runs
         every { WCDelegate.deleteAllPairings() } returns Unit
         every { localStorage.appIcon } returns null
     }

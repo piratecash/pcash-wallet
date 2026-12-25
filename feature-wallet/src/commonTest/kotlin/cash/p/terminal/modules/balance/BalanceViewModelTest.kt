@@ -18,6 +18,8 @@ import cash.p.terminal.modules.emergencytransfer.EmergencyTransferBanner
 import cash.p.terminal.modules.emergencytransfer.EmergencyTransferBannerProvider
 import cash.p.terminal.modules.offline.OperationAvailability
 import cash.p.terminal.modules.settings.appearance.PriceChangeInterval
+import cash.p.terminal.modules.walletconnect.ConnectionLinkResult
+import cash.p.terminal.modules.walletconnect.SupportState
 import cash.p.terminal.premium.domain.usecase.PremiumType
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.ActiveAccountState
@@ -39,6 +41,8 @@ import cash.p.terminal.wallet.tokenQueryId
 import cash.p.terminal.wallet.useCases.WalletUseCase
 import io.horizontalsystems.core.DispatcherProvider
 import io.horizontalsystems.core.entities.BlockchainType
+import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.unmockkAll
@@ -759,14 +763,30 @@ class BalanceViewModelTest : KoinTest {
 
         viewModel.handleScannedData("wc:test@2")
 
-        verify(exactly = 0) { platformActions.openConnectionLink(any(), any(), any()) }
+        coVerify(exactly = 0) { platformActions.openConnectionLink(any(), any()) }
         assertTrue(detectorThreads.isEmpty())
         assertNull(viewModel.uiState.openOfflineBroadcast)
         assertNull(viewModel.uiState.openSend)
     }
 
+    @Test
+    fun handleScannedData_connectionLinkFails_reportsWhyUntilHandled() {
+        val notSupported = ConnectionLinkResult.WalletConnectNotSupported(SupportState.NotSupported)
+        val viewModel = createViewModel(platformActions(ConnectionLinkResult.InvalidLink, notSupported))
+
+        viewModel.handleScannedData("wc:test@2")
+        assertTrue(viewModel.walletConnectPairingFailed)
+        viewModel.onHandleRoute()
+        assertFalse(viewModel.walletConnectPairingFailed)
+
+        viewModel.handleScannedData("wc:test@2")
+        assertEquals(SupportState.NotSupported, viewModel.walletConnectNotSupported)
+        viewModel.onHandleRoute()
+        assertNull(viewModel.walletConnectNotSupported)
+    }
+
     private fun createViewModel(
-        platformActions: BalancePlatformActions = mockk(relaxed = true),
+        platformActions: BalancePlatformActions = platformActions(null),
     ): BalanceViewModel {
         val addressHandlerFactory = mockk<AddressHandlerFactory> {
             every { parserChain(null) } returns parserChain
@@ -806,4 +826,8 @@ class BalanceViewModelTest : KoinTest {
         const val OFFLINE_PAYLOAD = "pcash:tx:v1:payload"
         const val RAW_TX_HEX = "0200000001abcdef0123456789abcdef"
     }
+}
+
+private fun platformActions(vararg results: ConnectionLinkResult?) = mockk<BalancePlatformActions>(relaxed = true) {
+    coEvery { openConnectionLink(any(), any()) } returnsMany results.toList()
 }

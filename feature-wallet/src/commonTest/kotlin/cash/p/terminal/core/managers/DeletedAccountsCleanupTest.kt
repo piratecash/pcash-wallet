@@ -24,7 +24,8 @@ class DeletedAccountsCleanupTest {
     private val restore = mockk<RestoreSettingsManager>(relaxed = true)
     private val cleaner = mockk<IAccountCleaner>(relaxed = true)
     private val preflight = mockk<AccountDeletionPreflight>(relaxed = true)
-    private val cleanup = DeletedAccountsCleanup(manager, storage, restore, cleaner, preflight)
+    private val listener = mockk<DeletedAccountsListener>(relaxed = true)
+    private val cleanup = DeletedAccountsCleanup(manager, storage, restore, cleaner, preflight, listOf(listener))
     private val ids = listOf("deleted-account")
 
     // Startup runs this without a CoroutineExceptionHandler, so a still-blocked reset must not
@@ -77,8 +78,20 @@ class DeletedAccountsCleanupTest {
             restore.backfillTrezorMoneroRestoreHeights(any())
             preflight.ensureCanDelete(ids)
             cleaner.clearAccounts(ids)
+            listener.onAccountDeleted(ids.single())
             manager.clearDeleted(ids)
         }
+    }
+
+    @Test
+    fun invoke_listenerFails_retainsTombstoneAndCleansOtherAccounts() = runTest {
+        every { manager.getDeletedAccountIds() } returns listOf("failing", "other")
+        every { listener.onAccountDeleted("failing") } throws IllegalStateException("store closed")
+
+        cleanup()
+
+        verify(exactly = 0) { manager.clearDeleted(listOf("failing")) }
+        verify { manager.clearDeleted(listOf("other")) }
     }
 
     @Test

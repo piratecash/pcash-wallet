@@ -27,6 +27,7 @@ import cash.p.terminal.core.convertedError
 import cash.p.terminal.core.isNative
 import cash.p.terminal.core.managers.EvmKitWrapper
 import cash.p.terminal.core.managers.PendingTransactionRegistrar
+import cash.p.terminal.core.managers.PreparedEvmTransaction
 import cash.p.terminal.core.tryOrNull
 import cash.p.terminal.entities.PendingTransactionDraft
 import cash.p.terminal.modules.evmfee.Cautions
@@ -68,6 +69,7 @@ import cash.p.terminal.wallet.getMaxSendableBalance
 import io.horizontalsystems.ethereumkit.core.LegacyGasPriceProvider
 import io.horizontalsystems.ethereumkit.core.eip1559.Eip1559GasPriceProvider
 import io.horizontalsystems.ethereumkit.decorations.TransactionDecoration
+import io.horizontalsystems.ethereumkit.models.FullTransaction
 import io.horizontalsystems.ethereumkit.models.GasPrice
 import io.horizontalsystems.ethereumkit.models.TransactionData
 import io.reactivex.Flowable
@@ -90,6 +92,11 @@ import cash.p.terminal.core.managers.EvmBlockchainManager
 import cash.p.terminal.wallet.MarketKitWrapper
 import io.horizontalsystems.core.CurrencyManager
 
+/** Asked between signing, which may wait for a hardware wallet, and the broadcast; throws to stop it. */
+fun interface BroadcastGuard {
+    fun beforeBroadcast(prepared: PreparedEvmTransaction)
+}
+
 class SendTransactionServiceEvm(
     token: Token,
     initialGasPrice: GasPrice? = null,
@@ -97,7 +104,8 @@ class SendTransactionServiceEvm(
     private val ignoreMevErrors: Boolean = false,
     private val evmKitWrapper: EvmKitWrapper = checkNotNull(
         getKoinInstance<EvmBlockchainManager>().getEvmKitManager(token.blockchainType).evmKitWrapper
-    ) { "EVM kit is not running for ${token.blockchainType.uid}" }
+    ) { "EVM kit is not running for ${token.blockchainType.uid}" },
+    private val broadcastGuard: BroadcastGuard? = null,
 ) : ISendTransactionService<BaseEvmAdapter>(token) {
     private val gasPriceService: IEvmGasPriceService by lazy {
         val evmKit = evmKitWrapper.evmKit
@@ -299,40 +307,40 @@ class SendTransactionServiceEvm(
     override suspend fun sendTransaction(mevProtectionEnabled: Boolean): SendTransactionResult {
         val transaction = requireValidTransaction()
 
-        val transactionData = transaction.transactionData
-        val gasPrice = transaction.gasData.gasPrice
-        val gasLimit = transaction.gasData.gasLimit
-        val nonce = transaction.nonce
-
         var pendingTxId: String? = null
-        var signedNonce: Long? = null
         try {
-            sendAmount?.let { amount ->
-                val sdkBalance = adapterManager.getBalanceAdapterForWallet(wallet)
-                    ?.balanceData?.available ?: adapter.maxSpendableBalance
-                val draft = PendingTransactionDraft(
-                    wallet = wallet,
-                    token = wallet.token,
-                    amount = amount,
-                    fee = if (token.type.isNative) BigDecimal(
-                        transaction.gasData.estimatedFee, feeToken.decimals
-                    ) else null,
-                    sdkBalanceAtCreation = sdkBalance,
-                    fromAddress = evmKitWrapper.evmKit.receiveAddress.eip55,
-                    toAddress = transactionData.to.eip55,
-                    nonce = nonce
-                )
-                pendingTxId = pendingRegistrar.register(draft)
-            }
-
-            val prepared = evmKitWrapper.prepare(
-                transactionData,
-                gasPrice,
-                gasLimit,
-                nonce,
-                mevProtectionEnabled
+            pendingTxId = sendAmount?.let { registerPending(it, transaction) }
+            return SendTransactionResult.Evm(
+                signAndBroadcast(transaction.toSignRequest(), mevProtectionEnabled, pendingTxId)
             )
-            signedNonce = prepared.rawTransaction.nonce
+        } catch (e: Throwable) {
+            pendingTxId?.let { pendingRegistrar.deleteFailed(it) }
+            throw e
+        }
+    }
+
+    fun requireOnline() = offlineOperationGate.requireOnline(wallet)
+
+    /** Signs exactly [request], whatever the current settings are, and broadcasts it again. */
+    suspend fun resend(request: OfflineEvmSignRequest) {
+        requireOnline()
+        signAndBroadcast(request)
+    }
+
+    private suspend fun signAndBroadcast(
+        request: OfflineEvmSignRequest,
+        mevProtectionEnabled: Boolean = false,
+        pendingTxId: String? = null,
+    ): FullTransaction {
+        val prepared = evmKitWrapper.prepare(
+            request.transactionData,
+            request.gasPrice,
+            request.gasLimit,
+            request.nonce,
+            mevProtectionEnabled
+        )
+        broadcastGuard?.beforeBroadcast(prepared)
+        try {
             // A lost RPC response still leaves the transaction on-chain, so mark it while the
             // hash is already final. The broadcast result may identify another transaction.
             markTransactionCreated(prepared.hash)
@@ -340,26 +348,44 @@ class SendTransactionServiceEvm(
             val fullTransaction = evmKitWrapper.broadcast(prepared)
 
             pendingTxId?.let { pendingRegistrar.updateTxId(it, prepared.hash) }
-
-            return SendTransactionResult.Evm(fullTransaction)
+            return fullTransaction
         } catch (e: Throwable) {
             // The signed transaction may have reached the network: a re-confirm must reuse its nonce.
-            // Pin it first so a failing cleanup below cannot skip it.
-            signedNonce?.let(nonceService::fixNonce)
-            pendingTxId?.let { pendingRegistrar.deleteFailed(it) }
+            // Pin it first so a failing cleanup in the caller cannot skip it.
+            nonceService.fixNonce(prepared.rawTransaction.nonce)
             throw e
         }
     }
 
-    fun offlineSignRequest(): OfflineEvmSignRequest {
-        val transaction = requireValidTransaction()
-        return OfflineEvmSignRequest(
-            transactionData = transaction.transactionData,
-            gasPrice = transaction.gasData.gasPrice,
-            gasLimit = transaction.gasData.gasLimit,
-            nonce = transaction.nonce,
+    private suspend fun registerPending(
+        amount: BigDecimal,
+        transaction: SendEvmSettingsService.Transaction,
+    ): String {
+        val sdkBalance = adapterManager.getBalanceAdapterForWallet(wallet)
+            ?.balanceData?.available ?: adapter.maxSpendableBalance
+        val draft = PendingTransactionDraft(
+            wallet = wallet,
+            token = wallet.token,
+            amount = amount,
+            fee = if (token.type.isNative) BigDecimal(
+                transaction.gasData.estimatedFee, feeToken.decimals
+            ) else null,
+            sdkBalanceAtCreation = sdkBalance,
+            fromAddress = evmKitWrapper.evmKit.receiveAddress.eip55,
+            toAddress = transaction.transactionData.to.eip55,
+            nonce = transaction.nonce
         )
+        return pendingRegistrar.register(draft)
     }
+
+    fun offlineSignRequest(): OfflineEvmSignRequest = requireValidTransaction().toSignRequest()
+
+    private fun SendEvmSettingsService.Transaction.toSignRequest() = OfflineEvmSignRequest(
+        transactionData = transactionData,
+        gasPrice = gasData.gasPrice,
+        gasLimit = gasData.gasLimit,
+        nonce = nonce,
+    )
 
     private fun requireValidTransaction(): SendEvmSettingsService.Transaction {
         val transaction = checkNotNull(transaction) { "Transaction is empty" }

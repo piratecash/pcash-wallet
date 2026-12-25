@@ -50,6 +50,8 @@ import cash.p.terminal.modules.settings.donate.DonateTokenSelectPage
 import cash.p.terminal.modules.tonconnect.TonConnectMainPage
 import cash.p.terminal.modules.transactions.TransactionsScreen
 import cash.p.terminal.modules.transactions.TransactionsViewModel
+import cash.p.terminal.modules.walletconnect.WalletConnectCounters
+import cash.p.terminal.modules.walletconnect.WalletConnectEntry
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.viewModelStoreOwnerForPage
@@ -65,6 +67,7 @@ import cash.p.terminal.modules.settings.main.settingsAlertPainter
 import cash.p.terminal.shared.settings.appShareText
 import cash.p.terminal.shared.settings.SettingsPages
 import cash.p.terminal.shared.settings.currentLanguageName
+import cash.p.terminal.shared.settings.walletConnectCounter
 import cash.p.terminal.ui_compose.components.ConnectionStatusView
 import cash.p.terminal.ui_compose.components.LocalHudMessenger
 import cash.p.terminal.ui_compose.components.LocalUrlOpener
@@ -84,7 +87,6 @@ import org.koin.compose.viewmodel.koinViewModel
 /** Screens that exist only on Android; the rows would be dead taps here. */
 private val DESKTOP_HIDDEN_SETTINGS = setOf(
     SettingsAction.MiniApp,
-    SettingsAction.WalletConnect,
     SettingsAction.SoftwareUpdate,
     SettingsAction.AdvancedSecurity,
     SettingsAction.RateApp,
@@ -227,6 +229,7 @@ private fun SettingsPane(navigation: HSNavigation) {
     val urlOpener = LocalUrlOpener.current
     val shareApp = rememberShareAppToClipboard(uiState.appWebPageLink)
     val importTransactionFile = rememberImportTransactionFile(navigation)
+    val walletConnect = koinInject<WalletConnectEntry>()
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -260,7 +263,7 @@ private fun SettingsPane(navigation: HSNavigation) {
                     SettingsAction.PremiumSettings -> navigation.slideFromRight(PremiumSettingsPage())
                     SettingsAction.Donate -> navigation.slideFromRight(DonateTokenSelectPage())
                     else -> {
-                        navigation.openWalletSetting(action, importTransactionFile)
+                        navigation.openWalletSetting(action, walletConnect, importTransactionFile)
                         openAboutSetting(action, navigation, urlOpener, shareApp)
                     }
                 }
@@ -272,9 +275,14 @@ private fun SettingsPane(navigation: HSNavigation) {
     }
 }
 
-private fun HSNavigation.openWalletSetting(action: SettingsAction, importTransactionFile: () -> Unit) {
+private fun HSNavigation.openWalletSetting(
+    action: SettingsAction,
+    walletConnect: WalletConnectEntry,
+    importTransactionFile: () -> Unit,
+) {
     when (action) {
         SettingsAction.SwapProviders -> slideFromRight(SwapProvidersSettingsPage())
+        SettingsAction.WalletConnect -> walletConnect.open(this)
         SettingsAction.TonConnect -> slideFromRight(TonConnectMainPage(null))
         SettingsAction.OfflineBroadcast -> slideFromRight(OfflineBroadcastInputPage())
         SettingsAction.ImportTransactionFile -> importTransactionFile()
@@ -343,6 +351,9 @@ private fun rememberSettingsUiState(): MainSettingUiState {
     }.collectAsStateWithLifecycle(currencyManager.baseCurrency.code)
     val allTermsAccepted = rememberAllTermsAccepted()
     val (allBackedUp, hasNonStandardAccount) = rememberBackupState()
+    val walletConnect = koinInject<WalletConnectEntry>()
+    val connections by remember(walletConnect) { walletConnect.counters }
+        .collectAsStateWithLifecycle(WalletConnectCounters())
     return MainSettingUiState(
         isUpdateAvailable = false,
         currentLanguage = currentLanguage,
@@ -350,12 +361,12 @@ private fun rememberSettingsUiState(): MainSettingUiState {
         appWebPageLink = SharedAppConfig.appWebPageLink,
         hasNonStandardAccount = hasNonStandardAccount,
         allBackedUp = allBackedUp,
-        pendingRequestCount = 0,
-        walletConnectSessionCount = 0,
+        pendingRequestCount = connections.pendingRequests,
+        walletConnectSessionCount = connections.sessions,
         securityCenterShowAlert = false,
         securityCenterShowNewBadge = false,
         aboutAppShowAlert = !allTermsAccepted,
-        wcCounterType = null,
+        wcCounterType = walletConnectCounter(connections.sessions, connections.pendingRequests),
         premiumSettingsShowAlert = false,
     )
 }

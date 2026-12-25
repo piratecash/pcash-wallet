@@ -517,6 +517,12 @@
     <string name="WalletConnect_Error_UnsupportedMethods">Непідтримувані методи: %s</string>
     <string name="WalletConnect_Error_UnsupportedEvents">Непідтримувані події: %s</string>
     <string name="WalletConnect_Error_RequestNotFoundError">Запит не знайдено</string>
+    <string name="wallet_connect_request_expired">Термін дії запиту минув</string>
+    <string name="wallet_connect_unavailable">WalletConnect недоступний. Перезапустіть застосунок.</string>
+    <string name="wallet_connect_request_already_answered">На запит уже надано відповідь</string>
+    <string name="wallet_connect_transaction_status_unknown">Статус транзакції невідомий. Перевірте історію транзакцій.</string>
+    <string name="wallet_connect_answer_not_delivered">Транзакцію надіслано, але відповідь не доставлено до dApp.</string>
+    <string name="wallet_connect_request_before_update">Цей запит надійшов до оновлення. Перевірте історію транзакцій і повторіть його з dApp.</string>
     <string name="WalletConnect_NoConnection">У вас немає підключених dapps</string>
     <string name="WalletConnect_PendingRequests">Очікуючі запити</string>
     <string name="wallet_connect_verify_scam_title">Відомий скам</string>

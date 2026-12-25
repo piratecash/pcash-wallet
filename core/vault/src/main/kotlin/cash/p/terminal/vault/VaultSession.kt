@@ -26,6 +26,9 @@ class VaultSession internal constructor(val envelopeIndex: Int, private val payl
     /** Names what every level shares, so moving between levels changes no path. */
     fun sharedNamesKey(): ByteArray? = subkey(payload.sharedKey, "pcash-vault/shared-names")
 
+    /** The WalletConnect SDK opens once per process, so its key is the same for every level. */
+    fun walletConnectKey(): ByteArray? = subkey(payload.sharedKey, "pcash-vault/walletconnect")
+
     override fun close() {
         closed = true
         payload.close()

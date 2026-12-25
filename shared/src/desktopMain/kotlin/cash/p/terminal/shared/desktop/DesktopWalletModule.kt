@@ -1,7 +1,10 @@
 package cash.p.terminal.shared.desktop
 
 import cash.p.terminal.core.managers.DeletedWalletChecker
+import cash.p.terminal.feature.wallet.di.walletConnectModule
 import cash.p.terminal.modules.multiswap.providers.SwapProvidersStorage
+import cash.p.terminal.modules.walletconnect.WCSessionManager
+import cash.p.terminal.modules.walletconnect.WalletConnectAvailability
 import cash.p.terminal.premium.data.LevelSettings
 import cash.p.terminal.ui.compose.BalanceHideOnFlipHandler
 import cash.p.terminal.modules.contacts.ContactsFileStorage
@@ -167,6 +170,7 @@ import org.koin.dsl.module
 
 /** Storage, wallet and premium seams of the desktop app; the databases come from the open vault session. */
 internal val desktopWalletModule = module {
+    includes(walletConnectModule)
     singleOf(::DesktopStorageRouter) bind StorageRouter::class
     singleOf(::ExternalActivityGuard)
     singleOf(::DesktopHardwareCardVerificationStorage) bind HardwareCardVerificationStorage::class
@@ -214,6 +218,7 @@ internal val desktopWalletModule = module {
             get<LedgerAppAccess>(),
         )
     }
+    single { DesktopDappConnectors(lazy { get<TonConnectManager>() }, lazy { get<DesktopWalletConnect>() }) }
     single {
         DesktopWalletAccountHolders(
             lazy { get<IAdapterManager>() },
@@ -221,12 +226,15 @@ internal val desktopWalletModule = module {
             lazy { get<OfflineModeManager>() },
             lazy { get<BitcoinKitDatabaseManager>() },
             lazy { get<AmlStatusManager>() },
-            lazy { get<TonConnectManager>() },
+            get(),
             lazy { get<MoneroHardwareGateway>() },
             get(),
             get(),
         )
     }
+    single { WalletConnectAvailability(available = false) }
+    single<WalletConnectSdk> { ReownWalletConnectSdk() }
+    single { DesktopWalletConnect(get(), get(), get(), get(), get(), lazy { get<WCSessionManager>() }, get()) }
     singleOf(::DesktopTonConnectStorage) bind TonConnectStorage::class
     single {
         TonConnectManager(

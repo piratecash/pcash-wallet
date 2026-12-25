@@ -5,6 +5,7 @@ import cash.p.terminal.feature.market.di.marketFeatureModule
 import cash.p.terminal.feature.wallet.di.featureWalletModule
 import cash.p.terminal.feature.wallet.di.ledgerWalletModule
 import cash.p.terminal.feature.wallet.di.trezorWalletModule
+import cash.p.terminal.feature.wallet.di.walletConnectModule
 import cash.p.terminal.di.storageModule
 import cash.p.terminal.di.viewModelModule
 import cash.p.terminal.feature.logging.di.featureLoggingModule
@@ -29,6 +30,7 @@ val appModule = module {
         walletFeatureModule,
         featureWalletModule,
         trezorWalletModule,
+        walletConnectModule,
         ledgerWalletModule,
         featureStackingModule,
         featureTangemModule,
