@@ -77,6 +77,7 @@ import org.koin.dsl.module
 import cash.p.terminal.ledger.domain.LedgerAppAccess
 import cash.p.terminal.ledger.domain.LedgerAppKeyFetchers
 import cash.p.terminal.ledger.domain.LedgerNotFoundException
+import cash.p.terminal.ledger.domain.LedgerPresence
 import cash.p.terminal.ledger.domain.LedgerRejectedException
 import cash.p.terminal.ledger.domain.LedgerUserOperations
 import cash.p.terminal.ledger.monero.LEDGER_MONERO_APP
@@ -87,6 +88,8 @@ import cash.p.terminal.ledgerkit.transport.LedgerTransportProvider
 import cash.p.terminal.wallet.IHardwarePublicKeyStorage
 import cash.p.terminal.wallet.entities.HardwarePublicKey
 import cash.p.terminal.wallet.entities.TokenType
+import cash.p.terminal.wallet.hardware.DesktopUsbSetupException
+import cash.p.terminal.wallet.hardware.HardwareVendor
 import io.mockk.confirmVerified
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.currentCoroutineContext
@@ -2106,6 +2109,33 @@ class MoneroKitWrapperRefreshTest {
     }
 
     @Test
+    fun start_multipleLedgersPresent_failsWithoutSelectingDaemonOrOpeningDeviceSession() = runTest {
+        val daemonSelector = mockk<MoneroDaemonSelector>(relaxed = true)
+        val gateway = mockk<MoneroHardwareGateway>(relaxed = true)
+        val appAccess = mockk<LedgerAppAccess>()
+        val wrapper = createWrapper(
+            mockService(),
+            ledgerAccount,
+            gateway = gateway,
+            daemonSelector = daemonSelector,
+            ledgerSessions = realLedgerGateway(
+                appAccess,
+                LedgerUserOperations(),
+                devicePresent = false,
+                devicePresence = LedgerPresence.Multiple,
+            ),
+        )
+
+        withWalletRecord { wrapper.start() }
+
+        assertTrue((wrapper.syncState.value as AdapterState.NotSynced).error is LedgerException.MultipleDevices)
+        coVerify(exactly = 0) { daemonSelector.selectDaemon() }
+        coVerify(exactly = 0) { gateway.executeUnattended<Any?>(any(), any()) }
+        coVerify(exactly = 0) { gateway.executeYielding<Any?>(any(), any()) }
+        confirmVerified(appAccess)
+    }
+
+    @Test
     fun start_ledgerPresent_selectsDaemon() = runTest {
         val daemonSelector = mockk<MoneroDaemonSelector>(relaxed = true)
         val wrapper = createWrapper(
@@ -2240,15 +2270,34 @@ class MoneroKitWrapperRefreshTest {
 
     @Test
     fun onDeviceAttached_openFailedWithoutDevice_retriesOpen() = runTest {
-        val missing = LedgerNotFoundException()
+        assertAttachRetriesClosedLedger(LedgerNotFoundException())
+    }
+
+    @Test
+    fun onDeviceAttached_ledgerFailedWithUsbSetupError_retriesOpen() = runTest {
+        assertAttachRetriesClosedLedger(
+            DesktopUsbSetupException(
+                problem = DesktopUsbSetupException.Problem.ClaimedByOtherApp,
+                cause = IllegalStateException("busy"),
+                vendor = HardwareVendor.Ledger,
+            ),
+        )
+    }
+
+    @Test
+    fun onDeviceAttached_ledgerFailedWithMultipleDevices_retriesOpen() = runTest {
+        assertAttachRetriesClosedLedger(LedgerException.MultipleDevices())
+    }
+
+    private suspend fun assertAttachRetriesClosedLedger(failure: Exception) {
         // A real service: stubbing `wallet` on a mock instantiates Wallet, whose static init loads the native lib.
         val wrapper = createWrapper(MoneroWalletService(File("unused")), ledgerAccount)
-        setSyncState(wrapper, AdapterState.NotSynced(missing))
+        setSyncState(wrapper, AdapterState.NotSynced(failure))
 
         wrapper.onDeviceAttached()
         awaitProxySync(wrapper)
 
-        assertNotSame(missing, (wrapper.syncState.value as AdapterState.NotSynced).error)
+        assertNotSame(failure, (wrapper.syncState.value as AdapterState.NotSynced).error)
     }
 
     @Test
@@ -3427,12 +3476,16 @@ class MoneroKitWrapperRefreshTest {
         userOperations: LedgerUserOperations,
         backgroundManager: IBackgroundManager = mockk { every { inForeground } returns true },
         devicePresent: Boolean = true,
+        devicePresence: LedgerPresence = if (devicePresent) LedgerPresence.Single else LedgerPresence.None,
     ) = MoneroLedgerOperationGateway(
         appAccess,
         backgroundManager,
         dispatcherProvider,
         userOperations,
-        mockk { every { isDevicePresent } returns devicePresent },
+        mockk {
+            every { isDevicePresent } returns devicePresent
+            every { presence } returns devicePresence
+        },
     )
 
     private fun mockService(): MoneroWalletService {
@@ -3979,6 +4032,7 @@ class MoneroKitWrapperRefreshTest {
 
         val sessions = mockk<MoneroLedgerOperationGateway> {
             every { isDevicePresent } returns true
+            every { devicePresence } returns LedgerPresence.Single
             every { isSessionIntact } answers { failure == null }
             every { requireIntactSession() } answers { failure?.let { throw it } }
         }

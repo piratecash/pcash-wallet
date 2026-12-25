@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
@@ -105,24 +106,26 @@ private fun PageWithConnectionPanel(page: HSPage, navigation: HSNavigation) {
 
 @Composable
 private fun HudSnackbar(hudMessenger: DesktopHudMessenger, modifier: Modifier = Modifier) {
-    var message by remember { mutableStateOf<HudMessage?>(null) }
+    var transientMessage by remember { mutableStateOf<HudMessage?>(null) }
+    val persistentHint by hudMessenger.persistentHint.collectAsStateWithLifecycle()
     LaunchedEffect(hudMessenger) {
         hudMessenger.messages.collectLatest {
-            message = it
-            delay(if (it?.action != null) SNACKBAR_ACTION_DURATION_MS else SNACKBAR_DURATION_MS)
-            message = null
+            transientMessage = it
+            if (it == null) return@collectLatest
+            delay(if (it.action != null) SNACKBAR_ACTION_DURATION_MS else SNACKBAR_DURATION_MS)
+            transientMessage = null
         }
     }
-    message?.let {
+    (transientMessage ?: persistentHint)?.let { shown ->
         AppSnackbar(
-            text = it.text,
-            variant = it.variant,
-            icon = it.icon?.let { icon -> painterResource(icon) },
+            text = shown.text,
+            variant = shown.variant,
+            icon = shown.icon?.let { icon -> painterResource(icon) },
             modifier = modifier.padding(16.dp),
-            action = it.action?.let { action ->
+            action = shown.action?.let { action ->
                 HudAction(action.label) {
                     action.onClick()
-                    message = null
+                    if (transientMessage === shown) transientMessage = null
                 }
             },
         )

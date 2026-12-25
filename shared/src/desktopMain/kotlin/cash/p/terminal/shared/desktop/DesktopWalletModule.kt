@@ -50,9 +50,14 @@ import cash.p.terminal.core.managers.TrezorAttachments
 import cash.p.terminal.core.policy.CompositeHardwareWalletTokenPolicy
 import cash.p.terminal.core.policy.CompositeScanToAddUseCase
 import cash.p.terminal.core.managers.TrezorHardwareSigners
-import cash.p.terminal.core.managers.MoneroTrezorOperationGateway
 import cash.p.terminal.core.managers.LibUsbTrezorAttachments
 import cash.p.terminal.core.managers.TrezorMoneroHeightStore
+import cash.p.terminal.ledger.domain.LedgerAppAccess
+import cash.p.terminal.ledger.domain.LedgerHardwareWalletTokenPolicy
+import cash.p.terminal.ledger.ethereum.LedgerTokenDescriptorSync
+import cash.p.terminal.ledgerkit.LedgerSession
+import cash.p.terminal.modules.managewallets.CompositeHardwareWalletKeyProvisioner
+import cash.p.terminal.modules.managewallets.LedgerHardwareWalletKeyProvisioner
 import cash.p.terminal.shared.desktop.vault.DesktopTrezorMoneroHeightStore
 import cash.p.terminal.modules.managewallets.TrezorHardwareWalletKeyProvisioner
 import cash.p.terminal.trezor.domain.policy.TrezorHardwareWalletTokenPolicy
@@ -203,6 +208,13 @@ internal val desktopWalletModule = module {
         )
     } bind DesktopWalletLayer::class
     single {
+        DesktopLedgerSessionHolders(
+            lazy { get<LedgerTokenDescriptorSync>() },
+            get<LedgerSession>(),
+            get<LedgerAppAccess>(),
+        )
+    }
+    single {
         DesktopWalletAccountHolders(
             lazy { get<IAdapterManager>() },
             lazy { get<TransactionAdapterManager>() },
@@ -211,6 +223,7 @@ internal val desktopWalletModule = module {
             lazy { get<AmlStatusManager>() },
             lazy { get<TonConnectManager>() },
             lazy { get<MoneroHardwareGateway>() },
+            get(),
             get(),
         )
     }
@@ -233,7 +246,10 @@ internal val desktopWalletModule = module {
     single { DesktopBalanceAutoHide(get(), get(), lazy { get<BalanceHiddenManager>() }) }
     single<HardwareWalletTokenPolicy> {
         CompositeHardwareWalletTokenPolicy(
-            mapOf(AccountType.TrezorDevice::class to get<TrezorHardwareWalletTokenPolicy>()),
+            mapOf(
+                AccountType.TrezorDevice::class to get<TrezorHardwareWalletTokenPolicy>(),
+                AccountType.LedgerDevice::class to get<LedgerHardwareWalletTokenPolicy>(),
+            ),
         )
     }
     singleOf(::TrezorHardwareSigners) binds arrayOf(
@@ -241,7 +257,6 @@ internal val desktopWalletModule = module {
         TronHardwareSigners::class, StellarHardwareSigners::class, ZcashHardwareSigners::class,
     )
     single<TonHardwareSigners> { DesktopNoTonHardwareSigners }
-    single<MoneroHardwareGateway> { get<MoneroTrezorOperationGateway>() }
     singleOf(::LibUsbTrezorAttachments) bind TrezorAttachments::class
     singleOf(::DesktopTrezorMoneroHeightStore) bind TrezorMoneroHeightStore::class
     single<PlatformAccountDataCleaner> { DesktopPlatformAccountDataCleaner }
@@ -282,9 +297,23 @@ internal val desktopWalletModule = module {
     single<PlatformChainSupport> { DesktopPlatformChainSupport }
     single<PlatformOperationSupport> { DesktopPlatformOperationSupport }
     single<BalanceHideOnFlipHandler> { DesktopBalanceHideOnFlipHandler }
-    single<HardwareWalletKeyProvisioner> { get<TrezorHardwareWalletKeyProvisioner>() }
+    single<HardwareWalletKeyProvisioner> {
+        CompositeHardwareWalletKeyProvisioner(
+            mapOf(
+                AccountType.TrezorDevice::class to get<TrezorHardwareWalletKeyProvisioner>(),
+                AccountType.LedgerDevice::class to get<LedgerHardwareWalletKeyProvisioner>(),
+            ),
+        )
+    }
     single<ScanToAddUseCase> {
-        CompositeScanToAddUseCase(get(), mapOf(AccountType.TrezorDevice::class to get(named("trezor"))), get())
+        CompositeScanToAddUseCase(
+            get(),
+            mapOf(
+                AccountType.TrezorDevice::class to get(named("trezor")),
+                AccountType.LedgerDevice::class to get(named("ledger")),
+            ),
+            get(),
+        )
     }
     singleOf(::DesktopBalancePlatformActions) bind BalancePlatformActions::class
     singleOf(::DesktopSystemInfoManager) bind ISystemInfoManager::class

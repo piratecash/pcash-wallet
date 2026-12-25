@@ -432,7 +432,7 @@ class KoinGraphTest : KoinTest {
         *ledgerInjections(),
     )
 
-    // The session is built from the build variant's LedgerConnector; verifiers come via getAll().
+    // The session is built from the platform's LedgerConnector; verifiers come via getAll().
     private fun ledgerInjections() = arrayOf(
         definition<LedgerSession>(LedgerTransportProvider::class),
         definition<LedgerAppKeyFetchers>(List::class),

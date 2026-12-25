@@ -126,12 +126,9 @@ import cash.p.terminal.modules.settings.appcache.AndroidPlatformCacheCleaner
 import cash.p.terminal.modules.settings.appcache.PlatformCacheCleaner
 import cash.p.terminal.modules.settings.appstatus.AndroidAppStatusPlatformInfo
 import cash.p.terminal.modules.settings.appstatus.AppStatusPlatformInfo
-import cash.p.terminal.core.managers.MoneroDeviceOperationGateway
-import cash.p.terminal.core.managers.MoneroLedgerOperationGateway
 import cash.p.terminal.core.managers.TrezorHardwareSigners
 import cash.p.terminal.core.managers.TrezorAttachments
 import cash.p.terminal.core.managers.UsbTrezorAttachments
-import cash.p.terminal.core.managers.MoneroHardwareGateway
 import cash.p.terminal.core.managers.RateAppManager
 import cash.p.terminal.core.managers.SilentCameraManager
 import cash.p.terminal.core.managers.SolanaKitDatabaseKeyProvider
@@ -440,8 +437,6 @@ val managerModule = module {
 
     singleOf(::Mnemonic)
 
-    singleOf(::MoneroLedgerOperationGateway)
-    singleOf(::MoneroDeviceOperationGateway) bind MoneroHardwareGateway::class
     singleOf(::UsbTrezorAttachments) bind TrezorAttachments::class
 
     single { get<Context>().getSystemService(Context.USB_SERVICE) as UsbManager }
