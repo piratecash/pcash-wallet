@@ -30,7 +30,7 @@ class PendingTransactionRecord(
     source = source,
     transactionRecordType = TransactionRecordType.UNKNOWN, //no matter
     token = token,
-    to = listOf(toAddress),
+    to = toAddress.takeIf { it.isNotBlank() }?.let(::listOf),
     from = fromAddress,
     sentToSelf = isIronwoodMigration,
     memo = memo

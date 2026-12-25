@@ -84,7 +84,7 @@ piratecash-bitcoin = "v0.1.0-pcash.59"
 
 hd-wallet-kit = "1.0.2"
 stellar-kit = "v2.0.0-pcash.10"
-thorchain-kit = "1.4.0"
+thorchain-kit = "1.4.1"
 trezor-kit = "1.5.1"
 ledger-kit = "0.6.9"
 usb4java = "1.3.6"

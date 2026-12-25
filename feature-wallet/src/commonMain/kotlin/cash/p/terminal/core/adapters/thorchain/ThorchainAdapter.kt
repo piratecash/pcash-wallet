@@ -16,6 +16,7 @@ import cash.p.terminal.core.hexToByteArray
 import cash.p.terminal.core.managers.NotBroadcastException
 import cash.p.terminal.core.managers.RawTransactionHex
 import cash.p.terminal.core.managers.ThorchainKitWrapper
+import cash.p.terminal.core.managers.bankDenom
 import cash.p.terminal.core.managers.thorchainSeed
 import cash.p.terminal.core.managers.toAdapterState
 import cash.p.terminal.core.toRawHexString
@@ -28,7 +29,6 @@ import cash.p.terminal.wallet.IBalanceAdapter
 import cash.p.terminal.wallet.IReceiveAdapter
 import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.wallet.entities.BalanceData
-import cash.p.terminal.wallet.entities.TokenType
 import io.horizontalsystems.core.DispatcherProvider
 import io.horizontalsystems.thorchainkit.models.Address
 import io.horizontalsystems.thorchainkit.models.Asset
@@ -65,10 +65,8 @@ class ThorchainAdapter(
     private val network = kit.network
     private val coroutineScope = CoroutineScope(dispatcherProvider.default + SupervisorJob())
 
-    private val denom = when (val tokenType = wallet.token.type) {
-        TokenType.Native -> network.nativeDenom
-        is TokenType.ThorchainAsset -> tokenType.denom
-        else -> throw IllegalArgumentException("Unsupported THORChain token type: $tokenType")
+    private val denom = requireNotNull(network.bankDenom(wallet.token.type)) {
+        "Unsupported THORChain token type: ${wallet.token.type}"
     }
     private val isNative = denom == network.nativeDenom
 
