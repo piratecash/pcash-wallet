@@ -1,95 +1,71 @@
 package cash.p.terminal.widgets
 
-import cash.p.terminal.wallet.alternativeImageUrl
-import cash.p.terminal.wallet.imageUrl
-import cash.p.terminal.wallet.MarketKitWrapper
-import cash.p.terminal.wallet.favorites.MarketFavoritesManager
-import cash.p.terminal.modules.market.MarketItem
-import cash.p.terminal.modules.market.SortingField
-import cash.p.terminal.modules.market.TimeDuration
 import cash.p.terminal.modules.market.favorites.MarketFavoritesMenuService
-import cash.p.terminal.modules.market.sort
+import cash.p.terminal.modules.market.home.GAP
+import cash.p.terminal.modules.market.home.MarketEntry
+import cash.p.terminal.modules.market.home.RankLimit
+import cash.p.terminal.modules.market.home.sortedBy
+import cash.p.terminal.network.data.entity.ChartPeriod
+import cash.p.terminal.network.pirate.domain.market.CoinsQuery
+import cash.p.terminal.network.pirate.domain.market.CoinsSort
+import cash.p.terminal.network.pirate.domain.market.CoinsSortColumn
+import cash.p.terminal.network.pirate.domain.market.SortDirection
+import cash.p.terminal.network.pirate.domain.repository.PlaceMarketsRepository
+import cash.p.terminal.wallet.coinImageUrl
+import cash.p.terminal.wallet.customCoinPrefix
+import cash.p.terminal.wallet.entities.TokenQuery
+import cash.p.terminal.wallet.favorites.MarketFavoritesManager
 import io.horizontalsystems.core.CurrencyManager
 import io.horizontalsystems.core.IAppNumberFormatter
-import kotlinx.coroutines.rx2.await
+import io.horizontalsystems.core.entities.Currency
 
 class MarketWidgetRepository(
-    private val marketKit: MarketKitWrapper,
+    private val places: PlaceMarketsRepository,
     private val favoritesManager: MarketFavoritesManager,
     private val favoritesMenuService: MarketFavoritesMenuService,
     private val currencyManager: CurrencyManager,
     private val numberFormatter: IAppNumberFormatter
 ) {
-    companion object {
-        private const val topGainers = 100
-        private const val itemsLimit = 5
-    }
-
-    private val currency
-        get() = currencyManager.baseCurrency
-
-    suspend fun getMarketItems(marketWidgetType: MarketWidgetType): List<MarketWidgetItem> =
-        when (marketWidgetType) {
-            MarketWidgetType.Watchlist -> {
-                getWatchlist(favoritesMenuService.sorting, favoritesMenuService.timeDuration)
-            }
-
+    suspend fun getMarketItems(marketWidgetType: MarketWidgetType): List<MarketWidgetItem> {
+        val currency = currencyManager.baseCurrency
+        val code = currency.code.lowercase()
+        val period = when (marketWidgetType) {
+            MarketWidgetType.TopGainers -> ChartPeriod.DAY
+            MarketWidgetType.Watchlist -> favoritesMenuService.timeDuration.period
+        }
+        val entries = when (marketWidgetType) {
             MarketWidgetType.TopGainers -> {
-                getTopGainers()
+                val query = CoinsQuery(
+                    currency = code,
+                    perPage = 5,
+                    sort = CoinsSort(CoinsSortColumn.PriceChange24h, SortDirection.Desc),
+                    fromTop = RankLimit.Top100.fromTop,
+                )
+                places.coins(query).coins.map(MarketEntry::of)
+            }
+            MarketWidgetType.Watchlist -> {
+                val ids = favoritesManager.getAll().filterNot { it.startsWith(TokenQuery.customCoinPrefix) }
+                if (ids.isEmpty()) return emptyList()
+                places.coinsByIds(ids, code).map(MarketEntry::of)
+                    .sortedBy(favoritesMenuService.sorting, period, code)
             }
         }
-
-    private suspend fun getTopGainers(): List<MarketWidgetItem> {
-        val marketItems = marketKit.marketInfosSingle(topGainers, currency.code, false)
-            .await()
-            .map { MarketItem.createFromCoinMarket(it, currency) }
-
-        val sortedMarketItems = marketItems
-            .subList(0, Integer.min(marketItems.size, topGainers))
-            .sort(SortingField.TopGainers)
-            .subList(0, Integer.min(marketItems.size, itemsLimit))
-
-        return sortedMarketItems.map { marketWidgetItem(it) }
+        return entries.map { it.toWidgetItem(currency, period) }
     }
 
-    private suspend fun getWatchlist(
-        sorting: SortingField,
-        timeDuration: TimeDuration
-    ): List<MarketWidgetItem> {
-        val favoriteCoinUids = favoritesManager.getAll()
-        var marketItems = listOf<MarketItem>()
-
-        if (favoriteCoinUids.isNotEmpty()) {
-            marketItems = marketKit.marketInfosSingle(favoriteCoinUids, currency.code)
-                .await()
-                .map { marketInfo ->
-                    MarketItem.createFromCoinMarket(marketInfo, currency, timeDuration)
-                }
-
-            marketItems = marketItems.sort(sorting)
-        }
-
-        return marketItems.map { marketWidgetItem(it) }
-    }
-
-    private fun marketWidgetItem(
-        marketItem: MarketItem,
-    ): MarketWidgetItem {
-
+    private fun MarketEntry.toWidgetItem(currency: Currency, period: ChartPeriod): MarketWidgetItem {
+        val code = currency.code.lowercase()
+        val iconUrl = coinImageUrl(id)
         return MarketWidgetItem(
-            uid = marketItem.fullCoin.coin.uid,
-            title = marketItem.fullCoin.coin.code,
-            subtitle = marketItem.marketCap.getFormattedShort(),
-            label = marketItem.fullCoin.coin.marketCapRank?.toString() ?: "",
-            value = numberFormatter.formatFiatFull(
-                marketItem.rate.value,
-                marketItem.rate.currency.symbol
-            ),
-            diff = marketItem.diff,
+            uid = id,
+            title = symbol,
+            subtitle = marketCap(code)?.let { numberFormatter.formatFiatShort(it, currency.symbol, 2) } ?: GAP,
+            label = rank?.toString().orEmpty(),
+            value = price(code)?.let { numberFormatter.formatFiatFull(it, currency.symbol) } ?: GAP,
+            diff = change(period, code),
             blockchainTypeUid = null,
-            imageRemoteUrl = marketItem.fullCoin.coin.imageUrl,
-            alternativeRemoteUrl = marketItem.fullCoin.coin.alternativeImageUrl
+            imageRemoteUrl = iconUrl,
+            alternativeRemoteUrl = imageUrl?.takeIf { it.isNotBlank() && it != iconUrl },
         )
     }
-
 }

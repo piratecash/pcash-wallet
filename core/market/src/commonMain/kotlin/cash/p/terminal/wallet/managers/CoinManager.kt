@@ -6,12 +6,9 @@ import io.horizontalsystems.core.entities.Blockchain
 import cash.p.terminal.wallet.entities.Coin
 import cash.p.terminal.wallet.entities.FullCoin
 import cash.p.terminal.wallet.entities.TokenQuery
-import cash.p.terminal.wallet.models.MarketInfo
-import cash.p.terminal.wallet.models.MarketInfoRaw
 import cash.p.terminal.wallet.storage.CoinStorage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlin.collections.get
 
 class CoinManager(
     private val storage: CoinStorage,
@@ -53,24 +50,4 @@ class CoinManager(
 
     fun allBlockchains(): List<Blockchain> =
         storage.getAllBlockchains()
-
-    fun getMarketInfos(rawMarketInfos: List<MarketInfoRaw>): List<MarketInfo> {
-        return buildList {
-            rawMarketInfos.chunked(700).forEach { chunkedRawMarketInfos ->
-                try {
-                    val fullCoins = storage.fullCoins(chunkedRawMarketInfos.map { it.uid })
-                    val hashMap = fullCoins.associateBy { it.coin.uid }
-
-                    addAll(
-                        chunkedRawMarketInfos.mapNotNull { rawMarketInfo ->
-                            val fullCoin = hashMap[rawMarketInfo.uid] ?: return@mapNotNull null
-                            MarketInfo(rawMarketInfo, fullCoin)
-                        }
-                    )
-                } catch (e: Exception) {
-                }
-            }
-        }
-    }
-
 }

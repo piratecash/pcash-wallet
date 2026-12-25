@@ -9,7 +9,6 @@ import cash.p.terminal.wallet.managers.CoinPriceManager
 import cash.p.terminal.wallet.managers.CoinPriceSyncManager
 import cash.p.terminal.wallet.managers.VirtualCoinMapper
 import cash.p.terminal.wallet.models.CoinPrice
-import cash.p.terminal.wallet.models.MarketInfo
 import cash.p.terminal.wallet.models.MarketTicker
 import cash.p.terminal.wallet.models.RankMultiValue
 import cash.p.terminal.wallet.providers.CoinPriceSchedulerFactory
@@ -74,25 +73,6 @@ class MarketKit(
 
     fun blockchain(uid: String): Blockchain? =
         coinManager.blockchain(uid)
-
-    fun marketInfosSingle(
-        top: Int,
-        currencyCode: String,
-        defi: Boolean,
-    ): Single<List<MarketInfo>> {
-        return hsProvider.marketInfosSingle(top, currencyCode, defi).map {
-            coinManager.getMarketInfos(it)
-        }
-    }
-
-    fun marketInfosSingle(
-        coinUids: List<String>,
-        currencyCode: String,
-    ): Single<List<MarketInfo>> {
-        return hsProvider.marketInfosSingle(coinUids, currencyCode).map {
-            coinManager.getMarketInfos(it)
-        }
-    }
 
     suspend fun sync(forceUpdate: Boolean) {
         // CoinSyncer's own failure write can fail too (e.g. disk full); nothing may escape into the app-wide collector.

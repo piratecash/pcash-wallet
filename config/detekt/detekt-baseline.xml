@@ -606,7 +606,6 @@
     <ID>DefaultParameterBeforeRequired:YiFiQuoteDto.kt$YiFiQuoteDto$val provider: String</ID>
     <ID>DefaultParameterBeforeRequired:YiFiSwapDto.kt$YiFiSwapDto$@Serializable(with = FlexibleBigDecimalSerializer::class) val receiveAmount: BigDecimal</ID>
     <ID>DestructuringDeclarationWithTooManyEntries:LedgerBtcRequestsTest.kt$LedgerBtcRequestsTest$val (p2pkh, p2wpkh, nested, taproot) = transaction.inputsToSign.map { it.input }</ID>
-    <ID>EmptyCatchBlock:CoinManager.kt$CoinManager${ }</ID>
     <ID>EmptyCatchBlock:TokenType.kt$TokenType.Companion${ }</ID>
     <ID>EmptyCatchBlock:WatchAddressService.kt$WatchAddressService${ }</ID>
     <ID>EmptyDefaultConstructor:BalanceAccountsViewModel.kt$BalanceScreenState$()</ID>
@@ -942,11 +941,9 @@
     <ID>JvmApiInCommonMain:LitecoinKitPool.kt$import java.util.concurrent.ConcurrentHashMap</ID>
     <ID>JvmApiInCommonMain:LocallyCreatedTransactionRepository.kt$LocallyCreatedTransactionRepository$System.currentTimeMillis()</ID>
     <ID>JvmApiInCommonMain:LocallyCreatedTransactionRepository.kt$import java.util.concurrent.atomic.AtomicBoolean</ID>
-    <ID>JvmApiInCommonMain:MarketInfoRaw.kt$import com.google.gson.annotations.SerializedName</ID>
     <ID>JvmApiInCommonMain:MarketKit.kt$import io.reactivex.Observable</ID>
     <ID>JvmApiInCommonMain:MarketKit.kt$import io.reactivex.Single</ID>
     <ID>JvmApiInCommonMain:MarketKitWrapper.kt$import io.reactivex.Observable</ID>
-    <ID>JvmApiInCommonMain:MarketKitWrapper.kt$import io.reactivex.Single</ID>
     <ID>JvmApiInCommonMain:MarketOkHttpClient.kt$import java.util.concurrent.TimeUnit</ID>
     <ID>JvmApiInCommonMain:MarketOkHttpClient.kt$import okhttp3.Cache</ID>
     <ID>JvmApiInCommonMain:MarketOkHttpClient.kt$import okhttp3.OkHttpClient</ID>

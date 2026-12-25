@@ -5,11 +5,9 @@ import cash.p.terminal.wallet.entities.TokenType
 import cash.p.terminal.wallet.entities.Coin
 import cash.p.terminal.wallet.managers.VirtualCoinMapper
 import cash.p.terminal.wallet.models.CoinPrice
-import cash.p.terminal.wallet.models.MarketInfo
 import cash.p.terminal.wallet.models.RankMultiValue
 import io.horizontalsystems.core.entities.BlockchainType
 import io.reactivex.Observable
-import io.reactivex.Single
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.rx2.await
 import kotlinx.coroutines.withContext
@@ -57,12 +55,6 @@ class MarketKitWrapper(
     fun blockchains(uids: List<String>) = marketKit.blockchains(uids)
 
     fun blockchain(uid: String) = marketKit.blockchain(uid)
-
-    fun marketInfosSingle(top: Int, currencyCode: String, defi: Boolean) =
-        marketKit.marketInfosSingle(top, currencyCode, defi)
-
-    fun marketInfosSingle(coinUids: List<String>, currencyCode: String): Single<List<MarketInfo>> =
-        marketKit.marketInfosSingle(coinUids.removeCustomCoins(), currencyCode)
 
     suspend fun sync(forceUpdate: Boolean) = marketKit.sync(forceUpdate)
 
