@@ -11,7 +11,8 @@ import cash.p.terminal.shared.desktop.vault.UnlockOutcome
 import cash.p.terminal.wallet.PassphraseValidator
 import io.horizontalsystems.core.ICurrentDateProvider
 
-enum class JournalSecretKind { JOURNAL_PASSWORD, DELETE_CONTACTS }
+/** [DELETE_CONTACTS_CHECK] only verifies the delete-contacts password; [DELETE_CONTACTS] checked also turns it off. */
+enum class JournalSecretKind { JOURNAL_PASSWORD, DELETE_CONTACTS, DELETE_CONTACTS_CHECK, SECURE_RESET }
 
 /** Asks for the secret of [kind]; a wrong one counts into the lock screen's lockout. */
 class JournalSecretCheckViewModel(
@@ -27,6 +28,8 @@ class JournalSecretCheckViewModel(
     override suspend fun check(password: CharArray): UnlockOutcome = when (kind) {
         JournalSecretKind.JOURNAL_PASSWORD -> secrets.verifyJournalPassword(password)
         JournalSecretKind.DELETE_CONTACTS -> secrets.disableDeleteContactsPassword(password)
+        JournalSecretKind.DELETE_CONTACTS_CHECK -> secrets.verifyDeleteContactsPassword(password)
+        JournalSecretKind.SECURE_RESET -> error("Secure reset is turned off with the wallet password")
     }.toUnlockOutcome()
 
     override fun onPasswordAccepted() {
@@ -50,7 +53,9 @@ class JournalSecretPasswordViewModel(
 
     override suspend fun save(secret: CharArray): LevelOutcome = when (kind) {
         JournalSecretKind.JOURNAL_PASSWORD -> secrets.setJournalPassword(secret)
-        JournalSecretKind.DELETE_CONTACTS -> secrets.setDeleteContactsPassword(secret)
+        JournalSecretKind.DELETE_CONTACTS, JournalSecretKind.DELETE_CONTACTS_CHECK ->
+            secrets.setDeleteContactsPassword(secret)
+        JournalSecretKind.SECURE_RESET -> secrets.setSecureResetPassword(secret)
     }.toLevelOutcome()
 
     private fun JournalSecretOutcome.toLevelOutcome(): LevelOutcome = when (this) {

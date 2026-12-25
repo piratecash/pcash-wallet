@@ -5,6 +5,7 @@ import org.bouncycastle.crypto.params.Argon2Parameters
 import java.nio.ByteBuffer
 import java.nio.CharBuffer
 import java.nio.charset.CodingErrorAction
+import java.security.MessageDigest
 
 class Argon2Params private constructor(val memoryKib: Int, val iterations: Int, val parallelism: Int) {
     companion object {
@@ -27,6 +28,9 @@ internal interface VaultCrypto {
     fun deriveKek(password: ByteArray, salt: ByteArray, params: Argon2Params): ByteArray
 
     fun openEnvelope(envelope: ByteArray, kek: ByteArray, aad: ByteArray): ByteArray?
+
+    /** Constant-time. */
+    fun tagEquals(stored: ByteArray, expected: ByteArray): Boolean
 }
 
 internal object DefaultVaultCrypto : VaultCrypto {
@@ -46,6 +50,8 @@ internal object DefaultVaultCrypto : VaultCrypto {
 
     override fun openEnvelope(envelope: ByteArray, kek: ByteArray, aad: ByteArray): ByteArray? =
         AesGcm.decrypt(envelope, kek, aad)
+
+    override fun tagEquals(stored: ByteArray, expected: ByteArray): Boolean = MessageDigest.isEqual(stored, expected)
 }
 
 // Sized for the worst case so the encoder never reallocates and leaves an unwiped copy behind.

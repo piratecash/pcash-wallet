@@ -6,12 +6,27 @@ import cash.p.terminal.shared.desktop.vault.DURESS_PASSWORD
 import cash.p.terminal.shared.desktop.vault.MAIN_PASSWORD
 import cash.p.terminal.shared.desktop.vault.UnlockOutcome
 import cash.p.terminal.vault.JournalInboxCrypto
+import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class JournalWipeTest {
+
+    @Test
+    fun overwriteEntries_unusableInbox_stillDropsAppendsQueuedBeforeIt() = journalScenario { fixture ->
+        fixture.levels.create()
+        val mailbox = fixture.vault.mailbox
+        val generation = mailbox.wipeGeneration
+        fixture.levels.files.inboxFile.delete()
+
+        assertFailsWith<IOException> { mailbox.overwriteEntries() }
+        mailbox.ensure()
+
+        assertFalse(mailbox.appendFailed(1, null, generation))
+    }
 
     @Test
     fun importChildEntries_wipeOnDuress_clearsParentAndChildRecordsAndEveryRingEntry() = journalScenario { fixture ->

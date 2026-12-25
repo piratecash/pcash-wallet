@@ -2,6 +2,7 @@ package cash.p.terminal.core.managers
 
 import cash.p.terminal.core.ICoinManager
 import cash.p.terminal.core.BalanceSettingsStorage
+import cash.p.terminal.core.PreferencesReloadable
 import cash.p.terminal.wallet.PirateContracts
 import cash.p.terminal.wallet.Token
 import io.horizontalsystems.core.entities.BlockchainType
@@ -16,7 +17,7 @@ import kotlinx.coroutines.flow.update
 class BaseTokenManager(
     private val coinManager: ICoinManager,
     private val localStorage: BalanceSettingsStorage,
-) {
+) : PreferencesReloadable {
     val tokens by lazy {
         listOf(
             TokenQuery(BlockchainType.Bitcoin, TokenType.Derived(TokenType.Derivation.Bip84)),
@@ -29,13 +30,7 @@ class BaseTokenManager(
         }
     }
 
-    private val _baseTokenFlow by lazy {
-        MutableStateFlow(
-            localStorage.balanceTotalCoinUid?.let { balanceTotalCoinUid ->
-                tokens.find { it.coin.uid == balanceTotalCoinUid }
-            } ?: tokens.firstOrNull()
-        )
-    }
+    private val _baseTokenFlow by lazy { MutableStateFlow(storedToken()) }
     val baseTokenFlow: StateFlow<Token?> by lazy { _baseTokenFlow.asStateFlow() }
 
     val token: Token?
@@ -51,6 +46,14 @@ class BaseTokenManager(
 
         setBaseToken(token)
     }
+
+    override fun reload() {
+        _baseTokenFlow.value = storedToken()
+    }
+
+    private fun storedToken(): Token? = localStorage.balanceTotalCoinUid?.let { balanceTotalCoinUid ->
+        tokens.find { it.coin.uid == balanceTotalCoinUid }
+    } ?: tokens.firstOrNull()
 
     private fun setBaseToken(token: Token?) {
         localStorage.balanceTotalCoinUid = token?.coin?.uid

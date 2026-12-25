@@ -16,6 +16,14 @@ import cash.p.terminal.core.WalletOnboardingStorage
 import cash.p.terminal.core.adapters.BitcoinHardwareSigners
 import cash.p.terminal.core.managers.AmlStatusManager
 import cash.p.terminal.core.managers.BalanceHiddenManager
+import cash.p.terminal.core.managers.BaseTokenManager
+import cash.p.terminal.core.managers.SpamManager
+import cash.p.terminal.core.managers.TermsManager
+import cash.p.terminal.core.managers.TransactionHiddenManager
+import cash.p.terminal.core.PreferencesReloadable
+import cash.p.terminal.modules.market.settings.MarketHomeSettings
+import cash.p.terminal.modules.multiswap.providers.SwapProvidersRepository
+import cash.p.terminal.modules.multiswap.providers.backendswap.BackendSwapProvidersRepository
 import cash.p.terminal.core.managers.BeamKitDatabaseKeyProvider
 import cash.p.terminal.core.managers.BeamResetMarker
 import cash.p.terminal.core.managers.BeamStorageLocator
@@ -68,6 +76,7 @@ import cash.p.terminal.core.adapters.zcash.session.ZcashBlockDownloadPolicy
 import cash.p.terminal.core.adapters.zcash.session.ZcashDbKeyProvider
 import cash.p.terminal.shared.desktop.vault.DesktopZcashDbKeyProvider
 import cash.p.terminal.shared.desktop.vault.VaultLoginEvents
+import cash.p.terminal.shared.desktop.journal.DesktopDeleteContactsPinSettings
 import cash.p.terminal.shared.desktop.journal.DesktopLoggingSettings
 import cash.p.terminal.shared.desktop.journal.DesktopLoginJournal
 import cash.p.terminal.shared.desktop.journal.DesktopLoginCameraAccess
@@ -200,10 +209,17 @@ internal val desktopWalletModule = module {
     single {
         // Lazy: the adapters behind these read the storage, which opens only at the first unlock.
         DesktopWalletSession(
-            get(), get(), get(), get(), get(),
+            get(), get(), get(), get(),
             lazy { get<CheckPremiumUseCase>() },
             lazy { get<WalletServicesStarter>() },
             get(),
+            lazy {
+                listOf<PreferencesReloadable>(
+                    get<TransactionHiddenManager>(), get<BalanceHiddenManager>(), get<SpamManager>(),
+                    get<SwapProvidersRepository>(), get<BackendSwapProvidersRepository>(), get<BaseTokenManager>(),
+                    get<TermsManager>(), PreferencesReloadable { get<MarketHomeSettings>().reload() },
+                )
+            },
             get(),
         )
     } bind DesktopWalletLayer::class
@@ -214,6 +230,7 @@ internal val desktopWalletModule = module {
             get<LedgerAppAccess>(),
         )
     }
+    single { DesktopHardwareSessionHolders(lazy { get<MoneroHardwareGateway>() }, get()) }
     single {
         DesktopWalletAccountHolders(
             lazy { get<IAdapterManager>() },
@@ -222,7 +239,7 @@ internal val desktopWalletModule = module {
             lazy { get<BitcoinKitDatabaseManager>() },
             lazy { get<AmlStatusManager>() },
             lazy { get<TonConnectManager>() },
-            lazy { get<MoneroHardwareGateway>() },
+            get(),
             get(),
             get(),
         )
@@ -264,7 +281,7 @@ internal val desktopWalletModule = module {
     singleOf(::DesktopHiddenWalletEntry)
     singleOf(::DesktopDuressSecretController) bind DuressSecretController::class
     singleOf(::DesktopDuressSecretPages) bind DuressSecretPages::class
-    single<DeleteContactsPinSettings> { DesktopDeleteContactsPinSettings }
+    singleOf(::DesktopDeleteContactsPinSettings) bind DeleteContactsPinSettings::class
     single<AddressResolutionConfig> { DesktopAddressResolutionConfig }
     single<IThirdKeyboard> { DesktopThirdKeyboard }
     singleOf(::DesktopBeamResetMarker) bind BeamResetMarker::class

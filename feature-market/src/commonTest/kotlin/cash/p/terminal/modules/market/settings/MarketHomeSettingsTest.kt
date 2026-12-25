@@ -66,6 +66,19 @@ class MarketHomeSettingsTest {
     }
 
     @Test
+    fun reload_storeClearedUnderIt_showsDefaults() {
+        store.marketPeriod = "WEEK"
+        store.marketPageSize = 50
+        val settings = settings()
+
+        store.marketPeriod = null
+        store.marketPageSize = 10
+        settings.reload()
+
+        assertEquals(MarketListSettings(), settings.values.value)
+    }
+
+    @Test
     fun setPeriod_weekAndMonth_arePassedToTheWidgetPeriod() {
         val settings = settings()
 

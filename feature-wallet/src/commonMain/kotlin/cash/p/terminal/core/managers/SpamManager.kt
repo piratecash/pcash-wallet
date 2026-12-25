@@ -1,5 +1,6 @@
 package cash.p.terminal.core.managers
 
+import cash.p.terminal.core.PreferencesReloadable
 import cash.p.terminal.core.TransactionSettingsStorage
 import cash.p.terminal.core.ITransactionsAdapter
 import cash.p.terminal.core.TransactionRescanAdapter
@@ -34,7 +35,7 @@ class SpamManager(
     private val spamAddressStorage: SpamAddressStorage,
     private val transactionAdapterManager: TransactionAdapterManager,
     private val dispatcherProvider: DispatcherProvider,
-) {
+) : PreferencesReloadable {
     private data class AdapterSubscription(
         val adapter: ITransactionsAdapter,
         val job: Job
@@ -87,6 +88,10 @@ class SpamManager(
     fun updateFilterHideSuspiciousTx(hide: Boolean) {
         localStorage.hideSuspiciousTransactions = hide
         hideSuspiciousTx = hide
+    }
+
+    override fun reload() {
+        hideSuspiciousTx = localStorage.hideSuspiciousTransactions
     }
 
     fun find(address: String): SpamAddress? {
