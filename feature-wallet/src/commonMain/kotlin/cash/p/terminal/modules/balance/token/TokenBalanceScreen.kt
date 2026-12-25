@@ -1460,11 +1460,12 @@ private fun TokenExchangeRateRow(
     coinCode: String,
     balanceViewItem: BalanceViewItem,
 ) {
+    val rateUnit = if (balanceViewItem.inSats) "1 sat" else "1$coinCode"
     Column {
         VSpacer(height = 4.dp)
         Row {
             Text(
-                text = "1$coinCode = ${balanceViewItem.exchangeValue.value}",
+                text = "$rateUnit = ${balanceViewItem.exchangeValue.value}",
                 color = ComposeAppTheme.colors.textSecondary,
                 style = ComposeAppTheme.typography.subhead2,
             )

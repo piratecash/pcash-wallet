@@ -43,10 +43,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -54,6 +56,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import cash.p.terminal.modules.amount.SatsVisualTransformation
+import cash.p.terminal.modules.amount.previewSatsTransformation
 import cash.p.terminal.modules.multiswap.PriceImpactLevel
 import cash.p.terminal.modules.multiswap.SwapInputMode
 import cash.p.terminal.modules.multiswap.getPriceImpactColor
@@ -102,7 +106,12 @@ data class PairInputSide(
     val unavailable: Boolean = false,
     val fiatPriceImpact: BigDecimal? = null,
     val fiatPriceImpactLevel: PriceImpactLevel? = null,
-)
+    /** Set when [coinText] is in sats. */
+    val sats: SatsVisualTransformation? = null,
+) {
+    val shownCoinText: String
+        get() = sats?.filter(AnnotatedString(coinText))?.text?.text ?: coinText
+}
 
 data class SwapPairInputCallbacks(
     val onText: (PairSide, SwapInputMode, String) -> Unit,
@@ -227,7 +236,8 @@ private fun PairBlock(
         }
         VSpacer(height = 8.dp)
         AmountGrid(
-            coinText = model.coinText,
+            coinText = model.shownCoinText,
+            coinStyles = model.coinStyles(),
             coinField = { style ->
                 CoinField(model, style, fieldCallbacks(SwapInputMode.Token), Modifier.focusRequester(focusRequester))
             },
@@ -244,29 +254,36 @@ private enum class GridSlot { Coin, Button, Fiat, Price }
 
 private class GridItems(val coin: Placeable, val button: Placeable, val fiat: Placeable, val price: Placeable?)
 
+/** A cut "sats" would leave a bare number next to the BTC button, so that text may shrink further. */
+@Composable
+private fun PairInputSide.coinStyles(): List<TextStyle> = with(ComposeAppTheme.typography) {
+    if (sats == null) listOf(headline1, headline2) else listOf(headline1, headline2, subhead1, captionSB)
+}
+
 /**
- * Coin field | coin button over fiat field | price. A coin amount that does not fit shrinks to `headline2`,
- * then scrolls inside its field. Slots keep fixed ids, so the focused field and its caret survive a style change.
+ * Coin field | coin button over fiat field | price. A coin amount takes the first of [coinStyles] it fits in,
+ * or scrolls inside its field in the last one. Slots keep fixed ids, so the focused field and its caret survive a style change.
  */
 @Composable
 private fun AmountGrid(
     coinText: String,
+    coinStyles: List<TextStyle>,
     coinField: @Composable (TextStyle) -> Unit,
     button: @Composable () -> Unit,
     fiatField: @Composable () -> Unit,
     price: @Composable () -> Unit,
 ) {
     val measurer = rememberTextMeasurer()
-    val large = ComposeAppTheme.typography.headline1
-    val small = ComposeAppTheme.typography.headline2
     SubcomposeLayout(modifier = Modifier.fillMaxWidth()) { constraints ->
         val width = constraints.maxWidth
         val buttonItem = subcompose(GridSlot.Button, button).single()
             .measure(Constraints(maxWidth = (width - MIN_AMOUNT_SLOT.roundToPx()).coerceAtLeast(0)))
         val slot = (width - buttonItem.width - GRID_GAP.roundToPx()).coerceAtLeast(0)
-        val fitsLarge = measurer.measure(coinText, large, softWrap = false, maxLines = 1).size.width <= slot
+        val coinStyle = coinStyles.firstOrNull {
+            measurer.measure(coinText, it, softWrap = false, maxLines = 1).size.width <= slot
+        } ?: coinStyles.last()
         val items = GridItems(
-            coin = subcompose(GridSlot.Coin) { coinField(if (fitsLarge) large else small) }.single()
+            coin = subcompose(GridSlot.Coin) { coinField(coinStyle) }.single()
                 .measure(Constraints.fixedWidth(slot)),
             button = buttonItem,
             fiat = subcompose(GridSlot.Fiat, fiatField).single().measure(Constraints.fixedWidth(slot)),
@@ -299,10 +316,10 @@ private fun CoinField(
     callbacks: FieldCallbacks,
     modifier: Modifier = Modifier,
 ) {
-    val unit = model.token?.coin?.code
+    val unit = model.sats?.unitCode ?: model.token?.coin?.code
     AmountTextField(
         text = model.coinText,
-        placeholder = model.placeholder(),
+        placeholder = model.placeholder(zero = model.sats?.placeholder ?: "0"),
         textStyle = ColoredTextStyle(
             color = if (model.coinError) ComposeAppTheme.colors.statusError else ComposeAppTheme.colors.textPrimary,
             textStyle = style,
@@ -316,6 +333,7 @@ private fun CoinField(
         minHeight = COIN_FIELD_HEIGHT,
         callbacks = callbacks,
         modifier = modifier,
+        visualTransformation = model.sats ?: VisualTransformation.None,
     )
 }
 
@@ -373,7 +391,7 @@ private val CURSOR_WIDTH = 2.dp
 private val COIN_FIELD_HEIGHT = 40.dp
 private val FIAT_FIELD_HEIGHT = 34.dp
 
-private fun PairInputSide.placeholder() = if (pending) "…" else if (unavailable) "—" else "0"
+private fun PairInputSide.placeholder(zero: String = "0") = if (pending) "…" else if (unavailable) "—" else zero
 
 /** Keeps the caret and selection while the shown text is unchanged; only a text change is reported. */
 @Composable
@@ -386,6 +404,7 @@ private fun AmountTextField(
     minHeight: Dp,
     callbacks: FieldCallbacks,
     modifier: Modifier = Modifier,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
 ) {
     var value by remember { mutableStateOf(TextFieldValue(text = text)) }
     if (value.text != text) {
@@ -414,6 +433,7 @@ private fun AmountTextField(
             if (textChanged) callbacks.onText(newValue.text)
         },
         textStyle = textStyle,
+        visualTransformation = visualTransformation,
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         cursorBrush = SolidColor(ComposeAppTheme.colors.brandDefault),
@@ -580,6 +600,36 @@ private fun PairPreview(
 @Preview
 @Composable
 private fun SwapPairInputFilledPreview() = PairPreview()
+
+@Preview
+@Composable
+private fun SwapPairInputSatsPreview() = ComposeAppTheme {
+    val sats = previewSatsTransformation()
+    PairPreview(
+        top = PreviewSides.bottom.copy(label = "You pay", coinText = "1240000", sats = sats),
+        bottom = PreviewSides.top.copy(label = "You get"),
+    )
+}
+
+@Preview
+@Composable
+private fun SwapPairInputEmptySatsPreview() = ComposeAppTheme {
+    PairPreview(
+        top = PreviewSides.top.copy(
+            token = PreviewSides.bottom.token,
+            coinText = "",
+            fiatText = "",
+            sats = previewSatsTransformation(),
+        ),
+        bottom = PreviewSides.bottom.copy(
+            token = PreviewSides.top.token,
+            coinText = "",
+            fiatText = "",
+            fiatPriceImpact = null,
+        ),
+        clearVisible = false,
+    )
+}
 
 @Preview
 @Composable

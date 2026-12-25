@@ -4,16 +4,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
+import cash.p.terminal.wallet.amount.AmountUnit
+import cash.p.terminal.wallet.amount.CoinAmountFormatter
+import io.horizontalsystems.core.AmountInputResult
 import io.horizontalsystems.core.entities.CurrencyValue
-import io.horizontalsystems.core.toBigDecimalOrNullExt
+import io.horizontalsystems.core.parseAmountInput
 import java.math.BigDecimal
 import java.math.RoundingMode
 import cash.p.terminal.core.getKoinInstance
 import io.horizontalsystems.core.IAppNumberFormatter
 
 class AmountInputViewModel2(
-    private val coinCode: String,
-    private val coinDecimal: Int,
+    private val unit: AmountUnit,
     private val fiatDecimal: Int,
     private var inputType: AmountInputType
 ) : ViewModel() {
@@ -24,6 +26,10 @@ class AmountInputViewModel2(
         private set
 
     var inputPrefix by mutableStateOf<String?>(null)
+        private set
+
+    /** The unit of the number in the field; null while it is a fiat amount. */
+    var inputUnit by mutableStateOf<AmountUnit?>(null)
         private set
 
     var hint by mutableStateOf<String?>(null)
@@ -41,7 +47,7 @@ class AmountInputViewModel2(
     }
 
     fun onEnterAmount(text: String) {
-        val amount = if (text.isNotBlank()) text.toBigDecimalOrNullExt()?.stripTrailingZeros() else null
+        val amount = (parse(text) as? AmountInputResult.Valid)?.value?.stripTrailingZeros()
 
         when (inputType) {
             AmountInputType.COIN -> setCoinAmount(amount)
@@ -56,8 +62,10 @@ class AmountInputViewModel2(
         refreshHint()
     }
 
+    /** A payment link may carry more decimals than the coin has: the field shows what will really be sent. */
     fun setCoinAmountExternal(amount: BigDecimal) {
-        setCoinAmount(amount)
+        val fits = amount.scale() <= unit.coinDecimals
+        setCoinAmount(if (fits) amount else amount.setScale(unit.coinDecimals, RoundingMode.DOWN).stripTrailingZeros())
         refreshHint()
     }
 
@@ -79,14 +87,14 @@ class AmountInputViewModel2(
 
     private fun calculateCoinAmount() {
         coinAmount = rate?.let { rate ->
-            currencyAmount?.divide(rate.value, coinDecimal, RoundingMode.CEILING)
+            currencyAmount?.divide(rate.value, unit.coinDecimals, RoundingMode.CEILING)
                 ?.stripTrailingZeros()
         }
     }
 
     fun getEnterAmount(): String {
         val amount = when (inputType) {
-            AmountInputType.COIN -> coinAmount
+            AmountInputType.COIN -> coinAmount?.let(unit::fromCoin)
             AmountInputType.CURRENCY -> currencyAmount
         }
         return amount?.toPlainString() ?: ""
@@ -106,8 +114,7 @@ class AmountInputViewModel2(
                 }
 
                 AmountInputType.CURRENCY -> {
-                    getKoinInstance<IAppNumberFormatter>()
-                        .formatCoinFull(coinAmount ?: BigDecimal.ZERO, coinCode, coinDecimal)
+                    getKoinInstance<CoinAmountFormatter>().full(coinAmount ?: BigDecimal.ZERO, unit)
                 }
             }
         }
@@ -145,13 +152,14 @@ class AmountInputViewModel2(
             AmountInputType.COIN -> null
             AmountInputType.CURRENCY -> rate?.currency?.symbol
         }
+        inputUnit = unit.takeIf { inputType == AmountInputType.COIN }
     }
 
-    fun isValid(text: String): Boolean {
-        if (inputType == AmountInputType.CURRENCY) return true
+    fun isValid(text: String): Boolean = parse(text) != AmountInputResult.Invalid
 
-        val amount = if (text.isNotBlank()) text.toBigDecimalOrNullExt() else null
-        return amount == null || amount.scale() <= coinDecimal
+    private fun parse(text: String): AmountInputResult = when (inputType) {
+        AmountInputType.COIN -> unit.parse(text)
+        AmountInputType.CURRENCY -> parseAmountInput(text, null)
     }
 
 }

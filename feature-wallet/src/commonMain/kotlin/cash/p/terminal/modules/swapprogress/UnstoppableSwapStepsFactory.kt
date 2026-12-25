@@ -26,8 +26,9 @@ import cash.p.terminal.resources.swap_progress_step_header
 import cash.p.terminal.resources.swap_support_email_deposit_address
 import cash.p.terminal.resources.swap_support_email_deposit_tx
 import cash.p.terminal.resources.swap_you_send
-import io.horizontalsystems.core.IAppNumberFormatter
+import cash.p.terminal.wallet.amount.CoinAmountFormatter
 import io.horizontalsystems.core.Translator
+import io.horizontalsystems.core.entities.BlockchainType
 import java.math.BigDecimal
 import org.jetbrains.compose.resources.StringResource
 
@@ -53,7 +54,7 @@ fun UnstoppableTrack.isSettled(depositHash: String?): Boolean =
         })
 
 class UnstoppableSwapStepsFactory(
-    private val numberFormatter: IAppNumberFormatter,
+    private val coinAmountFormatter: CoinAmountFormatter,
     private val providerTitles: UnstoppableProviderTitles,
     private val legExplorer: SwapLegExplorer,
 ) {
@@ -167,7 +168,8 @@ class UnstoppableSwapStepsFactory(
     }
 
     private fun formatAmount(amount: BigDecimal, asset: String?, approximate: Boolean, hideAmount: Boolean): String {
-        val formatted = numberFormatter.formatCoinFull(amount, asset.assetCode(), 8)
+        val blockchainType = BlockchainType.Bitcoin.takeIf { asset?.startsWith("BTC.") == true }
+        val formatted = coinAmountFormatter.full(amount, coinAmountFormatter.unit(blockchainType, asset.assetCode(), 8))
         return (if (approximate) "≈ $formatted" else formatted).orHide(hideAmount)
     }
 

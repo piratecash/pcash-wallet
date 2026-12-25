@@ -839,6 +839,7 @@ class TransactionInfoViewItemFactory(
                     amountIn = transactionItem.swapAmountIn,
                     coinCodeOut = transactionItem.swapCoinCodeOut,
                     coinCodeIn = transactionItem.swapCoinCodeIn,
+                    blockchainTypeOut = transactionItem.swapBlockchainTypeOut,
                     hideAmount = transactionItem.hideAmount
                 ) + if (awaitingSwapResult) awaitingSwapResultItems() else emptyList()
             )

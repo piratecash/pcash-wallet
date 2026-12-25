@@ -2144,6 +2144,7 @@
     <string name="Send_Confirmation_YouReceive">Ви отримуєте</string>
     <string name="Send_Confirmation_Mint">Випустити</string>
     <string name="display_options">Параметри відображення</string>
+    <string name="display_options_bitcoin_unit">Одиниця Bitcoin</string>
     <string name="display_options_price_period">Ціновий період</string>
     <string name="display_options_percent_change">Зміна, %</string>
     <string name="display_options_price_change">Зміна ціни</string>
@@ -3369,6 +3370,7 @@
     <string name="swap_status_enter_amount">Вкажіть, скільки ви хочете сплатити або отримати.</string>
     <string name="swap_status_calculating">Порівнюємо курси та рахуємо комісію…</string>
     <string name="swap_status_invalid_amount">Перевірте суму. Можна ввести до %1$d знаків після коми.</string>
+    <string name="swap_status_whole_sats">Перевірте суму. Кількість sats — ціле число.</string>
     <string name="swap_status_zero_amount">Сума має бути більшою за нуль.</string>
     <string name="swap_status_no_coin">У гаманці немає %1$s. Виберіть іншу монету.</string>
     <string name="swap_status_insufficient_hidden">Недостатньо %1$s. Зменште суму.</string>

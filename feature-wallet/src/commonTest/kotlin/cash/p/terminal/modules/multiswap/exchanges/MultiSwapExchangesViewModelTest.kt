@@ -12,6 +12,8 @@ import cash.p.terminal.resources.transaction_swap_status_exchanging
 import cash.p.terminal.resources.transaction_swap_status_waiting
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.MarketKitWrapper
+import cash.p.terminal.wallet.amount.BitcoinUnit
+import cash.p.terminal.wallet.testCoinAmountFormatter
 import io.horizontalsystems.core.IAppNumberFormatter
 import io.horizontalsystems.core.Translator
 import io.mockk.coEvery
@@ -27,6 +29,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Test
 import java.math.BigDecimal
@@ -38,6 +41,11 @@ class MultiSwapExchangesViewModelTest {
     private val providerTransactionsFlow = MutableStateFlow(emptyList<SwapProviderTransaction>())
     private var providerTransaction = providerTransaction(TransactionStatusEnum.WAITING)
 
+    private val numberFormatter = mockk<IAppNumberFormatter> {
+        every { formatCoinFull(any(), any(), any()) } answers {
+            "${firstArg<BigDecimal>().toPlainString()} ${secondArg<String?>()}"
+        }
+    }
     private val pendingStorage = mockk<PendingMultiSwapStorage>(relaxed = true) {
         every { observeForActiveAccount(any()) } returns pendingFlow
     }
@@ -81,10 +89,25 @@ class MultiSwapExchangesViewModelTest {
         assertEquals("exchanging", createViewModel().uiState.items.single().statusText)
     }
 
-    private fun createViewModel() = MultiSwapExchangesViewModel(
+    @Test
+    fun uiState_satsChosen_onlyBitcoinChainAmountIsInSats() {
+        val toBitcoin = executingSwap()
+            .copy(id = "swap-2", blockchainTypeIn = "thorchain", blockchainTypeOut = "bitcoin")
+        pendingFlow.value = listOf(executingSwap(), toBitcoin)
+
+        val items = createViewModel(BitcoinUnit.Sats).uiState.items.associateBy { it.id }
+
+        assertEquals("100000000 sats", items.getValue("swap-1").amountInFormatted)
+        assertFalse(items.getValue("swap-1").amountOutFormatted.contains("sats"))
+        assertFalse(items.getValue("swap-2").amountInFormatted.contains("sats"))
+        assertEquals("1000000000 sats", items.getValue("swap-2").amountOutFormatted)
+        assertFalse(createViewModel().uiState.items.any { "sats" in it.amountInFormatted + it.amountOutFormatted })
+    }
+
+    private fun createViewModel(unit: BitcoinUnit = BitcoinUnit.Btc) = MultiSwapExchangesViewModel(
         pendingMultiSwapStorage = pendingStorage,
         marketKit = mockk<MarketKitWrapper>(relaxed = true),
-        numberFormatter = mockk<IAppNumberFormatter>(relaxed = true),
+        coinAmountFormatter = testCoinAmountFormatter(numberFormatter, unit),
         swapProviderTransactionsStorage = providerStorage,
         accountManager = mockk<IAccountManager>(relaxed = true),
     )

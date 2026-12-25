@@ -1944,6 +1944,7 @@ Die App ermöglicht es Ihnen, aus Bequemlichkeit ein Backup mit einem einfachen 
 
     <!-- Display options -->
     <string name="display_options">Anzeigeoptionen</string>
+    <string name="display_options_bitcoin_unit">Bitcoin-Einheit</string>
     <string name="display_options_price_period">Preiszeitraum</string>
     <string name="display_options_percent_change">% Änderung</string>
     <string name="display_options_price_change">Preisänderung</string>
@@ -3174,6 +3175,7 @@ Die App ermöglicht es Ihnen, aus Bequemlichkeit ein Backup mit einem einfachen 
     <string name="swap_status_enter_amount">Geben Sie an, wie viel Sie zahlen oder erhalten möchten.</string>
     <string name="swap_status_calculating">Kurse werden verglichen und die Gebühr berechnet…</string>
     <string name="swap_status_invalid_amount">Prüfen Sie den Betrag. Erlaubt sind bis zu %1$d Nachkommastellen.</string>
+    <string name="swap_status_whole_sats">Prüfen Sie den Betrag. Sats werden als ganze Zahl eingegeben.</string>
     <string name="swap_status_zero_amount">Der Betrag muss größer als null sein.</string>
     <string name="swap_status_no_coin">In Ihrer Wallet gibt es kein %1$s. Wählen Sie eine andere Münze.</string>
     <string name="swap_status_insufficient_hidden">Nicht genug %1$s. Verringern Sie den Betrag.</string>

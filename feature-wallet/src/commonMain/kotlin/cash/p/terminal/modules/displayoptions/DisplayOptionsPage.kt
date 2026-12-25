@@ -23,9 +23,9 @@ class DisplayOptionsPage : HSPage(
         DisplayOptionsScreen(
             navigation = navigation,
             uiState = uiState.value,
+            onBitcoinUnitChange = viewModel::onBitcoinUnitChanged,
             onPricePeriodChanged = viewModel::onPricePeriodChanged,
-            onPercentChangeToggled = viewModel::onPercentChangeToggled,
-            onPriceChangeToggled = viewModel::onPriceChangeToggled,
+            onDiffOptionTypeChange = viewModel::onDiffOptionTypeChanged,
             onRoundingAmountMainPageToggled = viewModel::onRoundingAmountMainPageToggled,
             onShowNftCollectionsToggle = viewModel::onShowNftCollectionsToggled,
         )

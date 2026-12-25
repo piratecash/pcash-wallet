@@ -1946,6 +1946,7 @@
 
     <!-- Display options -->
     <string name="display_options">표시 옵션</string>
+    <string name="display_options_bitcoin_unit">비트코인 단위</string>
     <string name="display_options_price_period">가격 기간</string>
     <string name="display_options_percent_change">% 변화</string>
     <string name="display_options_price_change">가격 변화</string>
@@ -3154,6 +3155,7 @@
     <string name="swap_status_enter_amount">지불하거나 받을 금액을 입력하세요.</string>
     <string name="swap_status_calculating">환율을 비교하고 수수료를 계산하는 중…</string>
     <string name="swap_status_invalid_amount">금액을 확인하세요. 소수점 이하 %1$d자리까지 입력할 수 있습니다.</string>
+    <string name="swap_status_whole_sats">금액을 확인하세요. sats는 정수로 입력해야 합니다.</string>
     <string name="swap_status_zero_amount">금액은 0보다 커야 합니다.</string>
     <string name="swap_status_no_coin">지갑에 %1$s이(가) 없습니다. 다른 코인을 선택하세요.</string>
     <string name="swap_status_insufficient_hidden">%1$s이(가) 부족합니다. 금액을 줄이세요.</string>

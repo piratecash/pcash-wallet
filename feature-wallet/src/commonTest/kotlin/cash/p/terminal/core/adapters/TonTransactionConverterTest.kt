@@ -29,6 +29,7 @@ import cash.p.terminal.wallet.AccountOrigin
 import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.entities.TokenType
 import cash.p.terminal.wallet.entities.TonWalletVersion
+import cash.p.terminal.wallet.testCoinAmountFormatter
 import com.tonapps.wallet.data.core.entity.RawMessageEntity
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.core.helpers.DateHelper
@@ -286,7 +287,7 @@ class TonTransactionConverterTest {
             balanceHiddenManager = balanceHiddenManager,
             swapProviderTransactionsStorage = swapStorage,
             swapTransactionMatcher = swapMatcher,
-            numberFormatter = mockk(relaxed = true),
+            coinAmountFormatter = testCoinAmountFormatter(mockk(relaxed = true)),
             marketKit = mockk(relaxed = true),
             localStorage = localStorage,
             poisonAddressManager = poisonAddressManager,

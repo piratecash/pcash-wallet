@@ -22,13 +22,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import cash.p.terminal.wallet.amount.CoinAmountFormatter
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import cash.p.terminal.ui_compose.components.rememberHudMessenger
-import io.horizontalsystems.core.IAppNumberFormatter
 import io.horizontalsystems.core.Translator
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -148,7 +148,8 @@ class ResendBitcoinPage(val input: Input) : HSPage() {
             }
         }
 
-        val numberFormatter = koinInject<IAppNumberFormatter>()
+        val formatter = koinInject<CoinAmountFormatter>()
+        val unit = formatter.unit(uiState.blockchainType, uiState.coin.code, uiState.coinMaxAllowedDecimals)
         Column(Modifier.background(color = ComposeAppTheme.colors.backgroundBase)) {
             AppBar(
                 title = stringResource(uiState.titleResId),
@@ -174,11 +175,7 @@ class ResendBitcoinPage(val input: Input) : HSPage() {
                         )
                     }
                     add {
-                        val coinAmount = numberFormatter.formatCoinFull(
-                            uiState.amount,
-                            uiState.coin.code,
-                            uiState.coinMaxAllowedDecimals
-                        )
+                        val coinAmount = formatter.full(uiState.amount, unit)
 
                         val currencyAmount = uiState.coinRate?.let { rate ->
                             rate.copy(value = uiState.amount.times(rate.value))
@@ -229,8 +226,7 @@ class ResendBitcoinPage(val input: Input) : HSPage() {
                 val bottomSectionItems = buildList<@Composable () -> Unit> {
                     add {
                         HSFeeRaw(
-                            coinCode = uiState.feeCoin.code,
-                            coinDecimal = uiState.coinMaxAllowedDecimals,
+                            unit = unit,
                             fee = uiState.fee,
                             amountInputType = AmountInputType.COIN,
                             rate = uiState.coinRate,

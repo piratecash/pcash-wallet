@@ -39,11 +39,11 @@ import cash.p.terminal.ui_compose.components.VSpacer
 import cash.p.terminal.ui_compose.components.body_leah
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import cash.p.terminal.wallet.Token
+import cash.p.terminal.wallet.amount.CoinAmountFormatter
 import cash.p.terminal.wallet.badge
 import cash.p.terminal.wallet.entities.Coin
 import cash.p.terminal.wallet.entities.TokenType
 import cash.p.terminal.wallet.entities.TokenType.AddressSpecType
-import io.horizontalsystems.core.IAppNumberFormatter
 import io.horizontalsystems.core.entities.Blockchain
 import io.horizontalsystems.core.entities.BlockchainType
 import kotlinx.coroutines.launch
@@ -65,16 +65,15 @@ internal fun SwapAddressHintSection(
     SwapAddressHintPlate(hint, tokenIn, tokenOut, onClick = { sheetOpen = true })
 
     if (sheetOpen) {
-        val numberFormatter = remember { getKoinInstance<IAppNumberFormatter>() }
+        val formatter = remember { getKoinInstance<CoinAmountFormatter>() }
         SwapAddressHintSheet(
             hint = hint,
             coinCodeIn = tokenIn.coin.code,
             coinCodeOut = tokenOut.coin.code,
             formatEstimate = { estimate ->
                 when (direction) {
-                    SwapAmountDirection.In -> numberFormatter.formatCoinFull(estimate, null, tokenOut.decimals)
-                    SwapAmountDirection.Out ->
-                        numberFormatter.formatCoinFull(estimate, tokenIn.coin.code, tokenIn.decimals)
+                    SwapAmountDirection.In -> formatter.full(estimate, formatter.unit(tokenOut), showCode = false)
+                    SwapAmountDirection.Out -> formatter.full(estimate, formatter.unit(tokenIn))
                 }
             },
             onSelect = onSelect,

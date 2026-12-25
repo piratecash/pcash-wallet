@@ -63,6 +63,7 @@ data class TransactionInfoItem(
     val swapCoinCodeIn: String? = null,
     val swapCoinUidOut: String? = null,
     val swapCoinUidIn: String? = null,
+    val swapBlockchainTypeOut: BlockchainType? = null,
     // AML status
     val amlStatus: AmlStatus? = null,
     val swapProvider: SwapProvider? = null,

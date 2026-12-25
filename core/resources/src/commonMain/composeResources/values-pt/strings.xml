@@ -1947,6 +1947,7 @@
 
     <!-- Display options -->
     <string name="display_options">Opções de visualização</string>
+    <string name="display_options_bitcoin_unit">Unidade de Bitcoin</string>
     <string name="display_options_price_period">Período de preço</string>
     <string name="display_options_percent_change">% Mudança</string>
     <string name="display_options_price_change">Mudança de preço</string>
@@ -3191,6 +3192,7 @@
     <string name="swap_status_enter_amount">Indique quanto quer pagar ou receber.</string>
     <string name="swap_status_calculating">A comparar taxas e a calcular a comissão…</string>
     <string name="swap_status_invalid_amount">Verifique o valor. São permitidas até %1$d casas decimais.</string>
+    <string name="swap_status_whole_sats">Verifique o valor. Os sats são introduzidos como número inteiro.</string>
     <string name="swap_status_zero_amount">O valor tem de ser superior a zero.</string>
     <string name="swap_status_no_coin">Não tem %1$s na carteira. Escolha outra moeda.</string>
     <string name="swap_status_insufficient_hidden">%1$s insuficiente. Reduza o valor.</string>

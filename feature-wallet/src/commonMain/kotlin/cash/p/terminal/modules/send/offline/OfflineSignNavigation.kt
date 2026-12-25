@@ -16,17 +16,20 @@ import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.navigateUpFrom
 import cash.p.terminal.navigation.navigateUpSafely
 import cash.p.terminal.wallet.Wallet
+import cash.p.terminal.wallet.amount.AmountUnit
+import cash.p.terminal.wallet.amount.CoinAmountFormatter
 import io.horizontalsystems.core.entities.CurrencyValue
 import kotlinx.coroutines.delay
 import kotlin.reflect.KClass
+import org.koin.compose.koinInject
 
 private const val RetryProgressMinVisibleMillis = 1200L
 
 internal data class OfflineSignRouteState(
     val confirmationData: SendConfirmationData,
     val blockchainName: String,
-    val coinMaxAllowedDecimals: Int,
-    val feeCoinMaxAllowedDecimals: Int,
+    val unit: AmountUnit,
+    val feeUnit: AmountUnit,
     val rate: CurrencyValue?,
     val signState: OfflineSignState,
     val canSign: Boolean = true,
@@ -78,13 +81,14 @@ internal interface OfflineSignCapableViewModel {
     fun onOfflineTransferClosed() = offlineSigningController.closeTransfer()
 }
 
-internal fun OfflineSignCapableViewModel.offlineSignRouteState(): OfflineSignRouteState? =
+internal fun OfflineSignCapableViewModel.offlineSignRouteState(formatter: CoinAmountFormatter): OfflineSignRouteState? =
     tryOrNull { getConfirmationData() }?.let { confirmationData ->
+        val blockchainType = wallet.token.blockchainType
         OfflineSignRouteState(
             confirmationData = confirmationData,
             blockchainName = wallet.token.blockchain.name,
-            coinMaxAllowedDecimals = coinMaxAllowedDecimals,
-            feeCoinMaxAllowedDecimals = feeCoinMaxAllowedDecimals,
+            unit = formatter.unit(blockchainType, confirmationData.coin.code, coinMaxAllowedDecimals),
+            feeUnit = formatter.unit(blockchainType, confirmationData.feeCoin.code, feeCoinMaxAllowedDecimals),
             rate = coinRate,
             signState = offlineSignState,
             canSign = canSignOffline,
@@ -104,7 +108,7 @@ class OfflineSignPage(val sendViewModel: KClass<out ViewModel>) : HSPage() {
         OfflineSignPageContent(
             page = this,
             navigation = navigation,
-            state = viewModel.offlineSignRouteState(),
+            state = viewModel.offlineSignRouteState(koinInject()),
             callbacks = OfflineSignCallbacks(
                 onBackClick = onLeave,
                 onCancelClick = onLeave,
@@ -150,8 +154,8 @@ internal fun OfflineSignPageContent(
     OfflineSignScreen(
         confirmationData = state.confirmationData,
         blockchainName = state.blockchainName,
-        coinMaxAllowedDecimals = state.coinMaxAllowedDecimals,
-        feeCoinMaxAllowedDecimals = state.feeCoinMaxAllowedDecimals,
+        unit = state.unit,
+        feeUnit = state.feeUnit,
         rate = state.rate,
         signState = state.signState,
         callbacks = callbacks,

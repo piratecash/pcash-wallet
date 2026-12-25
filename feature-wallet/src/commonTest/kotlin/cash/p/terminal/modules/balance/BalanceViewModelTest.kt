@@ -27,6 +27,7 @@ import cash.p.terminal.wallet.BalanceSortType
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.IAdapterManager
 import cash.p.terminal.wallet.Wallet
+import cash.p.terminal.wallet.amount.BitcoinUnit
 import cash.p.terminal.wallet.balance.BalanceViewType
 import cash.p.terminal.wallet.balance.DeemedValue
 import cash.p.terminal.wallet.entities.BalanceData
@@ -39,6 +40,7 @@ import cash.p.terminal.wallet.tokenQueryId
 import cash.p.terminal.wallet.useCases.WalletUseCase
 import io.horizontalsystems.core.DispatcherProvider
 import io.horizontalsystems.core.entities.BlockchainType
+import io.mockk.clearMocks
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.unmockkAll
@@ -97,6 +99,8 @@ class BalanceViewModelTest : KoinTest {
         ((Flow<ActiveAccountState>) -> Flow<Pair<String?, Set<String>>>)? = null
     private val totalBalance = mockk<TotalBalance>(relaxed = true)
     private val lockStateFlow = MutableStateFlow(HardwareCardLockState.UNLOCKED)
+    private val bitcoinUnitFlow = MutableStateFlow(BitcoinUnit.Btc)
+    private val roundingFlow = MutableStateFlow(false)
     private val hardwareCardVerificationManager = mockk<HardwareCardVerificationManager>(relaxed = true) {
         every { activeAccountLockStateFlow } returns lockStateFlow
         every { isActiveAccountLocked } answers { lockStateFlow.value != HardwareCardLockState.UNLOCKED }
@@ -248,6 +252,22 @@ class BalanceViewModelTest : KoinTest {
         balanceItems.value = null
 
         assertNull(createViewModel().uiState.viewState)
+    }
+
+    @Test
+    fun balanceViewItems_unitOrRoundingChangesWithSameBalance_rowsAreRebuilt() {
+        balanceItems.value = listOf(balanceItem(accountId = setActiveAccount("acc-1").id))
+        createViewModel()
+        fun conversions(count: Int) = verify(exactly = count) {
+            balanceViewItemFactory.viewItem2(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+        }
+        clearMocks(balanceViewItemFactory, answers = false)
+
+        bitcoinUnitFlow.value = BitcoinUnit.Sats
+        conversions(1)
+
+        roundingFlow.value = true
+        conversions(2)
     }
 
     @Test
@@ -781,6 +801,8 @@ class BalanceViewModelTest : KoinTest {
             localStorage = mockk<BalanceSettingsStorage>(relaxed = true) {
                 every { displayDiffOptionType } returns DisplayDiffOptionType.BOTH
                 every { displayDiffPricePeriod } returns DisplayPricePeriod.ONE_DAY
+                every { bitcoinUnitFlow } returns this@BalanceViewModelTest.bitcoinUnitFlow
+                every { isRoundingAmountMainPageFlow } returns roundingFlow
             },
             platformActions = platformActions,
             addressHandlerFactory = addressHandlerFactory,

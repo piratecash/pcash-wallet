@@ -7,6 +7,7 @@ import cash.p.terminal.core.ILocalStorage
 import cash.p.terminal.core.ITransactionsAdapter
 import cash.p.terminal.core.managers.BackgroundKeepAliveManager
 import cash.p.terminal.core.managers.EffectiveMonitoredChains
+import cash.p.terminal.core.managers.NumberFormatter
 import cash.p.terminal.core.managers.OfflineModeManager
 import cash.p.terminal.core.managers.TransactionAdapterManager
 import cash.p.terminal.core.notifications.polling.TransactionPollingManager
@@ -20,7 +21,13 @@ import cash.p.terminal.premium.domain.usecase.PremiumType
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.IWalletManager
 import cash.p.terminal.wallet.MarketKitWrapper
+import cash.p.terminal.wallet.TestBitcoinUnitProvider
+import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.Wallet
+import cash.p.terminal.wallet.amount.BitcoinUnit
+import cash.p.terminal.wallet.amount.CoinAmountFormatter
+import cash.p.terminal.wallet.entities.Coin
+import cash.p.terminal.wallet.entities.TokenType
 import cash.p.terminal.wallet.zcashMnemonicAccount
 import io.horizontalsystems.core.CurrencyManager
 import io.horizontalsystems.core.IAppNumberFormatter
@@ -35,12 +42,15 @@ import io.mockk.just
 import io.mockk.mockk
 import io.mockk.coVerify
 import io.mockk.coEvery
+import io.mockk.slot
 import io.mockk.verify
+import java.util.Locale
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -63,6 +73,7 @@ class TransactionMonitorTest {
     private val checkPremiumUseCase = mockk<CheckPremiumUseCase>(relaxed = true)
     private val currencyManager = mockk<CurrencyManager>(relaxed = true)
     private val numberFormatter = mockk<IAppNumberFormatter>(relaxed = true)
+    private val bitcoinUnitProvider = TestBitcoinUnitProvider()
     private val pollingManager = mockk<TransactionPollingManager>(relaxed = true)
     private val accountManager = mockk<IAccountManager>(relaxed = true)
     private val offlineModeManager = mockk<OfflineModeManager>(relaxed = true)
@@ -143,6 +154,7 @@ class TransactionMonitorTest {
         checkPremiumUseCase = checkPremiumUseCase,
         currencyManager = currencyManager,
         numberFormatter = numberFormatter,
+        coinAmountFormatter = CoinAmountFormatter(numberFormatter, bitcoinUnitProvider),
         pollingManager = pollingManager,
         effectiveMonitoredChains = effectiveMonitoredChains,
     )
@@ -321,6 +333,57 @@ class TransactionMonitorTest {
 
             monitor.stop()
         }
+
+    @Test
+    fun processRecords_outgoingBitcoin_amountIsPositive() = runTest(StandardTestDispatcher()) {
+        assertTrue(notificationText("BTC", BlockchainType.Bitcoin, "-0.00384304").contains("0.003843 BTC"))
+    }
+
+    @Test
+    fun processRecords_outgoingBitcoinInSats_amountIsPositive() = runTest(StandardTestDispatcher()) {
+        bitcoinUnitProvider.bitcoinUnitFlow.value = BitcoinUnit.Sats
+        assertTrue(notificationText("BTC", BlockchainType.Bitcoin, "-0.00384304").contains("384,304 sats"))
+    }
+
+    @Test
+    fun processRecords_outgoingEth_amountIsPositive() = runTest(StandardTestDispatcher()) {
+        bitcoinUnitProvider.bitcoinUnitFlow.value = BitcoinUnit.Sats
+
+        assertTrue(notificationText("ETH", BlockchainType.Ethereum, "-1.5").contains("1.5 ETH"))
+    }
+
+    private suspend fun TestScope.notificationText(
+        code: String,
+        blockchainType: BlockchainType,
+        amount: String,
+    ): String {
+        val realFormatter = NumberFormatter(mockk { every { currentLocale } returns Locale.US })
+        every { numberFormatter.formatCoinFull(any(), any(), any()) } answers {
+            realFormatter.formatCoinFull(firstArg(), secondArg(), thirdArg())
+        }
+        val recordsFlow = MutableSharedFlow<List<TransactionRecord>>()
+        every { transactionAdapterManager.adaptersReadyFlow } returns
+            MutableStateFlow(mapOf(bitcoinSource to mockAdapter(recordsFlow)))
+        val token = Token(Coin(code, code, code), Blockchain(blockchainType, code, null), TokenType.Native, 8)
+        every { walletManager.activeWallets } returns
+            listOf(mockWallet(BlockchainType.Bitcoin, token.tokenQuery.id))
+        val record = mockRecord(
+            uid = "tx-$code",
+            timestamp = System.currentTimeMillis() / 1000 + 1000,
+            mainValue = TransactionValue.CoinValue(token, BigDecimal(amount)),
+            tokenQueryId = token.tokenQuery.id,
+        )
+        val text = slot<String>()
+        every { notificationManager.showTransactionNotification(any(), any(), capture(text)) } returns Unit
+
+        val monitor = createMonitor()
+        monitor.start(backgroundScope)
+        runCurrent()
+        recordsFlow.emit(listOf(record))
+        runCurrent()
+        monitor.stop()
+        return text.captured
+    }
 
     @Test
     fun processRecords_allDisplayOptionsDisabled_usesGenericText() =

@@ -91,6 +91,7 @@ import cash.p.terminal.wallet.IReceiveAdapter
 import cash.p.terminal.wallet.MarketKitWrapper
 import cash.p.terminal.wallet.PirateContracts
 import cash.p.terminal.wallet.WalletFactory
+import cash.p.terminal.wallet.testCoinAmountFormatter
 import cash.p.terminal.wallet.tokenQueryId
 import cash.p.terminal.wallet.zcashMnemonicAccount
 import cash.p.terminal.wallet.zcashTransparentWallet
@@ -1763,7 +1764,7 @@ class TokenBalanceViewModelTest : KoinTest {
             balanceHiddenManager = realBalanceHidden,
             swapProviderTransactionsStorage = mockk(relaxed = true),
             swapTransactionMatcher = mockk(relaxed = true),
-            numberFormatter = numberFormatter,
+            coinAmountFormatter = testCoinAmountFormatter(numberFormatter),
             marketKit = mockk(relaxed = true),
             localStorage = localStorage,
             poisonAddressManager = realPoisonManager,

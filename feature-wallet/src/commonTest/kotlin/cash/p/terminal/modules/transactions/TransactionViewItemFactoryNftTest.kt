@@ -14,6 +14,7 @@ import cash.p.terminal.modules.multiswap.providers.AndroidUnstoppableProviderTit
 import cash.p.terminal.modules.transactions.poison_status.PoisonStatus
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.icon_24_nft_placeholder
+import cash.p.terminal.wallet.testCoinAmountFormatter
 import io.horizontalsystems.core.IAppNumberFormatter
 import io.horizontalsystems.core.helpers.DateHelper
 import io.mockk.coEvery
@@ -65,7 +66,7 @@ class TransactionViewItemFactoryNftTest {
             balanceHiddenManager = balanceHiddenManager,
             swapProviderTransactionsStorage = mockk(relaxed = true),
             swapTransactionMatcher = mockk(relaxed = true),
-            numberFormatter = appNumberFormatter,
+            coinAmountFormatter = testCoinAmountFormatter(appNumberFormatter),
             marketKit = mockk(relaxed = true),
             localStorage = localStorage,
             poisonAddressManager = poisonAddressManager,

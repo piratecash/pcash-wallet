@@ -5,9 +5,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import cash.p.terminal.core.getKoinInstance
 import cash.p.terminal.core.managers.BalanceHiddenManager
+import cash.p.terminal.wallet.amount.CoinAmountFormatter
 import io.horizontalsystems.core.IAppNumberFormatter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 
@@ -24,6 +26,7 @@ interface ITotalBalance {
 class TotalBalance(
     private val totalService: TotalService,
     private val balanceHiddenManager: BalanceHiddenManager,
+    private val coinAmountFormatter: CoinAmountFormatter,
 ) : ITotalBalance {
 
     private val numberFormatter: IAppNumberFormatter = getKoinInstance()
@@ -41,7 +44,7 @@ class TotalBalance(
 
     fun start(viewModelScope: CoroutineScope) {
         viewModelScope.launch {
-            totalService.stateFlow.collect {
+            combine(totalService.stateFlow, coinAmountFormatter.bitcoinUnitFlow) { state, _ -> state }.collect {
                 totalState = it
                 totalUiState = createTotalUIState()
             }
@@ -83,6 +86,6 @@ class TotalBalance(
     private fun getSecondaryAmount(
         totalState: TotalService.State.Visible
     ) = totalState.coinValue?.let {
-        "~" + numberFormatter.formatCoinFull(it.value, it.coin.code, it.decimal)
+        "~" + coinAmountFormatter.full(it.value, coinAmountFormatter.unit(it.blockchainType, it.coin.code, it.decimal))
     }
 }

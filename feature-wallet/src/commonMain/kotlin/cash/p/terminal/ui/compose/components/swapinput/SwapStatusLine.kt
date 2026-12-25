@@ -42,6 +42,7 @@ import cash.p.terminal.resources.swap_status_invalid_amount
 import cash.p.terminal.resources.swap_status_max_amount
 import cash.p.terminal.resources.swap_status_min_amount
 import cash.p.terminal.resources.swap_status_no_coin
+import cash.p.terminal.resources.swap_status_whole_sats
 import cash.p.terminal.resources.swap_status_zero_amount
 import cash.p.terminal.ui_compose.components.HSCircularProgressIndicator
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
@@ -123,7 +124,7 @@ private fun SwapStatusText.asString(): String = when (this) {
     SwapStatusText.EnterAmount -> stringResource(Res.string.swap_status_enter_amount)
     SwapStatusText.Zero -> stringResource(Res.string.swap_status_zero_amount)
     SwapStatusText.CheckingOtherOptions -> stringResource(Res.string.swap_checking_other_options)
-    is SwapStatusText.InvalidAmount -> stringResource(Res.string.swap_status_invalid_amount, decimals)
+    is SwapStatusText.InvalidAmount -> invalidAmountText(this)
     is SwapStatusText.NoCoin -> stringResource(Res.string.swap_status_no_coin, code)
     is SwapStatusText.InsufficientHidden -> stringResource(Res.string.swap_status_insufficient_hidden, code)
     is SwapStatusText.Insufficient -> stringResource(Res.string.swap_status_insufficient, available.formattedExact())
@@ -131,6 +132,13 @@ private fun SwapStatusText.asString(): String = when (this) {
     is SwapStatusText.MaxAmount -> stringResource(Res.string.swap_status_max_amount, value.formattedExact())
     is SwapStatusText.FeeShort -> stringResource(Res.string.swap_status_fee_short, code.orEmpty())
     is SwapStatusText.FromError -> swapErrorText(error)
+}
+
+@Composable
+private fun invalidAmountText(status: SwapStatusText.InvalidAmount): String = if (status.wholeSats) {
+    stringResource(Res.string.swap_status_whole_sats)
+} else {
+    stringResource(Res.string.swap_status_invalid_amount, status.decimals)
 }
 
 @Preview
@@ -146,6 +154,7 @@ private fun SwapStatusLinePreview() {
             SwapStatusLine(SwapFormStatus.Hint(SwapStatusText.EnterAmount), {})
             SwapStatusLine(SwapFormStatus.Hint(SwapStatusText.CheckingOtherOptions, progress = true), {})
             SwapStatusLine(SwapFormStatus.Error(SwapStatusText.InvalidAmount(6)), {})
+            SwapStatusLine(SwapFormStatus.Error(SwapStatusText.InvalidAmount(0, wholeSats = true)), {})
             SwapStatusLine(SwapFormStatus.Error(SwapStatusText.FeeShort("ETH")), {})
             SwapStatusLine(
                 SwapFormStatus.Error(

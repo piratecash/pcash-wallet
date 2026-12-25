@@ -140,6 +140,7 @@ import cash.p.terminal.wallet.IAccountsStorage
 import cash.p.terminal.wallet.IDeletedWalletChecker
 import cash.p.terminal.wallet.IEnabledWalletStorage
 import cash.p.terminal.wallet.AccountType
+import cash.p.terminal.wallet.amount.BitcoinUnitProvider
 import cash.p.terminal.wallet.hardware.HardwareCardVerificationManager
 import cash.p.terminal.wallet.hardware.HardwareCardVerificationStorage
 import cash.p.terminal.modules.balance.BalancePlatformActions
@@ -291,7 +292,8 @@ internal val desktopWalletModule = module {
     singleOf(::DesktopSecretActionAuthorizer) bind SecretActionAuthorizer::class
     singleOf(::DesktopAppRestarter) bind AppRestarter::class
     singleOf(::DesktopWalletSettingsStorage) binds arrayOf(
-        BalanceSettingsStorage::class, TransactionSettingsStorage::class, NetworkSettingsStorage::class,
+        BalanceSettingsStorage::class, BitcoinUnitProvider::class, TransactionSettingsStorage::class,
+        NetworkSettingsStorage::class,
         ReleaseNotesStorage::class, AppVersionStorage::class, SwapProvidersStorage::class,
     )
     single<PlatformChainSupport> { DesktopPlatformChainSupport }

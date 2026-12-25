@@ -9,6 +9,7 @@ import cash.p.terminal.resources.tron_fee_energy_own
 import cash.p.terminal.resources.tron_resource_bandwidth
 import cash.p.terminal.resources.tron_resource_energy
 import cash.p.terminal.wallet.Token
+import cash.p.terminal.wallet.testCoinAmountFormatter
 import cash.p.terminal.wallet.transaction.TransactionSource
 import io.horizontalsystems.core.IAppNumberFormatter
 import io.horizontalsystems.core.Translator
@@ -48,7 +49,12 @@ class TronTransactionDetailsTest {
 
     @Before
     fun setUp() {
-        startKoin { modules(module { single { formatter } }) }
+        startKoin {
+            modules(module {
+                single { formatter }
+                single { testCoinAmountFormatter(formatter) }
+            })
+        }
         mockkObject(Translator)
         mapOf(
             Res.string.tron_resource_energy to "Energy",

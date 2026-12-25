@@ -45,10 +45,19 @@ class AddressUriServiceTest {
         assertFalse(uri.contains("token_uid"))
     }
 
-    private fun uri(token: Token): String {
+    @Test
+    fun refreshUri_fiftySats_amountWithoutExponent() {
+        val bitcoin = token(BlockchainType.Bitcoin, TokenType.Derived(TokenType.Derivation.Bip84))
+
+        val uri = uri(bitcoin, BigDecimal("0.00000050").stripTrailingZeros())
+
+        assertTrue(uri, uri.contains("amount=0.0000005&"))
+    }
+
+    private fun uri(token: Token, amount: BigDecimal = BigDecimal.ONE): String {
         val service = AddressUriService(token)
         service.setAddress("UQaddress")
-        service.setAmount(BigDecimal.ONE)
+        service.setAmount(amount)
         return service.stateFlow.value.uri
     }
 

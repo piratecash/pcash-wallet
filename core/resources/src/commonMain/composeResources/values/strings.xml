@@ -1246,6 +1246,7 @@ Proceed only if you\u0027re sure.</string>
 
     <!-- Display options -->
     <string name="display_options">Display Options</string>
+    <string name="display_options_bitcoin_unit">Bitcoin Unit</string>
     <string name="display_options_price_period">Price Period</string>
     <string name="display_options_percent_change">% Change</string>
     <string name="display_options_price_change">Price Change</string>
@@ -3573,6 +3574,7 @@ Proceed only if you\u0027re sure.</string>
     <string name="swap_status_enter_amount">Enter how much you want to pay or receive.</string>
     <string name="swap_status_calculating">Comparing rates and calculating the fee…</string>
     <string name="swap_status_invalid_amount">Check the amount. Up to %1$d decimal places are allowed.</string>
+    <string name="swap_status_whole_sats">Check the amount. Sats are entered as a whole number.</string>
     <string name="swap_status_zero_amount">The amount must be greater than zero.</string>
     <string name="swap_status_no_coin">You have no %1$s in your wallet. Choose another coin.</string>
     <string name="swap_status_insufficient_hidden">Not enough %1$s. Reduce the amount.</string>

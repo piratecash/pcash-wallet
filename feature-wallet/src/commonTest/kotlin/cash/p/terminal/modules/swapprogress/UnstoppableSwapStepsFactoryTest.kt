@@ -9,6 +9,8 @@ import cash.p.terminal.network.changenow.domain.entity.TransactionStatusEnum
 import cash.p.terminal.network.swaprepository.SwapProvider
 import cash.p.terminal.network.unstoppable.domain.entity.UnstoppableTrack
 import cash.p.terminal.network.unstoppable.domain.entity.UnstoppableTrackLeg
+import cash.p.terminal.wallet.amount.BitcoinUnit
+import cash.p.terminal.wallet.testCoinAmountFormatter
 import io.horizontalsystems.core.IAppNumberFormatter
 import io.horizontalsystems.core.Translator
 import io.mockk.every
@@ -37,7 +39,7 @@ class UnstoppableSwapStepsFactoryTest {
         every { explorer("litecoin", "account-1", "ltc-hash") } returns
             TransactionInfoModule.ExplorerData("Litecoin explorer", "https://ltc/ltc-hash")
     }
-    private val factory = UnstoppableSwapStepsFactory(formatter, titles, legExplorer)
+    private val factory = UnstoppableSwapStepsFactory(testCoinAmountFormatter(formatter), titles, legExplorer)
 
     @Before
     fun mockTranslations() {
@@ -162,6 +164,22 @@ class UnstoppableSwapStepsFactoryTest {
         val last = cards[2]
         assertTrue((last[0] as TransactionInfoViewItem.Status).status === TransactionStatus.Pending)
         assertTrue(last.none { it is TransactionInfoViewItem.TransactionHash || it is TransactionInfoViewItem.Explorer })
+    }
+
+    @Test
+    fun sections_satsChosen_onlyNativeBitcoinAssetIsInSats() {
+        assertEquals("15000000 sats", satsAmount("BTC.BTC"))
+        assertEquals("0.15 BTC", satsAmount("THOR.BTC"))
+        assertEquals("0.15 BTC/BTC", satsAmount("BTC/BTC"))
+        assertEquals("0.15 LTC", satsAmount("LTC.LTC"))
+    }
+
+    private fun satsAmount(asset: String): String {
+        val factory = UnstoppableSwapStepsFactory(
+            testCoinAmountFormatter(formatter, BitcoinUnit.Sats), titles, legExplorer,
+        )
+        val leg = leg(UnstoppableTrackLeg.Type.NativeSend, UnstoppableTrackLeg.Status.Completed, asset)
+        return factory.sections(swap(), track(leg), emptyList(), false).flatten().values().single().second
     }
 
     @Test

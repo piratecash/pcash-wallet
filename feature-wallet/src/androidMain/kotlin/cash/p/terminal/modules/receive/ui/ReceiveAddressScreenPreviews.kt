@@ -25,6 +25,7 @@ import cash.p.terminal.ui_compose.components.ButtonPrimaryTransparent
 import cash.p.terminal.ui_compose.components.VSpacer
 import cash.p.terminal.ui_compose.entities.ViewState
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
+import cash.p.terminal.wallet.amount.AmountUnit
 import cash.p.terminal.wallet.entities.UsedAddress
 
 @Suppress("UnusedPrivateMember", "LongMethod")
@@ -105,6 +106,7 @@ private fun ReceiveAddressScreenPreview() {
                     onClick = {},
                 )
             },
+            amountUnit = AmountUnit("BTC", 8),
             setAmount = {},
             onBackPress = {},
             closeModule = {},
@@ -135,6 +137,7 @@ private fun ReceiveAddressScreenBeamSbbsPreview() {
                 amount = null,
                 alertText = ReceiveModule.AlertText.Normal("The receiver must be online to receive this payment"),
             ),
+            amountUnit = AmountUnit("BEAM", 8),
             setAmount = {},
             onBackPress = {},
             closeModule = {},

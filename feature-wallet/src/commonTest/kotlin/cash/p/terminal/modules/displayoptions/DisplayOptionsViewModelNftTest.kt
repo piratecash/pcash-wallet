@@ -5,6 +5,7 @@ import cash.p.terminal.wallet.ActiveAccountState
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.IWalletManager
 import cash.p.terminal.wallet.Wallet
+import cash.p.terminal.wallet.amount.BitcoinUnit
 import cash.p.terminal.wallet.entities.TonWalletVersion
 import io.mockk.every
 import io.mockk.mockk
@@ -48,6 +49,7 @@ class DisplayOptionsViewModelNftTest {
 
     private fun createViewModel(fixture: GramHintsFixture = this.fixture): DisplayOptionsViewModel {
         every { fixture.settings.isRoundingAmountMainPage } returns true
+        every { fixture.settings.bitcoinUnit } returns BitcoinUnit.Btc
         every { fixture.settings.displayDiffPricePeriod } returns DisplayPricePeriod.ONE_DAY
         every { fixture.settings.displayDiffOptionType } returns DisplayDiffOptionType.BOTH
         return DisplayOptionsViewModel(accountManager, fixture.settings, walletManager, fixture.repository)

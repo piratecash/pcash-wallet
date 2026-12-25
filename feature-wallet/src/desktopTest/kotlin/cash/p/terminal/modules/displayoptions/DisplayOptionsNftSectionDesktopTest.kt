@@ -24,9 +24,9 @@ class DisplayOptionsNftSectionDesktopTest {
                         isRoundingAmountMainPage = true,
                         nftSection = section,
                     ),
+                    onBitcoinUnitChange = {},
                     onPricePeriodChanged = {},
-                    onPercentChangeToggled = {},
-                    onPriceChangeToggled = {},
+                    onDiffOptionTypeChange = {},
                     onRoundingAmountMainPageToggled = {},
                     onShowNftCollectionsToggle = {},
                 )

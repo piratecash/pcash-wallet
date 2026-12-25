@@ -219,6 +219,8 @@ class BalanceViewModel(
                 priceManager.priceChangeIntervalFlow.map {},
                 priceManager.displayPricePeriodFlow.map {},
                 priceManager.displayDiffOptionTypeFlow.map {},
+                localStorage.bitcoinUnitFlow.map {},
+                localStorage.isRoundingAmountMainPageFlow.map {},
             ).collect {
                 displayDiffPricePeriod = priceManager.displayPricePeriodFlow.value
                 displayDiffOptionType = priceManager.displayDiffOptionTypeFlow.value

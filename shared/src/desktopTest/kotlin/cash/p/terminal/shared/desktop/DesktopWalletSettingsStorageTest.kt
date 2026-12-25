@@ -2,6 +2,7 @@ package cash.p.terminal.shared.desktop
 
 import cash.p.terminal.entities.AppVersion
 import cash.p.terminal.modules.amount.AmountInputType
+import cash.p.terminal.wallet.amount.BitcoinUnit
 import io.horizontalsystems.core.DesktopSettingsStore
 import io.mockk.mockk
 import kotlinx.coroutines.CoroutineScope
@@ -62,6 +63,27 @@ class DesktopWalletSettingsStorageTest {
 
         storage.amountInputType = null
         assertNull(storage.amountInputType)
+    }
+
+    @Test
+    fun amountDisplay_written_isReadBackAndTheFlowFollows() {
+        assertEquals(BitcoinUnit.Btc, storage.bitcoinUnitFlow.value)
+        assertTrue(storage.isRoundingAmountMainPageFlow.value)
+
+        storage.bitcoinUnit = BitcoinUnit.Sats
+        storage.isRoundingAmountMainPage = false
+
+        assertEquals(BitcoinUnit.Sats, storage.bitcoinUnit)
+        assertEquals(BitcoinUnit.Sats, storage.bitcoinUnitFlow.value)
+        assertFalse(storage.isRoundingAmountMainPage)
+        assertFalse(storage.isRoundingAmountMainPageFlow.value)
+    }
+
+    @Test
+    fun bitcoinUnit_unknownStoredValue_isBtc() {
+        settingsStore.setString("bitcoinUnit", "Bits")
+
+        assertEquals(BitcoinUnit.Btc, storage.bitcoinUnit)
     }
 
     @Test

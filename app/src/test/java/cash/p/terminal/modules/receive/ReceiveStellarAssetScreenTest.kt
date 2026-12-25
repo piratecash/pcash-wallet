@@ -13,6 +13,7 @@ import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.ui_compose.entities.ViewState
 import cash.p.terminal.wallet.Wallet
+import cash.p.terminal.wallet.testCoinAmountFormatter
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -72,6 +73,7 @@ class ReceiveStellarAssetScreenTest {
                     single<WalletPlatformPages> {
                         mockk { every { activateToken(any()) } answers { ActivateTokenPage(firstArg()) } }
                     }
+                    single { testCoinAmountFormatter(mockk(relaxed = true)) }
                     viewModel { activateTokenViewModel }
                 }
             )

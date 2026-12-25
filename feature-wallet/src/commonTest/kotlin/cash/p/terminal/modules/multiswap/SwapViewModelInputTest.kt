@@ -11,9 +11,11 @@ import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.MarketKitWrapper
 import cash.p.terminal.wallet.Token
+import cash.p.terminal.wallet.amount.BitcoinUnit
 import cash.p.terminal.wallet.entities.Coin
 import cash.p.terminal.wallet.entities.TokenType
 import cash.p.terminal.wallet.managers.IBalanceHiddenManager
+import cash.p.terminal.wallet.testCoinAmountFormatter
 import cash.p.terminal.wallet.useCases.WalletUseCase
 import io.horizontalsystems.core.CurrencyManager
 import io.horizontalsystems.core.entities.Blockchain
@@ -733,6 +735,7 @@ class SwapViewModelInputTest : SwapViewModelTestFixture() {
 abstract class SwapViewModelTestFixture {
 
     protected lateinit var dispatcher: TestDispatcher
+    protected open val bitcoinUnit = BitcoinUnit.Btc
     protected val currency = Currency("USD", "$", 2)
     protected val tokenOut = Token(
         coin = Coin(uid = "test-coin", name = "Test Coin", code = "TST", marketCapRank = null, image = null),
@@ -824,6 +827,7 @@ abstract class SwapViewModelTestFixture {
         startKoin {
             modules(
                 module {
+                    single { testCoinAmountFormatter(mockk(relaxed = true), bitcoinUnit) }
                     single<IBalanceHiddenManager> { balanceHiddenManager }
                     single<WalletUseCase> { mockk(relaxed = true) }
                     single<ZcashRefundAddressReservation> { refundAddressReservation }

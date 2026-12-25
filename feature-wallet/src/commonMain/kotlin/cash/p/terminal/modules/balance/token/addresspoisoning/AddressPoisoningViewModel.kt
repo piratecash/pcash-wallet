@@ -15,6 +15,7 @@ import cash.p.terminal.strings.helpers.shorten
 import cash.p.terminal.ui_compose.ColorName
 import cash.p.terminal.ui_compose.ColoredValue
 import cash.p.terminal.wallet.MarketKitWrapper
+import cash.p.terminal.wallet.amount.CoinAmountFormatter
 import cash.p.terminal.wallet.coinImageUrl
 import io.horizontalsystems.core.CurrencyManager
 import io.horizontalsystems.core.IAppNumberFormatter
@@ -27,11 +28,12 @@ import java.util.Date
 class AddressPoisoningViewModel(
     private val coinUid: String,
     isPirate: Boolean,
-    blockchainType: BlockchainType,
+    private val blockchainType: BlockchainType,
     private val localStorage: TransactionSettingsStorage,
     private val marketKit: MarketKitWrapper,
     private val currencyManager: CurrencyManager,
     private val numberFormatter: IAppNumberFormatter,
+    private val coinAmountFormatter: CoinAmountFormatter,
 ) : ViewModelUiState<AddressPoisoningViewUiState>() {
 
     private val coin = marketKit.coin(coinUid)
@@ -49,7 +51,8 @@ class AddressPoisoningViewModel(
             numberFormatter.formatFiatShort(amount * price, currency.symbol, currency.decimal)
         } ?: "---"
 
-        val amountFormatted = "-${numberFormatter.formatCoinFull(amount, coin?.code, 0)}"
+        val unit = coinAmountFormatter.unit(blockchainType, coin?.code.orEmpty(), 0)
+        val amountFormatted = "-${coinAmountFormatter.full(amount, unit, showCode = coin != null)}"
         val addressSubtitle = formatLocalizedAddressSubtitle(Res.string.Transactions_To, previewRawAddress)
 
         return buildAddressPoisoningUiState(

@@ -1937,6 +1937,7 @@
 
     <!-- Display options -->
     <string name="display_options">显示选项</string>
+    <string name="display_options_bitcoin_unit">比特币单位</string>
     <string name="display_options_price_period">价格周期</string>
     <string name="display_options_percent_change">% 变化</string>
     <string name="display_options_price_change">价格变化</string>
@@ -3145,6 +3146,7 @@
     <string name="swap_status_enter_amount">请输入您想支付或收到的金额。</string>
     <string name="swap_status_calculating">正在比较汇率并计算手续费…</string>
     <string name="swap_status_invalid_amount">请检查金额。小数位数最多为 %1$d 位。</string>
+    <string name="swap_status_whole_sats">请检查金额。sats 须为整数。</string>
     <string name="swap_status_zero_amount">金额必须大于零。</string>
     <string name="swap_status_no_coin">钱包中没有 %1$s。请选择其他币种。</string>
     <string name="swap_status_insufficient_hidden">%1$s 不足。请减少金额。</string>
