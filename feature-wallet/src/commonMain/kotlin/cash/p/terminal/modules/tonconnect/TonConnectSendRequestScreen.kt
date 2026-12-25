@@ -192,13 +192,14 @@ private fun TonConnectRequestRecord(
             RequestMessageSections(uiState.requestMessages, transactionInfoHelper, navigation)
             RiskSection(uiState.riskValues, transactionInfoHelper, navigation)
         }
-        VSpacer(12.dp)
-
-        FeeSection(
-            transactionInfoHelper = transactionInfoHelper,
-            fee = record.fee,
-            navigation = navigation
-        )
+        record.fee?.let { fee ->
+            VSpacer(12.dp)
+            FeeSection(
+                transactionInfoHelper = transactionInfoHelper,
+                fee = fee,
+                navigation = navigation
+            )
+        }
     }
 }
 

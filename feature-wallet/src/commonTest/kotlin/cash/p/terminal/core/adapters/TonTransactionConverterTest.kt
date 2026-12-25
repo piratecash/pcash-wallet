@@ -65,6 +65,25 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import cash.p.terminal.wallet.MnemonicScheme
 
+private const val EVENT_ID = "ton-event-id"
+private const val V4R2_RAW = "0:1111111111111111111111111111111111111111111111111111111111111111"
+private const val USDT_RAW = "0:3333333333333333333333333333333333333333333333333333333333333333"
+private const val VAULT_TON = "0:4444444444444444444444444444444444444444444444444444444444444444"
+private const val VAULT_USDT = "0:5555555555555555555555555555555555555555555555555555555555555555"
+private const val W5_RAW = "0:2222222222222222222222222222222222222222222222222222222222222222"
+private const val THIRD_PARTY_RAW = "0:3333333333333333333333333333333333333333333333333333333333333333"
+private const val NFT_RAW = "0:4444444444444444444444444444444444444444444444444444444444444444"
+private const val RECIPIENT = "EQBvW8Z5huBkMJYdnfAEM5JqTNkuWX3diqYENkWsIL0XggGG"
+private const val ITEM_RAW = "0:6666666666666666666666666666666666666666666666666666666666666666"
+private const val OTHER_NFT_RAW = "0:7777777777777777777777777777777777777777777777777777777777777777"
+private const val OTHER_JETTON_RAW = "0:8888888888888888888888888888888888888888888888888888888888888888"
+private val ITEM_FRIENDLY: String = Address.parse(ITEM_RAW).toUserFriendly(bounceable = true)
+
+private val own = AccountAddress(Address.parse(V4R2_RAW), name = null, isScam = false, isWallet = true)
+private val other = AccountAddress(Address.parse(W5_RAW), name = null, isScam = false, isWallet = false)
+private val item = AccountAddress(Address.parse(ITEM_RAW), name = null, isScam = false, isWallet = false)
+private val usdt = Jetton(Address.parse(USDT_RAW), "Tether", "USDT", 6, null, JettonVerificationType.NONE)
+
 class TonTransactionConverterTest {
 
     private val account = Account(
@@ -447,24 +466,92 @@ class TonTransactionConverterTest {
 
     @Test
     fun createTransactionRecord_jettonSwap_isNotLabelled() {
-        val record = liquidityRecord(
-            action(
-                Action.Type.JettonSwap,
-                jettonSwap = JettonSwap(
-                    dex = "stonfi",
-                    amountIn = BigInteger.TEN,
-                    amountOut = BigInteger.TEN,
-                    tonIn = null,
-                    tonOut = BigInteger.ONE,
-                    userWallet = own,
-                    router = other,
-                    jettonMasterIn = usdt,
-                    jettonMasterOut = null,
-                ),
-            )
-        )
+        val record = liquidityRecord(swap())
 
         assertNull(record.liquidityOperation)
+    }
+
+    @Test
+    fun createTransactionRecord_jettonSentWithReturn_showsOnlySendAndRealFee() {
+        val record = historyRecord(-50_000_000L, sendJetton(null), refund(40_000_000L))
+
+        assertIs<TonTransactionRecord.Action.Type.Send>(record.shownActions.single().type)
+        assertFee("0.01", record)
+    }
+
+    @Test
+    fun createTransactionRecord_return_staysInActionsUsedForMatching() {
+        val record = historyRecord(-50_000_000L, sendJetton(null), refund(40_000_000L))
+
+        assertEquals(2, record.actions.size)
+        assertNull(record.mainValue)
+    }
+
+    @Test
+    fun createTransactionRecord_swapWithReturn_showsOnlySwap() {
+        val record = historyRecord(-50_000_000L, refund(40_000_000L), swap())
+
+        assertIs<TonTransactionRecord.Action.Type.Swap>(record.shownActions.single().type)
+        assertFee("0.01", record)
+    }
+
+    @Test
+    fun createTransactionRecord_twoReturnsAboveFee_foldsOnlyFirst() {
+        val record = historyRecord(-50_000_000L, sendJetton(null), refund(40_000_000L), refund(20_000_000L))
+
+        val receive = assertIs<TonTransactionRecord.Action.Type.Receive>(record.shownActions.last().type)
+        assertEquals(2, record.shownActions.size)
+        assertEquals(0, BigDecimal("0.02").compareTo(receive.value.decimalValue))
+        assertFee("0.01", record)
+    }
+
+    @Test
+    fun createTransactionRecord_payoutLargerThanFee_staysShown() =
+        assertNothingFolded(sendJetton(null), refund(50_000_001L))
+
+    @Test
+    fun createTransactionRecord_incomingFromContractOnly_staysShown() =
+        assertNothingFolded(refund(40_000_000L))
+
+    @Test
+    fun createTransactionRecord_incomingFromWallet_staysShown() =
+        assertNothingFolded(sendJetton(null), refund(40_000_000L, sender = item.copy(isWallet = true)))
+
+    @Test
+    fun createTransactionRecord_failedActionWithReturn_staysShown() =
+        assertNothingFolded(sendJetton(null).copy(status = Action.Status.FAILED), refund(40_000_000L))
+
+    @Test
+    fun createTransactionRecord_failedCallWithReturn_keepsReturnAndRealFee() {
+        val call = contractCall(326_843_971L).copy(status = Action.Status.FAILED)
+        val record = historyRecord(-330_899_949L, call, refund(325_535_571L))
+
+        assertEquals(record.actions, record.shownActions)
+        assertFee("0.004055978", record)
+    }
+
+    @Test
+    fun createTransactionRecord_successfulCall_keepsFee() =
+        assertFee("0.003789901", historyRecord(-3_789_901L, contractCall(1_000_000L)))
+
+    private fun assertNothingFolded(vararg actions: Action) {
+        val record = historyRecord(-50_000_000L, *actions)
+
+        assertEquals(record.actions, record.shownActions)
+        assertFee("0.05", record)
+    }
+
+    private fun assertFee(expected: String, record: TonTransactionRecord) =
+        assertEquals(0, record.fee?.decimalValue?.compareTo(BigDecimal(expected)))
+
+    @Test
+    fun liquidityValues_depositWithReturn_hasNoIncomingTon() {
+        val record = historyRecord(-50_000_000L, sendJetton("Call: DedustDepositLiquidity"), refund(40_000_000L))
+
+        val (incoming, outgoing) = record.liquidityValues()
+
+        assertEquals(emptyList(), incoming)
+        assertEquals(1, outgoing.size)
     }
 
     @Test
@@ -486,7 +573,7 @@ class TonTransactionConverterTest {
         )
 
         assertIs<TonTransactionRecord.Action.Type.Send>(preview.record.actions.single().type)
-        assertEquals(0, BigDecimal("0.00092").compareTo(preview.record.fee.decimalValue))
+        assertFee("0.00092", preview.record)
     }
 
     @Test
@@ -498,7 +585,7 @@ class TonTransactionConverterTest {
 
         val call = assertIs<TonTransactionRecord.Action.Type.ContractCall>(preview.record.actions.single().type)
         assertEquals(0, BigDecimal("-0.01").compareTo(call.value.decimalValue))
-        assertEquals(0, BigDecimal("0.01").compareTo(preview.record.fee.decimalValue))
+        assertFee("0.01", preview.record)
     }
 
     @Test
@@ -509,7 +596,7 @@ class TonTransactionConverterTest {
         )
 
         assertIs<TonTransactionRecord.Action.Type.Receive>(preview.record.actions.single().type)
-        assertEquals(0, BigDecimal("0.01").compareTo(preview.record.fee.decimalValue))
+        assertFee("0.01", preview.record)
     }
 
     @Test
@@ -521,7 +608,7 @@ class TonTransactionConverterTest {
 
         val receive = assertIs<TonTransactionRecord.Action.Type.Receive>(preview.record.actions.single().type)
         assertEquals(0, BigDecimal("0.75").compareTo(receive.value.decimalValue))
-        assertEquals(0, BigDecimal("0.26").compareTo(preview.record.fee.decimalValue))
+        assertFee("0.26", preview.record)
     }
 
     @Test
@@ -533,7 +620,7 @@ class TonTransactionConverterTest {
 
         val send = assertIs<TonTransactionRecord.Action.Type.Send>(preview.record.actions.single().type)
         assertEquals(true, send.sentToSelf)
-        assertEquals(0, BigDecimal("0.01").compareTo(preview.record.fee.decimalValue))
+        assertFee("0.01", preview.record)
     }
 
     @Test
@@ -622,18 +709,6 @@ class TonTransactionConverterTest {
     private fun event(extra: Long, vararg actions: Action) =
         Event("e", 1L, 1_715_000_000L, false, true, extra, actions.toList())
 
-    private val item = AccountAddress(Address.parse(ITEM_RAW), name = null, isScam = false, isWallet = false)
-
-    private fun refund(amount: Long) = action(
-        Action.Type.TonTransfer,
-        tonTransfer = TonTransfer(item, own, BigInteger.valueOf(amount), null),
-    )
-
-    private fun contractCall(tonAttached: Long) = action(
-        Action.Type.SmartContract,
-        smartContractExec = SmartContractExec(item, BigInteger.valueOf(tonAttached), "renew", null),
-    )
-
     private fun nftTransfer(from: AccountAddress, to: AccountAddress) = action(
         Action.Type.NftTransfer,
         nftTransfer = NftTransfer(Address.parse(NFT_RAW), from, to, null),
@@ -659,32 +734,15 @@ class TonTransactionConverterTest {
 
     private fun message(amount: Long, address: String = RECIPIENT) = RawMessageEntity(address, amount, null, "")
 
-    private val own = AccountAddress(v4r2Address, name = null, isScam = false, isWallet = true)
-    private val other = AccountAddress(w5Address, name = null, isScam = false, isWallet = false)
-    private val usdt = Jetton(Address.parse(USDT_RAW), "Tether", "USDT", 6, null, JettonVerificationType.NONE)
+    private fun liquidityRecord(vararg actions: Action) = historyRecord(extra = 0L, *actions)
 
-    private fun liquidityRecord(vararg actions: Action): TonTransactionRecord {
+    private fun historyRecord(extra: Long, vararg actions: Action): TonTransactionRecord {
         val coinManager = mockk<ICoinManager>()
         every { coinManager.getToken(any()) } returns null
-        val event = Event("e", 1L, 1_715_000_000L, false, false, 0L, actions.toList())
+        val event = Event("e", 1L, 1_715_000_000L, false, false, extra, actions.toList())
         return converter(TokenType.Native, v4r2Address, TonWalletVersion.V4R2, coinManager)
             .createTransactionRecord(event)
     }
-
-    private fun action(
-        type: Action.Type,
-        status: Action.Status = Action.Status.OK,
-        tonTransfer: TonTransfer? = null,
-        jettonTransfer: JettonTransfer? = null,
-        jettonBurn: JettonBurn? = null,
-        jettonSwap: JettonSwap? = null,
-        smartContractExec: SmartContractExec? = null,
-        liquidityDeposit: LiquidityDeposit? = null,
-        nftTransfer: NftTransfer? = null,
-    ) = Action(
-        type, status, tonTransfer, jettonTransfer, jettonBurn, null, null, jettonSwap, smartContractExec,
-        liquidityDeposit, nftTransfer
-    )
 
     private fun tonTransfer(from: AccountAddress, to: AccountAddress) = action(
         Action.Type.TonTransfer,
@@ -746,20 +804,44 @@ class TonTransactionConverterTest {
         extra = 0L,
         actions = listOf(action),
     )
-
-    private companion object {
-        const val EVENT_ID = "ton-event-id"
-        const val V4R2_RAW = "0:1111111111111111111111111111111111111111111111111111111111111111"
-        const val USDT_RAW = "0:3333333333333333333333333333333333333333333333333333333333333333"
-        const val VAULT_TON = "0:4444444444444444444444444444444444444444444444444444444444444444"
-        const val VAULT_USDT = "0:5555555555555555555555555555555555555555555555555555555555555555"
-        const val W5_RAW = "0:2222222222222222222222222222222222222222222222222222222222222222"
-        const val THIRD_PARTY_RAW = "0:3333333333333333333333333333333333333333333333333333333333333333"
-        const val NFT_RAW = "0:4444444444444444444444444444444444444444444444444444444444444444"
-        const val RECIPIENT = "EQBvW8Z5huBkMJYdnfAEM5JqTNkuWX3diqYENkWsIL0XggGG"
-        const val ITEM_RAW = "0:6666666666666666666666666666666666666666666666666666666666666666"
-        const val OTHER_NFT_RAW = "0:7777777777777777777777777777777777777777777777777777777777777777"
-        const val OTHER_JETTON_RAW = "0:8888888888888888888888888888888888888888888888888888888888888888"
-        val ITEM_FRIENDLY: String = Address.parse(ITEM_RAW).toUserFriendly(bounceable = true)
-    }
 }
+
+private fun refund(amount: Long, sender: AccountAddress = item) = action(
+    Action.Type.TonTransfer,
+    tonTransfer = TonTransfer(sender, own, BigInteger.valueOf(amount), null),
+)
+
+private fun contractCall(tonAttached: Long) = action(
+    Action.Type.SmartContract,
+    smartContractExec = SmartContractExec(item, BigInteger.valueOf(tonAttached), "renew", null),
+)
+
+private fun swap() = action(
+    Action.Type.JettonSwap,
+    jettonSwap = JettonSwap(
+        dex = "stonfi",
+        amountIn = BigInteger.TEN,
+        amountOut = BigInteger.TEN,
+        tonIn = null,
+        tonOut = BigInteger.ONE,
+        userWallet = own,
+        router = other,
+        jettonMasterIn = usdt,
+        jettonMasterOut = null,
+    ),
+)
+
+private fun action(
+    type: Action.Type,
+    status: Action.Status = Action.Status.OK,
+    tonTransfer: TonTransfer? = null,
+    jettonTransfer: JettonTransfer? = null,
+    jettonBurn: JettonBurn? = null,
+    jettonSwap: JettonSwap? = null,
+    smartContractExec: SmartContractExec? = null,
+    liquidityDeposit: LiquidityDeposit? = null,
+    nftTransfer: NftTransfer? = null,
+) = Action(
+    type, status, tonTransfer, jettonTransfer, jettonBurn, null, null, jettonSwap, smartContractExec,
+    liquidityDeposit, nftTransfer
+)

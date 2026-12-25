@@ -1342,6 +1342,21 @@ class TransactionInfoViewItemFactoryTest {
     }
 
     @Test
+    fun getViewItemsForAction_tonContractCall_showsOperationAmountAndAddress() {
+        val value = TransactionValue.CoinValue(pendingRecord("to").token, BigDecimal.ONE)
+        val action = TonTransactionRecord.Action(
+            TonTransactionRecord.Action.Type.ContractCall("contract", value, "JettonNotify"),
+            TransactionStatus.Completed,
+        )
+
+        val items = TonHelper.getViewItemsForAction(action, emptyMap(), BlockchainType.Ton, hideAmount = false)
+
+        assertEquals("JettonNotify", items.filterIsInstance<TransactionInfoViewItem.Transaction>().single().rightValue)
+        assertEquals(1, items.filterIsInstance<TransactionInfoViewItem.Amount>().size)
+        assertEquals("contract", items.filterIsInstance<TransactionInfoViewItem.Address>().single().value)
+    }
+
+    @Test
     fun getViewItemSections_ownNewTransaction_offersOfflineSendAndRebroadcast() {
         val items = deliveryItems(ownBitcoinRecord(), Stage.Pending)
 

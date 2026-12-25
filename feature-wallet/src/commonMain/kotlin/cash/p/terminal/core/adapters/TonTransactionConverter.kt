@@ -27,6 +27,8 @@ import io.horizontalsystems.tonkit.models.Event
 import io.horizontalsystems.tonkit.models.Jetton
 import io.horizontalsystems.tonkit.models.LiquidityDeposit
 import io.horizontalsystems.tonkit.models.NftTransfer
+import io.horizontalsystems.tonkit.models.Tag
+import io.horizontalsystems.tonkit.models.TonTransfer
 import io.horizontalsystems.tonkit.models.TransactionDetails
 import java.math.BigDecimal
 import java.math.BigInteger
@@ -43,6 +45,21 @@ class TonTransactionConverter(
     fun createTransactionRecord(
         event: Event,
         nftItems: Map<String, NftItemRecord> = emptyMap(),
+    ): TonTransactionRecord {
+        val returned = event.returnedRemainders()
+        return createTransactionRecord(
+            event = event,
+            nftItems = nftItems,
+            hiddenActions = returned.keys,
+            nonFeeAmount = returned.values.sumOf { it.amount } + event.attachedToFailedCalls(),
+        )
+    }
+
+    private fun createTransactionRecord(
+        event: Event,
+        nftItems: Map<String, NftItemRecord>,
+        hiddenActions: Set<Int> = emptySet(),
+        nonFeeAmount: BigInteger = BigInteger.ZERO,
     ): TonTransactionRecord {
         val actions = event.actions.map { action ->
             val status = when (action.status) {
@@ -61,8 +78,38 @@ class TonTransactionConverter(
             event = event,
             token = baseToken,
             actions = actions,
-            liquidityOperation = liquidityOperation(event)
+            liquidityOperation = liquidityOperation(event),
+            shownActions = actions.filterIndexed { index, _ -> index !in hiddenActions },
+            nonFeeNanotons = nonFeeAmount.toLong(),
         )
+    }
+
+    /**
+     * Unspent TON a contract sends back is not income. `extra` covers it only when the wallet paid for the operation
+     * and nothing failed. A contract call keeps its return visible, because the attached TON is shown next to it.
+     */
+    private fun Event.returnedRemainders(): Map<Int, TonTransfer> {
+        val paidByWallet = tags(address).any { it.type == Tag.Type.Outgoing || it.type == Tag.Type.Swap }
+        if (!paidByWallet || actions.any { it.status == Action.Status.FAILED || it.smartContractExec != null }) {
+            return emptyMap()
+        }
+        var left = -extra.toBigInteger()
+        return actions.withIndex().mapNotNull { (index, action) ->
+            val transfer = action.receivedTon()?.takeIf { !it.sender.isWallet && it.amount <= left }
+                ?: return@mapNotNull null
+            left -= transfer.amount
+            index to transfer
+        }.toMap()
+    }
+
+    /** tonapi leaves the TON attached to a call in `extra` only when the call failed. */
+    private fun Event.attachedToFailedCalls(): BigInteger = actions
+        .filter { it.status == Action.Status.FAILED }
+        .mapNotNull { it.smartContractExec?.tonAttached }
+        .fold(BigInteger.ZERO, BigInteger::add)
+
+    private fun Action.receivedTon(): TonTransfer? = tonTransfer?.takeIf {
+        status == Action.Status.OK && it.recipient.address == address && it.sender.address != address
     }
 
     /** `nftItems` is keyed by [NftItemRecord.address]; NFTs missing from it are shown without name and image. */
@@ -77,7 +124,7 @@ class TonTransactionConverter(
                     getActionType(it, nftItems) !is TonTransactionRecord.Action.Type.Unsupported
         }
         return TonConnectRequestPreview(
-            record = createTransactionRecord(event, nftItems),
+            record = createTransactionRecord(event, nftItems, hiddenActions = emptySet()),
             requestMessages = messages.map {
                 TonConnectRequestMessage(address = it.addressValue, value = tonValue(it.amount.toBigInteger(), true))
             },
@@ -98,9 +145,7 @@ class TonTransactionConverter(
     private fun Event.withoutRefunds(paid: Map<Address, BigInteger>): Event {
         val budget = paid.toMutableMap()
         val refunds = actions.withIndex().mapNotNull { (index, action) ->
-            val transfer = action.tonTransfer?.takeIf {
-                action.status == Action.Status.OK && it.recipient.address == address && it.sender.address != address
-            } ?: return@mapNotNull null
+            val transfer = action.receivedTon() ?: return@mapNotNull null
             val left = budget[transfer.sender.address]?.takeIf { transfer.amount <= it } ?: return@mapNotNull null
             budget[transfer.sender.address] = left - transfer.amount
             index to transfer

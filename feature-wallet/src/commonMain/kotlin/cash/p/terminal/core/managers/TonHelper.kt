@@ -7,6 +7,10 @@ import cash.p.terminal.modules.transactionInfo.TransactionInfoViewItem.Value
 import cash.p.terminal.modules.transactionInfo.TransactionViewItemFactoryHelper
 import cash.p.terminal.modules.transactionInfo.TransactionViewItemFactoryHelper.getSwapEventSectionItems
 import cash.p.terminal.modules.transactions.TransactionStatus
+import cash.p.terminal.modules.transactions.TransactionViewItem
+import cash.p.terminal.resources.Res
+import cash.p.terminal.resources.Transactions_ContractCall
+import io.horizontalsystems.core.Translator
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.core.entities.CurrencyValue
 
@@ -98,13 +102,23 @@ object TonHelper {
             }
 
             is TonTransactionRecord.Action.Type.ContractCall -> {
-//                        case let .contractCall(address, value, operation):
-//                            viewItems = [
-//                                .actionTitle(iconName: record.source.blockchainType.iconPlain32, iconDimmed: false, title: "transactions.contract_call".localized, subTitle: operation),
-//                                .to(value: address, valueTitle: nil, contactAddress: nil)
-//                            ]
-//
-//                            viewItems.append(contentsOf: sendSection(source: record.source, transactionValue: value, to: nil, rates: item.rates, balanceHidden: balanceHidden))
+                itemsForAction.add(
+                    TransactionInfoViewItem.Transaction(
+                        leftValue = Translator.getString(Res.string.Transactions_ContractCall),
+                        rightValue = actionType.operation,
+                        icon = TransactionViewItem.Icon.Platform.fromBlockchainType(blockchainType).iconRes,
+                    )
+                )
+                itemsForAction.addAll(
+                    TransactionViewItemFactoryHelper.getSendSectionItems(
+                        value = actionType.value,
+                        toAddress = listOf(actionType.address),
+                        coinPrice = rates[actionType.value.coinUid],
+                        hideAmount = hideAmount,
+                        blockchainType = blockchainType,
+                        showCopyWarning = showCopyWarning,
+                    )
+                )
             }
 
             is TonTransactionRecord.Action.Type.LiquidityDeposit -> {

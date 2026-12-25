@@ -792,7 +792,9 @@ object TransactionViewItemFactoryHelper {
             }
 
             is TonTransactionRecord -> {
-                items.add(getFeeItem(transaction.fee, rates[transaction.fee.coinUid], status))
+                transaction.fee?.let { fee ->
+                    items.add(getFeeItem(fee, rates[fee.coinUid], status))
+                }
             }
 
             is ThorchainTransactionRecord -> {
