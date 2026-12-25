@@ -297,6 +297,20 @@ class TransactionInfoViewItemFactoryTest {
         }
 
     @Test
+    fun getViewItemSections_pendingWithoutRecipient_hasNoAddressRow() {
+        val sections = TransactionInfoViewItemFactory(
+            offlineOperationGate = mockk<OfflineOperationGate>(relaxed = true),
+            wallet = null,
+            blockchainType = BlockchainType.Thorchain,
+            evmKitWrapper = null,
+            platformOperationSupport = allOperationsSupported,
+            unstoppableProviderTitles = mockk(relaxed = true),
+        ).getViewItemSections(transactionInfoItem(pendingRecord(toAddress = "", amount = BigDecimal.ONE)))
+
+        assertTrue(sections.flatten().none { it is TransactionInfoViewItem.Address })
+    }
+
+    @Test
     fun getReceiveSectionItems_knownAddress_showsLabelInTitleAndKeepsFullAddress() {
         every {
             addressLabelManager.label(BlockchainType.BinanceSmartChain, BRIDGE_ADDRESS)

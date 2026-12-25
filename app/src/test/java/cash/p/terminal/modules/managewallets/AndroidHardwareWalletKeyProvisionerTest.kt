@@ -1,7 +1,5 @@
 package cash.p.terminal.modules.managewallets
 
-import cash.p.terminal.core.usecase.AddMoneroToTrezorAccountUseCase
-import cash.p.terminal.ledger.domain.LedgerScanToAddUseCase
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.tangem_card_not_scanned_snackbar
 import cash.p.terminal.resources.tangem_wrong_card_title
@@ -12,7 +10,6 @@ import cash.p.terminal.tangem.domain.usecase.TangemScanUseCase
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountOrigin
 import cash.p.terminal.wallet.AccountType
-import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.IHardwarePublicKeyStorage
 import cash.p.terminal.wallet.entities.TokenQuery
 import cash.p.terminal.wallet.entities.TokenType
@@ -46,9 +43,7 @@ class AndroidHardwareWalletKeyProvisionerTest {
 
     private val tangemSdkManager = mockk<TangemSdkManager>()
     private val trezor = mockk<TrezorHardwareWalletKeyProvisioner>()
-    private val addMonero = mockk<AddMoneroToTrezorAccountUseCase>()
-    private val accountManager = mockk<IAccountManager>()
-    private val ledgerScanToAdd = mockk<LedgerScanToAddUseCase>()
+    private val ledger = mockk<LedgerHardwareWalletKeyProvisioner>()
     private val hardwarePublicKeyStorage = mockk<IHardwarePublicKeyStorage>()
     private val hardwareCardVerificationStorage = mockk<HardwareCardVerificationStorage>()
     private val tangemScanUseCase = TangemScanUseCase(
@@ -60,10 +55,7 @@ class AndroidHardwareWalletKeyProvisionerTest {
     private val provisioner = AndroidHardwareWalletKeyProvisioner(
         tangemScanUseCase = tangemScanUseCase,
         trezor = trezor,
-        addMoneroToTrezorAccount = addMonero,
-        accountManager = accountManager,
-        ledgerScanToAdd = ledgerScanToAdd,
-        hardwarePublicKeyStorage = hardwarePublicKeyStorage,
+        ledger = ledger,
     )
 
     private val pinnedKey = byteArrayOf(0x01, 0x02, 0x03)

@@ -2,6 +2,7 @@ package cash.p.terminal.core.managers
 
 import cash.p.terminal.ledger.domain.LedgerAppAccess
 import cash.p.terminal.ledger.domain.LedgerConnector
+import cash.p.terminal.ledger.domain.LedgerPresence
 import cash.p.terminal.ledger.domain.LedgerRejectedException
 import cash.p.terminal.ledger.domain.LedgerUserOperations
 import cash.p.terminal.ledger.domain.LedgerWaitNotice
@@ -53,6 +54,7 @@ class MoneroLedgerOperationGateway(
     private var sessionChannel: LedgerApduChannel? = null
 
     val isDevicePresent: Boolean get() = connector.isDevicePresent
+    val devicePresence: LedgerPresence get() = connector.presence
 
     /** False once the running session's device failed, even when wallet2 swallowed the failure. */
     val isSessionIntact: Boolean

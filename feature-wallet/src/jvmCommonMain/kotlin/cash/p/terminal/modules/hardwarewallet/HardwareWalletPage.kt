@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import cash.p.terminal.feature.wallet.WalletPlatformPages
+import cash.p.terminal.ledger.ui.LedgerSetupPage
 import cash.p.terminal.modules.manageaccounts.ManageAccountsModule
 import cash.p.terminal.modules.moneroconfigure.MoneroConfigurePage
 import cash.p.terminal.modules.zcashconfigure.ZcashConfigurePage
@@ -26,6 +27,7 @@ import cash.p.terminal.navigation.slideFromRight
 import cash.p.terminal.resources.Hud_Text_Created
 import cash.p.terminal.resources.ManageAccount_Name
 import cash.p.terminal.resources.Res
+import cash.p.terminal.resources.connect_ledger
 import cash.p.terminal.resources.connect_trezor
 import cash.p.terminal.resources.hardware_wallet
 import cash.p.terminal.resources.icon_add_to_wallet_24
@@ -55,6 +57,9 @@ class HardwareWalletPage(val input: ManageAccountsModule.Input?) : HSPage() {
         val trezorLauncher = navigation.rememberResultLauncher<TrezorSetupPage.Result> {
             viewModel.onHardwareSetupFinished(it.success)
         }
+        val ledgerLauncher = navigation.rememberResultLauncher<LedgerSetupPage.Result> {
+            viewModel.onHardwareSetupFinished(it.success)
+        }
 
         RestoreHeightRequests(viewModel, navigation)
         LaunchedEffect(viewModel.success) {
@@ -72,12 +77,12 @@ class HardwareWalletPage(val input: ManageAccountsModule.Input?) : HSPage() {
             onConnectTrezor = {
                 trezorLauncher.slideFromRight(TrezorSetupPage(TrezorSetupPage.Input(viewModel.accountName)))
             },
+            onConnectLedger = {
+                ledgerLauncher.slideFromRight(LedgerSetupPage(viewModel.accountName))
+            },
             onBack = navigation::navigateUpSafely,
             cardOption = {
                 platformPages.HardwareCardConnect(navigation, { viewModel.accountName }, viewModel::onCardCreated)
-            },
-            ledgerOption = {
-                platformPages.LedgerConnect(navigation, { viewModel.accountName }, viewModel::onHardwareSetupFinished)
             },
         )
     }
@@ -106,16 +111,16 @@ private fun RestoreHeightRequests(viewModel: HardwareWalletViewModel, navigation
     }
 }
 
-/** [cardOption] and [ledgerOption] are the platform's other hardware; a platform without them draws nothing. */
+/** [cardOption] is the platform's hardware-card flow; a platform without cards draws nothing. */
 @Composable
 internal fun HardwareWalletScreen(
     initialAccountName: String,
     defaultAccountName: String,
     onChangeAccountName: (String) -> Unit,
     onConnectTrezor: () -> Unit,
+    onConnectLedger: () -> Unit,
     onBack: () -> Unit,
     cardOption: @Composable () -> Unit,
-    ledgerOption: @Composable () -> Unit,
 ) {
     Column(modifier = Modifier.background(color = ComposeAppTheme.colors.backgroundBase)) {
         AppBar(
@@ -150,7 +155,13 @@ internal fun HardwareWalletScreen(
                 title = stringResource(Res.string.connect_trezor),
                 onClick = onConnectTrezor
             )
-            ledgerOption()
+            ButtonPrimaryDefault(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, top = 16.dp, end = 16.dp),
+                title = stringResource(Res.string.connect_ledger),
+                onClick = onConnectLedger
+            )
         }
     }
 }
@@ -164,9 +175,9 @@ private fun HardwareWalletScreenPreview() {
             defaultAccountName = "Hardware Wallet 1",
             onChangeAccountName = {},
             onConnectTrezor = {},
+            onConnectLedger = {},
             onBack = {},
             cardOption = {},
-            ledgerOption = {},
         )
     }
 }

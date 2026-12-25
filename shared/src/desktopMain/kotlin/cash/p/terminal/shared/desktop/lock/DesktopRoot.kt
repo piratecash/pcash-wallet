@@ -24,6 +24,9 @@ import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.navigationevent.compose.rememberNavigationEventDispatcherOwner
 import cash.p.terminal.core.WalletOnboardingStorage
 import cash.p.terminal.core.rememberTermsAcceptedAction
+import cash.p.terminal.ledger.domain.LedgerUserOperations
+import cash.p.terminal.ledger.ui.messageRes
+import cash.p.terminal.ledgerkit.LedgerSession
 import cash.p.terminal.modules.intro.IntroScreen
 import cash.p.terminal.modules.tonconnect.TonConnectRequestEffects
 import cash.p.terminal.navigation.AppPages
@@ -33,6 +36,9 @@ import cash.p.terminal.shared.PcashApp
 import cash.p.terminal.shared.desktop.DesktopAppExit
 import cash.p.terminal.resources.Hud_Text_Created
 import cash.p.terminal.resources.Res
+import cash.p.terminal.resources.ledger_confirm_opening_app
+import cash.p.terminal.resources.ledger_monero_confirm_view_key
+import cash.p.terminal.resources.ledger_sync_paused_open_app
 import cash.p.terminal.shared.desktop.DesktopAppRestarter
 import cash.p.terminal.shared.desktop.DesktopHiddenWalletEntry
 import cash.p.terminal.shared.desktop.DesktopWipeCoordinator
@@ -48,12 +54,19 @@ import cash.p.terminal.shared.desktop.vault.UnlockOutcome
 import cash.p.terminal.shared.main.DesktopBackNavigation
 import cash.p.terminal.shared.main.DesktopHudMessenger
 import cash.p.terminal.shared.main.DesktopMainPage
+import cash.p.terminal.shared.main.HudMessage
 import cash.p.terminal.strings.helpers.LocaleType
+import cash.p.terminal.ui_compose.components.AppSnackbarVariant
 import cash.p.terminal.ui_compose.components.HSCircularProgressIndicator
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import cash.p.terminal.wallet.managers.UserManager
 import io.horizontalsystems.core.DesktopLanguageManager
+import io.horizontalsystems.core.Translator
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
@@ -86,6 +99,7 @@ fun DesktopRoot(
         rootPage = { DesktopMainPage() },
         appContent = { navigation ->
             OpenCreateWalletForNewHiddenWallet(navigation)
+            LedgerOperationEffects()
             // Desktop has no dApp-opened session to return to, so the outcome needs no handling.
             TonConnectRequestEffects(navigation) { _, _ -> }
             PcashApp(navigation)
@@ -158,6 +172,44 @@ internal fun DesktopRootContent(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun LedgerOperationEffects() {
+    val hudMessenger = koinInject<DesktopHudMessenger>()
+    val ledgerUserOperations = koinInject<LedgerUserOperations>()
+    val ledgerSession = koinInject<LedgerSession>()
+    LaunchedEffect(ledgerUserOperations, ledgerSession, hudMessenger) {
+        fun showWarning(message: StringResource, appName: String) =
+            hudMessenger.showWarning(Translator.getString(message, appName))
+        try {
+            coroutineScope {
+                launch {
+                    ledgerUserOperations.yieldedNotices.collect {
+                        showWarning(Res.string.ledger_sync_paused_open_app, it)
+                    }
+                }
+                // Collected directly (no merge/buffer) so the delivery-time filter stays valid.
+                launch { ledgerUserOperations.waitNotices.collect { showWarning(it.reason.messageRes, it.appName) } }
+                launch {
+                    combine(
+                        ledgerSession.openingApp,
+                        ledgerUserOperations.awaitingViewKeyExport,
+                    ) { appName, awaiting ->
+                        when {
+                            appName != null -> Translator.getString(Res.string.ledger_confirm_opening_app, appName)
+                            awaiting -> Translator.getString(Res.string.ledger_monero_confirm_view_key)
+                            else -> null
+                        }
+                    }.collect { hint ->
+                        hudMessenger.setPersistentHint(hint?.let { HudMessage(it, AppSnackbarVariant.Warning) })
+                    }
+                }
+            }
+        } finally {
+            hudMessenger.setPersistentHint(null)
         }
     }
 }
