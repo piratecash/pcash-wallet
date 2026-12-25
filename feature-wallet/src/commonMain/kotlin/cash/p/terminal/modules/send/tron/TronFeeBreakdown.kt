@@ -7,6 +7,7 @@ data class TronFeeBreakdown(
     val energy: EnergyUse?,
     val bandwidth: BandwidthUse?,
     val activationFee: BigDecimal?,
+    val memoFee: BigDecimal?,
     val totalFee: BigDecimal,
     val feeLimit: Long?,
 ) {
@@ -37,6 +38,7 @@ fun List<Fee>.toTronFeeBreakdown(decimals: Int): TronFeeBreakdown {
             TronFeeBreakdown.BandwidthUse(it.points, it.source, it.feeInSuns.toCoin())
         },
         activationFee = filterIsInstance<Fee.AccountActivation>().firstOrNull()?.feeInSuns?.toCoin(),
+        memoFee = filterIsInstance<Fee.Memo>().firstOrNull()?.feeInSuns?.toCoin(),
         totalFee = sumOf { it.feeInSuns }.toCoin(),
         // fee_limit must cover the whole call, whoever pays for the energy.
         feeLimit = energy?.feeLimitInSuns,

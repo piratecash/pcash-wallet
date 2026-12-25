@@ -482,6 +482,7 @@
     <string name="tron_fee_covered_staked">스테이킹에서</string>
     <string name="tron_fee_energy_own">자체 %1$s</string>
     <string name="tron_fee_energy_contract">컨트랙트 부담 %1$s</string>
+    <string name="tron_fee_memo">메모(memo) 수수료</string>
     <string name="tron_activation_caution">받는 주소가 아직 TRON 네트워크에서 활성화되지 않았습니다. 활성화를 위해 네트워크가 %1$s를 청구합니다.</string>
 
     <!--Network Fee Warning-->

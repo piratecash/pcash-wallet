@@ -482,6 +482,7 @@
     <string name="tron_fee_covered_staked">staking\u0027den</string>
     <string name="tron_fee_energy_own">%1$s kendi</string>
     <string name="tron_fee_energy_contract">%1$s sözleşmeden</string>
+    <string name="tron_fee_memo">Memo ücreti</string>
     <string name="tron_activation_caution">Alıcı adresi TRON ağında henüz etkinleştirilmedi. Ağ, etkinleştirme için %1$s alacak.</string>
 
     <!--Network Fee Warning-->

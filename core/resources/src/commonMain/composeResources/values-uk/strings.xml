@@ -443,6 +443,7 @@
     <string name="tron_fee_covered_staked">зі стейкінгу</string>
     <string name="tron_fee_energy_own">%1$s власної</string>
     <string name="tron_fee_energy_contract">%1$s від контракту</string>
+    <string name="tron_fee_memo">Комісія за memo</string>
     <string name="tron_activation_caution">Адреса отримувача ще не активована в мережі TRON. Мережа візьме %1$s за її активацію.</string>
 
     <!--Network Fee Warning-->
