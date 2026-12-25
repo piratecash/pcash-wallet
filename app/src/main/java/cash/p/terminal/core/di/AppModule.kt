@@ -3,6 +3,7 @@ package cash.p.terminal.core.di
 import cash.p.terminal.di.managerModule
 import cash.p.terminal.feature.market.di.marketFeatureModule
 import cash.p.terminal.feature.wallet.di.featureWalletModule
+import cash.p.terminal.feature.wallet.di.ledgerWalletModule
 import cash.p.terminal.feature.wallet.di.trezorWalletModule
 import cash.p.terminal.feature.wallet.di.walletConnectModule
 import cash.p.terminal.di.storageModule
@@ -10,7 +11,6 @@ import cash.p.terminal.di.viewModelModule
 import cash.p.terminal.feature.logging.di.featureLoggingModule
 import cash.p.terminal.ledger.di.featureLedgerModule
 import cash.p.terminal.ledger.di.ledgerUsbModule
-import cash.p.terminal.modules.hardwarewallet.ledgerConnectorModule
 import cash.p.terminal.feature.miniapp.di.featureMiniAppModule
 import cash.p.terminal.featureStacking.di.featureStackingModule
 import cash.p.terminal.network.di.networkModule
@@ -31,13 +31,13 @@ val appModule = module {
         featureWalletModule,
         trezorWalletModule,
         walletConnectModule,
+        ledgerWalletModule,
         featureStackingModule,
         featureTangemModule,
         featureTrezorModule,
         trezorUsbModule,
         featureLedgerModule,
         ledgerUsbModule,
-        ledgerConnectorModule,
         networkModule,
         useCaseModule,
         appUpdateModule,

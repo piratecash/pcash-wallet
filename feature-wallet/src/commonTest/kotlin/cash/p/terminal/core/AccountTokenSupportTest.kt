@@ -98,7 +98,7 @@ class AccountTokenSupportTest {
     }
 
     @Test
-    fun supportsAccount_ledgerDevice_rejectsThorchainRune() {
+    fun supportsAccount_ledgerDevice_allowsThorchainAndRejectsMayachain() {
         val ledgerAccount = testAccount(AccountType.LedgerDevice("device-id", "Nano X", "pub"))
         val rune = Token(
             coin = Coin(uid = "thorchain", name = "THORChain", code = "RUNE"),
@@ -106,8 +106,15 @@ class AccountTokenSupportTest {
             type = TokenType.Native,
             decimals = 8,
         )
+        val cacao = Token(
+            coin = Coin(uid = "mayachain", name = "Maya Protocol", code = "CACAO"),
+            blockchain = Blockchain(BlockchainType.Mayachain, "Maya", null),
+            type = TokenType.Native,
+            decimals = 10,
+        )
 
         assertTrue(support.supportsAccount(testBtc(TokenType.Derivation.Bip84), ledgerAccount))
-        assertFalse(support.supportsAccount(rune, ledgerAccount))
+        assertTrue(support.supportsAccount(rune, ledgerAccount))
+        assertFalse(support.supportsAccount(cacao, ledgerAccount))
     }
 }
