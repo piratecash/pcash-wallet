@@ -5,7 +5,6 @@ import cash.p.terminal.entities.SyncMode
 import cash.p.terminal.shared.main.MainTabStorage
 import cash.p.terminal.modules.market.TimeDuration
 import cash.p.terminal.modules.premium.settings.PollingInterval
-import cash.p.terminal.modules.softwareupdate.domain.UpdateCheckInterval
 import cash.p.terminal.modules.calculator.domain.CalculatorAutoLockOption
 import cash.p.terminal.modules.settings.appearance.AppIcon
 import cash.p.terminal.modules.settings.security.autolock.AutoLockInterval
@@ -16,7 +15,7 @@ import io.horizontalsystems.core.ISmsNotificationSettings
 import kotlinx.coroutines.flow.StateFlow
 
 interface ILocalStorage : ILoggingSettings, ISmsNotificationSettings, BaseCurrencyStorage, WalletOnboardingStorage,
-    AppearanceSettingsStore, MainTabStorage, ReleaseNotesStorage, AppVersionStorage,
+    AppearanceSettingsStore, MainTabStorage, ReleaseNotesStorage, AppUpdateStorage, AppVersionStorage,
     BalanceSettingsStorage, TransactionSettingsStorage, NetworkSettingsStorage, TorSettings {
 
     fun removeManualAssetOrder(accountId: String)
@@ -74,10 +73,6 @@ interface ILocalStorage : ILoggingSettings, ISmsNotificationSettings, BaseCurren
     var shareCrashDataEnabled: Boolean
     override var showChangelogAfterUpdate: Boolean
     var selectBalanceTabOnNextLaunch: Boolean
-
-    var updateCheckInterval: UpdateCheckInterval
-    var lastUpdateCheckTimestamp: Long
-    var latestKnownVersion: String?
 
     var isSystemPinRequired: Boolean
     // Login Logging properties inherited from ILoggingSettings

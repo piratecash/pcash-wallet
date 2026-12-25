@@ -4,13 +4,7 @@ import android.os.Build
 import cash.p.terminal.core.App
 import cash.p.terminal.core.tryOrNull
 import cash.p.terminal.network.github.domain.entity.AppRelease
-
-interface InstallSourceProvider {
-    val installSource: InstallSource
-
-    /** Where "Update now" should send the user, based on how the app was installed. */
-    fun updateDestinationUrl(release: AppRelease?): String?
-}
+import cash.p.terminal.network.github.domain.entity.ReleaseAsset
 
 class InstallSourceProviderImpl : InstallSourceProvider {
 
@@ -29,6 +23,10 @@ class InstallSourceProviderImpl : InstallSourceProvider {
             InstallSource.OTHER -> release?.htmlUrl
         }
     }
+
+    override fun installFile(release: AppRelease): ReleaseAsset? = release.assetEndingWith(".apk")
+
+    override fun canUpdateTo(release: AppRelease): Boolean = true
 
     private fun installerPackage(): String? {
         val context = App.instance

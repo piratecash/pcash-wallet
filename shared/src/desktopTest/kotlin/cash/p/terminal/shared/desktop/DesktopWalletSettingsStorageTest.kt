@@ -2,6 +2,7 @@ package cash.p.terminal.shared.desktop
 
 import cash.p.terminal.entities.AppVersion
 import cash.p.terminal.modules.amount.AmountInputType
+import cash.p.terminal.modules.softwareupdate.domain.UpdateCheckInterval
 import io.horizontalsystems.core.DesktopSettingsStore
 import io.mockk.mockk
 import kotlinx.coroutines.CoroutineScope
@@ -89,6 +90,27 @@ class DesktopWalletSettingsStorageTest {
 
         assertFalse(storage.showChangelogAfterUpdate)
         assertEquals("1.2.3", storage.changelogShownForAppVersion)
+    }
+
+    @Test
+    fun appUpdate_nothingStored_checksDailyAndHasNoKnownVersion() {
+        assertEquals(UpdateCheckInterval.DAY, storage.updateCheckInterval)
+        assertEquals(0L, storage.lastUpdateCheckTimestamp)
+        assertNull(storage.latestKnownVersion)
+    }
+
+    @Test
+    fun appUpdate_written_isReadBackAndVersionCanBeForgotten() {
+        storage.updateCheckInterval = UpdateCheckInterval.WEEK
+        storage.lastUpdateCheckTimestamp = 1_700_000_000_000L
+        storage.latestKnownVersion = "2.4.0"
+
+        assertEquals(UpdateCheckInterval.WEEK, storage.updateCheckInterval)
+        assertEquals(1_700_000_000_000L, storage.lastUpdateCheckTimestamp)
+        assertEquals("2.4.0", storage.latestKnownVersion)
+
+        storage.latestKnownVersion = null
+        assertNull(storage.latestKnownVersion)
     }
 
     @Test

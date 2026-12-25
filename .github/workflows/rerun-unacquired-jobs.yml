@@ -4,21 +4,31 @@ name: Rerun jobs that failed on infrastructure
 # runner (no runner, no steps), lost or shut down the runner, Maven Central answered 429, or the Gradle
 # Plugin Portal did not serve a plugin. A job with any other failure, or one a person cancelled, is never
 # retried here.
+# A failure is retried at once, up to 3 attempts. A runner shortage lasts for hours, so the schedule keeps
+# retrying runs without a runner, for the newest commits of master and of the open pull requests, until GitHub
+# refuses (50 reruns, 30 days).
 on:
   workflow_run: # zizmor: ignore[dangerous-triggers] nothing is checked out, only run ids are read
     workflows: [Android CI, Desktop CI]
     types: [completed]
+  schedule:
+    - cron: "17,47 * * * *"
+  workflow_dispatch:
 
 permissions: {}
 
 jobs:
   rerun:
-    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 3
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 3)
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
       actions: write
       checks: read
+      contents: read
+      pull-requests: read
     steps:
       - name: Rerun when every failed job failed on infrastructure
         env:
@@ -29,29 +39,54 @@ jobs:
         run: |
           infra_reason() { # $1 job id, $2 runner name, $3 step count
             local ann
-            ann=$(gh api "repos/$REPO/check-runs/$1/annotations" --jq '[.[].message] | join(" ")')
+            ann=$(gh api "repos/$REPO/check-runs/$1/annotations" --jq '[.[].message] | join(" ")') || return 1
             case "$ann" in
               *"was canceled by @"*) return 1 ;;
               *"received a shutdown signal"* | *"lost communication with the server"*) echo "runner lost"; return 0 ;;
             esac
             if [ -z "$2" ] && [ "$3" = 0 ]; then echo "no runner"; return 0; fi
+            # A plugin version that does not exist logs the same error as an outage: never retry it on schedule.
+            [ -n "$RUN_ID" ] || return 1
             curl -fsSL -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$REPO/actions/jobs/$1/logs" \
               | grep -m1 -oE 'status code:? 429|MavenArtifactFetcher|could not resolve plugin artifact|received a shutdown signal'
           }
-          failed=$(gh api --paginate "repos/$REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs" \
-            --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled" or .conclusion == "timed_out")
-                  | "\(.id)|\(.runner_name // "")|\(.steps | length)|\(.name)"')
-          [ -n "$failed" ] || { echo "No failed jobs."; exit 0; }
-          while IFS='|' read -r id runner steps name; do
-            if ! reason=$(infra_reason "$id" "$runner" "$steps"); then
-              echo "Nothing to rerun: $name failed for real or was cancelled by a person."
-              exit 0
+          rerun_if_infrastructure() { # $1 run id, $2 attempt
+            local failed id runner steps name reason
+            failed=$(gh api --paginate "repos/$REPO/actions/runs/$1/attempts/$2/jobs" \
+              --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled" or .conclusion == "timed_out")
+                    | "\(.id)|\(.runner_name // "")|\(.steps | length)|\(.name)"') || return 1
+            [ -n "$failed" ] || { echo "No failed jobs."; return 0; }
+            while IFS='|' read -r id runner steps name; do
+              if ! reason=$(infra_reason "$id" "$runner" "$steps"); then
+                echo "Nothing to rerun: $name is not a case for a rerun here."
+                return 0
+              fi
+              echo "$name: $reason"
+            done <<< "$failed"
+            # --failed reruns the run's latest attempt, so skip if someone has rerun it meanwhile.
+            if [ "$(gh api "repos/$REPO/actions/runs/$1" --jq '"\(.run_attempt) \(.status)"')" != "$2 completed" ]; then
+              echo "The run has moved past attempt $2."
+              return 0
             fi
-            echo "$name: $reason"
-          done <<< "$failed"
-          # --failed reruns the run's latest attempt, so skip if someone has rerun it meanwhile.
-          if [ "$(gh api "repos/$REPO/actions/runs/$RUN_ID" --jq '"\(.run_attempt) \(.status)"')" != "$ATTEMPT completed" ]; then
-            echo "The run has moved past attempt $ATTEMPT."
-            exit 0
+            gh run rerun "$1" --failed --repo "$REPO"
+          }
+          failed_runs() { # "<run id> <attempt>" of the newest commits, master first
+            {
+              gh api "repos/$REPO/commits/master" --jq .sha
+              gh api --paginate "repos/$REPO/pulls?state=open&per_page=100" --jq '.[].head.sha'
+            } |
+              while read -r sha; do
+                gh api "repos/$REPO/actions/runs?head_sha=$sha&status=failure&per_page=100" \
+                  --jq '.workflow_runs[] | select(.name == "Android CI" or .name == "Desktop CI") | "\(.id) \(.run_attempt)"'
+              done
+          }
+          if [ -n "$RUN_ID" ]; then
+            runs="$RUN_ID $ATTEMPT"
+          else
+            runs=$(failed_runs) || echo "::warning::Could not list all the failed runs."
           fi
-          gh run rerun "$RUN_ID" --failed --repo "$REPO"
+          while read -r run attempt; do
+            [ -n "$run" ] || continue
+            echo "Run $run, attempt $attempt:"
+            rerun_if_infrastructure "$run" "$attempt" || echo "::warning::Could not rerun $run."
+          done <<< "$runs"

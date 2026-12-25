@@ -1,6 +1,6 @@
 package cash.p.terminal.modules.softwareupdate
 
-import cash.p.terminal.core.ILocalStorage
+import cash.p.terminal.core.AppUpdateStorage
 import cash.p.terminal.core.managers.Version
 import cash.p.terminal.modules.softwareupdate.domain.CheckAppUpdateUseCase
 import cash.p.terminal.modules.softwareupdate.domain.InstallSource
@@ -32,12 +32,15 @@ class AppUpdateChecker(
     private val checkAppUpdateUseCase: CheckAppUpdateUseCase,
     private val shouldAutoCheckUseCase: ShouldAutoCheckUseCase,
     private val systemInfoManager: ISystemInfoManager,
-    private val localStorage: ILocalStorage,
+    private val storage: AppUpdateStorage,
     private val dispatcherProvider: DispatcherProvider,
     private val installSourceProvider: InstallSourceProvider,
 ) {
     private val _updateState = MutableStateFlow<UpdateStatus>(UpdateStatus.Unknown)
     val updateState: StateFlow<UpdateStatus> = _updateState.asStateFlow()
+
+    private val _lastCheckTimestamp = MutableStateFlow(storage.lastUpdateCheckTimestamp)
+    val lastCheckTimestamp: StateFlow<Long> = _lastCheckTimestamp.asStateFlow()
 
     private val _updateAvailable = MutableStateFlow(initialUpdateAvailable())
     val updateAvailable: StateFlow<Boolean> = _updateAvailable.asStateFlow()
@@ -54,6 +57,7 @@ class AppUpdateChecker(
                 val status = checkAppUpdateUseCase()
                 _updateState.value = status
                 _updateAvailable.value = updateAvailable(status)
+                _lastCheckTimestamp.value = storage.lastUpdateCheckTimestamp
             }.also { inFlight = it }
         }
         deferred.await()
@@ -65,7 +69,7 @@ class AppUpdateChecker(
     }
 
     private fun cachedUpdateAvailable(): Boolean {
-        val known = localStorage.latestKnownVersion ?: return false
+        val known = storage.latestKnownVersion ?: return false
         return Version(known) > Version(systemInfoManager.appVersion)
     }
 

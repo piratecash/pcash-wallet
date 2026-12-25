@@ -29,6 +29,7 @@ fun SettingsCell(
     counterBadge: String? = null,
     newBadgeText: String? = null,
     alertPainter: Painter? = null,
+    showAlertDot: Boolean = false,
 ) {
     HsSettingCell(
         title = stringResource(title),
@@ -39,6 +40,7 @@ fun SettingsCell(
         counterBadge = counterBadge,
         newBadgeText = newBadgeText,
         alertPainter = alertPainter,
+        showAlertDot = showAlertDot,
         onClick = onClick,
     )
 }

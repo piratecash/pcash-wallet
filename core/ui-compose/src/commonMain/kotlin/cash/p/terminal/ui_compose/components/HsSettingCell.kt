@@ -48,6 +48,7 @@ fun HsSettingCell(
     alertPainter: Painter? = null,
     onClick: (() -> Unit)? = null,
     onInfoClick: (() -> Unit)? = null,
+    showAlertDot: Boolean = false,
 ) {
     RowUniversal(
         modifier = modifier.padding(horizontal = 16.dp),
@@ -59,7 +60,7 @@ fun HsSettingCell(
         Spacer(Modifier.weight(1f))
         SettingCellValue(counterBadge, value, onClick != null)
         SettingCellNewBadge(newBadgeText)
-        SettingCellTrailingIcons(alertPainter, arrowPainter)
+        SettingCellTrailingIcons(alertPainter, showAlertDot, arrowPainter)
     }
 }
 
@@ -258,10 +259,15 @@ private fun SettingCellNewBadge(text: String?) {
 @Composable
 private fun RowScope.SettingCellTrailingIcons(
     alertPainter: Painter?,
+    showAlertDot: Boolean,
     arrowPainter: Painter?,
 ) {
     alertPainter?.let {
         SettingCellImage(it)
+        Spacer(Modifier.width(12.dp))
+    }
+    if (showAlertDot) {
+        AlertDot()
         Spacer(Modifier.width(12.dp))
     }
     arrowPainter?.let { SettingCellImage(it) }

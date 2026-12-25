@@ -4,6 +4,7 @@ import cash.p.terminal.ui.compose.BalanceHideOnFlipHandler
 import cash.p.terminal.core.BalanceSettingsStorage
 import cash.p.terminal.core.TransactionSettingsStorage
 import cash.p.terminal.core.NetworkSettingsStorage
+import cash.p.terminal.core.AppUpdateStorage
 import cash.p.terminal.core.ReleaseNotesStorage
 import cash.p.terminal.core.AppVersionStorage
 import io.horizontalsystems.core.IBackgroundManager
@@ -159,16 +160,10 @@ import cash.p.terminal.core.managers.UserLevelChangeLock
 import cash.p.terminal.modules.markdown.MarkdownSource
 import cash.p.terminal.modules.markdown.NetworkManagerMarkdownSource
 import cash.p.terminal.core.providers.AppConfigProvider
-import cash.p.terminal.modules.softwareupdate.AppUpdateChecker
-import cash.p.terminal.modules.softwareupdate.domain.CheckAppUpdateUseCase
-import cash.p.terminal.modules.softwareupdate.domain.GetReleaseChangelogUseCase
-import cash.p.terminal.modules.softwareupdate.domain.GetVersionHistoryUseCase
+import cash.p.terminal.modules.softwareupdate.AndroidAppUpdateLauncher
+import cash.p.terminal.modules.softwareupdate.AppUpdateLauncher
 import cash.p.terminal.modules.softwareupdate.domain.InstallSourceProvider
 import cash.p.terminal.modules.softwareupdate.domain.InstallSourceProviderImpl
-import cash.p.terminal.modules.softwareupdate.domain.ShouldAutoCheckUseCase
-import cash.p.terminal.modules.softwareupdate.domain.SystemTimeProvider
-import cash.p.terminal.modules.softwareupdate.domain.TimeProvider
-import cash.p.terminal.network.github.data.GithubApiConfig
 import cash.p.terminal.feature.miniapp.domain.storage.IUniqueCodeStorage
 import cash.p.terminal.feature.miniapp.domain.usecase.CreateRequiredTokensUseCase
 import cash.p.terminal.feature.miniapp.domain.usecase.EvmPersonalSigner
@@ -317,6 +312,7 @@ val managerModule = module {
         bind<NetworkSettingsStorage>()
         bind<TorSettings>()
         bind<ReleaseNotesStorage>()
+        bind<AppUpdateStorage>()
         bind<AppVersionStorage>()
     }
     singleOf(::AndroidHardwareCardVerificationStorage) bind HardwareCardVerificationStorage::class
@@ -534,21 +530,8 @@ val managerModule = module {
     single(named(PREMIUM_IS_DEBUG_QUALIFIER)) { AppConfigProvider.isDebug }
 
     // Software update
-    single {
-        GithubApiConfig(
-            apiBaseUrl = AppConfigProvider.githubApiBaseUrl,
-            rawBaseUrl = AppConfigProvider.githubRawBaseUrl,
-            apiProxyBaseUrl = AppConfigProvider.githubApiProxyBaseUrl,
-            rawProxyBaseUrl = AppConfigProvider.githubRawProxyBaseUrl,
-        )
-    }
-    singleOf(::SystemTimeProvider) bind TimeProvider::class
     singleOf(::InstallSourceProviderImpl) bind InstallSourceProvider::class
-    singleOf(::AppUpdateChecker)
-    singleOf(::CheckAppUpdateUseCase)
-    singleOf(::ShouldAutoCheckUseCase)
-    singleOf(::GetVersionHistoryUseCase)
-    singleOf(::GetReleaseChangelogUseCase)
+    singleOf(::AndroidAppUpdateLauncher) bind AppUpdateLauncher::class
 
     // Market favorites
     singleOf(::MarketWidgetManager)
