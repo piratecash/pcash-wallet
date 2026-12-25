@@ -171,12 +171,6 @@ class MarketKit(
         return coinSyncer.syncInfo()
     }
 
-    //Stats
-
-    fun sendStats(statsJson: String, appVersion: String, appId: String?): Single<Unit> {
-        return hsProvider.sendStats(statsJson, appVersion, appId)
-    }
-
     companion object {
         fun getInstance(config: MarketApiConfig): MarketKit {
             val marketDatabase: MarketDatabase = get(MarketDatabase::class.java)

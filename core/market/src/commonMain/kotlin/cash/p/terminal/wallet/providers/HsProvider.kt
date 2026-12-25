@@ -10,11 +10,7 @@ import io.reactivex.Single
 import kotlinx.coroutines.rx2.await
 import kotlinx.coroutines.withTimeout
 import org.koin.java.KoinJavaComponent.inject
-import retrofit2.http.Body
 import retrofit2.http.GET
-import retrofit2.http.Header
-import retrofit2.http.Headers
-import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
 import java.math.BigDecimal
@@ -123,15 +119,6 @@ class HsProvider(baseUrl: String, apiKey: String) {
         return service.getRankMultiValue(type, currencyCode)
     }
 
-    fun sendStats(statsJson: String, appVersion: String, appId: String?): Single<Unit> {
-        return service.sendStats(
-            appPlatform = "android",
-            appVersion = appVersion,
-            appId = appId,
-            stats = statsJson
-        )
-    }
-
     internal interface MarketService {
         @GET("coins")
         fun getMarketInfos(
@@ -167,15 +154,6 @@ class HsProvider(baseUrl: String, apiKey: String) {
             @Path("coinUid") coinGeckoUid: String,
             @Query("currency") currencyCode: String,
         ): Single<List<MarketTicker>>
-
-        @POST("stats")
-        @Headers("Content-Type: application/json")
-        fun sendStats(
-            @Header("app_platform") appPlatform: String,
-            @Header("app_version") appVersion: String,
-            @Header("app_id") appId: String?,
-            @Body stats: String,
-        ): Single<Unit>
 
         companion object {
             private const val marketInfoFields =

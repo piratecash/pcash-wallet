@@ -148,10 +148,4 @@ class MarketKitWrapper(
     fun syncInfo(): SyncInfo {
         return marketKit.syncInfo()
     }
-
-    // Stats
-
-    fun sendStats(stats: String, appVersion: String, appId: String?): Single<Unit> {
-        return marketKit.sendStats(stats, appVersion, appId)
-    }
 }
