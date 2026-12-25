@@ -153,7 +153,7 @@ class RestoreSettingsManager(
         return when (settingType) {
             RestoreSettingType.BirthdayHeight -> {
                 when (blockchainType) {
-                    BlockchainType.Zcash -> zcashBirthdayProvider.getLatestCheckpointBlockHeight().toString()
+                    BlockchainType.Zcash -> zcashBirthdayProvider.heightForUnknownCreationDate.toString()
                     BlockchainType.Litecoin -> litecoinBirthdayProvider.getLatestCheckpointBlockHeight().toString()
                     BlockchainType.Monero -> validateMoneroHeightUseCase.getTodayHeight().toString()
                     else -> null
