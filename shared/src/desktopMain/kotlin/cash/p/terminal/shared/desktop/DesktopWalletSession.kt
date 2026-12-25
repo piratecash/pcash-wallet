@@ -9,6 +9,9 @@ import cash.p.terminal.core.managers.OfflineModeManager
 import cash.p.terminal.core.managers.TonConnectManager
 import cash.p.terminal.core.managers.TransactionAdapterManager
 import cash.p.terminal.core.managers.WalletServicesStarter
+import cash.p.terminal.ledger.domain.LedgerAppAccess
+import cash.p.terminal.ledger.ethereum.LedgerTokenDescriptorSync
+import cash.p.terminal.ledgerkit.LedgerSession
 import cash.p.terminal.modules.contacts.ContactsRepository
 import cash.p.terminal.premium.domain.usecase.CheckPremiumUseCase
 import cash.p.terminal.shared.desktop.vault.DesktopStorageSession
@@ -23,7 +26,12 @@ import io.horizontalsystems.core.DesktopClipboardManager
 import io.horizontalsystems.core.DispatcherProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.lang.ref.WeakReference
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -45,6 +53,11 @@ class DesktopWalletSession(
     private val servicesStarted = AtomicBoolean(false)
     private val preferencesStale = AtomicBoolean(false)
     private val labelsErased = AtomicBoolean(false)
+    private val tonConnectStarted = AtomicBoolean(false)
+    private val servicesMutex = Mutex()
+    private var sessionOpen = false
+    // Weak so a closed session's keys are never retained after vault unpublishes it.
+    private var closingSession: WeakReference<DesktopStorageSession>? = null
 
     // Touched by the state collector only.
     private var loadedSession: DesktopStorageSession? = null
@@ -93,6 +106,11 @@ class DesktopWalletSession(
             accountHolders.awaitReleased(keptAccountIds)
         } finally {
             accountHolders.onReleaseEnded()
+            withContext(NonCancellable) {
+                servicesMutex.withLock {
+                    if (sessionOpen && servicesStarted.get()) accountHolders.startDescriptorSync()
+                }
+            }
         }
     }
 
@@ -101,7 +119,11 @@ class DesktopWalletSession(
         stopPremiumWarmUp()
         accountManager.unload()
         userManager.resetUserLevel()
-        accountHolders.onSessionClosed()
+        servicesMutex.withLock {
+            closingSession = vault.openSession()?.let(::WeakReference)
+            sessionOpen = false
+            accountHolders.onSessionClosed()
+        }
     }
 
     override fun onPreferencesReset() {
@@ -133,6 +155,13 @@ class DesktopWalletSession(
         userManager.setUserLevel(session.rootLevel)
         accountHolders.onLevelChanged()
         checkPremiumUseCase.value.startWarmUp()
+        servicesMutex.withLock {
+            if (vault.openSession() === session && closingSession?.get() !== session) {
+                closingSession = null
+                sessionOpen = true
+                if (servicesStarted.get()) startAccountHolderServicesLocked()
+            }
+        }
     }
 
     /** A saved selection of a deleted account makes setLevel keep the current one; a new load ignores it. */
@@ -145,7 +174,14 @@ class DesktopWalletSession(
 
     private suspend fun startWalletServices() = whileSessionOpen {
         walletServicesStarter.value.start()
-        accountHolders.startServices()
+        servicesMutex.withLock {
+            if (sessionOpen) startAccountHolderServicesLocked()
+        }
+    }
+
+    private fun startAccountHolderServicesLocked() {
+        if (tonConnectStarted.compareAndSet(false, true)) accountHolders.startTonConnect()
+        accountHolders.startDescriptorSync()
     }
 
     private inline fun whileSessionOpen(block: () -> Unit) {
@@ -160,6 +196,11 @@ class DesktopWalletSession(
     private suspend fun onWiped() {
         loadedSession = null
         onStorageErased()
+        servicesMutex.withLock {
+            closingSession = null
+            sessionOpen = false
+            accountHolders.stopDescriptorSync()
+        }
     }
 
     private suspend fun stopPremiumWarmUp() {
@@ -167,6 +208,18 @@ class DesktopWalletSession(
         if (checkPremiumUseCase.isInitialized()) checkPremiumUseCase.value.stopWarmUp()
     }
 }
+
+/** Ledger-owned per-session holders grouped so [DesktopWalletAccountHolders] stays compact. */
+class DesktopLedgerSessionHolders(
+    val tokenDescriptorSync: Lazy<LedgerTokenDescriptorSync>,
+    val session: LedgerSession,
+    val appAccess: LedgerAppAccess,
+)
+
+class DesktopHardwareSessionHolders(
+    val moneroGateway: Lazy<MoneroHardwareGateway>,
+    val ledger: DesktopLedgerSessionHolders,
+)
 
 /** The wallet services that keep per-account state beyond what follows the account flows on its own. */
 class DesktopWalletAccountHolders(
@@ -176,7 +229,7 @@ class DesktopWalletAccountHolders(
     private val bitcoinKitDatabaseManager: Lazy<BitcoinKitDatabaseManager>,
     private val amlStatusManager: Lazy<AmlStatusManager>,
     private val tonConnectManager: Lazy<TonConnectManager>,
-    private val moneroHardwareGateway: Lazy<MoneroHardwareGateway>,
+    private val hardware: DesktopHardwareSessionHolders,
     private val logGate: DesktopLogGate,
     private val clipboard: DesktopClipboardManager,
 ) {
@@ -190,7 +243,10 @@ class DesktopWalletAccountHolders(
 
     suspend fun awaitReleased(keptAccountIds: Set<String>) {
         // First: a device session confirmed in a safe must not outlive it, even if the release below times out.
-        moneroHardwareGateway.value.retainSessions(keptAccountIds)
+        hardware.moneroGateway.value.retainSessions(keptAccountIds)
+        hardware.ledger.appAccess.retainProofs(keptAccountIds)
+        hardware.ledger.session.close()
+        stopDescriptorSync()
         adapterManager.value.awaitReleased(keptAccountIds)
         transactionAdapterManager.value.awaitReleased(keptAccountIds)
         offlineModeManager.value.retainAccounts(keptAccountIds)
@@ -201,11 +257,20 @@ class DesktopWalletAccountHolders(
     /** A narrowing that fails before any release leaves no one to end it. */
     suspend fun onSessionClosed() {
         logGate.reset()
+        stopDescriptorSync()
+        hardware.ledger.appAccess.retainProofs(emptySet())
+        hardware.ledger.session.close()
         if (tonConnectManager.isInitialized()) tonConnectManager.value.retainAccounts(emptySet())
-        moneroHardwareGateway.value.retainSessions(emptySet())
+        hardware.moneroGateway.value.retainSessions(emptySet())
     }
 
-    fun startServices() = tonConnectManager.value.start()
+    fun startTonConnect() = tonConnectManager.value.start()
+
+    fun startDescriptorSync() = hardware.ledger.tokenDescriptorSync.value.start()
+
+    suspend fun stopDescriptorSync() {
+        if (hardware.ledger.tokenDescriptorSync.isInitialized()) hardware.ledger.tokenDescriptorSync.value.stop()
+    }
 
     suspend fun onSessionOpened() = offlineModeManager.value.reload()
 

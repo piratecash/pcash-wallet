@@ -38,9 +38,6 @@ object AppConfigProvider : AddressResolutionConfig {
     override val blocksDecodedEthereumRpc by lazy {
         Translator.getString(R.string.blocksDecodedEthereumRpc)
     }
-    val twitterBearerToken by lazy {
-        EncodedSecrets.TWITTER_BEARER_TOKEN
-    }
     val guidesUrl by lazy {
         Translator.getString(R.string.guidesUrl)
     }

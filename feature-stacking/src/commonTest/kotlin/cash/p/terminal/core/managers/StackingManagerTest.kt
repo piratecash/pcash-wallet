@@ -9,10 +9,12 @@ import cash.p.terminal.core.storage.StackingCacheDao
 import cash.p.terminal.entities.StackingCache
 import cash.p.terminal.network.pirate.domain.enity.InvestmentData
 import cash.p.terminal.network.pirate.domain.repository.PiratePlaceRepository
+import cash.p.terminal.premium.domain.PremiumNetworkGate
 import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.wallet.getUniqueKey
 import cash.p.terminal.wallet.isCosanta
 import cash.p.terminal.wallet.isPirateCash
+import cash.p.terminal.wallet.isWDash
 import io.mockk.MockKMatcherScope
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -44,7 +46,8 @@ class StackingManagerTest {
     private val databaseProvider = mockk<AppDatabaseProvider> {
         every { database.stackingCacheDao() } returns dao
     }
-    private val wallet = mockk<Wallet>()
+    private val wallet = mockk<Wallet> { every { account.id } returns "account" }
+    private val networkGate = mockk<PremiumNetworkGate> { every { isBscPaused(any()) } returns false }
 
     private val dispatcher = UnconfinedTestDispatcher()
     private val testScope = TestScope(dispatcher)
@@ -68,10 +71,13 @@ class StackingManagerTest {
         mockkStatic("cash.p.terminal.wallet.ExtensionsKt")
         every { wallet.isPirateCash() } returns true
         every { wallet.isCosanta() } returns false
+        every { wallet.isWDash() } returns false
         every { wallet.getUniqueKey() } returns WALLET_KEY
         coEvery { dao.get(any(), any()) } returns null
 
-        manager = StackingManager(repository, SingleDatabaseStorageRouter(databaseProvider), dispatcherProvider)
+        manager = StackingManager(
+            repository, SingleDatabaseStorageRouter(databaseProvider), networkGate, dispatcherProvider,
+        )
     }
 
     @After
@@ -161,6 +167,18 @@ class StackingManagerTest {
         advanceUntilIdle()
 
         assertEquals(BigDecimal.ZERO, manager.unpaidFor(wallet))
+    }
+
+    @Test
+    fun networkOffline_forcedRefresh_keepsCachedValuesWithoutRequest() = testScope.runTest {
+        givenCache(totalIncome = MINT, nextAccrualAt = NEXT_ACCRUAL, nextPayoutAt = NEXT_PAYOUT)
+        every { networkGate.isBscPaused("account") } returns true
+
+        manager.loadInvestmentData(wallet, ADDRESS, BALANCE, forceRefresh = true)
+        advanceUntilIdle()
+
+        assertEquals(UNPAID, manager.unpaidFor(wallet))
+        coVerify(exactly = 0) { repository.getInvestmentData(any(), any(), any()) }
     }
 
     @Test
@@ -297,6 +315,30 @@ class StackingManagerTest {
     }
 
     @Test
+    fun wdashWallet_usesDashCoinKey() = testScope.runTest {
+        every { wallet.isPirateCash() } returns false
+        every { wallet.isWDash() } returns true
+        coEvery { repository.getInvestmentData("dash", ADDRESS, any()) } returns
+            investmentData("1", "0", null, null)
+
+        manager.loadInvestmentData(wallet, ADDRESS, BALANCE)
+        advanceUntilIdle()
+
+        coVerify { dao.save(match { it.coin == "dash" && it.address == ADDRESS }) }
+    }
+
+    @Test
+    fun apiSuccess_unpaidBalanceDiffersFromUnrealized_usesUnpaidBalance() = testScope.runTest {
+        coEvery { repository.getInvestmentData(COIN, ADDRESS, any()) } returns
+            investmentData("9", "0", null, null, unpaidBalance = "0.06042786")
+
+        manager.loadInvestmentData(wallet, ADDRESS, BALANCE)
+        advanceUntilIdle()
+
+        assertEquals(BigDecimal("0.06042786"), manager.unpaidFor(wallet))
+    }
+
+    @Test
     fun malformedUnrealizedValue_doesNotCrash() = testScope.runTest {
         val data = investmentData(
             unrealizedValue = "not_a_number",
@@ -315,7 +357,7 @@ class StackingManagerTest {
 
     @Test
     fun perWalletIsolation_pirateAndCosanta_storedSeparately() = testScope.runTest {
-        val cosantaWallet = mockk<Wallet>()
+        val cosantaWallet = mockk<Wallet> { every { account.id } returns "account" }
         every { cosantaWallet.isPirateCash() } returns false
         every { cosantaWallet.isCosanta() } returns true
         every { cosantaWallet.getUniqueKey() } returns "cosanta-wallet-key"
@@ -359,10 +401,11 @@ class StackingManagerTest {
 
     @Test
     fun infoFlow_unrelatedWallet_emitsNull() = testScope.runTest {
-        val otherWallet = mockk<Wallet>()
+        val otherWallet = mockk<Wallet> { every { account.id } returns "account" }
         every { otherWallet.getUniqueKey() } returns "unrelated-wallet"
         every { otherWallet.isPirateCash() } returns false
         every { otherWallet.isCosanta() } returns false
+        every { otherWallet.isWDash() } returns false
 
         coEvery { repository.getInvestmentData(COIN, ADDRESS, any()) } returns investmentData(
             unrealizedValue = "42.5",
@@ -381,6 +424,7 @@ class StackingManagerTest {
         val unsupported = mockk<Wallet>()
         every { unsupported.isPirateCash() } returns false
         every { unsupported.isCosanta() } returns false
+        every { unsupported.isWDash() } returns false
         every { unsupported.getUniqueKey() } returns "unsupported"
 
         manager.loadInvestmentData(unsupported, ADDRESS, BALANCE)
@@ -395,7 +439,7 @@ class StackingManagerTest {
         val narrowing = NarrowingRouter()
         val response = CompletableDeferred<InvestmentData>()
         coEvery { repository.getInvestmentData(COIN, ADDRESS, any()) } coAnswers { response.await() }
-        manager = StackingManager(repository, narrowing.router, dispatcherProvider)
+        manager = StackingManager(repository, narrowing.router, networkGate, dispatcherProvider)
 
         manager.loadInvestmentData(wallet, ADDRESS, BALANCE)
         narrowing.level = 1
@@ -412,7 +456,7 @@ class StackingManagerTest {
         val response = CompletableDeferred<InvestmentData>()
         coEvery { repository.getInvestmentData(COIN, ADDRESS, any()) } coAnswers { response.await() }
         coEvery { narrowing.upperDao.save(any()) } throws IllegalStateException("closed")
-        manager = StackingManager(repository, narrowing.router, dispatcherProvider)
+        manager = StackingManager(repository, narrowing.router, networkGate, dispatcherProvider)
 
         manager.loadInvestmentData(wallet, ADDRESS, BALANCE)
         narrowing.level = 1
@@ -462,9 +506,11 @@ class StackingManagerTest {
         mint: String,
         nextAccrualAt: Instant?,
         nextPayoutAt: Instant?,
+        unpaidBalance: String = unrealizedValue,
     ) = InvestmentData(
         balance = "1000",
         unrealizedValue = unrealizedValue,
+        unpaidBalance = unpaidBalance,
         mint = mint,
         stakingActive = true,
         stakingInactiveReason = null,

@@ -55,7 +55,7 @@ private fun HSNavigation.emergencyTransferViewModel(flow: EmergencyTransferFlow)
 }
 
 /** Entry of the flow for [sourceAccountId]; open it authorized. */
-class EmergencyDestinationPage(sourceAccountId: String) : HSPage() {
+class EmergencyDestinationPage(sourceAccountId: String) : HSPage(requiresUnlockedWallet = true) {
     private val flow = EmergencyTransferFlow(EmergencyTransferInput(sourceAccountId), EmergencyDestinationPage::class)
 
     @Composable
@@ -77,7 +77,7 @@ class EmergencyDestinationPage(sourceAccountId: String) : HSPage() {
     }
 }
 
-class EmergencyTermsPage(private val flow: EmergencyTransferFlow) : HSPage() {
+class EmergencyTermsPage(private val flow: EmergencyTransferFlow) : HSPage(requiresUnlockedWallet = true) {
     @Composable
     override fun GetContent(navigation: HSNavigation) {
         val viewModel = navigation.emergencyTransferViewModel(flow)
@@ -94,7 +94,7 @@ class EmergencyTermsPage(private val flow: EmergencyTransferFlow) : HSPage() {
     }
 }
 
-class EmergencyConfirmPage(private val flow: EmergencyTransferFlow) : HSPage() {
+class EmergencyConfirmPage(private val flow: EmergencyTransferFlow) : HSPage(requiresUnlockedWallet = true) {
     @Composable
     override fun GetContent(navigation: HSNavigation) {
         val viewModel = navigation.emergencyTransferViewModel(flow)
@@ -132,7 +132,7 @@ class EmergencyConfirmPage(private val flow: EmergencyTransferFlow) : HSPage() {
     }
 }
 
-class EmergencyProgressPage(private val flow: EmergencyTransferFlow) : HSPage() {
+class EmergencyProgressPage(private val flow: EmergencyTransferFlow) : HSPage(requiresUnlockedWallet = true) {
     @Composable
     override fun GetContent(navigation: HSNavigation) {
         val viewModel = navigation.emergencyTransferViewModel(flow)
@@ -174,8 +174,8 @@ private fun HSNavigation.openReport(owner: KClass<out HSPage>, input: EmergencyR
     slideFromRight(EmergencyReportPage(input))
 }
 
-/** The report of one transfer; leaving it hands the wallet over to the destination. */
-class EmergencyReportPage(private val input: EmergencyReportInput) : HSPage() {
+/** The report of one transfer; leaving it activates the destination, unless opened from the source's banner. */
+class EmergencyReportPage(private val input: EmergencyReportInput) : HSPage(requiresUnlockedWallet = true) {
     @Composable
     override fun GetContent(navigation: HSNavigation) {
         val viewModel: EmergencyReportViewModel = koinViewModel { parametersOf(input) }

@@ -10,6 +10,7 @@ import cash.p.terminal.wallet.entities.TokenQuery
 import cash.p.terminal.wallet.entities.TokenType
 import cash.p.terminal.wallet.favorites.MarketFavoritesChangeListener
 import cash.p.terminal.wallet.favorites.MarketFavoritesManager
+import cash.p.terminal.wallet.models.CoinPrice
 import cash.p.terminal.wallet.storage.BlockchainRecord
 import cash.p.terminal.wallet.storage.CoinRecord
 import cash.p.terminal.wallet.storage.CoinStorage
@@ -21,7 +22,6 @@ import io.horizontalsystems.core.entities.BlockchainType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
@@ -31,6 +31,7 @@ import org.junit.rules.TemporaryFolder
 import org.koin.core.Koin
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
+import java.math.BigDecimal
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import kotlin.test.assertEquals
@@ -45,6 +46,11 @@ private const val TOKEN_REFERENCE = "0xabc"
 
 /** The catalog schema of the last release whose bundled dump had no post-quantum token. */
 private const val PRE_POST_QUANTUM_CATALOG_VERSION = 17
+
+/** The last release with the table of the removed global market screens. */
+private const val GLOBAL_MARKET_INFO_VERSION = 18
+private const val GLOBAL_MARKET_INFO_TABLE = "CREATE TABLE GlobalMarketInfo (currencyCode TEXT NOT NULL, " +
+    "timePeriod TEXT NOT NULL, points TEXT NOT NULL, timestamp INTEGER NOT NULL, PRIMARY KEY(currencyCode, timePeriod))"
 
 /** The Koin graph the desktop app starts, against a redirected application data directory. */
 class DesktopMarketGraphTest {
@@ -101,6 +107,31 @@ class DesktopMarketGraphTest {
     }
 
     @Test
+    fun marketDatabase_releaseWithGlobalMarketInfo_keepsCatalogAndPrices() {
+        startDesktopKoin().get<MarketDatabase>().run {
+            CoinStorage(this).replaceAll(singleCoinData())
+            coinPriceDao().insert(listOf(bitcoinPrice))
+            close()
+        }
+        stopKoin()
+        BundledSQLiteDriver().open(desktopAppDataFile(MARKET_DATABASE_NAME).absolutePath).use {
+            it.execSQL(GLOBAL_MARKET_INFO_TABLE)
+            it.execSQL("INSERT INTO GlobalMarketInfo VALUES ('USD', 'Day1', '[]', 1)")
+            it.execSQL("PRAGMA user_version = $GLOBAL_MARKET_INFO_VERSION")
+        }
+
+        val database = startDesktopKoin().get<MarketDatabase>()
+
+        assertEquals(listOf(COIN_UID), CoinStorage(database).allCoins().map { it.uid })
+        assertEquals(bitcoinPrice, database.coinPriceDao().getCoinPrice(COIN_UID, "USD"))
+        database.close()
+        BundledSQLiteDriver().open(desktopAppDataFile(MARKET_DATABASE_NAME).absolutePath).use {
+            val tables = it.prepare("SELECT count(*) FROM sqlite_master WHERE name = 'GlobalMarketInfo'")
+            tables.use { query -> assertEquals(0, if (query.step()) query.getLong(0).toInt() else -1) }
+        }
+    }
+
+    @Test
     fun coinStorage_replaceAllThenApplyRanks_completeWithoutDeadlockAndPersistRows() {
         val storage = CoinStorage(startDesktopKoin().get<MarketDatabase>())
 
@@ -125,7 +156,6 @@ class DesktopMarketGraphTest {
         val manager = startDesktopKoin().get<MarketFavoritesManager>()
 
         assertEquals(listOf(OTHER_COIN_UID), manager.getAll())
-        assertEquals(listOf(OTHER_COIN_UID), manager.manualSortingOrder.first())
     }
 
     private fun startDesktopKoin(): Koin =
@@ -157,6 +187,19 @@ class DesktopMarketGraphTest {
             executor.shutdownNow()
         }
     }
+
+    private val bitcoinPrice = CoinPrice(
+        coinUid = COIN_UID,
+        currencyCode = "USD",
+        value = BigDecimal("47642.5"),
+        diff1h = null,
+        diff24h = null,
+        diff7d = null,
+        diff30d = null,
+        diff1y = null,
+        diffAll = null,
+        timestamp = 1L,
+    )
 
     private fun singleCoinData() = CoinsData(
         coins = listOf(CoinRecord(uid = COIN_UID, name = "Bitcoin", code = "BTC")),

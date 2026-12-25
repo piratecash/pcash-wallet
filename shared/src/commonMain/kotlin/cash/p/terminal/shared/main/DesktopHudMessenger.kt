@@ -6,7 +6,10 @@ import cash.p.terminal.ui_compose.components.HudMessenger
 import cash.p.terminal.ui_compose.components.SnackbarDuration
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import org.jetbrains.compose.resources.DrawableResource
 
 data class HudMessage(
@@ -25,6 +28,13 @@ class DesktopHudMessenger : HudMessenger {
     /** `null` hides the current message. */
     val messages: SharedFlow<HudMessage?> = _messages
 
+    private val _persistentHint = MutableStateFlow<HudMessage?>(null)
+    val persistentHint: StateFlow<HudMessage?> = _persistentHint.asStateFlow()
+
+    fun setPersistentHint(message: HudMessage?) {
+        _persistentHint.value = message
+    }
+
     override fun showSuccess(text: String, duration: SnackbarDuration) = show(text, AppSnackbarVariant.Success)
 
     override fun showSuccess(text: String, icon: DrawableResource) = show(text, AppSnackbarVariant.Success, icon)
@@ -38,6 +48,8 @@ class DesktopHudMessenger : HudMessenger {
     override fun showInProgress(text: String, duration: SnackbarDuration) = show(text, AppSnackbarVariant.InProgress)
 
     override fun showError(text: String) = show(text, AppSnackbarVariant.Error)
+
+    override fun showError(text: String, icon: DrawableResource) = show(text, AppSnackbarVariant.Error, icon)
 
     override fun showWarning(text: String, duration: SnackbarDuration) = show(text, AppSnackbarVariant.Warning)
 

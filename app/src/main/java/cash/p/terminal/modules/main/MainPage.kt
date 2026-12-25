@@ -3,6 +3,9 @@ package cash.p.terminal.modules.main
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -23,7 +26,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import cash.p.terminal.R
@@ -62,8 +64,13 @@ import cash.p.terminal.ui.compose.components.HsBottomNavigationItem
 import cash.p.terminal.ui.extensions.WalletSwitchBottomSheet
 import cash.p.terminal.ui.compose.BalanceHideOnFlipHandling
 import cash.p.terminal.ui_compose.ModalOverlayTracker
+import cash.p.terminal.resources.DeeplinkScheme
+import cash.p.terminal.resources.Res
+import cash.p.terminal.resources.WalletConnect_Error_NeedBackup
+import cash.p.terminal.resources.WalletConnect_Title
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -153,15 +160,36 @@ private fun MainScreen(
     }
 
     var showWalletSheet by remember { mutableStateOf(false) }
+    var balanceReordering by remember { mutableStateOf(false) }
     BalanceHideOnFlipHandling(
-        allowed = !showWalletSheet && when (uiState.mainNavItems[selectedPage].mainNavItem) {
-            MainDestination.Balance, MainDestination.Transactions -> true
-            MainDestination.Market, MainDestination.Settings -> false
-        },
+        allowed = !showWalletSheet && !uiState.isHardwareCardLocked &&
+            when (uiState.mainNavItems[selectedPage].mainNavItem) {
+                MainDestination.Balance, MainDestination.Transactions -> true
+                MainDestination.Market, MainDestination.Settings -> false
+            },
     )
-    LaunchedEffect(intentLiveData, uiState.contentHidden) {
-        if (!uiState.contentHidden) {
+    val deeplinkScheme = stringResource(Res.string.DeeplinkScheme)
+    LaunchedEffect(
+        intentLiveData,
+        uiState.contentHidden,
+        uiState.activeAccountLoaded,
+        uiState.isHardwareCardLocked,
+    ) {
+        if (!uiState.contentHidden && uiState.activeAccountLoaded) {
             val recordUid = intentLiveData?.getStringExtra(TransactionNotificationManager.EXTRA_RECORD_UID)
+            if (uiState.isHardwareCardLocked) {
+                if (recordUid != null) {
+                    intentHandled()
+                } else {
+                    intentLiveData?.data?.let { uri ->
+                        intentHandled()
+                        if (isPublicMarketDeeplink(uri.toString(), deeplinkScheme)) {
+                            viewModel.handleDeepLink(uri)
+                        }
+                    }
+                }
+                return@LaunchedEffect
+            }
             if (recordUid != null) {
                 viewModel.onSelect(MainDestination.Transactions)
                 val item = resolveTransactionItem(recordUid)
@@ -184,34 +212,41 @@ private fun MainScreen(
         bottomBar = {
             Column {
                 ConnectionStatusView()
-                HsBottomNavigation(
-                    backgroundColor = ComposeAppTheme.colors.backgroundNavigation,
-                    elevation = 10.dp
+                AnimatedVisibility(
+                    visible = !balanceReordering,
+                    // Shrinking frees the space with the slide, so the reorder footer follows it down without a jump.
+                    enter = expandVertically(),
+                    exit = shrinkVertically(),
                 ) {
-                    uiState.mainNavItems.forEach { item ->
-                        HsBottomNavigationItem(
-                            icon = {
-                                BadgedIcon(item.badge) {
-                                    MainDestinationIcon(
-                                        destination = item.mainNavItem,
-                                        contentDescription = MainDestinationTitle(item.mainNavItem),
-                                    )
+                    HsBottomNavigation(
+                        backgroundColor = ComposeAppTheme.colors.backgroundNavigation,
+                        elevation = 10.dp
+                    ) {
+                        uiState.mainNavItems.forEach { item ->
+                            HsBottomNavigationItem(
+                                icon = {
+                                    BadgedIcon(item.badge) {
+                                        MainDestinationIcon(
+                                            destination = item.mainNavItem,
+                                            contentDescription = MainDestinationTitle(item.mainNavItem),
+                                        )
+                                    }
+                                },
+                                selected = item.selected,
+                                enabled = item.enabled,
+                                selectedContentColor = ComposeAppTheme.colors.brandDefault,
+                                unselectedContentColor = if (item.enabled) ComposeAppTheme.colors.iconSecondary else
+                                    ComposeAppTheme.colors.iconDisabled,
+                                onClick = {
+                                    viewModel.onSelect(item.mainNavItem)
+                                },
+                                onLongClick = {
+                                    if (item.mainNavItem == MainDestination.Balance) {
+                                        showWalletSheet = true
+                                    }
                                 }
-                            },
-                            selected = item.selected,
-                            enabled = item.enabled,
-                            selectedContentColor = ComposeAppTheme.colors.brandDefault,
-                            unselectedContentColor = if (item.enabled) ComposeAppTheme.colors.iconSecondary else
-                                ComposeAppTheme.colors.iconDisabled,
-                            onClick = {
-                                viewModel.onSelect(item.mainNavItem)
-                            },
-                            onLongClick = {
-                                if (item.mainNavItem == MainDestination.Balance) {
-                                    showWalletSheet = true
-                                }
-                            }
-                        )
+                            )
+                        }
                     }
                 }
             }
@@ -234,7 +269,11 @@ private fun MainScreen(
             ) { page ->
                 when (uiState.mainNavItems[page].mainNavItem) {
                     MainDestination.Market -> MarketScreen(navigation, paddingValues)
-                    MainDestination.Balance -> BalanceScreen(navigation, paddingValues)
+                    MainDestination.Balance -> BalanceScreen(
+                        navigation = navigation,
+                        paddingValues = paddingValues,
+                        onReorderModeChange = { balanceReordering = it },
+                    )
 
                     MainDestination.Transactions -> TransactionsScreen(
                         navigation = navigation,
@@ -246,8 +285,9 @@ private fun MainScreen(
                     )
 
                     MainDestination.Settings -> SettingsScreen(
-                        navigation,
-                        paddingValues
+                        navigation = navigation,
+                        paddingValues = paddingValues,
+                        onRequireUnlockedWallet = { viewModel.onSelect(MainDestination.Balance) },
                     )
                 }
             }
@@ -300,8 +340,12 @@ private fun MainScreen(
                 navigation.slideFromBottom(WCErrorNoAccountSheet())
             }
 
+            SupportState.NotSupportedDueToLockedHardwareCard -> {
+                viewModel.onSelect(MainDestination.Balance)
+            }
+
             is SupportState.NotSupportedDueToNonBackedUpAccount -> {
-                val text = stringResource(R.string.WalletConnect_Error_NeedBackup)
+                val text = stringResource(Res.string.WalletConnect_Error_NeedBackup)
                 navigation.slideFromBottom(
                     BackupRequiredSheet(BackupRequiredSheet.Input(wcSupportState.account, text))
                 )
@@ -313,19 +357,22 @@ private fun MainScreen(
                         AccountTypeNotSupportedSheet.Input(
                             iconResId = R.drawable.ic_wallet_connect_24,
                             titleResId = R.string.WalletConnect_Title,
-                            connectionLabel = stringResource(R.string.WalletConnect_Title)
+                            connectionLabel = stringResource(Res.string.WalletConnect_Title)
                         )
                     )
                 )
             }
 
-            else -> {}
+            SupportState.Supported -> Unit
         }
         viewModel.wcSupportStateHandled()
     }
 
     uiState.deeplinkPage?.let { deepLinkPage ->
-        LaunchedEffect(Unit) {
+        LaunchedEffect(deepLinkPage, uiState.isHardwareCardLocked) {
+            if (!shouldOpenDeferredDeeplink(deepLinkPage.page, uiState.isHardwareCardLocked)) {
+                return@LaunchedEffect
+            }
             delay(500)
             navigation.open(deepLinkPage)
             viewModel.deeplinkPageHandled()
@@ -392,3 +439,15 @@ private fun BadgedIcon(
         }
     }
 }
+
+internal fun isPublicMarketDeeplink(uri: String?, scheme: String = "pcash"): Boolean {
+    if (uri.isNullOrBlank()) return false
+    val prefix = "$scheme:"
+    if (!uri.startsWith(prefix)) return false
+    val afterScheme = uri.removePrefix(prefix).removePrefix("//")
+    val target = afterScheme.substringBefore('?').substringBefore('/').substringBefore('#')
+    return target == "coin-page"
+}
+
+internal fun shouldOpenDeferredDeeplink(page: HSPage, isHardwareCardLocked: Boolean): Boolean =
+    !isHardwareCardLocked || !page.requiresUnlockedWallet

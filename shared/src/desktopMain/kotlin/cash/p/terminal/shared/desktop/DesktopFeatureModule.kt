@@ -1,12 +1,16 @@
 package cash.p.terminal.shared.desktop
 
+import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.emptyPreferences
 import cash.p.terminal.core.AppearanceSettingsStore
 import cash.p.terminal.core.managers.DefaultCurrencyManager
 import cash.p.terminal.core.managers.NumberFormatter
 import cash.p.terminal.core.IClipboardManager
 import cash.p.terminal.manager.IConnectivityManager
 import cash.p.terminal.modules.chart.ChartIndicatorStorage
-import cash.p.terminal.modules.coin.overview.MarketFeatureConfig
 import cash.p.terminal.modules.market.MarketPages
 import cash.p.terminal.modules.pin.core.ILockoutManager
 import cash.p.terminal.modules.pin.core.ILockoutUntilDateFactory
@@ -63,7 +67,11 @@ import cash.p.terminal.shared.settings.SettingsPages
 import cash.p.terminal.ui_compose.components.HudMessenger
 import cash.p.terminal.ui_compose.components.UrlOpener
 import cash.p.terminal.feature.wallet.di.featureWalletModule
+import cash.p.terminal.feature.wallet.di.ledgerWalletModule
 import cash.p.terminal.feature.wallet.di.trezorWalletModule
+import cash.p.terminal.ledger.di.LEDGER_TOKEN_DESCRIPTORS
+import cash.p.terminal.ledger.di.featureLedgerModule
+import cash.p.terminal.ledger.di.ledgerUsbModule
 import cash.p.terminal.trezor.di.featureTrezorModule
 import cash.p.terminal.trezor.di.trezorUsbModule
 import cash.p.terminal.featureStacking.di.featureStackingModule
@@ -110,9 +118,6 @@ import org.koin.dsl.bind
 import org.koin.dsl.binds
 import org.koin.dsl.module
 
-private const val GUIDES_URL =
-    "https://raw.githubusercontent.com/horizontalsystems/blockchain-crypto-guides/v1.2/index.json"
-
 /** Desktop implementations of the seams the shared features resolve from the host Koin graph. */
 val desktopFeatureModule = module {
     includes(
@@ -121,6 +126,9 @@ val desktopFeatureModule = module {
         trezorWalletModule,
         featureTrezorModule,
         trezorUsbModule,
+        ledgerWalletModule,
+        featureLedgerModule,
+        ledgerUsbModule,
         featureStackingModule,
         featurePremiumModule,
         desktopWalletModule,
@@ -138,7 +146,6 @@ val desktopFeatureModule = module {
     single {
         DesktopChartIndicatorStorage(desktopAppDataFile("chart_indicators.preferences_pb"), Gson(), get())
     } bind ChartIndicatorStorage::class
-    single { MarketFeatureConfig(GUIDES_URL) }
 
     singleOf(::DefaultCurrencyManager) bind CurrencyManager::class
     singleOf(::NumberFormatter) bind IAppNumberFormatter::class
@@ -165,7 +172,19 @@ val desktopFeatureModule = module {
     singleOf(::LockoutUntilDateFactory) bind ILockoutUntilDateFactory::class
     singleOf(::LockoutManager) bind ILockoutManager::class
     singleOf(::DefaultSqlCipherDriverFactory) bind SqlCipherDriverFactory::class
-    singleOf(::DesktopPreferencesReset)
+    single<DataStore<Preferences>>(LEDGER_TOKEN_DESCRIPTORS) {
+        PreferenceDataStoreFactory.create(
+            // Only a cache of what CAL can serve again: a corrupt file must not stop the app.
+            corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+            produceFile = { desktopAppDataFile("ledger_token_descriptors.preferences_pb") },
+        )
+    }
+    single {
+        DesktopPreferencesReset(
+            get(), get(), get(), get(), get(), get(), get(), get(),
+            get(LEDGER_TOKEN_DESCRIPTORS),
+        )
+    }
     single<StorageCheckpoints> { NoStorageCheckpoints }
     single { VaultNoise() }
     single {

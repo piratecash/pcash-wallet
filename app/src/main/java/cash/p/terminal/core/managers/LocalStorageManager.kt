@@ -4,6 +4,8 @@ import android.annotation.SuppressLint
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import cash.p.terminal.core.ILocalStorage
+import cash.p.terminal.core.decodeManualAssetOrder
+import cash.p.terminal.core.encodeManualAssetOrder
 import cash.p.terminal.core.IMarketStorage
 import cash.p.terminal.core.tryOrNull
 import cash.p.terminal.core.utils.delegate
@@ -21,7 +23,6 @@ import cash.p.terminal.modules.market.MarketModule
 import cash.p.terminal.modules.market.TimeDuration
 import cash.p.terminal.modules.premium.settings.PollingInterval
 import cash.p.terminal.modules.softwareupdate.domain.UpdateCheckInterval
-import cash.p.terminal.modules.market.favorites.WatchlistSorting
 import cash.p.terminal.modules.settings.appearance.AppIcon
 import cash.p.terminal.modules.settings.appearance.PriceChangeInterval
 import cash.p.terminal.modules.calculator.domain.CalculatorAutoLockOption
@@ -31,6 +32,7 @@ import cash.p.terminal.wallet.BalanceSortType
 import cash.p.terminal.wallet.Derivation
 import cash.p.terminal.wallet.balance.BalanceViewType
 import cash.p.terminal.wallet.entities.EncryptedString
+import cash.p.terminal.wallet.hardware.HardwareCardVerificationStorage
 import cash.p.terminal.wallet.managers.TransactionDisplayLevel
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
@@ -38,14 +40,26 @@ import io.horizontalsystems.core.ILockoutStorage
 import io.horizontalsystems.core.IPinSettingsStorage
 import io.horizontalsystems.core.IThirdKeyboard
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import java.util.UUID
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
+import kotlin.properties.ReadWriteProperty
+import kotlin.reflect.KProperty
 
 @Suppress("VariableNaming") // SharedPreferences keys use UPPER_SNAKE_CASE by convention
 class LocalStorageManager(
-    private val preferences: SharedPreferences
-) : ILocalStorage, IPinSettingsStorage, ILockoutStorage, IThirdKeyboard, IMarketStorage, IUniqueCodeStorage {
+    private val preferences: SharedPreferences,
+    private val hardwareCardVerificationStorage: AndroidHardwareCardVerificationStorage =
+        AndroidHardwareCardVerificationStorage(preferences),
+) : ILocalStorage,
+    IPinSettingsStorage,
+    ILockoutStorage,
+    IThirdKeyboard,
+    IMarketStorage,
+    IUniqueCodeStorage {
 
     private val THIRD_KEYBOARD_WARNING_MSG = "third_keyboard_warning_msg"
     private val SEND_INPUT_TYPE = "send_input_type"
@@ -82,9 +96,8 @@ class LocalStorageManager(
     private val LAUNCH_PAGE = "launch_page"
     private val APP_ICON = "app_icon"
     private val MAIN_TAB = "main_tab"
-    private val MARKET_FAVORITES_SORTING = "market_favorites_sorting"
-    private val MARKET_FAVORITES_SHOW_SIGNALS = "market_favorites_show_signals"
     private val MARKET_FAVORITES_TIME_DURATION = "market_favorites_time_duration"
+    private val MARKET_CUSTOM_METRICS = "market_custom_metrics"
     private val RELAUNCH_BY_SETTING_CHANGE = "relaunch_by_setting_change"
     private val MARKETS_TAB_ENABLED = "markets_tab_enabled"
     private val BALANCE_AUTO_HIDE_ENABLED = "balance_auto_hide_enabled"
@@ -145,13 +158,6 @@ class LocalStorageManager(
                 null -> editor.remove(SEND_INPUT_TYPE).apply()
                 else -> editor.putString(SEND_INPUT_TYPE, value.name).apply()
             }
-        }
-
-    override var marketSearchRecentCoinUids: List<String>
-        get() = preferences.getString("marketSearchRecentCoinUids", null)?.split(",") ?: listOf()
-        set(value) {
-            preferences.edit().putString("marketSearchRecentCoinUids", value.joinToString(","))
-                .apply()
         }
 
     override var zcashAccountIds: Set<String>
@@ -261,7 +267,7 @@ class LocalStorageManager(
         }
 
     override fun clear() {
-        preferences.edit { clear() }
+        hardwareCardVerificationStorage.clear { preferences.edit { clear() } }
         _smartMiddleEnabledFlow.value = true
     }
 
@@ -594,20 +600,6 @@ class LocalStorageManager(
             preferences.edit().putString(MAIN_TAB, value?.name).apply()
         }
 
-    override var marketFavoritesSorting: WatchlistSorting?
-        get() = preferences.getString(MARKET_FAVORITES_SORTING, null)?.let {
-            WatchlistSorting.valueOf(it)
-        }
-        set(value) {
-            preferences.edit().putString(MARKET_FAVORITES_SORTING, value?.name).apply()
-        }
-
-    override var marketFavoritesShowSignals: Boolean
-        get() = preferences.getBoolean(MARKET_FAVORITES_SHOW_SIGNALS, false)
-        set(value) {
-            preferences.edit().putBoolean(MARKET_FAVORITES_SHOW_SIGNALS, value).apply()
-        }
-
     override var marketFavoritesPeriod: TimeDuration?
         get() = preferences.getString(MARKET_FAVORITES_TIME_DURATION, null)?.let {
             TimeDuration.entries.find { period -> period.name == it }
@@ -615,6 +607,32 @@ class LocalStorageManager(
         set(value) {
             preferences.edit().putString(MARKET_FAVORITES_TIME_DURATION, value?.name).apply()
         }
+
+    override var marketCollectionsEnabled by preferences.delegate("market_collections_enabled", true)
+
+    override var marketSparklinesEnabled by preferences.delegate("market_sparklines_enabled", true)
+
+    override var marketPageSize by preferences.delegate("market_page_size", 10)
+
+    override var marketMetricsPreset by nullableString("market_metrics_preset")
+
+    override var marketPeriod by nullableString("market_period")
+
+    override var marketCoinsSorting by nullableString("market_coins_sorting")
+
+    override var marketCustomMetrics: List<String>
+        get() = preferences.getString(MARKET_CUSTOM_METRICS, null)?.split(",")?.filter { it.isNotEmpty() }.orEmpty()
+        set(value) {
+            preferences.edit { putString(MARKET_CUSTOM_METRICS, value.joinToString(",")) }
+        }
+
+    private fun nullableString(key: String) = object : ReadWriteProperty<Any, String?> {
+        override fun getValue(thisRef: Any, property: KProperty<*>) = preferences.getString(key, null)
+
+        override fun setValue(thisRef: Any, property: KProperty<*>, value: String?) {
+            preferences.edit { putString(key, value) }
+        }
+    }
 
     override var relaunchBySettingChange: Boolean
         get() = preferences.getBoolean(RELAUNCH_BY_SETTING_CHANGE, false)
@@ -1000,6 +1018,19 @@ class LocalStorageManager(
         default = true
     )
 
+    private fun manualAssetOrderKey(accountId: String) = "balance_manual_order_$accountId"
+
+    override fun manualAssetOrder(accountId: String): List<String> =
+        decodeManualAssetOrder(preferences.getString(manualAssetOrderKey(accountId), null))
+
+    override fun setManualAssetOrder(accountId: String, tokenQueryIds: List<String>) {
+        preferences.edit { putString(manualAssetOrderKey(accountId), encodeManualAssetOrder(tokenQueryIds)) }
+    }
+
+    override fun removeManualAssetOrder(accountId: String) {
+        preferences.edit { remove(manualAssetOrderKey(accountId)) }
+    }
+
     private fun networkFeeWarningKey(uid: String) = "network_fee_warning_dismissed_$uid"
 
     override fun isNetworkFeeWarningDismissed(blockchainTypeUid: String): Boolean =
@@ -1007,5 +1038,75 @@ class LocalStorageManager(
 
     override fun dismissNetworkFeeWarning(blockchainTypeUid: String) {
         preferences.edit { putBoolean(networkFeeWarningKey(blockchainTypeUid), true) }
+    }
+}
+
+private const val HARDWARE_CARD_VERIFICATION_ACCOUNTS = "hardware_card_verification_accounts"
+
+class AndroidHardwareCardVerificationStorage(
+    private val preferences: SharedPreferences,
+) : HardwareCardVerificationStorage {
+
+    private val lock = ReentrantLock()
+    private val _enabledAccountIdsFlow = MutableStateFlow(readEnabledAccountIds())
+    override val enabledAccountIdsFlow: StateFlow<Set<String>> = _enabledAccountIdsFlow.asStateFlow()
+
+    override fun isVerificationEnabled(accountId: String): Boolean =
+        accountId in _enabledAccountIdsFlow.value
+
+    override fun getPinnedWalletPublicKeys(accountId: String): Set<String> =
+        lock.withLock {
+            preferences.getStringSet(pinnedKeysKey(accountId), null)?.toSet().orEmpty()
+        }
+
+    override fun setVerificationEnabled(
+        accountId: String,
+        enabled: Boolean,
+        pinnedWalletPublicKeys: Set<String>,
+    ) {
+        writeVerificationState(
+            accountId = accountId,
+            enabled = enabled,
+            pinnedWalletPublicKeys = if (enabled) pinnedWalletPublicKeys else null,
+        )
+    }
+
+    override fun removeAccount(accountId: String) {
+        writeVerificationState(accountId = accountId, enabled = false, pinnedWalletPublicKeys = null)
+    }
+
+    fun clear(clearPreferences: () -> Unit) {
+        lock.withLock {
+            clearPreferences()
+            _enabledAccountIdsFlow.value = emptySet()
+        }
+    }
+
+    private fun pinnedKeysKey(accountId: String) = "hardware_card_pinned_keys_$accountId"
+
+    private fun readEnabledAccountIds(): Set<String> =
+        preferences.getStringSet(HARDWARE_CARD_VERIFICATION_ACCOUNTS, null)?.toSet().orEmpty()
+
+    private fun writeVerificationState(
+        accountId: String,
+        enabled: Boolean,
+        pinnedWalletPublicKeys: Set<String>?,
+    ) {
+        lock.withLock {
+            val current = readEnabledAccountIds()
+            val updated = if (enabled) current + accountId else current - accountId
+            preferences.edit {
+                putStringSet(HARDWARE_CARD_VERIFICATION_ACCOUNTS, updated)
+                if (pinnedWalletPublicKeys != null) {
+                    putStringSet(
+                        pinnedKeysKey(accountId),
+                        pinnedWalletPublicKeys.map { it.lowercase() }.toSet(),
+                    )
+                } else {
+                    remove(pinnedKeysKey(accountId))
+                }
+            }
+            _enabledAccountIdsFlow.value = updated
+        }
     }
 }

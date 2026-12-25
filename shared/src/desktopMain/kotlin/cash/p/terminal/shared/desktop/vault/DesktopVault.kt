@@ -166,7 +166,13 @@ class DesktopVault(
     suspend fun close() = mutex.withLock {
         if (_state.value is DesktopVaultState.Unlocked) _state.value = DesktopVaultState.Locked
         // Once the screen says locked, the keys have to go down even if the caller is cancelled.
-        withContext(NonCancellable + dispatcherProvider.io) { closeSession() }
+        withContext(NonCancellable + dispatcherProvider.io) {
+            try {
+                if (session.value != null) walletLayer.value.onSessionClosing()
+            } finally {
+                closeSession()
+            }
+        }
     }
 
     suspend fun wipe(): WipeOutcome = operation("wipe", WipeOutcome.FAILED) { wipeInternal() }
@@ -586,8 +592,12 @@ class DesktopVault(
     private suspend fun wipeInternal(): WipeOutcome {
         wipeStarted = true
         _passwordEmpty.value = false
-        closeSession()
-        _state.value = DesktopVaultState.Locked
+        try {
+            if (session.value != null) walletLayer.value.onSessionClosing()
+        } finally {
+            closeSession()
+            _state.value = DesktopVaultState.Locked
+        }
         // Before the erase: a restart without slots must not find the old preferences.
         preferencesReset.resetStored()
         // Deleting the slots is the crypto-erase: without them neither the database nor kit keys open.

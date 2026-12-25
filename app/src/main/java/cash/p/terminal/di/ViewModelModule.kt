@@ -3,6 +3,7 @@ package cash.p.terminal.di
 import cash.p.terminal.modules.hardwarewallet.HardwareCardViewModel
 import cash.p.terminal.modules.main.MainActivityViewModel
 import cash.p.terminal.modules.main.MainViewModel
+import cash.p.terminal.modules.manageaccounts.PendingTangemImportViewModel
 import cash.p.terminal.modules.softwareupdate.SoftwareUpdateViewModel
 import cash.p.terminal.modules.softwareupdate.changelog.VersionChangelogViewModel
 import cash.p.terminal.modules.softwareupdate.history.VersionHistoryViewModel
@@ -48,6 +49,7 @@ val viewModelModule = module {
     viewModelOf(::PrivacyViewModel)
     viewModelOf(::AppIconViewModel)
     viewModelOf(::HardwareCardViewModel)
+    viewModelOf(::PendingTangemImportViewModel)
     viewModelOf(::ResetToFactorySettingsViewModel)
     viewModelOf(::SecuritySettingsViewModel)
     viewModelOf(::SecurityTorSettingsViewModel)

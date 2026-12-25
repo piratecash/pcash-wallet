@@ -3,10 +3,8 @@ package cash.p.terminal.ui.compose.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -14,9 +12,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import cash.p.terminal.ui_compose.components.BadgeBase as SharedBadgeBase
 import cash.p.terminal.ui_compose.components.BadgeText as SharedBadgeText
-import cash.p.terminal.ui_compose.components.diffColor
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
-import java.math.BigDecimal
 
 @Composable
 fun Badge(modifier: Modifier = Modifier, text: String) {
@@ -26,41 +22,6 @@ fun Badge(modifier: Modifier = Modifier, text: String) {
         background = ComposeAppTheme.colors.badgeBackground,
         textColor = ComposeAppTheme.colors.textSecondary,
     )
-}
-
-@Composable
-fun BadgeWithDiff(
-    modifier: Modifier = Modifier,
-    text: String,
-    diff: BigDecimal? = null
-) {
-    val background = if (diff != null) {
-        diffColor(diff).copy(alpha = 0.1f)
-    } else {
-        ComposeAppTheme.colors.badgeBackground
-    }
-    BadgeBase(
-        modifier = modifier,
-        background = background
-    ) {
-        if (text.isNotBlank()) {
-            Text(
-                text = text,
-                color = ComposeAppTheme.colors.textPrimary,
-                style = ComposeAppTheme.typography.microSB,
-                maxLines = 1,
-            )
-        }
-        diff?.let { diffValue ->
-            Text(
-                modifier = if (text.isNotBlank()) Modifier.padding(start = 4.dp) else Modifier,
-                text = "${sign(diffValue)}${diffValue.abs()}",
-                color = diffColor(diffValue),
-                style = ComposeAppTheme.typography.microSB,
-                maxLines = 1,
-            )
-        }
-    }
 }
 
 @Composable
@@ -104,12 +65,4 @@ fun BadgeBase(
         modifier = modifier,
         content = content,
     )
-}
-
-private fun sign(value: BigDecimal): String {
-    return when (value.signum()) {
-        1 -> "+"
-        -1 -> "-"
-        else -> ""
-    }
 }

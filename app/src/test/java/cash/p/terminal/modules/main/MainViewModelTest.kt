@@ -1,7 +1,6 @@
 package cash.p.terminal.modules.main
 
 import android.net.Uri
-import cash.p.terminal.R
 import cash.p.terminal.core.IBackupManager
 import cash.p.terminal.core.ILocalStorage
 import cash.p.terminal.core.IRateAppManager
@@ -10,8 +9,6 @@ import cash.p.terminal.core.deeplink.DeeplinkParser
 import cash.p.terminal.core.managers.ReleaseNotesManager
 import cash.p.terminal.feature.logging.domain.usecase.LogLoginAttemptUseCase
 import cash.p.terminal.modules.coin.CoinPage
-import cash.p.terminal.modules.market.platform.MarketPlatformPage
-import cash.p.terminal.modules.market.topplatforms.Platform
 import cash.p.terminal.modules.multiswap.SwapPage
 import cash.p.terminal.modules.softwareupdate.AppUpdateChecker
 import cash.p.terminal.modules.walletconnect.WCManager
@@ -19,13 +16,17 @@ import cash.p.terminal.modules.walletconnect.WCSessionManager
 import cash.p.terminal.modules.walletconnect.list.WCListPage
 import cash.p.terminal.premium.domain.usecase.CheckPremiumUseCase
 import cash.p.terminal.premium.domain.usecase.PremiumType
+import cash.p.terminal.resources.DeeplinkScheme
+import cash.p.terminal.resources.Res
 import cash.p.terminal.shared.main.MainDestination
-import cash.p.terminal.strings.helpers.Translator
 import cash.p.terminal.ui_compose.CoinFragmentInput
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.ActiveAccountState
 import cash.p.terminal.wallet.IAccountManager
+import cash.p.terminal.wallet.hardware.HardwareCardLockState
+import cash.p.terminal.wallet.hardware.HardwareCardVerificationManager
 import io.horizontalsystems.core.IPinComponent
+import io.horizontalsystems.core.Translator
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -52,9 +53,12 @@ import org.koin.dsl.module
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
-import kotlin.test.assertSame
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -74,6 +78,7 @@ class MainViewModelTest {
     private val wcManager = mockk<WCManager>(relaxed = true)
     private val logLoginAttemptUseCase = mockk<LogLoginAttemptUseCase>(relaxed = true)
     private val deeplinkParser = mockk<DeeplinkParser>(relaxed = true)
+    private val hardwareCardVerificationManager = mockk<HardwareCardVerificationManager>(relaxed = true)
     private val appUpdateChecker = mockk<AppUpdateChecker>(relaxed = true)
     private val checkPremiumUseCase = mockk<CheckPremiumUseCase>(relaxed = true)
 
@@ -83,6 +88,8 @@ class MainViewModelTest {
     private var storedMainTab: MainDestination? = null
     private val premiumTypesFlow = MutableStateFlow<Map<String, PremiumType>>(emptyMap())
     private val marketsTabEnabledFlow = MutableStateFlow(true)
+    private val pendingRequestCountFlow = MutableStateFlow(0)
+    private val activeAccountLockStateFlow = MutableStateFlow(HardwareCardLockState.UNLOCKED)
 
     @Before
     fun setup() {
@@ -100,7 +107,11 @@ class MainViewModelTest {
         every { rateAppManager.showRateAppFlow } returns emptyFlow()
         every { backupManager.allBackedUpFlow } returns emptyFlow()
         every { backupManager.allBackedUp } returns true
-        every { wcSessionManager.pendingRequestCountFlow } returns MutableStateFlow(0)
+        every { wcSessionManager.pendingRequestCountFlow } returns pendingRequestCountFlow
+        every { hardwareCardVerificationManager.activeAccountLockStateFlow } returns activeAccountLockStateFlow
+        every { hardwareCardVerificationManager.isActiveAccountLocked } answers {
+            activeAccountLockStateFlow.value != HardwareCardLockState.UNLOCKED
+        }
         every { accountManager.accountsFlow } returns emptyFlow()
         every { accountManager.activeAccountStateFlow } returns emptyFlow()
         every { accountManager.hasNonStandardAccount } returns false
@@ -111,13 +122,14 @@ class MainViewModelTest {
         every { checkPremiumUseCase.premiumTypesFlow } returns premiumTypesFlow
         every { deeplinkParser.parse(any<Uri>()) } returns null
         mockkObject(Translator)
-        every { Translator.getString(R.string.DeeplinkScheme) } returns "pcash"
+        every { Translator.getString(Res.string.DeeplinkScheme) } returns "pcash"
 
         startKoin {
             modules(
                 module {
                     single { appUpdateChecker }
                     single { checkPremiumUseCase }
+                    single<HardwareCardVerificationManager> { hardwareCardVerificationManager }
                 }
             )
         }
@@ -217,11 +229,8 @@ class MainViewModelTest {
     }
 
     @Test
-    fun handleDeepLink_topPlatforms_opensMarketPlatformPageFromRight() = runTest(dispatcher) {
-        val deeplinkPage = resolveDeepLink("pcash://top-platforms?uid=ethereum&title=Ethereum")
-
-        assertEquals(false, deeplinkPage?.fromBottom)
-        assertEquals(Platform("ethereum", "Ethereum"), assertIs<MarketPlatformPage>(deeplinkPage?.page).input)
+    fun handleDeepLink_topPlatforms_opensNoPage() = runTest(dispatcher) {
+        assertNull(resolveDeepLink("pcash://top-platforms?uid=ethereum&title=Ethereum"))
     }
 
     @Test
@@ -282,6 +291,140 @@ class MainViewModelTest {
         assertEquals(swapPage, viewModel.uiState.deeplinkPage)
     }
 
+    @Test
+    fun activeAccountLockStateFlow_locked_suppressesWcBadgeAndUpdatesUiState() = runTest(dispatcher) {
+        pendingRequestCountFlow.value = 3
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        assertIs<MainModule.BadgeType.BadgeNumber>(
+            viewModel.uiState.mainNavItems.first { it.mainNavItem == MainDestination.Settings }.badge,
+        )
+
+        activeAccountLockStateFlow.value = HardwareCardLockState.LOCKED
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.isHardwareCardLocked)
+        assertNull(viewModel.uiState.mainNavItems.first { it.mainNavItem == MainDestination.Settings }.badge)
+
+        activeAccountLockStateFlow.value = HardwareCardLockState.UNLOCKED
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.isHardwareCardLocked)
+        assertIs<MainModule.BadgeType.BadgeNumber>(
+            viewModel.uiState.mainNavItems.first { it.mainNavItem == MainDestination.Settings }.badge,
+        )
+    }
+
+    @Test
+    fun activeAccountLockStateFlow_locked_clearsWalletDeeplinkAndOpenSend() = runTest(dispatcher) {
+        every { accountManager.activeAccountStateFlow } returns
+            MutableStateFlow(ActiveAccountState.ActiveAccount(mockk(relaxed = true)))
+        every { deeplinkParser.parse(swapUri) } returns swapPage
+        val viewModel = createViewModel()
+        viewModel.handleDeepLink(swapUri)
+        viewModel.handleDeepLink(Uri.parse("bitcoin:test-address"))
+        advanceUntilIdle()
+
+        assertEquals(swapPage, viewModel.uiState.deeplinkPage)
+        assertNotNull(viewModel.uiState.openSend)
+
+        activeAccountLockStateFlow.value = HardwareCardLockState.LOCKED
+        advanceUntilIdle()
+
+        assertNull(viewModel.uiState.deeplinkPage)
+        assertNull(viewModel.uiState.openSend)
+    }
+
+    @Test
+    fun activeAccountLockStateFlow_locked_preservesPublicMarketDeeplinks() = runTest(dispatcher) {
+        every { accountManager.activeAccountStateFlow } returns
+            MutableStateFlow(ActiveAccountState.ActiveAccount(mockk(relaxed = true)))
+        val viewModel = createViewModel()
+
+        viewModel.handleDeepLink(Uri.parse("pcash://coin-page?uid=bitcoin"))
+        activeAccountLockStateFlow.value = HardwareCardLockState.LOCKED
+        advanceUntilIdle()
+        assertIs<CoinPage>(viewModel.uiState.deeplinkPage?.page)
+    }
+
+    @Test
+    fun handleDeepLink_lockedHardwareCard_blocksWalletUrisAndAllowsPublicMarketUris() = runTest(dispatcher) {
+        every { accountManager.activeAccountStateFlow } returns
+            MutableStateFlow(ActiveAccountState.ActiveAccount(mockk(relaxed = true)))
+        every { wcManager.getWalletConnectSupportState() } returns WCManager.SupportState.Supported
+        activeAccountLockStateFlow.value = HardwareCardLockState.LOCKED
+        val viewModel = createViewModel()
+
+        listOf(
+            "pcash://swap?to_token=PIRATE",
+            "pcash://premium",
+            "pcash://auth?token=jwt",
+            "wc:topic@2?relay-protocol=irn&symKey=key",
+            "pcash://top-platforms?uid=ethereum&title=Ethereum",
+        ).forEach { link ->
+            viewModel.handleDeepLink(Uri.parse(link))
+            advanceUntilIdle()
+            assertNull(viewModel.uiState.deeplinkPage)
+        }
+        verify(exactly = 0) { deeplinkParser.parse(any<Uri>()) }
+
+        viewModel.handleDeepLink(Uri.parse("pcash://coin-page?uid=bitcoin"))
+        advanceUntilIdle()
+        assertIs<CoinPage>(viewModel.uiState.deeplinkPage?.page)
+    }
+
+    @Test
+    fun handleDeepLink_deferredSwapLoadsIntoLockedHardwareCard_isBlocked() = runTest(dispatcher) {
+        val activeAccountState = MutableStateFlow<ActiveAccountState>(ActiveAccountState.NotLoaded)
+        every { accountManager.activeAccountStateFlow } returns activeAccountState
+        every { deeplinkParser.parse(swapUri) } returns swapPage
+        val viewModel = createViewModel()
+
+        viewModel.handleDeepLink(swapUri)
+        advanceUntilIdle()
+        assertNull(viewModel.uiState.deeplinkPage)
+
+        activeAccountLockStateFlow.value = HardwareCardLockState.LOCKED
+        activeAccountState.value = ActiveAccountState.ActiveAccount(mockk(relaxed = true))
+        advanceUntilIdle()
+
+        assertNull(viewModel.uiState.deeplinkPage)
+        verify(exactly = 0) { deeplinkParser.parse(any<Uri>()) }
+    }
+
+    @Test
+    fun handleDeepLink_lockedHardwareCardMarketTabHidden_keepsValidTabIndex() = runTest(dispatcher) {
+        marketsTabEnabledFlow.value = false
+        activeAccountLockStateFlow.value = HardwareCardLockState.LOCKED
+        every { accountManager.activeAccountStateFlow } returns
+            MutableStateFlow(ActiveAccountState.ActiveAccount(mockk(relaxed = true)))
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.handleDeepLink(Uri.parse("pcash://coin-page?uid=bitcoin"))
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.selectedTabIndex in viewModel.uiState.mainNavItems.indices)
+        assertIs<CoinPage>(viewModel.uiState.deeplinkPage?.page)
+    }
+
+    @Test
+    fun activeAccountLoad_publishesHardwareCardLockSynchronouslyWithReadiness() = runTest(dispatcher) {
+        val protectedAccount = mockk<Account>(relaxed = true)
+        val activeAccountState = MutableStateFlow<ActiveAccountState>(ActiveAccountState.NotLoaded)
+        every { accountManager.activeAccountStateFlow } returns activeAccountState
+        every { hardwareCardVerificationManager.isAccountLocked(protectedAccount) } returns true
+        activeAccountLockStateFlow.value = HardwareCardLockState.UNLOCKED
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        activeAccountState.value = ActiveAccountState.ActiveAccount(protectedAccount)
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.activeAccountLoaded)
+        assertTrue(viewModel.uiState.isHardwareCardLocked)
+    }
+
     private val swapUri = mockk<Uri> {
         every { this@mockk.toString() } returns "pcash://swap"
         every { scheme } returns "pcash"
@@ -301,6 +444,6 @@ class MainViewModelTest {
         wcSessionManager = wcSessionManager,
         wcManager = wcManager,
         logLoginAttemptUseCase = logLoginAttemptUseCase,
-        deeplinkParser = deeplinkParser
+        deeplinkParser = deeplinkParser,
     )
 }

@@ -16,7 +16,7 @@ import org.jetbrains.compose.resources.getString
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
-class NftManagePage(private val source: NftCollectionSource) : HSPage() {
+class NftManagePage(private val source: NftCollectionSource) : HSPage(requiresUnlockedWallet = true) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {

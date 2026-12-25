@@ -29,7 +29,7 @@ import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import org.jetbrains.compose.resources.stringResource
 
 /** Where there is no camera: the signed transaction is pasted instead of scanned. */
-class OfflineBroadcastInputPage : HSPage() {
+class OfflineBroadcastInputPage : HSPage(requiresUnlockedWallet = true) {
     @Composable
     override fun GetContent(navigation: HSNavigation) {
         OfflineBroadcastInputScreen(

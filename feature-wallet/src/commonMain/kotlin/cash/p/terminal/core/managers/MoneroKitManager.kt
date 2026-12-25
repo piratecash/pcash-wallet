@@ -17,9 +17,11 @@ import cash.p.terminal.entities.LastBlockInfo
 import cash.p.terminal.entities.MoneroFileRecord
 import cash.p.terminal.ledger.domain.LedgerAttachments
 import cash.p.terminal.ledger.domain.LedgerNotFoundException
+import cash.p.terminal.ledger.domain.LedgerPresence
 import cash.p.terminal.ledger.domain.LedgerUserOperations
 import cash.p.terminal.ledger.domain.isLedgerUnreachable
 import cash.p.terminal.ledger.monero.LEDGER_MONERO_APP
+import cash.p.terminal.ledgerkit.apdu.LedgerException
 import cash.p.terminal.manager.IConnectivityManager
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountType
@@ -54,6 +56,7 @@ import io.horizontalsystems.core.IBackgroundManager
 import io.horizontalsystems.core.BackgroundManagerState
 import io.horizontalsystems.core.DispatcherProvider
 import io.horizontalsystems.core.entities.BlockchainType
+import io.horizontalsystems.core.findCauseOfType
 import io.horizontalsystems.core.logger.AppLogger
 import io.horizontalsystems.core.sizeInMb
 import io.reactivex.Observable
@@ -982,7 +985,13 @@ class MoneroKitWrapper(
                         return@withContext
                     }
 
-                    if (proxyProtocol && !ledger.isDevicePresent) throw LedgerNotFoundException()
+                    if (proxyProtocol) {
+                        when (ledger.devicePresence) {
+                            LedgerPresence.None -> throw LedgerNotFoundException()
+                            LedgerPresence.Multiple -> throw LedgerException.MultipleDevices()
+                            LedgerPresence.Single -> Unit
+                        }
+                    }
 
                     daemonSelector.selectDaemon()
 
@@ -991,7 +1000,7 @@ class MoneroKitWrapper(
                     fixCorruptedWalletFile(walletKeyFile.absolutePath, walletPassword)*/
 
                     moneroWalletService.setObserver(this@MoneroKitWrapper)
-                    logger.info("start: invoking startService for walletFileName=${credentials.fileName}")
+                    logger.info("start: invoking startService")
                     val startedOnline = startAccountServiceOrOpenLocally(
                         credentials.fileName,
                         credentials.password,
@@ -1603,7 +1612,7 @@ class MoneroKitWrapper(
         walletPassword: String,
         fixIfCorruptedFile: Boolean
     ) {
-        logger.info("startService: start walletFileName=$walletFileName fixIfCorruptedFile=$fixIfCorruptedFile")
+        logger.info("startService: start fixIfCorruptedFile=$fixIfCorruptedFile")
         try {
             val walletStatus = moneroWalletService.start(walletFileName, walletPassword)
             logger.info(
@@ -1947,7 +1956,7 @@ class MoneroKitWrapper(
 
         val removed = removeMoneroWalletFilesUseCase(fileName)
         if (!removed) {
-            failRescanAfterRemoval(fileName)
+            failRescanAfterRemoval()
         }
 
         moneroFileDao?.deleteAssociatedRecord(account.id)
@@ -1971,10 +1980,10 @@ class MoneroKitWrapper(
         getMoneroWalletFilesNameUseCase(account)
             ?: throw MoneroRescanException("No Monero wallet file found for account ${account.id}")
 
-    private suspend fun failRescanAfterRemoval(fileName: String): Nothing {
-        logger.info("resetWalletAndRestart: failed to remove walletFile=$fileName, rolling back")
+    private suspend fun failRescanAfterRemoval(): Nothing {
+        logger.info("resetWalletAndRestart: failed to remove wallet file, rolling back")
         startInternal(fixIfCorruptedFile = false)
-        throw MoneroRescanException("Failed to remove Monero wallet file $fileName")
+        throw MoneroRescanException("Failed to remove Monero wallet file")
     }
 
     private fun failRescanAfterRestart(): Nothing {
@@ -2351,10 +2360,15 @@ class MoneroKitWrapper(
      * an open wallet therefore syncs only if the Monero app is already open, never switching away from another one.
      */
     private suspend fun refreshAttachedDevice() {
-        val failedWithoutDevice = (_syncState.value as? AdapterState.NotSynced)?.error?.isLedgerUnreachable == true
+        val error = (_syncState.value as? AdapterState.NotSynced)?.error
+        val shouldRetryOpen = error != null && (
+            error.isLedgerUnreachable ||
+                error.findDesktopUsbSetupException() != null ||
+                error.findCauseOfType<LedgerException.MultipleDevices>() != null
+            )
         when {
             isStarted -> withContext(LedgerAppSwitchForbidden) { refreshLocked() }
-            failedWithoutDevice -> refreshLocked()
+            shouldRetryOpen -> refreshLocked()
         }
     }
 

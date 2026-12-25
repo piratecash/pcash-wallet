@@ -11,6 +11,7 @@ import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.entities.TokenQuery
+import cash.p.terminal.wallet.hardware.HardwareCardVerificationManager
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -30,7 +31,15 @@ class DeeplinkParserTest {
 
     private val accountManager = mockk<IAccountManager>()
     private val coinManager = mockk<ICoinManager> { every { getToken(any()) } returns null }
-    private val parser = DeeplinkParser(coinManager, mockk(relaxed = true), accountManager)
+    private val hardwareCardVerificationManager = mockk<HardwareCardVerificationManager>(relaxed = true) {
+        every { isActiveAccountLocked } returns false
+    }
+    private val parser = DeeplinkParser(
+        coinManager = coinManager,
+        uniqueCodeStorage = mockk(relaxed = true),
+        accountManager = accountManager,
+        hardwareCardVerificationManager = hardwareCardVerificationManager,
+    )
 
     @Test
     fun parse_premium_opensPremiumPageFromRight() {
@@ -91,6 +100,18 @@ class DeeplinkParserTest {
             ConnectMiniAppDeeplinkInput(jwt = "jwt", endpoint = "https://anubis.pirate.place/"),
             assertIs<ConnectMiniAppPage>(deeplinkPage?.page).input,
         )
+    }
+
+    @Test
+    fun parse_walletScopedLinksWithLockedHardwareCard_returnNull() {
+        every { hardwareCardVerificationManager.isActiveAccountLocked } returns true
+        every { accountManager.activeAccount } returns
+            account(AccountType.Mnemonic(List(12) { "abandon" }, "", MnemonicScheme.Standard))
+
+        assertNull(parser.parse("pcash://swap?to_token=PIRATE"))
+        assertNull(parser.parse("pcash://premium"))
+        assertNull(parser.parse("pcash://auth?token=jwt&env=stage"))
+        verify(exactly = 0) { coinManager.getToken(any()) }
     }
 
     private fun account(type: AccountType) = Account(

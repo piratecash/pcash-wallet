@@ -6,7 +6,6 @@ import cash.p.terminal.shared.main.MainTabStorage
 import cash.p.terminal.modules.market.TimeDuration
 import cash.p.terminal.modules.premium.settings.PollingInterval
 import cash.p.terminal.modules.softwareupdate.domain.UpdateCheckInterval
-import cash.p.terminal.modules.market.favorites.WatchlistSorting
 import cash.p.terminal.modules.calculator.domain.CalculatorAutoLockOption
 import cash.p.terminal.modules.settings.appearance.AppIcon
 import cash.p.terminal.modules.settings.security.autolock.AutoLockInterval
@@ -19,7 +18,8 @@ import kotlinx.coroutines.flow.StateFlow
 interface ILocalStorage : ILoggingSettings, ISmsNotificationSettings, BaseCurrencyStorage, WalletOnboardingStorage,
     AppearanceSettingsStore, MainTabStorage, ReleaseNotesStorage, AppVersionStorage,
     BalanceSettingsStorage, TransactionSettingsStorage, NetworkSettingsStorage, TorSettings {
-    var marketSearchRecentCoinUids: List<String>
+
+    fun removeManualAssetOrder(accountId: String)
 
     var autoLockInterval: AutoLockInterval
 
@@ -60,9 +60,14 @@ interface ILocalStorage : ILoggingSettings, ISmsNotificationSettings, BaseCurren
     var calculatorThrottleLastWallClock: Long
     var calculatorAutoLockOption: CalculatorAutoLockOption
     val calculatorAutoLockOptionFlow: StateFlow<CalculatorAutoLockOption>
-    var marketFavoritesSorting: WatchlistSorting?
-    var marketFavoritesShowSignals: Boolean
     var marketFavoritesPeriod: TimeDuration?
+    var marketCollectionsEnabled: Boolean
+    var marketSparklinesEnabled: Boolean
+    var marketPageSize: Int
+    var marketMetricsPreset: String?
+    var marketCustomMetrics: List<String>
+    var marketPeriod: String?
+    var marketCoinsSorting: String?
     var relaunchBySettingChange: Boolean
     var pinRandomized: Boolean
     var statsLastSyncTime: Long

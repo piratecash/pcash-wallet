@@ -2,6 +2,8 @@ package cash.p.terminal.shared.desktop
 
 import cash.p.terminal.core.managers.BtcBlockchainManager
 import cash.p.terminal.core.policy.CompositeHardwareWalletTokenPolicy
+import cash.p.terminal.ledger.di.ledgerAppKeyFetchers
+import cash.p.terminal.ledger.domain.LedgerHardwareWalletTokenPolicy
 import cash.p.terminal.modules.send.offline.OfflineBroadcastTokenResolver
 import cash.p.terminal.trezor.domain.policy.TrezorHardwareWalletTokenPolicy
 import cash.p.terminal.wallet.Account
@@ -24,9 +26,12 @@ import kotlin.test.assertTrue
 
 class DesktopHardwareWalletPolicyTest {
 
-    // As bound on desktop: Trezor is the only hardware wallet.
+    // As bound on desktop: Trezor and Ledger are supported hardware wallets.
     private val policy = CompositeHardwareWalletTokenPolicy(
-        mapOf(AccountType.TrezorDevice::class to TrezorHardwareWalletTokenPolicy()),
+        mapOf(
+            AccountType.TrezorDevice::class to TrezorHardwareWalletTokenPolicy(),
+            AccountType.LedgerDevice::class to LedgerHardwareWalletTokenPolicy(ledgerAppKeyFetchers),
+        ),
     )
 
     @Test
@@ -58,11 +63,23 @@ class DesktopHardwareWalletPolicyTest {
     }
 
     @Test
-    fun isSupported_cardOrLedgerAccount_returnsFalse() {
+    fun isSupported_ledgerAccount_returnsTrueForSupportedTokens() {
+        val ledger = account(AccountType.LedgerDevice("ledger", "nanoSP", "key"))
+
+        assertTrue(policy.isSupported(ledger, token(BlockchainType.Ethereum, TokenType.Native)))
+        assertTrue(
+            policy.isSupported(
+                ledger,
+                token(BlockchainType.Bitcoin, TokenType.Derived(TokenType.Derivation.Bip84)),
+            ),
+        )
+    }
+
+    @Test
+    fun isSupported_cardAccount_returnsFalse() {
         val bitcoin = token(BlockchainType.Bitcoin, TokenType.Native)
 
         assertFalse(policy.isSupported(account(AccountType.HardwareCard("card", 0, "pub", 0)), bitcoin))
-        assertFalse(policy.isSupported(account(AccountType.LedgerDevice("ledger", "nanoSP", "key")), bitcoin))
     }
 
     private fun account(type: AccountType) =

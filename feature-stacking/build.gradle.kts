@@ -42,7 +42,6 @@ kotlin {
                 implementation(project(":core:ui-compose"))
                 implementation(project(":core:resources"))
                 implementation(project(":core:network"))
-                implementation(project(":components:chartview"))
                 implementation(project(":feature-premium"))
 
                 implementation(libs.compose.multiplatform.runtime)
@@ -50,6 +49,7 @@ kotlin {
                 implementation(libs.compose.multiplatform.foundation)
                 implementation(libs.compose.multiplatform.material3)
                 implementation(libs.compose.multiplatform.resources)
+                implementation(libs.compose.multiplatform.ui.tooling.preview)
                 implementation(libs.jetbrains.lifecycle.viewmodel)
                 implementation(libs.jetbrains.lifecycle.viewmodel.compose)
                 implementation(libs.jetbrains.lifecycle.runtime.compose)
@@ -60,6 +60,7 @@ kotlin {
 
                 implementation(libs.room.runtime)
                 implementation(libs.kotlinx.coroutines.core)
+                implementation(libs.kotlinx.coroutines.rx2)
                 implementation(libs.kermit)
             }
         }
@@ -85,4 +86,5 @@ kotlin {
 
 dependencies {
     add("desktopTestRuntimeOnly", compose.desktop.currentOs)
+    add("desktopTestImplementation", compose.desktop.uiTestJUnit4)
 }

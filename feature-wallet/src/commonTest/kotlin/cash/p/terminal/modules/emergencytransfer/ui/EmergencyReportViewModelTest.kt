@@ -28,6 +28,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
@@ -50,11 +51,15 @@ class EmergencyReportViewModelTest {
     private val destination = testAccount("destination")
     private val btc = testWallet(testToken(BlockchainType.Bitcoin), source)
     private val trx = testWallet(testToken(BlockchainType.Tron), source)
+    private val flowInput = EmergencyReportInput(destination.id, TRANSFER_ID, stepsTotal = 5)
+    private val bannerInput = EmergencyReportInput(destination.id, TRANSFER_ID)
     private val records = MutableStateFlow(listOf(record()))
+    private var active = source
 
     private val accountManager = mockk<IAccountManager>(relaxed = true) {
         every { account(any()) } answers { listOf(source, destination).find { it.id == firstArg() } }
         every { accounts } returns listOf(source, destination)
+        every { activeAccount } answers { active }
         every { accountsFlow } returns emptyFlow()
         every { visibleAccounts } returns VisibleAccounts(0, setOf(source.id, destination.id))
     }
@@ -139,6 +144,63 @@ class EmergencyReportViewModelTest {
         coVerify { storage.setDismissedAt(destination.id, TRANSFER_ID, any()) }
         coVerify { engine.handOffToDestination(destination.id, promptBackup = true) }
         assertTrue(viewModel.uiState.closed)
+    }
+
+    @Test
+    fun leave_openedFromSourceBanner_closesWithoutHandOff() {
+        val viewModel = createViewModel(bannerInput)
+
+        viewModel.leave()
+
+        coVerify(exactly = 0) { engine.handOffToDestination(any(), any()) }
+        assertTrue(viewModel.uiState.closed)
+    }
+
+    @Test
+    fun hide_openedFromSourceBanner_dismissesWithoutHandOff() {
+        val viewModel = createViewModel(bannerInput)
+
+        viewModel.hide()
+
+        coVerify { storage.setDismissedAt(destination.id, TRANSFER_ID, any()) }
+        coVerify(exactly = 0) { engine.handOffToDestination(any(), any()) }
+        assertTrue(viewModel.uiState.closed)
+    }
+
+    @Test
+    fun openBackup_openedFromSourceBanner_keepsActiveWallet() {
+        val viewModel = createViewModel(bannerInput)
+
+        viewModel.openBackup()
+
+        coVerify(exactly = 0) { engine.handOffToDestination(any(), any()) }
+    }
+
+    @Test
+    fun leave_openedFromDestinationBannerAfterRetrySwitch_handsOffToDestination() {
+        active = destination
+        val viewModel = createViewModel(bannerInput)
+        active = source
+
+        viewModel.leave()
+
+        coVerify { engine.handOffToDestination(destination.id, promptBackup = true) }
+    }
+
+    @Test
+    fun init_openedFromSourceBanner_cancelsQueuedHandOff() {
+        createViewModel(bannerInput)
+
+        verify { engine.cancelHandOff() }
+    }
+
+    @Test
+    fun init_notOpenedFromSourceBanner_keepsQueuedHandOff() {
+        createViewModel(flowInput)
+        active = destination
+        createViewModel(bannerInput)
+
+        verify(exactly = 0) { engine.cancelHandOff() }
     }
 
     @Test
@@ -291,9 +353,8 @@ class EmergencyReportViewModelTest {
         assertSame(found, transaction?.record)
     }
 
-    private fun createViewModel() = EmergencyReportViewModel(
-        EmergencyReportInput(destination.id, TRANSFER_ID, 5),
-        accountManager, walletManager, marketKit, storage, engine, itemFactory, tracker,
+    private fun createViewModel(input: EmergencyReportInput = flowInput) = EmergencyReportViewModel(
+        input, accountManager, walletManager, marketKit, storage, engine, itemFactory, tracker,
     )
 
     private fun record(

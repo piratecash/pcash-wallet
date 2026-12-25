@@ -118,6 +118,10 @@ class EmergencyTransferEngine(
         if (running?.isActive != true) handOff()
     }
 
+    /** Drops a hand-off still waiting for the end of a run. */
+    @OptIn(ExperimentalAtomicApi::class)
+    fun cancelHandOff() = pendingHandOff.store(null)
+
     // Taken atomically: the caller and the end of a run may both get here, only one hands off.
     @OptIn(ExperimentalAtomicApi::class)
     private suspend fun handOff() {

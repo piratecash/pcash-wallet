@@ -9,6 +9,7 @@ import cash.p.terminal.modules.walletconnect.request.WCChainData
 import cash.p.terminal.modules.walletconnect.session.ValidationError
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.IAccountManager
+import cash.p.terminal.wallet.hardware.HardwareCardVerificationManager
 import co.touchlab.kermit.Logger
 import com.reown.walletkit.client.Wallet
 import com.reown.walletkit.client.WalletKit
@@ -19,10 +20,12 @@ import kotlinx.coroutines.withContext
 class WCManager(
     private val accountManager: IAccountManager,
     private val dispatcherProvider: DispatcherProvider,
+    private val hardwareCardVerificationManager: HardwareCardVerificationManager,
 ) {
     sealed class SupportState {
         object Supported : SupportState()
         object NotSupportedDueToNoActiveAccount : SupportState()
+        object NotSupportedDueToLockedHardwareCard : SupportState()
         data class NotSupportedDueToNonBackedUpAccount(val account: Account) : SupportState()
         object NotSupported : SupportState()
     }
@@ -78,6 +81,8 @@ class WCManager(
         val tmpAccount = accountManager.activeAccount
         return when {
             tmpAccount == null -> SupportState.NotSupportedDueToNoActiveAccount
+            hardwareCardVerificationManager.isActiveAccountLocked ->
+                SupportState.NotSupportedDueToLockedHardwareCard
             tmpAccount.supportsBackup && !tmpAccount.isBackedUp && !tmpAccount.isFileBackedUp ->
                 SupportState.NotSupportedDueToNonBackedUpAccount(tmpAccount)
 

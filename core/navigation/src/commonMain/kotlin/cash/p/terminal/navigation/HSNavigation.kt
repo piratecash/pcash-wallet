@@ -23,7 +23,8 @@ class HSNavigation(val backStack: NavBackStack<HSPage>) {
     // Launcher key -> page that remembered it; the key's channel is closed once that page leaves the back stack.
     internal val launcherOwners = mutableMapOf<String, HSPage>()
 
-    private var resumedPage: HSPage? = null
+    // Several at once: a sheet under another sheet stays RESUMED and is not resumed again when the upper one closes.
+    private val resumedPages = mutableListOf<HSPage>()
 
     fun slideFromRight(page: HSPage) = mutate { add(page, NavigationType.SlideFromRight) }
 
@@ -59,20 +60,26 @@ class HSNavigation(val backStack: NavBackStack<HSPage>) {
 
     fun removeTrailingBottomSheets() = mutate { removeTrailingBottomSheetsInPlace() }
 
+    fun popWalletPages() = mutate {
+        val firstWalletIndex = (1 until backStack.size).firstOrNull { backStack[it].requiresUnlockedWallet }
+        if (firstWalletIndex != null) removeFrom(firstWalletIndex)
+        removeTrailingBottomSheetsInPlace()
+    }
+
     fun lastOrNull(): HSPage? = backStack.lastOrNull()
 
     fun lastNonSheetOrNull(): HSPage? = backStack.lastOrNull { !it.bottomSheet }
 
     internal fun onPageResumed(page: HSPage) {
-        resumedPage = page
+        if (resumedPages.none { it === page }) resumedPages += page
     }
 
     internal fun onPagePaused(page: HSPage) {
-        if (resumedPage === page) resumedPage = null
+        resumedPages.removeAll { it === page }
     }
 
     // Settled: no transition in progress and the host is resumed, as Nav2's RESUMED entry check.
-    internal fun isTopSettled(): Boolean = resumedPage != null && lastOrNull() === resumedPage
+    internal fun isTopSettled(): Boolean = lastOrNull().let { top -> resumedPages.any { it === top } }
 
     private fun add(page: HSPage, navType: NavigationType) {
         page.navType = navType

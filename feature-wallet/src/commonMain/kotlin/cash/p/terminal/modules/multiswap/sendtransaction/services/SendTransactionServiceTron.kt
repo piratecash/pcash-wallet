@@ -9,6 +9,7 @@ import cash.p.terminal.core.HSCaution
 import cash.p.terminal.core.ISendTronAdapter
 import cash.p.terminal.core.LocalizedException
 import cash.p.terminal.core.TransactionMaybeSentException
+import cash.p.terminal.core.adapters.toTronFailure
 import cash.p.terminal.core.toCaution
 import cash.p.terminal.core.ethereum.CautionViewItem
 import cash.p.terminal.core.ethereum.toCautionViewItem
@@ -122,10 +123,11 @@ class SendTransactionServiceTron(
     override fun createState() = SendTransactionServiceState(
         availableBalance = availableBalance,
         networkFee = networkFee,
-        cautions = cautions + listOfNotNull(activationCaution()),
+        cautions = cautions + listOfNotNull(estimateFailureCaution(), activationCaution()),
         feeCaution = feeCaution,
-        sendable = hasEnoughFeeBalance && !feeState.estimating && (sendTransactionData != null ||
-            (amountState.canBeSend && feeState.canBeSend && addressState.canBeSend)),
+        sendable = hasEnoughFeeBalance && !feeState.estimating && !feeState.estimateFailed &&
+            (sendTransactionData != null ||
+                (amountState.canBeSend && feeState.canBeSend && addressState.canBeSend)),
         loading = sendTransactionData != null && feeState.estimating,
         fields = listOfNotNull(
             resources?.toTronResourceRows(numberFormatter, balanceHidden)?.takeIf { it.isNotEmpty() }?.let(::DataFieldTronResources)
@@ -135,6 +137,9 @@ class SendTransactionServiceTron(
                 ?.takeIf { it.isNotEmpty() }?.let(::DataFieldTronFee)
         ),
     )
+
+    private fun estimateFailureCaution(): CautionViewItem? =
+        feeState.error?.takeIf { feeState.estimateFailed }?.let(::sendFailureCaution)
 
     private fun activationCaution(): CautionViewItem? {
         val breakdown = feeState.breakdown?.takeIf { it.activationFee != null } ?: return null
@@ -191,6 +196,8 @@ class SendTransactionServiceTron(
         check(data is SendTransactionData.Tron)
 
         sendTransactionData = data
+        // A refusal concerned the previous transaction; "may have been sent" is a warning and stays.
+        cautions = cautions.filter { it.type != CautionViewItem.Type.Error }
 
         when (data) {
             is SendTransactionData.Tron.WithContract -> {
@@ -241,7 +248,7 @@ class SendTransactionServiceTron(
             emitState()
             throw e
         } catch (e: Throwable) {
-            cautions = listOf(createCaution(e))
+            cautions = listOf(sendFailureCaution(e))
             emitState()
             throw e
         }
@@ -303,6 +310,8 @@ class SendTransactionServiceTron(
             null
         }
     }
+
+    override fun sendFailureCaution(error: Throwable) = createCaution(error.toTronFailure())
 
     override fun hasSettings() = false
 

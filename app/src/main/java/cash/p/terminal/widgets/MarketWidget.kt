@@ -139,7 +139,7 @@ class MarketWidget : GlanceAppWidget() {
                     } else {
                         LazyColumn {
                             items(state.items) { item ->
-                                val deeplinkUri = getDeeplinkUri(item, state.type, deeplinkScheme)
+                                val deeplinkUri = getDeeplinkUri(item, deeplinkScheme)
                                 Box(
                                     modifier = GlanceModifier
                                         .height(60.dp)
@@ -160,7 +160,7 @@ class MarketWidget : GlanceAppWidget() {
                                             )
                                         )
                                 ) {
-                                    Item(item = item, state.type)
+                                    Item(item = item)
                                 }
                             }
                         }
@@ -180,32 +180,18 @@ class MarketWidget : GlanceAppWidget() {
     }
 
     @Composable
-    private fun getDeeplinkUri(item: MarketWidgetItem, type: MarketWidgetType, deeplinkScheme: String): Uri =
-        when (type) {
-            MarketWidgetType.Watchlist,
-            MarketWidgetType.TopGainers -> {
-                "pcash://coin-page?uid=${item.uid}".toUri()
-            }
-
-            MarketWidgetType.TopPlatforms -> {
-                "pcash://top-platforms?uid=${item.uid}&title=${item.title}".toUri()
-            }
-        }
+    private fun getDeeplinkUri(item: MarketWidgetItem, deeplinkScheme: String): Uri =
+        "pcash://coin-page?uid=${item.uid}".toUri()
 
     @Composable
-    private fun Item(item: MarketWidgetItem, type: MarketWidgetType) {
+    private fun Item(item: MarketWidgetItem) {
         Row(
             modifier = GlanceModifier
                 .fillMaxHeight()
                 .padding(horizontal = 16.dp),
             verticalAlignment = CenterVertically
         ) {
-            val modifier = when (type) {
-                MarketWidgetType.Watchlist,
-                MarketWidgetType.TopGainers -> GlanceModifier.size(32.dp).cornerRadius(16.dp)
-
-                MarketWidgetType.TopPlatforms -> GlanceModifier.size(32.dp)
-            }
+            val modifier = GlanceModifier.size(32.dp).cornerRadius(16.dp)
 
             Image(
                 provider = imageProvider(item.imageLocalPath),

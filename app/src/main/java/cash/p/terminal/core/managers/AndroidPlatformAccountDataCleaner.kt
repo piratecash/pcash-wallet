@@ -1,18 +1,22 @@
 package cash.p.terminal.core.managers
 
+import cash.p.terminal.core.ILocalStorage
 import cash.p.terminal.modules.pin.core.PinDbStorage
-import io.horizontalsystems.core.ISmsNotificationSettings
+import cash.p.terminal.tangem.domain.usecase.IClearPendingTangemImportUseCase
 
 class AndroidPlatformAccountDataCleaner(
-    private val smsNotificationSettings: ISmsNotificationSettings,
+    private val localStorage: ILocalStorage,
     private val pinDbStorage: PinDbStorage,
+    private val clearPendingTangemImportUseCase: IClearPendingTangemImportUseCase,
 ) : PlatformAccountDataCleaner {
 
     override fun clear(accountId: String) {
         pinDbStorage.getAllLevels().forEach { level ->
-            if (smsNotificationSettings.getSmsNotificationAccountId(level) == accountId) {
-                smsNotificationSettings.clearSmsNotificationConfig(level)
+            if (localStorage.getSmsNotificationAccountId(level) == accountId) {
+                localStorage.clearSmsNotificationConfig(level)
             }
         }
+        localStorage.removeManualAssetOrder(accountId)
+        clearPendingTangemImportUseCase.clearSync(accountId)
     }
 }

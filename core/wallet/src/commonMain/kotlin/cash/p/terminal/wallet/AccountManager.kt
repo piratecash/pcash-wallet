@@ -1,5 +1,6 @@
 package cash.p.terminal.wallet
 
+import cash.p.terminal.wallet.hardware.HardwareCardVerificationStorage
 import cash.p.terminal.wallet.managers.IBalanceHiddenManager
 import cash.p.terminal.wallet.useCases.IGetMoneroWalletFilesNameUseCase
 import cash.p.terminal.wallet.useCases.IRemoveMoneroWalletFilesUseCase
@@ -26,6 +27,7 @@ class AccountManager(
     private val balanceHiddenManager: IBalanceHiddenManager,
     private val deletionPreflight: AccountDeletionPreflight,
     private val dispatcherProvider: DispatcherProvider,
+    private val hardwareCardVerificationStorage: HardwareCardVerificationStorage,
 ) : IAccountManager {
     private val logger = Logger.withTag("AccountManager")
 
@@ -226,6 +228,7 @@ class AccountManager(
     // The tombstone is durable, so DeletedAccountsCleanup finishes whatever fails here on the next start.
     private suspend fun cleanupDeleted(id: String, account: Account?) {
         try {
+            hardwareCardVerificationStorage.removeAccount(id)
             deletionPreflight.cleanupDeleted(listOf(id))
             val walletFiles = account?.let { getMoneroWalletFilesNameUseCase(it) } ?: return
             if (!removeMoneroWalletFilesUseCase(walletFiles)) {

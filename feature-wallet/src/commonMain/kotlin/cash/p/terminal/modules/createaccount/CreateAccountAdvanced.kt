@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import cash.p.terminal.modules.coin.overview.ui.Loading
+import cash.p.terminal.ui_compose.components.Loading
 import cash.p.terminal.modules.mnemonic.MnemonicLanguageCell
 import cash.p.terminal.modules.mnemonic.MnemonicLanguageSelectorDialog
 import cash.p.terminal.modules.mnemonic.mnemonicLanguagesOrdered

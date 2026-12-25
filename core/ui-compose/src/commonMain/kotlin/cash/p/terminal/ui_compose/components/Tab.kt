@@ -9,16 +9,6 @@ import androidx.compose.ui.unit.dp
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 
 @Composable
-fun TabBalance(
-    modifier: Modifier = Modifier,
-    borderTop: Boolean = false,
-    borderBottom: Boolean = false,
-    content: @Composable (RowScope.() -> Unit),
-) {
-    BarSingleLine(modifier.padding(horizontal = 16.dp), borderTop, borderBottom, content = content)
-}
-
-@Composable
 fun TabPeriod(
     modifier: Modifier = Modifier,
     horizontalArrangement: Arrangement.Horizontal = Arrangement.Start,

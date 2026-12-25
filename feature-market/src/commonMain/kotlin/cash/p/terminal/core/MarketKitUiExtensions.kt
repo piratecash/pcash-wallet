@@ -1,7 +1,5 @@
 package cash.p.terminal.core
 
-import androidx.compose.ui.graphics.Color
-import cash.p.terminal.modules.market.topplatforms.Platform
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.arbitrum_erc20
 import cash.p.terminal.resources.avalanche_erc20
@@ -33,10 +31,6 @@ import cash.p.terminal.wallet.entities.TokenType
 import cash.p.terminal.wallet.entities.TonWalletVersion
 import cash.p.terminal.wallet.entities.tonAsset
 import cash.p.terminal.wallet.isLitecoinMweb
-import cash.p.terminal.wallet.models.CoinCategory
-import cash.p.terminal.wallet.models.CoinInvestment
-import cash.p.terminal.wallet.models.CoinTreasury
-import cash.p.terminal.wallet.models.TopPlatform
 import cash.p.terminal.wallet.zCashCoinType
 import io.horizontalsystems.core.Translator
 import io.horizontalsystems.core.entities.Blockchain
@@ -176,20 +170,6 @@ val BlockchainType.tokenIconPlaceholder: DrawableResource
         else -> Res.drawable.coin_placeholder
     }
 
-val BlockchainType.brandColor: Color?
-    get() = when (this) {
-        BlockchainType.Ethereum -> Color(0xFF6B7196)
-        BlockchainType.BinanceSmartChain -> Color(0xFFF3BA2F)
-        BlockchainType.Polygon -> Color(0xFF8247E5)
-        BlockchainType.Avalanche -> Color(0xFFD74F49)
-        BlockchainType.Optimism -> Color(0xFFEB3431)
-        BlockchainType.Base -> Color(0xFF2759F6)
-        BlockchainType.ZkSync -> Color(0xFF8D8FF0)
-        BlockchainType.ArbitrumOne -> Color(0xFF96BEDC)
-        BlockchainType.RobinhoodChain -> Color(0xFF00C805)
-        else -> null
-    }
-
 val TokenType.order: Int
     get() {
         return when (this) {
@@ -201,9 +181,6 @@ val TokenType.order: Int
             else -> Int.MAX_VALUE
         }
     }
-
-val TopPlatform.imageUrl
-    get() = "https://p.cash/storage/blockchains/${blockchain.uid}.png"
 
 val FullCoin.iconPlaceholder: DrawableResource
     get() = if (tokens.size == 1) {
@@ -265,21 +242,6 @@ val TokenType.description: String
         is TokenType.AddressSpecTyped -> Translator.getString(type.zCashCoinType.description)
         else -> ""
     }
-
-val Platform.iconUrl: String
-    get() = "https://p.cash/storage/blockchains/$uid.png"
-
-val String.fiatIconUrl: String
-    get() = "https://cdn.blocksdecoded.com/fiat-icons/$this@3x.png"
-
-val CoinCategory.imageUrl: String
-    get() = "https://cdn.blocksdecoded.com/category-icons/$uid@3x.png"
-
-val CoinInvestment.Fund.logoUrl: String
-    get() = "https://cdn.blocksdecoded.com/fund-icons/$uid@3x.png"
-
-val CoinTreasury.logoUrl: String
-    get() = "https://cdn.blocksdecoded.com/treasury-icons/$fundUid@3x.png"
 
 /**
  * Returns the host of this URL string suitable for display (without the leading "www." prefix),

@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import java.lang.ref.WeakReference
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
 
 class BackgroundManager(application: Application) : Application.ActivityLifecycleCallbacks, IBackgroundManager {
@@ -26,6 +27,12 @@ class BackgroundManager(application: Application) : Application.ActivityLifecycl
         get() = _foregroundEpoch
 
     var onBeforeEnterBackground: (() -> Unit)? = null
+
+    private val onBeforeEnterBackgroundListeners = CopyOnWriteArrayList<() -> Unit>()
+
+    fun addOnBeforeEnterBackgroundListener(listener: () -> Unit) {
+        onBeforeEnterBackgroundListeners.add(listener)
+    }
 
     init {
         application.registerActivityLifecycleCallbacks(this)
@@ -60,6 +67,8 @@ class BackgroundManager(application: Application) : Application.ActivityLifecycl
 
         if (foregroundActivityCount == 0) {
             //App is in background
+            // Run synchronously so a rapid foreground return cannot race card-session relock.
+            onBeforeEnterBackgroundListeners.forEach { it() }
             scope.launch {
                 onBeforeEnterBackground?.invoke()
                 _stateFlow.emit(BackgroundManagerState.EnterBackground)

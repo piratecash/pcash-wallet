@@ -8,6 +8,7 @@ import cash.p.terminal.core.managers.PriceManager
 import cash.p.terminal.core.managers.SeedPhraseQrCrypto
 import cash.p.terminal.core.storage.ExcludedFromTotalWalletStorage
 import cash.p.terminal.core.storage.PendingMultiSwapStorage
+import cash.p.terminal.wallet.StackingType
 import cash.p.terminal.modules.address.AddressHandlerFactory
 import cash.p.terminal.modules.address.AddressParserChain
 import cash.p.terminal.modules.address.IAddressHandler
@@ -17,15 +18,21 @@ import cash.p.terminal.modules.emergencytransfer.EmergencyTransferBanner
 import cash.p.terminal.modules.emergencytransfer.EmergencyTransferBannerProvider
 import cash.p.terminal.modules.offline.OperationAvailability
 import cash.p.terminal.modules.settings.appearance.PriceChangeInterval
+import cash.p.terminal.premium.domain.usecase.PremiumType
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.ActiveAccountState
+import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.AdapterState
+import cash.p.terminal.wallet.BalanceSortType
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.IAdapterManager
 import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.wallet.balance.BalanceViewType
 import cash.p.terminal.wallet.balance.DeemedValue
 import cash.p.terminal.wallet.entities.BalanceData
+import cash.p.terminal.wallet.entities.TokenType
+import cash.p.terminal.wallet.hardware.HardwareCardLockState
+import cash.p.terminal.wallet.hardware.HardwareCardVerificationManager
 import cash.p.terminal.wallet.managers.IBalanceHiddenManager
 import cash.p.terminal.wallet.models.CoinPrice
 import cash.p.terminal.wallet.tokenQueryId
@@ -89,6 +96,11 @@ class BalanceViewModelTest : KoinTest {
     private var observeForActiveAccountOverride:
         ((Flow<ActiveAccountState>) -> Flow<Pair<String?, Set<String>>>)? = null
     private val totalBalance = mockk<TotalBalance>(relaxed = true)
+    private val lockStateFlow = MutableStateFlow(HardwareCardLockState.UNLOCKED)
+    private val hardwareCardVerificationManager = mockk<HardwareCardVerificationManager>(relaxed = true) {
+        every { activeAccountLockStateFlow } returns lockStateFlow
+        every { isActiveAccountLocked } answers { lockStateFlow.value != HardwareCardLockState.UNLOCKED }
+    }
 
     @get:Rule
     val koinRule = KoinTestRule.create {
@@ -131,6 +143,7 @@ class BalanceViewModelTest : KoinTest {
                 single<OfflineModeManager> {
                     mockk(relaxed = true) { every { effectiveFlow } returns MutableStateFlow(emptySet()) }
                 }
+                single<HardwareCardVerificationManager> { hardwareCardVerificationManager }
                 single<DispatcherProvider> {
                     object : DispatcherProvider {
                         override val io: CoroutineDispatcher get() = ioDispatcher
@@ -144,6 +157,18 @@ class BalanceViewModelTest : KoinTest {
     }
 
     private val balanceItems = MutableStateFlow<List<BalanceItem>?>(emptyList())
+    private var effectiveSort: BalanceSortType = BalanceSortType.Manual
+    private val cachedPremium = MutableSharedFlow<PremiumType>(extraBufferCapacity = 1)
+    private val service = mockk<DefaultBalanceService>(relaxed = true) {
+        every { balanceItemsFlow } returns balanceItems
+        every { effectiveSortType } answers { effectiveSort }
+        every { isPremium } answers { effectiveSort == BalanceSortType.Manual }
+        every { sortType = any() } answers { effectiveSort = firstArg() }
+        every { cachedPremiumTypeFlow } returns cachedPremium
+        every { applyCachedPremium(any()) } answers {
+            if (firstArg<PremiumType>().isPremium()) effectiveSort = BalanceSortType.Manual
+        }
+    }
     private val balanceViewItemFactory = mockk<BalanceViewItemFactory> {
         every { viewItem2(any(), any(), any(), any(), any(), any(), any(), any(), any(), any()) } answers {
             realBalanceViewItem2(firstArg<BalanceItem>().wallet)
@@ -420,12 +445,196 @@ class BalanceViewModelTest : KoinTest {
         assertEquals(listOf(true, false), viewModel.uiState.balanceViewItems.map { it.excludedFromTotal })
     }
 
+    @Test
+    fun setSortType_manual_stateShowsItOnceTheServiceHoldsIt() {
+        effectiveSort = BalanceSortType.Value
+        val viewModel = createViewModel()
+
+        viewModel.setSortType(BalanceSortType.Manual)
+
+        assertEquals(BalanceSortType.Manual, viewModel.uiState.sortType)
+    }
+
+    @Test
+    fun startReorder_otherSort_staysOutOfTheMode() {
+        effectiveSort = BalanceSortType.Value
+        val viewModel = viewModelWithRows("a", "b")
+
+        viewModel.startReorder()
+
+        assertFalse(viewModel.uiState.reordering)
+    }
+
+    @Test
+    fun startReorder_premiumLostWithUnchangedOrder_chipFallsBackToBalance() {
+        val viewModel = viewModelWithRows("a", "b")
+        assertEquals(BalanceSortType.Manual, viewModel.uiState.sortType)
+
+        effectiveSort = BalanceSortType.Value
+        viewModel.startReorder()
+
+        assertEquals(BalanceSortType.Value, viewModel.uiState.sortType)
+        assertFalse(viewModel.uiState.reordering)
+    }
+
+    @Test
+    fun finishReorder_afterMove_savesTheShownOrderForTheActiveAccount() {
+        val viewModel = viewModelWithRows("a", "b", "c")
+
+        viewModel.startReorder()
+        viewModel.moveReorderItem("c", "a")
+        assertEquals(listOf("c", "a", "b"), viewModel.shownIds())
+        viewModel.finishReorder()
+
+        verify { service.saveManualOrder(ACCOUNT_ID, listOf("c", "a", "b")) }
+        assertFalse(viewModel.uiState.reordering)
+        assertEquals(listOf("c", "a", "b"), viewModel.shownIds())
+    }
+
+    @Test
+    fun finishReorder_walletsChangedDuringTheEdit_savesExactlyTheShownIds() {
+        val viewModel = viewModelWithRows("a", "b", "c")
+        viewModel.startReorder()
+        viewModel.moveReorderItem("c", "a")
+
+        balanceItems.value = listOf("b", "c", "d").map { balanceItem(accountId = ACCOUNT_ID, tokenQueryId = it) }
+        assertEquals(listOf("c", "b", "d"), viewModel.shownIds())
+        viewModel.moveReorderItem("d", "c")
+        viewModel.finishReorder()
+
+        verify { service.saveManualOrder(ACCOUNT_ID, listOf("d", "c", "b")) }
+    }
+
+    @Test
+    fun finishReorder_premiumLostDuringTheEdit_savesNothing() {
+        val viewModel = viewModelWithRows("a", "b")
+        viewModel.startReorder()
+        viewModel.moveReorderItem("b", "a")
+
+        effectiveSort = BalanceSortType.Value
+        viewModel.finishReorder()
+
+        verify(exactly = 0) { service.saveManualOrder(any(), any()) }
+        assertFalse(viewModel.uiState.reordering)
+        assertEquals(BalanceSortType.Value, viewModel.uiState.sortType)
+    }
+
+    @Test
+    fun balanceItems_premiumLostOnAWalletUpdateDuringTheEdit_dropsTheDraft() {
+        val viewModel = viewModelWithRows("a", "b")
+        viewModel.startReorder()
+        viewModel.moveReorderItem("b", "a")
+
+        effectiveSort = BalanceSortType.Value
+        balanceItems.value = listOf("a", "b", "c").map { balanceItem(accountId = ACCOUNT_ID, tokenQueryId = it) }
+
+        assertFalse(viewModel.uiState.reordering)
+        assertEquals(BalanceSortType.Value, viewModel.uiState.sortType)
+        assertEquals(listOf("a", "b", "c"), viewModel.shownIds())
+    }
+
+    @Test
+    fun onPageResume_premiumRegained_chipReturnsToManual() {
+        effectiveSort = BalanceSortType.Value
+        val viewModel = createViewModel()
+        assertEquals(BalanceSortType.Value, viewModel.uiState.sortType)
+        every { service.refreshPremium() } answers { effectiveSort = BalanceSortType.Manual }
+
+        viewModel.onPageResume()
+
+        assertEquals(BalanceSortType.Manual, viewModel.uiState.sortType)
+        assertTrue(viewModel.uiState.manualSortAvailable)
+    }
+
+    @Test
+    fun cachedPremiumTypeFlow_premiumArrivesAfterTheList_chipSwitchesToManual() {
+        effectiveSort = BalanceSortType.Value
+        val viewModel = createViewModel()
+
+        cachedPremium.tryEmit(PremiumType.PIRATE)
+
+        assertEquals(BalanceSortType.Manual, viewModel.uiState.sortType)
+    }
+
+    @Test
+    fun cachedPremiumTypeFlow_noneDuringTheEdit_keepsTheDraft() {
+        val viewModel = viewModelWithRows("a", "b")
+        viewModel.startReorder()
+        viewModel.moveReorderItem("b", "a")
+
+        cachedPremium.tryEmit(PremiumType.NONE)
+
+        assertTrue(viewModel.uiState.reordering)
+        assertEquals(listOf("b", "a"), viewModel.shownIds())
+    }
+
+    @Test
+    fun cancelReorder_afterMove_restoresTheOrderAndSavesNothing() {
+        val viewModel = viewModelWithRows("a", "b")
+        viewModel.startReorder()
+        viewModel.moveReorderItem("b", "a")
+
+        viewModel.cancelReorder()
+
+        verify(exactly = 0) { service.saveManualOrder(any(), any()) }
+        assertEquals(listOf("a", "b"), viewModel.shownIds())
+        assertFalse(viewModel.uiState.reordering)
+    }
+
+    @Test
+    fun activeAccountLockState_lockedDuringReorder_cancelsReorder() {
+        val viewModel = viewModelWithRows("a", "b")
+        viewModel.startReorder()
+        viewModel.moveReorderItem("b", "a")
+
+        lockStateFlow.value = HardwareCardLockState.LOCKED
+        scheduler.advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.reordering)
+        assertEquals(listOf("a", "b"), viewModel.shownIds())
+        verify(exactly = 0) { service.saveManualOrder(any(), any()) }
+    }
+
+    @Test
+    fun activeAccountState_switchedDuringTheEdit_dropsTheDraft() {
+        val viewModel = viewModelWithRows("a", "b")
+        viewModel.startReorder()
+
+        setActiveAccount("another")
+
+        assertFalse(viewModel.uiState.reordering)
+        verify(exactly = 0) { service.saveManualOrder(any(), any()) }
+    }
+
+    @Test
+    fun activeAccountState_sameAccountReEmitted_keepsTheDraft() {
+        val viewModel = viewModelWithRows("a", "b")
+        viewModel.startReorder()
+        viewModel.moveReorderItem("b", "a")
+
+        setActiveAccount(ACCOUNT_ID)
+
+        assertTrue(viewModel.uiState.reordering)
+        assertEquals(listOf("b", "a"), viewModel.shownIds())
+    }
+
+    private fun viewModelWithRows(vararg ids: String): BalanceViewModel {
+        setActiveAccount(ACCOUNT_ID)
+        balanceItems.value = ids.map { balanceItem(accountId = ACCOUNT_ID, tokenQueryId = it) }
+        return createViewModel()
+    }
+
+    private fun BalanceViewModel.shownIds() = uiState.balanceViewItems.map { it.wallet.tokenQueryId }
+
     private fun excludedFlow(accountId: String): MutableStateFlow<Set<String>> =
         excludedByAccount.getOrPut(accountId) { MutableStateFlow(emptySet()) }
 
-    private fun setActiveAccount(accountId: String): Account {
+    private fun setActiveAccount(accountId: String, accountType: AccountType? = null): Account {
         val accountManager: IAccountManager = get()
-        val account = mockk<Account>(relaxed = true) { every { id } returns accountId }
+        val account = mockk<Account>(relaxed = true) {
+            every { id } returns accountId
+            accountType?.let { every { type } returns it }
+        }
         every { accountManager.activeAccount } returns account
         (accountManager.activeAccountStateFlow as MutableStateFlow).value = ActiveAccountState.ActiveAccount(account)
         return account
@@ -436,10 +645,15 @@ class BalanceViewModelTest : KoinTest {
         tokenQueryId: String = "token-$accountId",
         total: BigDecimal = BigDecimal.ONE,
         pending: Boolean = false,
+        eip20Contract: String? = null,
     ): BalanceItem {
         val wallet = mockk<Wallet>(relaxed = true) {
             every { account.id } returns accountId
             every { this@mockk.tokenQueryId } returns tokenQueryId
+            eip20Contract?.let {
+                every { token.type } returns TokenType.Eip20(it)
+                every { token.blockchainType } returns BlockchainType.BinanceSmartChain
+            }
         }
         val state = if (pending) AdapterState.Syncing() else AdapterState.Synced
         val coinPrice = CoinPrice(
@@ -485,6 +699,39 @@ class BalanceViewModelTest : KoinTest {
     )
 
     @Test
+    fun isStackingEnabled_stellarKeyAccount_isFalse() {
+        setActiveAccount("stellar", AccountType.StellarSecretKey("key"))
+
+        assertFalse(createViewModel().isStackingEnabled)
+    }
+
+    @Test
+    fun isStackingEnabled_evmAddressAccount_isTrue() {
+        setActiveAccount("evm", AccountType.EvmAddress("0x0000000000000000000000000000000000000001"))
+
+        assertTrue(createViewModel().isStackingEnabled)
+    }
+
+    @Test
+    fun uiState_watchAccountHoldingOnlyWdash_opensWdashStaking() {
+        val account = setActiveAccount("watch")
+        balanceItems.value = listOf(
+            balanceItem(accountId = account.id, tokenQueryId = "btc"),
+            balanceItem(accountId = account.id, tokenQueryId = "wdash", eip20Contract = StackingType.WDASH.contract),
+        )
+
+        assertEquals(StackingType.WDASH, createViewModel().uiState.watchStakingType)
+    }
+
+    @Test
+    fun uiState_noStakingCoin_watchStakingTypeIsNull() {
+        val account = setActiveAccount("watch")
+        balanceItems.value = listOf(balanceItem(accountId = account.id, tokenQueryId = "btc"))
+
+        assertNull(createViewModel().uiState.watchStakingType)
+    }
+
+    @Test
     fun handleScannedData_offlineTransactionPayload_opensOfflineBroadcast() {
         val viewModel = createViewModel()
 
@@ -504,12 +751,28 @@ class BalanceViewModelTest : KoinTest {
         assertTrue("Address detection ran for an offline transaction", detectorThreads.isEmpty())
     }
 
-    private fun createViewModel(): BalanceViewModel {
+    @Test
+    fun handleScannedData_activeAccountLocked_ignoresScanWithoutOpeningConnectionLink() {
+        lockStateFlow.value = HardwareCardLockState.LOCKED
+        val platformActions = mockk<BalancePlatformActions>(relaxed = true)
+        val viewModel = createViewModel(platformActions)
+
+        viewModel.handleScannedData("wc:test@2")
+
+        verify(exactly = 0) { platformActions.openConnectionLink(any(), any(), any()) }
+        assertTrue(detectorThreads.isEmpty())
+        assertNull(viewModel.uiState.openOfflineBroadcast)
+        assertNull(viewModel.uiState.openSend)
+    }
+
+    private fun createViewModel(
+        platformActions: BalancePlatformActions = mockk(relaxed = true),
+    ): BalanceViewModel {
         val addressHandlerFactory = mockk<AddressHandlerFactory> {
             every { parserChain(null) } returns parserChain
         }
         return BalanceViewModel(
-            service = mockk(relaxed = true) { every { balanceItemsFlow } returns balanceItems },
+            service = service,
             balanceViewItemFactory = balanceViewItemFactory,
             balanceViewTypeManager = mockk {
                 every { balanceViewTypeFlow } returns MutableStateFlow(BalanceViewType.entries.first())
@@ -519,7 +782,7 @@ class BalanceViewModelTest : KoinTest {
                 every { displayDiffOptionType } returns DisplayDiffOptionType.BOTH
                 every { displayDiffPricePeriod } returns DisplayPricePeriod.ONE_DAY
             },
-            platformActions = mockk(relaxed = true),
+            platformActions = platformActions,
             addressHandlerFactory = addressHandlerFactory,
             priceManager = mockk<PriceManager>(relaxed = true) {
                 every { priceChangeIntervalFlow } returns MutableStateFlow(PriceChangeInterval.entries.first())
@@ -537,6 +800,7 @@ class BalanceViewModelTest : KoinTest {
 
     private companion object {
         const val IO_THREAD = "scan-io"
+        const val ACCOUNT_ID = "acc-1"
         const val TRON_ADDRESS = "TJRabPrwbZy45sbavfcjinPJC18kjpRTv8"
         const val INVALID_QR = "not an address"
         const val OFFLINE_PAYLOAD = "pcash:tx:v1:payload"

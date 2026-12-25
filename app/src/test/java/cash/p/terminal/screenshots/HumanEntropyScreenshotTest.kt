@@ -28,6 +28,7 @@ private val EXPECTED_PREVIEW_NAMES = setOf(
     "HumanEntropyModeTermsPasswordPreview",
     "HumanEntropySourceScreenPreview",
     "HumanEntropyCollectCoinPreview",
+    "HumanEntropyCollectLongHistoryPreview",
     "HumanEntropyCollectD6Preview",
     "HumanEntropyCollectCardsPreview",
     "HumanEntropyCollectCardsUnselectedPreview",

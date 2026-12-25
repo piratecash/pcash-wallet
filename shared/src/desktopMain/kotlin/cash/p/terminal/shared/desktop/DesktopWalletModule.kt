@@ -21,6 +21,7 @@ import cash.p.terminal.core.managers.SpamManager
 import cash.p.terminal.core.managers.TermsManager
 import cash.p.terminal.core.managers.TransactionHiddenManager
 import cash.p.terminal.core.PreferencesReloadable
+import cash.p.terminal.modules.market.settings.MarketHomeSettings
 import cash.p.terminal.modules.multiswap.providers.SwapProvidersRepository
 import cash.p.terminal.modules.multiswap.providers.backendswap.BackendSwapProvidersRepository
 import cash.p.terminal.core.managers.BeamKitDatabaseKeyProvider
@@ -57,9 +58,14 @@ import cash.p.terminal.core.managers.TrezorAttachments
 import cash.p.terminal.core.policy.CompositeHardwareWalletTokenPolicy
 import cash.p.terminal.core.policy.CompositeScanToAddUseCase
 import cash.p.terminal.core.managers.TrezorHardwareSigners
-import cash.p.terminal.core.managers.MoneroTrezorOperationGateway
 import cash.p.terminal.core.managers.LibUsbTrezorAttachments
 import cash.p.terminal.core.managers.TrezorMoneroHeightStore
+import cash.p.terminal.ledger.domain.LedgerAppAccess
+import cash.p.terminal.ledger.domain.LedgerHardwareWalletTokenPolicy
+import cash.p.terminal.ledger.ethereum.LedgerTokenDescriptorSync
+import cash.p.terminal.ledgerkit.LedgerSession
+import cash.p.terminal.modules.managewallets.CompositeHardwareWalletKeyProvisioner
+import cash.p.terminal.modules.managewallets.LedgerHardwareWalletKeyProvisioner
 import cash.p.terminal.shared.desktop.vault.DesktopTrezorMoneroHeightStore
 import cash.p.terminal.modules.managewallets.TrezorHardwareWalletKeyProvisioner
 import cash.p.terminal.trezor.domain.policy.TrezorHardwareWalletTokenPolicy
@@ -143,6 +149,8 @@ import cash.p.terminal.wallet.IAccountsStorage
 import cash.p.terminal.wallet.IDeletedWalletChecker
 import cash.p.terminal.wallet.IEnabledWalletStorage
 import cash.p.terminal.wallet.AccountType
+import cash.p.terminal.wallet.hardware.HardwareCardVerificationManager
+import cash.p.terminal.wallet.hardware.HardwareCardVerificationStorage
 import cash.p.terminal.modules.balance.BalancePlatformActions
 import cash.p.terminal.modules.managewallets.HardwareWalletKeyProvisioner
 import cash.p.terminal.wallet.di.MARKET_HTTP_CACHE
@@ -153,6 +161,7 @@ import cash.p.terminal.wallet.policy.PlatformOperationSupport
 import cash.p.terminal.wallet.useCases.IGetMoneroWalletFilesNameUseCase
 import cash.p.terminal.wallet.useCases.IRemoveMoneroWalletFilesUseCase
 import cash.p.terminal.wallet.useCases.ScanToAddUseCase
+import io.horizontalsystems.core.ExternalActivityGuard
 import io.horizontalsystems.core.ISystemInfoManager
 import io.horizontalsystems.core.IThirdKeyboard
 import io.horizontalsystems.hdwalletkit.Mnemonic
@@ -168,6 +177,9 @@ import org.koin.dsl.module
 /** Storage, wallet and premium seams of the desktop app; the databases come from the open vault session. */
 internal val desktopWalletModule = module {
     singleOf(::DesktopStorageRouter) bind StorageRouter::class
+    singleOf(::ExternalActivityGuard)
+    singleOf(::DesktopHardwareCardVerificationStorage) bind HardwareCardVerificationStorage::class
+    singleOf(::DesktopHardwareCardVerificationManager) bind HardwareCardVerificationManager::class
     singleOf(::DesktopPremiumDatabaseRouter) bind PremiumDatabaseRouter::class
     singleOf(::AccountsStorage) bind IAccountsStorage::class
     singleOf(::EnabledWalletsStorage) bind IEnabledWalletStorage::class
@@ -205,12 +217,20 @@ internal val desktopWalletModule = module {
                 listOf<PreferencesReloadable>(
                     get<TransactionHiddenManager>(), get<BalanceHiddenManager>(), get<SpamManager>(),
                     get<SwapProvidersRepository>(), get<BackendSwapProvidersRepository>(), get<BaseTokenManager>(),
-                    get<TermsManager>(),
+                    get<TermsManager>(), PreferencesReloadable { get<MarketHomeSettings>().reload() },
                 )
             },
             get(),
         )
     } bind DesktopWalletLayer::class
+    single {
+        DesktopLedgerSessionHolders(
+            lazy { get<LedgerTokenDescriptorSync>() },
+            get<LedgerSession>(),
+            get<LedgerAppAccess>(),
+        )
+    }
+    single { DesktopHardwareSessionHolders(lazy { get<MoneroHardwareGateway>() }, get()) }
     single {
         DesktopWalletAccountHolders(
             lazy { get<IAdapterManager>() },
@@ -219,7 +239,7 @@ internal val desktopWalletModule = module {
             lazy { get<BitcoinKitDatabaseManager>() },
             lazy { get<AmlStatusManager>() },
             lazy { get<TonConnectManager>() },
-            lazy { get<MoneroHardwareGateway>() },
+            get(),
             get(),
             get(),
         )
@@ -234,6 +254,7 @@ internal val desktopWalletModule = module {
             accountManager = get(),
             router = get(),
             dispatcherProvider = get(),
+            hardwareCardVerificationManager = get(),
         )
     }
     singleOf(::DesktopLogGate)
@@ -242,7 +263,10 @@ internal val desktopWalletModule = module {
     single { DesktopBalanceAutoHide(get(), get(), lazy { get<BalanceHiddenManager>() }) }
     single<HardwareWalletTokenPolicy> {
         CompositeHardwareWalletTokenPolicy(
-            mapOf(AccountType.TrezorDevice::class to get<TrezorHardwareWalletTokenPolicy>()),
+            mapOf(
+                AccountType.TrezorDevice::class to get<TrezorHardwareWalletTokenPolicy>(),
+                AccountType.LedgerDevice::class to get<LedgerHardwareWalletTokenPolicy>(),
+            ),
         )
     }
     singleOf(::TrezorHardwareSigners) binds arrayOf(
@@ -250,7 +274,6 @@ internal val desktopWalletModule = module {
         TronHardwareSigners::class, StellarHardwareSigners::class, ZcashHardwareSigners::class,
     )
     single<TonHardwareSigners> { DesktopNoTonHardwareSigners }
-    single<MoneroHardwareGateway> { get<MoneroTrezorOperationGateway>() }
     singleOf(::LibUsbTrezorAttachments) bind TrezorAttachments::class
     singleOf(::DesktopTrezorMoneroHeightStore) bind TrezorMoneroHeightStore::class
     single<PlatformAccountDataCleaner> { DesktopPlatformAccountDataCleaner }
@@ -291,9 +314,23 @@ internal val desktopWalletModule = module {
     single<PlatformChainSupport> { DesktopPlatformChainSupport }
     single<PlatformOperationSupport> { DesktopPlatformOperationSupport }
     single<BalanceHideOnFlipHandler> { DesktopBalanceHideOnFlipHandler }
-    single<HardwareWalletKeyProvisioner> { get<TrezorHardwareWalletKeyProvisioner>() }
+    single<HardwareWalletKeyProvisioner> {
+        CompositeHardwareWalletKeyProvisioner(
+            mapOf(
+                AccountType.TrezorDevice::class to get<TrezorHardwareWalletKeyProvisioner>(),
+                AccountType.LedgerDevice::class to get<LedgerHardwareWalletKeyProvisioner>(),
+            ),
+        )
+    }
     single<ScanToAddUseCase> {
-        CompositeScanToAddUseCase(get(), mapOf(AccountType.TrezorDevice::class to get(named("trezor"))), get())
+        CompositeScanToAddUseCase(
+            get(),
+            mapOf(
+                AccountType.TrezorDevice::class to get(named("trezor")),
+                AccountType.LedgerDevice::class to get(named("ledger")),
+            ),
+            get(),
+        )
     }
     singleOf(::DesktopBalancePlatformActions) bind BalancePlatformActions::class
     singleOf(::DesktopSystemInfoManager) bind ISystemInfoManager::class

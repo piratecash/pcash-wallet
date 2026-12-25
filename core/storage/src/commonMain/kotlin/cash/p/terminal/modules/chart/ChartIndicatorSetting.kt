@@ -17,26 +17,6 @@ data class ChartIndicatorSetting(
         MA, RSI, MACD
     }
 
-    val name: String
-        get() = when (type) {
-            IndicatorType.MA -> "MA $index"
-            IndicatorType.RSI -> "RSI"
-            IndicatorType.MACD -> "MACD"
-        }
-
-    val pointsCount: Int
-        get() = when (type) {
-            IndicatorType.MA -> {
-                getTypedDataMA().period
-            }
-            IndicatorType.RSI -> {
-                getTypedDataRsi().period
-            }
-            IndicatorType.MACD -> {
-                getTypedDataMacd().slow + getTypedDataMacd().signal
-            }
-        }
-
     fun getTypedDataMA(): ChartIndicatorDataMa {
         check(type == IndicatorType.MA)
 

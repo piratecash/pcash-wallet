@@ -2,7 +2,6 @@ package cash.p.terminal.modules.main
 
 import android.net.Uri
 import androidx.lifecycle.viewModelScope
-import cash.p.terminal.R
 import cash.p.terminal.core.App
 import cash.p.terminal.core.IBackupManager
 import cash.p.terminal.core.ILocalStorage
@@ -23,8 +22,6 @@ import cash.p.terminal.shared.main.MainDestination
 import cash.p.terminal.shared.main.launchDestination
 import cash.p.terminal.shared.main.rememberedMainTab
 import cash.p.terminal.modules.coin.CoinPage
-import cash.p.terminal.modules.market.platform.MarketPlatformPage
-import cash.p.terminal.modules.market.topplatforms.Platform
 import cash.p.terminal.modules.walletconnect.WCManager
 import cash.p.terminal.modules.walletconnect.WCSessionManager
 import cash.p.terminal.modules.walletconnect.list.WCListPage
@@ -32,7 +29,12 @@ import cash.p.terminal.ui_compose.CoinFragmentInput
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.ActiveAccountState
 import cash.p.terminal.wallet.IAccountManager
+import cash.p.terminal.wallet.hardware.HardwareCardLockState
+import cash.p.terminal.wallet.hardware.HardwareCardVerificationManager
 import cash.p.terminal.core.deeplink.DeeplinkParser
+import cash.p.terminal.resources.DeeplinkScheme
+import cash.p.terminal.resources.Res
+import io.horizontalsystems.core.Translator
 import io.horizontalsystems.core.collectWith
 import io.horizontalsystems.core.IPinComponent
 import io.horizontalsystems.core.ViewModelUiState
@@ -64,6 +66,10 @@ class MainViewModel(
     )
 
     private val evmBlockchainManager: EvmBlockchainManager by inject(EvmBlockchainManager::class.java)
+
+    private val hardwareCardVerificationManager: HardwareCardVerificationManager by inject(
+        HardwareCardVerificationManager::class.java
+    )
 
     private var walletSwitchPremiumTypes: Map<String, PremiumType> = emptyMap()
 
@@ -99,6 +105,8 @@ class MainViewModel(
     private var wcSupportState: WCManager.SupportState? = null
     private var torEnabled = localStorage.torEnabled
     private var openSendTokenSelect: OpenSendTokenSelect? = null
+    private var activeAccountLoaded = false
+    private var isHardwareCardLocked = hardwareCardVerificationManager.isActiveAccountLocked
     private val updateAvailable: StateFlow<Boolean> = appUpdateChecker.updateAvailable
 
     val wallets: List<Account>
@@ -149,18 +157,29 @@ class MainViewModel(
             }
         }
 
-        viewModelScope.launch {
-            accountManager.activeAccountStateFlow.collect {
-                if (it is ActiveAccountState.ActiveAccount) {
-                    updateTransactionsTabEnabled()
-                }
+        accountManager.activeAccountStateFlow.collectWith(viewModelScope) { state ->
+            activeAccountLoaded = state is ActiveAccountState.ActiveAccount
+            if (state is ActiveAccountState.ActiveAccount) {
+                activeWallet = state.account
+                isHardwareCardLocked = hardwareCardVerificationManager.isAccountLocked(state.account)
+                updateTransactionsTabEnabled()
+            } else {
+                isHardwareCardLocked = false
+                emitState()
             }
         }
 
-        accountManager.activeAccountStateFlow.collectWith(viewModelScope) {
-            (it as? ActiveAccountState.ActiveAccount)?.let { state ->
-                activeWallet = state.account
-                emitState()
+        viewModelScope.launch {
+            hardwareCardVerificationManager.activeAccountLockStateFlow.collect { lockState ->
+                val locked = lockState != HardwareCardLockState.UNLOCKED
+                isHardwareCardLocked = locked
+                if (locked) {
+                    openSendTokenSelect = null
+                    if (deeplinkPage?.page?.requiresUnlockedWallet == true) {
+                        deeplinkPage = null
+                    }
+                }
+                updateSettingsBadge()
             }
         }
 
@@ -193,6 +212,8 @@ class MainViewModel(
         torEnabled = torEnabled,
         openSend = openSendTokenSelect,
         walletSwitchPremiumTypes = walletSwitchPremiumTypes,
+        activeAccountLoaded = activeAccountLoaded,
+        isHardwareCardLocked = isHardwareCardLocked,
     )
 
     private fun isTransactionsTabEnabled(): Boolean =
@@ -311,8 +332,7 @@ class MainViewModel(
             return MainDestination.Balance to parsedPage
         }
 
-        val deeplinkScheme: String =
-            cash.p.terminal.strings.helpers.Translator.getString(R.string.DeeplinkScheme)
+        val deeplinkScheme: String = Translator.getString(Res.string.DeeplinkScheme)
         when {
             deeplinkString.startsWith("$deeplinkScheme:") -> {
                 val uid = deepLink.getQueryParameterSafe("uid")
@@ -320,15 +340,6 @@ class MainViewModel(
                     deeplinkString.contains("coin-page") -> {
                         uid?.let {
                             deeplinkPage = DeeplinkPage(CoinPage(CoinFragmentInput(it)), fromBottom = false)
-                            tab = MainDestination.Market
-                        }
-                    }
-
-                    deeplinkString.contains("top-platforms") -> {
-                        val title = deepLink.getQueryParameterSafe("title")
-                        if (title != null && uid != null) {
-                            val platform = Platform(uid, title)
-                            deeplinkPage = DeeplinkPage(MarketPlatformPage(platform), fromBottom = false)
                             tab = MainDestination.Market
                         }
                     }
@@ -350,10 +361,9 @@ class MainViewModel(
     }
 
     private fun syncNavigation() {
+        val maxIndex = (items.size - 1).coerceAtLeast(0)
+        selectedTabIndex = selectedTabIndex.coerceIn(0, maxIndex)
         mainNavItems = navigationItems()
-        if (selectedTabIndex >= mainNavItems.size) {
-            selectedTabIndex = mainNavItems.size - 1
-        }
         emitState()
     }
 
@@ -370,7 +380,7 @@ class MainViewModel(
                     updateAvailable.value ||
                     !localStorage.isSystemPinRequired
 
-        settingsBadge = if (wcPendingRequestsCount > 0) {
+        settingsBadge = if (!isHardwareCardLocked && wcPendingRequestsCount > 0) {
             MainModule.BadgeType.BadgeNumber(wcPendingRequestsCount)
         } else if (showDotBadge) {
             MainModule.BadgeType.BadgeDot
@@ -399,18 +409,24 @@ class MainViewModel(
     }
 
     fun handleDeepLink(uri: Uri) {
+        val deeplinkString = uri.toString()
+        val deeplinkScheme = Translator.getString(Res.string.DeeplinkScheme)
+        val isPublicMarket = isPublicMarketDeeplink(deeplinkString, deeplinkScheme)
+        if (hardwareCardVerificationManager.isActiveAccountLocked && !isPublicMarket) {
+            return
+        }
+
         if (uri.isTonConnectDeeplink()) {
             val returnParam = uri.getQueryParameterSafe("ret")
             // when app is opened from camera app, it returns "none" as ret param
             // so we don't need closing app in this case
             val closeApp = returnParam != "none"
             viewModelScope.launch {
-                App.tonConnectManager.handle(uri.toString(), closeApp)
+                App.tonConnectManager.handle(deeplinkString, closeApp)
             }
             return
         }
 
-        val deeplinkString = uri.toString()
         if (AddressUriParser.hasUriPrefix(deeplinkString)) {
             AddressUriParser.addressUri(deeplinkString)?.let { addressUri ->
                 openSendTokenSelect = addressUri.openSendTokenSelect()
@@ -422,10 +438,16 @@ class MainViewModel(
         // The parser gates on the active account, which loads asynchronously on a cold start.
         viewModelScope.launch {
             accountManager.activeAccountStateFlow.first { it is ActiveAccountState.ActiveAccount }
+            if (hardwareCardVerificationManager.isActiveAccountLocked && !isPublicMarket) {
+                return@launch
+            }
             val (tab, deeplinkPageData) = getNavigationDataForDeeplink(uri)
+            val tabIndex = items.indexOf(tab)
             deeplinkPage = deeplinkPageData
-            currentMainTab = tab
-            selectedTabIndex = items.indexOf(tab)
+            if (tabIndex >= 0) {
+                currentMainTab = tab
+                selectedTabIndex = tabIndex
+            }
             syncNavigation()
         }
     }

@@ -54,7 +54,11 @@ import cash.p.terminal.core.rememberPremiumToggle
 import cash.p.terminal.modules.balance.BalanceAccountsViewModel
 import cash.p.terminal.modules.balance.BalanceScreenState
 import cash.p.terminal.modules.balance.token.addresspoisoning.AddressPoisoningViewMode
+import cash.p.terminal.modules.balance.ui.CardVerificationEventsEffect
+import cash.p.terminal.modules.hardwarewallet.HardwareCardLockedView
+import cash.p.terminal.modules.hardwarewallet.maskedWalletName
 import cash.p.terminal.modules.premium.settings.PremiumSettingsPage
+import cash.p.terminal.wallet.hardware.HardwareCardLockState
 import cash.p.terminal.modules.send.offline.OfflineSignedTransactionViewItem
 import cash.p.terminal.modules.send.offline.OfflineSignedTransactionsUiState
 import cash.p.terminal.modules.send.offline.OfflineSignedTransactionsViewModel
@@ -66,9 +70,9 @@ import cash.p.terminal.ui_compose.TransparentModalBottomSheet
 import cash.p.terminal.ui_compose.ColorName
 import cash.p.terminal.ui_compose.ColoredValue
 import cash.p.terminal.ui_compose.components.AppBar
-import cash.p.terminal.ui_compose.components.HsBackButton
 import cash.p.terminal.ui_compose.components.LocalHudMessenger
 import cash.p.terminal.ui_compose.components.MenuItem
+import cash.p.terminal.ui_compose.components.SearchBarRow
 import cash.p.terminal.ui_compose.components.SnackbarDuration
 import cash.p.terminal.ui_compose.components.subhead1_grey
 import cash.p.terminal.ui_compose.entities.ViewState
@@ -86,6 +90,26 @@ fun TransactionsScreen(
     onHiddenSearchClick: () -> Unit,
 ) {
     val accountsViewModel = koinViewModel<BalanceAccountsViewModel>()
+    val nfcEnabled by accountsViewModel.nfcEnabledFlow.collectAsStateWithLifecycle()
+    val isBalanceHidden by accountsViewModel.balanceHiddenFlow.collectAsStateWithLifecycle()
+    CardVerificationEventsEffect(accountsViewModel)
+    if (accountsViewModel.cardLockState != HardwareCardLockState.UNLOCKED) {
+        val accountName = (accountsViewModel.balanceScreenState as? BalanceScreenState.HasAccount)
+            ?.accountViewItem?.name.orEmpty()
+        Surface(color = ComposeAppTheme.colors.backgroundBase) {
+            Column(modifier = Modifier.padding(bottom = paddingValues.calculateBottomPadding())) {
+                AppBar(title = stringResource(Res.string.Transactions_Title))
+                HardwareCardLockedView(
+                    walletName = maskedWalletName(accountName, isBalanceHidden),
+                    lockState = accountsViewModel.cardLockState,
+                    nfcEnabled = nfcEnabled,
+                    isScanning = accountsViewModel.isScanningCard,
+                    onScanClick = accountsViewModel::verifyActiveCard,
+                )
+            }
+        }
+        return
+    }
 
     val filterTypes by viewModel.filterTypesFlow.collectAsStateWithLifecycle()
     val showFilterAlertDot by viewModel.filterResetEnabled.collectAsStateWithLifecycle()
@@ -310,18 +334,16 @@ private fun TransactionsAppBar(
 ) {
     val calendarItems = listOfNotNull(onCalendarClick?.let { calendarMenuItem(uiState.period.active, it) })
     if (uiState.searchActive) {
-        AppBar(
-            title = {
-                TransactionSearchField(
-                    query = uiState.searchQuery,
-                    onQueryChange = onSearchQueryChange,
-                )
+        SearchBarRow(
+            query = uiState.searchQuery,
+            onQueryChange = onSearchQueryChange,
+            onBack = onSearchClose,
+            endPadding = if (onCalendarClick == null) 16.dp else 4.dp,
+            trailing = {
+                onCalendarClick?.let {
+                    TransactionCalendarButton(active = uiState.period.active, onClick = it)
+                }
             },
-            navigationIcon = {
-                HsBackButton(onClick = onSearchClose)
-            },
-            menuItems = calendarItems,
-            showSpinner = false
         )
     } else {
         AppBar(

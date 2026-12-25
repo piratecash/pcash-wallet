@@ -10,7 +10,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import cash.p.terminal.core.orUnexpectedError
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
 import cash.p.terminal.modules.confirm.ConfirmTransactionScreen
@@ -26,7 +25,6 @@ import cash.p.terminal.modules.send.rememberExistingViewModel
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.navigateUpSafely
-import cash.p.terminal.modules.send.hardwareWalletErrorMessage
 import cash.p.terminal.modules.send.isHardwareWalletCancelled
 import cash.p.terminal.ui.compose.components.TransactionInfoAddressCell
 import cash.p.terminal.ui.compose.components.TransactionInfoContactCell
@@ -142,9 +140,7 @@ private fun Eip20ApproveConfirmButtons(
                             if (t.isHardwareWalletCancelled()) {
                                 hud.dismiss()
                             } else {
-                                val msg = t.hardwareWalletErrorMessage()
-                                    ?: (t as? IllegalStateException)?.message.orUnexpectedError()
-                                hud.showError(msg)
+                                hud.showError(t.approveErrorMessage())
                             }
                             Eip20ApproveConfirmPage.Result(false)
                         }

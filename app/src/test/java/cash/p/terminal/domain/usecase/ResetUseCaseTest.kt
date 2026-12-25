@@ -12,6 +12,7 @@ import cash.p.terminal.core.storage.MarketFavoritesDao
 import cash.p.terminal.modules.contacts.ContactsRepository
 import cash.p.terminal.modules.settings.appearance.AppIconService
 import cash.p.terminal.modules.walletconnect.WCDelegate
+import cash.p.terminal.tangem.domain.usecase.IClearPendingTangemImportUseCase
 import cash.p.terminal.wallet.AccountDeletionBlockedException
 import cash.p.terminal.wallet.AccountDeletionPreflight
 import cash.p.terminal.wallet.favorites.MarketFavoritesChangeListener
@@ -37,7 +38,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.job
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -62,6 +62,7 @@ class ResetUseCaseTest {
     private val icons = mockk<AppIconService>(relaxed = true)
     private val preflight = mockk<AccountDeletionPreflight>(relaxed = true)
     private val keyStoreCleaner = mockk<KeyStoreCleaner>(relaxed = true)
+    private val clearPendingTangemImportUseCase = mockk<IClearPendingTangemImportUseCase>(relaxed = true)
     private val marketFavorites = mockk<MarketFavoritesManager>(relaxed = true)
     private val favoritesListener = mockk<MarketFavoritesChangeListener>(relaxed = true)
     private val legacyFavoritesDao = mockk<MarketFavoritesDao>(relaxed = true)
@@ -75,7 +76,7 @@ class ResetUseCaseTest {
     }
 
     @Test
-    fun invoke_favoritesPresent_leavesFavoritesAndManualOrderEmpty() = runTest {
+    fun invoke_favoritesPresent_leavesFavoritesEmpty() = runTest {
         prepareFilePurge()
         val file = File(temporaryFolder.newFolder("favorites"), "favorites.preferences_pb")
         val favorites = favoritesManager(file)
@@ -84,7 +85,6 @@ class ResetUseCaseTest {
         reset(favorites)()
 
         assertEquals(emptyList(), favorites.getAll())
-        assertEquals(emptyList(), favorites.manualSortingOrder.first())
         releaseFavoriteStores()
         assertEquals(emptyList(), favoritesManager(file).getAll())
     }
@@ -130,7 +130,6 @@ class ResetUseCaseTest {
         releaseFavoriteStores()
         val restarted = favoritesManager(file, listOf(legacyMigration()))
         assertEquals(listOf("bitcoin"), restarted.getAll())
-        assertEquals(listOf("bitcoin"), restarted.manualSortingOrder.first())
     }
 
     // DataStore frees its file only once the owning scope completes; reopening before that throws.
@@ -164,6 +163,34 @@ class ResetUseCaseTest {
 
         assertFailsWith<AccountDeletionBlockedException> { reset()() }
 
+        coVerifyOrder {
+            clearPendingTangemImportUseCase.clearAllOrThrow()
+            preflight.prepareExplicitReset()
+        }
+        verify {
+            listOf(
+                WCDelegate,
+                context,
+                localStorage,
+                database,
+                keyStoreCleaner,
+                contacts,
+                glance,
+                icons,
+            ) wasNot Called
+        }
+        coVerify(exactly = 0) { preflight.finishExplicitReset() }
+    }
+
+    @Test
+    fun invoke_tangemClearAllBlocked_stopsBeforeBeamAndDestructiveSteps() = runTest {
+        mockkObject(WCDelegate)
+        coEvery { clearPendingTangemImportUseCase.clearAllOrThrow() } throws AccountDeletionBlockedException()
+
+        assertFailsWith<AccountDeletionBlockedException> { reset()() }
+
+        coVerify(exactly = 1) { clearPendingTangemImportUseCase.clearAllOrThrow() }
+        coVerify(exactly = 0) { preflight.prepareExplicitReset() }
         verify {
             listOf(WCDelegate, context, localStorage, database, keyStoreCleaner, contacts, glance, icons) wasNot Called
         }
@@ -178,6 +205,7 @@ class ResetUseCaseTest {
         assertFailsWith<AccountDeletionBlockedException> { reset()() }
 
         coVerifyOrder {
+            clearPendingTangemImportUseCase.clearAllOrThrow()
             preflight.prepareExplicitReset()
             WCDelegate.getActiveSessions()
             keyStoreCleaner.cleanExplicitReset()
@@ -227,6 +255,7 @@ class ResetUseCaseTest {
         reset()()
 
         coVerifyOrder {
+            clearPendingTangemImportUseCase.clearAllOrThrow()
             preflight.prepareExplicitReset()
             keyStoreCleaner.cleanExplicitReset()
             database.clearAllTables()
@@ -296,9 +325,17 @@ class ResetUseCaseTest {
     }
 
     private fun TestScope.reset(favorites: MarketFavoritesManager = marketFavorites) = ResetUseCase(
-        context, localStorage, database, contacts,
-        TestDispatcherProvider(StandardTestDispatcher(testScheduler), backgroundScope),
-        MarketWatchlistResetCleaner(context, glance, favorites),
-        icons, preflight, keyStoreCleaner,
+        context = context,
+        localStorage = localStorage,
+        appDatabase = database,
+        contactsRepository = contacts,
+        dispatcherProvider = TestDispatcherProvider(StandardTestDispatcher(testScheduler), backgroundScope),
+        appIconService = icons,
+        cleaners = ResetCleaners(
+            watchlistResetCleaner = MarketWatchlistResetCleaner(context, glance, favorites),
+            deletionPreflight = preflight,
+            keyStoreCleaner = keyStoreCleaner,
+            clearPendingTangemImportUseCase = clearPendingTangemImportUseCase,
+        ),
     )
 }

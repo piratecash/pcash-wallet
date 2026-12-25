@@ -8,7 +8,7 @@ import cash.p.terminal.navigation.navigateUpSafely
 import io.horizontalsystems.core.common.CommonParcelable
 import io.horizontalsystems.core.common.CommonParcelize
 
-class TonConnectNewPage(val uri: String) : HSPage() {
+class TonConnectNewPage(val uri: String) : HSPage(requiresUnlockedWallet = true) {
     @Composable
     override fun GetContent(navigation: HSNavigation) {
         TonConnectNewScreen(

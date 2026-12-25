@@ -41,7 +41,6 @@ io.tonapi.models.Account
 # Read by Gson, which maps JSON keys to field names.
 cash.p.terminal.widgets.MarketWidgetState
 cash.p.terminal.modules.backuplocal.fullbackup.FullBackup
-cash.p.terminal.wallet.models.GlobalMarketPoint
 io.horizontalsystems.tronkit.network.CreatedTransaction
 cash.p.terminal.core.managers.RestoreSettingType
 

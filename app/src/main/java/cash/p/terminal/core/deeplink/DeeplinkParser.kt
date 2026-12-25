@@ -12,6 +12,7 @@ import cash.p.terminal.modules.premium.PremiumPage
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.canSwap
 import cash.p.terminal.wallet.entities.TokenQuery
+import cash.p.terminal.wallet.hardware.HardwareCardVerificationManager
 
 /**
  * Parses pcash:// deeplinks for swap and premium screens.
@@ -21,6 +22,7 @@ class DeeplinkParser(
     private val coinManager: ICoinManager,
     private val uniqueCodeStorage: IUniqueCodeStorage,
     private val accountManager: IAccountManager,
+    private val hardwareCardVerificationManager: HardwareCardVerificationManager,
 ) {
     fun parse(uri: Uri): DeeplinkPage? {
         if (uri.scheme != "pcash") {
@@ -29,10 +31,12 @@ class DeeplinkParser(
 
         return when (uri.host) {
             "premium" -> {
+                if (hardwareCardVerificationManager.isActiveAccountLocked) return null
                 DeeplinkPage(PremiumPage(null), fromBottom = false)
             }
 
             "swap" -> {
+                if (hardwareCardVerificationManager.isActiveAccountLocked) return null
                 if (accountManager.activeAccount?.canSwap() != true) return null
                 val toTokenParam = uri.getQueryParameter("to_token")
                 val tokenQuery = when (toTokenParam?.uppercase()) {
@@ -44,7 +48,10 @@ class DeeplinkParser(
                 DeeplinkPage(SwapPage(tokenOut = token), fromBottom = false)
             }
 
-            "auth" -> parseAuth(uri)
+            "auth" -> {
+                if (hardwareCardVerificationManager.isActiveAccountLocked) return null
+                parseAuth(uri)
+            }
 
             else -> null
         }

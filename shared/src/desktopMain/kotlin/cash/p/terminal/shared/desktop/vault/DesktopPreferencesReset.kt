@@ -1,5 +1,8 @@
 package cash.p.terminal.shared.desktop.vault
 
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
 import cash.p.terminal.core.managers.DefaultCurrencyManager
 import cash.p.terminal.modules.balance.BalanceViewTypeManager
 import cash.p.terminal.modules.chart.ChartIndicatorManager
@@ -21,6 +24,7 @@ class DesktopPreferencesReset(
     private val themeService: ThemeService,
     private val launchScreenService: LaunchScreenService,
     private val balanceViewTypeManager: BalanceViewTypeManager,
+    private val ledgerTokenDescriptors: DataStore<Preferences>,
 ) {
     /**
      * Also drops the stored language; the screen switches only in [applySystemLanguage].
@@ -36,6 +40,7 @@ class DesktopPreferencesReset(
         // Last: their own stores can refuse, and the cached values above must follow the cleared settings anyway.
         chartIndicatorManager.resetToDefaults()
         favoritesManager.clear()
+        ledgerTokenDescriptors.edit { it.clear() }
     }
 
     /** Recreates the screens, so it runs only once nothing can fail on the current one. */

@@ -14,7 +14,6 @@ import cash.p.terminal.core.hexToByteArray
 import cash.p.terminal.entities.transactionrecords.tron.TronTransactionRecord
 import cash.p.terminal.core.managers.RawTransactionHex
 import cash.p.terminal.core.managers.TronKitWrapper
-import cash.p.terminal.core.managers.normalizedTokenLabel
 import cash.p.terminal.core.toRawHexString
 import cash.p.terminal.modules.send.tron.toTronFeeBreakdown
 import cash.p.terminal.wallet.IAdapter
@@ -132,16 +131,12 @@ abstract class BaseTronAdapter(
         try {
             send()
         } catch (e: TronKit.TransactionError.BroadcastUnconfirmed) {
-            throw TransactionMaybeSentException(e.txId, e.nodeAnswer(), e)
+            throw TransactionMaybeSentException(
+                transactionHash = e.txId,
+                nodeAnswer = (e.cause as? TronKit.TransactionError.BroadcastFailed)?.nodeText(),
+                cause = e,
+            )
         }
-
-    /** The node's text is untrusted network data shown in the UI. */
-    private fun TronKit.TransactionError.BroadcastUnconfirmed.nodeAnswer(): String? =
-        (cause as? TronKit.TransactionError.BroadcastFailed)
-            ?.let { it.message?.takeIf(String::isNotBlank) ?: it.code }
-            ?.normalizedTokenLabel()
-            ?.take(200)
-            ?.ifBlank { null }
 
     override suspend fun signOffline(request: OfflineSignRequest): SignedOfflineTronTransaction {
         require(request is OfflineTronSignRequest) { "OfflineTronSignRequest is required" }

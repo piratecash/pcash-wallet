@@ -21,6 +21,7 @@ import cash.p.terminal.core.managers.EvmLabelManager
 import cash.p.terminal.core.managers.LanguageManager
 import cash.p.terminal.core.managers.PriceManager
 import cash.p.terminal.core.managers.ReleaseNotesManager
+import cash.p.terminal.core.managers.TangemImportAccountDeletionCleaner
 import cash.p.terminal.core.managers.TokenAutoEnableManager
 import cash.p.terminal.core.managers.TonConnectManager
 import cash.p.terminal.core.managers.TonKitManager
@@ -149,6 +150,8 @@ class App : CoreApp(), WorkConfiguration.Provider, SingletonImageLoader.Factory 
     private val walletServicesStarter: WalletServicesStarter by inject(WalletServicesStarter::class.java)
 
     override fun onCreate() {
+        // The heap analyzer process must not start Koin and the wallets on the same databases.
+        if (isLeakAnalyzerProcess()) return
         super.onCreate()
 
         if (BuildConfig.DIAGNOSTIC_LOGGING) {
@@ -399,6 +402,7 @@ class App : CoreApp(), WorkConfiguration.Provider, SingletonImageLoader.Factory 
             get<LedgerTokenDescriptorSync>().start()
             walletServicesStarter.scheduleAccountDataCleanup()
             wcSessionManager.start()
+            get<TangemImportAccountDeletionCleaner>().start()
 
             AppVersionManager(get(), localStorage).apply { storeAppVersion() }
 

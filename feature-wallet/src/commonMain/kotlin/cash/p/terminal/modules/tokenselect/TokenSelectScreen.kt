@@ -19,11 +19,11 @@ import androidx.compose.ui.unit.dp
 import cash.p.terminal.modules.balance.BalanceViewItem2
 import cash.p.terminal.modules.balance.ui.BalanceCardInner
 import cash.p.terminal.modules.balance.ui.BalanceCardSubtitleType
-import cash.p.terminal.modules.coin.overview.ui.Loading
+import cash.p.terminal.ui_compose.components.Loading
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.navigateUpSafely
 import cash.p.terminal.ui.compose.components.ListEmptyView
-import cash.p.terminal.ui.compose.components.SearchBarV2
+import cash.p.terminal.ui.compose.components.SearchBar
 import cash.p.terminal.ui_compose.components.SectionUniversalItem
 import cash.p.terminal.ui_compose.components.VSpacer
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
@@ -47,7 +47,7 @@ internal fun TokenSelectScreen(
     Scaffold(
         containerColor = ComposeAppTheme.colors.backgroundBase,
         topBar = {
-            SearchBarV2(
+            SearchBar(
                 title = title,
                 searchHintText = searchHintText,
                 menuItems = listOf(),

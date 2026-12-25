@@ -58,6 +58,7 @@ kotlin {
         val desktopMain by getting {
             dependencies {
                 implementation(project(":core:vault"))
+                implementation(project(":feature-ledger"))
                 implementation(project(":feature-premium"))
                 implementation(project(":feature-logging"))
                 implementation(libs.paging.compose)
@@ -94,7 +95,6 @@ kotlin {
                 implementation(libs.kotlinx.coroutines.test)
                 implementation(libs.koin.test.junit4)
                 implementation(libs.ktor.client.core)
-                implementation(project(":components:chartview"))
                 implementation(libs.ethereum.kit)
                 implementation(libs.beam.sdk)
             }

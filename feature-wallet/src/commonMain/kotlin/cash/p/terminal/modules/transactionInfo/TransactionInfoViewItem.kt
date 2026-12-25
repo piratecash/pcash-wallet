@@ -70,6 +70,12 @@ sealed class TransactionInfoViewItem {
         val collapseAddress: Boolean = false,
     ) : TransactionInfoViewItem()
 
+    class Inputs(
+        val addresses: List<String?>,
+        val blockchainType: BlockchainType,
+        val showCopyWarning: Boolean,
+    ) : TransactionInfoViewItem()
+
     class ContactItem(val contact: Contact) : TransactionInfoViewItem()
 
     class TransactionHash(

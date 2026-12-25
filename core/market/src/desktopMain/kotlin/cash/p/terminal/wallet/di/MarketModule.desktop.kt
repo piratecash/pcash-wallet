@@ -13,6 +13,7 @@ import cash.p.terminal.wallet.storage.InitialCoinsCallback
 import cash.p.terminal.wallet.storage.InitialCoinsSource
 import cash.p.terminal.wallet.storage.MARKET_DATABASE_NAME
 import cash.p.terminal.wallet.storage.MarketDatabase
+import cash.p.terminal.wallet.storage.MarketMigration18To19
 import cash.p.terminal.wallet.storage.MarketDatabaseConstructor
 import kotlinx.coroutines.Dispatchers
 import okhttp3.Cache
@@ -55,6 +56,7 @@ internal actual fun platformMarketModule(): Module = module {
         )
             .setDriver(BundledSQLiteDriver())
             .addCallback(InitialCoinsCallback(get()))
+            .addMigrations(MarketMigration18To19)
             .fallbackToDestructiveMigration(dropAllTables = false)
             // A blocking DAO nested in a transaction must reach Room's `useConnection` undispatched,
             // so Room recovers the transaction's connection from its thread local.

@@ -86,6 +86,7 @@ class ManageAccountsPage(val input: ManageAccountsModule.Mode) : HSPage(
 @Composable
 fun ManageAccountsScreen(navigation: HSNavigation, mode: ManageAccountsModule.Mode) {
     BackupAlert(navigation)
+    koinInject<WalletPlatformPages>().tangemImport.PendingTangemImportHost(navigation)
 
     val viewModel: ManageAccountsViewModel = koinViewModel { parametersOf(mode) }
 

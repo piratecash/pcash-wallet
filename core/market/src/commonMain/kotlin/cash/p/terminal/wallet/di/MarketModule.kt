@@ -3,11 +3,8 @@ package cash.p.terminal.wallet.di
 import cash.p.terminal.wallet.MarketKitWrapper
 import cash.p.terminal.wallet.favorites.MarketFavoritesManager
 import cash.p.terminal.wallet.managers.VirtualCoinMapper
-import cash.p.terminal.wallet.providers.CryptoCompareProvider
 import cash.p.terminal.wallet.providers.RetrofitUtils
-import cash.p.terminal.wallet.providers.mapper.PirateCoinInfoMapper
 import org.koin.core.module.Module
-import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
@@ -24,8 +21,6 @@ private val commonMarketModule = module {
 
     singleOf(::VirtualCoinMapper)
     singleOf(::MarketKitWrapper)
-    factoryOf(::CryptoCompareProvider)
-    factoryOf(::PirateCoinInfoMapper)
 }
 
 val marketModule = module {

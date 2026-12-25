@@ -21,7 +21,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
-class SignMessagePage(private val wallet: Wallet) : HSPage() {
+class SignMessagePage(private val wallet: Wallet) : HSPage(requiresUnlockedWallet = true) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {

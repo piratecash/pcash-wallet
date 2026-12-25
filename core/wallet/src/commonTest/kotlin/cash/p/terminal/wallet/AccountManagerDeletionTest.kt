@@ -1,6 +1,7 @@
 package cash.p.terminal.wallet
 
 import io.horizontalsystems.core.DispatcherProvider
+import cash.p.terminal.wallet.hardware.HardwareCardVerificationStorage
 import cash.p.terminal.wallet.managers.IBalanceHiddenManager
 import cash.p.terminal.wallet.useCases.IGetMoneroWalletFilesNameUseCase
 import cash.p.terminal.wallet.useCases.IRemoveMoneroWalletFilesUseCase
@@ -27,6 +28,7 @@ class AccountManagerDeletionTest {
     private val removeFiles = mockk<IRemoveMoneroWalletFilesUseCase>(relaxed = true)
     private val balanceHidden = mockk<IBalanceHiddenManager>(relaxed = true)
     private val preflight = mockk<AccountDeletionPreflight>(relaxed = true)
+    private val cardVerificationStorage = mockk<HardwareCardVerificationStorage>(relaxed = true)
     private val account = Account(
         id = "account", name = "Account", type = AccountType.EvmAddress("address"),
         origin = AccountOrigin.Created, level = 0, isBackedUp = false, isFileBackedUp = false,
@@ -39,7 +41,15 @@ class AccountManagerDeletionTest {
             every { io } returns UnconfinedTestDispatcher(testScheduler)
             every { applicationScope } returns backgroundScope
         }
-        return AccountManager(storage, moneroFiles, removeFiles, balanceHidden, preflight, dispatchers)
+        return AccountManager(
+            storage,
+            moneroFiles,
+            removeFiles,
+            balanceHidden,
+            preflight,
+            dispatchers,
+            cardVerificationStorage,
+        )
     }
 
     @Test
@@ -52,7 +62,7 @@ class AccountManagerDeletionTest {
         assertFailsWith<AccountDeletionBlockedException> { manager.delete(account.id) }
         runCurrent()
 
-        verify { listOf(storage, moneroFiles, removeFiles, balanceHidden) wasNot Called }
+        verify { listOf(storage, moneroFiles, removeFiles, balanceHidden, cardVerificationStorage) wasNot Called }
         verify(exactly = 0) { preflight.fenceDeleted(any()) }
         coVerify(exactly = 0) { preflight.cleanupDeleted(any()) }
         assertEquals(account, manager.activeAccount)
@@ -72,7 +82,7 @@ class AccountManagerDeletionTest {
 
         verify(exactly = 0) { preflight.fenceDeleted(any()) }
         coVerify(exactly = 0) { preflight.cleanupDeleted(any()) }
-        verify { listOf(moneroFiles, removeFiles, balanceHidden) wasNot Called }
+        verify { listOf(moneroFiles, removeFiles, balanceHidden, cardVerificationStorage) wasNot Called }
         assertEquals(account, manager.activeAccount)
         assertEquals(listOf(account), manager.accounts)
     }
@@ -147,5 +157,29 @@ class AccountManagerDeletionTest {
 
         assertEquals(account, activeAtFence)
         assertEquals(other, manager.activeAccount)
+    }
+
+    @Test
+    fun delete_removesHardwareCardVerificationSettings() = runTest {
+        val manager = manager()
+        manager.save(account)
+        every { storage.loadAccount(account.id) } returns account
+
+        manager.delete(account.id)
+        runCurrent()
+
+        verify(exactly = 1) { cardVerificationStorage.removeAccount(account.id) }
+    }
+
+    @Test
+    fun setLevel_doesNotRemoveHardwareCardVerificationSettings() = runTest {
+        val manager = manager()
+        every { storage.allAccounts(0) } returns listOf(account)
+        every { storage.allAccounts(1) } returns emptyList()
+        manager.setLevel(0)
+
+        manager.setLevel(1)
+
+        verify(exactly = 0) { cardVerificationStorage.removeAccount(any()) }
     }
 }

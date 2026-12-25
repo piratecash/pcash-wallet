@@ -42,7 +42,8 @@ import cash.p.terminal.core.storage.toRecordUidMap
 import cash.p.terminal.core.usecase.UpdateSwapProviderTransactionsStatusUseCase
 import cash.p.terminal.core.zcashAddressSpecs
 import cash.p.terminal.entities.SwapProviderTransaction
-import cash.p.terminal.featureStacking.ui.staking.StackingType
+import cash.p.terminal.wallet.StackingType
+import cash.p.terminal.wallet.stackingType
 import cash.p.terminal.modules.balance.BackupRequiredError
 import cash.p.terminal.modules.balance.BalanceViewItem
 import cash.p.terminal.modules.balance.BalanceViewItemFactory
@@ -108,8 +109,6 @@ import cash.p.terminal.wallet.entities.TokenType
 import cash.p.terminal.wallet.entities.nativeTokenQuery
 import cash.p.terminal.wallet.favorites.MarketFavoritesManager
 import cash.p.terminal.wallet.isBackedUpOrNotRequired
-import cash.p.terminal.wallet.isCosanta
-import cash.p.terminal.wallet.isPirateCash
 import cash.p.terminal.wallet.latestAccountOr
 import cash.p.terminal.wallet.managers.IBalanceHiddenManager
 import cash.p.terminal.wallet.managers.TransactionDisplayLevel
@@ -176,11 +175,7 @@ class TokenBalanceViewModel(
 ) : ViewModelUiState<TokenBalanceUiState>(), TransactionSearchController.Host, TransactionCalendarController.Host {
 
     private val logger = AppLogger("TokenBalanceViewModel-${wallet.coin.code}")
-    private val stackingType: StackingType? = when {
-        wallet.isPirateCash() -> StackingType.PCASH
-        wallet.isCosanta() -> StackingType.COSANTA
-        else -> null
-    }
+    private val stackingType: StackingType? = wallet.stackingType()
     private val isStakingCoin = stackingType != null
     private val updateSwapProviderTransactionsStatusUseCase: UpdateSwapProviderTransactionsStatusUseCase =
         getKoinInstance()

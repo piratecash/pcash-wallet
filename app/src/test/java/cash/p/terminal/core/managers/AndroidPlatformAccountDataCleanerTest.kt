@@ -1,7 +1,8 @@
 package cash.p.terminal.core.managers
 
+import cash.p.terminal.core.ILocalStorage
 import cash.p.terminal.modules.pin.core.PinDbStorage
-import io.horizontalsystems.core.ISmsNotificationSettings
+import cash.p.terminal.tangem.domain.usecase.IClearPendingTangemImportUseCase
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -9,9 +10,14 @@ import org.junit.Test
 
 class AndroidPlatformAccountDataCleanerTest {
 
-    private val smsNotificationSettings = mockk<ISmsNotificationSettings>(relaxed = true)
+    private val smsNotificationSettings = mockk<ILocalStorage>(relaxed = true)
     private val pinDbStorage = mockk<PinDbStorage>(relaxed = true)
-    private val cleaner = AndroidPlatformAccountDataCleaner(smsNotificationSettings, pinDbStorage)
+    private val clearPendingTangemImportUseCase = mockk<IClearPendingTangemImportUseCase>(relaxed = true)
+    private val cleaner = AndroidPlatformAccountDataCleaner(
+        smsNotificationSettings,
+        pinDbStorage,
+        clearPendingTangemImportUseCase,
+    )
 
     @Test
     fun clear_smsNotificationConfigured_clearsSmsSettings() {
@@ -44,5 +50,24 @@ class AndroidPlatformAccountDataCleanerTest {
         verify(exactly = 0) { smsNotificationSettings.setSmsNotificationAddress(any(), any()) }
         verify(exactly = 0) { smsNotificationSettings.setSmsNotificationMemo(any(), any()) }
         verify(exactly = 0) { smsNotificationSettings.setSmsNotificationEnabled(any(), any()) }
+    }
+
+    @Test
+    fun clear_account_removesOnlyItsManualAssetOrder() {
+        every { pinDbStorage.getAllLevels() } returns emptyList()
+
+        cleaner.clear("acc-1")
+
+        verify(exactly = 1) { smsNotificationSettings.removeManualAssetOrder("acc-1") }
+        verify(exactly = 0) { smsNotificationSettings.removeManualAssetOrder(neq("acc-1")) }
+    }
+
+    @Test
+    fun clear_account_clearsPendingTangemImportSynchronously() {
+        every { pinDbStorage.getAllLevels() } returns emptyList()
+
+        cleaner.clear("acc-1")
+
+        verify(exactly = 1) { clearPendingTangemImportUseCase.clearSync("acc-1") }
     }
 }

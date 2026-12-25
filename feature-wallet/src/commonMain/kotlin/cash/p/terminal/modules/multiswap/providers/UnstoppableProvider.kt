@@ -119,15 +119,10 @@ enum class UnstoppableProvider(
 
     companion object {
         /**
-         * QuickEx and Exolix are excluded because this app already integrates them directly via
-         * [QuickexProvider]/[ExolixProvider] — routing them a second time through Unstoppable
-         * would duplicate the same liquidity under a different provider id. LetsExchange is
-         * routed through [YiFiProvider] instead.
+         * Sub-providers offered for new swaps. The other entries only give titles to stored swaps.
+         * QuickEx and Exolix must not be added: the app integrates them directly.
          */
-        // LetsExchange is served by Unstoppable while YiFi is hidden; exclude it again when YiFi returns.
-        val EXCLUDED: Set<UnstoppableProvider> = setOf(QuickEx, Exolix /*, LetsExchange */)
-
-        fun registrable(): List<UnstoppableProvider> = entries.filterNot { it in EXCLUDED }
+        fun registrable(): List<UnstoppableProvider> = listOf(Near)
 
         /**
          * Display title for a stored sub-provider [apiId] (from

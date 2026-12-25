@@ -2,6 +2,11 @@ package cash.p.terminal.modules.walletconnect
 
 import cash.p.terminal.core.TestDispatcherProvider
 import cash.p.terminal.modules.walletconnect.handler.IWCHandler
+import cash.p.terminal.wallet.Account
+import cash.p.terminal.wallet.AccountOrigin
+import cash.p.terminal.wallet.AccountType
+import cash.p.terminal.wallet.IAccountManager
+import cash.p.terminal.wallet.hardware.HardwareCardVerificationManager
 import com.reown.walletkit.client.Wallet
 import com.reown.walletkit.client.WalletKit
 import io.mockk.every
@@ -21,9 +26,14 @@ import org.junit.Test
 class WCManagerTest {
 
     private val dispatcher = StandardTestDispatcher()
+    private val accountManager = mockk<IAccountManager>(relaxed = true)
+    private val hardwareCardVerificationManager = mockk<HardwareCardVerificationManager>(relaxed = true) {
+        every { isActiveAccountLocked } returns false
+    }
     private val manager = WCManager(
-        accountManager = mockk(relaxed = true),
+        accountManager = accountManager,
         dispatcherProvider = TestDispatcherProvider(dispatcher, TestScope(dispatcher)),
+        hardwareCardVerificationManager = hardwareCardVerificationManager,
     )
 
     @Before
@@ -76,6 +86,40 @@ class WCManagerTest {
 
         assertNull(manager.getRequestVerifyAlert(REQUEST_ID))
     }
+
+    @Test
+    fun getWalletConnectSupportState_noActiveAccount_returnsNoActiveAccount() {
+        every { accountManager.activeAccount } returns null
+
+        assertEquals(
+            WCManager.SupportState.NotSupportedDueToNoActiveAccount,
+            manager.getWalletConnectSupportState(),
+        )
+    }
+
+    @Test
+    fun getWalletConnectSupportState_lockedHardwareCard_returnsLockedState() {
+        every { accountManager.activeAccount } returns hardwareCardAccount()
+        every { hardwareCardVerificationManager.isActiveAccountLocked } returns true
+
+        assertEquals(
+            WCManager.SupportState.NotSupportedDueToLockedHardwareCard,
+            manager.getWalletConnectSupportState(),
+        )
+    }
+
+    private fun hardwareCardAccount() = Account(
+        id = "hw-1",
+        name = "Tangem",
+        type = AccountType.HardwareCard(
+            cardId = "card-1",
+            backupCardsCount = 1,
+            walletPublicKey = "02ab",
+            signedHashes = 0,
+        ),
+        origin = AccountOrigin.Created,
+        level = 0,
+    )
 
     private fun verifyContext(validation: Wallet.Model.Validation) = Wallet.Model.VerifyContext(
         id = REQUEST_ID,

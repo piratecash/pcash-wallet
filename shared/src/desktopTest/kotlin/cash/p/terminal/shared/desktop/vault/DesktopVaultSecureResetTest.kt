@@ -367,6 +367,7 @@ class DesktopVaultSecureResetTest {
         themeService = mockk(relaxed = true),
         launchScreenService = mockk(relaxed = true),
         balanceViewTypeManager = mockk(relaxed = true),
+        ledgerTokenDescriptors = mockk(relaxed = true),
     )
 
     private fun transactionHiddenManager() = TransactionHiddenManager(

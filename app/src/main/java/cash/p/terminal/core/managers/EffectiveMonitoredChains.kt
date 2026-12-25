@@ -2,6 +2,7 @@ package cash.p.terminal.core.managers
 
 import cash.p.terminal.core.ILocalStorage
 import cash.p.terminal.wallet.IAccountManager
+import cash.p.terminal.wallet.hardware.HardwareCardVerificationStorage
 import io.horizontalsystems.core.entities.BlockchainType
 
 /**
@@ -13,9 +14,11 @@ class EffectiveMonitoredChains(
     private val localStorage: ILocalStorage,
     private val accountManager: IAccountManager,
     private val offlineModeManager: OfflineModeManager,
+    private val hardwareCardVerificationStorage: HardwareCardVerificationStorage,
 ) {
     fun chains(): Set<BlockchainType> {
         val accountId = accountManager.activeAccount?.id ?: return emptySet()
+        if (hardwareCardVerificationStorage.isVerificationEnabled(accountId)) return emptySet()
         return localStorage.pushEnabledBlockchainUids
             .map { BlockchainType.fromUid(it) }
             .filterNot { offlineModeManager.isNetworkPaused(accountId, it) }

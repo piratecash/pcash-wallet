@@ -7,6 +7,7 @@ import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.token_guide_address_starts_with
 import cash.p.terminal.resources.token_guide_address_usually_starts_with
 import cash.p.terminal.resources.token_guide_badge_new
+import cash.p.terminal.resources.token_guide_badge_new_address
 import cash.p.terminal.resources.token_guide_badge_old
 import cash.p.terminal.resources.token_guide_badge_open
 import cash.p.terminal.resources.token_guide_badge_own_network
@@ -49,6 +50,7 @@ import cash.p.terminal.resources.token_guide_title_ton
 import cash.p.terminal.resources.token_guide_title_zcash
 import cash.p.terminal.resources.token_guide_ton_v4r2
 import cash.p.terminal.resources.token_guide_ton_w5
+import cash.p.terminal.resources.token_guide_zcash_post_quantum
 import cash.p.terminal.resources.token_guide_zcash_shielded
 import cash.p.terminal.resources.token_guide_zcash_transparent
 import cash.p.terminal.resources.token_guide_zcash_unified
@@ -240,6 +242,12 @@ private val zcashGuide = TokenGuide(
             badge = ResString(Res.string.token_guide_badge_open),
             description = ResString(Res.string.token_guide_zcash_transparent),
             details = AddressFormat("t1", "t1Kz…9QwP"),
+        ),
+        TokenVariant(
+            name = "PQ",
+            badge = ResString(Res.string.token_guide_badge_new_address),
+            description = ResString(Res.string.token_guide_zcash_post_quantum),
+            details = AddressFormat("tu1", "tu1k…4m7x"),
         ),
     ),
     hint = ResString(Res.string.token_guide_hint_zcash, "Unified (u1…)"),

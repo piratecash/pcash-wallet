@@ -203,7 +203,11 @@ fun Wallet.isCosanta() = (token.type == TokenType.Eip20(PirateContracts.COSANTA_
         token.type == TokenType.Eip20(PirateContracts.COSANTA_CONTRACT.lowercase())) &&
         token.blockchainType == BlockchainType.BinanceSmartChain
 
-fun Wallet.isStakingWallet() = isPirateCash() || isCosanta()
+fun Wallet.isWDash() =
+    (token.type as? TokenType.Eip20)?.address.equals(PirateContracts.WDASH_CONTRACT, ignoreCase = true) &&
+        token.blockchainType == BlockchainType.BinanceSmartChain
+
+fun Wallet.isStakingWallet() = isPirateCash() || isCosanta() || isWDash()
 
 /** Canonical mainnet bounceable user-friendly form used for TON jetton masters and NFT collections. */
 fun tonFriendlyAddressOrNull(address: String): String? =

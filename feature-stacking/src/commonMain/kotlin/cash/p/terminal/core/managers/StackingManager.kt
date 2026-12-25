@@ -4,12 +4,11 @@ import cash.p.terminal.core.storage.StorageRouter
 import cash.p.terminal.core.storage.sessionLevel
 import cash.p.terminal.core.tryOrNull
 import cash.p.terminal.entities.StackingCache
-import cash.p.terminal.featureStacking.ui.staking.StackingType
+import cash.p.terminal.wallet.stackingType
 import cash.p.terminal.network.pirate.domain.repository.PiratePlaceRepository
+import cash.p.terminal.premium.domain.PremiumNetworkGate
 import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.wallet.getUniqueKey
-import cash.p.terminal.wallet.isCosanta
-import cash.p.terminal.wallet.isPirateCash
 import co.touchlab.kermit.Logger
 import io.horizontalsystems.core.DispatcherProvider
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -34,6 +33,7 @@ data class StackingInfo(
 class StackingManager(
     private val piratePlaceRepository: PiratePlaceRepository,
     private val router: StorageRouter,
+    private val networkGate: PremiumNetworkGate,
     dispatcherProvider: DispatcherProvider,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + dispatcherProvider.io)
@@ -57,15 +57,12 @@ class StackingManager(
         currentBalance: BigDecimal? = null,
         forceRefresh: Boolean = false,
     ) {
-        val coin = when {
-            wallet.isPirateCash() -> StackingType.PCASH.value.lowercase()
-            wallet.isCosanta() -> StackingType.COSANTA.value.lowercase()
-            else -> {
-                setInfo(wallet, StackingInfo())
-                return
-            }
+        val type = wallet.stackingType()
+        if (type == null) {
+            setInfo(wallet, StackingInfo())
+            return
         }
-        loadInvestmentData(wallet, address, coin, currentBalance, forceRefresh)
+        loadInvestmentData(wallet, address, type.apiCode, currentBalance, forceRefresh)
     }
 
     private fun loadInvestmentData(
@@ -77,7 +74,8 @@ class StackingManager(
     ) {
         scope.launch(
             CoroutineExceptionHandler { _, throwable ->
-                logger.e(throwable) { "Error loading investment data" }
+                // Only the class: the message of a network error carries the URL with the address.
+                logger.e { "Error loading investment data: ${throwable::class.simpleName}" }
                 ensureFallbackZero(wallet)
             }
         ) {
@@ -93,12 +91,21 @@ class StackingManager(
                 return@launch
             }
 
+            // In the offline mode of the network the address must not reach the server.
+            if (networkGate.isBscPaused(wallet.account.id)) {
+                ensureFallbackZero(wallet)
+                return@launch
+            }
+
             val data = piratePlaceRepository.getInvestmentData(
                 coinGeckoUid = coin,
                 address = address,
-            )
-            val unpaid = tryOrNull { data.unrealizedValue.toBigDecimal() } ?: run {
-                logger.e { "Malformed unrealizedValue: ${data.unrealizedValue}" }
+            ) ?: run {
+                ensureFallbackZero(wallet)
+                return@launch
+            }
+            val unpaid = tryOrNull { data.unpaidBalance.toBigDecimal() } ?: run {
+                logger.e { "Malformed unpaidBalance" }
                 ensureFallbackZero(wallet)
                 return@launch
             }

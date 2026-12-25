@@ -1,8 +1,10 @@
 package cash.p.terminal.network.pirate.data.entity
 
+import cash.p.terminal.network.data.serializers.BigDecimalSerializer
 import cash.p.terminal.network.data.serializers.ISO8601InstantSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import java.math.BigDecimal
 import java.time.Instant
 
 @Serializable
@@ -13,8 +15,10 @@ internal data class InvestmentGraphDataDto(
 
 @Serializable
 internal data class PricePointDto(
-    val value: Double,
-    val balance: Double,
+    @Serializable(with = BigDecimalSerializer::class)
+    val value: BigDecimal,
+    @Serializable(with = BigDecimalSerializer::class)
+    val balance: BigDecimal,
     @Serializable(with = ISO8601InstantSerializer::class)
     val from: Instant,
     @Serializable(with = ISO8601InstantSerializer::class)

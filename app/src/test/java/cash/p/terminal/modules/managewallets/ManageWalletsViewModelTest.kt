@@ -104,10 +104,12 @@ class ManageWalletsViewModelTest : KoinTest {
                     AndroidHardwareWalletKeyProvisioner(
                         tangemScanUseCase,
                         TrezorHardwareWalletKeyProvisioner(fetchTrezorPublicKeys, addMonero, accountManager),
-                        addMonero,
-                        accountManager,
-                        ledgerScanToAdd,
-                        hardwarePublicKeyStorage,
+                        LedgerHardwareWalletKeyProvisioner(
+                            addMonero,
+                            accountManager,
+                            ledgerScanToAdd,
+                            hardwarePublicKeyStorage,
+                        ),
                     )
                 }
                 single { offlineOperationGate }
@@ -295,6 +297,19 @@ class ManageWalletsViewModelTest : KoinTest {
         verify(exactly = 1) { service.enable(bep20Token) }
         assertFalse(viewModel.showScanToAddButton)
         confirmVerified(tangemScanUseCase)
+    }
+
+    @Test
+    fun refreshPublicKeys_keyScannedOnAnotherPage_enablesWithoutScan() = runTest(dispatcher) {
+        val viewModel = tangemViewModel(emptyList())
+        assertFalse(viewModel.canEnableWithoutScan(bep20Token))
+        coEvery { hardwarePublicKeyStorage.getAllPublicKeys(tangemAccount.id) } returns
+            listOf(hardwareKey(BlockchainType.BinanceSmartChain, TokenType.Native))
+
+        viewModel.refreshPublicKeys()
+        advanceUntilIdle()
+
+        assertTrue(viewModel.canEnableWithoutScan(bep20Token))
     }
 
     @Test

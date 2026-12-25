@@ -4,6 +4,15 @@ import cash.p.terminal.core.IFeeRateProvider
 import cash.p.terminal.core.adapters.BitcoinBaseAdapter
 import cash.p.terminal.core.managers.EvmKitWrapper
 import cash.p.terminal.entities.transactionrecords.bitcoin.BitcoinTransactionRecord
+import cash.p.terminal.modules.coin.page.CoinPageKey
+import cash.p.terminal.modules.coin.page.CoinPageViewModel
+import cash.p.terminal.modules.market.finance.FinanceTab
+import cash.p.terminal.modules.market.finance.FinanceViewModel
+import cash.p.terminal.modules.market.home.MarketPickViewModel
+import cash.p.terminal.modules.market.home.PickKind
+import cash.p.terminal.modules.market.home.RankLimit
+import cash.p.terminal.modules.market.picker.CoinPickerViewModel
+import cash.p.terminal.modules.market.picker.PickerPurpose
 import cash.p.terminal.modules.transactionInfo.options.SpeedUpCancelType
 import cash.p.terminal.modules.transactionInfo.resendbitcoin.ResendBitcoinViewModel
 import cash.p.terminal.modules.zcashmigration.ZcashMigrationViewModel
@@ -26,6 +35,40 @@ import cash.p.terminal.core.managers.BtcBlockchainManager
 import cash.p.terminal.core.managers.EvmBlockchainManager
 import cash.p.terminal.core.managers.MoneroHardwareGateway
 import cash.p.terminal.core.managers.TrezorAttachments
+import cash.p.terminal.modules.chart.ChartIndicatorStorage
+import cash.p.terminal.ledger.di.LEDGER_TOKEN_DESCRIPTORS
+import cash.p.terminal.ledger.domain.ICreateLedgerWalletUseCase
+import cash.p.terminal.ledger.domain.LedgerAddressVerification
+import cash.p.terminal.ledger.domain.LedgerAppAccess
+import cash.p.terminal.ledger.domain.LedgerAppKeyFetchers
+import cash.p.terminal.ledger.domain.LedgerAttachments
+import cash.p.terminal.ledger.domain.LedgerConnector
+import cash.p.terminal.ledger.domain.LedgerHardwareWalletTokenPolicy
+import cash.p.terminal.ledger.domain.LedgerUserOperations
+import cash.p.terminal.ledger.ethereum.LedgerTokenDescriptorStore
+import cash.p.terminal.ledger.ethereum.LedgerTokenDescriptorSync
+import cash.p.terminal.ledger.ui.LedgerVerifyAddressViewModel
+import cash.p.terminal.ledger.ui.LedgerWalletViewModel
+import cash.p.terminal.ledgerkit.LedgerSession
+import cash.p.terminal.ledgerkit.transport.LedgerTransportProvider
+import cash.p.terminal.shared.desktop.vault.DesktopPreferencesReset
+import cash.p.terminal.shared.desktop.vault.DesktopVaultFiles
+import cash.p.terminal.shared.desktop.vault.TEST_ARGON2
+import cash.p.terminal.shared.desktop.vault.TEST_NOISE
+import cash.p.terminal.vault.PasswordVault
+import cash.p.terminal.wallet.favorites.MarketFavoritesManager
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
+import io.horizontalsystems.core.BaseCurrencyStorage
+import io.horizontalsystems.core.DefaultDispatcherProvider
+import io.horizontalsystems.core.DesktopSettingsStore
+import io.horizontalsystems.core.ILockoutStorage
+import io.horizontalsystems.core.MarketSettingsStore
+import io.horizontalsystems.core.PasswordlessMarkStorage
+import org.koin.dsl.bind
+import org.koin.dsl.binds
+import org.koin.dsl.koinApplication
 import cash.p.terminal.wallet.useCases.ScanToAddUseCase
 import cash.p.terminal.core.managers.TrezorMoneroHeightStore
 import cash.p.terminal.trezor.domain.usecase.ICreateTrezorWalletUseCase
@@ -118,7 +161,7 @@ import cash.p.terminal.feature.wallet.LocalizedAssetReader
 import cash.p.terminal.feature.wallet.SecretActionAuthorizer
 import cash.p.terminal.feature.wallet.WalletPlatformPages
 import cash.p.terminal.feature.wallet.WalletSendPages
-import cash.p.terminal.featureStacking.ui.staking.StackingType
+import cash.p.terminal.wallet.StackingType
 import cash.p.terminal.navigation.AppPages
 import cash.p.terminal.premium.domain.usecase.CheckPremiumUseCase
 import cash.p.terminal.shared.DesktopTestGraph
@@ -170,35 +213,9 @@ import cash.p.terminal.modules.backuplocal.fullbackup.SelectBackupItemsViewModel
 import cash.p.terminal.modules.backuplocal.password.BackupLocalPasswordViewModel
 import cash.p.terminal.modules.backuplocal.password.BackupType
 import cash.p.terminal.modules.btcblockchainsettings.BtcBlockchainSettingsService
-import cash.p.terminal.modules.chart.ChartCurrencyValueFormatterShortened
-import cash.p.terminal.modules.chart.ChartIndicatorSetting
-import cash.p.terminal.modules.coin.CoinService
 import cash.p.terminal.modules.settings.appearance.AppearanceViewModel
 import cash.p.terminal.modules.evmnetwork.EvmNetworkViewModel
 import cash.p.terminal.modules.evmnetwork.addrpc.AddRpcViewModel
-import cash.p.terminal.modules.coin.CoinViewFactory
-import cash.p.terminal.modules.coin.CoinViewModel
-import cash.p.terminal.modules.coin.analytics.CoinAnalyticsModule.RankType
-import cash.p.terminal.modules.coin.analytics.CoinAnalyticsService
-import cash.p.terminal.modules.coin.analytics.CoinAnalyticsViewModel
-import cash.p.terminal.modules.coin.audits.CoinAuditsViewModel
-import cash.p.terminal.modules.coin.coinmarkets.CoinMarketsService
-import cash.p.terminal.modules.coin.coinmarkets.CoinMarketsViewModel
-import cash.p.terminal.modules.coin.detectors.DetectorsViewModel
-import cash.p.terminal.modules.coin.indicators.MacdSettingViewModel
-import cash.p.terminal.modules.coin.indicators.MovingAverageSettingViewModel
-import cash.p.terminal.modules.coin.indicators.RsiSettingViewModel
-import cash.p.terminal.modules.coin.investments.CoinInvestmentsService
-import cash.p.terminal.modules.coin.investments.CoinInvestmentsViewModel
-import cash.p.terminal.modules.coin.majorholders.CoinMajorHoldersViewModel
-import cash.p.terminal.modules.coin.overview.CoinOverviewChartService
-import cash.p.terminal.modules.coin.overview.CoinOverviewService
-import cash.p.terminal.modules.coin.overview.CoinOverviewViewModel
-import cash.p.terminal.modules.coin.ranks.CoinRankViewModel
-import cash.p.terminal.modules.coin.reports.CoinReportsService
-import cash.p.terminal.modules.coin.reports.CoinReportsViewModel
-import cash.p.terminal.modules.coin.treasuries.CoinTreasuriesService
-import cash.p.terminal.modules.coin.treasuries.CoinTreasuriesViewModel
 import cash.p.terminal.modules.createaccount.passphraseterms.PassphraseTermsViewModel
 import cash.p.terminal.modules.manageaccount.backupconfirmkey.BackupConfirmKeyViewModel
 import cash.p.terminal.modules.manageaccount.recoveryphrase.RecoveryPhrasePage
@@ -215,30 +232,6 @@ import cash.p.terminal.modules.nft.NftPreviewViewModel
 import cash.p.terminal.modules.nft.renew.NftDomainRenewViewModel
 import cash.p.terminal.modules.nft.burn.NftBurnViewModel
 import cash.p.terminal.entities.NftItemRecord
-import cash.p.terminal.modules.market.SortingField
-import cash.p.terminal.modules.market.TopMarket
-import cash.p.terminal.modules.market.category.CoinCategoryMarketDataChartService
-import cash.p.terminal.modules.market.category.MarketCategoryService
-import cash.p.terminal.modules.market.category.MarketCategoryViewModel
-import cash.p.terminal.modules.market.filters.MarketFiltersService
-import cash.p.terminal.modules.market.filters.MarketFiltersViewModel
-import cash.p.terminal.modules.market.filtersresult.MarketFiltersResultService
-import cash.p.terminal.modules.market.filtersresult.MarketFiltersResultViewModel
-import cash.p.terminal.modules.market.metricspage.MetricsPageChartService
-import cash.p.terminal.modules.market.metricspage.MetricsPageViewModel
-import cash.p.terminal.modules.market.platform.MarketPlatformCoinsRepository
-import cash.p.terminal.modules.market.platform.MarketPlatformViewModel
-import cash.p.terminal.modules.market.platform.PlatformChartService
-import cash.p.terminal.modules.market.topcoins.MarketTopCoinsViewModel
-import cash.p.terminal.modules.market.topplatforms.Platform
-import cash.p.terminal.modules.market.tvl.TvlChartService
-import cash.p.terminal.modules.market.tvl.TvlChartViewModel
-import cash.p.terminal.modules.market.tvl.TvlService
-import cash.p.terminal.modules.market.tvl.TvlViewItemFactory
-import cash.p.terminal.modules.market.tvl.TvlViewModel
-import cash.p.terminal.modules.metricchart.MetricsType
-import cash.p.terminal.modules.metricchart.ProChartModule
-import cash.p.terminal.modules.metricchart.ProChartService
 import cash.p.terminal.modules.restorelocal.RestoreLocalViewModel
 import cash.p.terminal.modules.watchaddress.WatchAddressViewModel
 import cash.p.terminal.modules.watchaddress.selectblockchains.SelectBlockchainsViewModel
@@ -254,7 +247,6 @@ import cash.p.terminal.core.managers.AddressLabelManager
 import cash.p.terminal.modules.balance.BalancePlatformActions
 import cash.p.terminal.modules.chart.ChartIndicatorManager
 import cash.p.terminal.core.managers.CoinManager
-import cash.p.terminal.wallet.providers.CryptoCompareProvider
 import io.horizontalsystems.core.CurrencyManager
 import cash.p.terminal.core.managers.DeletedAccountsCleanup
 import cash.p.terminal.shared.main.DesktopHudMessenger
@@ -262,7 +254,6 @@ import cash.p.terminal.core.managers.EvmHardwareSigners
 import cash.p.terminal.core.managers.EvmSignerFactory
 import cash.p.terminal.data.repository.EvmTransactionRepository
 import cash.p.terminal.network.pirate.domain.useCase.FiatCurrencyRateService
-import cash.p.terminal.modules.market.tvl.GlobalMarketRepository
 import cash.p.terminal.modules.managewallets.HardwareWalletKeyProvisioner
 import cash.p.terminal.wallet.policy.HardwareWalletTokenPolicy
 import cash.p.terminal.wallet.IAccountCleaner
@@ -285,14 +276,10 @@ import cash.p.terminal.shared.settings.SettingsPages
 import cash.p.terminal.modules.blockchainstatus.StatusReportExporter
 import cash.p.terminal.core.storage.SwapProviderTransactionsStorage
 import cash.p.terminal.core.usecase.SyncPendingMultiSwapUseCase
-import cash.p.terminal.modules.coin.overview.TokenWalletActions
+import cash.p.terminal.modules.coin.TokenWalletActions
 import cash.p.terminal.core.usecase.UpdateSwapProviderTransactionsStatusUseCase
 import cash.p.terminal.network.alphaaml.api.AlphaAmlApi
-import io.horizontalsystems.chartview.chart.AbstractChartService
-import io.horizontalsystems.chartview.chart.ChartModule
-import io.horizontalsystems.chartview.chart.ChartViewModel
 import io.horizontalsystems.core.entities.Blockchain
-import io.horizontalsystems.core.entities.Currency
 import io.horizontalsystems.ethereumkit.core.EthereumKit
 import io.horizontalsystems.ethereumkit.models.RpcSource
 import io.ktor.client.engine.HttpClientEngine
@@ -308,7 +295,6 @@ import org.koin.core.annotation.KoinExperimentalAPI
 import org.koin.dsl.module
 import org.koin.test.verify.ParameterTypeInjection
 import org.koin.test.verify.definition
-import org.koin.test.verify.injectedParameters
 import org.koin.test.verify.verify
 import cash.p.terminal.modules.backupalert.BackupAlertViewModel
 import cash.p.terminal.modules.basecurrency.BaseCurrencySettingsViewModel
@@ -429,7 +415,7 @@ class DesktopKoinGraphTest {
         desktopGraph.verify(
             extraTypes = providedOutsideTheGraph + builtFromInjectedParameters + stakingPageParameters +
                 notReachedOnDesktop + listedInTheDefinitions,
-            injections = injectedParameters(
+            injections = listOf(
                 definition<PassphraseTermsViewModel>(Array<String>::class),
                 definition<HiddenWalletTermsViewModel>(Array<String>::class),
                 definition<SecureResetTermsViewModel>(Array<String>::class),
@@ -458,6 +444,11 @@ class DesktopKoinGraphTest {
                 definition<AddRpcViewModel>(Blockchain::class),
                 definition<SwapSelectCoinViewModel>(Token::class, Account::class),
                 definition<TonConnectSendRequestViewModel>(SignTransaction::class),
+                definition<LedgerSession>(LedgerTransportProvider::class),
+                definition<LedgerAppKeyFetchers>(List::class),
+                definition<LedgerAddressVerification>(List::class),
+                definition<LedgerWalletViewModel>(String::class),
+                definition<LedgerVerifyAddressViewModel>(Wallet::class),
             ) + marketInjections() + coinPageInjections() + walletPageInjections() + sendInjections(),
         )
     }
@@ -520,6 +511,57 @@ class DesktopKoinGraphTest {
         }
     }
 
+    @Test
+    fun get_desktopPreferencesReset_resolvesProductionBindingWithoutCycle() {
+        val tempDir = createTempDirectory().toFile()
+        val koinApp = koinApplication {
+            modules(
+                networkModule,
+                marketModule,
+                marketFeatureModule,
+                desktopFeatureModule,
+                DesktopTestGraph.networkStandIns,
+                module {
+                    single { DesktopTestGraph.marketKitMock() }
+                    single { DesktopVaultFiles(tempDir) }
+                    single { PasswordVault(get<DesktopVaultFiles>().vaultFile, TEST_ARGON2) }
+                    single { TEST_NOISE }
+                    single { DesktopSettingsStore(File(tempDir, "settings.preferences_pb")) } binds arrayOf(
+                        MarketSettingsStore::class,
+                        BaseCurrencyStorage::class,
+                        ILockoutStorage::class,
+                        PasswordlessMarkStorage::class,
+                    )
+                    single {
+                        MarketFavoritesManager(
+                            PreferenceDataStoreFactory.create { File(tempDir, "favorites.preferences_pb") },
+                            mockk(relaxed = true),
+                        )
+                    }
+                    single {
+                        DesktopChartIndicatorStorage(
+                            File(tempDir, "indicators.preferences_pb"),
+                            Gson(),
+                            DefaultDispatcherProvider(),
+                        )
+                    } bind ChartIndicatorStorage::class
+                    single<DataStore<Preferences>>(LEDGER_TOKEN_DESCRIPTORS) {
+                        PreferenceDataStoreFactory.create {
+                            File(tempDir, "ledger_token_descriptors.preferences_pb")
+                        }
+                    }
+                },
+            )
+        }
+        try {
+            assertIs<DesktopPreferencesReset>(koinApp.koin.get<DesktopPreferencesReset>())
+            assertIs<LedgerTokenDescriptorSync>(koinApp.koin.get<LedgerTokenDescriptorSync>())
+        } finally {
+            koinApp.close()
+            tempDir.deleteRecursively()
+        }
+    }
+
     /** The storage opens at the first unlock: until then these may stop at it, and at nothing else. */
     private fun assertStopsOnlyAtTheLockedStorage(type: KClass<*>, resolve: () -> Unit) {
         try {
@@ -550,45 +592,23 @@ class DesktopKoinGraphTest {
             AddressCheckBlockchainSelectorViewModel::class to null,
             UnifiedAddressCheckerViewModel::class to { parametersOf("address") },
             internalClass("hardwarewallet.HardwareWalletViewModel") to null,
+            LedgerWalletViewModel::class to { parametersOf("Ledger") },
+            LedgerVerifyAddressViewModel::class to { parametersOf(wallet) },
             // Not BlockchainStatusViewModel: its init reads the locked log DB on IO; verify() covers it.
         )
     }
 
-    private fun marketInjections() = arrayOf(
-        definition<MarketTopCoinsViewModel>(TopMarket::class, SortingField::class),
-        definition<MarketFiltersViewModel>(MarketFiltersService::class),
-        definition<MarketFiltersResultViewModel>(MarketFiltersResultService::class),
-        definition<MarketCategoryViewModel>(MarketCategoryService::class),
-        definition<MarketPlatformViewModel>(Platform::class, MarketPlatformCoinsRepository::class),
-        definition<ChartViewModel>(AbstractChartService::class, ChartModule.ChartNumberFormatter::class),
-        definition<CoinCategoryMarketDataChartService>(String::class),
-        definition<PlatformChartService>(Platform::class),
-        definition<TvlViewModel>(TvlService::class, TvlViewItemFactory::class),
-        definition<TvlChartViewModel>(TvlChartService::class, ChartCurrencyValueFormatterShortened::class),
-        definition<MetricsPageViewModel>(MetricsType::class),
-        definition<MetricsPageChartService>(MetricsType::class),
+    private fun marketInjections() = listOf(
+        definition<MarketPickViewModel>(PickKind::class, RankLimit::class),
+        definition<FinanceViewModel>(FinanceTab::class),
+        definition<CoinPickerViewModel>(PickerPurpose::class),
     )
 
-    private fun coinPageInjections() = arrayOf(
-        definition<CoinViewModel>(FullCoin::class, CoinService::class, List::class),
-        definition<CoinOverviewViewModel>(FullCoin::class, CoinOverviewService::class, CoinViewFactory::class),
-        definition<CoinOverviewChartService>(String::class),
-        definition<ProChartService>(String::class, ProChartModule.ChartType::class),
-        definition<MovingAverageSettingViewModel>(ChartIndicatorSetting::class),
-        definition<MacdSettingViewModel>(ChartIndicatorSetting::class),
-        definition<RsiSettingViewModel>(ChartIndicatorSetting::class),
-        definition<CoinAnalyticsViewModel>(CoinAnalyticsService::class, String::class),
-        definition<CoinAuditsViewModel>(List::class),
-        definition<CoinMarketsViewModel>(CoinMarketsService::class),
-        definition<CoinInvestmentsViewModel>(CoinInvestmentsService::class),
-        definition<CoinMajorHoldersViewModel>(String::class, Blockchain::class, CoinViewFactory::class),
-        definition<CoinReportsViewModel>(CoinReportsService::class),
-        definition<CoinTreasuriesViewModel>(CoinTreasuriesService::class),
-        definition<DetectorsViewModel>(String::class, List::class),
-        definition<CoinRankViewModel>(RankType::class, Currency::class),
+    private fun coinPageInjections() = listOf(
+        definition<CoinPageViewModel>(CoinPageKey::class),
     )
 
-    private fun sendInjections() = arrayOf(
+    private fun sendInjections() = listOf(
         definition<AmountInputModeViewModel>(String::class),
         definition<AmountInputViewModel2>(String::class, Int::class, AmountInputType::class),
         definition<AddressParserViewModel>(IAddressParser::class, PrefilledData::class),
@@ -629,7 +649,7 @@ class DesktopKoinGraphTest {
     /** These send classes are internal to feature-wallet; a rename fails here with ClassNotFoundException. */
     private fun internalClass(name: String) = Class.forName("cash.p.terminal.modules.$name").kotlin
 
-    private fun walletPageInjections() = arrayOf(
+    private fun walletPageInjections() = listOf(
         definition<OfflineModeToggleViewModel>(Wallet::class),
         definition<TokenBalanceViewModel>(Wallet::class),
         definition<CreationBlockViewModel>(Wallet::class),
@@ -761,16 +781,22 @@ class DesktopKoinGraphTest {
             MoneroHardwareGateway::class,
             TrezorAttachments::class,
             TrezorMoneroHeightStore::class,
+            LedgerSession::class,
+            LedgerAppAccess::class,
+            LedgerUserOperations::class,
+            LedgerConnector::class,
+            LedgerAttachments::class,
+            LedgerTokenDescriptorSync::class,
+            LedgerTokenDescriptorStore::class,
+            LedgerHardwareWalletTokenPolicy::class,
             AddressLabelManager::class,
             ChartIndicatorManager::class,
             CoinManager::class,
-            CryptoCompareProvider::class,
             CurrencyManager::class,
             DesktopHudMessenger::class,
             EvmHardwareSigners::class,
             EvmSignerFactory::class,
             FiatCurrencyRateService::class,
-            GlobalMarketRepository::class,
             HardwareWalletTokenPolicy::class,
             IBackupManager::class,
             IConnectivityManager::class,
@@ -812,6 +838,7 @@ class DesktopKoinGraphTest {
             HardwareWalletKeyProvisioner::class,
             ScanToAddUseCase::class,
             ICreateTrezorWalletUseCase::class,
+            ICreateLedgerWalletUseCase::class,
             CheckPremiumUseCase::class,
             BalancePlatformActions::class,
             TonConnectManager::class,
