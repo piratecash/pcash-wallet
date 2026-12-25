@@ -4,18 +4,13 @@ set -euo pipefail
 tools_dir=$(cd "$(dirname "$0")" && pwd)
 repo=$(cd "$tools_dir/.." && pwd)
 key=${GPG_KEY_ID:-A6F0CB1BB25FFE99}
-if [[ ${1:-} == --help && $# == 1 ]]; then
-    echo "Usage: tools/sign-desktop.sh"
-    echo "Signs the desktop release packages and SHA-256 files using GPG_KEY_ID (default: $key)."
-    exit 0
-fi
-[[ $# == 0 ]] || { echo "Usage: tools/sign-desktop.sh" >&2; exit 2; }
 source "$tools_dir/desktop/release-files.sh"
+select_release "Signs the desktop release packages and SHA-256 files using GPG_KEY_ID (default: $key)." "$@"
 
 sign_desktop() {
     for path in "${files[@]}"; do
         [[ -s $release/$path ]] || {
-            echo "Missing $release/$path. Run tools/build-desktop.sh first." >&2; exit 1;
+            echo "Missing $release/$path. Run tools/build-desktop.sh${1:+ $1} first." >&2; exit 1;
         }
         ln "$release/$path" "$pending/$path"
     done
@@ -34,4 +29,4 @@ sign_desktop() {
     done
 }
 
-with_release_lock sign_desktop
+with_release_lock sign_desktop "$@"
