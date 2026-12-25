@@ -19,6 +19,11 @@ import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkAll
 import io.mockk.verify
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -27,6 +32,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class AddressPoisoningViewModelTest {
 
     private val localStorage = mockk<TransactionSettingsStorage>(relaxed = true)
@@ -36,6 +42,8 @@ class AddressPoisoningViewModelTest {
 
     @Before
     fun setUp() {
+        // On the real main thread a state update outlives unmockkAll() and fails the next test class.
+        Dispatchers.setMain(UnconfinedTestDispatcher())
         mockkObject(DateHelper)
         mockkObject(Translator)
         every { DateHelper.shortDate(any(), any(), any()) } returns "Apr 6"
@@ -52,6 +60,7 @@ class AddressPoisoningViewModelTest {
 
     @After
     fun tearDown() {
+        Dispatchers.resetMain()
         unmockkAll()
     }
 
