@@ -170,7 +170,7 @@ class TransactionInfoService(
                 )
                 is TonTransactionRecord -> buildList {
                     add(tx.mainValue?.coinUid)
-                    add(tx.fee.coinUid)
+                    add(tx.fee?.coinUid)
 
                     tx.actions.forEach { action ->
                         when (val actionType = action.type) {
