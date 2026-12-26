@@ -6,12 +6,9 @@ import cash.p.terminal.core.managers.TransactionHiddenManager
 import cash.p.terminal.core.ITermsManager
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
@@ -40,6 +37,8 @@ import cash.p.terminal.modules.settings.about.ContactOptionsSheet
 import cash.p.terminal.modules.settings.appearance.AppearancePage
 import cash.p.terminal.modules.settings.appstatus.AppStatusPage
 import cash.p.terminal.modules.settings.donate.DonateTokenSelectPage
+import cash.p.terminal.modules.softwareupdate.AppUpdateChecker
+import cash.p.terminal.modules.softwareupdate.SoftwareUpdatePage
 import cash.p.terminal.modules.tonconnect.TonConnectMainPage
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
@@ -47,6 +46,7 @@ import cash.p.terminal.shared.DesktopTestGraph
 import cash.p.terminal.shared.PcashApp
 import cash.p.terminal.shared.TestWindowHost
 import cash.p.terminal.shared.desktop.session.mnemonicAccount
+import cash.p.terminal.shared.shows
 import cash.p.terminal.ui_compose.components.UrlOpener
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import cash.p.terminal.wallet.Account
@@ -202,7 +202,7 @@ class DesktopMainPageDesktopTest {
         showApp()
         onNodeWithContentDescription(SETTINGS).performClick()
 
-        listOf("Mini App", "WalletConnect", "Software Updates", "Advanced Security", "Rate Us")
+        listOf("Mini App", "WalletConnect", "Advanced Security", "Rate Us")
             .forEach { onNodeWithText(it).assertDoesNotExist() }
         onNodeWithText("About App").performScrollTo().assertExists()
     }
@@ -250,6 +250,32 @@ class DesktopMainPageDesktopTest {
         openSetting(SEND_RAW_TX)
 
         assertIs<OfflineBroadcastInputPage>(navigation.lastOrNull())
+    }
+
+    @Test
+    fun settings_softwareUpdates_opensTheUpdateScreen() = runDesktopComposeUiTest {
+        openSetting(SOFTWARE_UPDATES)
+
+        assertIs<SoftwareUpdatePage>(navigation.lastOrNull())
+    }
+
+    @Test
+    fun updateAvailable_becomesTrue_marksTheSettingsTabAndTheRow() = runDesktopComposeUiTest {
+        val updateAvailable = MutableStateFlow(false)
+        val checker = mockk<AppUpdateChecker>(relaxed = true)
+        every { checker.updateAvailable } returns updateAvailable
+        loadKoinModules(module { single { checker } })
+        acceptTerms()
+        accountList.value = listOf(mnemonicAccount(isBackedUp = true))
+        showApp()
+        onNodeWithContentDescription(SETTINGS).performClick()
+        onNodeWithTag(MAIN_DESTINATION_ALERT_TAG, useUnmergedTree = true).assertDoesNotExist()
+        assertFalse(onNodeWithText(SOFTWARE_UPDATES).performScrollTo().shows(statusError))
+
+        runOnIdle { updateAvailable.value = true }
+
+        onNodeWithTag(MAIN_DESTINATION_ALERT_TAG, useUnmergedTree = true).assertExists()
+        assertTrue(onNodeWithText(SOFTWARE_UPDATES).shows(statusError))
     }
 
     @Test
@@ -322,11 +348,7 @@ class DesktopMainPageDesktopTest {
 
     @Test
     fun settingsTab_accountWithoutBackup_showsAlertDotOnTheIconCorner() = runDesktopComposeUiTest {
-        val termsManager = mockk<ITermsManager>(relaxed = true) {
-            every { allTermsAccepted } returns true
-            every { termsAcceptedSignalFlow } returns emptyFlow()
-        }
-        loadKoinModules(module { single<ITermsManager> { termsManager } })
+        acceptTerms()
         accountList.value = listOf(mnemonicAccount(isBackedUp = true))
         showApp()
         onNodeWithTag(MAIN_DESTINATION_ALERT_TAG, useUnmergedTree = true).assertDoesNotExist()
@@ -408,6 +430,14 @@ class DesktopMainPageDesktopTest {
         onNodeWithText(title).performScrollTo().performClick()
     }
 
+    private fun acceptTerms() {
+        val termsManager = mockk<ITermsManager>(relaxed = true) {
+            every { allTermsAccepted } returns true
+            every { termsAcceptedSignalFlow } returns emptyFlow()
+        }
+        loadKoinModules(module { single<ITermsManager> { termsManager } })
+    }
+
     private fun appearanceStore() = GlobalContext.get().get<AppearanceSettingsStore>()
 
     private fun tabStorage() = GlobalContext.get().get<MainTabStorage>()
@@ -423,11 +453,6 @@ class DesktopMainPageDesktopTest {
                 PcashApp(remember { navigation })
             }
         }
-    }
-
-    private fun SemanticsNodeInteraction.shows(color: Color): Boolean {
-        val pixels = captureToImage().toPixelMap()
-        return (0 until pixels.width).any { x -> (0 until pixels.height).any { y -> pixels[x, y] == color } }
     }
 
     private companion object {
@@ -449,6 +474,7 @@ class DesktopMainPageDesktopTest {
         const val SAVE_TO_FILE = "Save to file"
         const val APP_CACHE = "App Cache"
         const val DONATE = "Donate"
+        const val SOFTWARE_UPDATES = "Software Updates"
         const val SWAP_PROVIDERS = "Swap Providers"
         const val SEND_RAW_TX = "Send RAW TX"
     }

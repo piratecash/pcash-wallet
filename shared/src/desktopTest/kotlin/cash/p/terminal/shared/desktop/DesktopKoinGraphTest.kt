@@ -230,7 +230,11 @@ import cash.p.terminal.modules.watchaddress.WatchAddressViewModel
 import cash.p.terminal.modules.watchaddress.selectblockchains.SelectBlockchainsViewModel
 import cash.p.terminal.network.data.AppHeadersProvider
 import cash.p.terminal.network.di.networkModule
-import cash.p.terminal.network.github.data.GithubApiConfig
+import cash.p.terminal.modules.softwareupdate.AppUpdateLauncher
+import cash.p.terminal.modules.softwareupdate.SoftwareUpdateViewModel
+import cash.p.terminal.modules.softwareupdate.changelog.VersionChangelogViewModel
+import cash.p.terminal.modules.softwareupdate.domain.ChangelogRequest
+import cash.p.terminal.modules.softwareupdate.history.VersionHistoryViewModel
 import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.IDeletedWalletRestorer
 import cash.p.terminal.wallet.PassphraseValidator
@@ -403,8 +407,7 @@ class DesktopKoinGraphTest {
         }
 
         desktopGraph.verify(
-            extraTypes = providedOutsideTheGraph + builtFromInjectedParameters + stakingPageParameters +
-                notReachedOnDesktop,
+            extraTypes = providedOutsideTheGraph + builtFromInjectedParameters + stakingPageParameters,
             injections = listOf(
                 definition<PassphraseTermsViewModel>(Array<String>::class),
                 definition<HiddenWalletTermsViewModel>(Array<String>::class),
@@ -574,6 +577,9 @@ class DesktopKoinGraphTest {
             SyncErrorViewModel::class to { parametersOf(wallet) },
             ContactsViewModel::class to { parametersOf(Mode.Full) },
             AddressCheckerViewModel::class to null,
+            SoftwareUpdateViewModel::class to null,
+            VersionHistoryViewModel::class to null,
+            VersionChangelogViewModel::class to { parametersOf(ChangelogRequest.archived("2.3")) },
             LoggingSettingsViewModel::class to null,
             LoggingListViewModel::class to null,
             LoggingDetailViewModel::class to { parametersOf(1L) },
@@ -662,6 +668,7 @@ class DesktopKoinGraphTest {
         definition<UnifiedAddressCheckerViewModel>(String::class),
         definition<ZcashMigrationViewModel>(Wallet::class),
         definition<RestoreMnemonicViewModel>(QrSchemeTag::class),
+        definition<VersionChangelogViewModel>(ChangelogRequest::class),
         definition<EmergencyTransferViewModel>(EmergencyTransferInput::class),
         definition<EmergencyReportViewModel>(EmergencyReportInput::class),
         definition<ResendBitcoinViewModel>(
@@ -733,6 +740,8 @@ class DesktopKoinGraphTest {
 
     private companion object {
         val lookedUpByWalletScreens = listOf(
+            AppUpdateLauncher::class,
+            DesktopUpdateAutoCheck::class,
             WalletPlatformPages::class,
             WalletSendPages::class,
             IBalanceHiddenManager::class,
@@ -922,8 +931,5 @@ class DesktopKoinGraphTest {
 
         /** The staking view model is internal; its optional initial tab comes as a parameter. */
         val stakingPageParameters = listOf(StackingType::class)
-
-        /** GitHub release checks have no desktop screen that resolves them. */
-        val notReachedOnDesktop = listOf(GithubApiConfig::class)
     }
 }

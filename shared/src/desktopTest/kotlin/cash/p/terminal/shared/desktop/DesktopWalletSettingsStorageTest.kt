@@ -2,6 +2,7 @@ package cash.p.terminal.shared.desktop
 
 import cash.p.terminal.entities.AppVersion
 import cash.p.terminal.modules.amount.AmountInputType
+import cash.p.terminal.modules.softwareupdate.domain.UpdateCheckInterval
 import cash.p.terminal.wallet.amount.BitcoinUnit
 import io.horizontalsystems.core.DesktopSettingsStore
 import io.mockk.mockk
@@ -114,13 +115,30 @@ class DesktopWalletSettingsStorageTest {
     }
 
     @Test
-    fun appVersions_nothingStored_isEmpty() {
-        assertEquals(emptyList(), storage.appVersions)
+    fun appUpdate_nothingStored_checksDailyAndHasNoKnownVersion() {
+        assertEquals(UpdateCheckInterval.DAY, storage.updateCheckInterval)
+        assertEquals(0L, storage.lastUpdateCheckTimestamp)
+        assertNull(storage.latestKnownVersion)
+    }
+
+    @Test
+    fun appUpdate_written_isReadBackAndVersionCanBeForgotten() {
+        storage.updateCheckInterval = UpdateCheckInterval.WEEK
+        storage.lastUpdateCheckTimestamp = 1_700_000_000_000L
+        storage.latestKnownVersion = "2.4.0"
+
+        assertEquals(UpdateCheckInterval.WEEK, storage.updateCheckInterval)
+        assertEquals(1_700_000_000_000L, storage.lastUpdateCheckTimestamp)
+        assertEquals("2.4.0", storage.latestKnownVersion)
+
+        storage.latestKnownVersion = null
+        assertNull(storage.latestKnownVersion)
     }
 
     @Test
     fun appVersions_written_isReadBack() {
         val versions = listOf(AppVersion("1.0.0", 10L), AppVersion("1.1.0", 20L))
+        assertEquals(emptyList(), storage.appVersions)
 
         storage.appVersions = versions
 
