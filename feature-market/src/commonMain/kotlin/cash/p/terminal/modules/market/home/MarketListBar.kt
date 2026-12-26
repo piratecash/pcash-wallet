@@ -1,6 +1,7 @@
 package cash.p.terminal.modules.market.home
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +18,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import cash.p.terminal.modules.market.MarketModule.Tab
 import cash.p.terminal.modules.market.finance.FinanceTab
@@ -187,7 +189,12 @@ fun WalletSummaryCard(
             onOpenPeriods = actions.onOpenPeriods,
         )
         Row(
-            modifier = Modifier.padding(top = 4.dp).fillMaxWidth().testTag("total"),
+            modifier = Modifier.padding(top = 4.dp).fillMaxWidth().testTag("total").clickable(
+                interactionSource = null,
+                indication = null,
+                role = Role.Button,
+                onClick = actions.onToggleBalance,
+            ),
             verticalAlignment = Alignment.Bottom,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
