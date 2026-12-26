@@ -1326,7 +1326,6 @@
     <string name="token_guide_address_usually_starts_with">Adresse beginnt meist mit</string>
     <string name="token_guide_own_address_version">eigene für jede Version</string>
     <string name="token_guide_own_address_variant">eigene für jeden Typ</string>
-    <string name="token_guide_staking">Staking</string>
     <string name="token_guide_staking_available">Verfügbar</string>
     <string name="token_guide_staking_unavailable">Nicht verfügbar</string>
     <string name="token_guide_contract">Contract</string>
@@ -1807,10 +1806,10 @@ Die App ermöglicht es Ihnen, aus Bequemlichkeit ein Backup mit einem einfachen 
     <string name="Contacts_Error_DefinedName">Dieser Name existiert bereits</string>
 
     <!-- Stacking screen -->
-    <string name="stacking">Stacking</string>
+    <string name="staking">Staking</string>
     <string name="no_active_stacking">Es gibt keine aktiven Staking-Transaktionen.</string>
-    <string name="no_active_stacking_pirate_description">PIRATE Staking: Starten Sie mit 100 Token und verdienen Sie _annual_interest_ jährliche Rendite!</string>
-    <string name="no_active_stacking_cosanta_description">COSANTA Staking: Starten Sie mit 1 Token und verdienen Sie _annual_interest_ jährliche Rendite!</string>
+    <string name="no_active_stacking_pirate_description">PIRATE-Staking: Starten Sie mit 100 Token und verdienen Sie _annual_interest_ jährliche Rendite!</string>
+    <string name="no_active_stacking_cosanta_description">COSANTA-Staking: Starten Sie mit 1 Token und verdienen Sie _annual_interest_ jährliche Rendite!</string>
     <string name="buy_to_activate_premium">⭐ Halten Sie PIRATE und COSA, um zusätzliche Funktionen zu aktivieren. Die Bedingungen stehen auf der Premium-Seite.</string>
     <string name="tokens">tokens</string>
     <string name="buy_pirate">PirateCash kaufen</string>
@@ -1931,9 +1930,9 @@ Die App ermöglicht es Ihnen, aus Bequemlichkeit ein Backup mit einem einfachen 
     <string name="staking_chart_mode_both">Beide</string>
     <string name="staking_chart_no_fiat_estimate">Keine Schätzung in %1$s</string>
     <string name="payouts_history">Payouts History</string>
-    <string name="pos_calculator">POS Calculator</string>
-    <string name="pos_calculator_pirate_description">Calculation of profitability mining PirateCash staking in the pool.</string>
-    <string name="pos_calculator_cosanta_description">Calculation of profitability mining Cosanta in the pool.</string>
+    <string name="pos_calculator">POS-Rechner</string>
+    <string name="pos_calculator_pirate_description">Berechnung der Rentabilität des PirateCash-Minings beim Staking im Pool.</string>
+    <string name="pos_calculator_cosanta_description">Berechnung der Rentabilität des Cosanta-Minings im Pool.</string>
     <string name="enter_coin_amount">Enter Coin Amount</string>
     <string name="period">Period</string>
     <string name="done">Done</string>
@@ -3614,7 +3613,6 @@ Die App ermöglicht es Ihnen, aus Bequemlichkeit ein Backup mit einem einfachen 
     <string name="market_finance_portfolio_note">Änderung im Zeitraum bei aktuellen Beständen</string>
     <string name="market_finance_ecosystem_period">Coins des P.CASH-Ökosystems · letzte 24 Stunden</string>
     <string name="market_finance_volume">Volumen</string>
-    <string name="market_finance_staking">Staking</string>
     <string name="market_finance_calculate_staking">Staking berechnen</string>
     <string name="market_staking_invalid">Geben Sie 0,000001 bis 9.999.999 mit bis zu 6 Nachkommastellen ein.</string>
     <string name="market_staking_rate">Richtzinssatz</string>

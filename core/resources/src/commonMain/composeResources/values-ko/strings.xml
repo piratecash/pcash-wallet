@@ -1331,7 +1331,6 @@
     <string name="token_guide_address_usually_starts_with">주소는 보통 다음으로 시작</string>
     <string name="token_guide_own_address_version">버전마다 별도</string>
     <string name="token_guide_own_address_variant">유형마다 별도</string>
-    <string name="token_guide_staking">스테이킹</string>
     <string name="token_guide_staking_available">가능</string>
     <string name="token_guide_staking_unavailable">불가</string>
     <string name="token_guide_contract">컨트랙트</string>
@@ -1811,7 +1810,7 @@
     <string name="Contacts_Error_DefinedName">해당 이름은 이미 존재합니다</string>
 
     <!-- Stacking screen -->
-    <string name="stacking">Stacking</string>
+    <string name="staking">스테이킹</string>
     <string name="no_active_stacking">활성화된 스테이킹 트랜잭션이 없습니다.</string>
     <string name="no_active_stacking_pirate_description">PIRATE 스테이킹: 100 토큰으로 시작하고 연 _annual_interest_의 수익을 얻으세요!</string>
     <string name="no_active_stacking_cosanta_description">COSANTA 스테이킹: 1 토큰으로 시작하고 연 _annual_interest_의 수익을 얻으세요!</string>
@@ -1933,9 +1932,9 @@
     <string name="staking_chart_mode_both">둘 다</string>
     <string name="staking_chart_no_fiat_estimate">%1$s 추정치 없음</string>
     <string name="payouts_history">Payouts History</string>
-    <string name="pos_calculator">POS Calculator</string>
-    <string name="pos_calculator_pirate_description">Calculation of profitability mining PirateCash staking in the pool.</string>
-    <string name="pos_calculator_cosanta_description">Calculation of profitability mining Cosanta in the pool.</string>
+    <string name="pos_calculator">POS 계산기</string>
+    <string name="pos_calculator_pirate_description">풀에서 스테이킹할 때의 PirateCash 채굴 수익성 계산입니다.</string>
+    <string name="pos_calculator_cosanta_description">풀에서의 Cosanta 채굴 수익성 계산입니다.</string>
     <string name="enter_coin_amount">Enter Coin Amount</string>
     <string name="period">Period</string>
     <string name="done">Done</string>
@@ -3589,7 +3588,6 @@
     <string name="market_finance_portfolio_note">현재 보유량 기준 기간 변동</string>
     <string name="market_finance_ecosystem_period">P.CASH 생태계 코인 · 최근 24시간</string>
     <string name="market_finance_volume">거래량</string>
-    <string name="market_finance_staking">스테이킹</string>
     <string name="market_finance_calculate_staking">스테이킹 계산</string>
     <string name="market_staking_invalid">0.000001에서 9,999,999 사이, 소수점 이하 최대 6자리로 입력하세요.</string>
     <string name="market_staking_rate">예상 이율</string>

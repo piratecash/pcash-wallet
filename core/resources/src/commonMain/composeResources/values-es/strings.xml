@@ -1326,7 +1326,6 @@
     <string name="token_guide_address_usually_starts_with">La dirección suele empezar por</string>
     <string name="token_guide_own_address_version">distinta en cada versión</string>
     <string name="token_guide_own_address_variant">distinta en cada tipo</string>
-    <string name="token_guide_staking">Staking</string>
     <string name="token_guide_staking_available">Disponible</string>
     <string name="token_guide_staking_unavailable">No disponible</string>
     <string name="token_guide_contract">Contrato</string>
@@ -1807,7 +1806,7 @@ La aplicación le permite crear una copia de seguridad con una contraseña senci
     <string name="Contacts_Error_DefinedName">El nombre ya existe</string>
 
     <!-- Stacking screen -->
-    <string name="stacking">Stacking</string>
+    <string name="staking">Staking</string>
     <string name="no_active_stacking">No hay transacciones de staking activas.</string>
     <string name="no_active_stacking_pirate_description">Staking de PIRATE: ¡Empieza con 100 tokens y obtén _annual_interest_ de rendimiento anual!</string>
     <string name="no_active_stacking_cosanta_description">Staking de COSANTA: ¡Empieza con 1 token y obtén _annual_interest_ de rendimiento anual!</string>
@@ -1931,9 +1930,9 @@ La aplicación le permite crear una copia de seguridad con una contraseña senci
     <string name="staking_chart_mode_both">Ambos</string>
     <string name="staking_chart_no_fiat_estimate">Sin estimación en %1$s</string>
     <string name="payouts_history">Payouts History</string>
-    <string name="pos_calculator">POS Calculator</string>
-    <string name="pos_calculator_pirate_description">Calculation of profitability mining PirateCash staking in the pool.</string>
-    <string name="pos_calculator_cosanta_description">Calculation of profitability mining Cosanta in the pool.</string>
+    <string name="pos_calculator">Calculadora POS</string>
+    <string name="pos_calculator_pirate_description">Cálculo de la rentabilidad de la minería de PirateCash con staking en el pool.</string>
+    <string name="pos_calculator_cosanta_description">Cálculo de la rentabilidad de la minería de Cosanta en el pool.</string>
     <string name="enter_coin_amount">Enter Coin Amount</string>
     <string name="period">Period</string>
     <string name="done">Done</string>
@@ -3628,7 +3627,6 @@ La aplicación le permite crear una copia de seguridad con una contraseña senci
     <string name="market_finance_portfolio_note">Cambio del período con los saldos actuales</string>
     <string name="market_finance_ecosystem_period">Monedas del ecosistema P.CASH · últimas 24 horas</string>
     <string name="market_finance_volume">Volumen</string>
-    <string name="market_finance_staking">Staking</string>
     <string name="market_finance_calculate_staking">Calcular staking</string>
     <string name="market_staking_invalid">Introduce de 0,000001 a 9.999.999, con hasta 6 decimales.</string>
     <string name="market_staking_rate">Tasa orientativa</string>

@@ -91,7 +91,7 @@ import cash.p.terminal.resources.ic_swap_24
 import cash.p.terminal.resources.multi_swap_unfinished
 import cash.p.terminal.resources.multi_swap_unfinished_plural
 import cash.p.terminal.resources.nft_collections
-import cash.p.terminal.resources.stacking
+import cash.p.terminal.resources.staking
 import cash.p.terminal.resources.staking_details
 import cash.p.terminal.ui_compose.Select
 import cash.p.terminal.ui_compose.components.BalanceActionButton
@@ -296,7 +296,7 @@ fun BalanceItems(
                                         if (viewModel.isStackingEnabled) {
                                             BalanceActionButton(
                                                 icon = Res.drawable.ic_coins_stacking,
-                                                label = stringResource(Res.string.stacking),
+                                                label = stringResource(Res.string.staking),
                                                 onClick = {
                                                     navigation.slideFromRight(StackingPage(null))
                                                 },

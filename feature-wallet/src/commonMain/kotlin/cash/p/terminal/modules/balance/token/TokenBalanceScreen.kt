@@ -192,7 +192,7 @@ import cash.p.terminal.resources.rescan_history_in_progress
 import cash.p.terminal.resources.rescan_history_in_progress_description
 import cash.p.terminal.resources.send_success_queued
 import cash.p.terminal.resources.shield_funds
-import cash.p.terminal.resources.stacking
+import cash.p.terminal.resources.staking
 import cash.p.terminal.resources.staking_active
 import cash.p.terminal.resources.staking_inactive
 import cash.p.terminal.resources.staking_next_accrual_in_hours
@@ -2262,7 +2262,7 @@ private fun ButtonsRow(
                 if (viewItem.wallet.isStakingWallet()) {
                     BalanceActionButton(
                         icon = Res.drawable.ic_coins_stacking,
-                        label = stringResource(Res.string.stacking),
+                        label = stringResource(Res.string.staking),
                         onClick = onStackingClicked,
                     )
                 }
@@ -2298,7 +2298,7 @@ private fun ButtonsRow(
                 if (viewItem.wallet.isStakingWallet()) {
                     BalanceActionButton(
                         icon = Res.drawable.ic_coins_stacking,
-                        label = stringResource(Res.string.stacking),
+                        label = stringResource(Res.string.staking),
                         onClick = onStackingClicked,
                     )
                 }

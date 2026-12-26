@@ -1314,7 +1314,6 @@
     <string name="token_guide_address_usually_starts_with">Адреса зазвичай починається з</string>
     <string name="token_guide_own_address_version">своя в кожної версії</string>
     <string name="token_guide_own_address_variant">своя в кожного варіанта</string>
-    <string name="token_guide_staking">Стейкінг</string>
     <string name="token_guide_staking_available">Є</string>
     <string name="token_guide_staking_unavailable">Немає</string>
     <string name="token_guide_contract">Контракт</string>
@@ -1685,27 +1684,27 @@
     <string name="Contacts_Error_DefinedName">Таке ім\u0027я вже існує</string>
 
     <!-- Stacking screen -->
-    <string name="stacking">Стекінг</string>
+    <string name="staking">Стейкінг</string>
     <string name="no_active_stacking">Немає активних стейкінг-транзакцій.</string>
     <string name="no_active_stacking_pirate_description">Стейкінг PIRATE: Для активації стейкінгу необхідно ще 100 токенів і будете отримувати _annual_interest_ річних!</string>
-    <string name="no_active_stacking_cosanta_description">COSANTA Стейкінг: Внесіть 1 токен і будете отримувати _annual_interest_ річних!</string>
+    <string name="no_active_stacking_cosanta_description">Стейкінг COSANTA: Внесіть 1 токен і будете отримувати _annual_interest_ річних!</string>
     <string name="buy_to_activate_premium">⭐ Тримайте PIRATE і COSA, щоб активувати додаткові можливості. Умови — на сторінці Преміуму.</string>
     <string name="tokens">токени</string>
     <string name="buy_pirate">Купити PirateCash</string>
-    <string name="staking_details">Деталі стекінгу</string>
+    <string name="staking_details">Деталі стейкінгу</string>
     <string name="buy_cosanta">Купити Cosanta</string>
     <string name="waiting_for_stacking">Стейкінг монет почнеться не пізніше ніж через %1$d годин</string>
     <string name="total_balance">Загальний баланс</string>
     <string name="total_income">Загальний дохід</string>
     <string name="unpaid">Невиплачено</string>
-    <string name="staking_unpaid">Очікуючі виплати за стекінг</string>
-    <string name="staking_active">Стекінг активний</string>
-    <string name="staking_inactive">Стекінг неактивний</string>
+    <string name="staking_unpaid">Очікуючі виплати за стейкінг</string>
+    <string name="staking_active">Стейкінг активний</string>
+    <string name="staking_inactive">Стейкінг неактивний</string>
     <string name="staking_unpaid_info_title">Інформація про виплати</string>
     <string name="staking_unpaid_info_body_pirate">Кількість коштів, отримана шляхом стейкінгу токенів, яка ще не була виплачена.\nВиплата здійснюється раз на добу за умови наявності 100 токенів на невиплаченому залишку та після спливання 9 годин з моменту їх надходження.</string>
     <string name="staking_unpaid_info_body_cosanta">Кількість коштів, отримана шляхом стейкінгу токенів, яка ще не була виплачена.\nВиплата здійснюється раз на 12 годин за умови наявності 10 токенів на невиплаченому залишку та після спливання 36 годин з моменту їх надходження.</string>
     <string name="staking_unpaid_info_body_wdash">Кількість коштів, отримана шляхом стейкінгу токенів, яка ще не була виплачена.\nВиплата здійснюється, коли невиплачений залишок досягає щонайменше 1 wDASH.</string>
-    <string name="staking_status_cd">Статус стейкингу: %1$s</string>
+    <string name="staking_status_cd">Статус стейкінгу: %1$s</string>
     <string name="staking_next_accrual">Наступне нарахування</string>
     <string name="staking_next_payout">Наступна виплата</string>
     <string name="staking_next_accrual_info_title">Інформація про нарахування</string>
@@ -3809,7 +3808,6 @@
     <string name="market_finance_portfolio_note">Зміна за період за поточними залишками</string>
     <string name="market_finance_ecosystem_period">Монети екосистеми P.CASH · за 24 години</string>
     <string name="market_finance_volume">Обсяг</string>
-    <string name="market_finance_staking">Стейкінг</string>
     <string name="market_finance_calculate_staking">Розрахувати стейкінг</string>
     <string name="market_staking_invalid">Введіть від 0,000001 до 9 999 999, до 6 знаків після коми.</string>
     <string name="market_staking_rate">Умовна ставка</string>

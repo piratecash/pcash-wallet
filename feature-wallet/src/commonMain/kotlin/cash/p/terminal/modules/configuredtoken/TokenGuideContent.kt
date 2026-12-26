@@ -45,9 +45,9 @@ import cash.p.terminal.resources.ic_copy_20
 import cash.p.terminal.resources.ic_globe_20
 import cash.p.terminal.resources.ic_info_24
 import cash.p.terminal.resources.ic_platform_placeholder_32
+import cash.p.terminal.resources.staking
 import cash.p.terminal.resources.token_guide_birthday_description
 import cash.p.terminal.resources.token_guide_hint_title
-import cash.p.terminal.resources.token_guide_staking
 import cash.p.terminal.resources.token_guide_staking_available
 import cash.p.terminal.resources.token_guide_staking_unavailable
 import cash.p.terminal.ui.compose.components.coinIconPlate
@@ -209,7 +209,7 @@ private fun AddressRow(label: String, sample: String?, value: @Composable () -> 
 private fun NetworkRows(network: Network, explorerUrls: Map<String, String>) {
     val colors = ComposeAppTheme.colors
     DetailRow {
-        subhead2_grey(text = stringResource(Res.string.token_guide_staking), modifier = Modifier.weight(1f))
+        subhead2_grey(text = stringResource(Res.string.staking), modifier = Modifier.weight(1f))
         Text(
             text = stringResource(
                 if (network.hasStaking) {

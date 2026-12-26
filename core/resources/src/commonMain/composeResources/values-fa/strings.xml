@@ -1333,7 +1333,6 @@
     <string name="token_guide_address_usually_starts_with">آدرس معمولاً با این شروع می‌شود</string>
     <string name="token_guide_own_address_version">برای هر نسخه جدا</string>
     <string name="token_guide_own_address_variant">برای هر نوع جدا</string>
-    <string name="token_guide_staking">استیکینگ</string>
     <string name="token_guide_staking_available">موجود</string>
     <string name="token_guide_staking_unavailable">موجود نیست</string>
     <string name="token_guide_contract">قرارداد</string>
@@ -1813,7 +1812,7 @@
     <string name="Contacts_Error_DefinedName">The name already exists</string>
 
     <!-- Stacking screen -->
-    <string name="stacking">Stacking</string>
+    <string name="staking">استیکینگ</string>
     <string name="no_active_stacking">هیچ تراکنش استیکینگ فعالی وجود ندارد.</string>
     <string name="no_active_stacking_pirate_description">استیکینگ PIRATE: با ۱۰۰ توکن شروع کنید و _annual_interest_ بازده سالانه کسب کنید!</string>
     <string name="no_active_stacking_cosanta_description">استیکینگ COSANTA: با ۱ توکن شروع کنید و _annual_interest_ بازده سالانه کسب کنید!</string>
@@ -1937,9 +1936,9 @@
     <string name="staking_chart_mode_both">هر دو</string>
     <string name="staking_chart_no_fiat_estimate">بدون برآورد به %1$s</string>
     <string name="payouts_history">Payouts History</string>
-    <string name="pos_calculator">POS Calculator</string>
-    <string name="pos_calculator_pirate_description">Calculation of profitability mining PirateCash staking in the pool.</string>
-    <string name="pos_calculator_cosanta_description">Calculation of profitability mining Cosanta in the pool.</string>
+    <string name="pos_calculator">ماشین‌حساب POS</string>
+    <string name="pos_calculator_pirate_description">محاسبه سودآوری ماینینگ PirateCash با استیکینگ در استخر.</string>
+    <string name="pos_calculator_cosanta_description">محاسبه سودآوری ماینینگ Cosanta در استخر.</string>
     <string name="enter_coin_amount">Enter Coin Amount</string>
     <string name="period">Period</string>
     <string name="done">Done</string>
@@ -3617,7 +3616,6 @@
     <string name="market_finance_portfolio_note">تغییر در بازه با موجودی‌های فعلی</string>
     <string name="market_finance_ecosystem_period">سکه‌های اکوسیستم P.CASH · ۲۴ ساعت گذشته</string>
     <string name="market_finance_volume">حجم</string>
-    <string name="market_finance_staking">استیکینگ</string>
     <string name="market_finance_calculate_staking">محاسبه استیکینگ</string>
     <string name="market_staking_invalid">مقداری از ۰٫۰۰۰۰۰۱ تا ۹٬۹۹۹٬۹۹۹ با حداکثر ۶ رقم اعشار وارد کنید.</string>
     <string name="market_staking_rate">نرخ تقریبی</string>

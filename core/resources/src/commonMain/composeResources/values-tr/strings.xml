@@ -1331,7 +1331,6 @@
     <string name="token_guide_address_usually_starts_with">Adres genellikle şununla başlar</string>
     <string name="token_guide_own_address_version">her sürümde ayrı</string>
     <string name="token_guide_own_address_variant">her türde ayrı</string>
-    <string name="token_guide_staking">Staking</string>
     <string name="token_guide_staking_available">Var</string>
     <string name="token_guide_staking_unavailable">Yok</string>
     <string name="token_guide_contract">Kontrat</string>
@@ -1810,7 +1809,7 @@ Uygulama, kolaylık sağlaması için basit bir şifreyle yedek oluşturmanıza 
     <string name="Contacts_Error_DefinedName">Bu isim zaten mevcut</string>
 
     <!-- Stacking screen -->
-    <string name="stacking">Stacking</string>
+    <string name="staking">Staking</string>
     <string name="no_active_stacking">Aktif staking işlemi yok.</string>
     <string name="no_active_stacking_pirate_description">PIRATE Staking: 100 token ile başlayın ve yıllık _annual_interest_ kazanın!</string>
     <string name="no_active_stacking_cosanta_description">COSANTA Staking: 1 token ile başlayın ve yıllık _annual_interest_ kazanın!</string>
@@ -1934,9 +1933,9 @@ Uygulama, kolaylık sağlaması için basit bir şifreyle yedek oluşturmanıza 
     <string name="staking_chart_mode_both">İkisi de</string>
     <string name="staking_chart_no_fiat_estimate">%1$s cinsinden tahmin yok</string>
     <string name="payouts_history">Payouts History</string>
-    <string name="pos_calculator">POS Calculator</string>
-    <string name="pos_calculator_pirate_description">Calculation of profitability mining PirateCash staking in the pool.</string>
-    <string name="pos_calculator_cosanta_description">Calculation of profitability mining Cosanta in the pool.</string>
+    <string name="pos_calculator">POS hesaplayıcı</string>
+    <string name="pos_calculator_pirate_description">Havuzda staking ile PirateCash madenciliğinin kârlılık hesabı.</string>
+    <string name="pos_calculator_cosanta_description">Havuzda Cosanta madenciliğinin kârlılık hesabı.</string>
     <string name="enter_coin_amount">Enter Coin Amount</string>
     <string name="period">Period</string>
     <string name="done">Done</string>
@@ -3613,7 +3612,6 @@ Uygulama, kolaylık sağlaması için basit bir şifreyle yedek oluşturmanıza 
     <string name="market_finance_portfolio_note">Güncel bakiyelerle dönem değişimi</string>
     <string name="market_finance_ecosystem_period">P.CASH ekosistemi coinleri · son 24 saat</string>
     <string name="market_finance_volume">Hacim</string>
-    <string name="market_finance_staking">Staking</string>
     <string name="market_finance_calculate_staking">Staking hesapla</string>
     <string name="market_staking_invalid">0,000001 ile 9.999.999 arasında, en fazla 6 ondalık basamakla girin.</string>
     <string name="market_staking_rate">Tahmini oran</string>
