@@ -1,7 +1,9 @@
 package cash.p.terminal.modules.multiswap.providers
 
 import cash.p.terminal.core.storage.SwapProviderTransactionsStorage
+import cash.p.terminal.modules.multiswap.SwapDepositTooSmall
 import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionResult
+import cash.p.terminal.network.changenow.data.entity.BackendChangeNowResponseError
 import cash.p.terminal.network.changenow.data.entity.request.NewTransactionRequest
 import cash.p.terminal.network.changenow.domain.entity.ChangeNowCurrency
 import cash.p.terminal.network.changenow.domain.entity.NewTransactionResponse
@@ -33,6 +35,7 @@ import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 import java.math.BigDecimal
+import kotlin.test.assertFailsWith
 
 class ChangeNowProviderTest {
 
@@ -170,6 +173,22 @@ class ChangeNowProviderTest {
     }
 
     @Test
+    fun onTransactionCompleted_fixedRateOrder_keepsFloatingOrder() = runTest {
+        coEvery { getTickerUseCase(any(), any()) } returns "btc"
+        coEvery { changeNowRepository.createTransaction(any()) } returns newTransactionResponse()
+        val provider = createProvider()
+
+        provider.fetchFinalQuote()
+        provider.onTransactionCompleted(
+            buildSwapProviderTransaction(SwapProvider.CHANGENOW, "fixed").copy(fixedRate = true),
+            mockk(relaxed = true),
+        )
+        provider.fetchFinalQuote()
+
+        coVerify(exactly = 1) { changeNowRepository.createTransaction(any()) }
+    }
+
+    @Test
     fun start_refreshInProgress_keepsPreviousCurrencies() = runTest {
         coEvery { getTickerUseCase(any(), any()) } returns "btc"
         val load = firstThenHang(listOf(currency("btc")))
@@ -187,6 +206,31 @@ class ChangeNowProviderTest {
         assertSupportedAfterFailedRefresh(createProvider().apply { start() }, tokenIn)
     }
 
+    @Test
+    fun fetchFinalQuote_floatingRate_hasNoGuaranteeAndNoFixedOrder() = runTest {
+        coEvery { getTickerUseCase(any(), any()) } returns "btc"
+        coEvery { changeNowRepository.createTransaction(any()) } returns newTransactionResponse()
+
+        val quote = createProvider().fetchFinalQuote()
+
+        assertEquals(BigDecimal("0.5"), quote.amountOut)
+        assertNull(quote.amountOutMin)
+        assertNull(quote.validUntilMillis)
+        assertEquals(false, quote.swapProviderTransaction?.fixedRate)
+        coVerify(exactly = 0) { changeNowRepository.createFixedRateTransaction(any(), any()) }
+    }
+
+    @Test
+    fun fetchFinalQuote_outOfRangeWithMinimum_throwsDepositTooSmall() = runTest {
+        coEvery { getTickerUseCase(any(), any()) } returns "btc"
+        coEvery { changeNowRepository.createTransaction(any()) } throws
+            backendError(BackendChangeNowResponseError.OUT_OF_RANGE, "Out of min amount: 1.25 btc")
+
+        val error = assertFailsWith<SwapDepositTooSmall> { createProvider().fetchFinalQuote() }
+
+        assertEquals(BigDecimal("1.25"), error.minValue)
+    }
+
     private fun currency(ticker: String) = ChangeNowCurrency(
         ticker = ticker,
         name = ticker,
@@ -201,6 +245,8 @@ class ChangeNowProviderTest {
 
     private suspend fun ChangeNowProvider.fetchFinalQuote() =
         fetchFinalQuote(tokenIn, tokenOut, BigDecimal.ONE, emptyMap(), null, mockk(relaxed = true))
+
+    private fun backendError(code: String, message: String? = null) = BackendChangeNowResponseError(code, message)
 
     private fun newTransactionResponse() = NewTransactionResponse(
         payinAddress = "deposit",

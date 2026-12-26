@@ -6,6 +6,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation3.runtime.NavBackStack
 import cash.p.terminal.modules.main.PlainTestPage
+import cash.p.terminal.modules.send.offline.OfflineTransactionFiles
 import cash.p.terminal.modules.settings.main.MainSettingsViewModel
 import cash.p.terminal.modules.settings.main.SettingsScreen
 import cash.p.terminal.modules.settings.main.settingsContentTestState
@@ -52,6 +53,7 @@ class SettingsScreenScreenshotTest {
                 module {
                     single { mockk<AppPages>() }
                     single { mockk<IPinComponent>(relaxed = true) }
+                    single { mockk<OfflineTransactionFiles>(relaxed = true) }
                 }
             )
         }

@@ -267,6 +267,7 @@ class Migration127To128Test {
             walletsDao().insert(enabledWallet(TOKEN_A, ACCOUNT_ID))
             openHelper.writableDatabase.run {
                 if (dropExcludedTable) execSQL("DROP TABLE ExcludedFromTotalWallet")
+                execSQL("ALTER TABLE SwapProviderTransaction DROP COLUMN fixedRate")
                 version = 127
             }
             close()
@@ -277,7 +278,7 @@ class Migration127To128Test {
     private fun assertMigratedWithEnabledWalletKept() {
         val database = buildAppDatabase(context)
         try {
-            assertEquals(129, database.openHelper.readableDatabase.version)
+            assertEquals(130, database.openHelper.readableDatabase.version)
             database.openHelper.readableDatabase.query(
                 "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='ExcludedFromTotalWallet'"
             ).use { cursor ->

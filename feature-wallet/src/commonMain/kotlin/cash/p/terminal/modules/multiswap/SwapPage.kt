@@ -39,7 +39,6 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -51,6 +50,7 @@ import cash.p.terminal.modules.fee.FeeInfoSection
 import cash.p.terminal.modules.fee.feeBalanceMayBeShortText
 import cash.p.terminal.modules.send.tron.TronResourcesSection
 import cash.p.terminal.modules.fee.QuoteInfoRow
+import cash.p.terminal.ui_compose.components.CellUniversal
 import cash.p.terminal.modules.multiswap.providers.IMultiSwapProvider
 import cash.p.terminal.modules.multiswap.providers.isOffChain
 import cash.p.terminal.modules.multiswap.settings.SwapTransactionSettingsScreen
@@ -131,7 +131,9 @@ import cash.p.terminal.resources.Swap_Proceed
 import cash.p.terminal.resources.Swap_YouGet
 import cash.p.terminal.resources.swap_help_text
 import cash.p.terminal.resources.swap_help_title
+import cash.p.terminal.resources.swap_fixed_rate_form_notice
 import cash.p.terminal.resources.swap_title
+import cash.p.terminal.ui.compose.components.swapinput.FixedRateRow
 import cash.p.terminal.ui.compose.components.swapinput.PairInputSide
 import cash.p.terminal.ui.compose.components.swapinput.PairSide
 import cash.p.terminal.ui.compose.components.swapinput.SwapPairInput
@@ -145,8 +147,6 @@ import cash.p.terminal.resources.ic_arrow_swap3_20
 import cash.p.terminal.resources.ic_info_20
 import cash.p.terminal.resources.swap_estimated_amount_warning
 import cash.p.terminal.resources.swap_no_enabled_providers
-import cash.p.terminal.resources.swap_no_providers_for_this_amount
-import cash.p.terminal.resources.swap_out_of_min_amount
 import cash.p.terminal.resources.Button_Retry
 import cash.p.terminal.resources.zec_refund_address_error
 import io.horizontalsystems.core.IAppNumberFormatter
@@ -340,7 +340,7 @@ internal class SwapConfirmPage : HSPage() {
                 acceptedPremiumLoss = viewModel.acceptedPremiumLoss,
             ),
             balanceParams = SwapConfirmBalanceParams(
-                provider = viewModel.uiState.quote?.provider,
+                provider = quote.provider,
                 displayBalance = viewModel.uiState.displayBalance,
                 balanceHidden = viewModel.uiState.balanceHidden,
                 feeToken = viewModel.uiState.feeToken,
@@ -502,6 +502,11 @@ private fun SwapMainScreen(
                 timeRemainingProgress = { viewModel.timeRemainingProgress },
                 switchPairs = viewModel::onSwitchPairs,
                 selectTokenOut = viewModel::onSelectTokenOut,
+                fixedRate = FixedRateController(
+                    switch = viewModel.fixedRate::onSwitch,
+                    accept = viewModel.fixedRate::onAccepted,
+                    dismissSheet = viewModel.fixedRate::onSheetDismissed,
+                ),
                 refreshQuote = viewModel::reQuote,
                 retryRefundAddress = viewModel::onRetryRefundAddress,
                 proceed = {
@@ -571,6 +576,8 @@ private class SwapScreenController(
     fun openSettings() = navigation.openSettings()
     val selectTokenOut: (Token) -> Unit
         get() = operations.selectTokenOut
+    val fixedRate: FixedRateController
+        get() = operations.fixedRate
     val refreshQuote: () -> Unit
         get() = operations.refreshQuote
     val retryRefundAddress: () -> Unit
@@ -602,6 +609,7 @@ private data class SwapOperationsController(
     val timeRemainingProgress: () -> Float?,
     val switchPairs: () -> Unit,
     val selectTokenOut: (Token) -> Unit,
+    val fixedRate: FixedRateController,
     val refreshQuote: () -> Unit,
     val retryRefundAddress: () -> Unit,
     val proceed: () -> Unit,
@@ -610,13 +618,30 @@ private data class SwapOperationsController(
     val executeAction: (ISwapProviderAction) -> Unit,
 )
 
+private data class FixedRateController(
+    val switch: (Boolean) -> Unit,
+    val accept: () -> Unit,
+    val dismissSheet: () -> Unit,
+)
+
 /** Renders the screen without a ViewModel; every action is a no-op (Roborazzi snapshots). */
 @Composable
 fun SwapScreenSnapshot(uiState: SwapUiState, navigation: HSNavigation, timeRemainingProgress: Float? = null) {
     val controller = SwapScreenController(
         input = SwapInputController({ _, _, _ -> }, {}, {}),
         navigation = SwapNavigationController({}, {}, {}, {}, {}, {}),
-        operations = SwapOperationsController({ timeRemainingProgress }, {}, {}, {}, {}, {}, { false }, {}, {}),
+        operations = SwapOperationsController(
+            timeRemainingProgress = { timeRemainingProgress },
+            switchPairs = {},
+            selectTokenOut = {},
+            fixedRate = FixedRateController({}, {}, {}),
+            refreshQuote = {},
+            retryRefundAddress = {},
+            proceed = {},
+            premiumChecking = { false },
+            toggleBalance = {},
+            executeAction = {},
+        ),
     )
     SwapScreenInner(uiState, controller, navigation)
 }
@@ -674,6 +699,13 @@ private fun SwapScreenInner(
             title = stringResource(Res.string.swap_help_title),
             text = stringResource(Res.string.swap_help_text),
             onDismiss = { helpOpened = false },
+        )
+    }
+    uiState.fixedRateSheet?.let { sheet ->
+        FixedRateRiskSheet(
+            state = sheet,
+            onEnable = controller.fixedRate.accept,
+            onDismiss = controller.fixedRate.dismissSheet,
         )
     }
 }
@@ -764,6 +796,7 @@ private fun SwapInput(
         callbacks = callbacks,
         modifier = Modifier.padding(horizontal = 16.dp),
         topFocusRequester = topFocusRequester,
+        bottomFooter = { FixedRateRow(uiState.fixedRateRow, onCheckedChange = controller.fixedRate.switch) },
     )
 }
 
@@ -856,13 +889,11 @@ internal fun swapErrorText(error: Throwable): String = when (error) {
     is NoEnabledSwapProvider -> stringResource(Res.string.swap_no_enabled_providers)
     is NoExactOutSwapProvider -> stringResource(Res.string.Swap_ErrorNoQuote)
     is SwapRouteNotFound -> stringResource(Res.string.Swap_ErrorNoQuote)
-    is SwapDepositTooSmall -> stringResource(Res.string.swap_out_of_min_amount, error.minValue.toPlainString())
-    is SwapAmountOutOfRange -> stringResource(Res.string.swap_no_providers_for_this_amount)
     is PriceImpactTooHigh -> stringResource(Res.string.Swap_ErrorHighPriceImpact)
     is UnknownHostException -> stringResource(Res.string.Hud_Text_NoInternet)
     is WalletSyncing -> stringResource(Res.string.Swap_ErrorWalletSyncing)
     is WalletNotSynced -> stringResource(Res.string.Swap_ErrorWalletNotSynced)
-    else -> error.userMessage
+    else -> error.swapLimitText()?.getString() ?: error.userMessage
 }
 
 @Composable
@@ -914,7 +945,7 @@ private fun SwapQuoteInfo(
         val finalTokenOut = uiState.tokenOut ?: quote.tokenOut
         val finalAmountOut = uiState.multiSwapRoute?.selectedLeg2Quote?.amountOut ?: quote.amountOut
         PriceField(quote.tokenIn, finalTokenOut, quote.amountIn, finalAmountOut)
-        PriceImpactField(uiState.priceImpact, uiState.priceImpactLevel)
+        PriceImpactField(uiState.marketDeviation, uiState.marketDeviationLevel)
         quote.fields.forEach { it.GetContent(navigation, true) }
     }
 }
@@ -922,6 +953,13 @@ private fun SwapQuoteInfo(
 @Composable
 private fun SwapWarnings(uiState: SwapUiState, onRetryRefundAddress: () -> Unit) {
     Column {
+        uiState.fixedRateNoticeProvider?.let { providerTitle ->
+            VSpacer(height = 12.dp)
+            TextImportantWarning(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                text = stringResource(Res.string.swap_fixed_rate_form_notice, providerTitle),
+            )
+        }
         uiState.premiumHint?.let { PremiumAmountHint(it, uiState.balanceHidden) }
         uiState.refundNotice?.let { notice ->
             var sheetOpened by remember { mutableStateOf(false) }
@@ -1081,11 +1119,13 @@ fun PriceImpactField(
     val infoText = stringResource(Res.string.SwapInfo_PriceImpactDescription)
     var showInfoDialog by remember { mutableStateOf(false) }
 
-    QuoteInfoRow(
-        borderTop = borderTop,
-        title = {
-            subhead2_grey(text = stringResource(Res.string.Swap_PriceImpact))
-
+    CellUniversal(borderTop = borderTop) {
+        Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+            // The title gives way on a narrow screen, the percent is never cut.
+            subhead2_grey(
+                text = stringResource(Res.string.Swap_PriceImpact),
+                modifier = Modifier.weight(1f, fill = false),
+            )
             Image(
                 modifier = Modifier
                     .padding(horizontal = 8.dp)
@@ -1097,20 +1137,17 @@ fun PriceImpactField(
                 painter = painterResource(Res.drawable.ic_info_20),
                 contentDescription = ""
             )
-        },
-        value = {
-            Text(
-                text = stringResource(
-                    Res.string.Swap_Percent,
-                    priceImpact.toPlainString()
-                ),
-                style = ComposeAppTheme.typography.subhead2,
-                color = getPriceImpactColor(priceImpactLevel),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
         }
-    )
+        Text(
+            text = stringResource(
+                Res.string.Swap_Percent,
+                priceImpact.toPlainString()
+            ),
+            style = ComposeAppTheme.typography.subhead2,
+            color = getPriceImpactColor(priceImpactLevel),
+            maxLines = 1,
+        )
+    }
 
     if (showInfoDialog) {
         InfoBottomSheet(

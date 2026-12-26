@@ -7,4 +7,6 @@ data class BaltexExchange(
     val depositAddress: String,
     val depositMemo: String?,
     val amountTo: BigDecimal,
+    val amountFrom: BigDecimal? = null,
+    val flow: String? = null,
 )

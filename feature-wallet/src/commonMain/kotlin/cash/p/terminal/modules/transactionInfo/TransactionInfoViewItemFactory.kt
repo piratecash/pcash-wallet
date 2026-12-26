@@ -1,6 +1,8 @@
 package cash.p.terminal.modules.transactionInfo
 
+import cash.p.terminal.entities.SwapProviderTransaction.Companion.FINISHED_STATUSES
 import cash.p.terminal.entities.UnstoppableProviderTitles
+import cash.p.terminal.modules.multiswap.support.swapProviderSupport
 import cash.p.terminal.wallet.policy.PlatformOperation
 import cash.p.terminal.wallet.policy.PlatformOperationSupport
 import cash.p.beam.BeamTransactionDirection
@@ -15,6 +17,7 @@ import cash.p.terminal.core.managers.TonHelper
 import cash.p.terminal.ui_compose.ColoredValue
 import cash.p.terminal.core.utils.formatSwapDuration
 import cash.p.terminal.entities.swapProviderDisplayTitle
+import cash.p.terminal.entities.swapProviderIcon
 import cash.p.terminal.modules.offline.OfflineOperationGate
 import cash.p.terminal.modules.offline.availabilityFor
 import cash.p.terminal.modules.transactions.poison_status.PoisonStatus
@@ -46,8 +49,6 @@ import cash.p.terminal.wallet.Wallet
 import io.horizontalsystems.core.entities.BlockchainType
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.TransactionInfo_ExecutedRate
-import cash.p.terminal.resources.TransactionInfo_Price
-import cash.p.terminal.resources.TransactionInfo_PriceImpact
 import cash.p.terminal.resources.TransactionInfo_SpamWarning
 import cash.p.terminal.resources.TransactionInfo_SpeedUpDescription
 import cash.p.terminal.resources.TransactionInfo_To
@@ -61,6 +62,7 @@ import cash.p.terminal.resources.beam_cancel_description
 import cash.p.terminal.resources.ic_migrate_24
 import cash.p.terminal.resources.Transactions_Completed
 import cash.p.terminal.resources.swap_duration
+import cash.p.terminal.resources.swap_fixed_rate_delayed_notice
 import cash.p.terminal.resources.swap_progress_step_of
 import cash.p.terminal.resources.swap_progress_title
 import cash.p.terminal.resources.transaction_delivery_removed_warning
@@ -69,6 +71,8 @@ import cash.p.terminal.resources.transaction_info_delegation_warning
 import cash.p.terminal.resources.transactions_account_delegation_revoke
 import cash.p.terminal.resources.transactions_migrate
 import cash.p.terminal.resources.transactions_migrate_to_ironwood
+import java.math.BigDecimal
+import kotlin.time.Clock
 
 class TransactionInfoViewItemFactory(
     private val offlineOperationGate: OfflineOperationGate,
@@ -350,6 +354,7 @@ class TransactionInfoViewItemFactory(
                                 valueOut = transaction.valueOut,
                                 valueIn = transaction.valueIn,
                                 blockchainType = blockchainType,
+                                amountsExact = transaction.hasExactSwapAmounts,
                             )
                         )
                     }
@@ -373,6 +378,7 @@ class TransactionInfoViewItemFactory(
                                 valueOut = transaction.valueOut,
                                 valueIn = transaction.valueIn,
                                 blockchainType = blockchainType,
+                                amountsExact = transaction.hasExactSwapAmounts,
                             )
                         )
                     }
@@ -496,6 +502,7 @@ class TransactionInfoViewItemFactory(
                             showCopyWarning = isSuspicious,
                         )
                     )
+                    TonHelper.getSwapDetailsItems(action, rates, blockchainType)?.let { itemSections.add(it) }
                 }
 
 //            feeViewItem = record.fee.map { .fee(title: "tx_info.fee".localized, value: feeString(transactionValue: $0, rate: _rate($0))) }
@@ -840,43 +847,40 @@ class TransactionInfoViewItemFactory(
                     coinCodeOut = transactionItem.swapCoinCodeOut,
                     coinCodeIn = transactionItem.swapCoinCodeIn,
                     hideAmount = transactionItem.hideAmount
-                ) + if (awaitingSwapResult) awaitingSwapResultItems() else emptyList()
+                ) + if (awaitingSwapResult) {
+                    TransactionViewItemFactoryHelper.awaitingSwapResultItems(
+                        Res.string.transaction_info_executed_amount,
+                        Res.string.TransactionInfo_ExecutedRate,
+                    )
+                } else {
+                    emptyList()
+                }
             )
 
             transactionItem.swapProvider?.let { provider ->
-                // tokenDecimals is arbitrary - the BigDecimal values from swap provider
-                // already have correct precision, decimals only affect isMaxValue check
-                val valueIn = TransactionValue.TokenValue(
-                    tokenName = transactionItem.swapCoinCodeIn,
-                    tokenCode = transactionItem.swapCoinCodeIn,
-                    tokenDecimals = 8,
-                    value = transactionItem.swapAmountIn,
-                    coinUid = transactionItem.swapCoinUidIn ?: ""
-                )
-                val valueOut = transactionItem.swapAmountOutReal?.let { amount ->
-                    TransactionValue.TokenValue(
-                        tokenName = transactionItem.swapCoinCodeOut,
-                        tokenCode = transactionItem.swapCoinCodeOut,
-                        tokenDecimals = 8,
-                        value = amount,
-                        coinUid = transactionItem.swapCoinUidOut ?: ""
-                    )
-                }
+                val codeOut = transactionItem.swapCoinCodeOut
+                val uidOut = transactionItem.swapCoinUidOut
                 itemSections.add(
                     TransactionViewItemFactoryHelper.getSwapDetailsSectionItems(
                         rates = rates,
                         exchangeAddress = provider.title,
-                        valueOut = valueOut,
-                        valueIn = valueIn,
+                        valueOut = transactionItem.swapAmountOutReal?.let { swapTokenValue(it, codeOut, uidOut) },
+                        valueIn = swapTokenValue(
+                            transactionItem.swapAmountIn,
+                            transactionItem.swapCoinCodeIn,
+                            transactionItem.swapCoinUidIn,
+                        ),
                         blockchainType = blockchainType,
                         providerName = unstoppableProviderTitles.swapProviderDisplayTitle(
                             provider,
                             transactionItem.swapSubProviderId,
                         ),
+                        providerIcon = swapProviderIcon(provider, transactionItem.swapSubProviderId),
+                        awaitingResult = awaitingSwapResult,
+                        guaranteedOut = swapTokenValue(transactionItem.swapAmountOut, codeOut, uidOut)
+                            .takeIf { transactionItem.fixedRate },
+                        hideAmount = transactionItem.hideAmount,
                     ) + listOfNotNull(
-                        TransactionInfoViewItem.AwaitingSwapResult(
-                            Translator.getString(Res.string.TransactionInfo_Price)
-                        ).takeIf { awaitingSwapResult },
                         transactionItem.swapDuration?.let { duration ->
                             TransactionInfoViewItem.Value(
                                 Translator.getString(Res.string.swap_duration),
@@ -980,6 +984,10 @@ class TransactionInfoViewItemFactory(
                 )
             )
         }
+        with(transactionItem) {
+            swapProviderSupport(swapProvider, swapSubProviderId, swapTransactionId, swapExternalId)
+        }?.let { itemSections.add(listOf(TransactionInfoViewItem.ProviderSupport(it))) }
+        fixedRateDelaySection(transactionItem)?.let { itemSections.add(it) }
 
         return itemSections
     }
@@ -993,11 +1001,20 @@ class TransactionInfoViewItemFactory(
             }
         }
 
-    private fun awaitingSwapResultItems() = listOf(
-        Res.string.transaction_info_executed_amount,
-        Res.string.TransactionInfo_PriceImpact,
-        Res.string.TransactionInfo_ExecutedRate,
-    ).map { TransactionInfoViewItem.AwaitingSwapResult(Translator.getString(it)) }
+    private fun fixedRateDelaySection(transactionItem: TransactionInfoItem): List<TransactionInfoViewItem>? {
+        val provider = transactionItem.swapProvider ?: return null
+        val delayedFrom = transactionItem.fixedRateDelayedFrom ?: return null
+        // The page status shows an unknown provider status as failed, but such a swap is still not finished.
+        val finished = transactionItem.swapTransactionStatus?.name?.lowercase() in FINISHED_STATUSES
+        if (finished || Clock.System.now() < delayedFrom) return null
+        val providerTitle =
+            unstoppableProviderTitles.swapProviderDisplayTitle(provider, transactionItem.swapSubProviderId)
+        return listOf(
+            TransactionInfoViewItem.WarningMessage(
+                Translator.getString(Res.string.swap_fixed_rate_delayed_notice, providerTitle)
+            )
+        )
+    }
 
     private fun unstoppableSwapProgressItem(transactionItem: TransactionInfoItem): TransactionInfoViewItem? {
         val swapDate = transactionItem.swapDate
@@ -1101,6 +1118,20 @@ class TransactionInfoViewItemFactory(
         miscItemsSection.add(TransactionInfoViewItem.Memo(shown))
     }
 }
+
+/** An extremum is the limit of a swap that has not reported what it really moved. */
+private val EvmTransactionRecord.hasExactSwapAmounts: Boolean
+    get() = amountIn !is EvmTransactionRecord.Amount.Extremum && amountOut !is EvmTransactionRecord.Amount.Extremum
+
+// tokenDecimals is arbitrary - the BigDecimal values from swap provider
+// already have correct precision, decimals only affect isMaxValue check
+private fun swapTokenValue(amount: BigDecimal, code: String, coinUid: String?) = TransactionValue.TokenValue(
+    tokenName = code,
+    tokenCode = code,
+    tokenDecimals = 8,
+    value = amount,
+    coinUid = coinUid.orEmpty(),
+)
 
 private val TransactionInfoItem.hasUnknownOfflineRecipient: Boolean
     get() {

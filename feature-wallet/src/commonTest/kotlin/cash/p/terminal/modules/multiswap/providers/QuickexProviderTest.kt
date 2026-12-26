@@ -146,6 +146,16 @@ class QuickexProviderTest {
     }
 
     @Test
+    fun fetchFinalQuote_floatingRate_hasNoGuaranteedAmount() = runTest {
+        coEvery { quickexRepository.createTransaction(any()) } returns newTransactionResponse()
+
+        val quote = createProvider().fetchFinalQuote()
+
+        assertEquals(BigDecimal("0.5"), quote.amountOut)
+        assertNull(quote.amountOutMin)
+    }
+
+    @Test
     fun supports_rune_trueInBothDirections() = runTest {
         val provider = createStartedProviderWithRune()
 

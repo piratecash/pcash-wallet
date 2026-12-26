@@ -45,6 +45,7 @@ data class Colors(
     val buttonPrimaryDestructiveBackground: Color,
     val buttonPrimaryDestructiveContent: Color,
     val buttonPrimaryDisabledBackground: Color,
+    val buttonPrimaryDisabledContent: Color,
     val buttonPrimaryOutlineContent: Color,
     val buttonPrimaryOutlineBorder: Color,
     val buttonSecondaryFilledBackground: Color,

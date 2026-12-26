@@ -24,6 +24,8 @@ import cash.p.terminal.ui_compose.ColoredValue
 import cash.p.terminal.wallet.IWalletManager
 import io.horizontalsystems.core.entities.BlockchainType
 import java.math.BigDecimal
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.Transactions_Completed
 import cash.p.terminal.resources.Transactions_Failed
@@ -70,6 +72,9 @@ data class TransactionInfoItem(
     // instead of the aggregator name.
     val swapSubProviderId: String? = null,
     val swapTransactionId: String? = null,
+    // The provider's own order id behind our backend: the one its support knows.
+    val swapExternalId: String? = null,
+    val fixedRate: Boolean = false,
     val swapTransactionStatus: TransactionStatusEnum? = null,
     val swapDuration: SwapDuration? = null,
     val swapDate: Long? = null,
@@ -95,7 +100,13 @@ data class TransactionInfoItem(
 
     val removedFromWallet: Boolean
         get() = delivery?.stage == Stage.NotFound
+
+    /** From this moment an unfinished fixed-rate swap counts as delayed; null for any other transaction. */
+    val fixedRateDelayedFrom: Instant?
+        get() = swapDate?.takeIf { fixedRate }?.let { Instant.fromEpochMilliseconds(it) + FIXED_RATE_USUAL_DURATION }
 }
+
+private val FIXED_RATE_USUAL_DURATION = 30.minutes
 
 enum class TransactionRescanState { Available, Running, AwaitingConfirmation, Offline }
 

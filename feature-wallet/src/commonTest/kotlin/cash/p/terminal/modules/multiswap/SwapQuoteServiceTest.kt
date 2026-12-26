@@ -1,7 +1,9 @@
 package cash.p.terminal.modules.multiswap
 
 import cash.p.terminal.core.TestDispatcherProvider
+import cash.p.terminal.core.usecase.FetchFixedRateQuoteUseCase
 import cash.p.terminal.core.usecase.FetchSwapQuotesUseCase
+import cash.p.terminal.core.usecase.SwapQuoteFetchers
 import cash.p.terminal.entities.Address
 import cash.p.terminal.modules.multiswap.action.ISwapProviderAction
 import cash.p.terminal.modules.multiswap.providers.IMultiSwapProvider
@@ -1123,13 +1125,13 @@ class SwapQuoteServiceTokenOutActionTest : SwapQuoteServiceTestFixture() {
     }
 
     @Test
-    fun onActionCompleted_trustlineEstablished_tokenOutActionCleared() = runTest {
+    fun invalidateAndReQuote_trustlineEstablished_tokenOutActionCleared() = runTest {
         coEvery { stellarTrustlineActionResolver.resolve(any(), any()) } returnsMany listOf(action, null)
         val service = createService(listOf(mockProvider("provider")), testScheduler)
         quoteOne(service)
         assertSame(action, service.stateFlow.value.tokenOutAction)
 
-        service.onActionCompleted()
+        service.invalidateAndReQuote()
         advanceUntilIdle()
 
         assertNull(service.stateFlow.value.tokenOutAction)
@@ -1824,6 +1826,8 @@ abstract class SwapQuoteServiceTestFixture {
         coEvery { resolve(any(), any(), any(), any(), any(), any()) } returns null
     }
 
+    protected val fetchFixedRateQuoteUseCase = mockk<FetchFixedRateQuoteUseCase>(relaxed = true)
+
     protected val cexMinimumAmount = mockk<CexMinimumAmount> {
         coEvery { belowMinimum(any(), any()) } returns null
     }
@@ -1871,7 +1875,10 @@ abstract class SwapQuoteServiceTestFixture {
         }
         return SwapQuoteService(
             resolvedRouteResolver,
-            fetchSwapQuotesUseCase ?: FetchSwapQuotesUseCase(mockk(relaxed = true)),
+            SwapQuoteFetchers(
+                floating = fetchSwapQuotesUseCase ?: FetchSwapQuotesUseCase(mockk(relaxed = true)),
+                fixedRate = fetchFixedRateQuoteUseCase,
+            ),
             repository,
             registry,
             mockk(relaxed = true),
