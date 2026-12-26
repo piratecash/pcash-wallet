@@ -138,7 +138,8 @@ class SendTransactionServiceTon(
 
             feeAmountData = SendModule.AmountData(primaryAmountInfo, secondaryAmountInfo)
         }
-        loading = feeState.feeStatus == null
+        // The fee of the previous order stays in the state while the next one is estimated.
+        loading = feeState.feeStatus == null || feeState.feeStatus is FeeStatus.Success && feeState.inProgress
         emitState()
     }
 
@@ -202,6 +203,11 @@ class SendTransactionServiceTon(
         amountService.setAmount(data.amount)
         amountService.setMemo(data.memo)
         addressService.setAddress(addressHandlerTon.parseAddress(data.address))
+        // The collectors run later: the emitted state must not offer the new order with the previous address.
+        amountState = amountService.stateFlow.value
+        addressState = addressService.stateFlow.value
+        cautions = emptyList()
+        emitState()
     }
 
     override suspend fun sendTransaction(mevProtectionEnabled: Boolean): SendTransactionResult {

@@ -180,14 +180,14 @@ class YiFiProvider(
         }
     }
 
+    override fun onDepositStarted(transaction: SwapProviderTransaction) {
+        finalQuote = null
+    }
+
     override fun onTransactionCompleted(
         transaction: SwapProviderTransaction,
         result: SendTransactionResult,
-    ) {
-        // The deposit is funded now; a repeat swap must get a new order.
-        finalQuote = null
-        providerSupport.onTransactionCompleted(transaction, result)
-    }
+    ) = providerSupport.onTransactionCompleted(transaction, result)
 
     private suspend fun createOrder(tokenIn: Token, tokenOut: Token, key: FinalQuoteKey): PlacedOrder {
         val assetIn = requireAsset(tokenIn)

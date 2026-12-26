@@ -368,17 +368,15 @@ class ChangeNowProvider(
         return if (min != null && amountIn < min) SwapDepositTooSmall(min) else SwapAmountOutOfRange(range.maxAmount)
     }
 
-    override fun onFixedRateDepositStarted(transactionId: String) = fixedRateOrders.drop(transactionId)
+    override fun onDepositStarted(transaction: SwapProviderTransaction) {
+        if (!transaction.fixedRate) finalQuote = null
+        fixedRateOrders.drop(transaction.transactionId)
+    }
 
     override fun onTransactionCompleted(
         transaction: SwapProviderTransaction,
         result: SendTransactionResult,
-    ) {
-        // The deposit is funded now; a repeat swap must get a new order.
-        if (!transaction.fixedRate) finalQuote = null
-        fixedRateOrders.drop(transaction.transactionId)
-        providerSupport.onTransactionCompleted(transaction, result)
-    }
+    ) = providerSupport.onTransactionCompleted(transaction, result)
 }
 
 private fun BigDecimal.roundUpTo(decimals: Int): BigDecimal =

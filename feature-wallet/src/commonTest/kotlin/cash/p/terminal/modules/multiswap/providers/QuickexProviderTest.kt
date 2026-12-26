@@ -63,7 +63,7 @@ class QuickexProviderTest {
     }
 
     @Test
-    fun onTransactionCompleted_savesTransactionWithRecordUidAndUpdatedDate() {
+    fun onTransactionCompleted_replacesTransactionWithRecordUidAndUpdatedDate() {
         val provider = createProvider()
         val transaction = buildSwapProviderTransaction(SwapProvider.QUICKEX, "qx-tx-555")
         val result = mockk<SendTransactionResult>(relaxed = true)
@@ -72,11 +72,12 @@ class QuickexProviderTest {
         provider.onTransactionCompleted(transaction, result)
 
         verify {
-            storage.save(
+            storage.replace(
+                transaction.date,
                 match {
                     it.transactionId == "qx-tx-555" &&
                         it.outgoingRecordUid == "record-77" &&
-                        it.date >= transaction.date
+                        it.date > transaction.date
                 }
             )
         }
@@ -130,16 +131,13 @@ class QuickexProviderTest {
     }
 
     @Test
-    fun onTransactionCompleted_afterFinalQuote_nextFinalQuoteCreatesNewTransaction() = runTest {
+    fun onDepositStarted_afterFinalQuote_nextFinalQuoteCreatesNewTransaction() = runTest {
         coEvery { quickexRepository.createTransaction(any()) } returns newTransactionResponse()
         val provider = createProvider()
 
         provider.fetchFinalQuote()
         provider.fetchFinalQuote()
-        provider.onTransactionCompleted(
-            buildSwapProviderTransaction(SwapProvider.QUICKEX, "qx-tx-555"),
-            mockk(relaxed = true),
-        )
+        provider.onDepositStarted(buildSwapProviderTransaction(SwapProvider.QUICKEX, "qx-tx-555"))
         provider.fetchFinalQuote()
 
         coVerify(exactly = 2) { quickexRepository.createTransaction(any()) }

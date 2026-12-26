@@ -60,15 +60,12 @@ class ExolixProviderTest {
     }
 
     @Test
-    fun onTransactionCompleted_afterFinalQuote_nextFinalQuoteCreatesNewTransaction() = runTest(dispatcher) {
+    fun onDepositStarted_afterFinalQuote_nextFinalQuoteCreatesNewTransaction() = runTest(dispatcher) {
         val provider = createProvider()
 
         provider.fetchFinalQuote()
         provider.fetchFinalQuote()
-        provider.onTransactionCompleted(
-            buildSwapProviderTransaction(SwapProvider.EXOLIX, "ex-tx-1"),
-            mockk(relaxed = true),
-        )
+        provider.onDepositStarted(buildSwapProviderTransaction(SwapProvider.EXOLIX, "ex-tx-1"))
         provider.fetchFinalQuote()
 
         coVerify(exactly = 2) { exolixRepository.createTransaction(any()) }

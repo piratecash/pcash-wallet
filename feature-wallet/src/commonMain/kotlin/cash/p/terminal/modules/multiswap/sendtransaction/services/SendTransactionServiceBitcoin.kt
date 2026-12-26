@@ -266,6 +266,10 @@ class SendTransactionServiceBitcoin(
         addressService.setAddress(Address(data.address)) // emitState called inside addressService
 
         setExtraFeesMap(data.feesMap)
+        // The collectors run later: the emitted state must not offer the new order with the previous address.
+        handleUpdatedAddressState(addressService.stateFlow.value)
+        cautions = emptyList()
+        handleUpdatedAmountState(amountService.stateFlow.value)
     }
 
     override fun hasSettings() = true
@@ -302,7 +306,7 @@ class SendTransactionServiceBitcoin(
                     isQueued = isQueued
                 )
             } catch (e: Throwable) {
-                cautions = listOf(createCaution(e))
+                cautions = failureCautions(e)
                 emitState()
                 throw e
             }

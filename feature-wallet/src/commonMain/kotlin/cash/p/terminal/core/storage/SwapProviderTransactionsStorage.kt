@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.math.BigDecimal
+import kotlin.math.abs
 
 class SwapProviderTransactionsStorage(
     private val router: StorageRouter,
@@ -42,6 +43,16 @@ class SwapProviderTransactionsStorage(
     ) {
         withContext(dispatcherProvider.io) {
             dao(swapProviderTransaction.accountId)?.insert(swapProviderTransaction)
+        }
+    }
+
+    fun replace(date: Long, swapProviderTransaction: SwapProviderTransaction) {
+        dao(swapProviderTransaction.accountId)?.replace(date, swapProviderTransaction)
+    }
+
+    suspend fun delete(swapProviderTransaction: SwapProviderTransaction) {
+        withContext(dispatcherProvider.io) {
+            dao(swapProviderTransaction.accountId)?.deleteByDate(swapProviderTransaction.date)
         }
     }
 
@@ -134,10 +145,11 @@ class SwapProviderTransactionsStorage(
             coinUid = token.coin.uid,
             blockchainType = token.blockchainType.uid,
             amountIn = amountIn,
+            timestamp = timestamp,
             dateFrom = timestamp - THRESHOLD_MSEC,
             dateTo = timestamp + THRESHOLD_MSEC
         )
-    }.maxByOrNull { it.date }
+    }.minWithOrNull(compareBy({ it.outgoingRecordUid != null }, { abs(it.date - timestamp) }))
 
     fun getByOutgoingRecordUid(
         outgoingRecordUid: String

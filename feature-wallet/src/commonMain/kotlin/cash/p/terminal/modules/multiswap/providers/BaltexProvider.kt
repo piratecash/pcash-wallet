@@ -313,17 +313,15 @@ class BaltexProvider(
         )
     }
 
-    override fun onFixedRateDepositStarted(transactionId: String) = fixedRateOrders.drop(transactionId)
+    override fun onDepositStarted(transaction: SwapProviderTransaction) {
+        if (!transaction.fixedRate) finalQuote = null
+        fixedRateOrders.drop(transaction.transactionId)
+    }
 
     override fun onTransactionCompleted(
         transaction: SwapProviderTransaction,
         result: SendTransactionResult,
-    ) {
-        // The deposit is funded now; a repeat swap must get a new order.
-        if (!transaction.fixedRate) finalQuote = null
-        fixedRateOrders.drop(transaction.transactionId)
-        providerSupport.onTransactionCompleted(transaction, result)
-    }
+    ) = providerSupport.onTransactionCompleted(transaction, result)
 
     private suspend fun getOrCreateExchange(request: CreateExchangeBaltexRequest): BaltexExchange =
         finalQuote

@@ -33,9 +33,6 @@ interface IFixedRateSwapProvider : OffChainSwapProvider {
         amount: BigDecimal,
         mode: SwapExecutionMode,
     ): ISwapFinalQuote
-
-    /** From here on the fixed order may be paid: it must not be offered again. */
-    fun onFixedRateDepositStarted(transactionId: String)
 }
 
 /** The provider no longer honours the rate the order was asked with. */

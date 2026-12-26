@@ -64,7 +64,7 @@ class ChangeNowProviderTest {
     }
 
     @Test
-    fun onTransactionCompleted_savesTransactionWithRecordUidAndUpdatedDate() {
+    fun onTransactionCompleted_replacesTransactionWithRecordUidAndUpdatedDate() {
         val provider = createProvider()
         val transaction = buildSwapProviderTransaction(SwapProvider.CHANGENOW, "tx-123")
         val result = mockk<SendTransactionResult>(relaxed = true)
@@ -73,11 +73,12 @@ class ChangeNowProviderTest {
         provider.onTransactionCompleted(transaction, result)
 
         verify {
-            storage.save(
+            storage.replace(
+                transaction.date,
                 match {
                     it.transactionId == "tx-123" &&
                         it.outgoingRecordUid == "record-uid-99" &&
-                        it.date >= transaction.date
+                        it.date > transaction.date
                 }
             )
         }
@@ -156,33 +157,27 @@ class ChangeNowProviderTest {
     }
 
     @Test
-    fun onTransactionCompleted_afterFinalQuote_nextFinalQuoteCreatesNewTransaction() = runTest {
+    fun onDepositStarted_afterFinalQuote_nextFinalQuoteCreatesNewTransaction() = runTest {
         coEvery { getTickerUseCase(any(), any()) } returns "btc"
         coEvery { changeNowRepository.createTransaction(any()) } returns newTransactionResponse()
         val provider = createProvider()
 
         provider.fetchFinalQuote()
         provider.fetchFinalQuote()
-        provider.onTransactionCompleted(
-            buildSwapProviderTransaction(SwapProvider.CHANGENOW, "tx-123"),
-            mockk(relaxed = true),
-        )
+        provider.onDepositStarted(buildSwapProviderTransaction(SwapProvider.CHANGENOW, "tx-123"))
         provider.fetchFinalQuote()
 
         coVerify(exactly = 2) { changeNowRepository.createTransaction(any()) }
     }
 
     @Test
-    fun onTransactionCompleted_fixedRateOrder_keepsFloatingOrder() = runTest {
+    fun onDepositStarted_fixedRateOrder_keepsFloatingOrder() = runTest {
         coEvery { getTickerUseCase(any(), any()) } returns "btc"
         coEvery { changeNowRepository.createTransaction(any()) } returns newTransactionResponse()
         val provider = createProvider()
 
         provider.fetchFinalQuote()
-        provider.onTransactionCompleted(
-            buildSwapProviderTransaction(SwapProvider.CHANGENOW, "fixed").copy(fixedRate = true),
-            mockk(relaxed = true),
-        )
+        provider.onDepositStarted(buildSwapProviderTransaction(SwapProvider.CHANGENOW, "fixed").copy(fixedRate = true))
         provider.fetchFinalQuote()
 
         coVerify(exactly = 1) { changeNowRepository.createTransaction(any()) }

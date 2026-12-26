@@ -291,7 +291,8 @@ class OffChainSwapProviderSupport(
         result: SendTransactionResult,
         depositTransactionHash: String? = null,
     ) {
-        swapProviderTransactionsStorage.save(
+        swapProviderTransactionsStorage.replace(
+            transaction.date,
             transaction.copy(
                 outgoingRecordUid = result.getRecordUid(),
                 date = System.currentTimeMillis(),

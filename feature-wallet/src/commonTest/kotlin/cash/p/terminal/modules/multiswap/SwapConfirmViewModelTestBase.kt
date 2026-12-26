@@ -9,10 +9,12 @@ import cash.p.terminal.core.TestDispatcherProvider
 import cash.p.terminal.core.managers.PoisonAddressManager
 import cash.p.terminal.core.storage.PendingMultiSwapStorage
 import cash.p.terminal.core.storage.SwapProviderTransactionsStorage
+import cash.p.terminal.entities.SwapProviderTransaction
 import cash.p.terminal.manager.IConnectivityManager
 import cash.p.terminal.modules.multiswap.providers.IMultiSwapProvider
 import cash.p.terminal.modules.multiswap.sendtransaction.ISendTransactionService
 import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionData
+import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionResult
 import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionServiceState
 import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionSettings
 import cash.p.terminal.modules.premium.AcceptedPremiumLoss
@@ -53,7 +55,7 @@ import org.koin.dsl.module
 abstract class SwapConfirmViewModelTestBase {
 
     protected val dispatcher = UnconfinedTestDispatcher()
-    private val pendingMultiSwapStorage = mockk<PendingMultiSwapStorage>(relaxed = true)
+    protected val pendingMultiSwapStorage = mockk<PendingMultiSwapStorage>(relaxed = true)
     protected val localStorage = mockk<TransactionSettingsStorage>(relaxed = true)
     protected val swapProviderTransactionsStorage = mockk<SwapProviderTransactionsStorage>(relaxed = true)
     protected val poisonAddressManager = mockk<PoisonAddressManager>(relaxed = true)
@@ -126,6 +128,7 @@ abstract class SwapConfirmViewModelTestBase {
         quote: ISwapQuote = swapQuote,
         wallet: Wallet = previewWallet,
         acceptedPremiumLoss: AcceptedPremiumLoss? = null,
+        multiSwapLegInfo: MultiSwapLegInfo? = null,
     ): SwapConfirmViewModel {
         transactionStates = MutableSharedFlow<SendTransactionServiceState>(
             replay = 1,
@@ -145,6 +148,7 @@ abstract class SwapConfirmViewModelTestBase {
                 executionMode = executionMode,
                 direction = direction,
                 requestedAmountOut = requestedAmountOut,
+                multiSwapLegInfo = multiSwapLegInfo,
                 acceptedPremiumLoss = acceptedPremiumLoss,
             ),
             currencyManager = currencyManager,
@@ -176,6 +180,11 @@ abstract class SwapConfirmViewModelTestBase {
             every { sendTransactionSettingsFlow } answers { this@SwapConfirmViewModelTestBase.sendTransactionSettings }
         }
 
+    protected fun sendServiceReturning(result: suspend () -> SendTransactionResult): ISendTransactionService<Nothing> =
+        sendTransactionServiceMock().also {
+            coEvery { it.send(any()) } coAnswers { result() }
+        }
+
     protected fun providerFailingWith(error: Throwable): IMultiSwapProvider =
         mockk<IMultiSwapProvider>(relaxed = true) {
             every { mevProtectionAvailable } returns false
@@ -191,17 +200,20 @@ abstract class SwapConfirmViewModelTestBase {
         amountInMax: BigDecimal? = null,
         cautions: List<HSCaution> = emptyList(),
         validUntilMillis: Long? = null,
+        sendTransactionData: SendTransactionData = SendTransactionData.Unsupported,
+        swapProviderTransaction: SwapProviderTransaction? = null,
     ): ISwapFinalQuote = SwapFinalQuoteEvm(
         tokenIn = token,
         tokenOut = token,
         amountIn = amountIn,
         amountOut = amountOut,
         amountOutMin = amountOut,
-        sendTransactionData = SendTransactionData.Unsupported,
+        sendTransactionData = sendTransactionData,
         priceImpact = null,
         fields = emptyList(),
         amountInMax = amountInMax,
         cautions = cautions,
+        swapProviderTransaction = swapProviderTransaction,
         validUntilMillis = validUntilMillis,
     )
 }

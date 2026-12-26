@@ -202,17 +202,14 @@ class BaltexProviderTest {
     }
 
     @Test
-    fun onTransactionCompleted_afterFinalQuote_nextFinalQuoteCreatesNewExchange() = runTest(dispatcher) {
+    fun onDepositStarted_afterFinalQuote_nextFinalQuoteCreatesNewExchange() = runTest(dispatcher) {
         provider.start()
 
         provider.fetchFinalQuote(btc, ton)
         provider.fetchFinalQuote(btc, ton)
         coVerify(exactly = 1) { repository.createExchange(any()) }
 
-        provider.onTransactionCompleted(
-            buildSwapProviderTransaction(SwapProvider.BALTEX, "bx-1"),
-            mockk(relaxed = true),
-        )
+        provider.onDepositStarted(buildSwapProviderTransaction(SwapProvider.BALTEX, "bx-1"))
         provider.fetchFinalQuote(btc, ton)
 
         coVerify(exactly = 2) { repository.createExchange(any()) }
@@ -315,11 +312,11 @@ class BaltexProviderTest {
     }
 
     @Test
-    fun onFixedRateDepositStarted_paidOrder_isNotOfferedAgain() = runTest(dispatcher) {
+    fun onDepositStarted_paidFixedOrder_isNotOfferedAgain() = runTest(dispatcher) {
         startWithFixedOrders()
         fixedFinalQuote()
 
-        provider.onFixedRateDepositStarted("bx-1")
+        provider.onDepositStarted(buildSwapProviderTransaction(SwapProvider.BALTEX, "bx-1").copy(fixedRate = true))
         fixedFinalQuote()
 
         coVerify(exactly = 2) { repository.createExchange(any()) }

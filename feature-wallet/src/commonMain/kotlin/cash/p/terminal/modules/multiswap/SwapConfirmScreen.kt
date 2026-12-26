@@ -604,8 +604,9 @@ private fun FixedRateTypeRow() {
 
 @Composable
 private fun SwapFixedRateNotice(uiState: SwapConfirmUiState, provider: IMultiSwapProvider?) {
-    // Without an order there is no rate to speak about.
+    // Without an order there is no rate to speak about, and a withdrawn order does not hold it any more.
     if (!uiState.fixedRate || uiState.amountOut == null || provider == null) return
+    if (uiState.quoteStatus == SwapQuoteStatus.Failed) return
     FixedRateNotice(providerTitle = provider.title, expired = uiState.expired)
 }
 

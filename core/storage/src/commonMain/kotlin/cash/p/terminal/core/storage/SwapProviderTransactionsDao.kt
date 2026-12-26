@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import cash.p.terminal.entities.SwapProviderTransaction
 import cash.p.terminal.network.swaprepository.SwapProvider
 import kotlinx.coroutines.flow.Flow
@@ -17,11 +18,22 @@ private const val TOKEN_OUT_MATCHES = "(tokenQueryIdOut = :tokenQueryId OR " +
 private const val TOKEN_AND_ADDRESS_MATCH =
     "(($TOKEN_IN_MATCHES AND addressIn = :address) OR ($TOKEN_OUT_MATCHES AND addressOut = :address))"
 
+// Neither a linked transaction nor the provider shows a deposit, so the order may never have been paid.
+private const val NO_DEPOSIT_SEEN = "(outgoingRecordUid IS NULL AND " +
+        "status NOT IN ('confirming', 'verifying', 'exchanging', 'sending', 'finished'))"
+
 @Dao
 interface SwapProviderTransactionsDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun insert(swapProviderTransaction: SwapProviderTransaction)
+
+    /** The date is the primary key, so a row that gets a new one is written anew. */
+    @Transaction
+    fun replace(date: Long, swapProviderTransaction: SwapProviderTransaction) {
+        deleteByDate(date)
+        insert(swapProviderTransaction)
+    }
 
     @Query(
         "SELECT * FROM SwapProviderTransaction WHERE $TOKEN_AND_ADDRESS_MATCH AND " +
@@ -82,16 +94,20 @@ interface SwapProviderTransactionsDao {
         limit: Int
     ): Flow<List<SwapProviderTransaction>>
 
+    // A row that already has its own transaction must not take over another one.
+    // Amounts are compared as numbers: they are stored as text, and a chain amount keeps its trailing zeros.
     @Query(
         "SELECT * FROM SwapProviderTransaction WHERE " +
                 "($TOKEN_IN_MATCHES AND date >= :dateFrom AND date <= :dateTo) " +
-                "AND (:amountIn is NULL OR amountIn == :amountIn) ORDER BY date DESC LIMIT 1"
+                "AND (:amountIn is NULL OR CAST(amountIn AS REAL) = CAST(:amountIn AS REAL)) " +
+                "ORDER BY outgoingRecordUid IS NOT NULL, ABS(date - :timestamp) LIMIT 1"
     )
     fun getByTokenIn(
         tokenQueryId: String,
         coinUid: String,
         amountIn: BigDecimal?,
         blockchainType: String,
+        timestamp: Long,
         dateFrom: Long,
         dateTo: Long
     ): SwapProviderTransaction?
@@ -137,7 +153,7 @@ interface SwapProviderTransactionsDao {
             OR
             (finishedAt IS NULL AND date >= :dateFrom AND date <= :dateTo)
         )
-        ORDER BY ABS(CAST(COALESCE(amountOutReal, amountOut) AS REAL) - :amount) ASC, date ASC
+        ORDER BY $NO_DEPOSIT_SEEN, ABS(CAST(COALESCE(amountOutReal, amountOut) AS REAL) - :amount) ASC, date ASC
         LIMIT 1
         """
     )
@@ -213,7 +229,7 @@ interface SwapProviderTransactionsDao {
         AND date <= :dateTo
         AND CAST(COALESCE(amountOutReal, amountOut) AS REAL) != 0
         AND ABS(CAST(COALESCE(amountOutReal, amountOut) AS REAL) - :amount) / CAST(COALESCE(amountOutReal, amountOut) AS REAL) < :tolerance
-        ORDER BY ABS(CAST(COALESCE(amountOutReal, amountOut) AS REAL) - :amount) ASC, date ASC
+        ORDER BY $NO_DEPOSIT_SEEN, ABS(CAST(COALESCE(amountOutReal, amountOut) AS REAL) - :amount) ASC, date ASC
         LIMIT :limit
         """
     )

@@ -251,7 +251,32 @@ class SwapConfirmViewModelFixedRateTest : SwapConfirmViewModelTestBase() {
         runCurrent()
 
         assertTrue(viewModel.sendResult is SendResult.Failed)
+        assertEquals(SwapQuoteStatus.Failed, viewModel.uiState.quoteStatus)
+    }
+
+    @Test
+    fun createState_deviceCancelAfterDeadline_expiresTheRestoredOrder() = runTest(dispatcher) {
+        val sending = CompletableDeferred<SendTransactionResult>()
+        val viewModel = createFixedRateViewModel(sendServiceReturning { sending.await() })
+        viewModel.onClickSendWithWarningCheck()
+        advanceTimeBy(ORDER_LIFETIME_MS + 1_000)
+
+        sending.completeExceptionally(HardwareWalletOperationException(HardwareWalletErrorCode.Cancelled, "cancelled"))
+        runCurrent()
+
+        assertNull(viewModel.sendResult)
         assertEquals(SwapQuoteStatus.Expired, viewModel.uiState.quoteStatus)
+    }
+
+    @Test
+    fun createState_sendFailsBeforeDeadline_hidesTheCountdownAndKeepsTheSupport() = runTest(dispatcher) {
+        val viewModel = createFixedRateViewModel(sendServiceReturning { throw IllegalStateException("send failed") })
+
+        viewModel.onClickSendWithWarningCheck()
+        runCurrent()
+
+        assertNull(viewModel.uiState.expiresIn)
+        assertEquals("order-1", viewModel.uiState.support?.exchangeId)
     }
 
     @Test
@@ -263,7 +288,7 @@ class SwapConfirmViewModelFixedRateTest : SwapConfirmViewModelTestBase() {
         runCurrent()
 
         coVerifyOrder {
-            provider.onFixedRateDepositStarted("order-1")
+            provider.onDepositStarted(match { it.transactionId == "order-1" })
             service.send(any())
         }
     }
@@ -281,6 +306,7 @@ class SwapConfirmViewModelFixedRateTest : SwapConfirmViewModelTestBase() {
         runCurrent()
         assertNull(viewModel.sendResult)
         assertEquals(SwapQuoteStatus.Ready, viewModel.uiState.quoteStatus)
+        assertNotNull(viewModel.uiState.expiresIn)
         viewModel.onClickSendWithWarningCheck()
         runCurrent()
 
@@ -451,11 +477,6 @@ class SwapConfirmViewModelFixedRateTest : SwapConfirmViewModelTestBase() {
         dispatcher.scheduler.runCurrent()
         return viewModel
     }
-
-    private fun sendServiceReturning(result: suspend () -> SendTransactionResult): ISendTransactionService<Nothing> =
-        sendTransactionServiceMock().also {
-            coEvery { it.send(any()) } coAnswers { result() }
-        }
 
     private fun order(
         amountIn: BigDecimal = BigDecimal.ONE,

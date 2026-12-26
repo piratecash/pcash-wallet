@@ -202,33 +202,15 @@ class ChangeNowProviderFixedRateTest {
     }
 
     @Test
-    fun onFixedRateDepositStarted_dropsOnlyThePaidOrder() = runTest {
+    fun onDepositStarted_dropsOnlyThePaidOrder() = runTest {
         finalQuote()
 
-        provider.onFixedRateDepositStarted("another")
-        finalQuote()
-        assertEquals(1, orders)
-
-        provider.onFixedRateDepositStarted("order-1")
-        finalQuote()
-        assertEquals(2, orders)
-    }
-
-    @Test
-    fun onTransactionCompleted_otherOrder_keepsFixedOrder() = runTest {
-        finalQuote()
-
-        provider.onTransactionCompleted(
-            buildSwapProviderTransaction(SwapProvider.CHANGENOW, "another"),
-            mockk(relaxed = true),
-        )
+        val paid = buildSwapProviderTransaction(SwapProvider.CHANGENOW, "order-1").copy(fixedRate = true)
+        provider.onDepositStarted(paid.copy(transactionId = "another"))
         finalQuote()
         assertEquals(1, orders)
 
-        provider.onTransactionCompleted(
-            buildSwapProviderTransaction(SwapProvider.CHANGENOW, "order-1"),
-            mockk(relaxed = true),
-        )
+        provider.onDepositStarted(paid)
         finalQuote()
         assertEquals(2, orders)
     }

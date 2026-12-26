@@ -222,6 +222,88 @@ class SwapProviderTransactionsDaoTest {
         assertEquals(listOf(SwapProvider.CHANGENOW), rows.map { it.provider })
     }
 
+    @Test
+    fun replace_newDate_leavesOnlyTheNewRow() = runTest {
+        dao.insert(swap(date = 1_000L))
+
+        dao.replace(1_000L, swap(date = 5_000L, outgoingRecordUid = "deposit"))
+
+        assertNull(dao.getByDate(1_000L))
+        assertEquals("deposit", dao.getByDate(5_000L)?.outgoingRecordUid)
+    }
+
+    @Test
+    fun replace_sameDate_updatesTheRow() = runTest {
+        dao.insert(swap(date = 1_000L))
+
+        dao.replace(1_000L, swap(date = 1_000L, outgoingRecordUid = "deposit"))
+
+        assertEquals("deposit", dao.getByDate(1_000L)?.outgoingRecordUid)
+    }
+
+    @Test
+    fun getByTokenIn_newerRowHasItsOwnTransaction_returnsTheUnlinkedOne() {
+        dao.insert(swap(date = 1_000L))
+        dao.insert(swap(date = 2_000L, outgoingRecordUid = "deposit-2"))
+
+        assertEquals(1_000L, byTokenIn(timestamp = 2_000L)?.date)
+    }
+
+    @Test
+    fun getByTokenIn_onlyLinkedRow_returnsIt() {
+        dao.insert(swap(date = 1_000L, outgoingRecordUid = "deposit"))
+
+        assertEquals(1_000L, byTokenIn(timestamp = 2_000L)?.date)
+    }
+
+    @Test
+    fun getByTokenIn_chainAmountHasAnotherScale_returnsTheRow() {
+        dao.insert(swap(date = 1_000L))
+
+        assertEquals(1_000L, byTokenIn(timestamp = 2_000L, amountIn = BigDecimal("1.000000000000000000"))?.date)
+        assertNull(byTokenIn(timestamp = 2_000L, amountIn = BigDecimal("1.000001")))
+    }
+
+    @Test
+    fun getByTokenIn_twoUnlinkedRows_returnsTheClosestInTime() {
+        dao.insert(swap(date = 1_000L))
+        dao.insert(swap(date = 5_000L))
+
+        assertEquals(1_000L, byTokenIn(timestamp = 1_500L)?.date)
+        assertEquals(5_000L, byTokenIn(timestamp = 4_500L)?.date)
+    }
+
+    @Test
+    fun payoutQueries_unpaidOrderCloserInAmount_preferThePaidOrder() = runTest {
+        dao.insert(swap(date = 1_000L, amountOut = BigDecimal("100.0"), status = "new"))
+        dao.insert(swap(1_500L, BigDecimal("100.2"), status = "new", outgoingRecordUid = "deposit-2"))
+
+        assertPayoutGoesTo(date = 1_500L, amount = 100.01)
+    }
+
+    @Test
+    fun payoutQueries_providerReportsTheUnlinkedDeposit_preferTheCloserAmount() = runTest {
+        dao.insert(swap(date = 1_000L, amountOut = BigDecimal("100.0"), status = "exchanging"))
+        dao.insert(swap(date = 1_500L, amountOut = BigDecimal("100.2"), outgoingRecordUid = "deposit-2"))
+
+        assertPayoutGoesTo(date = 1_000L, amount = 100.01)
+    }
+
+    private suspend fun assertPayoutGoesTo(date: Long, amount: Double) {
+        assertEquals(date, byAddressAndAmount(amount)?.date)
+        assertEquals(date, unmatchedFor(amount).first().date)
+    }
+
+    private fun byTokenIn(timestamp: Long, amountIn: BigDecimal = BigDecimal("1")) = dao.getByTokenIn(
+        tokenQueryId = "ethereum|native",
+        coinUid = "ethereum",
+        amountIn = amountIn,
+        blockchainType = BlockchainType.Ethereum.uid,
+        timestamp = timestamp,
+        dateFrom = 0L,
+        dateTo = 10_000L,
+    )
+
     private fun insertPayCoreRowsNewerThanChangeNowRow() {
         dao.insert(swap(date = 1_000L, status = "waiting"))
         repeat(10) { dao.insert(swap(date = 2_000L + it, status = "waiting", provider = SwapProvider.PAYCORE)) }
@@ -268,9 +350,10 @@ class SwapProviderTransactionsDaoTest {
         provider: SwapProvider = SwapProvider.CHANGENOW,
         coinUidIn: String = "ethereum",
         status: String = "finished",
+        outgoingRecordUid: String? = null,
     ) = SwapProviderTransaction(
         date = date,
-        outgoingRecordUid = null,
+        outgoingRecordUid = outgoingRecordUid,
         transactionId = "tx-$date",
         status = status,
         provider = provider,

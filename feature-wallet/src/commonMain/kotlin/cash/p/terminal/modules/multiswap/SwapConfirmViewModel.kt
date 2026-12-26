@@ -11,6 +11,8 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlin.concurrent.Volatile
 import kotlin.time.Clock
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
@@ -53,6 +55,7 @@ import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionServiceS
 import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionSettings
 import cash.p.terminal.modules.multiswap.sendtransaction.services.SendTransactionServiceMonero
 import cash.p.terminal.modules.multiswap.sendtransaction.SwapTransactionServiceFactory
+import cash.p.terminal.modules.multiswap.sendtransaction.isBeforeBroadcast
 import cash.p.terminal.modules.multiswap.ui.DataField
 import cash.p.terminal.modules.send.BaseSendViewModel
 import cash.p.terminal.modules.send.hardwareWalletErrorMessage
@@ -97,7 +100,6 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.StringResource
 import org.koin.java.KoinJavaComponent.inject
 import java.math.BigDecimal
-import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.cancellation.CancellationException
@@ -274,12 +276,12 @@ class SwapConfirmViewModel(
     }
 
     private fun refetchForNewSettings() {
-        // Such an order ignores fee settings, and a refetch would restart its signature on the device
-        // or create one more fixed-rate order.
-        val orderIgnoresSettings = swapProvider.signsOrderWithAccountKey || request.fixedRate
+        // An order ignores fee settings, and a refetch would replace the one that is about to be paid
+        // or restart its signature on the device.
+        val orderIgnoresSettings = swapProvider.isOffChain
         when {
             orderIgnoresSettings && fetchJob != null -> Unit
-            sendResult.isInFlightOrSent -> settingsChangedWhileSending = !swapProvider.isOffChain
+            sendResult.isInFlightOrSent -> settingsChangedWhileSending = true
             else -> fetchFinalQuote()
         }
     }
@@ -295,9 +297,11 @@ class SwapConfirmViewModel(
     }
 
     // A non-positive spendable cannot be quoted: keep the amount and let the balance caution show.
+    // A withdrawn order may be what lowered the balance: only the user asks for another one.
     private fun shouldShrinkAmountInTo(availableBalance: BigDecimal) =
         direction == SwapAmountDirection.In &&
             !sendResult.isInFlightOrSent &&
+            !finalQuoteCancelled &&
             availableBalance.signum() > 0 &&
             availableBalance < amountIn
 
@@ -681,41 +685,76 @@ class SwapConfirmViewModel(
     private fun executeSwap() {
         if (!startSending()) return
         // The order being paid: nothing that happens during the send may replace it.
-        val transaction = swapProviderTransaction
+        val transaction = swapProviderTransaction?.copy(date = Clock.System.now().toEpochMilliseconds())
         val recipientAddress = swapRecipientAddress
-        if (request.fixedRate && transaction != null) {
-            (swapProvider as? IFixedRateSwapProvider)?.onFixedRateDepositStarted(transaction.transactionId)
-        }
+        transaction?.let(::withdrawOrder)
         emitState()
 
         viewModelScope.launch {
-            try {
+            val outcome = try {
                 // Leaving the screen must not drop tracking of a transaction the node may already hold.
-                val result = withContext(NonCancellable) {
-                    val sent = swap()
-                    onSendSuccess(recipientAddress)
-                    handleMultiSwapCompletion(transaction, sent)
-                    onTransactionCompleted(transaction, sent)
-                    sent
-                }
-
-                sendResult = if (result.queued) SendResult.SentButQueued() else SendResult.Sent()
-            } catch (e: ResponseError.RpcError) {
-                val caution = HSCaution(TranslatableString.PlainString(e.error.message.orUnexpectedError()))
-                sendResult = SendResult.Failed(caution)
-            } catch (e: TransactionMaybeSentException) {
-                sendResult = SendResult.MaybeSent(e.transactionHash)
+                withContext(NonCancellable) { sendAndRecord(transaction, recipientAddress) }
             } catch (t: Throwable) {
-                sendResult = when (val hardwareError = t.toHardwareWalletError()) {
-                    // A cancel on the device, or any other Tangem error, just resets the state.
-                    HardwareWalletError.Cancelled -> null
-                    is HardwareWalletError.Failed ->
-                        SendResult.Failed(HSCaution(TranslatableString.PlainString(hardwareError.message)))
-                    null -> SendResult.Failed(sendFailureCaution(t))
-                }
+                t.toSendResult()
             }
+            // MaybeSent is on screen already, and the bookkeeping after it must not turn it into a repeatable state.
+            if (sendResult !is SendResult.MaybeSent) sendResult = outcome
+            // The order may be paid already, so its deadline has nothing to count down to.
+            if (finalQuoteCancelled && !sendResult.isInFlightOrSent) timerService.reset()
             emitState()
             if (settingsChangedWhileSending && !sendResult.isInFlightOrSent) fetchFinalQuote()
+        }
+    }
+
+    /** Until the send is known not to have left, the order may be paid: neither side may offer it again. */
+    private fun withdrawOrder(order: SwapProviderTransaction) {
+        val provider = swapProvider as? OffChainSwapProvider ?: return
+        finalQuoteCancelled = true
+        provider.onDepositStarted(order)
+    }
+
+    private suspend fun sendAndRecord(transaction: SwapProviderTransaction?, recipientAddress: String?): SendResult {
+        val order = transaction?.takeIf { swapProvider.isOffChain }
+        val multiSwap = (multiSwapLegInfo as? MultiSwapLegInfo.Leg1)
+            ?.toPendingMultiSwap(accountId, amountOut, swapProvider.isOffChain, transaction?.transactionId)
+        // Before the send: if it fails after the deposit has left, the record is all that is known of the swap.
+        if (order != null) {
+            swapProviderTransactionsStorage.saveAsync(order)
+            multiSwap?.let { pendingMultiSwapStorage.insert(it) }
+        }
+        val sent = try {
+            swap()
+        } catch (e: TransactionMaybeSentException) {
+            sendResult = SendResult.MaybeSent(e.transactionHash)
+            emitState()
+            SendTransactionResult.Tron(SendResult.MaybeSent(e.transactionHash))
+        } catch (t: Throwable) {
+            if (order != null && t.isBeforeBroadcast()) restoreOrder(order, multiSwap)
+            throw t
+        }
+        // An unconfirmed deposit does not prove the address.
+        if (sendResult !is SendResult.MaybeSent) onSendSuccess(recipientAddress)
+        completeMultiSwap(multiSwap, sent)
+        onTransactionCompleted(transaction, sent)
+        return if (sent.queued) SendResult.SentButQueued() else SendResult.Sent()
+    }
+
+    private suspend fun restoreOrder(order: SwapProviderTransaction, multiSwap: PendingMultiSwap?) {
+        swapProviderTransactionsStorage.delete(order)
+        multiSwap?.let { pendingMultiSwapStorage.delete(it.id) }
+        finalQuoteCancelled = false
+    }
+
+    /** Null for a cancel on the device or any other Tangem error: they just reset the state. */
+    private fun Throwable.toSendResult(): SendResult? {
+        if (this is ResponseError.RpcError) {
+            return SendResult.Failed(HSCaution(TranslatableString.PlainString(error.message.orUnexpectedError())))
+        }
+        return when (val hardwareError = toHardwareWalletError()) {
+            HardwareWalletError.Cancelled -> null
+            is HardwareWalletError.Failed ->
+                SendResult.Failed(HSCaution(TranslatableString.PlainString(hardwareError.message)))
+            null -> SendResult.Failed(sendFailureCaution(this))
         }
     }
 
@@ -737,61 +776,26 @@ class SwapConfirmViewModel(
         else -> hardwareWalletErrorMessage()?.let(HardwareWalletError::Failed)
     }
 
-    private suspend fun handleMultiSwapCompletion(
-        transaction: SwapProviderTransaction?,
-        result: SendTransactionResult,
-    ) {
-        val legInfo = multiSwapLegInfo ?: return
-        when (legInfo) {
-            is MultiSwapLegInfo.Leg1 -> createPendingMultiSwap(legInfo, transaction, result)
-            is MultiSwapLegInfo.Leg2 -> updatePendingMultiSwapLeg2(legInfo)
-        }
-    }
+    private suspend fun completeMultiSwap(leg1Swap: PendingMultiSwap?, result: SendTransactionResult) {
+        when (val legInfo = multiSwapLegInfo) {
+            is MultiSwapLegInfo.Leg1 -> leg1Swap?.let {
+                pendingMultiSwapStorage.insert(
+                    it.copy(
+                        leg1TransactionId = result.getRecordUid(),
+                        // The search for the payout starts here: a slow confirmation must not let older receipts in.
+                        createdAt = Clock.System.now().toEpochMilliseconds(),
+                    )
+                )
+                completedMultiSwapId = it.id
+            }
 
-    private suspend fun createPendingMultiSwap(
-        legInfo: MultiSwapLegInfo.Leg1,
-        transaction: SwapProviderTransaction?,
-        result: SendTransactionResult,
-    ) {
-        val id = UUID.randomUUID().toString()
-        val record = PendingMultiSwap(
-            id = id,
-            accountId = accountId,
-            createdAt = System.currentTimeMillis(),
-            coinUidIn = legInfo.coinUidIn,
-            blockchainTypeIn = legInfo.blockchainTypeIn,
-            tokenQueryIdIn = legInfo.tokenQueryIdIn,
-            amountIn = legInfo.amountIn,
-            coinUidIntermediate = legInfo.coinUidIntermediate,
-            blockchainTypeIntermediate = legInfo.blockchainTypeIntermediate,
-            tokenQueryIdIntermediate = legInfo.tokenQueryIdIntermediate,
-            coinUidOut = legInfo.coinUidOut,
-            blockchainTypeOut = legInfo.blockchainTypeOut,
-            tokenQueryIdOut = legInfo.tokenQueryIdOut,
-            leg1ProviderId = legInfo.leg1ProviderId,
-            leg1IsOffChain = swapProvider.isOffChain,
-            leg1TransactionId = result.getRecordUid(),
-            leg1AmountOut = amountOut,
-            leg1Status = PendingMultiSwap.STATUS_EXECUTING,
-            leg2ProviderId = legInfo.leg2ProviderId,
-            leg2IsOffChain = legInfo.leg2IsOffChain,
-            leg2TransactionId = null,
-            leg2AmountOut = null,
-            leg2Status = PendingMultiSwap.STATUS_PENDING,
-            expectedAmountOut = legInfo.expectedAmountOut,
-        )
-        pendingMultiSwapStorage.insert(record)
-        transaction?.transactionId?.takeIf { it.isNotBlank() }?.let { providerTxId ->
-            pendingMultiSwapStorage.setLeg1ProviderTransactionId(id, providerTxId)
-        }
-        completedMultiSwapId = id
-    }
+            is MultiSwapLegInfo.Leg2 -> {
+                pendingMultiSwapStorage.delete(legInfo.pendingMultiSwapId)
+                completedMultiSwapId = legInfo.pendingMultiSwapId
+            }
 
-    private suspend fun updatePendingMultiSwapLeg2(
-        legInfo: MultiSwapLegInfo.Leg2,
-    ) {
-        pendingMultiSwapStorage.delete(legInfo.pendingMultiSwapId)
-        completedMultiSwapId = legInfo.pendingMultiSwapId
+            null -> Unit
+        }
     }
 
     /** [transaction] is the order that was paid. */
@@ -1001,7 +1005,42 @@ sealed class MultiSwapLegInfo {
         val leg2ProviderId: String,
         val leg2IsOffChain: Boolean,
         val expectedAmountOut: BigDecimal,
-    ) : MultiSwapLegInfo()
+    ) : MultiSwapLegInfo() {
+
+        @OptIn(ExperimentalUuidApi::class)
+        internal fun toPendingMultiSwap(
+            accountId: String,
+            amountOut: BigDecimal?,
+            isOffChain: Boolean,
+            orderId: String?,
+        ) = PendingMultiSwap(
+            id = Uuid.random().toString(),
+            accountId = accountId,
+            createdAt = Clock.System.now().toEpochMilliseconds(),
+            coinUidIn = coinUidIn,
+            blockchainTypeIn = blockchainTypeIn,
+            tokenQueryIdIn = tokenQueryIdIn,
+            amountIn = amountIn,
+            coinUidIntermediate = coinUidIntermediate,
+            blockchainTypeIntermediate = blockchainTypeIntermediate,
+            tokenQueryIdIntermediate = tokenQueryIdIntermediate,
+            coinUidOut = coinUidOut,
+            blockchainTypeOut = blockchainTypeOut,
+            tokenQueryIdOut = tokenQueryIdOut,
+            leg1ProviderId = leg1ProviderId,
+            leg1IsOffChain = isOffChain,
+            leg1TransactionId = null,
+            leg1AmountOut = amountOut,
+            leg1Status = PendingMultiSwap.STATUS_EXECUTING,
+            leg1ProviderTransactionId = orderId?.takeIf { it.isNotBlank() },
+            leg2ProviderId = leg2ProviderId,
+            leg2IsOffChain = leg2IsOffChain,
+            leg2TransactionId = null,
+            leg2AmountOut = null,
+            leg2Status = PendingMultiSwap.STATUS_PENDING,
+            expectedAmountOut = expectedAmountOut,
+        )
+    }
 
     data class Leg2(
         val pendingMultiSwapId: String,
