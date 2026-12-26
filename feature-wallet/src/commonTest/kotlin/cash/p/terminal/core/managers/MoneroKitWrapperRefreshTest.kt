@@ -2063,7 +2063,7 @@ class MoneroKitWrapperRefreshTest {
     fun start_keysLostAndDiskFull_triesOnceAndNextStartRecovers() = runTest {
         val cache = File(folder.root, "wallet").apply { writeText("cache") }
         var diskFull = true
-        val service = mockService()
+        val service = openedWalletService()
         every { service.start("wallet", "password") } answers {
             // Without its keys the old cache does not open either.
             if (cache.exists() && cache.readText() == "restored") okStatus() else null
@@ -2094,7 +2094,7 @@ class MoneroKitWrapperRefreshTest {
     @Test
     fun start_walletCannotBeOpenedNow_keepsFilesAndNextStartOpensThem() = runTest {
         val cache = File(folder.root, "wallet").apply { writeText("cache") }
-        val service = mockService()
+        val service = openedWalletService()
         every { service.start("wallet", "password") } throws IllegalStateException("locked by another process") andThen
             okStatus()
         withRecoveryModules(cache, mockk()) {
@@ -3689,6 +3689,12 @@ class MoneroKitWrapperRefreshTest {
 
     private fun mockService(): MoneroWalletService {
         return mockk(relaxed = true)
+    }
+
+    // Starting reads the opened wallet's native restore height.
+    private fun openedWalletService(): MoneroWalletService = mockService().also { service ->
+        val wallet = nativeWallet()
+        every { service.wallet } returns wallet
     }
 
     // The kit's native call gate reads 0 while the wallet is closing.
