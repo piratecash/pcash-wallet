@@ -49,6 +49,7 @@ internal class AppUpdateRepositoryImpl(
         val SUPPORTED_LANGUAGES = setOf("en", "ru")
         const val FALLBACK_LANGUAGE = "en"
         const val MINOR_FILE_SUFFIX = ".x.md"
-        val MINOR_REGEX = Regex("""^\d+\.\d+$""")
+        /** `x` stands for a whole major kept in one file: `1.x.x.md`. */
+        val MINOR_REGEX = Regex("""^\d+\.(\d+|x)$""")
     }
 }

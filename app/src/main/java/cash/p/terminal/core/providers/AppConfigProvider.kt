@@ -20,10 +20,6 @@ object AppConfigProvider : AddressResolutionConfig {
     val companyWebPageLink = SharedAppConfig.companyWebPageLink
     val appWebPageLink = SharedAppConfig.appWebPageLink
     val appGithubLink = SharedAppConfig.appGithubLink
-    val githubApiBaseUrl by lazy { Translator.getString(R.string.githubApiBaseUrl) }
-    val githubRawBaseUrl by lazy { Translator.getString(R.string.githubRawBaseUrl) }
-    val githubApiProxyBaseUrl by lazy { Translator.getString(R.string.githubApiProxyBaseUrl) }
-    val githubRawProxyBaseUrl by lazy { Translator.getString(R.string.githubRawProxyBaseUrl) }
     val appTwitterLink = SharedAppConfig.appTwitterLink
     val appTelegramLink = SharedAppConfig.appTelegramLink
     val appRedditLink = SharedAppConfig.appRedditLink

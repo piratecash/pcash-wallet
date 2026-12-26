@@ -63,7 +63,7 @@ class MarketHomeSettings(
     /** The widget knows only 24 h, 7 d and 1 mo, so only these are passed to it. */
     fun setPeriod(period: ChartPeriod) = write {
         store.marketPeriod = period.name
-        period.toTimeDuration()?.let { favorites.timeDuration = it }
+        TimeDuration.entries.find { it.period == period }?.let { favorites.timeDuration = it }
     }
 
     fun apply(draft: MetricsDraft) = write {
@@ -81,7 +81,7 @@ class MarketHomeSettings(
     private fun read(): MarketListSettings {
         val sorting = favorites.sorting
         val period = ChartPeriod.entries.firstOrNull { it.name == store.marketPeriod }
-            ?: favorites.timeDuration.toChartPeriod()
+            ?: favorites.timeDuration.period
         val custom = store.marketCustomMetrics.mapNotNull { name ->
             MarketMetric.entries.firstOrNull { it.name == name }
         }
@@ -98,18 +98,5 @@ class MarketHomeSettings(
             coinsSorting = sorting,
             metricsRevision = metricsRevision,
         )
-    }
-
-    private fun ChartPeriod.toTimeDuration() = when (this) {
-        ChartPeriod.DAY -> TimeDuration.OneDay
-        ChartPeriod.WEEK -> TimeDuration.SevenDay
-        ChartPeriod.MONTH -> TimeDuration.ThirtyDay
-        else -> null
-    }
-
-    private fun TimeDuration.toChartPeriod() = when (this) {
-        TimeDuration.OneDay -> ChartPeriod.DAY
-        TimeDuration.SevenDay -> ChartPeriod.WEEK
-        TimeDuration.ThirtyDay -> ChartPeriod.MONTH
     }
 }

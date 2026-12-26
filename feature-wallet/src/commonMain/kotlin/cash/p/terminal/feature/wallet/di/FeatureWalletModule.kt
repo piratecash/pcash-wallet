@@ -418,7 +418,7 @@ import cash.p.terminal.wallet.entities.TokenQuery
 import io.horizontalsystems.bitcoincore.storage.UnspentOutputInfo
 
 val featureWalletModule = module {
-    includes(contractValidatorModule, swapProvidersModule)
+    includes(contractValidatorModule, swapProvidersModule, softwareUpdateModule)
     singleOf(::OfflineModeManager)
     singleOf(::OfflinePremiumNetworkGate) bind PremiumNetworkGate::class
     singleOf(::KitPremiumPendingTransactions) bind PremiumPendingTransactions::class

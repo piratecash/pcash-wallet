@@ -47,6 +47,8 @@ import cash.p.terminal.modules.send.offline.rememberImportTransactionFile
 import cash.p.terminal.modules.settings.addresschecker.AddressCheckerPage
 import cash.p.terminal.modules.settings.appearance.AppearancePage
 import cash.p.terminal.modules.settings.donate.DonateTokenSelectPage
+import cash.p.terminal.modules.softwareupdate.AppUpdateChecker
+import cash.p.terminal.modules.softwareupdate.SoftwareUpdatePage
 import cash.p.terminal.modules.tonconnect.TonConnectMainPage
 import cash.p.terminal.modules.transactions.TransactionsScreen
 import cash.p.terminal.modules.transactions.TransactionsViewModel
@@ -87,7 +89,6 @@ import org.koin.compose.viewmodel.koinViewModel
 /** Screens that exist only on Android; the rows would be dead taps here. */
 private val DESKTOP_HIDDEN_SETTINGS = setOf(
     SettingsAction.MiniApp,
-    SettingsAction.SoftwareUpdate,
     SettingsAction.AdvancedSecurity,
     SettingsAction.RateApp,
 )
@@ -309,6 +310,7 @@ private fun openAboutSetting(
     shareApp: () -> Unit,
 ) {
     when (action) {
+        SettingsAction.SoftwareUpdate -> navigation.slideFromRight(SoftwareUpdatePage())
         SettingsAction.AboutApp -> navigation.slideFromRight(AboutPage())
         SettingsAction.Contact -> navigation.slideFromBottom(ContactOptionsSheet(null))
         SettingsAction.ShareApp -> shareApp()
@@ -320,8 +322,14 @@ private fun openAboutSetting(
 @Composable
 private fun rememberSettingsAlert(): Boolean {
     val (allBackedUp, hasNonStandardAccount) = rememberBackupState()
-    return !allBackedUp || !rememberAllTermsAccepted() || hasNonStandardAccount
+    val allTermsAccepted = rememberAllTermsAccepted()
+    val updateAvailable = rememberUpdateAvailable()
+    return updateAvailable || !allBackedUp || !allTermsAccepted || hasNonStandardAccount
 }
+
+@Composable
+private fun rememberUpdateAvailable(): Boolean =
+    koinInject<AppUpdateChecker>().updateAvailable.collectAsStateWithLifecycle().value
 
 @Composable
 private fun rememberAllTermsAccepted(): Boolean {
@@ -355,7 +363,7 @@ private fun rememberSettingsUiState(): MainSettingUiState {
     val connections by remember(walletConnect) { walletConnect.counters }
         .collectAsStateWithLifecycle(WalletConnectCounters())
     return MainSettingUiState(
-        isUpdateAvailable = false,
+        isUpdateAvailable = rememberUpdateAvailable(),
         currentLanguage = currentLanguage,
         baseCurrencyCode = baseCurrencyCode,
         appWebPageLink = SharedAppConfig.appWebPageLink,

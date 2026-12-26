@@ -101,11 +101,6 @@ android {
             checkReleaseBuilds false
         }
 
-        resValue "string", "githubApiBaseUrl", "https://api.github.com/repos/piratecash/pcash-wallet"
-        resValue "string", "githubRawBaseUrl", "https://raw.githubusercontent.com/piratecash/pcash-wallet/master"
-        resValue "string", "githubApiProxyBaseUrl", "https://p.cash/api/github"
-        resValue "string", "githubRawProxyBaseUrl", "https://p.cash/api/github-raw"
-
         ndk {
             abiFilters "armeabi-v7a", "arm64-v8a"
             debugSymbolLevel 'FULL'
