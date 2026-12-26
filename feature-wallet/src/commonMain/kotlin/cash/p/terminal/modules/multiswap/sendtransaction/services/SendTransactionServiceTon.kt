@@ -37,7 +37,6 @@ import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.getMaxSendableBalance
 import io.horizontalsystems.core.entities.CurrencyValue
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -65,7 +64,9 @@ class SendTransactionServiceTon(
     )
     private val addressService = SendTonAddressService()
     private val addressHandlerTon = AddressHandlerTon()
-    private val feeService = SendTonFeeService(adapter)
+    // One lane: a refresh that read a stale amount or address cannot cancel the estimate of a newer one.
+    private val serialDispatcher = dispatcherProvider.default.limitedParallelism(1)
+    private val feeService = SendTonFeeService(adapter, CoroutineScope(serialDispatcher))
     private val xRateService =
         XRateService(getKoinInstance<MarketKitWrapper>(), getKoinInstance<CurrencyManager>().baseCurrency)
 
@@ -157,27 +158,27 @@ class SendTransactionServiceTon(
     private var fields = listOf<DataField>()
 
     override fun start(coroutineScope: CoroutineScope) {
-        coroutineScope.launch(Dispatchers.Default) {
+        coroutineScope.launch(serialDispatcher) {
             amountService.stateFlow.collect {
                 handleUpdatedAmountState(it)
             }
         }
-        coroutineScope.launch(Dispatchers.Default) {
+        coroutineScope.launch(serialDispatcher) {
             addressService.stateFlow.collect {
                 handleUpdatedAddressState(it)
             }
         }
-        coroutineScope.launch(Dispatchers.Default) {
+        coroutineScope.launch(serialDispatcher) {
             feeService.stateFlow.collect {
                 handleUpdatedFeeState(it)
             }
         }
-        coroutineScope.launch(Dispatchers.Default) {
+        coroutineScope.launch(serialDispatcher) {
             xRateService.getRateFlow(token.coin.uid).collect {
                 coinRate = it
             }
         }
-        coroutineScope.launch(Dispatchers.Default) {
+        coroutineScope.launch(serialDispatcher) {
             xRateService.getRateFlow(feeToken.coin.uid).collect {
                 feeCoinRate = it
                 // The total native debit carries its fiat value from the current price
@@ -186,7 +187,7 @@ class SendTransactionServiceTon(
         }
 
         // To calculate fee we need ton adapter
-        coroutineScope.launch(Dispatchers.Default) {
+        coroutineScope.launch(dispatcherProvider.default) {
             // Do not create adapter for hardware wallet account - don't want to display scan dialog
             if (accountManager.activeAccount?.isHardwareWalletAccount == true) {
                 return@launch
