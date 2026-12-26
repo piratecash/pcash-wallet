@@ -63,7 +63,7 @@ class QuickexProviderTest {
     }
 
     @Test
-    fun onTransactionCompleted_replacesTransactionWithRecordUidAndUpdatedDate() {
+    fun onTransactionCompleted_recordUidKnown_recordsDepositUnderNewDate() {
         val provider = createProvider()
         val transaction = buildSwapProviderTransaction(SwapProvider.QUICKEX, "qx-tx-555")
         val result = mockk<SendTransactionResult>(relaxed = true)
@@ -72,7 +72,7 @@ class QuickexProviderTest {
         provider.onTransactionCompleted(transaction, result)
 
         verify {
-            storage.replace(
+            storage.recordDeposit(
                 transaction.date,
                 match {
                     it.transactionId == "qx-tx-555" &&

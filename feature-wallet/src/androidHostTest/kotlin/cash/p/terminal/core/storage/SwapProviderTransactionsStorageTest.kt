@@ -285,12 +285,12 @@ class SwapProviderTransactionsStorageRoutingTest {
     )
 
     @Test
-    fun replace_twoAccountStores_changesOnlyTheStoreOfTheAccount() {
+    fun recordDeposit_twoAccountStores_changesOnlyTheStoreOfTheAccount() {
         val paid = swap.copy(outgoingRecordUid = "deposit")
 
-        storage.replace(swap.date, paid)
+        storage.recordDeposit(swap.date, paid)
 
-        verify(exactly = 1) { daoA.replace(swap.date, paid) }
+        verify(exactly = 1) { daoA.recordDeposit(swap.date, paid) }
         verify { daoB wasNot Called }
     }
 

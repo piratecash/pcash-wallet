@@ -46,8 +46,8 @@ class SwapProviderTransactionsStorage(
         }
     }
 
-    fun replace(date: Long, swapProviderTransaction: SwapProviderTransaction) {
-        dao(swapProviderTransaction.accountId)?.replace(date, swapProviderTransaction)
+    fun recordDeposit(orderDate: Long, paid: SwapProviderTransaction) {
+        dao(paid.accountId)?.recordDeposit(orderDate, paid)
     }
 
     suspend fun delete(swapProviderTransaction: SwapProviderTransaction) {

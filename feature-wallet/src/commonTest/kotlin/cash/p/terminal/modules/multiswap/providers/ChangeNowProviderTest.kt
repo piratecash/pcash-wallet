@@ -64,7 +64,7 @@ class ChangeNowProviderTest {
     }
 
     @Test
-    fun onTransactionCompleted_replacesTransactionWithRecordUidAndUpdatedDate() {
+    fun onTransactionCompleted_recordUidKnown_recordsDepositUnderNewDate() {
         val provider = createProvider()
         val transaction = buildSwapProviderTransaction(SwapProvider.CHANGENOW, "tx-123")
         val result = mockk<SendTransactionResult>(relaxed = true)
@@ -73,7 +73,7 @@ class ChangeNowProviderTest {
         provider.onTransactionCompleted(transaction, result)
 
         verify {
-            storage.replace(
+            storage.recordDeposit(
                 transaction.date,
                 match {
                     it.transactionId == "tx-123" &&

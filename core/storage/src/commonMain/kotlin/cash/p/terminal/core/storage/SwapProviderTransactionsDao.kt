@@ -28,12 +28,23 @@ interface SwapProviderTransactionsDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun insert(swapProviderTransaction: SwapProviderTransaction)
 
-    /** The date is the primary key, so a row that gets a new one is written anew. */
+    /**
+     * Links the sent deposit to the order saved under [orderDate] and dates the order by it. The other fields
+     * stay: the status poll or a payout match may have updated them while the deposit was being sent.
+     */
     @Transaction
-    fun replace(date: Long, swapProviderTransaction: SwapProviderTransaction) {
-        deleteByDate(date)
-        insert(swapProviderTransaction)
+    fun recordDeposit(orderDate: Long, paid: SwapProviderTransaction) {
+        val linked = linkDeposit(orderDate, paid.date, paid.outgoingRecordUid, paid.depositTransactionHash)
+        if (linked == 0) insert(paid)
     }
+
+    @Query(
+        "UPDATE OR REPLACE SwapProviderTransaction SET date = :date, " +
+                "outgoingRecordUid = COALESCE(:outgoingRecordUid, outgoingRecordUid), " +
+                "depositTransactionHash = COALESCE(:depositTransactionHash, depositTransactionHash) " +
+                "WHERE date = :orderDate"
+    )
+    fun linkDeposit(orderDate: Long, date: Long, outgoingRecordUid: String?, depositTransactionHash: String?): Int
 
     @Query(
         "SELECT * FROM SwapProviderTransaction WHERE $TOKEN_AND_ADDRESS_MATCH AND " +

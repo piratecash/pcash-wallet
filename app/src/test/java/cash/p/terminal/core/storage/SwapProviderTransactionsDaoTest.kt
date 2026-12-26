@@ -223,20 +223,66 @@ class SwapProviderTransactionsDaoTest {
     }
 
     @Test
-    fun replace_newDate_leavesOnlyTheNewRow() = runTest {
+    fun recordDeposit_newDate_leavesOnlyTheNewRow() = runTest {
         dao.insert(swap(date = 1_000L))
 
-        dao.replace(1_000L, swap(date = 5_000L, outgoingRecordUid = "deposit"))
+        dao.recordDeposit(1_000L, swap(date = 5_000L, outgoingRecordUid = "deposit"))
 
         assertNull(dao.getByDate(1_000L))
         assertEquals("deposit", dao.getByDate(5_000L)?.outgoingRecordUid)
     }
 
     @Test
-    fun replace_sameDate_updatesTheRow() = runTest {
+    fun recordDeposit_rowUpdatedWhileSending_keepsTheUpdates() = runTest {
+        val order = swap(date = 1_000L, status = "new")
+        dao.insert(order)
+        dao.updateStatusFields(1_000L, "finished", BigDecimal("0.9"), finishedAt = 3_000L)
+        dao.setIncomingRecordUid(1_000L, INCOMING_UID, BigDecimal("0.95"))
+        dao.syncReceivedAt(1_000L, INCOMING_UID, receivedAt = 4_000L)
+
+        dao.recordDeposit(
+            1_000L,
+            order.copy(date = 5_000L, outgoingRecordUid = "deposit", depositTransactionHash = "hash"),
+        )
+
+        val expected = order.copy(
+            date = 5_000L,
+            outgoingRecordUid = "deposit",
+            depositTransactionHash = "hash",
+            status = "finished",
+            amountOutReal = BigDecimal("0.95"),
+            finishedAt = 3_000L,
+            incomingRecordUid = INCOMING_UID,
+            receivedAt = 4_000L,
+        )
+        assertEquals(listOf(expected), dao.getAllRows())
+    }
+
+    @Test
+    fun recordDeposit_sendHasNoRecordUid_keepsTheOneFoundMeanwhile() = runTest {
+        val order = swap(date = 1_000L)
+        dao.insert(order)
+        dao.setOutgoingRecordUid(1_000L, "deposit")
+
+        dao.recordDeposit(1_000L, order.copy(date = 5_000L))
+
+        assertEquals("deposit", dao.getByDate(5_000L)?.outgoingRecordUid)
+    }
+
+    @Test
+    fun recordDeposit_noOrderRow_insertsThePaidOrder() = runTest {
+        val paid = swap(date = 5_000L, outgoingRecordUid = "deposit")
+
+        dao.recordDeposit(1_000L, paid)
+
+        assertEquals(listOf(paid), dao.getAllRows())
+    }
+
+    @Test
+    fun recordDeposit_sameDate_updatesTheRow() = runTest {
         dao.insert(swap(date = 1_000L))
 
-        dao.replace(1_000L, swap(date = 1_000L, outgoingRecordUid = "deposit"))
+        dao.recordDeposit(1_000L, swap(date = 1_000L, outgoingRecordUid = "deposit"))
 
         assertEquals("deposit", dao.getByDate(1_000L)?.outgoingRecordUid)
     }
