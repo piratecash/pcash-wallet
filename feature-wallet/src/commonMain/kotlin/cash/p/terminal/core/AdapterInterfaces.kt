@@ -582,6 +582,7 @@ interface ISendTronAdapter : IBalanceAdapter {
     suspend fun estimateFee(amount: BigDecimal, to: TronAddress): List<Fee>
     suspend fun estimateFee(transaction: CreatedTransaction): List<Fee>
     suspend fun estimateFee(contract: Contract): List<Fee>
+    fun memoFee(transaction: CreatedTransaction): Fee.Memo?
     suspend fun send(amount: BigDecimal, to: TronAddress, feeLimit: Long?): String
     suspend fun send(contract: Contract, feeLimit: Long?): String
     suspend fun send(createdTransaction: CreatedTransaction): String

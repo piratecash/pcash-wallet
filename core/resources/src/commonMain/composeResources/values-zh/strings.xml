@@ -481,6 +481,7 @@
     <string name="tron_fee_covered_staked">来自质押</string>
     <string name="tron_fee_energy_own">自有 %1$s</string>
     <string name="tron_fee_energy_contract">合约承担 %1$s</string>
+    <string name="tron_fee_memo">备注（memo）费用</string>
     <string name="tron_activation_caution">收款地址尚未在 TRON 网络上激活。网络将收取 %1$s 用于激活。</string>
 
     <!--Network Fee Warning-->

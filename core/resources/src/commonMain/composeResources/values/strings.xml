@@ -596,6 +596,7 @@ Proceed only if you\u0027re sure.</string>
     <string name="tron_fee_covered_staked">from staking</string>
     <string name="tron_fee_energy_own">%1$s own</string>
     <string name="tron_fee_energy_contract">%1$s by contract</string>
+    <string name="tron_fee_memo">Memo fee</string>
     <string name="tron_activation_caution">The recipient address is not activated on TRON yet. The network will charge %1$s to activate it.</string>
 
     <!--Network Fee Warning-->

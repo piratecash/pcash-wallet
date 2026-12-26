@@ -481,6 +481,7 @@
     <string name="tron_fee_covered_staked">du staking</string>
     <string name="tron_fee_energy_own">%1$s propre</string>
     <string name="tron_fee_energy_contract">%1$s par le contrat</string>
+    <string name="tron_fee_memo">Frais de mémo</string>
     <string name="tron_activation_caution">L’adresse du destinataire n’est pas encore activée sur TRON. Le réseau prélèvera %1$s pour l’activer.</string>
 
     <!--Network Fee Warning-->
