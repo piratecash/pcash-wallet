@@ -56,6 +56,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -69,6 +70,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.koin.java.KoinJavaComponent.inject
 import java.math.BigDecimal
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
 
 class TransactionInfoService(
     initialTransactionRecord: TransactionRecord,
@@ -455,6 +458,7 @@ class TransactionInfoService(
         }
 
         launchUnstoppableSwapProgress()
+        launchFixedRateDelayUpdate()
 
         adapter?.let { adapter ->
             launch {
@@ -546,6 +550,15 @@ class TransactionInfoService(
         }
     }
 
+    private fun CoroutineScope.launchFixedRateDelayUpdate() {
+        val delayedFrom = transactionInfoItem.fixedRateDelayedFrom ?: return
+        launch {
+            // The page compares wall-clock time; the spare second covers its drift from the delay's clock.
+            delay(delayedFrom - Clock.System.now() + 1.seconds)
+            updateItem { it }
+        }
+    }
+
     private suspend fun updateItem(transform: (TransactionInfoItem) -> TransactionInfoItem) {
         mutex.withLock { transactionInfoItem = transform(transactionInfoItem) }
     }
@@ -605,6 +618,8 @@ class TransactionInfoService(
                 swapProvider = swapTransaction.provider,
                 swapSubProviderId = swapTransaction.subProviderId,
                 swapTransactionId = swapTransaction.transactionId,
+                swapExternalId = swapTransaction.providerExternalId,
+                fixedRate = swapTransaction.fixedRate,
                 swapTransactionStatus = swapStatus,
                 swapDuration = swapTransaction.swapDuration(),
                 swapDate = swapTransaction.date,

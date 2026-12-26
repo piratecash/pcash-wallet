@@ -130,6 +130,8 @@ enum class UnstoppableProvider(
          * the raw id if the sub-provider was later removed from this enum.
          */
         fun displayTitle(apiId: String?): String? =
-            apiId?.let { id -> entries.firstOrNull { it.apiId == id }?.title ?: id }
+            apiId?.let { find(it)?.title ?: it }
+
+        fun find(apiId: String?): UnstoppableProvider? = entries.firstOrNull { it.apiId == apiId }
     }
 }

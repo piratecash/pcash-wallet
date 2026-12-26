@@ -10,7 +10,6 @@ import cash.p.terminal.core.isCustom
 import cash.p.terminal.core.managers.AddressMetadataManager
 import cash.p.terminal.core.managers.localizedEvmMethodLabel
 import cash.p.terminal.core.orHide
-import cash.p.terminal.core.tryOrNull
 import cash.p.terminal.entities.LastBlockInfo
 import cash.p.terminal.entities.TransactionValue
 import cash.p.terminal.entities.transactionrecords.PendingTransactionRecord
@@ -25,6 +24,7 @@ import cash.p.terminal.entities.transactionrecords.stellar.StellarTransactionRec
 import cash.p.terminal.entities.transactionrecords.thorchain.ThorchainTransactionRecord
 import cash.p.terminal.entities.transactionrecords.ton.TonTransactionRecord
 import cash.p.terminal.entities.transactionrecords.tron.TronTransactionRecord
+import cash.p.terminal.modules.multiswap.PriceImpactService
 import cash.p.terminal.modules.transactions.AmlStatus
 import cash.p.terminal.modules.transactions.TransactionStatus
 import cash.p.terminal.modules.transactions.TransactionViewItem
@@ -42,6 +42,8 @@ import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.core.entities.CurrencyValue
 import io.horizontalsystems.core.helpers.DateHelper
 import com.m2049r.xmrwallet.model.TransactionInfo
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.StringResource
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.util.Date
@@ -50,6 +52,7 @@ import cash.p.terminal.resources.Balance_RatePerCoin
 import cash.p.terminal.resources.NotAvailable
 import cash.p.terminal.resources.Swap_AmountMax
 import cash.p.terminal.resources.Swap_AmountMin
+import cash.p.terminal.resources.Swap_PriceImpact
 import cash.p.terminal.resources.Swap_SwapProvider_Title
 import cash.p.terminal.resources.TransactionInfo_AnnouncedAmount
 import cash.p.terminal.resources.TransactionInfo_ButtonViewOnExplorerName
@@ -64,7 +67,6 @@ import cash.p.terminal.resources.TransactionInfo_LockedUntil
 import cash.p.terminal.resources.transaction_info_replaced_by_transaction
 import cash.p.terminal.resources.transaction_info_replaces_transaction
 import cash.p.terminal.resources.TransactionInfo_Price
-import cash.p.terminal.resources.TransactionInfo_PriceImpact
 import cash.p.terminal.resources.TransactionInfo_RecipientHash
 import cash.p.terminal.resources.TransactionInfo_Spender
 import cash.p.terminal.resources.TransactionInfo_Status
@@ -82,6 +84,8 @@ import cash.p.terminal.resources.ic_lock_20
 import cash.p.terminal.resources.ic_unlock_20
 import cash.p.terminal.resources.transaction_info_executed_amount
 import cash.p.terminal.resources.transaction_info_initiator
+import cash.p.terminal.resources.swap_rate_type
+import cash.p.terminal.resources.swap_rate_type_fixed
 import cash.p.terminal.resources.transaction_info_sync_source
 
 data class MoneroConfirmationState(val confirmations: Long, val incoming: Boolean) {
@@ -491,6 +495,7 @@ object TransactionViewItemFactoryHelper {
         }
     }
 
+    /** [guaranteedOut] is set for a fixed rate only. */
     fun getSwapDetailsSectionItems(
         rates: Map<String, CurrencyValue>,
         exchangeAddress: String,
@@ -498,26 +503,73 @@ object TransactionViewItemFactoryHelper {
         valueIn: TransactionValue?,
         blockchainType: BlockchainType,
         providerName: String? = null,
-    ): List<TransactionInfoViewItem> {
-        val items: MutableList<TransactionInfoViewItem> = mutableListOf(
-            TransactionInfoViewItem.Value(
-                Translator.getString(Res.string.Swap_SwapProvider_Title),
-                providerName ?: addressMetadataManager.mapped(blockchainType, exchangeAddress)
+        providerIcon: DrawableResource? = null,
+        amountsExact: Boolean = true,
+        awaitingResult: Boolean = false,
+        guaranteedOut: TransactionValue? = null,
+        hideAmount: Boolean = false,
+    ): List<TransactionInfoViewItem> = buildList {
+        swapPriceValues(valueIn, valueOut, rates)?.let { (priceValueOne, priceValueTwo) ->
+            add(
+                TransactionInfoViewItem.PriceWithToggle(
+                    Translator.getString(Res.string.TransactionInfo_Price),
+                    priceValueOne,
+                    priceValueTwo,
+                )
             )
+        }
+        if (awaitingResult) {
+            addAll(awaitingSwapResultItems(Res.string.TransactionInfo_Price, Res.string.Swap_PriceImpact))
+        } else if (amountsExact) {
+            marketPriceDeviation(valueIn, valueOut, rates)?.let { add(TransactionInfoViewItem.PriceDeviation(it)) }
+        }
+        guaranteedOut?.let { add(getGuaranteedAmount(it, rates[it.coinUid], hideAmount)) }
+        val provider = providerName ?: addressMetadataManager.mapped(blockchainType, exchangeAddress)
+        add(
+            providerIcon?.let { TransactionInfoViewItem.Provider(provider, it) }
+                ?: TransactionInfoViewItem.Value(Translator.getString(Res.string.Swap_SwapProvider_Title), provider)
         )
-
-        val (priceValueOne, priceValueTwo) = swapPriceValues(valueIn, valueOut, rates)
-            ?: return items
-
-        items.add(
-            TransactionInfoViewItem.PriceWithToggle(
-                Translator.getString(Res.string.TransactionInfo_Price),
-                priceValueOne,
-                priceValueTwo,
+        if (guaranteedOut != null) {
+            add(
+                TransactionInfoViewItem.Value(
+                    Translator.getString(Res.string.swap_rate_type),
+                    Translator.getString(Res.string.swap_rate_type_fixed)
+                )
             )
-        )
+        }
+    }
 
-        return items
+    fun awaitingSwapResultItems(vararg titles: StringResource): List<TransactionInfoViewItem> =
+        titles.map { TransactionInfoViewItem.AwaitingSwapResult(Translator.getString(it)) }
+
+    private fun marketPriceDeviation(
+        valueIn: TransactionValue?,
+        valueOut: TransactionValue?,
+        rates: Map<String, CurrencyValue>,
+    ): BigDecimal? = PriceImpactService.fiatPriceImpact(
+        amountOut = valueOut?.fiatAmount(rates),
+        amountIn = valueIn?.fiatAmount(rates),
+    )
+
+    private fun TransactionValue.fiatAmount(rates: Map<String, CurrencyValue>): BigDecimal? {
+        val amount = decimalValue?.takeIf { it.signum() != 0 } ?: return null
+        val rate = rates[coinUid]?.value?.takeIf { it.signum() != 0 } ?: return null
+        return amount.abs() * rate
+    }
+
+    private fun getGuaranteedAmount(
+        value: TransactionValue,
+        rate: CurrencyValue?,
+        hideAmount: Boolean,
+    ): TransactionInfoViewItem {
+        if (hideAmount) return TransactionInfoViewItem.GuaranteedAmount("*****", "*****")
+        val amount = value.decimalValue
+        return TransactionInfoViewItem.GuaranteedAmount(
+            value = amount?.let { numberFormatter.formatCoinNotRounded(it, value.coinCode, 8) } ?: "---",
+            fiatValue = amount?.let {
+                rate?.let { numberFormatter.formatFiatFull(it.value * amount, it.currency.symbol) }
+            },
+        )
     }
 
     private fun swapPriceValues(
@@ -877,31 +929,6 @@ object TransactionViewItemFactoryHelper {
                     executedAmountFormatted
                 )
             )
-
-            // Price Impact - not sensitive
-            if (amountOut > BigDecimal.ZERO) {
-                val impact = tryOrNull {
-                    (real - amountOut).divide(
-                        amountOut,
-                        4,
-                        RoundingMode.HALF_UP
-                    ) * BigDecimal(100)
-                } ?: BigDecimal.ZERO
-                val impactStr = "${if (impact >= BigDecimal.ZERO) "+" else ""}${
-                    impact.setScale(
-                        2,
-                        RoundingMode.HALF_UP
-                    )
-                }%"
-                val color = if (impact >= BigDecimal.ZERO) ColorName.Remus else ColorName.Lucian
-                items.add(
-                    TransactionInfoViewItem.ValueColored(
-                        Translator.getString(Res.string.TransactionInfo_PriceImpact),
-                        impactStr,
-                        color
-                    )
-                )
-            }
 
             // Executed Rate: 1 coinCodeIn = X coinCodeOut - not sensitive
             if (amountIn > BigDecimal.ZERO) {

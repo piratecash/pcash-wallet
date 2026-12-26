@@ -87,15 +87,12 @@ class UnstoppableSwapProviderTest {
     }
 
     @Test
-    fun onTransactionCompleted_afterFinalQuote_nextFinalQuoteCommitsNewRoute() = runTest(dispatcher) {
+    fun onDepositStarted_afterFinalQuote_nextFinalQuoteCommitsNewRoute() = runTest(dispatcher) {
         val provider = createProvider()
 
         provider.fetchFinalQuote()
         provider.fetchFinalQuote()
-        provider.onTransactionCompleted(
-            buildSwapProviderTransaction(SwapProvider.UNSTOPPABLE, "route-uuid"),
-            mockk(relaxed = true),
-        )
+        provider.onDepositStarted(buildSwapProviderTransaction(SwapProvider.UNSTOPPABLE, "route-uuid"))
         provider.fetchFinalQuote()
 
         coVerify(exactly = 2) { repository.swap(any(), any(), any(), any(), any(), any(), any(), any(), any()) }

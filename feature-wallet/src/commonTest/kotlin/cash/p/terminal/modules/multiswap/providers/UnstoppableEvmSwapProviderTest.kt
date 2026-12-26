@@ -4,6 +4,7 @@ import cash.p.terminal.core.TestDispatcherProvider
 import cash.p.terminal.core.storage.SwapProviderTransactionsStorage
 import cash.p.terminal.modules.multiswap.SwapRouteNotFound
 import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionData
+import cash.p.terminal.network.swaprepository.SwapProvider
 import cash.p.terminal.network.unstoppable.domain.entity.UnstoppableApproval
 import cash.p.terminal.network.unstoppable.domain.entity.UnstoppableExecution
 import cash.p.terminal.network.unstoppable.domain.entity.UnstoppableProviderTokens
@@ -20,6 +21,7 @@ import cash.p.terminal.wallet.useCases.WalletUseCase
 import io.horizontalsystems.core.entities.Blockchain
 import io.horizontalsystems.core.entities.BlockchainType
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
@@ -165,6 +167,19 @@ class UnstoppableEvmSwapProviderTest {
         assertEquals(BigInteger("1000000000000000000"), sendData.transactionData.value)
         assertEquals(21000L, sendData.gasLimit)
         assertNull(quote.amountOutMin)
+    }
+
+    @Test
+    fun onDepositStarted_afterFinalQuote_nextFinalQuoteCommitsNewRoute() = runTest(dispatcher) {
+        stubSwapResponse(routeWith(validExecution()))
+        val provider = createProvider()
+
+        fetchFinalQuote(provider)
+        fetchFinalQuote(provider)
+        provider.onDepositStarted(buildSwapProviderTransaction(SwapProvider.UNSTOPPABLE, "route-uuid"))
+        fetchFinalQuote(provider)
+
+        coVerify(exactly = 2) { repository.swap(any(), any(), any(), any(), any(), any(), any(), any(), any()) }
     }
 
     @Test

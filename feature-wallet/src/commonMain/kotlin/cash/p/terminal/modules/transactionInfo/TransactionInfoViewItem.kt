@@ -8,10 +8,12 @@ import cash.p.terminal.modules.contacts.model.Contact
 import cash.p.terminal.modules.offline.OperationAvailability
 import cash.p.terminal.modules.transactions.AmlStatus
 import cash.p.terminal.modules.transactions.TransactionStatus
+import cash.p.terminal.modules.multiswap.support.SwapProviderSupport
 import cash.p.terminal.ui_compose.ColorName
 import cash.p.terminal.ui_compose.ColoredValue
 import cash.p.terminal.wallet.Wallet
 import io.horizontalsystems.core.entities.BlockchainType
+import java.math.BigDecimal
 import java.util.Date
 import org.jetbrains.compose.resources.DrawableResource
 import cash.p.terminal.resources.Res
@@ -57,6 +59,14 @@ sealed class TransactionInfoViewItem {
 
     class ValueColored(val title: String, val value: String, val color: ColorName) :
         TransactionInfoViewItem()
+
+    class PriceDeviation(val percent: BigDecimal) : TransactionInfoViewItem()
+
+    class Provider(val name: String, val icon: DrawableResource) : TransactionInfoViewItem()
+
+    class ProviderSupport(val support: SwapProviderSupport) : TransactionInfoViewItem()
+
+    class GuaranteedAmount(val value: String, val fiatValue: String?) : TransactionInfoViewItem()
 
     class PriceWithToggle(val title: String, val valueOne: String, val valueTwo: String) :
         TransactionInfoViewItem()

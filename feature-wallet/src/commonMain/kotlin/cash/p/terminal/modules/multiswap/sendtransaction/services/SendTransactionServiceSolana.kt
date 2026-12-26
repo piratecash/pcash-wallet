@@ -105,6 +105,7 @@ class SendTransactionServiceSolana(
     }
 
     private var cautions: List<CautionViewItem> = listOf()
+    private var sendCautions: List<CautionViewItem> = listOf()
     private var sendable = false
     private var loading = true
     private var fields = listOf<DataField>()
@@ -133,7 +134,7 @@ class SendTransactionServiceSolana(
     override fun createState() = SendTransactionServiceState(
         availableBalance = adjustedAvailableBalance,
         networkFee = feeAmountData,
-        cautions = cautions,
+        cautions = cautions + sendCautions,
         sendable = sendable,
         loading = loading,
         fields = fields
@@ -166,6 +167,9 @@ class SendTransactionServiceSolana(
                     )
                 )
                 amountService.setAmount(data.amount)
+                // The collectors run later: the emitted state must not offer the new order with the previous address.
+                addressState = addressService.stateFlow.value
+                handleUpdatedAmountState(amountService.stateFlow.value)
             }
 
             is SendTransactionData.Solana.WithRawTransaction -> {
@@ -182,6 +186,7 @@ class SendTransactionServiceSolana(
             }
         }
 
+        sendCautions = emptyList()
         emitState()
     }
 
@@ -259,7 +264,7 @@ class SendTransactionServiceSolana(
                 pendingRegistrar.deleteFailed(it)
             }
 
-            cautions = listOf(createCaution(e))
+            sendCautions = failureCautions(e)
             emitState()
             throw e
         }

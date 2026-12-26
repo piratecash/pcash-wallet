@@ -94,6 +94,8 @@ class SwapViewModel(
     var timeRemainingProgress by mutableStateOf<Float?>(null)
         private set
 
+    val fixedRate = SwapFixedRateForm(quoteService)
+
     // Swapped on a pair flip: each service keeps its coin and live rate
     private var fiatServiceIn = fiatServiceIn
     private var fiatServiceOut = fiatServiceOut
@@ -151,6 +153,9 @@ class SwapViewModel(
                 searchingOtherOptions = searching
                 emitState()
             }
+        }
+        viewModelScope.launch {
+            fixedRate.changes.collect { emitState() }
         }
         viewModelScope.launch {
             quoteService.stateFlow
@@ -228,6 +233,8 @@ class SwapViewModel(
         state.copy(
             topInput = amountInput.sideState(state, SwapAmountDirection.In, price(SwapAmountDirection.In)),
             bottomInput = amountInput.sideState(state, SwapAmountDirection.Out, price(SwapAmountDirection.Out)),
+            fixedRateRow = fixedRate.row(quoteState.fixedRateEnabled),
+            fixedRateSheet = fixedRate.sheet(quoteState.quote?.provider?.title),
         )
     }
 
@@ -652,7 +659,7 @@ class SwapViewModel(
     fun onUpdateSettings(settings: Map<String, Any?>) = quoteService.setSwapSettings(settings)
     fun reQuote() = quoteService.reQuote()
     fun onActionStarted() = quoteService.onActionStarted()
-    fun onActionCompleted() = quoteService.onActionCompleted()
+    fun onActionCompleted() = quoteService.invalidateAndReQuote()
 
     fun getCurrentQuote() = quoteState.quote
 
@@ -866,6 +873,8 @@ data class SwapUiState(
     val topInput: SwapInputSideState = SwapInputSideState(),
     val bottomInput: SwapInputSideState = SwapInputSideState(),
     val moneroAwaiting: MoneroAwaitingInfo? = null,
+    val fixedRateRow: FixedRateRowState = FixedRateRowState(checked = false, offer = FixedRateOffer.None),
+    val fixedRateSheet: FixedRateSheetState? = null,
 ) {
     /** Computed from the fiat amounts shown, so it never lags behind the fields. */
     val fiatPriceImpact: BigDecimal?
@@ -873,6 +882,16 @@ data class SwapUiState(
 
     val fiatPriceImpactLevel: PriceImpactLevel
         get() = PriceImpactService.priceImpactLevel(fiatPriceImpact)
+
+    /** Off-chain providers report no price impact; the fiat one counts only while it answers the input. */
+    val marketDeviation: BigDecimal?
+        get() = priceImpact ?: fiatPriceImpact.takeIf { quoteMatchesInput && fiatAmountOutInputEnabled }
+
+    val marketDeviationLevel: PriceImpactLevel?
+        get() = if (priceImpact != null) priceImpactLevel else fiatPriceImpactLevel
+
+    val fixedRateNoticeProvider: String?
+        get() = quote?.takeIf { it.fixedRate && quoteMatchesInput }?.provider?.title
 
     internal val requestedAmount: BigDecimal?
         get() = when (direction) {

@@ -233,7 +233,7 @@ class SwapConfirmViewModelSaveTest : SwapConfirmViewModelTestBase() {
     }
 
     @Test
-    fun onClickSendWithWarningCheck_depositMaybeSent_blocksRepeatWithoutCompletingSwap() = runTest(dispatcher) {
+    fun onClickSendWithWarningCheck_depositMaybeSent_recordsItAndBlocksRepeat() = runTest(dispatcher) {
         val provider = mockk<IMultiSwapProvider>(relaxed = true).stubFetchFinalQuote(testTransaction)
         val service = createSuccessfulSendService().also {
             coEvery { it.send(any()) } throws TransactionMaybeSentException("hash", nodeAnswer = null, cause = null)
@@ -249,8 +249,7 @@ class SwapConfirmViewModelSaveTest : SwapConfirmViewModelTestBase() {
         assertEquals(SendResult.MaybeSent("hash"), viewModel.sendResult)
         coVerify(exactly = 1) { service.send(any()) }
         verifyNoKnownAddressSaved()
-        verify(exactly = 0) { provider.onTransactionCompleted(any()) }
-        coVerify(exactly = 0) { swapProviderTransactionsStorage.save(any()) }
+        verify(exactly = 1) { swapProviderTransactionsStorage.save(match { it.outgoingRecordUid == "hash" }) }
     }
 
     @Test
@@ -601,7 +600,8 @@ class SwapConfirmViewModelSaveTest : SwapConfirmViewModelTestBase() {
         advanceUntilIdle()
 
         vm.onTransactionCompleted(
-            SendTransactionResult.Btc(uid = "btc-uid", canonicalHashReversedHex = "btc-canonical-hash")
+            testTransaction,
+            SendTransactionResult.Btc(uid = "btc-uid", canonicalHashReversedHex = "btc-canonical-hash"),
         )
 
         assertNotEquals("btc-uid", "btc-canonical-hash")
@@ -632,7 +632,7 @@ class SwapConfirmViewModelSaveTest : SwapConfirmViewModelTestBase() {
             every { transaction } returns evmTransaction
         }
 
-        vm.onTransactionCompleted(SendTransactionResult.Evm(fullTransaction))
+        vm.onTransactionCompleted(testTransaction, SendTransactionResult.Evm(fullTransaction))
 
         coVerify(exactly = 1) {
             swapProviderTransactionsStorage.save(
@@ -651,7 +651,8 @@ class SwapConfirmViewModelSaveTest : SwapConfirmViewModelTestBase() {
         advanceUntilIdle()
 
         vm.onTransactionCompleted(
-            SendTransactionResult.Btc(uid = "btc-uid", canonicalHashReversedHex = "btc-canonical-hash")
+            testTransaction,
+            SendTransactionResult.Btc(uid = "btc-uid", canonicalHashReversedHex = "btc-canonical-hash"),
         )
 
         verify(exactly = 1) { provider.onTransactionCompleted(any(), any()) }

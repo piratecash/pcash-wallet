@@ -8,6 +8,8 @@ import cash.p.terminal.core.managers.PendingTransactionRegistrar
 import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionData
 import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionServiceState
 import cash.p.terminal.modules.offline.OfflineOperationGate
+import cash.p.terminal.modules.send.ton.FeeStatus
+import cash.p.terminal.modules.send.ton.SendTonFeeService
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.insufficient_balance_required_available
 import cash.p.terminal.resources.not_enough_ton_for_fee
@@ -29,17 +31,23 @@ import io.horizontalsystems.core.entities.Currency
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
+import io.mockk.mockkConstructor
 import io.mockk.mockkObject
+import io.mockk.runs
 import io.mockk.unmockkAll
 import io.mockk.verify
 import io.tonapi.infrastructure.ClientException
+import kotlin.test.assertFails
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.io.IOException
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -199,6 +207,53 @@ class SendTransactionServiceTonTest : KoinTest {
 
         coVerify { adapter.send(BigDecimal.ONE, any(), SWAP_MEMO, null) }
         coVerify(exactly = 0) { adapter.recipientCommentKey(any()) }
+    }
+
+    @Test
+    fun setSendTransactionData_collectorsNotRunYet_sendsToTheNewAddress() = runBlocking<Unit> {
+        setTonBalance(BigDecimal.ONE)
+        val service = SendTransactionServiceTon(jettonToken)
+
+        service.setSendTransactionData(tonData(BigDecimal.ONE, SWAP_MEMO))
+        service.send()
+
+        coVerify { adapter.send(BigDecimal.ONE, any(), SWAP_MEMO, null) }
+    }
+
+    @Test
+    fun setSendTransactionData_nextOrder_isLoadingUntilItsOwnFeeArrives() = runBlocking<Unit> {
+        setTonBalance(BigDecimal.ONE)
+        val success = FeeStatus.Success(estimate.fee, estimate.requiredTon)
+        val fee = MutableStateFlow(SendTonFeeService.State(success, inProgress = false))
+        // The real one debounces in real time.
+        mockkConstructor(SendTonFeeService::class)
+        every { anyConstructed<SendTonFeeService>().stateFlow } returns fee
+        every { anyConstructed<SendTonFeeService>().setAmount(any()) } just runs
+        every { anyConstructed<SendTonFeeService>().setMemo(any()) } just runs
+        every { anyConstructed<SendTonFeeService>().setTonAddress(any()) } just runs
+        val service = startService()
+        service.setSendTransactionData(tonData(BigDecimal.ONE))
+        service.awaitState { it.sendable && !it.loading }
+
+        fee.value = SendTonFeeService.State(success, inProgress = true)
+        service.awaitState { it.loading }
+        fee.value = SendTonFeeService.State(success, inProgress = false)
+
+        assertTrue(service.awaitState { !it.loading }.sendable)
+    }
+
+    @Test
+    fun send_unknownFailure_newDataDropsTheOldError() = runBlocking<Unit> {
+        setTonBalance(BigDecimal.ONE)
+        coEvery { adapter.send(any(), any(), any(), any()) } throws IOException("timeout")
+        val service = SendTransactionServiceTon(jettonToken)
+        service.setSendTransactionData(tonData(BigDecimal.ONE))
+        assertFails { service.send() }
+        assertEquals(CautionViewItem.Type.Error, service.stateFlow.value.cautions.single().type)
+
+        service.setSendTransactionData(tonData(BigDecimal.ONE))
+
+        assertTrue(service.stateFlow.value.cautions.isEmpty())
     }
 
     private fun setTonBalance(balance: BigDecimal) {

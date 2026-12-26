@@ -69,6 +69,9 @@ class BackendSwapProvider(
 
     // SwapConfirmViewModel requests the final quote repeatedly; each miss creates a new order.
     private var placedOrder: PlacedOrder? by accountManager.accountScoped()
+
+    // No longer offered, but confirmDeposit needs it: after a cancel on the device the payment may be retried.
+    private var paidOrder: PlacedOrder? by accountManager.accountScoped()
     private val placedOrderMutex = Mutex()
 
     private data class OrderKey(
@@ -158,30 +161,32 @@ class BackendSwapProvider(
         }
     }
 
-    override fun onTransactionCompleted(transaction: SwapProviderTransaction, result: SendTransactionResult) {
-        val placed = placedOrder?.takeIf { it.order.id == transaction.transactionId }
-        // The deposit is funded now; a repeat swap must get a new order.
+    override fun onDepositStarted(transaction: SwapProviderTransaction) {
+        paidOrder = placedOrder?.takeIf { it.order.id == transaction.transactionId } ?: return
         placedOrder = null
+    }
+
+    override fun onTransactionCompleted(transaction: SwapProviderTransaction, result: SendTransactionResult) {
         providerSupport.onTransactionCompleted(transaction, result)
         val txHash = result.getCanonicalTxHash() ?: return
-        placed ?: return
+        val paid = paidOrder?.takeIf { it.order.id == transaction.transactionId } ?: return
         dispatcherProvider.applicationScope.launch(dispatcherProvider.io) {
-            confirmDeposit(placed, txHash, transaction.amountIn)
+            confirmDeposit(paid, txHash, transaction.amountIn)
         }
     }
 
     // Best effort: the backend also picks the deposit up by itself, only later.
-    private suspend fun confirmDeposit(placed: PlacedOrder, txHash: String, amountIn: BigDecimal) {
+    private suspend fun confirmDeposit(paid: PlacedOrder, txHash: String, amountIn: BigDecimal) {
         try {
             backendSwapRepository.confirm(
-                id = placed.order.id,
-                walletAddress = placed.walletAddress,
+                id = paid.order.id,
+                walletAddress = paid.walletAddress,
                 request = BackendSwapConfirmRequest(
                     txHash = txHash,
                     amount = amountIn,
-                    address = placed.depositAddress,
-                    addressExtraId = placed.memo,
-                    currency = placed.assetIn,
+                    address = paid.depositAddress,
+                    addressExtraId = paid.memo,
+                    currency = paid.assetIn,
                 ),
             )
         } catch (e: CancellationException) {

@@ -25,6 +25,7 @@ import cash.p.terminal.wallet.balance.BalanceViewType
 import cash.p.terminal.wallet.entities.EnabledWallet
 import io.horizontalsystems.core.entities.BlockchainType
 import com.google.gson.Gson
+import io.horizontalsystems.ethereumkit.crypto.InternalBouncyCastleProvider
 import io.mockk.Called
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -36,10 +37,16 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
+import java.security.Security
 import cash.p.terminal.wallet.MnemonicScheme
 
 /** Backups written by the desktop app (every setting but the app icon, no contacts) restore through the Android provider. */
 internal class DesktopBackupOnAndroidTest : BackupProviderRestoreTestFixture() {
+
+    init {
+        // Before the fields below: they already encrypt with it.
+        Security.addProvider(InternalBouncyCastleProvider.getInstance())
+    }
 
     /** Everything the desktop exports: every setting but the app icon, which desktop does not have. */
     private val desktopSettings = Settings(

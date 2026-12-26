@@ -2,22 +2,24 @@ package cash.p.terminal.modules.multiswap.providers
 
 import cash.p.terminal.core.cache.accountScoped
 import cash.p.terminal.core.extractBigDecimal
-import cash.p.terminal.entities.Address
 import cash.p.terminal.entities.SwapProviderTransaction
 import cash.p.terminal.modules.multiswap.ISwapFinalQuote
 import cash.p.terminal.modules.multiswap.ISwapQuote
+import cash.p.terminal.modules.multiswap.SwapAmountOutOfRange
 import cash.p.terminal.modules.multiswap.SwapDepositTooSmall
-import cash.p.terminal.modules.multiswap.SwapFinalQuoteEvm
+import cash.p.terminal.modules.multiswap.SwapExecutionMode
+import cash.p.terminal.modules.multiswap.SwapFixedRateUnavailable
 import cash.p.terminal.modules.multiswap.SwapQuoteOffChain
 import cash.p.terminal.modules.multiswap.action.ActionCreate
-import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionData
 import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionResult
 import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionSettings
-import cash.p.terminal.modules.multiswap.ui.DataFieldRecipientExtended
 import cash.p.terminal.network.changenow.data.entity.BackendChangeNowResponseError
 import cash.p.terminal.network.changenow.data.entity.request.NewTransactionRequest
 import cash.p.terminal.network.changenow.domain.entity.ChangeNowCurrency
 import cash.p.terminal.network.changenow.domain.entity.ExchangeAmount
+import cash.p.terminal.network.changenow.domain.entity.FixedRateOrder
+import cash.p.terminal.network.changenow.domain.entity.FixedRateOrderRequest
+import cash.p.terminal.network.changenow.domain.entity.FixedRateQuote
 import cash.p.terminal.network.changenow.domain.entity.NewTransactionResponse
 import cash.p.terminal.network.changenow.domain.repository.ChangeNowRepository
 import cash.p.terminal.network.pirate.domain.useCase.GetChangeNowAssociatedCoinTickerUseCase
@@ -27,18 +29,19 @@ import cash.p.terminal.resources.ic_change_now
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.useCases.WalletUseCase
-import io.horizontalsystems.bitcoincore.storage.UtxoFilters
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlin.concurrent.Volatile
 import java.lang.System
 import java.math.BigDecimal
+import java.math.RoundingMode
 
 class ChangeNowProvider(
     override val walletUseCase: WalletUseCase,
@@ -46,12 +49,13 @@ class ChangeNowProvider(
     private val getChangeNowAssociatedCoinTickerUseCase: GetChangeNowAssociatedCoinTickerUseCase,
     accountManager: IAccountManager,
     private val providerSupport: OffChainSwapProviderSupport,
-) : OffChainSwapProvider {
+) : IFixedRateSwapProvider {
     override val id = "changenow"
     override val title = "ChangeNow"
     override val icon = Res.drawable.ic_change_now
     override val riskType = ProviderRiskType.PreCheck
     override val isCex = true
+    override val fixedRateExactOut = true
 
     override val mevProtectionAvailable: Boolean = false
     @Volatile
@@ -67,6 +71,7 @@ class ChangeNowProvider(
     // SwapConfirmViewModel calls final quote too many times, so cache results
     private var finalQuote: CachedFinalQuote? by accountManager.accountScoped()
     private val mutex = Mutex()
+    internal val fixedRateOrders = FixedRateOrderCache<FixedRateOrderRequest>(accountManager)
 
     private data class CachedFinalQuote(
         val request: NewTransactionRequest,
@@ -113,6 +118,14 @@ class ChangeNowProvider(
         it.ticker == ticker
     } != null
 
+    private suspend fun requireTickers(tokenIn: Token, tokenOut: Token): List<String> = coroutineScope {
+        listOf(tokenIn, tokenOut).map { token ->
+            async {
+                requireNotNull(getChangeNowTicker(token)) { "ChangeNowProvider: ticker for $token is not found" }
+            }
+        }.awaitAll()
+    }
+
     private suspend fun getExchangeAmountOrThrow(
         tickerFrom: String,
         tickerTo: String,
@@ -144,15 +157,7 @@ class ChangeNowProvider(
         settings: Map<String, Any?>
     ): ISwapQuote = withContext(coroutineScope.coroutineContext) {
         mutex.withLock {
-            val (tickerIn, tickerOut) = awaitAll(
-                async { getChangeNowTicker(tokenIn) },
-                async { getChangeNowTicker(tokenOut) }
-            )
-
-            val tickerFrom = tickerIn
-                ?: throw IllegalStateException("ChangeNowProvider: ticker for $tokenIn is not found")
-            val tickerTo = tickerOut
-                ?: throw IllegalStateException("ChangeNowProvider: ticker for $tokenOut is not found")
+            val (tickerFrom, tickerTo) = requireTickers(tokenIn, tokenOut)
             val key = "$tickerFrom $tickerTo"
             val cachedValue = minAmount[key]
             val cachedTimestamp = minAmountTimestamp[key] ?: 0L
@@ -211,16 +216,7 @@ class ChangeNowProvider(
     ): ISwapFinalQuote = withContext(coroutineScope.coroutineContext) {
         mutex.withLock {
             val transaction: NewTransactionResponse = try {
-                val (tickerIn, tickerOut) = awaitAll(
-                    async { getChangeNowTicker(tokenIn) },
-                    async { getChangeNowTicker(tokenOut) }
-                )
-
-                val tickerFrom =
-                    requireNotNull(tickerIn) { "ChangeNowProvider: ticker for $tokenIn is not found" }
-                val tickerTo =
-                    requireNotNull(tickerOut) { "ChangeNowProvider: ticker for $tokenOut is not found" }
-
+                val (tickerFrom, tickerTo) = requireTickers(tokenIn, tokenOut)
                 val request = NewTransactionRequest(
                     from = tickerFrom,
                     to = tickerTo,
@@ -245,26 +241,7 @@ class ChangeNowProvider(
                 //extract decimal from message
                 if (e.error == BackendChangeNowResponseError.Companion.OUT_OF_RANGE) {
                     val amount = e.message.extractBigDecimal() ?: throw e
-                    return@withContext SwapFinalQuoteEvm(
-                        tokenIn = tokenIn,
-                        tokenOut = tokenOut,
-                        amountIn = amountIn,
-                        amountOut = BigDecimal.ZERO,
-                        amountOutMin = amount,
-                        // Placeholder transaction data because out of range error
-                        sendTransactionData = SendTransactionData.Btc(
-                            amount = amountIn,
-                            address = "",
-                            changeToFirstInput = false,
-                            utxoFilters = UtxoFilters(),
-                            memo = "",
-                            recommendedGasRate = null,
-                            minimumSendAmount = null,
-                            feesMap = emptyMap()
-                        ),
-                        priceImpact = null,
-                        fields = emptyList(),
-                    )
+                    throw SwapDepositTooSmall(amount)
                 } else {
                     throw e
                 }
@@ -272,52 +249,138 @@ class ChangeNowProvider(
                 throw IllegalStateException("ChangeNowProvider: error fetchFinalQuote", e)
             }
 
-            val fields = buildList {
-                add(
-                    DataFieldRecipientExtended(
-                        address = Address(transaction.payinAddress),
-                        blockchainType = tokenIn.blockchainType
-                    )
-                )
-            }
-
-            val swapProviderTransaction = providerSupport.buildSwapProviderTransaction(
+            providerSupport.buildFinalQuote(
                 provider = SwapProvider.CHANGENOW,
-                transactionId = transaction.id,
                 tokenIn = tokenIn,
                 tokenOut = tokenOut,
                 amountIn = amountIn,
-                amountOut = transaction.amount,
-            )
-
-            SwapFinalQuoteEvm(
-                tokenIn = tokenIn,
-                tokenOut = tokenOut,
-                amountIn = amountIn,
-                amountOut = transaction.amount,
-                amountOutMin = transaction.amount,
-                sendTransactionData = providerSupport.buildTransactionData(
-                    tokenIn = tokenIn,
-                    amountIn = amountIn,
+                order = SwapDepositOrder(
+                    id = transaction.id,
                     depositAddress = transaction.payinAddress,
                     memo = transaction.mandatoryMemo,
+                    amountOut = transaction.amount,
                 ),
-                priceImpact = null,
-                fields = fields,
-                swapProviderTransaction = swapProviderTransaction,
             )
         }
+    }
+
+    // Dispatchers.IO and not coroutineScope: its own job would keep a cancelled request running.
+    override suspend fun fetchFixedRateQuote(
+        tokenIn: Token,
+        tokenOut: Token,
+        amount: BigDecimal,
+        mode: SwapExecutionMode,
+    ): ISwapQuote = withContext(Dispatchers.IO) {
+        val (tickerFrom, tickerTo) = requireTickers(tokenIn, tokenOut)
+        val reverse = mode == SwapExecutionMode.NativeExactOut
+        val rate = getFixedRate(tickerFrom, tickerTo, amount, reverse)
+        SwapQuoteOffChain(
+            amountOut = if (reverse) amount else rate.amount,
+            priceImpact = null,
+            fields = emptyList(),
+            settings = emptyList(),
+            tokenIn = tokenIn,
+            tokenOut = tokenOut,
+            amountIn = if (reverse) rate.amount.roundUpTo(tokenIn.decimals) else amount,
+            actionRequired = getCreateTokenActionRequired(listOf(tokenIn, tokenOut)),
+            estimationTime = parseMinutesRangeToSeconds(rate.transactionSpeedForecast),
+            fixedRate = true,
+        )
+    }
+
+    override suspend fun fetchFixedRateFinalQuote(
+        tokenIn: Token,
+        tokenOut: Token,
+        amount: BigDecimal,
+        mode: SwapExecutionMode,
+    ): ISwapFinalQuote = withContext(Dispatchers.IO) {
+        val (tickerFrom, tickerTo) = requireTickers(tokenIn, tokenOut)
+        val request = FixedRateOrderRequest(
+            from = tickerFrom,
+            to = tickerTo,
+            amount = amount,
+            reverse = mode == SwapExecutionMode.NativeExactOut,
+            address = walletUseCase.getReceiveAddress(tokenOut),
+            refundAddress = providerSupport.getRefundAddress(tokenIn),
+        )
+        val order = fixedRateOrders.getOrCreate(
+            request = request,
+            fetchRate = { getFixedRate(tickerFrom, tickerTo, amount, request.reverse) },
+            createOrder = { rate -> createFixedRateOrder(request, rate, tokenIn) },
+        )
+        providerSupport.buildFixedRateFinalQuote(
+            provider = SwapProvider.CHANGENOW,
+            tokenIn = tokenIn,
+            tokenOut = tokenOut,
+            amountIn = order.amountIn.roundUpTo(tokenIn.decimals),
+            order = order,
+        )
+    }
+
+    private suspend fun getFixedRate(
+        tickerFrom: String,
+        tickerTo: String,
+        amount: BigDecimal,
+        reverse: Boolean,
+    ): FixedRateQuote = withFixedRateErrors(tickerFrom, tickerTo, amount, reverse) {
+        changeNowRepository.getFixedRateQuote(tickerFrom, tickerTo, amount, reverse)
+    }
+
+    private suspend fun createFixedRateOrder(
+        request: FixedRateOrderRequest,
+        rate: FixedRateQuote,
+        tokenIn: Token,
+    ): FixedRateOrder {
+        val order = withFixedRateErrors(request.from, request.to, request.amount, request.reverse) {
+            changeNowRepository.createFixedRateTransaction(request, rate.rateId)
+        }
+        val expectedIn = if (request.reverse) rate.amount else request.amount
+        val expectedOut = if (request.reverse) request.amount else rate.amount
+        check(order.amountIn.compareTo(expectedIn) == 0 && order.amountOut.compareTo(expectedOut) == 0) {
+            "ChangeNowProvider: the fixed-rate order differs from its quote"
+        }
+        if (!tokenIn.carriesMemo(order.memo)) throw SwapDepositMemoUnsupported()
+        return order
+    }
+
+    private suspend fun <T> withFixedRateErrors(
+        tickerFrom: String,
+        tickerTo: String,
+        amount: BigDecimal,
+        reverse: Boolean,
+        request: suspend () -> T,
+    ): T = try {
+        request()
+    } catch (e: BackendChangeNowResponseError) {
+        throw when (e.error) {
+            BackendChangeNowResponseError.NOT_VALID_FIXED_RATE_PAIR -> SwapFixedRateUnavailable()
+            BackendChangeNowResponseError.RATE_ID_EXPIRED -> FixedRateExpired(e)
+            BackendChangeNowResponseError.OUT_OF_RANGE ->
+                // The range is in the input token, so it says nothing about a requested output.
+                if (reverse) SwapAmountOutOfRange() else fixedRateLimit(tickerFrom, tickerTo, amount)
+            else -> e
+        }
+    }
+
+    private suspend fun fixedRateLimit(tickerFrom: String, tickerTo: String, amountIn: BigDecimal): Throwable {
+        val range = changeNowRepository.getFixedRateRange(tickerFrom, tickerTo)
+        val min = range.minAmount
+        return if (min != null && amountIn < min) SwapDepositTooSmall(min) else SwapAmountOutOfRange(range.maxAmount)
+    }
+
+    override fun onDepositStarted(transaction: SwapProviderTransaction) {
+        if (!transaction.fixedRate) finalQuote = null
+        fixedRateOrders.drop(transaction.transactionId)
     }
 
     override fun onTransactionCompleted(
         transaction: SwapProviderTransaction,
         result: SendTransactionResult,
-    ) {
-        // The deposit is funded now; a repeat swap must get a new order.
-        finalQuote = null
-        providerSupport.onTransactionCompleted(transaction, result)
-    }
+    ) = providerSupport.onTransactionCompleted(transaction, result)
 }
+
+private fun BigDecimal.roundUpTo(decimals: Int): BigDecimal =
+    if (scale() > decimals) setScale(decimals, RoundingMode.UP) else this
 
 /**
  * Converts ChangeNow's `transactionSpeedForecast` (a minutes value, e.g. "30" or a range "10-60")

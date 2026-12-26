@@ -16,7 +16,6 @@ import cash.p.terminal.modules.multiswap.ui.DataField
 import cash.p.terminal.modules.offline.OfflineOperationGate
 import cash.p.terminal.modules.send.SendModule
 import cash.p.terminal.modules.send.hardwareWalletErrorMessage
-import cash.p.terminal.modules.send.isHardwareWalletCancelled
 import cash.p.terminal.resources.Hud_Text_NoInternet
 import cash.p.terminal.resources.Res
 import cash.p.terminal.strings.helpers.TranslatableString
@@ -129,9 +128,9 @@ abstract class ISendTransactionService<T>(protected val token: Token) :
         locallyCreatedTransactionRepository.markCreated(wallet, transactionHash)
     }
 
-    /** A cancellation on the hardware wallet leaves nothing to show. */
+    /** After a failure before the broadcast the same transaction can be sent again, so nothing may block it. */
     protected fun failureCautions(error: Throwable): List<CautionViewItem> =
-        if (error.isHardwareWalletCancelled()) emptyList() else listOf(createCaution(error))
+        if (error.isBeforeBroadcast()) emptyList() else listOf(sendFailureCaution(error))
 
     /** What a failed [send] shows to the user. */
     open fun sendFailureCaution(error: Throwable): CautionViewItem = createCaution(error)

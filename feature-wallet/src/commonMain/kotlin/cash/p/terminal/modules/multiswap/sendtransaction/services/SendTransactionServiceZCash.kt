@@ -149,6 +149,9 @@ class SendTransactionServiceZCash(
                     blockchainType = blockchainType
                 )
             )
+            // Until now the error of the failed send kept the previous address from being paid again.
+            sendCaution = null
+            handleUpdatedAddressState(addressService.stateFlow.value)
         }
     }
 
@@ -194,7 +197,7 @@ class SendTransactionServiceZCash(
 
             return SendTransactionResult.ZCash(SendResult.Sent(txId))
         } catch (e: Throwable) {
-            sendCaution = createCaution(e)
+            sendCaution = failureCautions(e).firstOrNull()
             emitState()
             throw e
         }

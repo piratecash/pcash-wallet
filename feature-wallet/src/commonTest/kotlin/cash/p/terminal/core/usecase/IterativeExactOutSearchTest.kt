@@ -4,11 +4,14 @@ import cash.p.terminal.core.TestDispatcherProvider
 import cash.p.terminal.modules.multiswap.AssetFiatRateService
 import cash.p.terminal.modules.multiswap.ISwapQuote
 import cash.p.terminal.modules.multiswap.SwapAmountAccuracy
+import cash.p.terminal.modules.multiswap.SwapExecutionMode
+import cash.p.terminal.modules.multiswap.providers.IFixedRateSwapProvider
 import cash.p.terminal.modules.multiswap.providers.IMultiSwapProvider
 import cash.p.terminal.wallet.Token
 import io.horizontalsystems.core.CurrencyManager
 import io.horizontalsystems.core.entities.Currency
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
@@ -351,6 +354,31 @@ class IterativeExactOutSearchTest {
         search.search(provider, tokenIn, tokenOut, BigDecimal.ONE, emptyMap())
 
         assertEquals(2, requests)
+    }
+
+    @Test
+    fun search_fixedAndFloatingSameInput_cachedSeparately() = runTest {
+        mockRates(null, null)
+        val floating = quote(BigDecimal.TEN, BigDecimal("10.01"))
+        val fixed = quote(BigDecimal.TEN, BigDecimal("10.02"))
+        val provider = mockk<IFixedRateSwapProvider>(relaxed = true) {
+            every { id } returns "provider"
+            coEvery { fetchQuote(any(), any(), any(), any()) } returns floating
+            coEvery { fetchFixedRateQuote(any(), any(), any(), SwapExecutionMode.ExactIn) } returns fixed
+        }
+        val search = search()
+
+        repeat(2) {
+            val floatingResult = search.search(provider, tokenIn, tokenOut, BigDecimal.TEN, emptyMap())
+            val fixedResult = search.search(
+                provider, tokenIn, tokenOut, BigDecimal.TEN, emptyMap(), fixedRate = true,
+            )
+
+            assertSame(floating, floatingResult?.swapQuote)
+            assertSame(fixed, fixedResult?.swapQuote)
+        }
+        coVerify(exactly = 1) { provider.fetchQuote(any(), any(), any(), any()) }
+        coVerify(exactly = 1) { provider.fetchFixedRateQuote(any(), any(), any(), any()) }
     }
 
     private fun search(currentTimeMillis: () -> Long = System::currentTimeMillis) =

@@ -7,6 +7,7 @@ import cash.p.terminal.premium.domain.rule.PremiumCoin
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -17,6 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import cash.p.terminal.core.MoneroSpendReadiness
@@ -30,6 +33,7 @@ import cash.p.terminal.modules.fee.FeeInfoSection
 import cash.p.terminal.modules.multiswap.providers.IMultiSwapProvider
 import cash.p.terminal.modules.multiswap.ui.SwapProviderField
 import cash.p.terminal.modules.multiswap.exchanges.MultiSwapExchangesPage
+import cash.p.terminal.modules.multiswap.support.SwapProviderSupportRow
 import cash.p.terminal.modules.send.SendResult
 import cash.p.terminal.modules.send.SendResultHud
 import cash.p.terminal.modules.send.sentButtonTitle
@@ -85,13 +89,18 @@ import cash.p.terminal.resources.SwapConfirm_QuoteIsInvalid
 import cash.p.terminal.resources.Swap_MinimumReceived
 import cash.p.terminal.resources.Swap_ToAmountTitle
 import cash.p.terminal.resources.Transaction_Unlimited
+import cash.p.terminal.resources.ic_change_now
 import cash.p.terminal.resources.ic_shield_24
 import cash.p.terminal.resources.mev_protection
 import cash.p.terminal.resources.monero_prepare_trezor_description
 import cash.p.terminal.resources.monero_updating_with_trezor
 import cash.p.terminal.resources.send_confirmation_sync_error_warning
 import cash.p.terminal.resources.send_confirmation_syncing_warning
+import cash.p.terminal.resources.swap_fixed_rate_confirm_notice
+import cash.p.terminal.resources.swap_fixed_rate_expired_notice
 import cash.p.terminal.resources.swap_order_created_tap_card_again
+import cash.p.terminal.resources.swap_rate_type
+import cash.p.terminal.resources.swap_rate_type_fixed
 import cash.p.terminal.resources.swap_reapprove_action
 import cash.p.terminal.resources.swap_review_title
 import cash.p.terminal.ui_compose.components.rememberHudMessenger
@@ -336,7 +345,8 @@ private fun ColumnScope.SwapConfirmButtons(
             )
         SwapQuoteStatus.Invalid -> InvalidQuoteButton(uiState, hasErrorCaution, actions)
         SwapQuoteStatus.Expired -> ExpiredQuoteButton(actions.refresh)
-        SwapQuoteStatus.Ready -> ReadySwapButton(uiState, runtime, actions, hasFeeProblem, hasErrorCaution)
+        SwapQuoteStatus.Sending, SwapQuoteStatus.Ready ->
+            ReadySwapButton(uiState, runtime, actions, hasFeeProblem, hasErrorCaution)
     }
 }
 
@@ -522,6 +532,11 @@ private fun SwapConfirmContent(
         )
         uiState.totalDebit?.let { SwapTotalDebitSection(it, uiState.currency, balanceParams.balanceHidden) }
         MevProtectionSection(uiState, actions.toggleMevProtection)
+        uiState.support?.let {
+            VSpacer(height = 16.dp)
+            SectionUniversalLawrence { SwapProviderSupportRow(it) }
+        }
+        SwapFixedRateNotice(uiState, balanceParams.provider)
         if (uiState.cautions.isNotEmpty()) Cautions(cautions = uiState.cautions)
     }
 }
@@ -572,7 +587,64 @@ private fun SwapQuoteSection(
             )
         }
         provider?.let { SwapProviderField(title = it.title, iconId = it.icon, iconUrl = it.iconUrl) }
+        if (uiState.fixedRate) FixedRateTypeRow()
         uiState.quoteFields.forEach { it.GetContent(navigation, true) }
+    }
+}
+
+@Composable
+private fun FixedRateTypeRow() {
+    SwapInfoRow(
+        borderTop = true,
+        title = stringResource(Res.string.swap_rate_type),
+        value = stringResource(Res.string.swap_rate_type_fixed),
+        emphasized = true,
+    )
+}
+
+@Composable
+private fun SwapFixedRateNotice(uiState: SwapConfirmUiState, provider: IMultiSwapProvider?) {
+    // Without an order there is no rate to speak about, and a withdrawn order does not hold it any more.
+    if (!uiState.fixedRate || uiState.amountOut == null || provider == null) return
+    if (uiState.quoteStatus == SwapQuoteStatus.Failed) return
+    FixedRateNotice(providerTitle = provider.title, expired = uiState.expired)
+}
+
+@Composable
+private fun FixedRateNotice(providerTitle: String, expired: Boolean) {
+    VSpacer(height = 16.dp)
+    TextImportantWarning(
+        modifier = Modifier.padding(horizontal = 16.dp),
+        text = if (expired) {
+            stringResource(Res.string.swap_fixed_rate_expired_notice)
+        } else {
+            stringResource(Res.string.swap_fixed_rate_confirm_notice, providerTitle)
+        },
+    )
+}
+
+@Preview
+@Composable
+private fun FixedRateActivePreview() {
+    FixedRatePreview(expired = false)
+}
+
+@Preview
+@Composable
+private fun FixedRateExpiredPreview() {
+    FixedRatePreview(expired = true)
+}
+
+@Composable
+private fun FixedRatePreview(expired: Boolean) {
+    ComposeAppTheme {
+        Column {
+            SectionUniversalLawrence {
+                SwapProviderField(title = "ChangeNow", iconId = Res.drawable.ic_change_now)
+                FixedRateTypeRow()
+            }
+            FixedRateNotice(providerTitle = "ChangeNow", expired = expired)
+        }
     }
 }
 
@@ -698,7 +770,11 @@ internal fun SwapInfoRow(
         Column(horizontalAlignment = Alignment.End) {
             // A line break may fall between amounts, never between an amount and its ticker
             val unbrokenValue = value.replace(Regex("(\\d) (?=\\S)"), "$1\u00A0")
-            if (emphasized) subhead1_leah(text = unbrokenValue) else subhead2_leah(text = unbrokenValue)
+            if (emphasized) {
+                subhead1_leah(text = unbrokenValue, textAlign = TextAlign.End)
+            } else {
+                subhead2_leah(text = unbrokenValue, textAlign = TextAlign.End)
+            }
             subvalue?.let {
                 VSpacer(height = 1.dp)
                 caption_grey(text = it)

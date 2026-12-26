@@ -485,6 +485,21 @@ class SwapViewModelInputTest : SwapViewModelTestFixture() {
     }
 
     @Test
+    fun marketDeviation_outputWithoutMarketPrice_hidden() = runTest(dispatcher) {
+        usdtRate.value = BigDecimal.ONE
+        val viewModel = createViewModel()
+        setTokens(eth, usdt)
+        viewModel.onAmountText(SwapAmountDirection.In, SwapInputMode.Token, "1")
+        publishQuoteWithAmountOut(BigDecimal("1960"))
+        assertEquals(BigDecimal("-2"), viewModel.uiState.copy(priceImpact = null).marketDeviation)
+
+        usdtRate.value = BigDecimal.ZERO
+        advanceUntilIdle()
+
+        assertNull(viewModel.uiState.copy(priceImpact = null).marketDeviation)
+    }
+
+    @Test
     fun onSwitchPairs_fiatTypedOnPaySide_topFiatFromMovedAmountTimesRate() = runTest(dispatcher) {
         every { quoteService.switchPairs() } returns BigDecimal("0.0512345")
         val viewModel = fiatTypedOnPaySide()
@@ -758,8 +773,10 @@ abstract class SwapViewModelTestFixture {
         )
     )
     protected val searchingOtherOptionsFlow = MutableStateFlow(false)
+    protected val fixedRateOfferFlow = MutableStateFlow<FixedRateOffer>(FixedRateOffer.None)
     protected val quoteService = mockk<SwapQuoteService>(relaxed = true) {
         every { stateFlow } returns quoteStateFlow
+        every { fixedRateOffer } returns fixedRateOfferFlow
         every { searchingOtherOptions } returns searchingOtherOptionsFlow
         every { swapSettings } returns emptyMap()
     }

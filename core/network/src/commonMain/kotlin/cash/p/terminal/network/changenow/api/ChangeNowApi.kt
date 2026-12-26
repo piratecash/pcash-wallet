@@ -3,9 +3,14 @@ package cash.p.terminal.network.changenow.api
 import cash.p.terminal.network.api.parseChangeNowResponse
 import cash.p.terminal.network.changenow.data.entity.ChangeNowCurrencyDto
 import cash.p.terminal.network.changenow.data.entity.ExchangeAmountDto
+import cash.p.terminal.network.changenow.data.entity.FixedRateAmountDto
+import cash.p.terminal.network.changenow.data.entity.FixedRateDepositDto
+import cash.p.terminal.network.changenow.data.entity.FixedRateRangeDto
+import cash.p.terminal.network.changenow.data.entity.FixedRateTransactionDto
 import cash.p.terminal.network.changenow.data.entity.MinAmountDto
 import cash.p.terminal.network.changenow.data.entity.NewTransactionResponseDto
 import cash.p.terminal.network.changenow.data.entity.TransactionStatusDto
+import cash.p.terminal.network.changenow.data.entity.request.NewFixedRateTransactionRequest
 import cash.p.terminal.network.changenow.data.entity.request.NewTransactionRequest
 import cash.p.terminal.network.data.setJsonBody
 import io.ktor.client.HttpClient
@@ -58,6 +63,43 @@ internal class ChangeNowApi(
             setJsonBody(newTransactionRequest)
         }.parseChangeNowResponse()
     }
+
+    suspend fun getFixedRateAmount(
+        tickerFrom: String,
+        tickerTo: String,
+        amountIn: BigDecimal,
+    ): FixedRateAmountDto =
+        getFixedRate("exchange-amount/fixed-rate/${amountIn.toPlainString()}/${tickerFrom}_${tickerTo}")
+
+    suspend fun getFixedRateDeposit(
+        tickerFrom: String,
+        tickerTo: String,
+        amountOut: BigDecimal,
+    ): FixedRateDepositDto =
+        getFixedRate("exchange-deposit/fixed-rate/${amountOut.toPlainString()}/${tickerFrom}_${tickerTo}")
+
+    suspend fun getFixedRateRange(
+        tickerFrom: String,
+        tickerTo: String,
+    ): FixedRateRangeDto = getFixedRate("exchange-range/fixed-rate/${tickerFrom}_${tickerTo}")
+
+    suspend fun createFixedRateTransaction(
+        request: NewFixedRateTransactionRequest,
+        reverse: Boolean,
+    ): FixedRateTransactionDto {
+        val path = if (reverse) "transactions/fixed-rate/from-result/" else "transactions/fixed-rate/"
+        return httpClient.post {
+            url(BASE_URL + path + API_KEY)
+            setJsonBody(request)
+        }.parseChangeNowResponse()
+    }
+
+    private suspend inline fun <reified T : Any> getFixedRate(path: String): T =
+        httpClient.get {
+            url(BASE_URL + path)
+            parameter("api_key", API_KEY)
+            parameter("useRateId", true)
+        }.parseChangeNowResponse()
 
     suspend fun getTransactionStatus(
         transactionId: String
