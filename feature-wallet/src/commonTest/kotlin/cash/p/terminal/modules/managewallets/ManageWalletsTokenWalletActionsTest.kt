@@ -81,6 +81,21 @@ class ManageWalletsTokenWalletActionsTest {
     }
 
     @Test
+    fun addable_networkWithoutAWalletImplementation_isSkipped() {
+        every { accountManager.activeAccount } returns
+            testAccount(AccountType.Mnemonic(List(12) { "word$it" }, "", MnemonicScheme.Standard))
+        val wdash = Token(
+            coin = Coin(uid = "wdash", name = "wrapped DASH", code = "WDASH"),
+            blockchain = Blockchain(BlockchainType.Unsupported("wdash"), "wDASH", null),
+            type = TokenType.Unsupported("native", ""),
+            decimals = 0,
+        )
+
+        assertNull(actions.addable(listOf(wdash)))
+        assertEquals(ethereum, actions.addable(listOf(wdash, ethereum)))
+    }
+
+    @Test
     fun canChangeWallets_moneroOnlyAccount_isFalse() {
         every { accountManager.activeAccount } returns
             testAccount(AccountType.MnemonicMonero(List(25) { "word$it" }, "", 0L, "wallet"))

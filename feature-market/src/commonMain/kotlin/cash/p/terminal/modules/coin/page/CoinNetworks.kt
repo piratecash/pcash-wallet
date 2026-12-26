@@ -9,7 +9,9 @@ import cash.p.terminal.network.pirate.domain.market.CoinCard
 import cash.p.terminal.network.pirate.domain.market.CoinNetwork
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.Wallet
+import cash.p.terminal.wallet.coinImageUrl
 import cash.p.terminal.wallet.entities.TokenType
+import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.core.imageUrl
 
 /** What the wallet can do with one network of the coin. */
@@ -71,36 +73,49 @@ internal fun networkWalletState(
 /** Networks known to the local catalogue, then those only the card has; the main network is first. */
 internal fun coinNetworks(card: CoinCard?, tokens: List<Token>): List<CoinNetworkItem> {
     val sites = card?.links?.blockchainSite.orEmpty().toLinks().map { it.url }
+    val cardImages = card?.networks.orEmpty().associate { it.id to it.fullImageUrl }
     val known = tokens.sortedBy { it.blockchainType.order }
         .groupBy { networkId(it.blockchain.uid, it.type.contract) }
-        .map { (id, group) -> group.toNetwork(id, sites) }
+        .map { (id, group) -> group.toNetwork(id, sites, cardImages[group.first().blockchain.uid]) }
     val knownIds = known.map { it.id }.toSet()
-    val fromCard = card?.networks.orEmpty().map { it.toNetwork(sites) }.filter { it.id !in knownIds }
+    val fromCard = card?.let { it.networks.map { network -> network.toNetwork(it.id, sites) } }.orEmpty()
+        .filter { it.id !in knownIds }
     return (known + fromCard).sortedBy { it.contract != null }
 }
 
 private fun networkId(blockchain: String, contract: String?) =
     listOfNotNull(blockchain, contract?.lowercase()).joinToString(":")
 
-private fun List<Token>.toNetwork(id: String, sites: List<String>): CoinNetworkItem {
+/** The server keeps chain icons only for the chains the wallet supports. */
+private fun networkImageUrl(type: BlockchainType, cardImageUrl: String?, contract: String?, coinUid: String) =
+    if (type is BlockchainType.Unsupported) {
+        cardImageUrl ?: coinImageUrl(coinUid).takeIf { contract == null }
+    } else {
+        type.imageUrl
+    }
+
+private val CoinNetwork.fullImageUrl: String?
+    get() = imageUrl?.takeIf { it.isNotBlank() }?.let { if (it.startsWith("/")) "https://p.cash$it" else it }
+
+private fun List<Token>.toNetwork(id: String, sites: List<String>, cardImageUrl: String?): CoinNetworkItem {
     val token = first()
     val contract = token.type.contract
     return CoinNetworkItem(
         id = id,
         name = token.blockchain.name,
-        imageUrl = token.blockchainType.imageUrl,
+        imageUrl = networkImageUrl(token.blockchainType, cardImageUrl, contract, token.coin.uid),
         contract = contract,
         explorerUrl = token.explorerUrl ?: sites.explorerOf(contract),
         tokens = sortedBy { it.type.order },
     )
 }
 
-private fun CoinNetwork.toNetwork(sites: List<String>): CoinNetworkItem {
+private fun CoinNetwork.toNetwork(coinUid: String, sites: List<String>): CoinNetworkItem {
     val address = contract?.takeIf { it.isNotBlank() }
     return CoinNetworkItem(
         id = networkId(id, address),
         name = name?.takeIf { it.isNotBlank() } ?: id,
-        imageUrl = imageUrl?.takeIf { it.isNotBlank() }?.let { if (it.startsWith("/")) "https://p.cash$it" else it },
+        imageUrl = networkImageUrl(BlockchainType.fromUid(id), fullImageUrl, address, coinUid),
         contract = address,
         explorerUrl = sites.explorerOf(address),
         tokens = emptyList(),
