@@ -257,6 +257,11 @@ tasks.withType<Test>().matching { it.name in setOf("testAndroidHostTest", "deskt
 
 extra["trezorEmulatorScenarios"] = listOf(
     "TrezorEmulatorMoneroTest.create_deviceWalletThroughGateway_hasMnemonicMoneroAddress",
+    "TrezorEmulatorMoneroRegtestTest.sync_minedOutputs_showsRewardsAndUnlocksOldOnes",
+    "TrezorEmulatorMoneroRegtestTest.sync_stoppedAtBatchBoundary_resumesToSameHeightAndBalance",
+    "TrezorEmulatorMoneroRegtestTest.send_everyDestination_confirmsAndMarksInputsSpent",
+    "TrezorEmulatorMoneroRegtestTest.rescan_afterSending_restoresSameSpentAccounting",
+    "TrezorEmulatorMoneroRegtestTest.getTransactions_firstPaymentWhileHistoryIsRead_keepsProcessAndNotes",
 )
 apply(from = rootProject.file("gradle/trezor-emulator-test.gradle.kts"))
 // Both suites wipe the same emulator, so they must never overlap under --parallel.

@@ -1,5 +1,7 @@
 package cash.p.terminal.core.managers
 
+import cash.p.terminal.wallet.MnemonicScheme
+import com.m2049r.xmrwallet.service.WalletCorruptedException
 import cash.p.terminal.core.MoneroSpendReadiness
 import cash.p.terminal.core.TestDispatcherProvider
 import cash.p.terminal.core.requiresTrezorPreparation
@@ -69,10 +71,13 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.After
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import kotlin.test.assertFailsWith
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
+import org.koin.core.module.Module
 import org.koin.dsl.module
 import cash.p.terminal.ledger.domain.LedgerAppAccess
 import cash.p.terminal.ledger.domain.LedgerAppKeyFetchers
@@ -86,6 +91,10 @@ import cash.p.terminal.ledgerkit.apdu.LedgerException
 import cash.p.terminal.ledgerkit.transport.LedgerTransport
 import cash.p.terminal.ledgerkit.transport.LedgerTransportProvider
 import cash.p.terminal.wallet.IHardwarePublicKeyStorage
+import cash.p.terminal.wallet.useCases.IGetMoneroWalletFilesNameUseCase
+import cash.p.terminal.wallet.useCases.IRemoveMoneroWalletFilesUseCase
+import cash.p.terminal.core.usecase.MoneroWalletStorage
+import cash.p.terminal.core.usecase.MoneroWalletUseCase
 import cash.p.terminal.wallet.entities.HardwarePublicKey
 import cash.p.terminal.wallet.entities.TokenType
 import cash.p.terminal.wallet.hardware.DesktopUsbSetupException
@@ -100,6 +109,9 @@ import org.junit.Assert.assertNotSame
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MoneroKitWrapperRefreshTest {
+
+    @get:Rule
+    val folder = TemporaryFolder()
 
     private val dispatcher = UnconfinedTestDispatcher()
     private val testScope = TestScope(dispatcher)
@@ -1721,7 +1733,7 @@ class MoneroKitWrapperRefreshTest {
         withTrezorWalletFiles {
             val trezor = TrezorWallet()
             trezor.results += passResult(TREZOR_TIP)
-            val lifecycleMutex = privateField(trezor.wrapper, "lifecycleMutex").get(trezor.wrapper) as Mutex
+            val lifecycleMutex = lifecycleMutex(trezor.wrapper)
             lifecycleMutex.lock()
             val release = async(start = CoroutineStart.UNDISPATCHED) { trezor.wrapper.release() }
             val queuedPass = async(start = CoroutineStart.UNDISPATCHED) { trezor.wrapper.refresh() }
@@ -1755,7 +1767,7 @@ class MoneroKitWrapperRefreshTest {
 
     // The pass queues on the lifecycle lock first, then pause() starts waiting behind it.
     private suspend fun TestScope.runQueuedBeforeWaitingPause(trezor: TrezorWallet, pass: suspend () -> Unit) {
-        val lifecycleMutex = privateField(trezor.wrapper, "lifecycleMutex").get(trezor.wrapper) as Mutex
+        val lifecycleMutex = lifecycleMutex(trezor.wrapper)
         lifecycleMutex.lock()
         val queuedPass = async(start = CoroutineStart.UNDISPATCHED) { pass() }
         val pause = async(start = CoroutineStart.UNDISPATCHED) { trezor.wrapper.pause() }
@@ -2011,6 +2023,193 @@ class MoneroKitWrapperRefreshTest {
         verify(exactly = 0) { service.start(any(), any()) }
         verify(exactly = 0) { service.stop(any()) }
         verify(exactly = 0) { restoreSettingsManager.settings(any(), any()) }
+    }
+
+    @Test
+    fun startAccountService_softwareFilesUnusable_resetsFromKnownHeight() = runTest {
+        for (failure in unusableFiles) {
+            // Height, saved for a wallet from an ordinary phrase; zero scans the whole chain.
+            for (height in listOf(0L, 60L)) {
+                val wrapper = phraseWrapper(savedHeight = height, failure)
+
+                wrapper.startAccountService("wallet", "password", fixIfCorruptedFile = true)
+
+                coVerify(exactly = 1) { wrapper["resetWalletAndRestart"](height) }
+            }
+        }
+    }
+
+    @Test
+    fun startAccountService_softwareFilesUnusableNoHeightOrResetForbidden_failsWithoutReset() = runTest {
+        for (failure in unusableFiles) {
+            for ((height, mayReset) in listOf(null to true, 60L to false)) {
+                val wrapper = phraseWrapper(savedHeight = height, failure)
+
+                assertFailsWith<RuntimeException> {
+                    wrapper.startAccountService("wallet", "password", fixIfCorruptedFile = mayReset)
+                }
+
+                coVerify(exactly = 0) { wrapper["resetWalletAndRestart"](any<Long>()) }
+            }
+        }
+    }
+
+    private val unusableFiles = listOf<MoneroWalletService.() -> Unit>(
+        { every { start("wallet", "password") } returns null },
+        { every { start("wallet", "password") } throws WalletCorruptedException("damaged") },
+    )
+
+    @Test
+    fun start_keysLostAndDiskFull_triesOnceAndNextStartRecovers() = runTest {
+        val cache = File(folder.root, "wallet").apply { writeText("cache") }
+        var diskFull = true
+        val service = mockService()
+        every { service.start("wallet", "password") } answers {
+            // Without its keys the old cache does not open either.
+            if (cache.exists() && cache.readText() == "restored") okStatus() else null
+        }
+        val restore = mockk<MoneroWalletUseCase>()
+        coEvery { restore.restore(any(), 60L, "password", "wallet") } coAnswers {
+            if (!diskFull) cache.writeText("restored")
+            null
+        }
+        every { restoreSettingsManager.settings(account, BlockchainType.Monero) } returns
+            RestoreSettings().apply { birthdayHeight = 60L }
+        withRecoveryModules(cache, restore) {
+            val wrapper = createWrapper(service)
+
+            wrapper.start()
+
+            assertTrue(wrapper.syncState.value is AdapterState.NotSynced)
+            assertFalse(privateField(wrapper, "isStarted").getBoolean(wrapper))
+            verify(exactly = 2) { service.start("wallet", "password") }
+
+            diskFull = false
+            wrapper.start()
+
+            assertTrue(privateField(wrapper, "isStarted").getBoolean(wrapper))
+        }
+    }
+
+    @Test
+    fun start_walletCannotBeOpenedNow_keepsFilesAndNextStartOpensThem() = runTest {
+        val cache = File(folder.root, "wallet").apply { writeText("cache") }
+        val service = mockService()
+        every { service.start("wallet", "password") } throws IllegalStateException("locked by another process") andThen
+            okStatus()
+        withRecoveryModules(cache, mockk()) {
+            val wrapper = createWrapper(service)
+
+            wrapper.start()
+
+            assertTrue(wrapper.syncState.value is AdapterState.NotSynced)
+            assertFalse(privateField(wrapper, "isStarted").getBoolean(wrapper))
+            assertEquals("cache", cache.readText())
+
+            wrapper.start()
+
+            assertTrue(privateField(wrapper, "isStarted").getBoolean(wrapper))
+        }
+    }
+
+    private fun okStatus(): Wallet.Status = mockk(relaxed = true) { every { isOk } returns true }
+
+    private suspend fun withRecoveryModules(cache: File, restore: MoneroWalletUseCase, block: suspend () -> Unit) {
+        val fileDao = mockk<MoneroFileDao>(relaxed = true)
+        val fileName = mockk<IGetMoneroWalletFilesNameUseCase> { coEvery { this@mockk(account) } returns cache.name }
+        val removal = mockk<IRemoveMoneroWalletFilesUseCase> {
+            coEvery { this@mockk(cache.name) } answers { cache.delete() }
+        }
+        val storage = mockk<MoneroWalletStorage> { every { walletsRoot() } returns cache.parentFile }
+        startKoinWithMoneroFiles(account, fileDao) {
+            single { restore }
+            single { fileName }
+            single { removal }
+            single { storage }
+        }
+        try {
+            block()
+        } finally {
+            stopKoin()
+        }
+    }
+
+    private fun phraseWrapper(savedHeight: Long?, failure: MoneroWalletService.() -> Unit): MoneroKitWrapper {
+        val phraseAccount = account.copy(type = AccountType.Mnemonic(List(12) { "word" }, "", MnemonicScheme.Standard))
+        every { restoreSettingsManager.settings(phraseAccount, BlockchainType.Monero) } returns
+            RestoreSettings().apply { birthdayHeight = savedHeight }
+        val wrapper = spyk(createWrapper(mockService().apply(failure), phraseAccount), recordPrivateCalls = true)
+        coEvery { wrapper["resetWalletAndRestart"](any<Long>()) } returns Unit
+        return wrapper
+    }
+
+    // Replacing the wallet under a running native call crashed the app: everything here must share one lock.
+    @Test
+    fun nativeWallet_sentFromEstimatedOrReplaced_isUnderLifecycleLock() = runTest {
+        val wallet = nativeWallet()
+        val service = mockService().also { every { it.wallet } returns wallet }
+        val wrapper = createWrapper(service)
+        val locked = mutableListOf<Pair<String, Boolean>>()
+        fun record(call: String) = locked.add(call to lifecycleMutex(wrapper).isLocked)
+        every { service.prepareTransaction(any()) } answers { record("prepare") }
+        every { service.sendTransaction(null) } answers { record("send"); "tx-hash" }
+        every { wallet.estimateTransactionFee(any()) } answers { record("fee"); 1L }
+        every { service.stop(any()) } answers { record("close") }
+        setStarted(wrapper)
+
+        wrapper.send(BigDecimal.ONE, "address", null)
+        wrapper.estimateFee(BigDecimal.ONE, "address", null)
+        wrapper.withNativeWalletClosed { record("create") }
+
+        assertEquals(listOf("prepare", "send", "fee", "close", "create").map { it to true }, locked)
+    }
+
+    @Test
+    fun syncUnattended_walletBeingReplaced_opensTrezorWalletOnlyAfterwards() = runTest {
+        val trezor = TrezorWallet()
+        trezor.results += passResult(TREZOR_TIP)
+
+        withTrezorWalletFiles {
+            lateinit var pass: Job
+            trezor.wrapper.withNativeWalletClosed {
+                pass = launch { trezor.wrapper.syncUnattended() }
+                runCurrent()
+                trezor.events += "created"
+            }
+            pass.join()
+        }
+
+        assertEquals(listOf("close(save=true)", "created"), trezor.events.take(2))
+        assertTrue("open" in trezor.events)
+    }
+
+    @Test
+    fun withNativeWalletClosed_refreshAskedMeanwhile_ledgerWalletStaysClosed() = runTest {
+        val events = mutableListOf<String>()
+        val scan = LedgerScan(events)
+        val wrapper = scanningLedgerWrapper(scan)
+
+        wrapper.withNativeWalletClosed { wrapper.refresh() }
+        proxySync(wrapper)?.join()
+
+        assertEquals(listOf("close(save=true)"), events)
+        verify(exactly = 0) { scan.service.startPaused(any(), any()) }
+    }
+
+    @Test
+    fun refresh_ledgerRescanRefused_endsPassWithErrorBeforeScan() = runTest {
+        val events = mutableListOf<String>()
+        val scan = LedgerScan(events)
+        val wrapper = scanningLedgerWrapper(scan)
+        ledgerBirthday(60)
+        val refused = mockk<Wallet.Status>(relaxed = true) { every { isOk } returns false }
+        every { scan.wallet.rescanBlockchainAsync() } answers { every { scan.wallet.fullStatus } returns refused }
+
+        wrapper.refresh()
+        proxySync(wrapper)?.join()
+
+        assertTrue(wrapper.syncState.value is AdapterState.NotSynced)
+        assertFalse(events.any { it.startsWith("refresh@") || it.startsWith("storeKeys@") })
     }
 
     @Test
@@ -3350,7 +3549,7 @@ class MoneroKitWrapperRefreshTest {
     fun send_trezorWalletWaitingForLifecycle_isNotLedgerUserOperation() = runTest {
         val userOperations = LedgerUserOperations()
         val wrapper = createWrapper(mockService(), trezorAccount, userOperations = userOperations)
-        val lifecycleMutex = privateField(wrapper, "lifecycleMutex").get(wrapper) as Mutex
+        val lifecycleMutex = lifecycleMutex(wrapper)
         lifecycleMutex.lock()
 
         val send = launch { runCatching { wrapper.send(BigDecimal.ONE, "address", null) } }
@@ -3636,6 +3835,9 @@ class MoneroKitWrapperRefreshTest {
         return checkNotNull(reconciler.activeSession())
     }
 
+    private fun lifecycleMutex(wrapper: MoneroKitWrapper) =
+        privateField(wrapper, "lifecycleMutex").get(wrapper) as Mutex
+
     private fun setStarted(wrapper: MoneroKitWrapper) {
         privateField(wrapper, "isStarted").set(wrapper, true)
     }
@@ -3734,11 +3936,11 @@ class MoneroKitWrapperRefreshTest {
         }
     }
 
-    private fun startKoinWithMoneroFiles(account: Account, fileDao: MoneroFileDao) {
+    private fun startKoinWithMoneroFiles(account: Account, fileDao: MoneroFileDao, more: Module.() -> Unit = {}) {
         val router = mockk<StorageRouter> {
             every { account(account.id) } returns mockk<AccountDaos> { every { moneroFileDao() } returns fileDao }
         }
-        startKoin { modules(module { single { router } }) }
+        startKoin { modules(module { single { router }; more() }) }
     }
 
     /** An open Trezor wallet; each device pass returns the next of [results]. */
@@ -3888,6 +4090,7 @@ class MoneroKitWrapperRefreshTest {
         val service = mockk<MoneroWalletService>(relaxed = true)
 
         init {
+            every { wallet.fullStatus } returns mockk(relaxed = true) { every { isOk } returns true }
             every { wallet.blockChainHeight } answers { height }
             every { wallet.daemonBlockChainHeight } returns TIP
             every { wallet.daemonBlockChainTargetHeight } answers { if (daemonSynced) TIP else TIP + BATCH }

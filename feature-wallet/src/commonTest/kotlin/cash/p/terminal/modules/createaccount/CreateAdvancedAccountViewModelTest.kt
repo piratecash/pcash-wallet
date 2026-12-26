@@ -1,5 +1,10 @@
 package cash.p.terminal.modules.createaccount
 
+import cash.p.terminal.core.managers.MoneroKitManager
+import cash.p.terminal.core.usecase.MoneroWalletUseCase
+import org.koin.core.context.startKoin
+import org.koin.core.context.stopKoin
+import org.koin.dsl.module
 import cash.p.terminal.core.IAccountFactory
 import cash.p.terminal.core.WalletOnboardingStorage
 import cash.p.terminal.core.managers.RestoreSettingsManager
@@ -222,6 +227,33 @@ class CreateAdvancedAccountViewModelTest {
 
         verify(exactly = 1) { predefinedBlockchainSettingsProvider.prepareNew(any(), BlockchainType.Monero) }
         verify(exactly = 0) { predefinedBlockchainSettingsProvider.prepareNew(any(), BlockchainType.Zcash) }
+    }
+
+    @Test
+    fun createMnemonicAccount_monero_createsInsideNativeWalletReplacement() = runTest(dispatcher) {
+        val created = AccountType.MnemonicMonero(List(25) { "word" }, "password", 5L, "wallet")
+        var replacing = false
+        val useCase = mockk<MoneroWalletUseCase> {
+            coEvery { createNew() } coAnswers { created.takeIf { replacing } }
+        }
+        val manager = mockk<MoneroKitManager> {
+            coEvery { replaceNativeWallet<AccountType>(any()) } coAnswers {
+                replacing = true
+                firstArg<suspend () -> AccountType?>().invoke()
+            }
+        }
+        startKoin { modules(module { single { useCase }; single { manager } }) }
+        try {
+            val viewModel = createViewModel()
+            viewModel.setKind(MONERO)
+
+            viewModel.createMnemonicAccount()
+            advanceUntilIdle()
+
+            assertEquals(created, viewModel.success)
+        } finally {
+            stopKoin()
+        }
     }
 
     @Test
