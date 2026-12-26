@@ -268,7 +268,12 @@ private fun MainScreen(
                 verticalAlignment = Alignment.Top
             ) { page ->
                 when (uiState.mainNavItems[page].mainNavItem) {
-                    MainDestination.Market -> MarketScreen(navigation, paddingValues)
+                    MainDestination.Market -> MarketScreen(
+                        navigation = navigation,
+                        paddingValuesParent = paddingValues,
+                        flipAllowed = !showWalletSheet && page == selectedPage,
+                    )
+
                     MainDestination.Balance -> BalanceScreen(
                         navigation = navigation,
                         paddingValues = paddingValues,

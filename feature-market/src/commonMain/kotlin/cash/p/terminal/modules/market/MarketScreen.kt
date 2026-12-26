@@ -25,15 +25,25 @@ import cash.p.terminal.modules.market.home.MarketSettingsSheet
 import cash.p.terminal.modules.market.home.MarketSortSheet
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.PageResumeEffect
+import cash.p.terminal.ui.compose.BalanceHideOnFlipHandling
 import cash.p.terminal.ui_compose.CoinFragmentInput
+import cash.p.terminal.ui_compose.components.HudMessenger
+import cash.p.terminal.ui_compose.components.LocalHudMessenger
+import cash.p.terminal.wallet.managers.IBalanceHiddenManager
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun MarketScreen(navigation: HSNavigation, paddingValuesParent: PaddingValues) {
+fun MarketScreen(navigation: HSNavigation, paddingValuesParent: PaddingValues, flipAllowed: Boolean = true) {
     val viewModel = koinViewModel<MarketHomeViewModel>()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val actions = remember(viewModel, navigation) { marketHomeActions(viewModel, navigation) }
+    val hud = LocalHudMessenger.current
+    val balanceHiddenManager = koinInject<IBalanceHiddenManager>()
+    val actions = remember(viewModel, navigation, balanceHiddenManager, hud) {
+        marketHomeActions(viewModel, navigation, balanceHiddenManager, hud)
+    }
     PageResumeEffect(onResume = viewModel::onResume, onPause = {})
+    BalanceHideOnFlipHandling(allowed = flipAllowed && state.walletSummary != null)
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
         isBackEnabled = state.search != null,
@@ -47,7 +57,12 @@ fun MarketScreen(navigation: HSNavigation, paddingValuesParent: PaddingValues) {
     )
 }
 
-private fun marketHomeActions(viewModel: MarketHomeViewModel, navigation: HSNavigation) = MarketHomeActions(
+private fun marketHomeActions(
+    viewModel: MarketHomeViewModel,
+    navigation: HSNavigation,
+    balanceHiddenManager: IBalanceHiddenManager,
+    hud: HudMessenger,
+) = MarketHomeActions(
     onFinance = { tab -> openFinance(viewModel, navigation, tab) },
     onOpenSearch = { viewModel.onSearchQueryChange("") },
     onCloseSearch = { viewModel.onSearchQueryChange(null) },
@@ -55,6 +70,10 @@ private fun marketHomeActions(viewModel: MarketHomeViewModel, navigation: HSNavi
     onClearSearch = { viewModel.onSearchQueryChange("", isReset = true) },
     onOpenSettings = { navigation.slideFromBottom(MarketSettingsSheet()) },
     onSelectTab = viewModel::onSelectTab,
+    onToggleBalance = {
+        balanceHiddenManager.toggleBalanceHidden()
+        hud.vibrate()
+    },
     onSelectPick = viewModel::onSelectPick,
     onOpenPeriods = { navigation.slideFromBottom(MarketPeriodSheet(viewModel, withMetrics = false)) },
     onOpenRankLimit = { navigation.slideFromBottom(MarketRankLimitSheet(viewModel)) },
