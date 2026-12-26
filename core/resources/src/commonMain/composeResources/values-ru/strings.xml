@@ -1321,7 +1321,7 @@
     <string name="token_guide_intro_piratecash">PIRATE есть в трёх сетях. Это одна монета, но адрес и баланс в каждой сети свои. Перевести монеты из одной сети в другую можно только обменом.</string>
     <string name="token_guide_intro_cosanta">COSA есть в двух сетях. Это одна монета, но адрес и баланс в каждой сети свои. Перевести монеты из одной сети в другую можно только обменом.</string>
     <string name="token_guide_recommended_for_most">Рекомендуем · подходит большинству</string>
-    <string name="token_guide_recommended_for_staking">Рекомендуем · здесь работает стэкинг</string>
+    <string name="token_guide_recommended_for_staking">Рекомендуем · здесь работает стейкинг</string>
     <string name="token_guide_badge_private">Приватный</string>
     <string name="token_guide_badge_standard">Стандартный</string>
     <string name="token_guide_badge_old">Старый</string>
@@ -1334,7 +1334,6 @@
     <string name="token_guide_address_usually_starts_with">Адрес обычно начинается с</string>
     <string name="token_guide_own_address_version">свой у каждой версии</string>
     <string name="token_guide_own_address_variant">свой у каждого варианта</string>
-    <string name="token_guide_staking">Стэкинг</string>
     <string name="token_guide_staking_available">Есть</string>
     <string name="token_guide_staking_unavailable">Нет</string>
     <string name="token_guide_contract">Контракт</string>
@@ -1355,7 +1354,7 @@
     <string name="token_guide_zcash_post_quantum">Постквантовый адрес: защищён от квантовых компьютеров. Все переводы видны в блокчейне. Пока поддерживают не все сервисы.</string>
     <string name="token_guide_ton_v4r2">Классическая версия кошелька TON. Используется по умолчанию, адрес принимают все биржи и кошельки.</string>
     <string name="token_guide_ton_w5">Новая версия кошелька TON. Отдельный адрес и баланс от той же фразы. Пока поддерживают не все сервисы.</string>
-    <string name="token_guide_network_bnb">Стэкинг и выплаты работают только в этой сети. Комиссия сети платится в BNB.</string>
+    <string name="token_guide_network_bnb">Стейкинг и выплаты работают только в этой сети. Комиссия сети платится в BNB.</string>
     <string name="token_guide_network_own">Монета в собственной сети %1$s. Отправлять можно только на адреса этой сети.</string>
     <string name="token_guide_network_ton">PIRATE в сети TON. Комиссия сети платится в GRAM.</string>
     <string name="token_guide_hint_title">Не знаете, что выбрать?</string>
@@ -1363,7 +1362,7 @@
     <string name="token_guide_hint_bch">Выберите %1$s. Если восстановили старый кошелёк и не видите баланс, включите Type 0.</string>
     <string name="token_guide_hint_zcash">Давайте отправителю адрес %1$s: он работает и для приватных, и для обычных переводов. Если сервис его не принимает, дайте Transparent (t1…).</string>
     <string name="token_guide_hint_ton">Выберите %1$s — эта версия используется по умолчанию, и её адрес принимают все биржи и кошельки.</string>
-    <string name="token_guide_hint_networks">Чтобы получать доход от стэкинга, держите монеты в сети %1$s. Отправляйте только в той сети, в которой их ждёт получатель.</string>
+    <string name="token_guide_hint_networks">Чтобы получать доход от стейкинга, держите монеты в сети %1$s. Отправляйте только в той сети, в которой их ждёт получатель.</string>
     <string name="token_guide_birthday_description">Высота блока, на которой был создан ваш %1$s кошелёк.</string>
     <string name="ManageCoins_ContractAddress">АДРЕС КОНТРАКТА</string>
 
@@ -1705,22 +1704,22 @@
     <string name="Contacts_Error_DefinedName">Такое имя уже существует</string>
 
     <!-- Stacking screen -->
-    <string name="stacking">Стэкинг</string>
+    <string name="staking">Стейкинг</string>
     <string name="no_active_stacking">Нет активных стейкинг-транзакций.</string>
     <string name="no_active_stacking_pirate_description">Стейкинг PIRATE: Для активации стейкинга необходимо еще 100 токенов и будете получать _annual_interest_ годовых!</string>
-    <string name="no_active_stacking_cosanta_description">COSANTA Стейкинг: Внесите 1 токен и будете получать _annual_interest_ годовых!</string>
+    <string name="no_active_stacking_cosanta_description">Стейкинг COSANTA: Внесите 1 токен и будете получать _annual_interest_ годовых!</string>
     <string name="buy_to_activate_premium">⭐ Держите PIRATE и COSA, чтобы активировать дополнительные функции. Условия — на странице Премиума.</string>
     <string name="tokens">токены</string>
     <string name="buy_pirate">Купить PirateCash</string>
-    <string name="staking_details">Детали стэкинга</string>
+    <string name="staking_details">Детали стейкинга</string>
     <string name="buy_cosanta">Купить Cosanta</string>
     <string name="waiting_for_stacking">Стейкинг монет начнется не позднее чем через %1$d часов</string>
     <string name="total_balance">Общий баланс</string>
     <string name="total_income">Общий доход</string>
     <string name="unpaid">Невыплачено</string>
-    <string name="staking_unpaid">Ожидающие выплаты за стэкинг</string>
-    <string name="staking_active">Стекинг активен</string>
-    <string name="staking_inactive">Стекинг неактивен</string>
+    <string name="staking_unpaid">Ожидающие выплаты за стейкинг</string>
+    <string name="staking_active">Стейкинг активен</string>
+    <string name="staking_inactive">Стейкинг неактивен</string>
     <string name="staking_unpaid_info_title">Информация о выплатах</string>
     <string name="staking_unpaid_info_body_pirate">Количество средств, полученное путем стейкинга токенов, которое еще не было выплачено.\nВыплата производится раз в день при условии наличия 100 токенов на невыплаченном остатке и по истечении 9 часов с момента их поступления.</string>
     <string name="staking_unpaid_info_body_cosanta">Количество средств, полученное путем стейкинга токенов, которое еще не было выплачено.\nВыплата производится раз в 12 часов при условии наличия 10 токенов на невыплаченном остатке и по истечении 36 часов с момента их поступления.</string>
@@ -1747,7 +1746,7 @@
     <string name="staking_wdash_empty_description">Держите wDASH в кошельке, чтобы получать долю наград мастернод DASH. Награды зависят от вашего баланса.</string>
     <string name="staking_wdash_empty_minimum">Минимальная выплата — 1 wDASH. Переводить монеты в пул не нужно.</string>
     <string name="no_active_stacking_pirate_description_no_roi">Стейкинг PIRATE: Для активации стейкинга необходимо еще 100 токенов, и вы начнёте получать награды!</string>
-    <string name="no_active_stacking_cosanta_description_no_roi">COSANTA Стейкинг: Внесите 1 токен и начнёте получать награды!</string>
+    <string name="no_active_stacking_cosanta_description_no_roi">Стейкинг COSANTA: Внесите 1 токен и начнёте получать награды!</string>
     <string name="staking_notice_to_activation">До активации ещё %1$s</string>
     <string name="staking_notice_not_active">Стейкинг пока не активен</string>
     <string name="staking_notice_balance_of_minimum">На балансе %1$s из %2$s %3$s. Стейкинг начнётся автоматически.</string>
@@ -3834,7 +3833,6 @@
     <string name="market_finance_portfolio_note">Изменение за период при текущих остатках</string>
     <string name="market_finance_ecosystem_period">Монеты экосистемы P.CASH · за 24 часа</string>
     <string name="market_finance_volume">Объём</string>
-    <string name="market_finance_staking">Стейкинг</string>
     <string name="market_finance_calculate_staking">Рассчитать стейкинг</string>
     <string name="market_staking_invalid">Введите от 0,000001 до 9 999 999, до 6 знаков после запятой.</string>
     <string name="market_staking_rate">Условная ставка</string>

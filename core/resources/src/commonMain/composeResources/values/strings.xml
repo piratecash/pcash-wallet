@@ -1704,7 +1704,6 @@ Proceed only if you\u0027re sure.</string>
     <string name="token_guide_address_usually_starts_with">Address usually starts with</string>
     <string name="token_guide_own_address_version">separate for each version</string>
     <string name="token_guide_own_address_variant">separate for each type</string>
-    <string name="token_guide_staking">Staking</string>
     <string name="token_guide_staking_available">Available</string>
     <string name="token_guide_staking_unavailable">Not available</string>
     <string name="token_guide_contract">Contract</string>
@@ -2146,7 +2145,7 @@ Proceed only if you\u0027re sure.</string>
     <string name="Contacts_Error_DefinedName">The name already exists</string>
 
     <!-- Stacking screen -->
-    <string name="stacking">Stacking</string>
+    <string name="staking">Staking</string>
     <string name="pirate_cash" translatable="false">PirateCash</string>
     <string name="cosanta" translatable="false">Cosanta</string>
     <string name="no_active_stacking">There are no active staking transactions.</string>
@@ -4003,7 +4002,6 @@ Proceed only if you\u0027re sure.</string>
     <string name="market_finance_portfolio_note">Change for the period at current balances</string>
     <string name="market_finance_ecosystem_period">P.CASH ecosystem coins · last 24 hours</string>
     <string name="market_finance_volume">Volume</string>
-    <string name="market_finance_staking">Staking</string>
     <string name="market_finance_calculate_staking">Calculate staking</string>
     <string name="market_staking_invalid">Enter 0.000001 to 9,999,999 with up to 6 decimal places.</string>
     <string name="market_staking_rate">Indicative rate</string>

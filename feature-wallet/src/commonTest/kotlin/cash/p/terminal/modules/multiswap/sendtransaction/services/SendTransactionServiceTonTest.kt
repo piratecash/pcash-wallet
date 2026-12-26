@@ -1,8 +1,8 @@
 package cash.p.terminal.modules.multiswap.sendtransaction.services
 
 import cash.p.terminal.core.ISendTonAdapter
+import cash.p.terminal.core.TestDispatcherProvider
 import cash.p.terminal.core.TonFeeEstimate
-import cash.p.terminal.core.cancelAndAwait
 import cash.p.terminal.core.ethereum.CautionViewItem
 import cash.p.terminal.core.managers.PendingTransactionRegistrar
 import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionData
@@ -21,6 +21,7 @@ import cash.p.terminal.wallet.entities.Coin
 import cash.p.terminal.wallet.entities.TokenType
 import cash.p.terminal.wallet.useCases.WalletUseCase
 import io.horizontalsystems.core.CurrencyManager
+import io.horizontalsystems.core.DispatcherProvider
 import io.horizontalsystems.core.IAppNumberFormatter
 import io.horizontalsystems.core.Translator
 import io.horizontalsystems.core.entities.Blockchain
@@ -35,11 +36,10 @@ import io.mockk.unmockkAll
 import io.mockk.verify
 import io.tonapi.infrastructure.ClientException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -55,7 +55,6 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-// The fee service debounces on Dispatchers.Default with real delays, so these tests wait in real time.
 class SendTransactionServiceTonTest : KoinTest {
 
     private val adapter = mockk<ISendTonAdapter>(relaxed = true)
@@ -78,7 +77,7 @@ class SendTransactionServiceTonTest : KoinTest {
         decimals = 6,
     )
     private val estimate = TonFeeEstimate(fee = BigDecimal("0.01"), requiredTon = BigDecimal("0.075"))
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val dispatcher = StandardTestDispatcher()
 
     @get:Rule
     val koinRule = KoinTestRule.create {
@@ -92,6 +91,7 @@ class SendTransactionServiceTonTest : KoinTest {
                 single<CurrencyManager> { currencyManager }
                 single<IAccountManager> { mockk(relaxed = true) }
                 single<OfflineOperationGate> { mockk(relaxed = true) }
+                single<DispatcherProvider> { TestDispatcherProvider(dispatcher, CoroutineScope(dispatcher)) }
             }
         )
     }
@@ -115,20 +115,20 @@ class SendTransactionServiceTonTest : KoinTest {
 
     @After
     fun tearDown() {
-        scope.cancelAndAwait()
         unmockkAll()
         stopKoin()
     }
 
     @Test
-    fun feeState_jettonTonBalanceBelowRequiredTon_notSendableWithError() = runBlocking<Unit> {
+    fun feeState_jettonTonBalanceBelowRequiredTon_notSendableWithError() = runTest(dispatcher) {
         setTonBalance(BigDecimal("0.05"))
         coEvery { adapter.estimateFee(any(), any(), any()) } returns estimate
         val service = startService()
 
         service.setSendTransactionData(tonData(BigDecimal.ONE))
-        val state = service.awaitState { it.networkFee != null }
+        val state = stateAfterEstimate(service)
 
+        assertNotNull(state.networkFee)
         assertFalse(state.sendable)
         assertEquals(CautionViewItem.Type.Error, state.feeCaution?.type)
         verify {
@@ -142,32 +142,34 @@ class SendTransactionServiceTonTest : KoinTest {
     }
 
     @Test
-    fun feeState_successThenNoEnoughBalance_staysNotSendable() = runBlocking<Unit> {
+    fun feeState_successThenNoEnoughBalance_staysNotSendable() = runTest(dispatcher) {
         setTonBalance(BigDecimal.ONE)
         coEvery { adapter.estimateFee(any(), any(), any()) } returns estimate
         val service = startService()
         service.setSendTransactionData(tonData(BigDecimal.ONE))
-        assertTrue(service.awaitState { it.sendable }.sendable)
+        assertTrue(stateAfterEstimate(service).sendable)
 
         coEvery { adapter.estimateFee(any(), any(), any()) } throws ClientException("Too Many Requests", 429)
         service.setSendTransactionData(tonData(BigDecimal.TEN))
-        val state = service.awaitState { it.feeCaution != null }
+        val state = stateAfterEstimate(service)
+        // End the retry loop before asserting: runTest drains it even after a failed assertion, forever.
+        coEvery { adapter.estimateFee(any(), any(), any()) } returns estimate
 
+        assertNotNull(state.feeCaution)
         assertFalse(state.sendable)
         verify { Translator.getString(Res.string.not_enough_ton_for_fee, *anyVararg()) }
-        // Let the fee service's retry loop finish instead of outliving the test.
-        coEvery { adapter.estimateFee(any(), any(), any()) } returns estimate
     }
 
     @Test
-    fun feeState_jettonEstimated_totalNativeDebitIsRequiredTon() = runBlocking<Unit> {
+    fun feeState_jettonEstimated_totalNativeDebitIsRequiredTon() = runTest(dispatcher) {
         setTonBalance(BigDecimal.ONE)
         coEvery { adapter.estimateFee(any(), any(), any()) } returns estimate
         val service = startService()
 
         service.setSendTransactionData(tonData(BigDecimal.ONE))
-        val state = service.awaitState { it.networkFee != null }
+        val state = stateAfterEstimate(service)
 
+        assertNotNull(state.networkFee)
         val debit = assertNotNull(state.totalNativeDebit).primary.coinValue
         assertEquals("toncoin", debit.coin.uid)
         assertEquals(0, BigDecimal("0.075").compareTo(debit.value))
@@ -175,25 +177,26 @@ class SendTransactionServiceTonTest : KoinTest {
 
     // The native estimate leaves the sent amount out, so the fee is not the whole native debit
     @Test
-    fun feeState_nativeTonEstimated_noTotalNativeDebit() = runBlocking<Unit> {
+    fun feeState_nativeTonEstimated_noTotalNativeDebit() = runTest(dispatcher) {
         setTonBalance(BigDecimal.ONE)
         coEvery { adapter.estimateFee(any(), any(), any()) } returns
             TonFeeEstimate(fee = BigDecimal("0.01"), requiredTon = BigDecimal("0.01"))
-        val service = SendTransactionServiceTon(tonToken).also { it.start(scope) }
+        val service = startService(tonToken)
 
         service.setSendTransactionData(tonData(BigDecimal.ONE))
-        val state = service.awaitState { it.networkFee != null }
+        val state = stateAfterEstimate(service)
 
+        assertNotNull(state.networkFee)
         assertNull(state.totalNativeDebit)
     }
 
     @Test
-    fun send_swapMemo_sendsExactPlainMemo() = runBlocking<Unit> {
+    fun send_swapMemo_sendsExactPlainMemo() = runTest(dispatcher) {
         setTonBalance(BigDecimal.ONE)
         coEvery { adapter.estimateFee(any(), any(), any(), any()) } returns estimate
         val service = startService()
         service.setSendTransactionData(tonData(BigDecimal.ONE, SWAP_MEMO))
-        service.awaitState { it.sendable }
+        assertTrue(stateAfterEstimate(service).sendable)
 
         service.send()
 
@@ -205,9 +208,8 @@ class SendTransactionServiceTonTest : KoinTest {
         every { adapterManager.getAdjustedBalanceDataForToken(tonToken) } returns BalanceData(balance)
     }
 
-    private fun startService() = SendTransactionServiceTon(jettonToken).also { service ->
-        service.start(scope)
-    }
+    private fun TestScope.startService(token: Token = jettonToken) =
+        SendTransactionServiceTon(token).also { it.start(backgroundScope) }
 
     private fun tonData(amount: BigDecimal, memo: String? = null) = SendTransactionData.Ton(
         address = VALID_TON_ADDRESS,
@@ -215,13 +217,15 @@ class SendTransactionServiceTonTest : KoinTest {
         memo = memo,
     )
 
-    private suspend fun SendTransactionServiceTon.awaitState(
-        predicate: (SendTransactionServiceState) -> Boolean,
-    ) = withTimeout(TIMEOUT_MS) { stateFlow.first(predicate) }
+    private fun TestScope.stateAfterEstimate(service: SendTransactionServiceTon): SendTransactionServiceState {
+        advanceTimeBy(ESTIMATE_PUBLISHED_MS + 1)
+        return service.stateFlow.value
+    }
 
     private companion object {
         const val VALID_TON_ADDRESS = "UQCYTBH7n8OnQ6BgOfdkNRWF7socLJb9U-JMRcoz3UpL_0V6"
-        const val TIMEOUT_MS = 10_000L
+        // The 1 s debounce plus the 0.5 s pause after which a failed estimate is published.
+        const val ESTIMATE_PUBLISHED_MS = 1_500L
         const val SWAP_MEMO = "deposit-memo-42"
     }
 }

@@ -1331,7 +1331,6 @@
     <string name="token_guide_address_usually_starts_with">O endereço costuma começar por</string>
     <string name="token_guide_own_address_version">próprio de cada versão</string>
     <string name="token_guide_own_address_variant">próprio de cada tipo</string>
-    <string name="token_guide_staking">Staking</string>
     <string name="token_guide_staking_available">Disponível</string>
     <string name="token_guide_staking_unavailable">Indisponível</string>
     <string name="token_guide_contract">Contrato</string>
@@ -1810,10 +1809,10 @@
     <string name="Contacts_Error_DefinedName">O nome já existe</string>
 
     <!-- Stacking screen -->
-    <string name="stacking">Stacking</string>
+    <string name="staking">Staking</string>
     <string name="no_active_stacking">Não há transações de staking ativas.</string>
-    <string name="no_active_stacking_pirate_description">Staking PIRATE: Comece com 100 tokens e ganhe _annual_interest_ de retorno anual!</string>
-    <string name="no_active_stacking_cosanta_description">Staking COSANTA: Comece com 1 token e ganhe _annual_interest_ de retorno anual!</string>
+    <string name="no_active_stacking_pirate_description">Staking de PIRATE: Comece com 100 tokens e ganhe _annual_interest_ de retorno anual!</string>
+    <string name="no_active_stacking_cosanta_description">Staking de COSANTA: Comece com 1 token e ganhe _annual_interest_ de retorno anual!</string>
     <string name="buy_to_activate_premium">⭐ Mantenha PIRATE e COSA para ativar funcionalidades adicionais. As condições estão na página Premium.</string>
     <string name="tokens">tokens</string>
     <string name="buy_pirate">Comprar PirateCash</string>
@@ -1934,9 +1933,9 @@
     <string name="staking_chart_mode_both">Ambos</string>
     <string name="staking_chart_no_fiat_estimate">Sem estimativa em %1$s</string>
     <string name="payouts_history">Payouts History</string>
-    <string name="pos_calculator">POS Calculator</string>
-    <string name="pos_calculator_pirate_description">Calculation of profitability mining PirateCash staking in the pool.</string>
-    <string name="pos_calculator_cosanta_description">Calculation of profitability mining Cosanta in the pool.</string>
+    <string name="pos_calculator">Calculadora POS</string>
+    <string name="pos_calculator_pirate_description">Cálculo da rentabilidade da mineração de PirateCash com staking no pool.</string>
+    <string name="pos_calculator_cosanta_description">Cálculo da rentabilidade da mineração de Cosanta no pool.</string>
     <string name="enter_coin_amount">Enter Coin Amount</string>
     <string name="period">Period</string>
     <string name="done">Done</string>
@@ -3632,7 +3631,6 @@
     <string name="market_finance_portfolio_note">Variação no período com os saldos atuais</string>
     <string name="market_finance_ecosystem_period">Moedas do ecossistema P.CASH · últimas 24 horas</string>
     <string name="market_finance_volume">Volume</string>
-    <string name="market_finance_staking">Staking</string>
     <string name="market_finance_calculate_staking">Calcular staking</string>
     <string name="market_staking_invalid">Introduza de 0,000001 a 9 999 999, com até 6 casas decimais.</string>
     <string name="market_staking_rate">Taxa indicativa</string>
