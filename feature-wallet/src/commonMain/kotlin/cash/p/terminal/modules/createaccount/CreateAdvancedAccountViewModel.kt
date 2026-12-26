@@ -13,6 +13,7 @@ import cash.p.terminal.core.managers.RestoreSettingsManager
 import cash.p.terminal.core.managers.WalletActivator
 import cash.p.terminal.core.managers.WordsManager
 import cash.p.terminal.core.providers.PredefinedBlockchainSettingsProvider
+import cash.p.terminal.core.managers.MoneroKitManager
 import cash.p.terminal.core.usecase.MoneroWalletUseCase
 import cash.p.terminal.modules.createaccount.humanentropy.toEntropyStrengthOrNull
 import cash.p.terminal.modules.mnemonic.mnemonicLanguagesOrdered
@@ -171,6 +172,7 @@ class CreateAdvancedAccountViewModel(
     val mnemonicLanguages = mnemonicLanguagesOrdered
 
     private val moneroWalletUseCase: MoneroWalletUseCase by lazy { getKoinInstance<MoneroWalletUseCase>() }
+    private val moneroKitManager: MoneroKitManager by lazy { getKoinInstance<MoneroKitManager>() }
 
     val defaultAccountName = accountFactory.getNextAccountName()
     private var rawAccountName by mutableStateOf(defaultAccountName)
@@ -451,7 +453,7 @@ class CreateAdvancedAccountViewModel(
     }
 
     private suspend fun newAccountType(kind: WalletKind): AccountType? {
-        if (kind == MONERO_KIND) return moneroWalletUseCase.createNew()
+        if (kind == MONERO_KIND) return moneroKitManager.replaceNativeWallet { moneroWalletUseCase.createNew() }
         return try {
             when (kind) {
                 is WalletKind.Shamir -> slip39AccountTypeFactory.createNew(kind.size, passphrase.normalizeNFKD())

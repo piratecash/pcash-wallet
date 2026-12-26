@@ -1,6 +1,7 @@
 package cash.p.terminal.wallet.useCases
 
 import java.io.File
+import kotlin.io.path.notExists
 
 class MoneroWalletFiles(walletFile: File) {
     val cache = walletFile
@@ -9,16 +10,6 @@ class MoneroWalletFiles(walletFile: File) {
     val required = listOf(cache, keys)
     val all = required + address
 
-    /** Missing cache and address files are fine; a missing keys file is a failure. */
-    fun delete(): Boolean {
-        var success = true
-        if (cache.exists()) {
-            success = cache.delete()
-        }
-        success = keys.delete() && success
-        if (address.exists()) {
-            success = address.delete() && success
-        }
-        return success
-    }
+    /** Tries every file; one that is certainly missing is not a failure, an unreachable one is. */
+    fun delete(): Boolean = all.map { it.delete() || it.toPath().notExists() }.all { it }
 }

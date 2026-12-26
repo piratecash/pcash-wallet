@@ -173,6 +173,27 @@ class MoneroKitManager(
         }
     }
 
+    /**
+     * Runs [block], which puts a new wallet in the native slot. The old wallet starts again only when [block] gave
+     * nothing: otherwise the new account replaces it, and a Ledger would ask for a confirmation nobody waits for.
+     */
+    internal suspend fun <T : Any> replaceNativeWallet(block: suspend () -> T?): T? {
+        var replacement: T? = null
+        try {
+            replacement = withAccountLock {
+                val wrapper = moneroKitWrapper
+                if (wrapper == null) block() else wrapper.withNativeWalletClosed(block)
+            }
+            return replacement
+        } finally {
+            if (replacement == null) {
+                coroutineScope.launch {
+                    if (backgroundManager.inForeground) resumeOrStartKitOnLifecycleEvent(deviceCue = null)
+                }
+            }
+        }
+    }
+
     suspend fun getMoneroKitWrapper(account: Account): MoneroKitWrapper = withAccountLock {
         if (this.moneroKitWrapper != null && currentAccount != account) {
             stopKit() // also nulls moneroKitWrapper and clears the factory
@@ -1291,17 +1312,22 @@ class MoneroKitWrapper(
         refreshSubaddressesSnapshot()
     }
 
+    private fun scheduleRescan(wallet: Wallet, height: Long) {
+        wallet.restoreHeight = height
+        restoreHeightUnstored = true
+        rescanObservedFor = null
+        wallet.rescanBlockchainAsync()
+        // The next refresh would clear a refused rescan's error.
+        val status = wallet.fullStatus
+        if (!status.isOk) throw status.hardwareFailure()
+    }
+
     /** Runs while the Ledger channel is registered; returns the synced height. */
     internal open fun refreshProxyWalletLeaseOwned(): Long {
         val wallet = requireNotNull(moneroWalletService.wallet) { "Monero Ledger wallet is not initialized" }
         val rescanHeight = restoreSettingsManager.settings(account, BlockchainType.Monero).birthdayHeight
             ?.takeIf { it >= 0 && it != wallet.restoreHeight }
-        rescanHeight?.let {
-            wallet.restoreHeight = it
-            restoreHeightUnstored = true
-            rescanObservedFor = null
-            wallet.rescanBlockchainAsync()
-        }
+        rescanHeight?.let { scheduleRescan(wallet, it) }
         val restoreHeight = wallet.restoreHeight
         refreshHardwareKeyImagesWithProgress(
             cachedTotalHeight = moneroWalletService.daemonHeight,
@@ -1628,10 +1654,7 @@ class MoneroKitWrapper(
                     logger.info("startService: detected disconnected status, aborting start")
                     throw MoneroNodeUnreachableException()
                 } else if (walletStatus == null) {
-                    // Possible corrupted wallet file
-                    getBirthdayHeight(account)?.let {
-                        resetWalletAndRestart(it)
-                    }
+                    resetUnusableWallet(fixIfCorruptedFile)
                 } else {
                     retryStart(walletFileName, walletPassword)
                 }
@@ -1672,17 +1695,24 @@ class MoneroKitWrapper(
                             "${tryOrNull { getCacheFile().sizeInMb() } ?: "unknown"}"
                 }
                 logger.info("startService: attempting wallet fix after corruption")
-                getBirthdayHeight(account)?.let {
-                    resetWalletAndRestart(it)
-                }
+                resetUnusableWallet(fixIfCorruptedFile = true)
             } else {
                 moneroLogger.e(error) { "WalletCorruptedException, fix disabled" }
                 logger.info("startService: wallet fix disabled, corruption remains")
+                throw error
             }
         } catch (handlingError: Exception) {
             logger.warning("startService: failed while handling WalletCorruptedException", handlingError)
             moneroLogger.e(handlingError) { "Failed to fix corrupted wallet" }
+            // A failed removal may have reopened the wallet; without one the start must not count as done.
+            if (!isStarted) throw handlingError
         }
+    }
+
+    private suspend fun resetUnusableWallet(fixIfCorruptedFile: Boolean) {
+        val birthdayHeight = getBirthdayHeight(account)
+        check(fixIfCorruptedFile && birthdayHeight != null) { "Monero wallet files are missing or damaged" }
+        resetWalletAndRestart(birthdayHeight)
     }
 
     private suspend fun retryStart(walletFileName: String, walletPassword: String) {
@@ -1696,14 +1726,10 @@ class MoneroKitWrapper(
     }
 
     private fun getBirthdayHeight(account: Account): Long? {
-        var birthdayHeight = restoreSettingsManager.settings(
-            account,
-            BlockchainType.Monero
-        ).birthdayHeight
-        if ((birthdayHeight ?: 0L) <= 0L) {
-            birthdayHeight = (account.type as? AccountType.MnemonicMonero)?.height
-        }
-        return birthdayHeight
+        val savedHeight = restoreSettingsManager.settings(account, BlockchainType.Monero).birthdayHeight
+        if (savedHeight != null && savedHeight > 0L) return savedHeight
+        // Zero is a real height, "from the start of the chain".
+        return (account.type as? AccountType.MnemonicMonero)?.height ?: savedHeight?.takeIf { it == 0L }
     }
 
     /**
@@ -2088,6 +2114,13 @@ class MoneroKitWrapper(
         }
         result
     }
+
+    /** Unlike [withNativeWalletReleased], leaves the wallet closed; a sync asked for meanwhile must not reopen it. */
+    internal suspend fun <T> withNativeWalletClosed(block: suspend () -> T): T =
+        withInterruptingLock(LifecycleInterruption.Stop) {
+            withContext(NonCancellable) { stopInternal() }
+            block()
+        }
 
     private suspend fun restoreNativeWalletFailure(localOnly: Boolean): Throwable? =
         try {

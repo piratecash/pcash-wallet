@@ -107,10 +107,25 @@ jobs:
           docker run -d --name trezor-user-env --network host \
             ghcr.io/trezor/trezor-user-env@sha256:c80aa5e86b73a3c30925cd98718872955d5fa675aa24ce71574a84a8ba21b08f
           timeout 300 bash -c 'until (exec 3<>/dev/tcp/127.0.0.1/9001) 2>/dev/null; do sleep 2; done'
+      - name: Start a private Monero regtest node
+        env:
+          MONERO_VERSION: v0.18.5.5
+          # From the signed https://www.getmonero.org/downloads/hashes.txt
+          MONERO_SHA256: 143522112e46ff2a878e96986302da732fa51a34411e4a3a75e75c3775f82978
+        run: |
+          archive="monero-linux-x64-$MONERO_VERSION.tar.bz2"
+          curl -fsSL --retry 5 -o "$RUNNER_TEMP/$archive" "https://downloads.getmonero.org/cli/$archive"
+          echo "$MONERO_SHA256  $RUNNER_TEMP/$archive" | sha256sum -c -
+          mkdir "$RUNNER_TEMP/monero"
+          tar -xjf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP/monero" --strip-components=1
+          "$RUNNER_TEMP/monero/monerod" --regtest --offline --fixed-difficulty 1 --data-dir "$RUNNER_TEMP/regtest" \
+            --rpc-bind-ip 127.0.0.1 --rpc-bind-port 28081 --p2p-bind-ip 127.0.0.1 --no-igd --rpc-ssl disabled --no-zmq --detach
+          timeout 60 bash -c 'until (exec 3<>/dev/tcp/127.0.0.1/28081) 2>/dev/null; do sleep 1; done'
       - name: Run Trezor emulator tests
         env:
           TREZOR_EMULATOR_UDP_PORT: '21324'
           TREZOR_USER_ENV_URL: ws://127.0.0.1:9001
+          MONERO_REGTEST_URL: http://127.0.0.1:28081
         run: ./gradlew :feature-trezor:desktopEmulatorTest :feature-wallet:desktopEmulatorTest --no-daemon --build-cache
       - name: trezor-user-env log
         if: failure()

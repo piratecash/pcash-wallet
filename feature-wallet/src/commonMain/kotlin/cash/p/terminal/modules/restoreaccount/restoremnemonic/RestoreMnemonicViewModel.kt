@@ -2,6 +2,8 @@ package cash.p.terminal.modules.restoreaccount.restoremnemonic
 
 import androidx.lifecycle.viewModelScope
 import cash.p.terminal.core.IAccountFactory
+import cash.p.terminal.core.getKoinInstance
+import cash.p.terminal.core.managers.MoneroKitManager
 import cash.p.terminal.core.managers.SeedPhraseQrCrypto
 import cash.p.terminal.core.managers.WalletActivator
 import cash.p.terminal.core.managers.toSeedQrErrorMessage
@@ -21,6 +23,7 @@ import cash.p.terminal.wallet.MnemonicScheme
 import cash.p.terminal.wallet.entities.TokenQuery
 import cash.p.terminal.wallet.entities.TokenType
 import cash.p.terminal.wallet.normalizeNFKD
+import co.touchlab.kermit.Logger
 import com.m2049r.xmrwallet.util.ledger.Monero
 import io.horizontalsystems.core.IThirdKeyboard
 import io.horizontalsystems.core.ViewModelUiState
@@ -30,6 +33,7 @@ import io.horizontalsystems.hdwalletkit.Mnemonic
 import io.horizontalsystems.hdwalletkit.MnemonicWordList
 import io.horizontalsystems.hdwalletkit.WordList
 import java.time.LocalDate
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.Restore_Error_EmptyPassphrase
@@ -53,6 +57,8 @@ class RestoreMnemonicViewModel(
     private val qrSchemeTag: QrSchemeTag
 ) : ViewModelUiState<UiState>(), IThirdKeyboard by thirdKeyboardStorage {
 
+    private val moneroKitManager: MoneroKitManager by lazy { getKoinInstance<MoneroKitManager>() }
+
     val mnemonicLanguages = mnemonicLanguagesOrdered
 
     private var passphraseEnabled: Boolean = false
@@ -68,6 +74,7 @@ class RestoreMnemonicViewModel(
     private var text = ""
     private var cursorPosition = 0
     private var hasPhraseInput = false
+    private var restoring = false
     private var normalMnemonicWordList = WordList.wordListStrict(language)
     private var mnemonicMoneroWordList = MnemonicWordList(Monero.ENGLISH_WORDS.toList(), false)
 
@@ -92,6 +99,7 @@ class RestoreMnemonicViewModel(
         accountType = accountType,
         wordSuggestions = phraseInput.wordSuggestions,
         language = displayedLanguage,
+        restoring = restoring,
     )
 
     fun onToggleMoneroMnemonic(enabled: Boolean) {
@@ -171,6 +179,11 @@ class RestoreMnemonicViewModel(
     }
 
     fun onProceed(scheme: MnemonicScheme) = viewModelScope.launch {
+        // Closing the running Monero wallet may take a minute, and a second tap would restore the phrase twice.
+        if (!restoring) proceed(scheme)
+    }
+
+    private suspend fun proceed(scheme: MnemonicScheme) {
         // A Ledger phrase is BIP39 only, whatever Monero flag another option left behind.
         if (scheme == MnemonicScheme.Ledger && isMoneroMnemonic) onToggleMoneroMnemonic(false)
         val wordItems = phraseInput.wordItems
@@ -209,15 +222,14 @@ class RestoreMnemonicViewModel(
     }
 
     private suspend fun restoreAccount(scheme: MnemonicScheme) {
+        restoring = true
+        emitState()
         try {
             val words = submittedWords()
             validateMoneroMnemonicUseCase(words, isMoneroMnemonic)
 
             accountType = if (isMoneroMnemonic) {
-                moneroWalletUseCase.restore(
-                    words = words,
-                    height = validateMoneroHeightUseCase(height)
-                )
+                restoreMoneroWallet(words, validateMoneroHeightUseCase(height))
             } else {
                 AccountType.Mnemonic(words, passphrase.normalizeNFKD(), scheme)
             }
@@ -233,7 +245,18 @@ class RestoreMnemonicViewModel(
             }
         } catch (_: Exception) {
             error = Translator.getString(Res.string.Restore_InvalidChecksum)
+        } finally {
+            restoring = false
         }
+    }
+
+    private suspend fun restoreMoneroWallet(words: List<String>, height: Long): AccountType? = try {
+        moneroKitManager.replaceNativeWallet { moneroWalletUseCase.restore(words = words, height = height) }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Logger.withTag("RestoreMnemonicViewModel").e(e) { "Failed to restore a Monero wallet" }
+        null
     }
 
     private fun submittedWords(): List<String> = phraseInput.wordItems.map { it.word.normalizeNFKD() }

@@ -258,6 +258,7 @@ fun RestorePhrase(
                 menuItems = listOf(
                     MenuItem(
                         title = TranslatableString.ResString(Res.string.Button_Next),
+                        enabled = !uiState.restoring,
                         onClick = {
                             viewModel.onProceed(if (ledger) MnemonicScheme.Ledger else MnemonicScheme.Standard)
                         }
