@@ -5,6 +5,7 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.viewmodel.compose.viewModel
 import cash.p.terminal.core.AccountTokenSupport
 import cash.p.terminal.core.isDefault
+import cash.p.terminal.core.isSupported
 import cash.p.terminal.modules.balance.supportsCoinManager
 import cash.p.terminal.modules.coin.TokenWalletActions
 import cash.p.terminal.modules.enablecoin.restoresettings.RestoreSettingsViewModel
@@ -29,7 +30,7 @@ class ManageWalletsTokenWalletActions(
 
     override fun addable(tokens: List<Token>): Token? {
         val account = unlockedAccount() ?: return null
-        val supported = tokens.filter { accountTokenSupport.supportsAccount(it, account) }
+        val supported = tokens.filter { it.isSupported && accountTokenSupport.supportsAccount(it, account) }
         return supported.firstOrNull(Token::isDefault) ?: supported.firstOrNull()
     }
 
