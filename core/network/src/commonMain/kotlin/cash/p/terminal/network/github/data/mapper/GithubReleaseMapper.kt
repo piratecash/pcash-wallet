@@ -2,20 +2,20 @@ package cash.p.terminal.network.github.data.mapper
 
 import cash.p.terminal.network.github.data.entity.GithubReleaseDto
 import cash.p.terminal.network.github.domain.entity.AppRelease
+import cash.p.terminal.network.github.domain.entity.ReleaseAsset
+import kotlin.time.Instant
 
 internal class GithubReleaseMapper {
 
     fun map(dto: GithubReleaseDto): AppRelease {
         val version = parseVersion(dto.tagName)
-        val apk = dto.assets.firstOrNull { it.name.endsWith(APK_SUFFIX, ignoreCase = true) }
         return AppRelease(
             version = version,
             minor = toMinor(version),
             tagName = dto.tagName,
-            publishedAt = dto.publishedAt,
+            publishedAt = Instant.fromEpochMilliseconds(dto.publishedAt.toEpochMilli()),
             htmlUrl = dto.htmlUrl,
-            apkSizeBytes = apk?.size,
-            apkDownloadUrl = apk?.browserDownloadUrl,
+            assets = dto.assets.map { ReleaseAsset(it.name, it.size, it.browserDownloadUrl) },
         )
     }
 
@@ -31,6 +31,5 @@ internal class GithubReleaseMapper {
 
     private companion object {
         val SEMVER = Regex("""\d+\.\d+(\.\d+)?""")
-        const val APK_SUFFIX = ".apk"
     }
 }

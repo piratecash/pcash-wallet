@@ -101,10 +101,6 @@ android {
             checkReleaseBuilds false
         }
 
-        resValue "string", "githubApiBaseUrl", "https://api.github.com/repos/piratecash/pcash-wallet"
-        resValue "string", "githubRawBaseUrl", "https://raw.githubusercontent.com/piratecash/pcash-wallet/master"
-        resValue "string", "githubApiProxyBaseUrl", "https://p.cash/api/github"
-        resValue "string", "githubRawProxyBaseUrl", "https://p.cash/api/github-raw"
         resValue "string", "walletConnectAppMetaDataName", "pcash"
         resValue "string", "walletConnectAppMetaDataUrl", "p.cash"
         resValue "string", "walletConnectAppMetaDataIcon", "https://raw.githubusercontent.com/piratecash/pcash-wallet-ios/master/UnstoppableWallet/UnstoppableWallet/AppIcon.xcassets/AppIcon.appiconset/p.cash_1024.png"

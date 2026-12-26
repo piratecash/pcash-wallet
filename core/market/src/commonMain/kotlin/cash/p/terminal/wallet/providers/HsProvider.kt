@@ -3,18 +3,13 @@ package cash.p.terminal.wallet.providers
 import cash.p.terminal.network.pirate.domain.enity.PriceChangeCoinInfo
 import cash.p.terminal.network.pirate.domain.repository.PiratePlaceRepository
 import cash.p.terminal.wallet.models.CoinPrice
-import cash.p.terminal.wallet.models.MarketInfoRaw
 import cash.p.terminal.wallet.models.MarketTicker
 import cash.p.terminal.wallet.models.RankMultiValue
 import io.reactivex.Single
 import kotlinx.coroutines.rx2.await
 import kotlinx.coroutines.withTimeout
 import org.koin.java.KoinJavaComponent.inject
-import retrofit2.http.Body
 import retrofit2.http.GET
-import retrofit2.http.Header
-import retrofit2.http.Headers
-import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
 import java.math.BigDecimal
@@ -28,28 +23,6 @@ class HsProvider(baseUrl: String, apiKey: String) {
     private val service by lazy {
         retrofitUtils.build("${baseUrl}/v1/", mapOf("apikey" to apiKey))
             .create(MarketService::class.java)
-    }
-
-    fun marketInfosSingle(
-        top: Int,
-        currencyCode: String,
-        defi: Boolean,
-    ): Single<List<MarketInfoRaw>> {
-        return service.getMarketInfos(
-            top = top,
-            currencyCode = currencyCode,
-            defi = defi
-        )
-    }
-
-    fun marketInfosSingle(
-        coinGeckoUid: Collection<String>,
-        currencyCode: String,
-    ): Single<List<MarketInfoRaw>> {
-        return service.getMarketInfos(
-            uids = coinGeckoUid.joinToString(","),
-            currencyCode = currencyCode
-        )
     }
 
     suspend fun getCoinPrices(
@@ -123,32 +96,7 @@ class HsProvider(baseUrl: String, apiKey: String) {
         return service.getRankMultiValue(type, currencyCode)
     }
 
-    fun sendStats(statsJson: String, appVersion: String, appId: String?): Single<Unit> {
-        return service.sendStats(
-            appPlatform = "android",
-            appVersion = appVersion,
-            appId = appId,
-            stats = statsJson
-        )
-    }
-
     internal interface MarketService {
-        @GET("coins")
-        fun getMarketInfos(
-            @Query("limit") top: Int,
-            @Query("currency") currencyCode: String,
-            @Query("defi") defi: Boolean,
-            @Query("order_by_rank") orderByRank: Boolean = true,
-            @Query("fields") fields: String = marketInfoFields,
-        ): Single<List<MarketInfoRaw>>
-
-        @GET("coins")
-        fun getMarketInfos(
-            @Query("uids") uids: String,
-            @Query("currency") currencyCode: String,
-            @Query("fields") fields: String = marketInfoFields,
-        ): Single<List<MarketInfoRaw>>
-
         @GET("coins/{coinUid}/price_history")
         fun getHistoricalCoinPrice(
             @Path("coinUid") coinUid: String,
@@ -167,23 +115,7 @@ class HsProvider(baseUrl: String, apiKey: String) {
             @Path("coinUid") coinGeckoUid: String,
             @Query("currency") currencyCode: String,
         ): Single<List<MarketTicker>>
-
-        @POST("stats")
-        @Headers("Content-Type: application/json")
-        fun sendStats(
-            @Header("app_platform") appPlatform: String,
-            @Header("app_version") appVersion: String,
-            @Header("app_id") appId: String?,
-            @Body stats: String,
-        ): Single<Unit>
-
-        companion object {
-            private const val marketInfoFields =
-                "name,code,price,price_change_1d,price_change_24h,price_change_7d,price_change_30d," +
-                        "market_cap,total_volume"
-        }
     }
-
 }
 
 data class HistoricalCoinPriceResponse(

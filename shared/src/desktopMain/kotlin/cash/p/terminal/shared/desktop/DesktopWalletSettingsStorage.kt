@@ -1,5 +1,6 @@
 package cash.p.terminal.shared.desktop
 
+import cash.p.terminal.core.AppUpdateStorage
 import cash.p.terminal.core.AppVersionStorage
 import cash.p.terminal.core.BalanceSettingsStorage
 import cash.p.terminal.core.NetworkSettingsStorage
@@ -17,6 +18,7 @@ import cash.p.terminal.modules.balance.token.addresspoisoning.AddressPoisoningVi
 import cash.p.terminal.modules.displayoptions.DisplayDiffOptionType
 import cash.p.terminal.modules.displayoptions.DisplayPricePeriod
 import cash.p.terminal.modules.multiswap.providers.SwapProvidersStorage
+import cash.p.terminal.modules.softwareupdate.domain.UpdateCheckInterval
 import cash.p.terminal.shared.desktop.vault.DesktopAccountSettings
 import cash.p.terminal.wallet.BalanceSortType
 import cash.p.terminal.wallet.entities.EncryptedString
@@ -34,6 +36,7 @@ class DesktopWalletSettingsStorage(
     TransactionSettingsStorage,
     NetworkSettingsStorage,
     ReleaseNotesStorage,
+    AppUpdateStorage,
     AppVersionStorage,
     SwapProvidersStorage {
 
@@ -183,6 +186,18 @@ class DesktopWalletSettingsStorage(
         get() = store.flag(SHOW_CHANGELOG_AFTER_UPDATE) ?: true
         set(value) = store.setFlag(SHOW_CHANGELOG_AFTER_UPDATE, value)
 
+    override var updateCheckInterval: UpdateCheckInterval
+        get() = store.string(UPDATE_CHECK_INTERVAL).toEnumOrNull() ?: UpdateCheckInterval.DAY
+        set(value) = store.setString(UPDATE_CHECK_INTERVAL, value.name)
+
+    override var lastUpdateCheckTimestamp: Long
+        get() = store.string(LAST_UPDATE_CHECK_TIMESTAMP)?.toLongOrNull() ?: 0L
+        set(value) = store.setString(LAST_UPDATE_CHECK_TIMESTAMP, value.toString())
+
+    override var latestKnownVersion: String?
+        get() = store.string(LATEST_KNOWN_VERSION)
+        set(value) = store.setString(LATEST_KNOWN_VERSION, value)
+
     override var appVersions: List<AppVersion>
         get() = store.string(APP_VERSIONS)?.let { tryOrNull { it.decodeAppVersions() } }.orEmpty()
         set(value) = store.setString(APP_VERSIONS, value.encodeToJson())
@@ -246,6 +261,9 @@ class DesktopWalletSettingsStorage(
         const val MONERO_SKIP_NEW_ADDRESS_CONFIRM = "moneroSkipNewAddressConfirm"
         const val CHANGELOG_SHOWN_FOR_APP_VERSION = "changelogShownForAppVersion"
         const val SHOW_CHANGELOG_AFTER_UPDATE = "showChangelogAfterUpdate"
+        const val UPDATE_CHECK_INTERVAL = "updateCheckInterval"
+        const val LAST_UPDATE_CHECK_TIMESTAMP = "lastUpdateCheckTimestamp"
+        const val LATEST_KNOWN_VERSION = "latestKnownVersion"
         const val NETWORK_FEE_WARNING_PREFIX = "networkFeeWarningDismissed_"
         const val DISABLED_SWAP_PROVIDERS = "disabledSwapProviders"
         const val BACKEND_SWAP_PROVIDERS = "backendSwapProviders"
