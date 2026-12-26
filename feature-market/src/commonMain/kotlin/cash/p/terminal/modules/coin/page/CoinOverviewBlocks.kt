@@ -74,6 +74,7 @@ import cash.p.terminal.resources.coin_tab_analytics
 import cash.p.terminal.resources.coin_to_converter
 import cash.p.terminal.resources.coin_top_market_answer
 import cash.p.terminal.resources.coin_wallet_title
+import cash.p.terminal.resources.ic_coins_stacking
 import cash.p.terminal.resources.ic_market_arrow_right
 import cash.p.terminal.resources.ic_market_blocks
 import cash.p.terminal.resources.ic_market_braces
@@ -84,7 +85,6 @@ import cash.p.terminal.resources.ic_market_chevron_down
 import cash.p.terminal.resources.ic_market_chevron_right
 import cash.p.terminal.resources.ic_market_chevron_up
 import cash.p.terminal.resources.ic_market_code
-import cash.p.terminal.resources.ic_market_coins
 import cash.p.terminal.resources.ic_market_globe
 import cash.p.terminal.resources.ic_market_info
 import cash.p.terminal.resources.ic_market_layers
@@ -234,7 +234,7 @@ private fun WalletPanel(
             modifier = Modifier.padding(top = if (holding != null) 12.dp else 0.dp, bottom = 15.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            WalletButton(
+            TonalButton(
                 tag = "onetlist",
                 icon = if (holding != null) Res.drawable.ic_market_layers else Res.drawable.ic_market_plus,
                 label = stringResource(if (holding != null) Res.string.coin_my_networks else Res.string.coin_add),
@@ -243,12 +243,12 @@ private fun WalletPanel(
             )
             val onOpenStaking = actions.onOpenStaking
             if (onOpenStaking != null) {
-                WalletButton(
-                    "ostake", Res.drawable.ic_market_coins, stringResource(Res.string.market_finance_staking),
+                TonalButton(
+                    "ostake", Res.drawable.ic_coins_stacking, stringResource(Res.string.market_finance_staking),
                     onOpenStaking, Modifier.weight(1f),
                 )
             } else if (holding != null && !holding.isHidden && onToConverter != null) {
-                WalletButton(
+                TonalButton(
                     "obalance", Res.drawable.ic_market_calculator, stringResource(Res.string.coin_to_converter),
                     onToConverter, Modifier.weight(1f),
                 )
@@ -278,7 +278,7 @@ internal fun HoldingLine(holding: HoldingCell) {
 }
 
 @Composable
-private fun WalletButton(
+internal fun TonalButton(
     tag: String,
     icon: DrawableResource,
     label: String,
