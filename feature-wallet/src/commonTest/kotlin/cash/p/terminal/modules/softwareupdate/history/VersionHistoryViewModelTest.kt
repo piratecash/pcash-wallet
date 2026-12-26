@@ -19,7 +19,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import java.time.Instant
+import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class VersionHistoryViewModelTest {
@@ -70,9 +70,8 @@ class VersionHistoryViewModelTest {
         version = version,
         minor = minor,
         tagName = "v$version-fdroid",
-        publishedAt = Instant.EPOCH,
+        publishedAt = Instant.fromEpochMilliseconds(0),
         htmlUrl = "https://example",
-        apkSizeBytes = 1L,
-        apkDownloadUrl = "https://example.apk",
+        assets = emptyList(),
     )
 }

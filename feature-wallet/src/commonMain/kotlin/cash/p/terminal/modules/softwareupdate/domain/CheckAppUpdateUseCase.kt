@@ -1,25 +1,27 @@
 package cash.p.terminal.modules.softwareupdate.domain
 
-import cash.p.terminal.core.ILocalStorage
-import cash.p.terminal.core.managers.LanguageManager
+import cash.p.terminal.core.AppUpdateStorage
 import cash.p.terminal.core.managers.Version
 import cash.p.terminal.network.github.domain.repository.AppUpdateRepository
+import co.touchlab.kermit.Logger
 import io.horizontalsystems.core.DispatcherProvider
+import io.horizontalsystems.core.ILanguageManager
 import io.horizontalsystems.core.ISystemInfoManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
-import timber.log.Timber
 
 class CheckAppUpdateUseCase(
     private val repository: AppUpdateRepository,
     private val systemInfoManager: ISystemInfoManager,
-    private val localStorage: ILocalStorage,
-    private val languageManager: LanguageManager,
+    private val storage: AppUpdateStorage,
+    private val languageManager: ILanguageManager,
     private val dispatcherProvider: DispatcherProvider,
     private val timeProvider: TimeProvider,
     private val installSourceProvider: InstallSourceProvider,
     private val googlePlayUpdateAvailabilityProvider: GooglePlayUpdateAvailabilityProvider,
 ) {
+    private val logger = Logger.withTag("CheckAppUpdateUseCase")
+
     suspend operator fun invoke(): UpdateStatus = withContext(dispatcherProvider.io) {
         val status = try {
             when (installSourceProvider.installSource) {
@@ -31,11 +33,11 @@ class CheckAppUpdateUseCase(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Timber.e(e, "Update check failed")
+            logger.e(e) { "Update check failed" }
             UpdateStatus.Error
         }
         if (status is UpdateStatus.Available || status is UpdateStatus.UpToDate) {
-            localStorage.lastUpdateCheckTimestamp = timeProvider.now()
+            storage.lastUpdateCheckTimestamp = timeProvider.now()
         }
         status
     }
@@ -52,7 +54,11 @@ class CheckAppUpdateUseCase(
 
     private suspend fun checkGithub(): UpdateStatus {
         val latest = repository.getLatestRelease()
-        localStorage.latestKnownVersion = latest.version
+        if (!installSourceProvider.canUpdateTo(latest)) {
+            storage.latestKnownVersion = null
+            return UpdateStatus.UpToDate(release = null)
+        }
+        storage.latestKnownVersion = latest.version
         val versionComparison = Version(latest.version).compareTo(Version(systemInfoManager.appVersion))
         return when {
             versionComparison > 0 -> {

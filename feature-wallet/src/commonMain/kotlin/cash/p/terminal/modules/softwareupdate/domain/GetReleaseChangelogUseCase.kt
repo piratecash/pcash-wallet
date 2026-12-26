@@ -1,8 +1,8 @@
 package cash.p.terminal.modules.softwareupdate.domain
 
-import cash.p.terminal.core.managers.LanguageManager
 import cash.p.terminal.network.github.domain.repository.AppUpdateRepository
 import io.horizontalsystems.core.DispatcherProvider
+import io.horizontalsystems.core.ILanguageManager
 import kotlinx.coroutines.withContext
 
 data class ChangelogRequest(
@@ -19,7 +19,7 @@ data class ChangelogRequest(
 
 class GetReleaseChangelogUseCase(
     private val repository: AppUpdateRepository,
-    private val languageManager: LanguageManager,
+    private val languageManager: ILanguageManager,
     private val dispatcherProvider: DispatcherProvider,
 ) {
     suspend operator fun invoke(request: ChangelogRequest): String? =

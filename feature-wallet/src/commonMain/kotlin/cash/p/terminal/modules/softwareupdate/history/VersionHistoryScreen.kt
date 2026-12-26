@@ -1,6 +1,5 @@
 package cash.p.terminal.modules.softwareupdate.history
 
-import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,12 +12,18 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import cash.p.terminal.R
 import cash.p.terminal.modules.softwareupdate.domain.ChangelogRequest
+import cash.p.terminal.modules.softwareupdate.releaseDateText
 import cash.p.terminal.network.github.domain.entity.AppRelease
+import cash.p.terminal.resources.Button_Retry
+import cash.p.terminal.resources.Error
+import cash.p.terminal.resources.Res
+import cash.p.terminal.resources.ic_arrow_right
+import cash.p.terminal.resources.update_current_version_section
+import cash.p.terminal.resources.update_old_versions_section
+import cash.p.terminal.resources.update_version_label
+import cash.p.terminal.resources.version_history_title
 import cash.p.terminal.ui_compose.components.AppBar
 import cash.p.terminal.ui_compose.components.ButtonPrimaryYellow
 import cash.p.terminal.ui_compose.components.CellUniversalLawrenceSection
@@ -27,9 +32,11 @@ import cash.p.terminal.ui_compose.components.RowUniversal
 import cash.p.terminal.ui_compose.components.VSpacer
 import cash.p.terminal.ui_compose.components.body_leah
 import cash.p.terminal.ui_compose.components.caption_grey
-import cash.p.terminal.ui_compose.components.subhead2_grey
 import cash.p.terminal.ui_compose.components.subhead2_brand
+import cash.p.terminal.ui_compose.components.subhead2_grey
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun VersionHistoryScreen(
@@ -42,7 +49,7 @@ internal fun VersionHistoryScreen(
         containerColor = ComposeAppTheme.colors.backgroundBase,
         topBar = {
             AppBar(
-                title = stringResource(R.string.version_history_title),
+                title = stringResource(Res.string.version_history_title),
                 navigationIcon = { HsBackButton(onClick = onBack) },
             )
         },
@@ -71,7 +78,7 @@ internal fun VersionHistoryScreen(
                 item {
                     caption_grey(
                         modifier = Modifier.padding(horizontal = 32.dp, vertical = 8.dp),
-                        text = stringResource(R.string.update_old_versions_section).uppercase(),
+                        text = stringResource(Res.string.update_old_versions_section).uppercase(),
                     )
                 }
                 item {
@@ -99,10 +106,10 @@ private fun HistoryErrorState(onRetry: () -> Unit) {
             .padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        subhead2_grey(text = stringResource(R.string.Error))
+        subhead2_grey(text = stringResource(Res.string.Error))
         VSpacer(12.dp)
         ButtonPrimaryYellow(
-            title = stringResource(R.string.Button_Retry),
+            title = stringResource(Res.string.Button_Retry),
             onClick = onRetry,
         )
     }
@@ -115,13 +122,11 @@ private fun CurrentVersionRow(release: AppRelease, onClick: () -> Unit) {
         onClick = onClick,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            subhead2_brand(text = stringResource(R.string.update_current_version_section))
+            subhead2_brand(text = stringResource(Res.string.update_current_version_section))
             VSpacer(4.dp)
-            body_leah(text = stringResource(R.string.update_version_label, release.version))
+            body_leah(text = stringResource(Res.string.update_version_label, release.version))
             VSpacer(2.dp)
-            subhead2_grey(
-                text = DateUtils.getRelativeTimeSpanString(release.publishedAt.toEpochMilli()).toString(),
-            )
+            subhead2_grey(text = releaseDateText(release.publishedAt.toEpochMilliseconds()))
         }
         ArrowIcon()
     }
@@ -135,7 +140,7 @@ private fun OldVersionRow(minor: String, onClick: () -> Unit) {
     ) {
         body_leah(
             modifier = Modifier.weight(1f),
-            text = stringResource(R.string.update_version_label, "$minor.x"),
+            text = stringResource(Res.string.update_version_label, "$minor.x"),
         )
         ArrowIcon()
     }
@@ -145,7 +150,7 @@ private fun OldVersionRow(minor: String, onClick: () -> Unit) {
 private fun ArrowIcon() {
     Icon(
         modifier = Modifier.size(20.dp),
-        painter = painterResource(R.drawable.ic_arrow_right),
+        painter = painterResource(Res.drawable.ic_arrow_right),
         contentDescription = null,
         tint = ComposeAppTheme.colors.iconSecondary,
     )

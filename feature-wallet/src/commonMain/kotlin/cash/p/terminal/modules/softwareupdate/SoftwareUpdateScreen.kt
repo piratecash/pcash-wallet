@@ -1,6 +1,5 @@
 package cash.p.terminal.modules.softwareupdate
 
-import android.text.format.Formatter
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -28,27 +27,46 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalInspectionMode
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.core.graphics.drawable.toBitmap
-import cash.p.terminal.R
-import cash.p.terminal.core.tryOrNull
-import cash.p.terminal.modules.settings.main.HsSettingCell
+import cash.p.terminal.modules.settings.main.SettingsCell
 import cash.p.terminal.modules.softwareupdate.domain.ChangelogRequest
 import cash.p.terminal.modules.softwareupdate.domain.ChangelogSnippet
 import cash.p.terminal.modules.softwareupdate.domain.InstallSource
 import cash.p.terminal.modules.softwareupdate.domain.UpdateCheckInterval
 import cash.p.terminal.modules.softwareupdate.domain.UpdateStatus
 import cash.p.terminal.network.github.domain.entity.AppRelease
+import cash.p.terminal.resources.Button_Retry
+import cash.p.terminal.resources.Res
+import cash.p.terminal.resources.auto_check_updates
+import cash.p.terminal.resources.ic_checkmark_24
+import cash.p.terminal.resources.ic_down_24
+import cash.p.terminal.resources.update_available_title
+import cash.p.terminal.resources.update_check_failed
+import cash.p.terminal.resources.update_checking
+import cash.p.terminal.resources.update_details
+import cash.p.terminal.resources.update_details_ellipsis
+import cash.p.terminal.resources.update_improvements_fixes
+import cash.p.terminal.resources.update_interval_day
+import cash.p.terminal.resources.update_interval_day_full
+import cash.p.terminal.resources.update_interval_month
+import cash.p.terminal.resources.update_interval_month_full
+import cash.p.terminal.resources.update_interval_week
+import cash.p.terminal.resources.update_interval_week_full
+import cash.p.terminal.resources.update_last_check_date
+import cash.p.terminal.resources.update_now
+import cash.p.terminal.resources.update_screen_title
+import cash.p.terminal.resources.update_source
+import cash.p.terminal.resources.update_source_fdroid
+import cash.p.terminal.resources.update_source_github
+import cash.p.terminal.resources.update_source_google_play
+import cash.p.terminal.resources.update_up_to_date
+import cash.p.terminal.resources.update_version_label
+import cash.p.terminal.resources.version_history_title
+import cash.p.terminal.ui_compose.components.AppBar
 import cash.p.terminal.ui_compose.components.AppSelectorDialog
 import cash.p.terminal.ui_compose.components.AppSelectorItem
-import cash.p.terminal.ui_compose.components.AppBar
 import cash.p.terminal.ui_compose.components.ButtonPrimaryYellow
 import cash.p.terminal.ui_compose.components.CellUniversalLawrenceSection
 import cash.p.terminal.ui_compose.components.HsBackButton
@@ -58,12 +76,13 @@ import cash.p.terminal.ui_compose.components.body_leah
 import cash.p.terminal.ui_compose.components.headline2_leah
 import cash.p.terminal.ui_compose.components.micro_disabled
 import cash.p.terminal.ui_compose.components.subhead1_grey
-import cash.p.terminal.ui_compose.components.subhead2_grey
 import cash.p.terminal.ui_compose.components.subhead2_brand
+import cash.p.terminal.ui_compose.components.subhead2_grey
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
-import java.text.DateFormat
-import java.time.Instant
-import java.util.Date
+import kotlin.time.Instant
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun SoftwareUpdateScreen(
@@ -79,7 +98,7 @@ internal fun SoftwareUpdateScreen(
         containerColor = ComposeAppTheme.colors.backgroundBase,
         topBar = {
             AppBar(
-                title = stringResource(R.string.update_screen_title),
+                title = stringResource(Res.string.update_screen_title),
                 navigationIcon = { HsBackButton(onClick = onBack) },
             )
         },
@@ -92,8 +111,8 @@ internal fun SoftwareUpdateScreen(
             VSpacer(12.dp)
             CellUniversalLawrenceSection(
                 listOf {
-                    HsSettingCell(
-                        title = R.string.version_history_title,
+                    SettingsCell(
+                        title = Res.string.version_history_title,
                         value = uiState.currentVersion,
                         onClick = onHistoryClick,
                     )
@@ -104,7 +123,7 @@ internal fun SoftwareUpdateScreen(
             uiState.lastCheckTimestamp?.let { timestamp ->
                 subhead2_grey(
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
-                    text = stringResource(R.string.update_last_check_date, formatDate(timestamp)),
+                    text = stringResource(Res.string.update_last_check_date, lastCheckDateText(timestamp)),
                 )
             }
 
@@ -138,6 +157,7 @@ private fun UpdateStatusBlock(
         is UpdateStatus.Available -> AvailableSection(
             status = status,
             installSource = uiState.installSource,
+            updateSizeBytes = uiState.updateSizeBytes,
             onDetailsClick = status.release?.let { release ->
                 { onDetailsClick(ChangelogRequest.active(release.minor, release.tagName)) }
             },
@@ -157,7 +177,7 @@ private fun IntervalCell(
 
     if (showDialog) {
         AppSelectorDialog(
-            title = stringResource(R.string.auto_check_updates),
+            title = stringResource(Res.string.auto_check_updates),
             items = UpdateCheckInterval.entries.map { option ->
                 AppSelectorItem(
                     title = stringResource(option.fullLabelRes()),
@@ -179,13 +199,13 @@ private fun IntervalCell(
                 modifier = Modifier.padding(horizontal = 16.dp),
                 onClick = { showDialog = true },
             ) {
-                body_leah(text = stringResource(R.string.auto_check_updates), modifier = Modifier.weight(1f))
+                body_leah(text = stringResource(Res.string.auto_check_updates), modifier = Modifier.weight(1f))
                 subhead1_grey(text = stringResource(interval.labelRes()))
                 Icon(
                     modifier = Modifier
                         .padding(start = 8.dp)
                         .size(20.dp),
-                    painter = painterResource(R.drawable.ic_down_24),
+                    painter = painterResource(Res.drawable.ic_down_24),
                     contentDescription = null,
                     tint = ComposeAppTheme.colors.iconSecondary,
                 )
@@ -205,7 +225,7 @@ private fun CheckingBlock() {
             color = ComposeAppTheme.colors.textSecondary,
         )
         VSpacer(16.dp)
-        subhead2_grey(text = stringResource(R.string.update_checking))
+        subhead2_grey(text = stringResource(Res.string.update_checking))
     }
 }
 
@@ -224,22 +244,22 @@ private fun UpToDateBlock(version: String, onDetailsClick: (() -> Unit)?) {
         ) {
             Icon(
                 modifier = Modifier.size(72.dp),
-                painter = painterResource(R.drawable.ic_checkmark_24),
+                painter = painterResource(Res.drawable.ic_checkmark_24),
                 contentDescription = null,
                 tint = ComposeAppTheme.colors.iconSecondary,
             )
         }
         VSpacer(24.dp)
-        headline2_leah(text = stringResource(R.string.update_up_to_date))
+        headline2_leah(text = stringResource(Res.string.update_up_to_date))
         VSpacer(4.dp)
-        subhead2_grey(text = stringResource(R.string.update_version_label, version))
+        subhead2_grey(text = stringResource(Res.string.update_version_label, version))
         onDetailsClick?.let {
             VSpacer(12.dp)
             subhead2_brand(
                 modifier = Modifier
                     .clickable(onClick = it)
                     .padding(8.dp),
-                text = stringResource(R.string.update_details),
+                text = stringResource(Res.string.update_details),
             )
         }
     }
@@ -249,13 +269,14 @@ private fun UpToDateBlock(version: String, onDetailsClick: (() -> Unit)?) {
 private fun AvailableSection(
     status: UpdateStatus.Available,
     installSource: InstallSource,
+    updateSizeBytes: Long?,
     onDetailsClick: (() -> Unit)?,
     onUpdateNowClick: () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         subhead2_grey(
             modifier = Modifier.padding(horizontal = 32.dp, vertical = 8.dp),
-            text = stringResource(R.string.update_available_title),
+            text = stringResource(Res.string.update_available_title),
         )
         Column(
             modifier = Modifier
@@ -265,19 +286,19 @@ private fun AvailableSection(
                 .border(1.dp, ComposeAppTheme.colors.borderDefault, RoundedCornerShape(12.dp)),
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
-                AvailableCardHeader(status.release)
+                AvailableCardHeader(status.release, updateSizeBytes)
                 onDetailsClick?.let {
                     VSpacer(20.dp)
                     val snippet = status.changelogSnippet
                     subhead2_grey(
                         text = if (snippet != null) {
                             stringResource(
-                                R.string.update_improvements_fixes,
+                                Res.string.update_improvements_fixes,
                                 snippet.improvements,
                                 snippet.fixes,
                             )
                         } else {
-                            stringResource(R.string.update_available_title)
+                            stringResource(Res.string.update_available_title)
                         },
                     )
                     VSpacer(4.dp)
@@ -285,7 +306,7 @@ private fun AvailableSection(
                         modifier = Modifier
                             .clickable(onClick = it)
                             .padding(vertical = 8.dp),
-                        text = stringResource(R.string.update_details_ellipsis),
+                        text = stringResource(Res.string.update_details_ellipsis),
                     )
                 }
             }
@@ -293,13 +314,13 @@ private fun AvailableSection(
             Column(modifier = Modifier.padding(16.dp)) {
                 ButtonPrimaryYellow(
                     modifier = Modifier.fillMaxWidth(),
-                    title = stringResource(R.string.update_now),
+                    title = stringResource(Res.string.update_now),
                     onClick = onUpdateNowClick,
                 )
                 VSpacer(8.dp)
                 micro_disabled(
                     modifier = Modifier.fillMaxWidth(),
-                    text = stringResource(R.string.update_source, stringResource(installSource.labelRes())),
+                    text = stringResource(Res.string.update_source, stringResource(installSource.labelRes())),
                     textAlign = TextAlign.Center,
                 )
             }
@@ -308,41 +329,23 @@ private fun AvailableSection(
 }
 
 @Composable
-private fun AvailableCardHeader(release: AppRelease?) {
-    val context = LocalContext.current
-    val inspection = LocalInspectionMode.current
-    val appIcon = remember(inspection) {
-        if (inspection) {
-            null
-        } else {
-            tryOrNull {
-                context.packageManager.getApplicationIcon(context.applicationInfo).toBitmap().asImageBitmap()
-            }
-        }
-    }
-    val iconModifier = Modifier
-        .size(32.dp)
-        .clip(RoundedCornerShape(8.dp))
+private fun AvailableCardHeader(release: AppRelease?, updateSizeBytes: Long?) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        if (appIcon != null) {
-            Image(modifier = iconModifier, bitmap = appIcon, contentDescription = null)
-        } else {
-            Image(
-                modifier = iconModifier,
-                painter = painterResource(R.drawable.ic_launcher_foreground),
-                contentDescription = null,
-            )
-        }
+        Image(
+            modifier = Modifier
+                .size(32.dp)
+                .clip(RoundedCornerShape(8.dp)),
+            painter = rememberAppIconPainter(),
+            contentDescription = null,
+        )
         Column(modifier = Modifier.padding(start = 16.dp)) {
             val title = if (release != null) {
-                stringResource(R.string.update_version_label, release.version)
+                stringResource(Res.string.update_version_label, release.version)
             } else {
-                stringResource(R.string.update_available_title)
+                stringResource(Res.string.update_available_title)
             }
             body_leah(text = title)
-            release?.apkSizeBytes?.let { size ->
-                subhead2_grey(text = Formatter.formatShortFileSize(context, size))
-            }
+            updateSizeBytes?.let { subhead2_grey(text = shortFileSizeText(it)) }
         }
     }
 }
@@ -356,40 +359,40 @@ private fun ErrorBlock(onRetry: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        subhead2_grey(text = stringResource(R.string.Error))
+        subhead2_grey(
+            text = stringResource(Res.string.update_check_failed),
+            textAlign = TextAlign.Center,
+        )
         VSpacer(12.dp)
         ButtonPrimaryYellow(
-            title = stringResource(R.string.Button_Retry),
+            title = stringResource(Res.string.Button_Retry),
             onClick = onRetry,
         )
     }
 }
 
-private fun UpdateCheckInterval.labelRes(): Int = when (this) {
-    UpdateCheckInterval.DAY -> R.string.update_interval_day
-    UpdateCheckInterval.WEEK -> R.string.update_interval_week
-    UpdateCheckInterval.MONTH -> R.string.update_interval_month
+private fun UpdateCheckInterval.labelRes(): StringResource = when (this) {
+    UpdateCheckInterval.DAY -> Res.string.update_interval_day
+    UpdateCheckInterval.WEEK -> Res.string.update_interval_week
+    UpdateCheckInterval.MONTH -> Res.string.update_interval_month
 }
 
-private fun UpdateCheckInterval.fullLabelRes(): Int = when (this) {
-    UpdateCheckInterval.DAY -> R.string.update_interval_day_full
-    UpdateCheckInterval.WEEK -> R.string.update_interval_week_full
-    UpdateCheckInterval.MONTH -> R.string.update_interval_month_full
+private fun UpdateCheckInterval.fullLabelRes(): StringResource = when (this) {
+    UpdateCheckInterval.DAY -> Res.string.update_interval_day_full
+    UpdateCheckInterval.WEEK -> Res.string.update_interval_week_full
+    UpdateCheckInterval.MONTH -> Res.string.update_interval_month_full
 }
 
-private fun InstallSource.labelRes(): Int = when (this) {
-    InstallSource.GOOGLE_PLAY -> R.string.update_source_google_play
-    InstallSource.FDROID -> R.string.update_source_fdroid
-    InstallSource.OTHER -> R.string.update_source_github
+private fun InstallSource.labelRes(): StringResource = when (this) {
+    InstallSource.GOOGLE_PLAY -> Res.string.update_source_google_play
+    InstallSource.FDROID -> Res.string.update_source_fdroid
+    InstallSource.OTHER -> Res.string.update_source_github
 }
 
 private fun String.toMinor(): String = split('.').take(2).joinToString(".")
 
 private fun UpdateStatus.UpToDate.changelogRequest(currentVersion: String) =
     ChangelogRequest.active(currentVersion.toMinor(), release?.tagName)
-
-private fun formatDate(timestamp: Long): String =
-    DateFormat.getDateInstance(DateFormat.LONG).format(Date(timestamp))
 
 @Preview
 @Composable
@@ -427,14 +430,14 @@ private fun SoftwareUpdateScreenUpdatePreview() {
                         version = "0.58.0",
                         minor = "0.58",
                         tagName = "v0.58.0-fdroid",
-                        publishedAt = Instant.EPOCH,
+                        publishedAt = Instant.fromEpochMilliseconds(0),
                         htmlUrl = "https://github.com/piratecash/pcash-wallet/releases",
-                        apkSizeBytes = 12345678L,
-                        apkDownloadUrl = "https://example.apk",
+                        assets = emptyList(),
                     ),
                     changelogSnippet = ChangelogSnippet(improvements = 5, fixes = 3)
                 ),
-                installSource = InstallSource.GOOGLE_PLAY,
+                installSource = InstallSource.OTHER,
+                updateSizeBytes = 172_337_195L,
             ),
             onBack = {},
             onIntervalChange = {},

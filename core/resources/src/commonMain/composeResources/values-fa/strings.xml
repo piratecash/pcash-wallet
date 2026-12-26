@@ -2187,13 +2187,15 @@
     <string name="update_details_ellipsis">جزئیات…</string>
     <string name="update_details">جزئیات</string>
     <string name="update_version_label">نسخه %1$s</string>
-    <string name="update_current_version_section">نسخه فعلی</string>
+    <string name="update_current_version_section">آخرین نسخه</string>
     <string name="update_old_versions_section">نسخه‌های قدیمی</string>
     <string name="update_checking">در حال بررسی به‌روزرسانی‌ها…</string>
+    <string name="update_check_failed">بررسی به‌روزرسانی‌ها ناموفق بود</string>
     <string name="update_improvements_fixes">این به‌روزرسانی: %1$d بهبود، %2$d رفع اشکال</string>
     <string name="update_source_google_play">Play Market</string>
     <string name="update_source_fdroid">F-Droid</string>
     <string name="update_source_github">GitHub</string>
+    <string name="file_size_megabytes">%1$d مگابایت</string>
     <string name="update_screen_title">به‌روزرسانی‌ها</string>
     <string name="update_interval_day_full">1 روز</string>
     <string name="update_interval_week_full">1 هفته</string>
