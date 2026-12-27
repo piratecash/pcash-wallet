@@ -12,6 +12,7 @@ import cash.p.terminal.strings.helpers.LocaleHelper
 import cash.p.terminal.tangem.domain.usecase.IClearPendingTangemImportUseCase
 import cash.p.terminal.wallet.AccountDeletionPreflight
 import cash.p.terminal.widgets.MarketWatchlistResetCleaner
+import com.reown.walletkit.client.WalletKit
 import io.horizontalsystems.core.DispatcherProvider
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
@@ -77,12 +78,9 @@ class ResetUseCase(
     }
 
     private fun haltWalletConnect() {
-        runCatching {
-            WCDelegate.getActiveSessions().forEach { session ->
-                WCDelegate.deleteSession(session.topic)
-            }
-            WCDelegate.deleteAllPairings()
-        }.onFailure { Timber.w(it, "Failed clearing WalletConnect sessions") }
+        runCatching { WalletKit.deleteAllSessionsLocally() }
+            .onFailure { Timber.w(it, "Failed clearing WalletConnect sessions") }
+        WCDelegate.deleteAllPairings()
     }
 
     private fun purgeDatabases() {

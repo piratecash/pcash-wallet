@@ -552,6 +552,12 @@
     <string name="WalletConnect_Error_UnsupportedMethods">不支持的方法：%s</string>
     <string name="WalletConnect_Error_UnsupportedEvents">不支持的事件：%s</string>
     <string name="WalletConnect_Error_RequestNotFoundError">未找到请求</string>
+    <string name="wallet_connect_request_expired">请求已过期</string>
+    <string name="wallet_connect_unavailable">WalletConnect 不可用。请重启应用。</string>
+    <string name="wallet_connect_request_already_answered">该请求已被回应</string>
+    <string name="wallet_connect_transaction_status_unknown">交易状态未知。请查看交易记录。</string>
+    <string name="wallet_connect_answer_not_delivered">交易已发送，但响应未送达 dApp。</string>
+    <string name="wallet_connect_request_before_update">该请求在更新之前收到。请查看交易记录，并在 dApp 中重新发起。</string>
     <string name="WalletConnect_NoConnection">你没有任何已连接的 dApp</string>
     <string name="WalletConnect_PendingRequests">待处理请求</string>
     <string name="wallet_connect_verify_scam_title">已知诈骗</string>
@@ -697,6 +703,28 @@
     <string name="swap_providers_mandatory_toast">此服务商无法禁用</string>
     <string name="swap_no_enabled_providers">没有已启用的服务商</string>
     <string name="swap_estimated_amount_warning">接收金额为估算值，可能会发生变化。</string>
+    <string name="swap_fixed_rate">固定汇率</string>
+    <string name="swap_fixed_rate_unavailable_provider">%1$s 不支持</string>
+    <string name="swap_fixed_rate_unavailable_pair">该交易对不支持</string>
+    <string name="swap_fixed_rate_unavailable_amount">该金额不支持</string>
+    <string name="swap_fixed_rate_info">使用浮动汇率时，您收到的金额可能在兑换完成前发生变化。固定汇率可在限定时间内锁定金额，价格通常略差。</string>
+    <string name="swap_fixed_rate_warning">您收到的金额已锁定，但兑换由 %1$s 按其自身条款执行。</string>
+    <string name="swap_fixed_rate_warning_difference">该汇率比浮动汇率差 %1$s%。</string>
+    <string name="swap_fixed_rate_term_time">我了解汇率仅在限定时间内有效：如果资金到达 %1$s 的时间过晚，兑换可能会中止</string>
+    <string name="swap_fixed_rate_term_support">我了解兑换可能会卡住，且只有 %1$s 客服能退还资金或继续兑换</string>
+    <string name="swap_fixed_rate_term_no_cancel">我了解 P.CASH 无法取消或退款此次兑换</string>
+    <string name="swap_fixed_rate_form_notice">汇率在报价计时期间有效。如果兑换延迟，请联系 %1$s 客服 — P.CASH 无法取消兑换。</string>
+    <string name="swap_fixed_rate_confirm_notice">固定汇率在报价有效期间适用。如果资金到达 %1$s 的时间过晚，兑换可能会中止 — 届时只有 %1$s 客服能提供帮助。</string>
+    <string name="swap_fixed_rate_expired_notice">固定汇率已失效。请刷新报价 — 新汇率和收到金额可能有所不同。</string>
+    <string name="swap_fixed_rate_delayed_notice">兑换时间比平时长。使用固定汇率时，只有 %1$s 客服能退还资金或继续兑换 — 请向其提供兑换 ID。</string>
+    <string name="swap_fixed_rate_unavailable_error">固定汇率不可用。请关闭它或选择其他交易对。</string>
+    <string name="swap_rate_type">汇率</string>
+    <string name="swap_rate_type_fixed">固定</string>
+    <string name="swap_provider_support">%1$s 客服</string>
+    <string name="swap_provider_support_description">此次兑换由 %1$s 执行。有关汇率、延迟或退款的问题，请联系 %1$s 客服并提供兑换 ID。</string>
+    <string name="swap_provider_support_description_without_id">此次兑换由 %1$s 执行。有关汇率、延迟或退款的问题，请联系 %1$s 客服。</string>
+    <string name="swap_provider_support_id">兑换 ID</string>
+    <string name="swap_provider_support_email">电子邮件</string>
     <string name="swap_reapprove_required">已批准的额度不再足够。请批准更新后的金额。</string>
     <string name="swap_reapprove_action">批准更新后的额度</string>
     <string name="swap_no_providers_for_this_amount">没有适用于此金额的服务商</string>
@@ -868,7 +896,6 @@
     <string name="TransactionInfo_AnnouncedAmount">公布金额</string>
     <string name="transaction_info_executed_amount">成交金额</string>
     <string name="swap_result_pending_info">互兑完成后即可查看该数值</string>
-    <string name="TransactionInfo_PriceImpact">价格影响</string>
     <string name="swap_duration">互兑时长</string>
     <string name="swap_duration_approximate">~%1$s</string>
     <string name="TransactionInfo_ExecutedRate">执行汇率</string>
@@ -1936,6 +1963,7 @@
 
     <!-- Display options -->
     <string name="display_options">显示选项</string>
+    <string name="display_options_bitcoin_unit">比特币单位</string>
     <string name="display_options_price_period">价格周期</string>
     <string name="display_options_percent_change">% 变化</string>
     <string name="display_options_price_change">价格变化</string>
@@ -2170,13 +2198,15 @@
     <string name="update_details_ellipsis">详情…</string>
     <string name="update_details">详情</string>
     <string name="update_version_label">版本 %1$s</string>
-    <string name="update_current_version_section">当前版本</string>
+    <string name="update_current_version_section">最新版本</string>
     <string name="update_old_versions_section">旧版本</string>
     <string name="update_checking">正在检查更新…</string>
+    <string name="update_check_failed">无法检查更新</string>
     <string name="update_improvements_fixes">本次更新：%1$d 项改进，%2$d 项修复</string>
     <string name="update_source_google_play">Play Market</string>
     <string name="update_source_fdroid">F-Droid</string>
     <string name="update_source_github">GitHub</string>
+    <string name="file_size_megabytes">%1$d MB</string>
     <string name="update_screen_title">更新</string>
     <string name="update_interval_day_full">1天</string>
     <string name="update_interval_week_full">1周</string>
@@ -3144,6 +3174,7 @@
     <string name="swap_status_enter_amount">请输入您想支付或收到的金额。</string>
     <string name="swap_status_calculating">正在比较汇率并计算手续费…</string>
     <string name="swap_status_invalid_amount">请检查金额。小数位数最多为 %1$d 位。</string>
+    <string name="swap_status_whole_sats">请检查金额。sats 须为整数。</string>
     <string name="swap_status_zero_amount">金额必须大于零。</string>
     <string name="swap_status_no_coin">钱包中没有 %1$s。请选择其他币种。</string>
     <string name="swap_status_insufficient_hidden">%1$s 不足。请减少金额。</string>

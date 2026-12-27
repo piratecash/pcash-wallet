@@ -45,6 +45,8 @@ data class SwapProviderTransaction(
     val tokenQueryIdOut: String? = null,
     // Blockchain time (ms) of the matched incoming payout record.
     val receivedAt: Long? = null,
+    @ColumnInfo(defaultValue = "0")
+    val fixedRate: Boolean = false,
 ) {
     fun isFinished() = status in FINISHED_STATUSES
 

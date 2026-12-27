@@ -21,6 +21,7 @@ data class SwapProviderQuote(
     val actionRequired by swapQuote::actionRequired
     val cautions by swapQuote::cautions
     val estimationTime by swapQuote::estimationTime
+    val fixedRate by swapQuote::fixedRate
 }
 
 internal fun SwapProviderQuote.minimumReturnedOut(): BigDecimal? =

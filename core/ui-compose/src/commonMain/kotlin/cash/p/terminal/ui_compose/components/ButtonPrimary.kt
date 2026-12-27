@@ -53,7 +53,7 @@ fun ButtonPrimaryDefaultWithIcon(
             Icon(
                 painter = icon,
                 contentDescription = null,
-                tint = if (enabled) iconTint ?: LocalContentColor.current else ComposeAppTheme.colors.iconDisabled
+                tint = iconTint?.takeIf { enabled } ?: LocalContentColor.current
             )
             HSpacer(width = 8.dp)
             Text(
@@ -215,7 +215,7 @@ fun ButtonPrimaryYellowWithIcon(
             Icon(
                 painter = icon,
                 contentDescription = null,
-                tint = if (enabled) iconTint ?: LocalContentColor.current else ComposeAppTheme.colors.iconDisabled
+                tint = iconTint?.takeIf { enabled } ?: LocalContentColor.current
             )
             HSpacer(width = 8.dp)
             Text(
@@ -376,7 +376,7 @@ object ButtonPrimaryDefaults {
         backgroundColor = background,
         contentColor = content,
         disabledBackgroundColor = ComposeAppTheme.colors.buttonPrimaryDisabledBackground,
-        disabledContentColor = ComposeAppTheme.colors.textDisabled,
+        disabledContentColor = ComposeAppTheme.colors.buttonPrimaryDisabledContent,
     )
 
     @Composable

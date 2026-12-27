@@ -30,9 +30,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.layout.Layout
@@ -43,10 +46,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -54,6 +59,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import cash.p.terminal.modules.amount.SatsVisualTransformation
+import cash.p.terminal.modules.amount.previewSatsTransformation
+import cash.p.terminal.modules.multiswap.FixedRateOffer
+import cash.p.terminal.modules.multiswap.FixedRateRowState
 import cash.p.terminal.modules.multiswap.PriceImpactLevel
 import cash.p.terminal.modules.multiswap.SwapInputMode
 import cash.p.terminal.modules.multiswap.getPriceImpactColor
@@ -64,12 +73,20 @@ import cash.p.terminal.resources.Swap_TokenSelectorTitle
 import cash.p.terminal.resources.ic_arrow_big_down_20
 import cash.p.terminal.resources.ic_arrow_down_up_20
 import cash.p.terminal.resources.ic_circle_x_20
+import cash.p.terminal.resources.ic_info_20
 import cash.p.terminal.resources.swap_amount_field_description
 import cash.p.terminal.resources.swap_clear_amounts
+import cash.p.terminal.resources.swap_fixed_rate
+import cash.p.terminal.resources.swap_fixed_rate_info
+import cash.p.terminal.resources.swap_fixed_rate_unavailable_amount
+import cash.p.terminal.resources.swap_fixed_rate_unavailable_pair
+import cash.p.terminal.resources.swap_fixed_rate_unavailable_provider
 import cash.p.terminal.resources.swap_switch_pair
 import cash.p.terminal.resources.swap_through
 import cash.p.terminal.ui.compose.components.CoinImage
 import cash.p.terminal.ui_compose.components.HSpacer
+import cash.p.terminal.ui_compose.components.HsSwitch
+import cash.p.terminal.ui_compose.components.InfoBottomSheet
 import cash.p.terminal.ui_compose.components.VSpacer
 import cash.p.terminal.ui_compose.theme.ColoredTextStyle
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
@@ -102,7 +119,12 @@ data class PairInputSide(
     val unavailable: Boolean = false,
     val fiatPriceImpact: BigDecimal? = null,
     val fiatPriceImpactLevel: PriceImpactLevel? = null,
-)
+    /** Set when [coinText] is in sats. */
+    val sats: SatsVisualTransformation? = null,
+) {
+    val shownCoinText: String
+        get() = sats?.filter(AnnotatedString(coinText))?.text?.text ?: coinText
+}
 
 data class SwapPairInputCallbacks(
     val onText: (PairSide, SwapInputMode, String) -> Unit,
@@ -123,34 +145,39 @@ fun SwapPairInput(
     callbacks: SwapPairInputCallbacks,
     modifier: Modifier = Modifier,
     topFocusRequester: FocusRequester = remember { FocusRequester() },
+    bottomFooter: @Composable () -> Unit = {},
 ) {
     Layout(
         content = {
-            PairBlock(PairSide.Top, top, callbacks, topFocusRequester, bottomPadding = TOP_BLOCK_BOTTOM_PADDING) {
-                Text(
-                    text = stringResource(Res.string.Send_Button_Max),
-                    style = ComposeAppTheme.typography.captionSB,
-                    color = if (maxEnabled) {
-                        ComposeAppTheme.colors.brandDefault
-                    } else {
-                        ComposeAppTheme.colors.textDisabled
-                    },
-                    modifier = Modifier.clickable(enabled = maxEnabled, role = Role.Button, onClick = callbacks.onMax),
-                )
-            }
-            PairBlock(PairSide.Bottom, bottom, callbacks, remember { FocusRequester() }, bottomPadding = 12.dp) {
-                if (clearVisible) {
-                    Icon(
-                        painter = painterResource(Res.drawable.ic_circle_x_20),
-                        contentDescription = stringResource(Res.string.swap_clear_amounts),
-                        tint = ComposeAppTheme.colors.brandDefault,
-                        modifier = Modifier
-                            .testTag(CLEAR_TEST_TAG)
-                            .size(20.dp)
-                            .clickable(role = Role.Button, onClick = callbacks.onClear),
-                    )
-                }
-            }
+            PairBlock(
+                side = PairSide.Top,
+                model = top,
+                callbacks = callbacks,
+                focusRequester = topFocusRequester,
+                bottomPadding = TOP_BLOCK_BOTTOM_PADDING,
+                headerAction = { MaxButton(enabled = maxEnabled, onClick = callbacks.onMax) },
+            )
+            PairBlock(
+                side = PairSide.Bottom,
+                model = bottom,
+                callbacks = callbacks,
+                focusRequester = remember { FocusRequester() },
+                bottomPadding = 12.dp,
+                footer = bottomFooter,
+                headerAction = {
+                    if (clearVisible) {
+                        Icon(
+                            painter = painterResource(Res.drawable.ic_circle_x_20),
+                            contentDescription = stringResource(Res.string.swap_clear_amounts),
+                            tint = ComposeAppTheme.colors.brandDefault,
+                            modifier = Modifier
+                                .testTag(CLEAR_TEST_TAG)
+                                .size(20.dp)
+                                .clickable(role = Role.Button, onClick = callbacks.onClear),
+                        )
+                    }
+                },
+            )
             SwitchButton(intermediateToken = intermediateToken, onClick = callbacks.onSwitch)
         },
         modifier = modifier
@@ -173,6 +200,16 @@ fun SwapPairInput(
     }
 }
 
+@Composable
+private fun MaxButton(enabled: Boolean, onClick: () -> Unit) {
+    Text(
+        text = stringResource(Res.string.Send_Button_Max),
+        style = ComposeAppTheme.typography.captionSB,
+        color = if (enabled) ComposeAppTheme.colors.brandDefault else ComposeAppTheme.colors.textDisabled,
+        modifier = Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+    )
+}
+
 const val CLEAR_TEST_TAG = "swapPairClear"
 
 private val BLOCK_GAP = 8.dp
@@ -191,6 +228,7 @@ private fun PairBlock(
     focusRequester: FocusRequester,
     bottomPadding: Dp,
     headerAction: @Composable () -> Unit,
+    footer: @Composable () -> Unit = {},
 ) {
     val shape = RoundedCornerShape(16.dp)
     var focusedMode by remember { mutableStateOf<SwapInputMode?>(null) }
@@ -227,7 +265,8 @@ private fun PairBlock(
         }
         VSpacer(height = 8.dp)
         AmountGrid(
-            coinText = model.coinText,
+            coinText = model.shownCoinText,
+            coinStyles = model.coinStyles(),
             coinField = { style ->
                 CoinField(model, style, fieldCallbacks(SwapInputMode.Token), Modifier.focusRequester(focusRequester))
             },
@@ -235,6 +274,77 @@ private fun PairBlock(
             fiatField = { FiatField(model, focusedMode == SwapInputMode.Fiat, fieldCallbacks(SwapInputMode.Fiat)) },
             price = { model.priceText?.let { PriceLabel(it) } },
         )
+        footer()
+    }
+}
+
+@Composable
+fun FixedRateRow(
+    state: FixedRateRowState,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var infoOpened by remember { mutableStateOf(false) }
+    val titleColor = if (state.switchEnabled) {
+        ComposeAppTheme.colors.textPrimary
+    } else {
+        ComposeAppTheme.colors.textDisabled
+    }
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(top = 12.dp)
+            .topDivider(ComposeAppTheme.colors.borderDivider)
+            .padding(top = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(Res.string.swap_fixed_rate),
+                    style = ComposeAppTheme.typography.body,
+                    color = titleColor,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                HSpacer(width = 8.dp)
+                Icon(
+                    painter = painterResource(Res.drawable.ic_info_20),
+                    contentDescription = stringResource(Res.string.swap_fixed_rate),
+                    tint = if (state.switchEnabled) ComposeAppTheme.colors.iconSecondary else titleColor,
+                    modifier = Modifier.size(20.dp).clickable(role = Role.Button) { infoOpened = true },
+                )
+            }
+            state.caption()?.let {
+                Text(text = it, style = ComposeAppTheme.typography.subhead2, color = titleColor)
+            }
+        }
+        HSpacer(width = 12.dp)
+        HsSwitch(checked = state.checked, onCheckedChange = onCheckedChange, enabled = state.switchEnabled)
+    }
+    if (infoOpened) {
+        InfoBottomSheet(
+            title = stringResource(Res.string.swap_fixed_rate),
+            text = stringResource(Res.string.swap_fixed_rate_info),
+            onDismiss = { infoOpened = false },
+        )
+    }
+}
+
+private fun Modifier.topDivider(color: Color) = drawBehind {
+    drawLine(color, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx())
+}
+
+/** Why the rate cannot be fixed; nothing while it is still being checked. */
+@Composable
+private fun FixedRateRowState.caption(): String? = if (checked) {
+    null
+} else {
+    when (offer) {
+        is FixedRateOffer.NotInProvider ->
+            stringResource(Res.string.swap_fixed_rate_unavailable_provider, offer.title)
+        FixedRateOffer.NotForPair -> stringResource(Res.string.swap_fixed_rate_unavailable_pair)
+        FixedRateOffer.NotForAmount -> stringResource(Res.string.swap_fixed_rate_unavailable_amount)
+        FixedRateOffer.None, FixedRateOffer.Checking, is FixedRateOffer.Available -> null
     }
 }
 
@@ -244,29 +354,36 @@ private enum class GridSlot { Coin, Button, Fiat, Price }
 
 private class GridItems(val coin: Placeable, val button: Placeable, val fiat: Placeable, val price: Placeable?)
 
+/** A cut "sats" would leave a bare number next to the BTC button, so that text may shrink further. */
+@Composable
+private fun PairInputSide.coinStyles(): List<TextStyle> = with(ComposeAppTheme.typography) {
+    if (sats == null) listOf(headline1, headline2) else listOf(headline1, headline2, subhead1, captionSB)
+}
+
 /**
- * Coin field | coin button over fiat field | price. A coin amount that does not fit shrinks to `headline2`,
- * then scrolls inside its field. Slots keep fixed ids, so the focused field and its caret survive a style change.
+ * Coin field | coin button over fiat field | price. A coin amount takes the first of [coinStyles] it fits in,
+ * or scrolls inside its field in the last one. Slots keep fixed ids, so the focused field and its caret survive a style change.
  */
 @Composable
 private fun AmountGrid(
     coinText: String,
+    coinStyles: List<TextStyle>,
     coinField: @Composable (TextStyle) -> Unit,
     button: @Composable () -> Unit,
     fiatField: @Composable () -> Unit,
     price: @Composable () -> Unit,
 ) {
     val measurer = rememberTextMeasurer()
-    val large = ComposeAppTheme.typography.headline1
-    val small = ComposeAppTheme.typography.headline2
     SubcomposeLayout(modifier = Modifier.fillMaxWidth()) { constraints ->
         val width = constraints.maxWidth
         val buttonItem = subcompose(GridSlot.Button, button).single()
             .measure(Constraints(maxWidth = (width - MIN_AMOUNT_SLOT.roundToPx()).coerceAtLeast(0)))
         val slot = (width - buttonItem.width - GRID_GAP.roundToPx()).coerceAtLeast(0)
-        val fitsLarge = measurer.measure(coinText, large, softWrap = false, maxLines = 1).size.width <= slot
+        val coinStyle = coinStyles.firstOrNull {
+            measurer.measure(coinText, it, softWrap = false, maxLines = 1).size.width <= slot
+        } ?: coinStyles.last()
         val items = GridItems(
-            coin = subcompose(GridSlot.Coin) { coinField(if (fitsLarge) large else small) }.single()
+            coin = subcompose(GridSlot.Coin) { coinField(coinStyle) }.single()
                 .measure(Constraints.fixedWidth(slot)),
             button = buttonItem,
             fiat = subcompose(GridSlot.Fiat, fiatField).single().measure(Constraints.fixedWidth(slot)),
@@ -299,10 +416,10 @@ private fun CoinField(
     callbacks: FieldCallbacks,
     modifier: Modifier = Modifier,
 ) {
-    val unit = model.token?.coin?.code
+    val unit = model.sats?.unitCode ?: model.token?.coin?.code
     AmountTextField(
         text = model.coinText,
-        placeholder = model.placeholder(),
+        placeholder = model.placeholder(zero = model.sats?.placeholder ?: "0"),
         textStyle = ColoredTextStyle(
             color = if (model.coinError) ComposeAppTheme.colors.statusError else ComposeAppTheme.colors.textPrimary,
             textStyle = style,
@@ -316,6 +433,7 @@ private fun CoinField(
         minHeight = COIN_FIELD_HEIGHT,
         callbacks = callbacks,
         modifier = modifier,
+        visualTransformation = model.sats ?: VisualTransformation.None,
     )
 }
 
@@ -373,7 +491,7 @@ private val CURSOR_WIDTH = 2.dp
 private val COIN_FIELD_HEIGHT = 40.dp
 private val FIAT_FIELD_HEIGHT = 34.dp
 
-private fun PairInputSide.placeholder() = if (pending) "…" else if (unavailable) "—" else "0"
+private fun PairInputSide.placeholder(zero: String = "0") = if (pending) "…" else if (unavailable) "—" else zero
 
 /** Keeps the caret and selection while the shown text is unchanged; only a text change is reported. */
 @Composable
@@ -386,6 +504,7 @@ private fun AmountTextField(
     minHeight: Dp,
     callbacks: FieldCallbacks,
     modifier: Modifier = Modifier,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
 ) {
     var value by remember { mutableStateOf(TextFieldValue(text = text)) }
     if (value.text != text) {
@@ -414,6 +533,7 @@ private fun AmountTextField(
             if (textChanged) callbacks.onText(newValue.text)
         },
         textStyle = textStyle,
+        visualTransformation = visualTransformation,
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         cursorBrush = SolidColor(ComposeAppTheme.colors.brandDefault),
@@ -565,6 +685,7 @@ private fun PairPreview(
     bottom: PairInputSide = PreviewSides.bottom,
     clearVisible: Boolean = true,
     intermediateToken: Token? = null,
+    fixedRate: FixedRateRowState? = null,
 ) = ComposeAppTheme {
     SwapPairInput(
         top = top,
@@ -574,8 +695,33 @@ private fun PairPreview(
         intermediateToken = intermediateToken,
         callbacks = SwapPairInputCallbacks({ _, _, _ -> }, {}, { _, _, _ -> }, {}, {}, {}),
         modifier = Modifier.padding(16.dp),
+        bottomFooter = { fixedRate?.let { FixedRateRow(it, onCheckedChange = {}) } },
     )
 }
+
+@Preview
+@Composable
+private fun SwapPairInputFixedRateOffPreview() = PairPreview(
+    fixedRate = FixedRateRowState(checked = false, offer = FixedRateOffer.Available(BigDecimal("1.8"))),
+)
+
+@Preview
+@Composable
+private fun SwapPairInputFixedRateOnPreview() = PairPreview(
+    fixedRate = FixedRateRowState(checked = true, offer = FixedRateOffer.None),
+)
+
+@Preview
+@Composable
+private fun SwapPairInputFixedRateNotInProviderPreview() = PairPreview(
+    fixedRate = FixedRateRowState(checked = false, offer = FixedRateOffer.NotInProvider("PancakeSwap")),
+)
+
+@Preview(widthDp = 320, fontScale = 1.5f)
+@Composable
+private fun SwapPairInputFixedRateNotForPairPreview() = PairPreview(
+    fixedRate = FixedRateRowState(checked = false, offer = FixedRateOffer.NotForPair),
+)
 
 @Preview
 @Composable
@@ -583,10 +729,41 @@ private fun SwapPairInputFilledPreview() = PairPreview()
 
 @Preview
 @Composable
+private fun SwapPairInputSatsPreview() = ComposeAppTheme {
+    val sats = previewSatsTransformation()
+    PairPreview(
+        top = PreviewSides.bottom.copy(label = "You pay", coinText = "1240000", sats = sats),
+        bottom = PreviewSides.top.copy(label = "You get"),
+    )
+}
+
+@Preview
+@Composable
+private fun SwapPairInputEmptySatsPreview() = ComposeAppTheme {
+    PairPreview(
+        top = PreviewSides.top.copy(
+            token = PreviewSides.bottom.token,
+            coinText = "",
+            fiatText = "",
+            sats = previewSatsTransformation(),
+        ),
+        bottom = PreviewSides.bottom.copy(
+            token = PreviewSides.top.token,
+            coinText = "",
+            fiatText = "",
+            fiatPriceImpact = null,
+        ),
+        clearVisible = false,
+    )
+}
+
+@Preview
+@Composable
 private fun SwapPairInputEmptyPreview() = PairPreview(
     top = PreviewSides.top.copy(coinText = "", fiatText = ""),
     bottom = PreviewSides.bottom.copy(coinText = "", fiatText = ""),
     clearVisible = false,
+    fixedRate = FixedRateRowState(checked = false, offer = FixedRateOffer.None),
 )
 
 @Preview

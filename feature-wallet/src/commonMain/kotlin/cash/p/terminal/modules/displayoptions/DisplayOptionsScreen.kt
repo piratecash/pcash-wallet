@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.tooling.preview.Preview
 import cash.p.terminal.modules.nft.gram.rememberNftGramInfoOpener
+import cash.p.terminal.resources.display_options_bitcoin_unit
 import cash.p.terminal.resources.display_options_nft_hint
 import cash.p.terminal.resources.display_options_nft_no_gram_off_hint
 import cash.p.terminal.resources.display_options_nft_no_gram_on_hint
@@ -30,10 +31,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import cash.p.terminal.modules.managewallets.ManageWalletsPage
@@ -49,41 +46,41 @@ import cash.p.terminal.resources.display_options_price_change
 import cash.p.terminal.resources.display_options_price_period
 import cash.p.terminal.resources.sum_rounding
 import cash.p.terminal.ui_compose.Select
-import cash.p.terminal.ui_compose.components.AlertGroup
 import cash.p.terminal.ui_compose.components.AppBar
 import cash.p.terminal.ui_compose.components.CellUniversalLawrenceSection
 import cash.p.terminal.ui_compose.components.HsBackButton
+import cash.p.terminal.ui_compose.components.HsDropdownSettingCell
 import cash.p.terminal.ui_compose.components.InfoText
 import cash.p.terminal.ui_compose.components.PageScaffold
 import cash.p.terminal.ui_compose.components.SwitchWithText
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
+import cash.p.terminal.wallet.amount.BitcoinUnit
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun DisplayOptionsScreen(
     navigation: HSNavigation,
     uiState: DisplayOptionsUiState,
+    onBitcoinUnitChange: (BitcoinUnit) -> Unit,
     onPricePeriodChanged: (DisplayPricePeriod) -> Unit,
-    onPercentChangeToggled: (Boolean) -> Unit,
-    onPriceChangeToggled: (Boolean) -> Unit,
+    onDiffOptionTypeChange: (DisplayDiffOptionType) -> Unit,
     onRoundingAmountMainPageToggled: (Boolean) -> Unit,
     onShowNftCollectionsToggle: (Boolean) -> Unit,
 ) {
-    var showPeriodSelector by remember { mutableStateOf(false) }
-
     val body: @Composable (Modifier) -> Unit = { modifier ->
         Column(modifier = modifier.verticalScroll(rememberScrollState())) {
+            Spacer(modifier = Modifier.height(12.dp))
             if (uiState.isCoinManagerEnabled) {
                 ManageCoinsSection(navigation)
             }
+            BitcoinUnitSection(uiState.bitcoinUnit, onBitcoinUnitChange)
 
             PriceParametersSection(
                 pricePeriod = uiState.pricePeriod,
                 displayDiffOptionType = uiState.displayDiffOptionType,
                 isRoundingAmount = uiState.isRoundingAmountMainPage,
-                onPricePeriodClick = { showPeriodSelector = true },
-                onPercentChangeToggled = onPercentChangeToggled,
-                onPriceChangeToggled = onPriceChangeToggled,
+                onPricePeriodChange = onPricePeriodChanged,
+                onDiffOptionTypeChange = onDiffOptionTypeChange,
                 onRoundingAmountToggled = onRoundingAmountMainPageToggled,
             )
 
@@ -111,14 +108,6 @@ internal fun DisplayOptionsScreen(
     ) {
         body(Modifier)
     }
-
-    if (showPeriodSelector) {
-        PricePeriodDialog(
-            selected = uiState.pricePeriod,
-            onSelect = onPricePeriodChanged,
-            onDismiss = { showPeriodSelector = false },
-        )
-    }
 }
 
 @Composable
@@ -126,9 +115,8 @@ fun PriceParametersSection(
     pricePeriod: DisplayPricePeriod,
     displayDiffOptionType: DisplayDiffOptionType,
     isRoundingAmount: Boolean,
-    onPricePeriodClick: () -> Unit,
-    onPercentChangeToggled: (Boolean) -> Unit,
-    onPriceChangeToggled: (Boolean) -> Unit,
+    onPricePeriodChange: (DisplayPricePeriod) -> Unit,
+    onDiffOptionTypeChange: (DisplayDiffOptionType) -> Unit,
     onRoundingAmountToggled: (Boolean) -> Unit,
 ) {
     InfoText(
@@ -139,25 +127,33 @@ fun PriceParametersSection(
     CellUniversalLawrenceSection(
         listOf(
             {
-                HsSettingCell(
+                HsDropdownSettingCell(
                     title = stringResource(Res.string.display_options_price_period),
-                    arrowPainter = painterResource(Res.drawable.ic_arrow_right),
+                    select = Select(pricePeriod, DisplayPricePeriod.entries),
+                    onSelect = onPricePeriodChange,
                     value = pricePeriod.shortForm.getString(),
-                    onClick = onPricePeriodClick
                 )
             },
             {
                 SwitchWithText(
                     text = stringResource(Res.string.display_options_percent_change),
                     checked = displayDiffOptionType.hasPercentChange,
-                    onCheckedChange = onPercentChangeToggled
+                    onCheckedChange = {
+                        onDiffOptionTypeChange(
+                            DisplayDiffOptionType.fromFlags(displayDiffOptionType.hasPriceChange, it)
+                        )
+                    }
                 )
             },
             {
                 SwitchWithText(
                     text = stringResource(Res.string.display_options_price_change),
                     checked = displayDiffOptionType.hasPriceChange,
-                    onCheckedChange = onPriceChangeToggled
+                    onCheckedChange = {
+                        onDiffOptionTypeChange(
+                            DisplayDiffOptionType.fromFlags(it, displayDiffOptionType.hasPercentChange)
+                        )
+                    }
                 )
             }
         )
@@ -176,25 +172,7 @@ fun PriceParametersSection(
 }
 
 @Composable
-private fun PricePeriodDialog(
-    selected: DisplayPricePeriod,
-    onSelect: (DisplayPricePeriod) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertGroup(
-        title = Res.string.display_options_price_period,
-        select = Select(selected, DisplayPricePeriod.entries),
-        onSelect = {
-            onSelect(it)
-            onDismiss()
-        },
-        onDismiss = onDismiss
-    )
-}
-
-@Composable
 private fun ColumnScope.ManageCoinsSection(navigation: HSNavigation) {
-    Spacer(modifier = Modifier.height(12.dp))
     CellUniversalLawrenceSection(
         listOf {
             HsSettingCell(
@@ -203,6 +181,21 @@ private fun ColumnScope.ManageCoinsSection(navigation: HSNavigation) {
                 onClick = {
                     navigation.slideFromRight(ManageWalletsPage())
                 }
+            )
+        }
+    )
+    Spacer(modifier = Modifier.height(16.dp))
+}
+
+@Composable
+private fun BitcoinUnitSection(unit: BitcoinUnit, onUnitChange: (BitcoinUnit) -> Unit) {
+    CellUniversalLawrenceSection(
+        listOf {
+            HsDropdownSettingCell(
+                title = stringResource(Res.string.display_options_bitcoin_unit),
+                select = Select(unit, BitcoinUnit.entries),
+                onSelect = onUnitChange,
+                menuWidth = 160.dp,
             )
         }
     )
@@ -251,6 +244,23 @@ private fun NftInfoIcon(onClick: () -> Unit) {
         )
     }
 }
+
+@Composable
+private fun BitcoinUnitSectionPreview(unit: BitcoinUnit) {
+    ComposeAppTheme {
+        Column(modifier = Modifier.background(ComposeAppTheme.colors.backgroundBase)) {
+            BitcoinUnitSection(unit = unit, onUnitChange = {})
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun BitcoinUnitSectionBtcPreview() = BitcoinUnitSectionPreview(BitcoinUnit.Btc)
+
+@Preview
+@Composable
+private fun BitcoinUnitSectionSatsPreview() = BitcoinUnitSectionPreview(BitcoinUnit.Sats)
 
 @Composable
 private fun NftSectionPreview(section: NftDisplaySection) {

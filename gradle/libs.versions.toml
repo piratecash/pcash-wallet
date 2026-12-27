@@ -20,7 +20,7 @@ portmapper = "2.0.6"
 preferenceKtx = "1.2.1"
 qrose = "1.1.2"
 relinker = "1.4.5"
-reownBom = "1.4.9"
+reown = "v1.4.8-pcash.4"
 androidGradlePlugin = "9.1.1"
 # web3j: 4.9.x hashes EIP-712 string[]/bytes[] wrongly, so stay on 5.x; but its abi TypeDecoder needs Java 9
 # BigInteger constructors (Android 13+), so ABI decoding that runs on every device must use ethereum-kit.
@@ -126,7 +126,6 @@ tor-android = "0.4.9.11"
 jtorctl = "0.4.5.7"
 
 [libraries]
-android-bom = { module = "com.reown:android-bom", version.ref = "reownBom" }
 androidx-biometric = { module = "androidx.biometric:biometric", version.ref = "biometric" }
 androidx-browser = { module = "androidx.browser:browser", version.ref = "browser" }
 androidx-core-splashscreen = { module = "androidx.core:core-splashscreen", version.ref = "coreSplashscreen" }
@@ -149,8 +148,8 @@ kotlin-test-junit = { module = "org.jetbrains.kotlin:kotlin-test-junit", version
 portmapper = { module = "com.offbynull.portmapper:portmapper", version.ref = "portmapper" }
 qrose = { module = "io.github.alexzhirkevich:qrose", version.ref = "qrose" }
 relinker = { module = "com.getkeepsafe.relinker:relinker", version.ref = "relinker" }
-reown-core = { module = "com.reown:android-core" }
-reown-walletkit = { module = "com.reown:walletkit" }
+reown-core = { module = "com.github.piratecash.reown-kotlin:android-core", version.ref = "reown" }
+reown-walletkit = { module = "com.github.piratecash.reown-kotlin:walletkit", version.ref = "reown" }
 
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
 androidx-recyclerview = { module = "androidx.recyclerview:recyclerview", version.ref = "recyclerview" }

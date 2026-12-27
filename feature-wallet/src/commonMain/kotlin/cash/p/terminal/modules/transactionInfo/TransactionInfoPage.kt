@@ -1,5 +1,11 @@
 package cash.p.terminal.modules.transactionInfo
 
+import cash.p.terminal.modules.multiswap.PriceImpactField
+import cash.p.terminal.modules.multiswap.ui.SwapProviderField
+import cash.p.terminal.modules.multiswap.PriceImpactService
+import cash.p.terminal.modules.multiswap.SwapInfoRow
+import cash.p.terminal.modules.multiswap.support.SwapProviderSupport
+import cash.p.terminal.modules.multiswap.support.SwapProviderSupportRow
 import cash.p.terminal.modules.transactions.TransactionStatus
 import cash.p.terminal.modules.offline.OperationAvailability
 import androidx.navigation3.runtime.NavBackStack
@@ -12,6 +18,7 @@ import cash.p.terminal.feature.wallet.AppRestarter
 import cash.p.terminal.feature.wallet.WalletPlatformPages
 import cash.p.terminal.feature.wallet.rescanConfirmation
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -100,6 +107,7 @@ import cash.p.terminal.ui_compose.components.TitleAndValueClickableCell
 import cash.p.terminal.ui_compose.components.TitleAndValueColoredCell
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import cash.p.terminal.resources.Button_Confirm
+import cash.p.terminal.resources.Swap_MinimumReceived
 import cash.p.terminal.resources.TransactionInfo_Title
 import cash.p.terminal.resources.beam_cancel_confirmation
 import cash.p.terminal.resources.beam_cancel_transaction
@@ -115,7 +123,9 @@ import cash.p.terminal.resources.rescan_transaction_failed
 import cash.p.terminal.resources.rescan_transaction_in_progress_description
 import cash.p.terminal.resources.rescan_transaction_unchanged
 import cash.p.terminal.resources.rescan_transaction_updated
+import cash.p.terminal.resources.swap_fixed_rate_delayed_notice
 import cash.p.terminal.resources.transaction_delivery_send_offline
+import java.math.BigDecimal
 
 class TransactionInfoPage : HSPage(requiresUnlockedWallet = true) {
 
@@ -675,6 +685,10 @@ fun TransactionInfoSection(
                         }
                     }
 
+                    is TransactionInfoViewItem.Provider -> {
+                        add { SwapProviderField(title = viewItem.name, iconId = viewItem.icon, borderTop = false) }
+                    }
+
                     is TransactionInfoViewItem.Memo -> {
                         add { TransactionInfoMemoCell(viewItem.memo) }
                     }
@@ -696,6 +710,28 @@ fun TransactionInfoSection(
                                 value = viewItem.value,
                                 color = viewItem.color,
                             )
+                        }
+                    }
+
+                    is TransactionInfoViewItem.PriceDeviation -> {
+                        add {
+                            PriceImpactField(
+                                priceImpact = viewItem.percent,
+                                priceImpactLevel = PriceImpactService.priceImpactLevel(viewItem.percent),
+                                borderTop = false,
+                            )
+                        }
+                    }
+
+                    is TransactionInfoViewItem.ProviderSupport -> {
+                        add {
+                            SwapProviderSupportRow(viewItem.support)
+                        }
+                    }
+
+                    is TransactionInfoViewItem.GuaranteedAmount -> {
+                        add {
+                            GuaranteedAmountCell(viewItem, onClick = onSensitiveValueClick)
                         }
                     }
 
@@ -916,5 +952,55 @@ private fun TransactionInfoDeliveryActionsPreview() {
             getRawTransaction = { null },
             hideSensitiveInfo = false,
         )
+    }
+}
+
+@Composable
+private fun GuaranteedAmountCell(item: TransactionInfoViewItem.GuaranteedAmount, onClick: () -> Unit) {
+    Box(modifier = Modifier.clickable(onClick = onClick)) {
+        SwapInfoRow(
+            borderTop = false,
+            title = stringResource(Res.string.Swap_MinimumReceived),
+            value = item.value,
+            subvalue = item.fiatValue,
+            emphasized = true,
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun TransactionInfoFixedRateSwapPreview() {
+    val sections = listOf(
+        listOf(
+            TransactionInfoViewItem.PriceWithToggle("Price", "COSA = 65.3 PIRATE", "PIRATE = 0.01531 COSA"),
+            TransactionInfoViewItem.PriceDeviation(BigDecimal("-0.37")),
+            TransactionInfoViewItem.GuaranteedAmount("7.2235 COSA", "$9.95"),
+            TransactionInfoViewItem.Value("Provider", "ChangeNow"),
+            TransactionInfoViewItem.Value("Rate", "Fixed"),
+        ),
+        listOf(
+            TransactionInfoViewItem.ProviderSupport(
+                SwapProviderSupport("ChangeNow", "support@changenow.io", "changenow.io", "a8f3c1d07b5e4f2a9d27e")
+            )
+        ),
+        listOf(
+            TransactionInfoViewItem.WarningMessage(
+                stringResource(Res.string.swap_fixed_rate_delayed_notice, "ChangeNow")
+            )
+        ),
+    )
+    ComposeAppTheme {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            sections.forEach { section ->
+                TransactionInfoSection(
+                    section = section,
+                    navigation = HSNavigation(NavBackStack()),
+                    onSensitiveValueClick = {},
+                    getRawTransaction = { null },
+                    hideSensitiveInfo = false,
+                )
+            }
+        }
     }
 }

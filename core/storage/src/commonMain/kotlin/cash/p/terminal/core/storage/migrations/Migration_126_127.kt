@@ -16,12 +16,12 @@ object Migration_126_127 : Migration(126, 127) {
             connection.execSQL("ALTER TABLE `NftItemRecord` ADD COLUMN `lottieUrl` TEXT")
         }
     }
-
-    private fun SQLiteConnection.columnNames(table: String): Set<String> =
-        prepare("PRAGMA table_info(`$table`)").use { statement ->
-            buildSet {
-                val nameIndex = statement.getColumnNames().indexOf("name")
-                while (statement.step()) add(statement.getText(nameIndex))
-            }
-        }
 }
+
+internal fun SQLiteConnection.columnNames(table: String): Set<String> =
+    prepare("PRAGMA table_info(`$table`)").use { statement ->
+        buildSet {
+            val nameIndex = statement.getColumnNames().indexOf("name")
+            while (statement.step()) add(statement.getText(nameIndex))
+        }
+    }

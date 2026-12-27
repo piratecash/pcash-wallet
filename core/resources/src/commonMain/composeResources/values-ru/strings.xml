@@ -520,6 +520,12 @@
     <string name="WalletConnect_Error_UnsupportedMethods">Неподдерживаемые методы: %s</string>
     <string name="WalletConnect_Error_UnsupportedEvents">Неподдерживаемые события: %s</string>
     <string name="WalletConnect_Error_RequestNotFoundError">Запрос не найден</string>
+    <string name="wallet_connect_request_expired">Срок действия запроса истёк</string>
+    <string name="wallet_connect_unavailable">WalletConnect недоступен. Перезапустите приложение.</string>
+    <string name="wallet_connect_request_already_answered">На запрос уже дан ответ</string>
+    <string name="wallet_connect_transaction_status_unknown">Статус транзакции неизвестен. Проверьте историю транзакций.</string>
+    <string name="wallet_connect_answer_not_delivered">Транзакция отправлена, но ответ не доставлен в dApp.</string>
+    <string name="wallet_connect_request_before_update">Этот запрос пришёл до обновления. Проверьте историю транзакций и повторите его из dApp.</string>
     <string name="WalletConnect_NoConnection">У вас нет подключенных dApps</string>
     <string name="WalletConnect_PendingRequests">Ожидающие запросы</string>
     <string name="wallet_connect_verify_scam_title">Известный скам</string>
@@ -687,6 +693,28 @@
     <string name="swap_providers_mandatory_toast">Этот провайдер нельзя отключить</string>
     <string name="swap_no_enabled_providers">Нет включённых провайдеров</string>
     <string name="swap_estimated_amount_warning">Сумма получения рассчитана приблизительно и может измениться.</string>
+    <string name="swap_fixed_rate">Фиксированный курс</string>
+    <string name="swap_fixed_rate_unavailable_provider">Недоступен в %1$s</string>
+    <string name="swap_fixed_rate_unavailable_pair">Недоступен для этой пары</string>
+    <string name="swap_fixed_rate_unavailable_amount">Недоступен для этой суммы</string>
+    <string name="swap_fixed_rate_info">При плавающем курсе сумма получения может измениться до завершения обмена. Фиксированный курс закрепляет сумму на ограниченное время, обычно немного дороже.</string>
+    <string name="swap_fixed_rate_warning">Сумма получения фиксируется, но обмен выполняет %1$s на своих условиях.</string>
+    <string name="swap_fixed_rate_warning_difference">Курс хуже плавающего на %1$s%.</string>
+    <string name="swap_fixed_rate_term_time">Я понимаю, что курс действует ограниченное время: если средства дойдут до %1$s позже, обмен может остановиться</string>
+    <string name="swap_fixed_rate_term_support">Я понимаю, что обмен может зависнуть, и вернуть средства или продолжить обмен может только поддержка %1$s</string>
+    <string name="swap_fixed_rate_term_no_cancel">Я понимаю, что P.CASH не может отменить или вернуть обмен</string>
+    <string name="swap_fixed_rate_form_notice">Курс действует, пока идёт таймер котировки. Если обмен задержится, решать вопрос нужно с поддержкой %1$s — P.CASH не может отменить обмен.</string>
+    <string name="swap_fixed_rate_confirm_notice">Фиксированный курс действует, пока идёт котировка. Если средства дойдут до %1$s позже, обмен может остановиться — тогда поможет только поддержка %1$s.</string>
+    <string name="swap_fixed_rate_expired_notice">Фиксированный курс больше не действует. Обновите котировку — новый курс и сумма получения могут отличаться.</string>
+    <string name="swap_fixed_rate_delayed_notice">Обмен идёт дольше обычного. При фиксированном курсе вернуть средства или продолжить обмен может только поддержка %1$s — сообщите им ID обмена.</string>
+    <string name="swap_fixed_rate_unavailable_error">Фиксированный курс недоступен. Выключите его или выберите другую пару.</string>
+    <string name="swap_rate_type">Курс</string>
+    <string name="swap_rate_type_fixed">Фиксированный</string>
+    <string name="swap_provider_support">Поддержка %1$s</string>
+    <string name="swap_provider_support_description">Этот обмен выполняет %1$s. По вопросам курса, задержки или возврата обратитесь в поддержку %1$s и укажите ID обмена.</string>
+    <string name="swap_provider_support_description_without_id">Этот обмен выполняет %1$s. По вопросам курса, задержки или возврата обратитесь в поддержку %1$s.</string>
+    <string name="swap_provider_support_id">ID обмена</string>
+    <string name="swap_provider_support_email">Email</string>
     <string name="swap_reapprove_required">Одобренного лимита больше недостаточно. Одобрите обновлённую сумму.</string>
     <string name="swap_reapprove_action">Одобрить лимит повторно</string>
     <string name="swap_no_providers_for_this_amount">Нет провайдеров для этой суммы</string>
@@ -863,7 +891,6 @@
     <string name="TransactionInfo_AnnouncedAmount">Объявленная сумма</string>
     <string name="transaction_info_executed_amount">Реальная сумма</string>
     <string name="swap_result_pending_info">Значение будет доступно после завершения обмена</string>
-    <string name="TransactionInfo_PriceImpact">Влияние на цену</string>
     <string name="swap_duration">Время обмена</string>
     <string name="swap_duration_approximate">~%1$s</string>
     <string name="TransactionInfo_ExecutedRate">Исполненный курс</string>
@@ -2188,6 +2215,7 @@
 
     <!-- Параметры отображения -->
     <string name="display_options">Параметры отображения</string>
+    <string name="display_options_bitcoin_unit">Единица Bitcoin</string>
     <string name="display_options_price_period">Период цены</string>
     <string name="display_options_percent_change">% Изменение</string>
     <string name="display_options_price_change">Изменение цены</string>
@@ -2356,9 +2384,9 @@
     <string name="update_interval_day_full">1 день</string>
     <string name="update_interval_week_full">1 неделя</string>
     <string name="update_interval_month_full">1 месяц</string>
-    <string name="update_last_check_date">Дата последней проверки была: %1$s</string>
+    <string name="update_last_check_date">Последняя проверка: %1$s</string>
     <string name="update_available_title">Доступно новое обновление</string>
-    <string name="update_up_to_date">Обновление актуально</string>
+    <string name="update_up_to_date">Установлена последняя версия</string>
     <string name="update_now">Обновить сейчас</string>
     <string name="update_source">Источник: %1$s</string>
     <string name="update_details_ellipsis">Подробнее…</string>
@@ -2367,10 +2395,12 @@
     <string name="update_current_version_section">Актуальная версия</string>
     <string name="update_old_versions_section">СТАРЫЕ ВЕРСИИ</string>
     <string name="update_checking">Проверка обновлений…</string>
+    <string name="update_check_failed">Не удалось проверить обновления</string>
     <string name="update_improvements_fixes">В этом обновлении: улучшений — %1$d, исправлений — %2$d</string>
     <string name="update_source_google_play">Play Market</string>
     <string name="update_source_fdroid">F-Droid</string>
     <string name="update_source_github">GitHub</string>
+    <string name="file_size_megabytes">%1$d МБ</string>
     <string name="balance_zcash_migration_required">Миграция обязательна</string>
     <string name="balance_zcash_migration_title">Миграция на Ironwood</string>
     <string name="balance_zcash_migration_description">Обновление сети Zcash:\nПереместите свои ZEC из пула Orchard в новый пул Ironwood. Ваши средства в безопасности.</string>
@@ -3393,6 +3423,7 @@
     <string name="swap_status_enter_amount">Укажите, сколько хотите заплатить или получить.</string>
     <string name="swap_status_calculating">Сравниваем курсы и считаем комиссию…</string>
     <string name="swap_status_invalid_amount">Проверьте сумму. Можно ввести до %1$d знаков после запятой.</string>
+    <string name="swap_status_whole_sats">Проверьте сумму. Количество sats — целое число.</string>
     <string name="swap_status_zero_amount">Сумма должна быть больше нуля.</string>
     <string name="swap_status_no_coin">В кошельке нет %1$s. Выберите другую монету.</string>
     <string name="swap_status_insufficient_hidden">Недостаточно %1$s. Уменьшите сумму.</string>

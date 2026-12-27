@@ -5,9 +5,12 @@ import cash.p.terminal.core.isEvm
 import cash.p.terminal.core.isUtxoBased
 import cash.p.terminal.core.storage.SwapProviderTransactionsStorage
 import cash.p.terminal.entities.SwapProviderTransaction
+import cash.p.terminal.modules.multiswap.SwapFinalQuoteEvm
 import cash.p.terminal.modules.multiswap.action.ActionCreate
 import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionData
 import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionResult
+import cash.p.terminal.modules.multiswap.ui.DataFieldRecipientExtended
+import cash.p.terminal.network.changenow.domain.entity.FixedRateOrder
 import cash.p.terminal.network.swaprepository.SwapProvider
 import cash.p.terminal.resources.Res
 import cash.p.terminal.wallet.IAdapterManager
@@ -19,6 +22,7 @@ import io.horizontalsystems.bitcoincore.storage.UtxoFilters
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.ethereumkit.models.Address
 import java.math.BigDecimal
+import cash.p.terminal.entities.Address as DepositAddress
 import cash.p.terminal.resources.swap_create_wallet_description
 import cash.p.terminal.resources.swap_create_wallet_description_with_zcash
 
@@ -33,11 +37,24 @@ internal val MEMO_CHAINS = setOf(
     BlockchainType.Mayachain,
 )
 
+/** False: the deposit would go out without its memo and could not be credited. */
+internal fun Token.carriesMemo(memo: String?) = memo.isNullOrBlank() || blockchainType in MEMO_CHAINS
+
 private val BCH_PREFIX = Regex("^bitcoincash:", RegexOption.IGNORE_CASE)
 
 // Off-chain providers reject the CashAddr prefix that bitcoin-kit includes in BCH addresses.
 internal fun Token.normalizeSwapAddress(address: String): String =
     if (blockchainType == BlockchainType.BitcoinCash) address.replaceFirst(BCH_PREFIX, "") else address
+
+/** Null [amountOutMin]: a floating rate guarantees nothing. */
+class SwapDepositOrder(
+    val id: String,
+    val depositAddress: String,
+    val memo: String?,
+    val amountOut: BigDecimal,
+    val amountOutMin: BigDecimal? = null,
+    val validUntilMillis: Long? = null,
+)
 
 class OffChainSwapProviderSupport(
     private val walletUseCase: WalletUseCase,
@@ -140,9 +157,62 @@ class OffChainSwapProviderSupport(
         subProviderId: String? = null,
         externalId: String? = null,
         walletAddress: String? = null,
+        fixedRate: Boolean = false,
     ) = swapProviderTransactionFactory.build(
         provider, transactionId, tokenIn, tokenOut, amountIn, amountOut,
-        subProviderId = subProviderId, externalId = externalId, walletAddress = walletAddress
+        subProviderId = subProviderId, externalId = externalId, walletAddress = walletAddress,
+        fixedRate = fixedRate,
+    )
+
+    fun buildFinalQuote(
+        provider: SwapProvider,
+        tokenIn: Token,
+        tokenOut: Token,
+        amountIn: BigDecimal,
+        order: SwapDepositOrder,
+        fixedRate: Boolean = false,
+    ) = SwapFinalQuoteEvm(
+        tokenIn = tokenIn,
+        tokenOut = tokenOut,
+        amountIn = amountIn,
+        amountOut = order.amountOut,
+        amountOutMin = order.amountOutMin,
+        sendTransactionData = buildTransactionData(tokenIn, amountIn, order.depositAddress, order.memo),
+        priceImpact = null,
+        fields = listOf(DataFieldRecipientExtended(DepositAddress(order.depositAddress), tokenIn.blockchainType)),
+        swapProviderTransaction = buildSwapProviderTransaction(
+            provider = provider,
+            transactionId = order.id,
+            tokenIn = tokenIn,
+            tokenOut = tokenOut,
+            amountIn = amountIn,
+            amountOut = order.amountOut,
+            fixedRate = fixedRate,
+        ),
+        validUntilMillis = order.validUntilMillis,
+    )
+
+    /** [amountIn] is the order's deposit in the precision of [tokenIn]. */
+    fun buildFixedRateFinalQuote(
+        provider: SwapProvider,
+        tokenIn: Token,
+        tokenOut: Token,
+        amountIn: BigDecimal,
+        order: FixedRateOrder,
+    ) = buildFinalQuote(
+        provider = provider,
+        tokenIn = tokenIn,
+        tokenOut = tokenOut,
+        amountIn = amountIn,
+        order = SwapDepositOrder(
+            id = order.id,
+            depositAddress = order.payinAddress,
+            memo = order.memo,
+            amountOut = order.amountOut,
+            amountOutMin = order.amountOut,
+            validUntilMillis = order.validUntilMillis,
+        ),
+        fixedRate = true,
     )
 
     fun buildTransactionData(
@@ -221,7 +291,8 @@ class OffChainSwapProviderSupport(
         result: SendTransactionResult,
         depositTransactionHash: String? = null,
     ) {
-        swapProviderTransactionsStorage.save(
+        swapProviderTransactionsStorage.recordDeposit(
+            transaction.date,
             transaction.copy(
                 outgoingRecordUid = result.getRecordUid(),
                 date = System.currentTimeMillis(),

@@ -211,6 +211,9 @@ class SendTransactionServiceTron(
             is SendTransactionData.Tron.Regular -> {
                 amountService.setAmount(data.amount)
                 addressService.setAddress(Address(data.address))
+                // The collectors run later: the emitted state must not offer the new order with the previous address.
+                amountState = amountService.stateFlow.value
+                addressState = addressService.stateFlow.value
             }
         }
         emitState()
@@ -248,7 +251,7 @@ class SendTransactionServiceTron(
             emitState()
             throw e
         } catch (e: Throwable) {
-            cautions = listOf(sendFailureCaution(e))
+            cautions = failureCautions(e)
             emitState()
             throw e
         }

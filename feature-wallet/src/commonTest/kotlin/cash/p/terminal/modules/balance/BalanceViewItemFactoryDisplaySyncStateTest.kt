@@ -32,6 +32,7 @@ import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.WalletFactory
 import cash.p.terminal.wallet.entities.Coin
 import cash.p.terminal.wallet.entities.TokenType
+import cash.p.terminal.wallet.testCoinAmountFormatter
 import cash.p.terminal.wallet.zcashMnemonicAccount
 import cash.p.terminal.wallet.balance.BalanceItem
 import cash.p.terminal.wallet.balance.BalanceViewType
@@ -72,7 +73,12 @@ class BalanceViewItemFactoryDisplaySyncStateTest {
     private val platformOperationSupport = mockk<PlatformOperationSupport> {
         every { supports(any()) } returns true
     }
-    private val factory = BalanceViewItemFactory(offlineModeManager, platformOperationSupport, numberFormatter)
+    private val factory = BalanceViewItemFactory(
+        offlineModeManager,
+        platformOperationSupport,
+        numberFormatter,
+        testCoinAmountFormatter(numberFormatter),
+    )
     private val currency = Currency("USD", "$", 2)
     private val wallet = WalletFactory.previewWallet()
 
@@ -88,6 +94,7 @@ class BalanceViewItemFactoryDisplaySyncStateTest {
             modules(
                 module {
                     single { numberFormatter }
+                    single { testCoinAmountFormatter(numberFormatter) }
                 }
             )
         }

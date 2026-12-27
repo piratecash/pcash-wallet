@@ -295,6 +295,7 @@ class BackendSwapProviderTest {
         stubOrder(order(memo = "251398"))
         fetchFinalQuote(tokenIn = xlm)
 
+        provider.onDepositStarted(transaction())
         provider.onTransactionCompleted(transaction(), sendResult(txHash = "hash"))
 
         coVerify {
@@ -318,6 +319,7 @@ class BackendSwapProviderTest {
             BackendSwapError(statusCode = 500, message = "Internal Server Error")
         fetchFinalQuote()
 
+        provider.onDepositStarted(transaction())
         provider.onTransactionCompleted(transaction(), sendResult(txHash = "hash"))
 
         coVerify { repository.confirm(ORDER_ID, WALLET, any()) }
@@ -330,6 +332,7 @@ class BackendSwapProviderTest {
         val transaction = transaction()
         val result = sendResult(txHash = null)
 
+        provider.onDepositStarted(transaction)
         provider.onTransactionCompleted(transaction, result)
 
         verify { providerSupport.onTransactionCompleted(transaction, result, null) }
@@ -337,14 +340,25 @@ class BackendSwapProviderTest {
     }
 
     @Test
-    fun onTransactionCompleted_afterFinalQuote_nextFinalQuoteCreatesNewOrder() = runTest(dispatcher) {
+    fun onDepositStarted_afterFinalQuote_nextFinalQuoteCreatesNewOrder() = runTest(dispatcher) {
         stubOrder(order(payinExpiresAt = System.currentTimeMillis() + THREE_HOURS_MS))
         fetchFinalQuote()
 
-        provider.onTransactionCompleted(transaction(), sendResult(txHash = "hash"))
+        provider.onDepositStarted(transaction())
         fetchFinalQuote()
 
         coVerify(exactly = 2) { repository.create(any(), any()) }
+    }
+
+    @Test
+    fun onTransactionCompleted_paidAfterDeviceCancel_confirmsDeposit() = runTest(dispatcher) {
+        fetchFinalQuote()
+
+        provider.onDepositStarted(transaction())
+        provider.onDepositStarted(transaction())
+        provider.onTransactionCompleted(transaction(), sendResult(txHash = "hash"))
+
+        coVerify { repository.confirm(ORDER_ID, WALLET, any()) }
     }
 
     private suspend fun fetchQuote() =

@@ -5,6 +5,7 @@ import cash.p.terminal.core.TransactionMaybeSentException
 import cash.p.terminal.core.cancelAndAwait
 import cash.p.terminal.core.ethereum.CautionViewItem
 import cash.p.terminal.core.managers.LocallyCreatedTransactionRepository
+import cash.p.terminal.ledger.domain.LedgerNotFoundException
 import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionData
 import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionServiceState
 import cash.p.terminal.modules.offline.OfflineOperationGate
@@ -256,6 +257,14 @@ class SendTransactionServiceTronTest : KoinTest {
     }
 
     @Test
+    fun send_failsBeforeTheBroadcast_staysSendable() = runOnServiceThread {
+        val service = serviceAfterFailedSend(LedgerNotFoundException())
+
+        assertTrue(service.stateFlow.value.cautions.isEmpty())
+        assertTrue(service.stateFlow.value.sendable)
+    }
+
+    @Test
     fun send_maybeSent_warningSurvivesNewData() = runOnServiceThread {
         val service = serviceAfterFailedSend(TransactionMaybeSentException("hash", null, null))
 
@@ -263,6 +272,16 @@ class SendTransactionServiceTronTest : KoinTest {
         val state = service.awaitState { it.networkFee != null }
 
         assertEquals(CautionViewItem.Type.Warning, state.cautions.single().type)
+    }
+
+    @Test
+    fun setSendTransactionData_collectorsNotRunYet_sendsToTheNewAddress() = runOnServiceThread {
+        val service = SendTransactionServiceTron(trxToken)
+
+        service.setSendTransactionData(SendTransactionData.Tron.Regular(TRON_ADDRESS, BigDecimal.ONE))
+        service.send()
+
+        coVerify { adapter.send(amount = BigDecimal.ONE, to = any(), feeLimit = any()) }
     }
 
     private val sentContract = mockk<TriggerSmartContract>(relaxed = true)

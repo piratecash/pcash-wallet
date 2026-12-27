@@ -6,4 +6,6 @@ import java.math.BigDecimal
 data class BaltexRate(
     val min: BigDecimal?,
     val toAmount: BigDecimal?,
+    val max: BigDecimal? = null,
+    val rateId: String? = null,
 )

@@ -51,7 +51,7 @@ internal fun ButtonPrimaryCircle(
     val resolvedTint = if (enabled) {
         iconTint ?: ComposeAppTheme.colors.contentInverse
     } else {
-        ComposeAppTheme.colors.iconDisabled
+        ComposeAppTheme.colors.buttonPrimaryDisabledContent
     }
 
     HsIconButton(

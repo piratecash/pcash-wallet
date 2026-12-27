@@ -159,6 +159,10 @@ class UnstoppableEvmSwapProvider(
         }
     }
 
+    override fun onDepositStarted(transaction: SwapProviderTransaction) {
+        cachedRoute = null
+    }
+
     override fun onTransactionCompleted(transaction: SwapProviderTransaction, result: SendTransactionResult) {
         val depositTransactionHash = result.getCanonicalTxHash()?.let { "0x${it.stripHexPrefix()}" }
         providerSupport.onTransactionCompleted(transaction, result, depositTransactionHash = depositTransactionHash)

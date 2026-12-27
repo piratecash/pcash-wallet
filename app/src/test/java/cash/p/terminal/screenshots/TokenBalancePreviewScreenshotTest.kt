@@ -1,8 +1,14 @@
 package cash.p.terminal.screenshots
 
 import android.app.Application
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onRoot
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.captureRoboImage
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
@@ -30,7 +36,12 @@ import sergio.sastre.composable.preview.scanner.core.preview.ComposablePreview
 class TokenBalancePreviewScreenshotTest(
     private val preview: ComposablePreview<AndroidPreviewInfo>,
 ) {
+    @get:Rule
+    val composeRule = createAndroidComposeRule<ComponentActivity>()
+
     companion object {
+        private const val SETTLE_MS = 1_000L
+
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
         fun previews(): List<ComposablePreview<AndroidPreviewInfo>> =
@@ -42,10 +53,13 @@ class TokenBalancePreviewScreenshotTest(
 
     @Test
     fun snapshot() {
-        captureRoboImage(
-            filePath = "build/outputs/roborazzi/${preview.methodName}.png",
-        ) {
-            preview()
+        // Spinners animate forever: waiting for idle would never end.
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            // The screen skips its Koin lookups in a preview.
+            CompositionLocalProvider(LocalInspectionMode provides true) { preview() }
         }
+        composeRule.mainClock.advanceTimeBy(SETTLE_MS)
+        composeRule.onRoot().captureRoboImage("build/outputs/roborazzi/${preview.methodName}.png")
     }
 }

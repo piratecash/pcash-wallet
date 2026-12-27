@@ -25,6 +25,7 @@ import cash.p.terminal.modules.contacts.ContactsRepository
 import cash.p.terminal.modules.contacts.model.Contact
 import cash.p.terminal.modules.transactions.poison_status.PoisonStatus
 import cash.p.terminal.premium.domain.PremiumSettings
+import cash.p.terminal.wallet.amount.BitcoinUnit
 import io.horizontalsystems.core.Translator
 import cash.p.terminal.ui_compose.ColoredValue
 import cash.p.terminal.ui_compose.entities.ViewState
@@ -49,6 +50,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
@@ -191,6 +193,9 @@ class TransactionsViewModel(
     }
 
     private var refreshViewItemsJob: Job? = null
+
+    val bitcoinUnitFlow: StateFlow<BitcoinUnit>
+        get() = transactionViewItem2Factory.bitcoinUnitFlow
 
     init {
         viewModelScope.launch {
@@ -336,6 +341,12 @@ class TransactionsViewModel(
                 withContext(dispatcherProvider.default) {
                     transactionViewItem2Factory.updateSmartMiddle()
                 }
+                reprocessTrigger.tryEmit(Unit)
+            }
+        }
+
+        viewModelScope.launch {
+            bitcoinUnitFlow.drop(1).collect {
                 reprocessTrigger.tryEmit(Unit)
             }
         }

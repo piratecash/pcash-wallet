@@ -126,8 +126,11 @@ class SwapConfirmViewModelCardHintTest : SwapConfirmViewModelTestBase() {
     }
 
     @Test
-    fun sendTransactionSettingsChanged_providerWithoutOrderSignature_refetchesFinalQuote() = runTest(dispatcher) {
-        val provider = orderProvider(signsOrder = false)
+    fun sendTransactionSettingsChanged_onChainProvider_refetchesFinalQuote() = runTest(dispatcher) {
+        val provider = mockk<IMultiSwapProvider>(relaxed = true) {
+            every { mevProtectionAvailable } returns false
+            coEvery { fetchFinalQuote(any(), any(), any(), any(), any(), any()) } returns depositQuote
+        }
         createViewModel(provider, wallet = cardWallet)
         advanceUntilIdle()
 

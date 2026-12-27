@@ -12,9 +12,7 @@ import io.mockk.verify
 import io.reactivex.Single
 import io.reactivex.SingleEmitter
 import io.reactivex.subjects.SingleSubject
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
@@ -33,11 +31,7 @@ class EvmFeeServiceTest {
     private val evmKit = mockk<EthereumKit>()
     private val gasDataService = mockk<EvmCommonGasDataService>()
     private val gasPrice = GasPrice.Legacy(1)
-    private val gasPriceService = TestGasPriceService(
-        DataState.Success(
-            GasPriceInfo(gasPrice, gasPrice, default = true, warnings = emptyList(), errors = emptyList())
-        )
-    )
+    private val gasPriceService = TestGasPriceService(gasPriceState(gasPrice))
     private val dataA = TransactionData(Address(ADDRESS_A), BigInteger.ONE, byteArrayOf())
     private val dataB = TransactionData(Address(ADDRESS_B), BigInteger.ONE, byteArrayOf())
     private val estimateA = PendingEstimate()
@@ -91,13 +85,24 @@ class EvmFeeServiceTest {
     }
 
     @Test
-    fun setTransactionData_gasPriceLoading_cancelsPreviousEstimate() = runBlocking {
+    fun gasPriceChanged_newEstimatePending_invalidatesPreviousTransaction() = runBlocking {
+        startWithSendableA()
+        every { gasDataService.estimatedGasDataAsync(any(), dataA, any(), any()) } returns SingleSubject.create()
+
+        gasPriceService.update(gasPriceState(GasPrice.Legacy(2)))
+
+        val status = withTimeoutOrNull(TIMEOUT_MS) {
+            service.transactionStatusFlow.first { it == DataState.Loading }
+        }
+        assertEquals(DataState.Loading, status)
+    }
+
+    @Test
+    fun gasPriceLoading_estimatePending_cancelsEstimate() = runBlocking {
         service.start()
         estimateA.awaitSubscribed()
-        gasPriceService.update(DataState.Loading)
-        withTimeout(TIMEOUT_MS) { service.transactionStatusFlow.first { it == DataState.Loading } }
 
-        service.setTransactionData(dataB)
+        gasPriceService.update(DataState.Loading)
 
         assertTrue(estimateA.disposed.await(TIMEOUT_MS, TimeUnit.MILLISECONDS))
     }
@@ -129,13 +134,13 @@ class EvmFeeServiceTest {
         service.start()
         assertTrue(subscribed.await(TIMEOUT_MS, TimeUnit.MILLISECONDS))
 
-        launch(Dispatchers.Default) { service.setTransactionData(dataB) }
-        val loading = withTimeoutOrNull(TIMEOUT_MS) {
-            service.transactionStatusFlow.first { it == DataState.Loading }
+        val statusAfterReturn = withTimeoutOrNull(TIMEOUT_MS) {
+            service.setTransactionData(dataB)
+            service.transactionStatusFlow.replayCache.last()
         }
         release.countDown()
 
-        assertEquals(DataState.Loading, loading)
+        assertEquals(DataState.Loading, statusAfterReturn)
     }
 
     @Test
@@ -183,6 +188,10 @@ class EvmFeeServiceTest {
             }
         }
     }
+
+    private fun gasPriceState(gasPrice: GasPrice) = DataState.Success(
+        GasPriceInfo(gasPrice, gasPrice, default = true, warnings = emptyList(), errors = emptyList())
+    )
 
     private fun gasData() = GasData(gasLimit = GAS_LIMIT, gasPrice = gasPrice)
 

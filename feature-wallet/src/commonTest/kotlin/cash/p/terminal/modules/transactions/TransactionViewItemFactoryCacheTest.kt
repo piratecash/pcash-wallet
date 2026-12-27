@@ -27,6 +27,9 @@ import cash.p.terminal.modules.contacts.ContactsRepository
 import cash.p.terminal.modules.contacts.model.Contact
 import cash.p.terminal.modules.transactions.poison_status.PoisonStatus
 import cash.p.terminal.network.swaprepository.SwapProvider
+import cash.p.terminal.wallet.TestBitcoinUnitProvider
+import cash.p.terminal.wallet.amount.BitcoinUnit
+import cash.p.terminal.wallet.amount.CoinAmountFormatter
 import io.horizontalsystems.core.Translator
 import cash.p.terminal.ui_compose.ColorName
 import cash.p.terminal.strings.helpers.shorten
@@ -111,6 +114,7 @@ class TransactionViewItemFactoryCacheTest {
     private val localStorage = mockk<TransactionSettingsStorage>()
     private val poisonAddressManager = mockk<PoisonAddressManager>()
     private val appNumberFormatter = mockk<IAppNumberFormatter>()
+    private val bitcoinUnitProvider = TestBitcoinUnitProvider()
 
     private lateinit var factory: TransactionViewItemFactory
 
@@ -147,7 +151,7 @@ class TransactionViewItemFactoryCacheTest {
             balanceHiddenManager = balanceHiddenManager,
             swapProviderTransactionsStorage = swapProviderTransactionsStorage,
             swapTransactionMatcher = swapTransactionMatcher,
-            numberFormatter = appNumberFormatter,
+            coinAmountFormatter = CoinAmountFormatter(appNumberFormatter, bitcoinUnitProvider),
             marketKit = marketKit,
             localStorage = localStorage,
             poisonAddressManager = poisonAddressManager,
@@ -213,6 +217,66 @@ class TransactionViewItemFactoryCacheTest {
 
         assertEquals(initialItem.cacheVersion, detailsItem.cacheVersion)
         assertSame(initialViewItem, detailsViewItem)
+    }
+
+    @Test
+    fun convertToViewItemCached_unitChanges_bitcoinRowIsRebuiltInFullSats() = runTest {
+        stubNoSwapMatch()
+        stubFullFormatter()
+        val item = createTransactionItem(createCoinRecord(BlockchainType.Bitcoin))
+
+        assertEquals("-BTC:0.00384304", factory.convertToViewItemCached(item).primaryValue?.value)
+        bitcoinUnitProvider.bitcoinUnitFlow.value = BitcoinUnit.Sats
+
+        assertEquals("-384304 sats", factory.convertToViewItemCached(item).primaryValue?.value)
+    }
+
+    @Test
+    fun convertToViewItemCached_satsAndThorchainBitcoin_rowStaysShortInBtc() = runTest {
+        stubNoSwapMatch()
+        bitcoinUnitProvider.bitcoinUnitFlow.value = BitcoinUnit.Sats
+        val item = createTransactionItem(createCoinRecord(BlockchainType.Thorchain))
+
+        assertEquals("-BTC:0.00384304", factory.convertToViewItemCached(item).primaryValue?.value)
+    }
+
+    @Test
+    fun convertToViewItemCached_satsAndStoredSwap_unitFollowsStoredBlockchain() = runTest {
+        stubFullFormatter()
+        bitcoinUnitProvider.bitcoinUnitFlow.value = BitcoinUnit.Sats
+        every { marketKit.coin("bitcoin") } returns Coin("bitcoin", "Bitcoin", "BTC")
+
+        assertEquals("+ 1000000 sats", swapRowAmountOut(BlockchainType.Bitcoin))
+        assertEquals("+ BTC:0.01", swapRowAmountOut(BlockchainType.Thorchain))
+    }
+
+    private suspend fun swapRowAmountOut(blockchainTypeOut: BlockchainType): String? {
+        val swap = createSwapProviderTransaction(PENDING_UID)
+            .copy(coinUidOut = "bitcoin", blockchainTypeOut = blockchainTypeOut.uid)
+        val item = createTransactionItem(createPendingRecord(TX_HASH))
+        return factory.convertToViewItemCached(item, matchedSwap = swap).secondaryValue?.value
+    }
+
+    private fun stubFullFormatter() {
+        every { appNumberFormatter.formatCoinFull(any(), any(), any()) } answers {
+            "${firstArg<BigDecimal>().stripTrailingZeros().toPlainString()} ${secondArg<String?>()}"
+        }
+    }
+
+    private fun createCoinRecord(blockchainType: BlockchainType): PendingTransactionRecord {
+        val blockchain = Blockchain(blockchainType, blockchainType.uid, null)
+        return PendingTransactionRecord(
+            uid = PENDING_UID,
+            transactionHash = TX_HASH,
+            timestamp = PENDING_TIMESTAMP,
+            source = TransactionSource(blockchain, mockk<Account>(relaxed = true), null),
+            token = Token(Coin("bitcoin", "Bitcoin", "BTC"), blockchain, TokenType.Native, 8),
+            amount = BigDecimal("0.00384304"),
+            toAddress = RECIPIENT_ADDRESS,
+            fromAddress = "from-address",
+            expiresAt = Long.MAX_VALUE,
+            memo = null,
+        )
     }
 
     @Test

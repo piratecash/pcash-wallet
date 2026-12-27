@@ -19,6 +19,9 @@ internal data class BaltexExchangeRequestDto(
     @Serializable(with = FlexibleBigDecimalSerializer::class)
     val amountToRequested: BigDecimal,
     val depositMemo: String? = null,
+    @Serializable(with = FlexibleNullableBigDecimalSerializer::class)
+    val amountFromRequested: BigDecimal? = null,
+    val flow: String? = null,
 )
 
 @Serializable

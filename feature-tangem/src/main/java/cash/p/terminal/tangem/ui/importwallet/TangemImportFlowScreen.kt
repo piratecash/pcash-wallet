@@ -55,12 +55,14 @@ import cash.p.terminal.resources.tangem_import_supported_chains_changed
 import cash.p.terminal.resources.tangem_import_title
 import cash.p.terminal.resources.tangem_import_unsupported_assets_changed
 import cash.p.terminal.tangem.domain.usecase.ITangemImportNavigationFactory
+import cash.p.terminal.tangem.domain.usecase.UnsupportedAssetItem
 import cash.p.terminal.tangem.ui.HardwareWalletOnboardingPage
 import cash.p.terminal.ui_compose.components.AppBar
 import cash.p.terminal.ui_compose.components.HsBackButton
 import cash.p.terminal.ui_compose.components.HudHelper
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
-import io.horizontalsystems.core.IAppNumberFormatter
+import cash.p.terminal.wallet.amount.CoinAmountFormatter
+import cash.p.terminal.wallet.entities.TokenQuery
 import io.horizontalsystems.core.IPinComponent
 import kotlinx.coroutines.flow.Flow
 import org.jetbrains.compose.resources.getString
@@ -87,7 +89,7 @@ internal fun TangemImportFlowScreen(
     modifier: Modifier = Modifier,
 ) {
     val navigationFactory = koinInject<ITangemImportNavigationFactory>()
-    val numberFormatter = koinInject<IAppNumberFormatter>()
+    val formatter = koinInject<CoinAmountFormatter>()
     val pinComponent = koinInject<IPinComponent>()
     val isAppLocked by pinComponent.isLockedFlow.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -123,7 +125,10 @@ internal fun TangemImportFlowScreen(
         uiState = uiState,
         accessCodeState = accessCodeState,
         isAppLocked = isAppLocked,
-        formatBalance = { amount, code -> numberFormatter.formatCoinShort(amount, code, MAX_COIN_DECIMALS) },
+        formatBalance = { amount, item ->
+            val blockchainType = TokenQuery.fromId(item.tokenQueryId)?.blockchainType
+            formatter.short(amount, formatter.unit(blockchainType, item.coinCode, MAX_COIN_DECIMALS))
+        },
         onAction = onAction,
         accessCodeCallbacks = accessCodeCallbacks,
         onOpenNfcSettings = {
@@ -213,7 +218,7 @@ private fun TangemImportScaffold(
     uiState: TangemImportUiState,
     accessCodeState: TangemImportAccessCodeUiState,
     isAppLocked: Boolean,
-    formatBalance: (BigDecimal, String) -> String,
+    formatBalance: (BigDecimal, UnsupportedAssetItem) -> String,
     onAction: (TangemImportAction) -> Unit,
     accessCodeCallbacks: TangemImportAccessCodeCallbacks,
     onOpenNfcSettings: () -> Unit,
@@ -310,7 +315,7 @@ private fun TangemImportSheetOverlays(
 @Composable
 private fun TangemImportStepHost(
     uiState: TangemImportUiState,
-    formatBalance: (BigDecimal, String) -> String,
+    formatBalance: (BigDecimal, UnsupportedAssetItem) -> String,
     onAction: (TangemImportAction) -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
@@ -340,7 +345,7 @@ private fun TangemImportStepHost(
 private fun TangemImportStepContent(
     step: TangemImportStep,
     uiState: TangemImportUiState,
-    formatBalance: (BigDecimal, String) -> String,
+    formatBalance: (BigDecimal, UnsupportedAssetItem) -> String,
     onAction: (TangemImportAction) -> Unit,
 ) {
     when (step) {
@@ -443,7 +448,7 @@ private fun TangemImportFlowScreenPreview() {
             ),
             accessCodeState = TangemImportAccessCodeUiState(),
             isAppLocked = false,
-            formatBalance = { amount, code -> "${amount.toPlainString()} $code" },
+            formatBalance = { amount, item -> "${amount.toPlainString()} ${item.coinCode}" },
             onAction = {},
             accessCodeCallbacks = TangemImportAccessCodeCallbacks({}, {}, {}, {}),
             onOpenNfcSettings = {},

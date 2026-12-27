@@ -1,5 +1,6 @@
 package cash.p.terminal.entities
 
+import cash.p.terminal.modules.multiswap.providers.UnstoppableProvider
 import cash.p.terminal.modules.multiswap.providers.backendswap.BackendSwapBranding
 import cash.p.terminal.network.backendswap.api.BackendSwapHelper
 import cash.p.terminal.network.baltex.api.BaltexHelper
@@ -8,6 +9,15 @@ import cash.p.terminal.network.exolix.api.ExolixHelper
 import cash.p.terminal.network.quickex.api.QuickexHelper
 import cash.p.terminal.network.swaprepository.SwapProvider
 import cash.p.terminal.network.yifi.api.YiFiHelper
+import cash.p.terminal.resources.Res
+import cash.p.terminal.resources.ic_baltex
+import cash.p.terminal.resources.ic_change_now
+import cash.p.terminal.resources.ic_exolix
+import cash.p.terminal.resources.ic_quickex
+import cash.p.terminal.resources.ic_yifi
+import cash.p.terminal.resources.maya
+import cash.p.terminal.resources.thorchain
+import org.jetbrains.compose.resources.DrawableResource
 
 fun SwapProviderTransaction.toStatusUrl(): Pair<String, String>? = when (provider) {
     SwapProvider.CHANGENOW -> ChangeNowHelper.CHANGE_NOW_URL to ChangeNowHelper.getViewTransactionUrl(transactionId)
@@ -38,4 +48,17 @@ fun UnstoppableProviderTitles.swapProviderDisplayTitle(provider: SwapProvider, s
     provider == SwapProvider.YIFI && !subProviderId.isNullOrBlank() -> "${provider.title} · $subProviderId"
     provider == SwapProvider.PCASH_BACKEND -> BackendSwapBranding.title(subProviderId.orEmpty())
     else -> provider.title
+}
+
+fun swapProviderIcon(provider: SwapProvider, subProviderId: String?): DrawableResource? = when (provider) {
+    SwapProvider.CHANGENOW -> Res.drawable.ic_change_now
+    SwapProvider.QUICKEX -> Res.drawable.ic_quickex
+    SwapProvider.EXOLIX -> Res.drawable.ic_exolix
+    SwapProvider.THORCHAIN -> Res.drawable.thorchain
+    SwapProvider.MAYA -> Res.drawable.maya
+    SwapProvider.YIFI -> Res.drawable.ic_yifi
+    SwapProvider.BALTEX -> Res.drawable.ic_baltex
+    SwapProvider.PCASH_BACKEND -> BackendSwapBranding.icon(subProviderId.orEmpty())
+    SwapProvider.UNSTOPPABLE -> UnstoppableProvider.find(subProviderId)?.icon
+    SwapProvider.PAYCORE -> null
 }

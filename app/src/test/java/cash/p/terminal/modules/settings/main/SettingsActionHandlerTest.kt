@@ -31,7 +31,7 @@ import cash.p.terminal.modules.settings.security.SecuritySettingsPage
 import cash.p.terminal.modules.softwareupdate.SoftwareUpdatePage
 import cash.p.terminal.modules.walletconnect.AccountTypeNotSupportedSheet
 import cash.p.terminal.modules.walletconnect.WCErrorNoAccountSheet
-import cash.p.terminal.modules.walletconnect.WCManager
+import cash.p.terminal.modules.walletconnect.SupportState
 import cash.p.terminal.modules.walletconnect.list.WCListPage
 import cash.p.terminal.navigation.AppPages
 import cash.p.terminal.navigation.HSNavigation
@@ -85,7 +85,7 @@ class SettingsActionHandlerTest {
     private val scannerPage = PlainTestPage()
     private val appPages = mockk<AppPages> { every { qrScanner(any()) } returns scannerPage }
     private val context = mockk<Context>(relaxed = true)
-    private var walletConnectSupport: WCManager.SupportState = WCManager.SupportState.Supported
+    private var walletConnectSupport: SupportState = SupportState.Supported
     private var tonConnectSupported = true
     private var activeAccountLocked = false
     private var importTransactionFileCalls = 0
@@ -150,7 +150,7 @@ class SettingsActionHandlerTest {
             }
         }
 
-        walletConnectSupport = WCManager.SupportState.NotSupportedDueToNoActiveAccount
+        walletConnectSupport = SupportState.NotSupportedDueToNoActiveAccount
         tonConnectSupported = false
         compose.onNodeWithText("WalletConnect").performScrollTo().performClick()
         compose.onNodeWithText(tonConnectLabel)
@@ -174,11 +174,11 @@ class SettingsActionHandlerTest {
         )
 
         handle(SettingsAction.WalletConnect)
-        walletConnectSupport = WCManager.SupportState.NotSupportedDueToNoActiveAccount
+        walletConnectSupport = SupportState.NotSupportedDueToNoActiveAccount
         handle(SettingsAction.WalletConnect)
-        walletConnectSupport = WCManager.SupportState.NotSupportedDueToNonBackedUpAccount(account)
+        walletConnectSupport = SupportState.NotSupportedDueToNonBackedUpAccount(account)
         handle(SettingsAction.WalletConnect)
-        walletConnectSupport = WCManager.SupportState.NotSupported
+        walletConnectSupport = SupportState.NotSupported
         handle(SettingsAction.WalletConnect)
 
         val pages = openedPages()
@@ -262,7 +262,7 @@ class SettingsActionHandlerTest {
 
     @Test
     fun handleSettingsAction_walletConnectLockedHardwareCard_redirectsToLockedWallet() {
-        walletConnectSupport = WCManager.SupportState.NotSupportedDueToLockedHardwareCard
+        walletConnectSupport = SupportState.NotSupportedDueToLockedHardwareCard
 
         handle(SettingsAction.WalletConnect)
 
@@ -340,7 +340,6 @@ class SettingsActionHandlerTest {
                 companyWebPage = "https://example.com",
                 context = context,
                 rawTxScanTitle = "Raw transaction",
-                walletConnectTitle = "WalletConnect",
                 tonConnectTitle = "TON Connect",
                 importTransactionFile = { importTransactionFileCalls++ },
                 onRequireUnlockedWallet = { lockedWalletRequiredCalls++ },

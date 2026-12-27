@@ -11,6 +11,23 @@ import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.core.entities.CurrencyValue
 
 object TonHelper {
+    /** Null for an action that is not a swap. */
+    fun getSwapDetailsItems(
+        action: TonTransactionRecord.Action,
+        rates: Map<String, CurrencyValue>,
+        blockchainType: BlockchainType,
+    ): List<TransactionInfoViewItem>? {
+        val swap = action.type as? TonTransactionRecord.Action.Type.Swap ?: return null
+        return TransactionViewItemFactoryHelper.getSwapDetailsSectionItems(
+            rates = rates,
+            exchangeAddress = swap.routerAddress,
+            valueOut = swap.valueOut,
+            valueIn = swap.valueIn,
+            blockchainType = blockchainType,
+            providerName = swap.routerName,
+        )
+    }
+
     fun getViewItemsForAction(
         action: TonTransactionRecord.Action,
         rates: Map<String, CurrencyValue>,

@@ -5,6 +5,8 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import cash.p.terminal.core.TestDispatcherProvider
 import cash.p.terminal.entities.SwapProviderTransaction
+import cash.p.terminal.modules.multiswap.providers.buildSwapProviderTransaction
+import cash.p.terminal.modules.multiswap.providers.nativeTestToken
 import cash.p.terminal.network.changenow.domain.entity.TransactionStatusEnum
 import cash.p.terminal.network.swaprepository.SwapProvider
 import cash.p.terminal.wallet.Account
@@ -16,6 +18,7 @@ import cash.p.terminal.wallet.entities.Coin
 import cash.p.terminal.wallet.entities.TokenType
 import io.horizontalsystems.core.entities.Blockchain
 import io.horizontalsystems.core.entities.BlockchainType
+import io.mockk.Called
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -250,4 +253,70 @@ class SwapProviderTransactionsStorageTest {
 
         assertEquals(swap, roomStorage.getByTokenOut(bitcoinBip44, swap.date, "acc-A"))
     }
+
+    @Test
+    fun delete_twoRows_removesOnlyTheGivenOne() = runTest(dispatcher) {
+        val kept = swap(date = 2_000L)
+        roomStorage.save(swap(date = 1_000L))
+        roomStorage.save(kept)
+
+        roomStorage.delete(swap(date = 1_000L))
+
+        assertEquals(listOf(kept), roomStorage.observeAllByAccount("acc-A").first())
+    }
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class SwapProviderTransactionsStorageRoutingTest {
+
+    private val dispatcher = UnconfinedTestDispatcher()
+    private val daoA = mockk<SwapProviderTransactionsDao>(relaxed = true)
+    private val daoB = mockk<SwapProviderTransactionsDao>(relaxed = true)
+    private val swap = buildSwapProviderTransaction(SwapProvider.CHANGENOW, "order").copy(accountId = "acc-A")
+    private val storage = SwapProviderTransactionsStorage(
+        router = mockk {
+            val storeA = accountStore(daoA)
+            val storeB = accountStore(daoB)
+            every { accounts } returns listOf(storeA, storeB)
+            every { account("acc-A") } returns storeA
+            every { account("acc-B") } returns storeB
+        },
+        dispatcherProvider = TestDispatcherProvider(dispatcher, CoroutineScope(dispatcher)),
+    )
+
+    @Test
+    fun recordDeposit_twoAccountStores_changesOnlyTheStoreOfTheAccount() {
+        val paid = swap.copy(outgoingRecordUid = "deposit")
+
+        storage.recordDeposit(swap.date, paid)
+
+        verify(exactly = 1) { daoA.recordDeposit(swap.date, paid) }
+        verify { daoB wasNot Called }
+    }
+
+    @Test
+    fun delete_twoAccountStores_changesOnlyTheStoreOfTheAccount() = runTest(dispatcher) {
+        storage.delete(swap)
+
+        verify(exactly = 1) { daoA.deleteByDate(swap.date) }
+        verify { daoB wasNot Called }
+    }
+
+    @Test
+    fun getByTokenIn_closerLinkedRowInAnotherStore_returnsTheUnlinkedOne() {
+        val linked = swap.copy(date = swap.date + 1_000, accountId = "acc-B", outgoingRecordUid = "deposit")
+        every { daoA.getByTokenIn(any(), any(), any(), any(), any(), any(), any()) } returns swap
+        every { daoB.getByTokenIn(any(), any(), any(), any(), any(), any(), any()) } returns linked
+
+        val result = storage.getByTokenIn(
+            token = nativeTestToken(BlockchainType.Bitcoin, "BTC"),
+            amountIn = BigDecimal.ONE,
+            timestamp = linked.date,
+        )
+
+        assertEquals(swap, result)
+    }
+
+    private fun accountStore(dao: SwapProviderTransactionsDao) =
+        mockk<AccountDaos> { every { swapProviderTransactionsDao() } returns dao }
 }

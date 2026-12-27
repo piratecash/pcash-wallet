@@ -30,6 +30,8 @@ interface ISwapQuote {
     // hides the ETA badge). Abstract on purpose: every quote must state its ETA explicitly, so a
     // new provider can't silently inherit a default and forget to set it.
     val estimationTime: Long?
+
+    val fixedRate: Boolean get() = false
 }
 
 internal fun ISwapQuote.activeRecipientHex(): String? =
@@ -117,6 +119,7 @@ class SwapQuoteOffChain(
     override val actionRequired: ISwapProviderAction?,
     override val cautions: List<HSCaution> = listOf(),
     override val estimationTime: Long? = null,
+    override val fixedRate: Boolean = false,
 ) : ISwapQuote
 
 class SwapQuoteThorChain(

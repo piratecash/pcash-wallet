@@ -3,8 +3,10 @@ package cash.p.terminal.network.binance.api
 import cash.p.terminal.network.binance.data.JsonRpcResponse
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
+import io.ktor.client.request.basicAuth
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import kotlinx.serialization.json.JsonArray
@@ -63,26 +65,33 @@ internal class EthereumRpcApiImpl(
     override suspend fun transactionCount(rpcUrl: String, address: String, blockTag: String): String? =
         rpc(rpcUrl, "eth_getTransactionCount", buildJsonArray { add(address); add(blockTag) }).asText()
 
-    override suspend fun transactionByHash(rpcUrl: String, txHash: String): RpcTransaction? {
-        val response = rpcResponse(rpcUrl, "eth_getTransactionByHash", buildJsonArray { add(txHash) })
-        if (response.error != null) return null
-        val result = response.result
-        if (result == null || result is JsonNull) return RpcTransaction(found = false)
+    override suspend fun transactionByHash(rpcUrl: String, txHash: String, auth: String?): RpcTransaction? {
+        val response: JsonObject =
+            post(rpcUrl, "eth_getTransactionByHash", buildJsonArray { add(txHash) }, auth).body()
+        if ((response["error"] ?: JsonNull) != JsonNull) return null
+        val result = response["result"]
+        if (result == JsonNull) return RpcTransaction(found = false)
         val tx = result as? JsonObject ?: return null
         return RpcTransaction(
             found = true,
             from = tx["from"].asText(),
             nonceHex = tx["nonce"].asText(),
             blockNumberHex = tx["blockNumber"].asText(),
+            hash = tx["hash"].asText(),
         )
     }
 
     private suspend fun rpc(rpcUrl: String, method: String, params: JsonArray): JsonElement? =
-        rpcResponse(rpcUrl, method, params).let { response ->
+        post(rpcUrl, method, params).body<JsonRpcResponse>().let { response ->
             response.result.takeIf { response.error == null }
         }
 
-    private suspend fun rpcResponse(rpcUrl: String, method: String, params: JsonArray): JsonRpcResponse {
+    private suspend fun post(
+        rpcUrl: String,
+        method: String,
+        params: JsonArray,
+        auth: String? = null,
+    ): HttpResponse {
         val request = buildJsonObject {
             put("jsonrpc", "2.0")
             put("method", method)
@@ -91,8 +100,9 @@ internal class EthereumRpcApiImpl(
         }
         return httpClient.post(rpcUrl) {
             contentType(ContentType.Application.Json)
+            auth?.let { basicAuth(username = "", password = it) }
             setBody(request.toString())
-        }.body()
+        }
     }
 
     private fun JsonElement?.asText(): String? =

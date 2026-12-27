@@ -5,6 +5,8 @@ import cash.p.terminal.resources.icon_24_nft_placeholder
 import cash.p.terminal.resources.the_open_network_jetton
 import cash.p.terminal.wallet.alternativeImageUrl
 import cash.p.terminal.core.iconPlaceholder
+import cash.p.terminal.wallet.amount.AmountUnit
+import cash.p.terminal.wallet.amount.CoinAmountFormatter
 import cash.p.terminal.wallet.imageUrl
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.badge
@@ -161,3 +163,7 @@ sealed interface TransactionValue {
 
     }
 }
+
+/** Only [TransactionValue.CoinValue] knows its blockchain, so nothing else can be shown in sats. */
+fun CoinAmountFormatter.unit(value: TransactionValue, decimals: Int = value.decimals ?: 8): AmountUnit =
+    unit((value as? TransactionValue.CoinValue)?.token?.blockchainType, value.coinCode, decimals)

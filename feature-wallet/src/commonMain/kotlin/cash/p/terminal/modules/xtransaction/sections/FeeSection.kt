@@ -7,7 +7,9 @@ import cash.p.terminal.modules.fee.HSFeeRaw
 import cash.p.terminal.modules.xtransaction.helpers.TransactionInfoHelper
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.ui_compose.components.SectionUniversalLawrence
+import cash.p.terminal.wallet.amount.CoinAmountFormatter
 import io.horizontalsystems.core.entities.CurrencyValue
+import org.koin.compose.koinInject
 
 @Composable
 fun FeeSection(
@@ -23,8 +25,7 @@ fun FeeSection(
             )
         }
         HSFeeRaw(
-            coinCode = fee.coinCode,
-            coinDecimal = fee.decimals,
+            unit = koinInject<CoinAmountFormatter>().unit(fee.token),
             fee = fee.value,
             amountInputType = AmountInputType.COIN,
             rate = rateCurrencyValue,

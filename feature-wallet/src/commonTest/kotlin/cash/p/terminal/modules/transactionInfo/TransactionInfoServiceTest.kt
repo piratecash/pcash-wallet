@@ -85,8 +85,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -99,6 +101,9 @@ import org.koin.dsl.module
 import org.koin.test.KoinTest
 import org.koin.test.KoinTestRule
 import java.math.BigDecimal
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TransactionInfoServiceTest : KoinTest {
@@ -484,6 +489,32 @@ class TransactionInfoServiceTest : KoinTest {
         advanceUntilIdle()
 
         assertNull(service.transactionInfoItemFlow.first().swapAmountOutReal)
+    }
+
+    @Test
+    fun start_fixedRateSwapInProgress_rebuildsThePageOnceWhenItBecomesDelayed() = runTest(dispatcher) {
+        val swap = createFinishedSwapTransaction().copy(
+            date = (Clock.System.now() - 29.minutes).toEpochMilliseconds(),
+            status = TransactionStatusEnum.WAITING.name.lowercase(),
+            providerExternalId = "external-1",
+            fixedRate = true,
+        )
+        coEvery { swapProviderTransactionsStorage.getTransaction("cn-tx-1") } returns swap
+        coEvery {
+            updateSwapProviderTransactionsStatusUseCase.updateTransactionStatusByDate(any())
+        } returns TransactionStatusEnum.WAITING
+        val service = createService(userSwapTransactionId = "cn-tx-1")
+        val emissions = mutableListOf<TransactionInfoItem>()
+        backgroundScope.launch { service.transactionInfoItemFlow.collect { emissions.add(it) } }
+        backgroundScope.launch { service.start() }
+        runCurrent()
+        val emittedOnStart = emissions.size
+        assertEquals("external-1", emissions.last().swapExternalId)
+
+        advanceTimeBy(50.seconds)
+        assertEquals(emittedOnStart, emissions.size)
+        advanceTimeBy(20.seconds)
+        assertEquals(emittedOnStart + 1, emissions.size)
     }
 
     @Test
