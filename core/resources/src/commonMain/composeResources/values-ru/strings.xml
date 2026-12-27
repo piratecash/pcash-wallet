@@ -450,6 +450,7 @@
     <string name="tron_fee_covered_staked">из стейкинга</string>
     <string name="tron_fee_energy_own">%1$s своей</string>
     <string name="tron_fee_energy_contract">%1$s от контракта</string>
+    <string name="tron_fee_memo">Комиссия за memo</string>
     <string name="tron_activation_caution">Адрес получателя ещё не активирован в сети TRON. Сеть возьмёт %1$s за его активацию.</string>
 
     <!--Network Fee Warning-->

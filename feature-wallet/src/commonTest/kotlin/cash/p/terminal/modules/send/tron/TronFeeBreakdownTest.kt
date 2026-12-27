@@ -4,6 +4,7 @@ import cash.p.terminal.core.managers.NumberFormatter
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.tron_fee_covered_free
 import cash.p.terminal.resources.tron_fee_energy_own
+import cash.p.terminal.resources.tron_fee_memo
 import cash.p.terminal.resources.tron_resource_bandwidth
 import cash.p.terminal.resources.tron_resource_energy
 import cash.p.terminal.resources.tron_resource_free_bandwidth
@@ -165,6 +166,26 @@ class TronFeeBreakdownTest {
 
         assertEquals(
             listOf(TronFeeRow(Res.string.tron_resource_bandwidth, "269", listOf(TronFeeDetail(null, "0.1 TRX")))),
+            rows,
+        )
+    }
+
+    @Test
+    fun toTronFeeRows_memo_showsMemoFeeAfterResources() {
+        val rows = listOf(
+            Fee.Bandwidth(points = 336, price = 1_000, source = Fee.Bandwidth.Source.Free),
+            Fee.Memo(amount = 1_500_000),
+        ).toTronFeeBreakdown(TRX_DECIMALS).toTronFeeRows(formatter, "TRX", TRX_DECIMALS)
+
+        assertEquals(
+            listOf(
+                TronFeeRow(
+                    Res.string.tron_resource_bandwidth,
+                    "336",
+                    listOf(TronFeeDetail(Res.string.tron_fee_covered_free)),
+                ),
+                TronFeeRow(Res.string.tron_fee_memo, "1.5 TRX", emptyList()),
+            ),
             rows,
         )
     }
