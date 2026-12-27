@@ -24,12 +24,15 @@ import cash.p.terminal.modules.coin.page.AmountTextField
 import cash.p.terminal.modules.coin.page.BalanceButton
 import cash.p.terminal.modules.coin.page.CoinAvatar
 import cash.p.terminal.modules.coin.page.SheetLinkButton
+import cash.p.terminal.modules.coin.page.TonalButton
 import cash.p.terminal.modules.market.home.GAP
 import cash.p.terminal.modules.market.home.MarketText
 import cash.p.terminal.modules.market.home.SegmentedControl
 import cash.p.terminal.modules.market.home.topDivider
 import cash.p.terminal.network.pirate.domain.enity.PeriodType
 import cash.p.terminal.resources.Res
+import cash.p.terminal.resources.coin_staking_sheet
+import cash.p.terminal.resources.ic_coins_stacking
 import cash.p.terminal.resources.ic_market_chevron_right
 import cash.p.terminal.resources.market_staking_30_days
 import cash.p.terminal.resources.market_staking_day
@@ -62,7 +65,16 @@ internal fun StakingTab(state: StakingState, actions: FinanceActions) = Column {
     RateLine(state.rate)
     YieldTable(state)
     if (state.canRetry) RetryNotice(actions.onRetry)
-    Spacer(Modifier.height(8.dp))
+    Spacer(Modifier.height(12.dp))
+    actions.onOpenStaking?.let { onOpenStaking ->
+        TonalButton(
+            tag = "ostaking",
+            icon = Res.drawable.ic_coins_stacking,
+            label = stringResource(Res.string.coin_staking_sheet, state.coin.ticker),
+            onClick = { onOpenStaking(state.coin) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
     SheetLinkButton(
         tag = "open",
         text = stringResource(Res.string.market_staking_open, state.name),

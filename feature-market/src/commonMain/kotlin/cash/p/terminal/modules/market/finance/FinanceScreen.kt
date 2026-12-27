@@ -32,6 +32,8 @@ class FinanceActions(
     val onStakeInput: (String) -> Unit = {},
     val onInsertBalance: () -> Unit = {},
     val onCalculateStaking: (StackingType) -> Unit = {},
+    /** Null while the staking page has to stay closed: no button. */
+    val onOpenStaking: ((StackingType) -> Unit)? = {},
     val onOpenCoin: (String) -> Unit = {},
     val onCompare: (coinId: String, withId: String) -> Unit = { _, _ -> },
     val onShowWallet: () -> Unit = {},
