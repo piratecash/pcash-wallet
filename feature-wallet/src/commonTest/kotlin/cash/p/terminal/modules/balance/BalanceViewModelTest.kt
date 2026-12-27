@@ -664,64 +664,6 @@ class BalanceViewModelTest : KoinTest {
         return account
     }
 
-    private fun balanceItem(
-        accountId: String = "",
-        tokenQueryId: String = "token-$accountId",
-        total: BigDecimal = BigDecimal.ONE,
-        pending: Boolean = false,
-        eip20Contract: String? = null,
-    ): BalanceItem {
-        val wallet = mockk<Wallet>(relaxed = true) {
-            every { account.id } returns accountId
-            every { this@mockk.tokenQueryId } returns tokenQueryId
-            eip20Contract?.let {
-                every { token.type } returns TokenType.Eip20(it)
-                every { token.blockchainType } returns BlockchainType.BinanceSmartChain
-            }
-        }
-        val state = if (pending) AdapterState.Syncing() else AdapterState.Synced
-        val coinPrice = CoinPrice(
-            coinUid = "coin",
-            currencyCode = "USD",
-            value = total,
-            diff1h = null,
-            diff24h = null,
-            diff7d = null,
-            diff30d = null,
-            diff1y = null,
-            diffAll = null,
-            timestamp = 0L,
-        )
-        return BalanceItem(
-            wallet = wallet,
-            balanceData = BalanceData(available = total),
-            state = state,
-            sendAllowed = true,
-            coinPrice = coinPrice,
-        )
-    }
-
-    private fun realBalanceViewItem2(wallet: Wallet) = BalanceViewItem2(
-        wallet = wallet,
-        primaryValue = DeemedValue("1", dimmed = false, visible = true),
-        exchangeValue = DeemedValue("$1", dimmed = false, visible = true),
-        diff = null,
-        fullDiff = "",
-        secondaryValue = DeemedValue("$1", dimmed = false, visible = true),
-        sendAvailability = OperationAvailability.Available,
-        syncingProgress = SyncingProgress(null, null),
-        syncingTextValue = null,
-        syncedUntilTextValue = null,
-        failedIconVisible = false,
-        badge = null,
-        swapAvailability = OperationAvailability.Available,
-        errorMessage = null,
-        isWatchAccount = false,
-        isSwipeToDeleteEnabled = true,
-        displayDiffOptionType = DisplayDiffOptionType.BOTH,
-        stackingUnpaid = null,
-    )
-
     @Test
     fun isStackingEnabled_stellarKeyAccount_isFalse() {
         setActiveAccount("stellar", AccountType.StellarSecretKey("key"))
@@ -853,3 +795,61 @@ class BalanceViewModelTest : KoinTest {
 private fun platformActions(vararg results: ConnectionLinkResult?) = mockk<BalancePlatformActions>(relaxed = true) {
     coEvery { openConnectionLink(any(), any()) } returnsMany results.toList()
 }
+
+private fun balanceItem(
+    accountId: String = "",
+    tokenQueryId: String = "token-$accountId",
+    total: BigDecimal = BigDecimal.ONE,
+    pending: Boolean = false,
+    eip20Contract: String? = null,
+): BalanceItem {
+    val wallet = mockk<Wallet>(relaxed = true) {
+        every { account.id } returns accountId
+        every { this@mockk.tokenQueryId } returns tokenQueryId
+        eip20Contract?.let {
+            every { token.type } returns TokenType.Eip20(it)
+            every { token.blockchainType } returns BlockchainType.BinanceSmartChain
+        }
+    }
+    val state = if (pending) AdapterState.Syncing() else AdapterState.Synced
+    val coinPrice = CoinPrice(
+        coinUid = "coin",
+        currencyCode = "USD",
+        value = total,
+        diff1h = null,
+        diff24h = null,
+        diff7d = null,
+        diff30d = null,
+        diff1y = null,
+        diffAll = null,
+        timestamp = 0L,
+    )
+    return BalanceItem(
+        wallet = wallet,
+        balanceData = BalanceData(available = total),
+        state = state,
+        sendAllowed = true,
+        coinPrice = coinPrice,
+    )
+}
+
+private fun realBalanceViewItem2(wallet: Wallet) = BalanceViewItem2(
+    wallet = wallet,
+    primaryValue = DeemedValue("1", dimmed = false, visible = true),
+    exchangeValue = DeemedValue("$1", dimmed = false, visible = true),
+    diff = null,
+    fullDiff = "",
+    secondaryValue = DeemedValue("$1", dimmed = false, visible = true),
+    sendAvailability = OperationAvailability.Available,
+    syncingProgress = SyncingProgress(null, null),
+    syncingTextValue = null,
+    syncedUntilTextValue = null,
+    failedIconVisible = false,
+    badge = null,
+    swapAvailability = OperationAvailability.Available,
+    errorMessage = null,
+    isWatchAccount = false,
+    isSwipeToDeleteEnabled = true,
+    displayDiffOptionType = DisplayDiffOptionType.BOTH,
+    stackingUnpaid = null,
+)
