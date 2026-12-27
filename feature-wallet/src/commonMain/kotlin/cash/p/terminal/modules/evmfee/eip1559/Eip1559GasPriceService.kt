@@ -5,6 +5,7 @@ import cash.p.terminal.data.repository.Eip1559FeeHistory.REWARD_PERCENTILE
 import cash.p.terminal.data.repository.Eip1559FeeHistory.recommendedBaseFee
 import cash.p.terminal.data.repository.Eip1559FeeHistory.recommendedGasPrice
 import cash.p.terminal.data.repository.Eip1559FeeHistory.recommendedPriorityFee
+import cash.p.terminal.data.repository.hasOptionalPriorityFee
 import cash.p.terminal.wallet.Warning
 import cash.p.terminal.ui_compose.entities.DataState
 import cash.p.terminal.modules.evmfee.Bound
@@ -14,6 +15,7 @@ import cash.p.terminal.modules.evmfee.GasPriceInfo
 import cash.p.terminal.modules.evmfee.IEvmGasPriceService
 import io.horizontalsystems.ethereumkit.core.eip1559.Eip1559GasPriceProvider
 import io.horizontalsystems.ethereumkit.core.eip1559.FeeHistory
+import io.horizontalsystems.ethereumkit.models.Chain
 import io.horizontalsystems.ethereumkit.models.DefaultBlockParameter
 import io.horizontalsystems.ethereumkit.models.GasPrice
 import io.reactivex.Flowable
@@ -27,11 +29,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.reactive.asFlow
 import kotlinx.coroutines.rx2.await
 import java.math.BigDecimal
+import kotlin.math.max
 import kotlin.math.min
 
 class Eip1559GasPriceService(
     private val gasProvider: Eip1559GasPriceProvider,
     private val refreshSignalFlowable: Flowable<Long>,
+    private val chain: Chain,
     minGasPrice: GasPrice.Eip1559? = null,
     private val initialGasPrice: GasPrice.Eip1559? = null
 ) : IEvmGasPriceService() {
@@ -43,6 +47,7 @@ class Eip1559GasPriceService(
     private val minPriorityFee: Long? = minGasPrice?.maxPriorityFeePerGas
 
     private val overpricingBound = Bound.Multiplied(BigDecimal(1.5))
+    private val optionalTipOverpricingBound = Bound.Multiplied(BigDecimal(10))
     private val riskOfStuckBound = Bound.Multiplied(BigDecimal(1))
 
     private var recommendedGasPrice: GasPrice.Eip1559? = null
@@ -79,7 +84,7 @@ class Eip1559GasPriceService(
         val recommendedGasPrice = recommendedGasPrice
 
         if (recommendedGasPrice == null) {
-            launchSyncRecommended()
+            reloadRecommended()
         } else {
             state = DataState.Success(
                 GasPriceInfo(
@@ -100,6 +105,10 @@ class Eip1559GasPriceService(
         if (state !is DataState.Error) return
 
         recommendedGasPriceSelected = true
+        reloadRecommended()
+    }
+
+    private fun reloadRecommended() {
         state = DataState.Loading
         emitState()
         launchSyncRecommended()
@@ -113,6 +122,17 @@ class Eip1559GasPriceService(
 
         emitState()
     }
+
+    fun setPriorityFee(maxFee: Long, priorityFee: Long) {
+        // The kit encodes a negative value as a huge positive fee.
+        val tip = priorityFee.coerceAtLeast(0)
+        setGasPrice(if (chain.hasOptionalPriorityFee) maxFeeWithTip(maxFee, tip) else maxFee, tip)
+    }
+
+    // A dApp price comes without a recommendation: its cap grows only when the tip does not fit in.
+    private fun maxFeeWithTip(currentMaxFee: Long, tip: Long): Long =
+        recommendedGasPrice?.let { it.maxFeePerGas + tip }
+            ?: max(initialGasPrice?.maxFeePerGas ?: currentMaxFee, tip)
 
     private fun validatedGasPriceInfoState(gasPrice: GasPrice): DataState<GasPriceInfo> {
         return try {
@@ -140,7 +160,7 @@ class Eip1559GasPriceService(
                     warnings.add(FeeSettingsWarning.RiskOfGettingStuck)
                 }
 
-                tip > overpricingBound.calculate(recommendedGasPrice.maxPriorityFeePerGas) -> {
+                tip > overpricingLimit(recommendedBaseFee, recommendedGasPrice.maxPriorityFeePerGas) -> {
                     warnings.add(FeeSettingsWarning.Overpricing)
                 }
             }
@@ -154,6 +174,13 @@ class Eip1559GasPriceService(
             errors = errors
         )
     }
+
+    private fun overpricingLimit(recommendedBaseFee: Long, recommendedPriorityFee: Long) =
+        if (chain.hasOptionalPriorityFee) {
+            optionalTipOverpricingBound.calculate(recommendedBaseFee)
+        } else {
+            overpricingBound.calculate(recommendedPriorityFee)
+        }
 
     // A newer fetch supersedes the previous one, so a slower stale result cannot overwrite it.
     private fun launchSyncRecommended() {
@@ -187,7 +214,7 @@ class Eip1559GasPriceService(
         val baseFee = recommendedBaseFee(feeHistory, minBaseFee)
         currentBaseFee = baseFee
 
-        val priorityFee = recommendedPriorityFee(feeHistory, minPriorityFee)
+        val priorityFee = recommendedPriorityFee(chain, feeHistory, minPriorityFee)
         currentPriorityFee = priorityFee
 
         val newRecommendGasPrice = recommendedGasPrice(baseFee, priorityFee)

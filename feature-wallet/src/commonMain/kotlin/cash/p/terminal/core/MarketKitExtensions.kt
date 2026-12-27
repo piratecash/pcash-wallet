@@ -9,5 +9,12 @@ val BlockchainType.feePriceScale: FeePriceScale
         else -> FeePriceScale.Gwei
     }
 
+/** Step of the +/- fee buttons, in wei. */
+val BlockchainType.feePriceStep: Long
+    get() = when (this) {
+        BlockchainType.RobinhoodChain -> 1_000_000L
+        else -> feePriceScale.scaleValue.toLong()
+    }
+
 val BlockchainType.isUtxoBased: Boolean
     get() = isBtcLike || this == BlockchainType.Zcash
