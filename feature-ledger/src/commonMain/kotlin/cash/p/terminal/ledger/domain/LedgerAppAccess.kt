@@ -16,7 +16,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 
 /** The device was proven to be the account's one; [app] is null when a proof of this connection was reused. */
-class LedgerIdentityProof(val app: String?, val connectionId: Long)
+class LedgerIdentityProof(
+    val app: String?,
+    val connectionId: Long,
+    val transportGeneration: Long = 0,
+)
 
 /** Every device operation of a Ledger account goes through here, so it never runs on another wallet. */
 class LedgerAppAccess(
@@ -28,8 +32,12 @@ class LedgerAppAccess(
 ) {
     private val storedKeyFor = GetHardwarePublicKeyForWalletUseCase(hardwarePublicKeyStorage)
 
-    // Account id -> session connection on which the device last held one of the account's stored keys.
-    private val proofs = MutableStateFlow<Map<String, Long>>(emptyMap())
+    // Account id -> connection and transport generation on which the device last held one of the account's stored keys.
+    private data class ProofEpoch(val connectionId: Long, val transportGeneration: Long)
+
+    private val proofs = MutableStateFlow<Map<String, ProofEpoch>>(emptyMap())
+
+    val transportGeneration: Long get() = session.transportGeneration
 
     /**
      * Whether [appName] is open on a held connection, asked without a prompt, so a check never switches apps.
@@ -91,7 +99,7 @@ class LedgerAppAccess(
                 forgetProof(account.id)
                 throw LedgerIdentityMismatchException()
             }
-            proofs.update { it + (account.id to session.connectionId) }
+            proofs.update { it + (account.id to ProofEpoch(session.connectionId, session.transportGeneration)) }
             taprootSafety.refresh(transport, keyQuery, storedKey.key.value)
             block(transport)
         }
@@ -131,6 +139,35 @@ class LedgerAppAccess(
         proofs.update { it - accountId }
     }
 
+    fun retainProofs(accountIds: Set<String>) {
+        proofs.update { it.filterKeys(accountIds::contains) }
+    }
+
+    internal suspend fun matchesStoredKey(account: Account, fetched: LedgerKey): Boolean {
+        val stored = storedKeyFor(account, fetched.spec.query) ?: return false
+        return stored.key.value == fetched.key && stored.publicKey.contentEquals(fetched.publicKey)
+    }
+
+    internal fun refreshProof(accountId: String, expectedConnection: Long, verifiedGeneration: Long) {
+        if (session.connectionId != expectedConnection) throw LedgerConnectionChangedException()
+        proofs.update { it + (accountId to ProofEpoch(expectedConnection, verifiedGeneration)) }
+    }
+
+    /** Re-verifies [account] directly against the device without trusting cached proofs. */
+    suspend fun confirmIdentity(
+        account: Account,
+        preferredApp: String?,
+        expectedConnection: Long,
+    ): LedgerIdentityProof = userOperations.run {
+        if (session.connectionId != expectedConnection) throw LedgerConnectionChangedException()
+        val proof = proveIdentity(account, preferredApp, requestedApps = emptySet())
+        if (proof.connectionId != expectedConnection) {
+            forgetProof(account.id)
+            throw LedgerConnectionChangedException()
+        }
+        proof
+    }
+
     /**
      * Checks the connected device against the account's stored keys, unless this connection already passed
      * such a check. Any installed app holding its stored key proves the device; a removed or outdated app is
@@ -142,20 +179,37 @@ class LedgerAppAccess(
         requested: List<TokenQuery>,
     ): LedgerIdentityProof = userOperations.run {
         val connectionId = session.connectionId
-        if (proofs.value[account.id] == connectionId) return@run LedgerIdentityProof(app = null, connectionId)
+        val generation = session.transportGeneration
+        if (proofs.value[account.id] == ProofEpoch(connectionId, generation)) {
+            return@run LedgerIdentityProof(app = null, connectionId, generation)
+        }
+        proveIdentity(account, preferredApp = null, requestedApps = requested.mapNotNull(::appNameFor).toSet())
+    }
+
+    private suspend fun proveIdentity(
+        account: Account,
+        preferredApp: String?,
+        requestedApps: Set<String>,
+    ): LedgerIdentityProof {
         val walletPublicKey = requireNotNull(account.type as? AccountType.LedgerDevice).walletPublicKey
         val storedKeys = hardwarePublicKeyStorage.getAllPublicKeys(account.id)
         val identityKey = storedKeys.firstOrNull { it.key.value == walletPublicKey }
-            ?: throw LedgerIdentityMismatchException()
+            ?: run {
+                forgetProof(account.id)
+                throw LedgerIdentityMismatchException()
+            }
+        val openApp = preferredApp ?: openAppName(admit = {})
         val candidates = (listOf(identityKey) + storedKeys)
             .mapNotNull { key -> appNameFor(key.tokenQuery)?.let { it to key.tokenQuery } }
             .distinctBy { (appName, _) -> appName }
-            .preferringApps(openAppName(admit = {}), requested.mapNotNull(::appNameFor).toSet())
+            .preferringApps(openApp, requestedApps)
         var tooOld: LedgerException.AppVersionTooOld? = null
         for ((appName, query) in candidates) {
             try {
-                val provenConnection = withLedgerApp(account, query) { session.connectionId }
-                return@run LedgerIdentityProof(appName, provenConnection)
+                val epoch = withLedgerApp(account, query) {
+                    ProofEpoch(session.connectionId, session.transportGeneration)
+                }
+                return LedgerIdentityProof(appName, epoch.connectionId, epoch.transportGeneration)
             } catch (_: LedgerAppMissingException) {
             } catch (error: LedgerException.AppVersionTooOld) {
                 tooOld = tooOld ?: error

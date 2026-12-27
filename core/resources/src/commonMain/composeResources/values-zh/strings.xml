@@ -69,6 +69,9 @@
     <string name="ledger_install_identity_app">为确认是同一台 Ledger，请通过 Ledger Live 安装以下任一应用：%1$s</string>
     <string name="ledger_not_found">未找到 Ledger。请用 USB 数据线连接并解锁。</string>
     <string name="ledger_usb_permission_denied">USB 访问 Ledger 被拒绝</string>
+    <string name="ledger_usb_os_access_denied">系统阻止了对 Ledger 的访问。请按照 Ledger 的说明添加 udev 规则，然后重新连接。</string>
+    <string name="ledger_usb_claimed_by_other_app">Ledger 正被其他应用使用。请关闭 Ledger Live 后重试。</string>
+    <string name="ledger_multiple_devices">已连接多个 Ledger 设备。请仅保留一个连接后重试。</string>
     <string name="ledger_device_locked">请解锁您的 Ledger</string>
     <string name="ledger_device_not_set_up">Ledger 尚未设置。请通过 Ledger Live 完成设置并安装应用，然后重新连接</string>
     <string name="ledger_no_supported_apps">未从此 Ledger 添加任何支持的网络</string>
@@ -549,6 +552,12 @@
     <string name="WalletConnect_Error_UnsupportedMethods">不支持的方法：%s</string>
     <string name="WalletConnect_Error_UnsupportedEvents">不支持的事件：%s</string>
     <string name="WalletConnect_Error_RequestNotFoundError">未找到请求</string>
+    <string name="wallet_connect_request_expired">请求已过期</string>
+    <string name="wallet_connect_unavailable">WalletConnect 不可用。请重启应用。</string>
+    <string name="wallet_connect_request_already_answered">该请求已被回应</string>
+    <string name="wallet_connect_transaction_status_unknown">交易状态未知。请查看交易记录。</string>
+    <string name="wallet_connect_answer_not_delivered">交易已发送，但响应未送达 dApp。</string>
+    <string name="wallet_connect_request_before_update">该请求在更新之前收到。请查看交易记录，并在 dApp 中重新发起。</string>
     <string name="WalletConnect_NoConnection">你没有任何已连接的 dApp</string>
     <string name="WalletConnect_PendingRequests">待处理请求</string>
     <string name="wallet_connect_verify_scam_title">已知诈骗</string>
@@ -1955,6 +1964,7 @@
 
     <!-- Display options -->
     <string name="display_options">显示选项</string>
+    <string name="display_options_bitcoin_unit">比特币单位</string>
     <string name="display_options_price_period">价格周期</string>
     <string name="display_options_percent_change">% 变化</string>
     <string name="display_options_price_change">价格变化</string>
@@ -2189,13 +2199,15 @@
     <string name="update_details_ellipsis">详情…</string>
     <string name="update_details">详情</string>
     <string name="update_version_label">版本 %1$s</string>
-    <string name="update_current_version_section">当前版本</string>
+    <string name="update_current_version_section">最新版本</string>
     <string name="update_old_versions_section">旧版本</string>
     <string name="update_checking">正在检查更新…</string>
+    <string name="update_check_failed">无法检查更新</string>
     <string name="update_improvements_fixes">本次更新：%1$d 项改进，%2$d 项修复</string>
     <string name="update_source_google_play">Play Market</string>
     <string name="update_source_fdroid">F-Droid</string>
     <string name="update_source_github">GitHub</string>
+    <string name="file_size_megabytes">%1$d MB</string>
     <string name="update_screen_title">更新</string>
     <string name="update_interval_day_full">1天</string>
     <string name="update_interval_week_full">1周</string>
@@ -3163,6 +3175,7 @@
     <string name="swap_status_enter_amount">请输入您想支付或收到的金额。</string>
     <string name="swap_status_calculating">正在比较汇率并计算手续费…</string>
     <string name="swap_status_invalid_amount">请检查金额。小数位数最多为 %1$d 位。</string>
+    <string name="swap_status_whole_sats">请检查金额。sats 须为整数。</string>
     <string name="swap_status_zero_amount">金额必须大于零。</string>
     <string name="swap_status_no_coin">钱包中没有 %1$s。请选择其他币种。</string>
     <string name="swap_status_insufficient_hidden">%1$s 不足。请减少金额。</string>

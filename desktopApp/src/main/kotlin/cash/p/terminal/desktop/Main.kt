@@ -26,7 +26,8 @@ import cash.p.terminal.shared.desktop.DesktopAppVersion
 import cash.p.terminal.shared.desktop.DesktopBalanceAutoHide
 import cash.p.terminal.shared.desktop.DesktopForegroundEffect
 import cash.p.terminal.shared.desktop.DesktopLaunchArguments
-import cash.p.terminal.shared.desktop.DesktopTonConnectAttentionEffect
+import cash.p.terminal.shared.desktop.DesktopDAppAttentionEffect
+import cash.p.terminal.shared.desktop.DesktopUpdateAutoCheck
 import cash.p.terminal.shared.desktop.DesktopWalletSession
 import cash.p.terminal.shared.desktop.DesktopWipeCoordinator
 import cash.p.terminal.shared.desktop.WindowCaptureProtectionEffect
@@ -132,6 +133,7 @@ fun main(args: Array<String>) {
     koin.get<MarketCatalogSyncer>().start(applicationScope)
     koin.get<DesktopWalletSession>().start(applicationScope)
     koin.get<DesktopBalanceAutoHide>().start(applicationScope)
+    koin.get<DesktopUpdateAutoCheck>().start(applicationScope)
     koin.get<DesktopWipeCoordinator>().start(applicationScope)
     val inactivityLock = koin.get<DesktopInactivityLock>()
     inactivityLock.start(applicationScope)
@@ -157,7 +159,7 @@ fun main(args: Array<String>) {
                 quit()
             }
             DesktopForegroundEffect(windowState.isMinimized)
-            DesktopTonConnectAttentionEffect(windowState)
+            DesktopDAppAttentionEffect(windowState)
             WindowCaptureProtectionEffect(window, koin.get())
             ComposeAppTheme(darkTheme = rememberDesktopDarkTheme()) {
                 DesktopRootWithMenu(launchArguments.wipeFailed)

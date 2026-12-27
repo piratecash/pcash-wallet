@@ -16,13 +16,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import cash.p.terminal.R
 import cash.p.terminal.core.hasNFC
-import cash.p.terminal.ledger.ui.LedgerSetupPage
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.rememberResultLauncher
 import cash.p.terminal.navigation.slideFromRight
 import cash.p.terminal.tangem.ui.HardwareWalletError
 import cash.p.terminal.tangem.ui.HardwareWalletOnboardingPage
-import cash.p.terminal.ui_compose.components.ButtonPrimaryDefault
 import cash.p.terminal.ui_compose.components.ButtonPrimaryYellow
 import cash.p.terminal.ui_compose.components.HudHelper
 import cash.p.terminal.ui_compose.components.InfoText
@@ -96,28 +94,6 @@ private fun TangemCardScan(hasNfc: Boolean, onScan: () -> Unit) {
     }
 }
 
-@Composable
-internal fun LedgerOption(navigation: HSNavigation, accountName: () -> String, onSetupFinish: (Boolean) -> Unit) {
-    val ledgerLauncher = navigation.rememberResultLauncher<LedgerSetupPage.Result> {
-        onSetupFinish(it.success)
-    }
-    Column {
-        LedgerConnectButton(onClick = { ledgerLauncher.slideFromRight(LedgerSetupPage(accountName())) })
-        LedgerDeveloperSettings()
-    }
-}
-
-@Composable
-private fun LedgerConnectButton(onClick: () -> Unit) {
-    ButtonPrimaryDefault(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 16.dp, top = 16.dp, end = 16.dp),
-        title = stringResource(R.string.connect_ledger),
-        onClick = onClick
-    )
-}
-
 @Preview
 @Composable
 private fun TangemCardScanPreview() {
@@ -131,13 +107,5 @@ private fun TangemCardScanPreview() {
 private fun TangemCardScanNoNfcPreview() {
     ComposeAppTheme {
         TangemCardScan(hasNfc = false, onScan = {})
-    }
-}
-
-@Preview
-@Composable
-private fun LedgerConnectButtonPreview() {
-    ComposeAppTheme {
-        LedgerConnectButton(onClick = {})
     }
 }

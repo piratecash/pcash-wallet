@@ -31,6 +31,9 @@ class PendingBalanceCalculator(
 
         /** A row here can outlive its broadcast without a hash, so it stays matchable in history. */
         val HASHLESS_CONFIRMED_BY_BALANCE = setOf(BlockchainType.Ton.uid)
+
+        /** History comes from Midgard, which indexes a transaction after the node has moved the balance. */
+        val HISTORY_BEHIND_BALANCE = setOf(BlockchainType.Thorchain.uid, BlockchainType.Mayachain.uid)
     }
 
     private val pendingCache = ConcurrentHashMap<String, List<PendingTransactionEntity>>()
@@ -161,12 +164,13 @@ class PendingBalanceCalculator(
                 return@forEach
             }
 
-            if (entity.txHash.isNullOrBlank()) {
-                if (entity.blockchainTypeUid in HASHLESS_CONFIRMED_BY_BALANCE) {
+            val hashless = entity.txHash.isNullOrBlank()
+            when {
+                entity.blockchainTypeUid in HISTORY_BEHIND_BALANCE ||
+                    hashless && entity.blockchainTypeUid in HASHLESS_CONFIRMED_BY_BALANCE ->
                     idsToMarkBalanceConfirmed.add(entity.id)
-                }
-            } else {
-                idsToDelete.add(entity.id)
+
+                !hashless -> idsToDelete.add(entity.id)
             }
         }
 

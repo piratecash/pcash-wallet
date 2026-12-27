@@ -84,7 +84,7 @@ kotlin {
         freeCompilerArgs.add("-Xexpect-actual-classes")
     }
 
-    // jvmCommon: the hardware-wallet code over the JVM-only Trezor kit, shared by both JVM targets.
+    // jvmCommon: code over the JVM-only Trezor kit and WalletConnect SDK, shared by both JVM targets.
     @OptIn(ExperimentalKotlinGradlePluginApi::class)
     applyDefaultHierarchyTemplate {
         common {
@@ -155,7 +155,10 @@ kotlin {
                 implementation(libs.bouncycastle.bcprov)
                 implementation(libs.bitcoinj)
                 implementation(libs.web3j.crypto)
-                implementation(libs.resolution.java)
+                implementation(libs.resolution.java.get().toString()) {
+                    // BouncyCastle 1.66 under another artifact name: it shadows the current one, and WalletConnect fails.
+                    exclude(group = "org.bouncycastle", module = "bcprov-jdk15on")
+                }
 
                 implementation(libs.bitcoin.core)
                 api(libs.bitcoin.kit.database.naming)
@@ -201,6 +204,9 @@ kotlin {
             dependencies {
                 // api: the platforms load the Trezor Koin modules next to the hardware-wallet ones.
                 api(project(":feature-trezor"))
+                // api: each platform initializes the WalletConnect SDK itself.
+                api(libs.reown.walletkit)
+                api(libs.reown.core)
             }
         }
 

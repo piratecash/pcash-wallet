@@ -2,6 +2,7 @@ package cash.p.terminal.shared.desktop.session
 
 import cash.p.terminal.core.managers.DeletedAccountsCleanup
 import cash.p.terminal.core.managers.OfflineModeManager
+import cash.p.terminal.modules.walletconnect.WalletConnectAvailability
 import cash.p.terminal.shared.desktop.DesktopAppExit
 import cash.p.terminal.shared.desktop.DesktopWipeCoordinator
 import cash.p.terminal.shared.desktop.vault.CreateOutcome
@@ -21,10 +22,16 @@ import cash.p.terminal.wallet.entities.TokenType
 import co.touchlab.kermit.LogWriter
 import co.touchlab.kermit.Logger
 import co.touchlab.kermit.Severity
+import com.reown.walletkit.client.WalletKit
 import io.horizontalsystems.core.entities.Blockchain
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.ethereumkit.core.signer.Signer
 import io.horizontalsystems.ethereumkit.models.Chain
+import io.mockk.every
+import io.mockk.just
+import io.mockk.mockkObject
+import io.mockk.runs
+import io.mockk.unmockkObject
 import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filter
@@ -128,11 +135,23 @@ class DesktopWalletAdaptersTest {
         graph.activeWallets.value = emptyList()
         graph.restart()
         assertEquals(UnlockOutcome.Success, graph.vault.unlock(password()))
-        graph.koin.get<DeletedAccountsCleanup>().invoke()
+        withWalletConnectAvailable { graph.koin.get<DeletedAccountsCleanup>().invoke() }
 
         assertFalse(directory.exists(), "the directory of the deleted account stayed")
         assertTrue(otherFiles.all(File::exists), "files of another account: ${otherFiles.filterNot(File::exists)}")
         assertContentEquals(otherKey, graph.vault.openSession()?.kitKey(other.id, "evm")?.bytes)
+    }
+
+    /** The SDK does not start in this graph, and without it no account counts as cleaned. */
+    private suspend fun withWalletConnectAvailable(block: suspend () -> Unit) {
+        mockkObject(WalletKit)
+        try {
+            every { WalletKit.deleteSessionsLocally(any()) } just runs
+            graph.koin.get<WalletConnectAvailability>().onInitialized()
+            block()
+        } finally {
+            unmockkObject(WalletKit)
+        }
     }
 
     /** Ends at the adapter or at its creation error; the guard only stops a hang, a loaded runner is just slow. */

@@ -2,6 +2,8 @@ package cash.p.terminal.core.di
 
 import cash.p.terminal.core.IFeeRateProvider
 import cash.p.terminal.core.adapters.BitcoinBaseAdapter
+import cash.p.terminal.core.ethereum.EvmCoinService
+import cash.p.terminal.core.managers.DeletedAccountsCleanup
 import cash.p.terminal.core.managers.EvmKitWrapper
 import cash.p.terminal.entities.transactionrecords.bitcoin.BitcoinTransactionRecord
 import cash.p.terminal.modules.coin.page.CoinPageKey
@@ -41,6 +43,7 @@ import android.app.Application
 import android.content.Context
 import cash.p.terminal.feature.miniapp.ui.connect.ConnectMiniAppDeeplinkInput
 import cash.p.terminal.feature.miniapp.ui.connect.ConnectMiniAppViewModel
+import cash.p.terminal.wallet.amount.AmountUnit
 import cash.p.terminal.wallet.StackingType
 import cash.p.terminal.modules.blockchainstatus.BlockchainStatusProvider
 import cash.p.terminal.modules.blockchainstatus.BlockchainStatusViewModel
@@ -112,6 +115,16 @@ import cash.p.terminal.core.notifications.polling.TransactionPollingManager
 import cash.p.terminal.core.tryOrNull
 import cash.p.terminal.modules.walletconnect.AccountTypeNotSupportedSheet
 import cash.p.terminal.modules.walletconnect.AccountTypeNotSupportedViewModel
+import cash.p.terminal.modules.walletconnect.list.WalletConnectListViewModel
+import cash.p.terminal.modules.walletconnect.request.AbstractWCAction
+import cash.p.terminal.modules.walletconnect.request.WCRequest
+import cash.p.terminal.modules.walletconnect.request.WCRequestEvmViewModel
+import cash.p.terminal.modules.walletconnect.request.WCRequestPreViewModel
+import cash.p.terminal.modules.walletconnect.request.WCRequestViewModel
+import cash.p.terminal.modules.walletconnect.request.sendtransaction.WCSendEthereumTransactionRequestViewModel
+import cash.p.terminal.modules.walletconnect.request.sendtransaction.WalletConnectTransaction
+import cash.p.terminal.modules.walletconnect.request.signtransaction.WCSignEthereumTransactionRequestViewModel
+import cash.p.terminal.modules.walletconnect.session.WCSessionViewModel
 import cash.p.terminal.modules.xrate.XRateService
 import cash.p.terminal.wallet.Token
 import io.horizontalsystems.core.IPinComponent
@@ -228,8 +241,8 @@ class KoinGraphTest : KoinTest {
             StackingType::class,
         ) + builtInsideDefinitions
         val injections = injectedParameters(
+            *walletConnectInjections(),
             definition<MarketPickViewModel>(PickKind::class, RankLimit::class),
-            definition<AccountTypeNotSupportedViewModel>(AccountTypeNotSupportedSheet.Input::class),
             definition<HiddenWalletPinPolicy>(IPinComponent::class),
             definition<AdvancedSecurityViewModel>(IPinComponent::class),
             definition<SecureResetTermsViewModel>(Array<String>::class),
@@ -343,7 +356,7 @@ class KoinGraphTest : KoinTest {
 
     private fun sendInjections() = arrayOf(
         definition<AmountInputModeViewModel>(String::class),
-        definition<AmountInputViewModel2>(String::class, Int::class, AmountInputType::class),
+        definition<AmountInputViewModel2>(AmountUnit::class, Int::class, AmountInputType::class),
         definition<AddressParserViewModel>(IAddressParser::class, PrefilledData::class),
         definition<SendAddressViewModel>(BlockchainType::class, Address::class),
         definition<SendBitcoinViewModel>(ISendBitcoinAdapter::class, Wallet::class, Address::class, Boolean::class),
@@ -390,6 +403,23 @@ class KoinGraphTest : KoinTest {
     /** These send classes are internal to feature-wallet; a rename fails here with ClassNotFoundException. */
     private fun internalClass(name: String) = Class.forName("cash.p.terminal.modules.$name").kotlin
 
+    private fun walletConnectInjections() = arrayOf(
+        definition<AccountTypeNotSupportedViewModel>(AccountTypeNotSupportedSheet.Input::class),
+        definition<WalletConnectListViewModel>(String::class),
+        definition<WCSessionViewModel>(Account::class, String::class),
+        definition<WCRequestPreViewModel>(WCRequest::class),
+        definition<WCRequestEvmViewModel>(WCRequest::class),
+        definition<WCRequestViewModel>(WCRequest::class, AbstractWCAction::class),
+        definition<WCSendEthereumTransactionRequestViewModel>(
+            SendEvmTransactionViewItemFactory::class, String::class, WalletConnectTransaction::class, Token::class,
+            EvmKitWrapper::class, WCRequest::class,
+        ),
+        definition<WCSignEthereumTransactionRequestViewModel>(
+            EvmKitWrapper::class, EvmCoinService::class, SendEvmTransactionViewItemFactory::class, String::class,
+            WalletConnectTransaction::class, WCRequest::class,
+        ),
+    )
+
     private fun nftInjections() = arrayOf(
         definition<NftCollectionsViewModel>(NftCollectionSource::class),
         definition<NftManageViewModel>(NftCollectionSource::class),
@@ -399,6 +429,7 @@ class KoinGraphTest : KoinTest {
     )
 
     private fun walletInjections() = arrayOf(
+        definition<DeletedAccountsCleanup>(List::class),
         definition<WatchAddressViewModel>(AddressParserChain::class),
         definition<SelectBlockchainsViewModel>(AccountType::class),
         definition<BackupConfirmKeyViewModel>(IRandomProvider::class),
@@ -432,7 +463,7 @@ class KoinGraphTest : KoinTest {
         *ledgerInjections(),
     )
 
-    // The session is built from the build variant's LedgerConnector; verifiers come via getAll().
+    // The session is built from the platform's LedgerConnector; verifiers come via getAll().
     private fun ledgerInjections() = arrayOf(
         definition<LedgerSession>(LedgerTransportProvider::class),
         definition<LedgerAppKeyFetchers>(List::class),

@@ -19,9 +19,9 @@ private fun DisplayOptionsScreenPreview() {
                 displayDiffOptionType = DisplayDiffOptionType.BOTH,
                 nftSection = NftDisplaySection(show = true, hasGram = true),
             ),
+            onBitcoinUnitChange = {},
             onPricePeriodChanged = {},
-            onPercentChangeToggled = {},
-            onPriceChangeToggled = {},
+            onDiffOptionTypeChange = {},
             onRoundingAmountMainPageToggled = {},
             onShowNftCollectionsToggle = {},
         )

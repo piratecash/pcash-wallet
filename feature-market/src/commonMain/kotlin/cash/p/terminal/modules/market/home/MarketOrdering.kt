@@ -11,7 +11,7 @@ import cash.p.terminal.network.pirate.domain.market.SortDirection
 import java.math.BigDecimal
 
 /** A row of a list before formatting; [coin] is `null` for a favourite p.cash does not know. */
-internal data class MarketEntry(
+data class MarketEntry(
     val id: String,
     val symbol: String,
     val name: String,
@@ -50,7 +50,7 @@ internal fun SortingField.toCoinsSort(period: ChartPeriod): CoinsSort = when (th
 }
 
 /** Local sort of the favourites; a gap goes last in both directions, a zero volume is a value and not a gap. */
-internal fun List<MarketEntry>.sortedBy(sorting: SortingField, period: ChartPeriod, currency: String) =
+fun List<MarketEntry>.sortedBy(sorting: SortingField, period: ChartPeriod, currency: String) =
     when (sorting) {
         SortingField.HighestCap -> sortedByDescendingNullLast { it.marketCap(currency) }
         SortingField.LowestCap -> sortedByNullLast { it.marketCap(currency) }

@@ -6,7 +6,9 @@ import cash.p.terminal.core.ICoinManager
 import cash.p.terminal.core.ethereum.CautionViewItem
 import cash.p.terminal.core.factories.ThorchainTransactionConverter
 import cash.p.terminal.core.managers.LocallyCreatedTransactionRepository
+import cash.p.terminal.core.managers.PendingTransactionRegistrar
 import cash.p.terminal.core.managers.ThorchainKitWrapper
+import cash.p.terminal.entities.PendingTransactionDraft
 import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionData
 import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionResult
 import cash.p.terminal.modules.offline.OfflineOperationGate
@@ -31,15 +33,19 @@ import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.thorchainkit.ThorchainKit
 import io.horizontalsystems.thorchainkit.models.CoinTransfer
 import io.horizontalsystems.thorchainkit.models.Transaction
+import io.horizontalsystems.thorchainkit.network.BroadcastError
 import io.horizontalsystems.thorchainkit.network.Network
 import io.horizontalsystems.thorchainkit.transaction.Signer
 import io.horizontalsystems.thorchainkit.transaction.TransactionSender.SendError
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
+import io.mockk.slot
 import io.mockk.unmockkAll
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -49,6 +55,9 @@ import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -69,6 +78,8 @@ class SendTransactionServiceThorchainTest : KoinTest {
     private val adapterManager = mockk<IAdapterManager>(relaxed = true)
     private val marketKit = mockk<MarketKitWrapper>(relaxed = true)
     private val locallyCreatedTransactionRepository = mockk<LocallyCreatedTransactionRepository>(relaxed = true)
+    private val pendingRegistrar = mockk<PendingTransactionRegistrar>(relaxed = true)
+    private val draft = slot<PendingTransactionDraft>()
 
     private val rune = token(TokenType.Native, "RUNE")
     private val tcy = token(TokenType.ThorchainAsset("tcy"), "TCY")
@@ -84,6 +95,7 @@ class SendTransactionServiceThorchainTest : KoinTest {
                 single<CurrencyManager> { mockk(relaxed = true) }
                 single { locallyCreatedTransactionRepository }
                 single<OfflineOperationGate> { mockk(relaxed = true) }
+                single<PendingTransactionRegistrar> { pendingRegistrar }
             }
         )
     }
@@ -96,6 +108,7 @@ class SendTransactionServiceThorchainTest : KoinTest {
         every { marketKit.coinPrice(any(), any()) } returns null
         every { kit.network } returns Network.Mainnet
         every { kit.getDenomBalanceFlow(any()) } returns emptyFlow()
+        coEvery { pendingRegistrar.register(capture(draft)) } returns DRAFT_ID
     }
 
     @After
@@ -184,6 +197,85 @@ class SendTransactionServiceThorchainTest : KoinTest {
     }
 
     @Test
+    fun send_runeDeposit_registersPendingBeforeBroadcastAndSetsTxId() = runTest(dispatcher) {
+        every { kit.getDenomBalance("rune") } returns BigInteger("1000000000")
+        coEvery { kit.deposit(any(), any(), any(), any<Signer>()) } returns HASH
+        val service = service(rune)
+        service.setSendTransactionData(SendTransactionData.Thorchain.Deposit("THOR.RUNE", BigDecimal.ONE, MEMO))
+
+        service.send()
+
+        coVerifyOrder {
+            pendingRegistrar.register(any())
+            kit.deposit(any(), any(), any(), any<Signer>())
+            pendingRegistrar.updateTxId(DRAFT_ID, HASH)
+        }
+        with(draft.captured) {
+            assertEquals(rune, token)
+            assertEquals(BigDecimal.ONE, amount)
+            assertNotNull(fee)
+            assertEquals("", toAddress)
+            assertEquals(MEMO, memo)
+        }
+    }
+
+    @Test
+    fun send_tokenSendPossiblyAccepted_keepsPendingWithSubmittedHash() = runTest(dispatcher) {
+        every { kit.getDenomBalance("tcy") } returns BigInteger("500000000")
+        every { kit.getDenomBalance("rune") } returns BigInteger("1000000000")
+        coEvery { kit.send(any(), any(), any(), any(), any<Signer>()) } throws SendError.PossiblyAccepted("ab12")
+        val service = service(tcy)
+        service.setSendTransactionData(SendTransactionData.Thorchain.Send(VAULT, BigDecimal.ONE, MEMO))
+
+        service.send()
+
+        coVerify { pendingRegistrar.updateTxId(DRAFT_ID, "AB12") }
+        coVerify(exactly = 0) { pendingRegistrar.deleteFailed(any()) }
+        assertNull(draft.captured.fee)
+        assertEquals(VAULT, draft.captured.toAddress)
+    }
+
+    @Test
+    fun send_broadcastRefused_deletesPendingAndRethrows() = runTest(dispatcher) {
+        val refusal = BroadcastError(5, "insufficient funds", "sdk")
+        val service = runeDepositThrowing(refusal)
+
+        assertSame(refusal, sendFailure(service))
+        coVerify { pendingRegistrar.deleteFailed(DRAFT_ID) }
+        coVerify(exactly = 0) { pendingRegistrar.updateTxId(any(), any()) }
+    }
+
+    @Test
+    fun send_cancelledDuringBroadcast_keepsPending() = runTest(dispatcher) {
+        val service = runeDepositThrowing(CancellationException("screen closed"))
+
+        assertTrue(sendFailure(service) is CancellationException)
+        coVerify(exactly = 0) { pendingRegistrar.deleteFailed(any()) }
+        coVerify(exactly = 0) { pendingRegistrar.updateTxId(any(), any()) }
+    }
+
+    @Test
+    fun send_txIdUpdateFails_stillReportsSent() = runTest(dispatcher) {
+        every { kit.getDenomBalance("rune") } returns BigInteger("1000000000")
+        coEvery { kit.deposit(any(), any(), any(), any<Signer>()) } returns HASH
+        coEvery { pendingRegistrar.updateTxId(any(), any()) } throws IllegalStateException("storage closed")
+        val service = service(rune)
+        service.setSendTransactionData(SendTransactionData.Thorchain.Deposit("THOR.RUNE", BigDecimal.ONE, MEMO))
+
+        assertEquals(HASH, service.send().getCanonicalTxHash())
+        coVerify { locallyCreatedTransactionRepository.markCreated(any<Wallet>(), HASH) }
+    }
+
+    @Test
+    fun send_refusedAndCleanupFails_rethrowsOriginalError() = runTest(dispatcher) {
+        val refusal = BroadcastError(5, "insufficient funds", "sdk")
+        coEvery { pendingRegistrar.deleteFailed(any()) } throws IllegalStateException("storage closed")
+        val service = runeDepositThrowing(refusal)
+
+        assertSame(refusal, sendFailure(service))
+    }
+
+    @Test
     fun start_feeRisesAboveBalance_blocksSendingUntilCoveredAgain() = runTest(dispatcher) {
         every { kit.getDenomBalance("rune") } returns BigInteger("110000000")
         val wrapper = ThorchainKitWrapper(kit)
@@ -215,6 +307,22 @@ class SendTransactionServiceThorchainTest : KoinTest {
 
         assertFalse(service.stateFlow.value.sendable)
     }
+
+    private suspend fun runeDepositThrowing(error: Throwable): SendTransactionServiceThorchain {
+        every { kit.getDenomBalance("rune") } returns BigInteger("1000000000")
+        coEvery { kit.deposit(any(), any(), any(), any<Signer>()) } throws error
+        return service(rune).apply {
+            setSendTransactionData(SendTransactionData.Thorchain.Deposit("THOR.RUNE", BigDecimal.ONE, MEMO))
+        }
+    }
+
+    private suspend fun sendFailure(service: SendTransactionServiceThorchain): Throwable =
+        try {
+            service.send()
+            error("send succeeded")
+        } catch (e: Throwable) {
+            e
+        }
 
     private fun service(
         token: Token,
@@ -255,6 +363,7 @@ class SendTransactionServiceThorchainTest : KoinTest {
 
     private companion object {
         const val MEMO = "=:ETH.ETH:0xabc"
+        const val DRAFT_ID = "draft-id"
         const val VAULT = "thor166n4w5039meulfa3p6ydg60ve6ueac7tlt0jws"
         const val USER = "thor1t60f02r8jvzjrhtnjgfj4ne6rs5wjnejwmj7fh"
         const val HASH = "E0C97FCAB81C8CF22B235F38A7CAA97134719BD36C26746DA900B1DC7424E460"

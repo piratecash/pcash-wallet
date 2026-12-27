@@ -63,12 +63,17 @@ class NativeTransferFeeEstimateTest {
 
     @Test
     fun estimateNativeTransferFee_eip1559Chain_confirmationAcceptsBalanceMinusReserve() = runBlocking {
-        every { evmKit.chain } returns Chain.Ethereum
+        val reserve = eip1559Reserve(Chain.Ethereum, BlockchainType.Ethereum)
 
-        val reserve = estimateNativeTransferFee(evmKit, BlockchainType.Ethereum)
+        assertEquals(emptyList<Throwable>(), eip1559ConfirmationErrors(BlockchainType.Ethereum, reserve))
+    }
 
-        val gasPriceService = Eip1559GasPriceService(Eip1559GasPriceProvider(evmKit), Flowable.empty())
-        assertEquals(emptyList<Throwable>(), confirmationErrors(BlockchainType.Ethereum, gasPriceService, reserve))
+    @Test
+    fun estimateNativeTransferFee_robinhoodPaidHistory_reservesNoTipAndConfirmationAccepts() = runBlocking {
+        val reserve = eip1559Reserve(Chain.RobinhoodChain, BlockchainType.RobinhoodChain)
+
+        assertEquals(BigInteger.valueOf(TRANSFER_GAS * BASE_FEE_WITH_HEADROOM), reserve)
+        assertEquals(emptyList<Throwable>(), eip1559ConfirmationErrors(BlockchainType.RobinhoodChain, reserve))
     }
 
     @Test
@@ -139,6 +144,18 @@ class NativeTransferFeeEstimateTest {
         stackingManager = mockk<StackingManager>(relaxed = true),
     )
 
+    private suspend fun eip1559Reserve(chain: Chain, blockchainType: BlockchainType): BigInteger {
+        every { evmKit.chain } returns chain
+        return estimateNativeTransferFee(evmKit, blockchainType)
+    }
+
+    private suspend fun eip1559ConfirmationErrors(blockchainType: BlockchainType, reserve: BigInteger) =
+        confirmationErrors(
+            blockchainType,
+            Eip1559GasPriceService(Eip1559GasPriceProvider(evmKit), Flowable.empty(), evmKit.chain),
+            reserve,
+        )
+
     // The same fee service and gas data service the send confirmation builds.
     private suspend fun confirmationErrors(
         blockchainType: BlockchainType,
@@ -171,6 +188,7 @@ class NativeTransferFeeEstimateTest {
         const val TOKEN_TRANSFER_GAS_LIMIT = 66_000L
         const val ARBITRUM_TRANSFER_GAS = 32_000L
         const val LEGACY_GAS_PRICE = 3_000_000_000L
+        const val BASE_FEE_WITH_HEADROOM = 150_000_000_000L
         const val TIMEOUT_MS = 5_000L
         val BALANCE: BigInteger = BigInteger.TEN.pow(17)
         val L1_FEE: BigInteger = BigInteger.valueOf(40_000_000_000_000L)

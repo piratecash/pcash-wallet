@@ -18,6 +18,7 @@ import androidx.navigation3.runtime.NavBackStack
 import cash.p.terminal.core.IClipboardManager
 import cash.p.terminal.core.HSCaution
 import cash.p.terminal.entities.CoinValue
+import cash.p.terminal.wallet.testCoinAmountFormatter
 import io.horizontalsystems.core.entities.CurrencyValue
 import cash.p.terminal.modules.multiswap.MultiSwapRoute
 import cash.p.terminal.modules.multiswap.NoEnabledSwapProvider
@@ -131,6 +132,7 @@ abstract class SwapScreenshotFixture(private val fileSuffix: String) {
             modules(
                 module {
                     single { numberFormatter }
+                    single { testCoinAmountFormatter(numberFormatter) }
                     single<LocalizedResources> { AndroidLocalizedResources() }
                     single { mockk<IClipboardManager>(relaxed = true) }
                 }

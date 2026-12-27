@@ -1,5 +1,10 @@
 package cash.p.terminal.shared.desktop
 
+import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.emptyPreferences
 import cash.p.terminal.core.AppearanceSettingsStore
 import cash.p.terminal.core.managers.DefaultCurrencyManager
 import cash.p.terminal.core.managers.NumberFormatter
@@ -60,7 +65,11 @@ import cash.p.terminal.shared.settings.SettingsPages
 import cash.p.terminal.ui_compose.components.HudMessenger
 import cash.p.terminal.ui_compose.components.UrlOpener
 import cash.p.terminal.feature.wallet.di.featureWalletModule
+import cash.p.terminal.feature.wallet.di.ledgerWalletModule
 import cash.p.terminal.feature.wallet.di.trezorWalletModule
+import cash.p.terminal.ledger.di.LEDGER_TOKEN_DESCRIPTORS
+import cash.p.terminal.ledger.di.featureLedgerModule
+import cash.p.terminal.ledger.di.ledgerUsbModule
 import cash.p.terminal.trezor.di.featureTrezorModule
 import cash.p.terminal.trezor.di.trezorUsbModule
 import cash.p.terminal.featureStacking.di.featureStackingModule
@@ -115,6 +124,9 @@ val desktopFeatureModule = module {
         trezorWalletModule,
         featureTrezorModule,
         trezorUsbModule,
+        ledgerWalletModule,
+        featureLedgerModule,
+        ledgerUsbModule,
         featureStackingModule,
         featurePremiumModule,
         desktopWalletModule,
@@ -158,7 +170,19 @@ val desktopFeatureModule = module {
     singleOf(::LockoutUntilDateFactory) bind ILockoutUntilDateFactory::class
     singleOf(::LockoutManager) bind ILockoutManager::class
     singleOf(::DefaultSqlCipherDriverFactory) bind SqlCipherDriverFactory::class
-    singleOf(::DesktopPreferencesReset)
+    single<DataStore<Preferences>>(LEDGER_TOKEN_DESCRIPTORS) {
+        PreferenceDataStoreFactory.create(
+            // Only a cache of what CAL can serve again: a corrupt file must not stop the app.
+            corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+            produceFile = { desktopAppDataFile("ledger_token_descriptors.preferences_pb") },
+        )
+    }
+    single {
+        DesktopPreferencesReset(
+            get(), get(), get(), get(), get(), get(), get(), get(),
+            get(LEDGER_TOKEN_DESCRIPTORS),
+        )
+    }
     single<StorageCheckpoints> { NoStorageCheckpoints }
     single { VaultNoise() }
     single {

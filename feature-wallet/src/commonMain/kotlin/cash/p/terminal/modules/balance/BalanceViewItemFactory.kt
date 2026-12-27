@@ -63,8 +63,9 @@ import cash.p.terminal.strings.helpers.TranslatableString
 import cash.p.terminal.ui.compose.components.diffSign
 import cash.p.terminal.ui.compose.components.diffText
 import cash.p.terminal.wallet.AdapterState
-import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.Wallet
+import cash.p.terminal.wallet.amount.AmountUnit
+import cash.p.terminal.wallet.amount.CoinAmountFormatter
 import cash.p.terminal.wallet.balance.BalanceItem
 import cash.p.terminal.wallet.balance.BalanceViewHelper
 import cash.p.terminal.wallet.balance.BalanceViewHelper.coinValue
@@ -72,6 +73,7 @@ import cash.p.terminal.wallet.balance.BalanceViewType
 import cash.p.terminal.wallet.balance.DeemedValue
 import cash.p.terminal.wallet.hardware.HardwareDeviceLockedException
 import cash.p.terminal.wallet.hardware.findDesktopUsbSetupException
+import cash.p.terminal.wallet.models.CoinPrice
 import cash.p.terminal.wallet.policy.PlatformOperation
 import cash.p.terminal.wallet.policy.PlatformOperationSupport
 import com.piratecash.monero.signer.HardwareWalletErrorCode
@@ -112,6 +114,7 @@ data class BalanceViewItem(
     val syncErrorFromDevice: Boolean = false,
     val notSupportedOnPlatform: Boolean = false,
     val availableValue: DeemedValue<String>? = null,
+    val inSats: Boolean = false,
 )
 
 data class WarningText(
@@ -189,6 +192,7 @@ class BalanceViewItemFactory(
     private val offlineModeManager: OfflineModeManager,
     private val platformOperationSupport: PlatformOperationSupport,
     private val numberFormatter: IAppNumberFormatter,
+    private val coinAmountFormatter: CoinAmountFormatter,
 ) {
 
     private data class SyncDisplayState(
@@ -449,23 +453,21 @@ class BalanceViewItemFactory(
         state: AdapterState?,
         balance: BigDecimal,
         hideBalance: Boolean,
-        coinDecimals: Int,
-        token: Token
+        unit: AmountUnit,
     ): DeemedValue<String>? {
         if (balance <= BigDecimal.ZERO) {
             return null
         }
-        return coinDisplayValue(state, balance, hideBalance, coinDecimals, token)
+        return coinDisplayValue(state, balance, hideBalance, unit)
     }
 
     private fun coinDisplayValue(
         state: AdapterState?,
         balance: BigDecimal,
         hideBalance: Boolean,
-        coinDecimals: Int,
-        token: Token
+        unit: AmountUnit,
     ) = DeemedValue(
-        value = numberFormatter.formatCoinFull(balance, token.coin.code, coinDecimals),
+        value = coinAmountFormatter.full(balance, unit),
         dimmed = state !is AdapterState.Synced,
         visible = !hideBalance,
     )
@@ -486,16 +488,15 @@ class BalanceViewItemFactory(
         val state = item.state
         val displaySyncState = item.displaySyncState
         val latestRate = item.coinPrice
+        val unit = coinAmountFormatter.unit(wallet.token)
 
         val balanceTotalVisibility = !hideBalance
 
         val (primaryValue, secondaryValue) = BalanceViewHelper.getPrimaryAndSecondaryValues(
-            balance = item.balanceData.total,
+            item = item,
+            unit = unit,
             visible = balanceTotalVisibility,
             fullFormat = true,
-            coinDecimals = wallet.decimal,
-            dimmed = state !is AdapterState.Synced,
-            coinPrice = latestRate,
             currency = currency,
             balanceViewType = balanceViewType
         )
@@ -505,8 +506,7 @@ class BalanceViewItemFactory(
                 state = state,
                 balance = item.balanceData.timeLocked,
                 hideBalance = hideBalance,
-                coinDecimals = wallet.decimal,
-                token = wallet.token
+                unit = unit,
             )?.let {
                 // BEAM reports maturing coins here, mostly Max Privacy receipts waiting for their anonymity set.
                 val beam = wallet.token.blockchainType == BlockchainType.Beam
@@ -544,8 +544,7 @@ class BalanceViewItemFactory(
                 state = state,
                 balance = item.balanceData.pending,
                 hideBalance = hideBalance,
-                coinDecimals = wallet.decimal,
-                token = wallet.token
+                unit = unit,
             )?.let {
                 add(
                     LockedValue(
@@ -561,8 +560,7 @@ class BalanceViewItemFactory(
                 state,
                 item.balanceData.notRelayed,
                 hideBalance,
-                wallet.decimal,
-                wallet.token
+                unit,
             )?.let {
                 add(
                     LockedValue(
@@ -578,8 +576,7 @@ class BalanceViewItemFactory(
                 state,
                 item.balanceData.minimumBalance,
                 hideBalance,
-                wallet.decimal,
-                wallet.token
+                unit,
             )?.let {
                 var info =
                     TranslatableString.ResString(Res.string.Info_Reserved_Description).toString()
@@ -613,7 +610,7 @@ class BalanceViewItemFactory(
             primaryValue = primaryValue,
             secondaryValue = secondaryValue,
             lockedValues = lockedValues,
-            exchangeValue = BalanceViewHelper.rateValue(latestRate, currency, true),
+            exchangeValue = BalanceViewHelper.rateValue(latestRate?.perUnit(unit), currency, true),
             sendAvailability = sendAvailability(item, syncDisplayState.offline),
             syncingProgress = syncDisplayState.syncingProgress,
             syncingTextValue = syncDisplayState.syncingTextValue,
@@ -629,13 +626,14 @@ class BalanceViewItemFactory(
             isWatchAccount = watchAccount,
             warning = item.warning?.warningText,
             diff = item.coinPrice?.diffPercentage,
-            fullDiff = getFullDiff(item, displayDiffOptionType, currency),
+            fullDiff = getFullDiff(item, displayDiffOptionType, currency, unit),
             displayDiffOptionType = displayDiffOptionType,
             offline = syncDisplayState.offline,
             notSupportedOnPlatform = item.notSupportedOnPlatform,
             availableValue = item.takeIf { it.isMoneroAwaiting() }?.let {
-                coinDisplayValue(state, it.balanceData.available, hideBalance, wallet.decimal, wallet.token)
+                coinDisplayValue(state, it.balanceData.available, hideBalance, unit)
             },
+            inSats = unit.isSats,
         )
     }
 
@@ -676,7 +674,7 @@ class BalanceViewItemFactory(
             balance = item.balanceData.stackingUnpaid,
             visible = visible,
             fullFormat = false,
-            coinDecimals = item.wallet.decimal,
+            unit = coinAmountFormatter.unit(item.wallet.token),
             dimmed = item.state !is AdapterState.Synced
         ).run {
             copy(value = this.value + " " + item.wallet.token.coin.code.uppercase())
@@ -699,16 +697,15 @@ class BalanceViewItemFactory(
         val state = item.state
         val displaySyncState = item.displaySyncState
         val latestRate = item.coinPrice
+        val unit = coinAmountFormatter.unit(wallet.token)
 
         val balanceTotalVisibility = !hideBalance
 
         val (primaryValue, secondaryValue) = BalanceViewHelper.getPrimaryAndSecondaryValues(
-            balance = item.balanceData.total,
+            item = item,
+            unit = unit,
             visible = balanceTotalVisibility,
             fullFormat = !roundingAmount,
-            coinDecimals = wallet.decimal,
-            dimmed = state !is AdapterState.Synced,
-            coinPrice = latestRate,
             currency = currency,
             balanceViewType = balanceViewType
         )
@@ -749,7 +746,7 @@ class BalanceViewItemFactory(
             offline = syncDisplayState.offline,
             notSupportedOnPlatform = item.notSupportedOnPlatform,
             awaitingConfirmations = item.takeIf { it.isMoneroAwaiting() }?.let {
-                coinDisplayValue(state, it.balanceData.timeLocked, hideBalance, wallet.decimal, wallet.token)
+                coinDisplayValue(state, it.balanceData.timeLocked, hideBalance, unit)
             },
         )
     }
@@ -763,10 +760,13 @@ class BalanceViewItemFactory(
     private fun BalanceItem.supports(operation: PlatformOperation): Boolean =
         !notSupportedOnPlatform && platformOperationSupport.supports(operation)
 
+    private fun CoinPrice.perUnit(unit: AmountUnit) = copy(value = unit.toCoin(value))
+
     private fun getFullDiff(
         item: BalanceItem,
         displayDiffOptionType: DisplayDiffOptionType,
         currency: Currency,
+        priceUnit: AmountUnit? = null,
     ): String {
         val latestRate = item.coinPrice
         val diffPercentage = item.coinPrice?.diffPercentage
@@ -790,7 +790,7 @@ class BalanceViewItemFactory(
                     RoundingMode.HALF_UP
                 )
             } ?: return "-100%"
-            val priceChange = currentPrice - previousPrice
+            val priceChange = (currentPrice - previousPrice).let { priceUnit?.toCoin(it) ?: it }
 
             val formattedPriceChange =
                 numberFormatter.formatFiatFull(priceChange.abs(), currency.symbol)

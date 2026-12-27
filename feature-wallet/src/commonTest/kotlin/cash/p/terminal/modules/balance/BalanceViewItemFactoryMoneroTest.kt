@@ -20,6 +20,7 @@ import cash.p.terminal.wallet.entities.BalanceData
 import cash.p.terminal.wallet.entities.Coin
 import cash.p.terminal.wallet.entities.TokenType
 import cash.p.terminal.wallet.policy.PlatformOperationSupport
+import cash.p.terminal.wallet.testCoinAmountFormatter
 import io.horizontalsystems.core.IAppNumberFormatter
 import io.horizontalsystems.core.entities.Blockchain
 import io.horizontalsystems.core.entities.BlockchainType
@@ -51,13 +52,19 @@ class BalanceViewItemFactoryMoneroTest {
         offlineModeManager = mockk<OfflineModeManager>(relaxed = true),
         platformOperationSupport = mockk<PlatformOperationSupport> { every { supports(any()) } returns true },
         numberFormatter = numberFormatter,
+        coinAmountFormatter = testCoinAmountFormatter(numberFormatter),
     )
     private val currency = Currency("USD", "$", 2)
 
     @Before
     fun setUp() {
         stopKoin()
-        startKoin { modules(module { single { numberFormatter } }) }
+        startKoin {
+            modules(module {
+                single { numberFormatter }
+                single { testCoinAmountFormatter(numberFormatter) }
+            })
+        }
     }
 
     @After

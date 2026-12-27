@@ -69,6 +69,9 @@
     <string name="ledger_install_identity_app">Bunun aynı Ledger olduğunu doğrulamak için şu uygulamalardan herhangi birini Ledger Live üzerinden yükleyin: %1$s</string>
     <string name="ledger_not_found">Ledger bulunamadı. USB kablosuyla bağlayın ve kilidini açın.</string>
     <string name="ledger_usb_permission_denied">Ledger\u0027a USB erişimi reddedildi</string>
+    <string name="ledger_usb_os_access_denied">Sistem Ledger\u0027a erişimi engelliyor. Ledger talimatlarına göre udev kurallarını ekleyin ve cihazı yeniden bağlayın.</string>
+    <string name="ledger_usb_claimed_by_other_app">Ledger başka bir uygulama tarafından kullanılıyor. Ledger Live\u0027ı kapatıp tekrar deneyin.</string>
+    <string name="ledger_multiple_devices">Birden fazla Ledger cihazı bağlı. Yalnızca birini bağlı bırakıp tekrar deneyin.</string>
     <string name="ledger_device_locked">Ledger\u0027ınızın kilidini açın</string>
     <string name="ledger_device_not_set_up">Ledger henüz kurulmadı. Ledger Live ile kurun ve uygulamaları yükleyin, ardından yeniden bağlayın</string>
     <string name="ledger_no_supported_apps">Bu Ledger\u0027dan desteklenen hiçbir ağ eklenmedi</string>
@@ -553,6 +556,12 @@
     <string name="WalletConnect_Error_UnsupportedMethods">Desteklenmeyen yöntemler: %s</string>
     <string name="WalletConnect_Error_UnsupportedEvents">Desteklenmeyen olaylar: %s</string>
     <string name="WalletConnect_Error_RequestNotFoundError">Hata: istek bulunamadı</string>
+    <string name="wallet_connect_request_expired">İsteğin süresi doldu</string>
+    <string name="wallet_connect_unavailable">WalletConnect kullanılamıyor. Uygulamayı yeniden başlatın.</string>
+    <string name="wallet_connect_request_already_answered">İstek zaten yanıtlandı</string>
+    <string name="wallet_connect_transaction_status_unknown">İşlemin durumu bilinmiyor. İşlem geçmişini kontrol edin.</string>
+    <string name="wallet_connect_answer_not_delivered">İşlem gönderildi, ancak yanıt dApp\u0027e iletilemedi.</string>
+    <string name="wallet_connect_request_before_update">Bu istek güncellemeden önce geldi. İşlem geçmişini kontrol edin ve isteği dApp üzerinden tekrarlayın.</string>
     <string name="WalletConnect_NoConnection">Bağlı dApp\u0027iniz yok</string>
     <string name="WalletConnect_PendingRequests">Bekleyen istekler</string>
     <string name="wallet_connect_verify_scam_title">Bilinen dolandırıcılık</string>
@@ -1965,6 +1974,7 @@ Uygulama, kolaylık sağlaması için basit bir şifreyle yedek oluşturmanıza 
 
     <!-- Display options -->
     <string name="display_options">Görüntüleme seçenekleri</string>
+    <string name="display_options_bitcoin_unit">Bitcoin birimi</string>
     <string name="display_options_price_period">Fiyat dönemi</string>
     <string name="display_options_percent_change">% Değişim</string>
     <string name="display_options_price_change">Fiyat değişimi</string>
@@ -2196,19 +2206,21 @@ Uygulama, kolaylık sağlaması için basit bir şifreyle yedek oluşturmanıza 
     <string name="update_interval_month">1A</string>
     <string name="update_last_check_date">Son kontrol: %1$s</string>
     <string name="update_available_title">Yeni güncelleme mevcut</string>
-    <string name="update_up_to_date">Güncelleme güncel</string>
+    <string name="update_up_to_date">En son sürüm yüklü</string>
     <string name="update_now">Şimdi güncelle</string>
     <string name="update_source">Kaynak: %1$s</string>
     <string name="update_details_ellipsis">Ayrıntılar…</string>
     <string name="update_details">Ayrıntılar</string>
     <string name="update_version_label">Sürüm %1$s</string>
-    <string name="update_current_version_section">Mevcut sürüm</string>
+    <string name="update_current_version_section">En son sürüm</string>
     <string name="update_old_versions_section">ESKİ SÜRÜMLER</string>
     <string name="update_checking">Güncellemeler kontrol ediliyor…</string>
+    <string name="update_check_failed">Güncellemeler kontrol edilemedi</string>
     <string name="update_improvements_fixes">Bu güncelleme: %1$d iyileştirme, %2$d düzeltme</string>
     <string name="update_source_google_play">Play Market</string>
     <string name="update_source_fdroid">F-Droid</string>
     <string name="update_source_github">GitHub</string>
+    <string name="file_size_megabytes">%1$d MB</string>
     <string name="update_screen_title">Güncellemeler</string>
     <string name="update_interval_day_full">1 gün</string>
     <string name="update_interval_week_full">1 hafta</string>
@@ -3193,6 +3205,7 @@ Uygulama, kolaylık sağlaması için basit bir şifreyle yedek oluşturmanıza 
     <string name="swap_status_enter_amount">Ne kadar ödemek veya almak istediğinizi girin.</string>
     <string name="swap_status_calculating">Kurlar karşılaştırılıyor ve ücret hesaplanıyor…</string>
     <string name="swap_status_invalid_amount">Tutarı kontrol edin. Virgülden sonra en fazla %1$d basamak girilebilir.</string>
+    <string name="swap_status_whole_sats">Tutarı kontrol edin. Sats tam sayı olarak girilir.</string>
     <string name="swap_status_zero_amount">Tutar sıfırdan büyük olmalıdır.</string>
     <string name="swap_status_no_coin">Cüzdanınızda %1$s yok. Başka bir coin seçin.</string>
     <string name="swap_status_insufficient_hidden">Yeterli %1$s yok. Tutarı azaltın.</string>

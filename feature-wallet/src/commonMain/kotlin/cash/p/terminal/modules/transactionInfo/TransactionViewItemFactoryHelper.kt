@@ -2,6 +2,7 @@ package cash.p.terminal.modules.transactionInfo
 
 import cash.p.beam.BeamTransactionDirection
 import cash.p.terminal.entities.transactionrecords.beam.BeamTransactionRecord
+import cash.p.terminal.entities.unit
 import cash.p.terminal.modules.transactions.failureReasonText
 import cash.p.terminal.modules.transactions.statusTitle
 import cash.p.terminal.core.MoneroUnlockProgress
@@ -32,6 +33,7 @@ import cash.p.terminal.modules.transactions.getSenderAddresses
 import cash.p.terminal.modules.transactions.isIncomingForAmlCheck
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.icon_24_nft_placeholder
+import cash.p.terminal.wallet.amount.CoinAmountFormatter
 import io.horizontalsystems.core.Translator
 import cash.p.terminal.strings.helpers.shorten
 import cash.p.terminal.ui_compose.ColorName
@@ -116,6 +118,8 @@ object TransactionViewItemFactoryHelper {
     val zeroAddress = "0x0000000000000000000000000000000000000000"
     private val numberFormatter: IAppNumberFormatter
         get() = getKoinInstance()
+    private val coinAmountFormatter: CoinAmountFormatter
+        get() = getKoinInstance()
     private val addressMetadataManager: AddressMetadataManager
         get() = getKoinInstance()
 
@@ -132,7 +136,7 @@ object TransactionViewItemFactoryHelper {
             }
         }
         val feeInCoin = transactionValue.decimalValue?.let { decimalValue ->
-            numberFormatter.formatCoinFull(decimalValue, transactionValue.coinCode, 8)
+            coinAmountFormatter.full(decimalValue, coinAmountFormatter.unit(transactionValue, 8))
         } ?: ""
 
         return feeInCoin + (if (feeInFiat != null) " | $feeInFiat" else "")
@@ -260,8 +264,7 @@ object TransactionViewItemFactoryHelper {
                     false -> "-"
                     else -> ""
                 }
-                val valueWithCoinCode =
-                    numberFormatter.formatCoinNotRounded(decimalValue.abs(), value.coinCode, 8)
+                val valueWithCoinCode = exactAmount(decimalValue.abs(), value)
                 if (amount is EvmTransactionRecord.Amount.Extremum && incoming != null) {
                     val suffix =
                         if (incoming) Translator.getString(Res.string.Swap_AmountMin) else Translator.getString(
@@ -290,6 +293,9 @@ object TransactionViewItemFactoryHelper {
             amountType,
         )
     }
+
+    private fun exactAmount(amount: BigDecimal, value: TransactionValue): String =
+        coinAmountFormatter.exact(amount, coinAmountFormatter.unit(value, 8))
 
     private fun getHistoricalRate(
         rate: CurrencyValue?,
@@ -507,6 +513,7 @@ object TransactionViewItemFactoryHelper {
         amountsExact: Boolean = true,
         awaitingResult: Boolean = false,
         guaranteedOut: TransactionValue? = null,
+        blockchainTypeOut: BlockchainType? = null,
         hideAmount: Boolean = false,
     ): List<TransactionInfoViewItem> = buildList {
         swapPriceValues(valueIn, valueOut, rates)?.let { (priceValueOne, priceValueTwo) ->
@@ -523,7 +530,7 @@ object TransactionViewItemFactoryHelper {
         } else if (amountsExact) {
             marketPriceDeviation(valueIn, valueOut, rates)?.let { add(TransactionInfoViewItem.PriceDeviation(it)) }
         }
-        guaranteedOut?.let { add(getGuaranteedAmount(it, rates[it.coinUid], hideAmount)) }
+        guaranteedOut?.let { add(getGuaranteedAmount(it, blockchainTypeOut, rates[it.coinUid], hideAmount)) }
         val provider = providerName ?: addressMetadataManager.mapped(blockchainType, exchangeAddress)
         add(
             providerIcon?.let { TransactionInfoViewItem.Provider(provider, it) }
@@ -559,13 +566,15 @@ object TransactionViewItemFactoryHelper {
 
     private fun getGuaranteedAmount(
         value: TransactionValue,
+        blockchainType: BlockchainType?,
         rate: CurrencyValue?,
         hideAmount: Boolean,
     ): TransactionInfoViewItem {
         if (hideAmount) return TransactionInfoViewItem.GuaranteedAmount("*****", "*****")
         val amount = value.decimalValue
+        val unit = coinAmountFormatter.unit(blockchainType, value.coinCode, 8)
         return TransactionInfoViewItem.GuaranteedAmount(
-            value = amount?.let { numberFormatter.formatCoinNotRounded(it, value.coinCode, 8) } ?: "---",
+            value = amount?.let { coinAmountFormatter.exact(it, unit) } ?: "---",
             fiatValue = amount?.let {
                 rate?.let { numberFormatter.formatFiatFull(it.value * amount, it.currency.symbol) }
             },
@@ -637,11 +646,7 @@ object TransactionViewItemFactoryHelper {
         } ?: "---"
 
         val coinAmountFormatted = value.decimalValue?.let { decimalValue ->
-            numberFormatter.formatCoinNotRounded(
-                decimalValue,
-                value.coinCode,
-                8
-            )
+            exactAmount(decimalValue, value)
         } ?: ""
 
         val coinAmountString = when {
@@ -899,34 +904,28 @@ object TransactionViewItemFactoryHelper {
         amountIn: BigDecimal,
         coinCodeOut: String,
         coinCodeIn: String,
+        blockchainTypeOut: BlockchainType?,
         hideAmount: Boolean
     ): List<TransactionInfoViewItem> {
+        val unitOut = coinAmountFormatter.unit(blockchainTypeOut, coinCodeOut, 8)
+        fun amountOutText(amount: BigDecimal) =
+            if (hideAmount) "*****" else coinAmountFormatter.exact(amount, unitOut)
         val items = mutableListOf<TransactionInfoViewItem>()
 
         // Announced Amount - sensitive, clickable
-        val announcedAmountFormatted = if (hideAmount) {
-            "*****"
-        } else {
-            numberFormatter.formatCoinNotRounded(amountOut, coinCodeOut, 8)
-        }
         items.add(
             TransactionInfoViewItem.ValueClickable(
                 Translator.getString(Res.string.TransactionInfo_AnnouncedAmount),
-                announcedAmountFormatted
+                amountOutText(amountOut)
             )
         )
 
         // Expected Amount (only if available) - sensitive, clickable
         amountOutReal?.let { real ->
-            val executedAmountFormatted = if (hideAmount) {
-                "*****"
-            } else {
-                numberFormatter.formatCoinNotRounded(real, coinCodeOut, 8)
-            }
             items.add(
                 TransactionInfoViewItem.ValueClickable(
                     Translator.getString(Res.string.transaction_info_executed_amount),
-                    executedAmountFormatted
+                    amountOutText(real)
                 )
             )
 

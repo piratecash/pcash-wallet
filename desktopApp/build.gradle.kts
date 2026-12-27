@@ -47,6 +47,8 @@ dependencies {
     implementation(platform(libs.koin.bom))
     implementation(libs.koin.core)
     implementation(compose.desktop.currentOs)
+    testImplementation(kotlin("test"))
+    testImplementation(libs.ledger.kit)
 }
 
 // mwebd ships full-protobuf gencode; a second, lite copy of com.google.protobuf fails its runtime version check.
@@ -77,6 +79,7 @@ val openpnpCaptureJar = runtimeJar(openpnpCapture.group, openpnpCapture.name)
 val jnaJar = runtimeJar("net.java.dev.jna", "jna")
 val usb4java = libs.usb4java.get()
 val usb4javaJar = runtimeJar(usb4java.group, usb4java.name)
+val hid4javaJar = runtimeJar("org.hid4java", "hid4java")
 
 // Compose picks the app-resources subdirectory by this name; the BEAM and Zcash jars name their natives by Rust target triple.
 val rustTripleResourceDirs = mapOf(
@@ -180,6 +183,12 @@ val stageNativeResources = tasks.register<Sync>("stageNativeResources") {
         }
         includeEmptyDirs = false
     }
+    // hid4java bundles hidapi for many targets plus libhidapi-libusb.so on Linux; stage only the supported hidraw/native binaries.
+    from({ hid4javaJar.map(::zipTree) }) {
+        include("darwin-aarch64/libhidapi.dylib", "win32-x86-64/hidapi.dll", "linux-x86-64/libhidapi.so")
+        eachFile { path = "${jnaNativeResourceDirs.getValue(relativePath.segments[0])}/$name" }
+        includeEmptyDirs = false
+    }
     // GPL-3.0 covers the bundled tor and requires its text to ship with it.
     from(files("THIRD_PARTY_NOTICES.md", "licenses")) { into("common/licenses") }
     if (hostTorDir != null) {
@@ -206,7 +215,7 @@ val stageNativeResources = tasks.register<Sync>("stageNativeResources") {
 
 val packagedNativeLibraries = listOf(
     "sqlcipher_jni", "beam_sdk_kmp", "openpnp-capture", "jnidispatch", "monerujo", "zcash_sdk_kmp", "dashjbls",
-    "usb4java",
+    "usb4java", "hidapi",
 )
 val packagedNativeTargets = listOf("macos-arm64", "linux-x64", "windows-x64")
 
@@ -272,7 +281,7 @@ val verifyNativeResources = tasks.register("verifyNativeResources") {
                 check(foreign.isEmpty()) { "$native imports libraries a user's Mac does not have: $foreign" }
             }
         }
-        listOf("THIRD_PARTY_NOTICES.md", "GPL-3.0.txt").forEach { fileName ->
+        listOf("THIRD_PARTY_NOTICES.md", "GPL-3.0.txt", "hid4java-MIT.txt", "hidapi-BSD-3-Clause.txt").forEach { fileName ->
             val notice = File(prepareAppResources.get().destinationDir, "licenses/$fileName")
             check(notice.isFile) { "License notice is missing from the app resources: $notice" }
         }
@@ -423,7 +432,8 @@ tasks.withType<JavaExec>().configureEach {
 
 afterEvaluate {
     // Only the packaged launcher expands $APPDIR; Gradle-run JVMs get the prepared resources dir instead.
-    val appResourcesLibraryPath = "-Djava.library.path=${tasks.named<Sync>("prepareAppResources").get().destinationDir}"
+    val appResourcesDir = tasks.named<Sync>("prepareAppResources").get().destinationDir
+    val appResourcesLibraryPath = "-Djava.library.path=$appResourcesDir"
     tasks.named<JavaExec>("runRelease") { jvmArgs(appResourcesLibraryPath) }
     tasks.named<JavaExec>("run") {
         dependsOn(verifyNativeResources)
@@ -431,5 +441,12 @@ afterEvaluate {
         if (isMacOs) {
             jvmArgs("-Xdock:name=$applicationName")
         }
+    }
+    tasks.withType<Test>().configureEach {
+        dependsOn(verifyNativeResources)
+        systemProperty("compose.application.resources.dir", appResourcesDir.absolutePath)
+        systemProperty("jna.boot.library.path", appResourcesDir.absolutePath)
+        systemProperty("jna.library.path", appResourcesDir.absolutePath)
+        systemProperty("jna.nounpack", "true")
     }
 }

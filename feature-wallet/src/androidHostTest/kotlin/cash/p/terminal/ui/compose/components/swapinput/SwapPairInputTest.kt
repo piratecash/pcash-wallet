@@ -3,6 +3,7 @@ package cash.p.terminal.ui.compose.components.swapinput
 import android.app.Application
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
@@ -20,7 +21,9 @@ import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.dp
+import cash.p.terminal.modules.amount.SatsVisualTransformation
 import cash.p.terminal.modules.multiswap.SwapInputMode
+import cash.p.terminal.modules.premium.previewNumberFormatter
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -235,6 +238,20 @@ class SwapPairInputTest {
         val caret = coin.fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange].end
         assertEquals(top.value.coinText.length, caret)
         assertEquals(boundsBefore, coin.getBoundsInRoot())
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h640dp")
+    fun longSatsAmount_narrowScreen_fitsTogetherWithItsUnit() {
+        val sats = SatsVisualTransformation(previewNumberFormatter(), "sats", Color.Gray)
+        setContent(emptySide.copy(coinText = "2100000000000000", sats = sats))
+
+        val field = composeRule.onNodeWithContentDescription("You pay, amount in sats").fetchSemanticsNode()
+        val layouts = mutableListOf<TextLayoutResult>()
+        field.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+
+        assertEquals("2,100,000,000,000,000 sats", layouts.single().layoutInput.text.text)
+        assertTrue(layouts.single().size.width <= field.size.width)
     }
 
     @Test

@@ -12,12 +12,14 @@ import cash.p.terminal.core.notifications.polling.TransactionPollingManager
 import cash.p.terminal.entities.TransactionValue
 import cash.p.terminal.entities.TransactionValue.CoinValue
 import cash.p.terminal.entities.transactionrecords.TransactionRecord
+import cash.p.terminal.entities.unit
 import cash.p.terminal.modules.premium.settings.PollingInterval
 import cash.p.terminal.modules.transactions.FilterTransactionType
 import cash.p.terminal.premium.domain.usecase.CheckPremiumUseCase
 import cash.p.terminal.wallet.IWalletManager
 import cash.p.terminal.wallet.MarketKitWrapper
 import cash.p.terminal.wallet.Wallet
+import cash.p.terminal.wallet.amount.CoinAmountFormatter
 import io.horizontalsystems.core.IAppNumberFormatter
 import cash.p.terminal.wallet.transaction.TransactionSource
 import io.horizontalsystems.core.CurrencyManager
@@ -45,6 +47,7 @@ class TransactionMonitor(
     private val checkPremiumUseCase: CheckPremiumUseCase,
     private val currencyManager: CurrencyManager,
     private val numberFormatter: IAppNumberFormatter,
+    private val coinAmountFormatter: CoinAmountFormatter,
     private val pollingManager: TransactionPollingManager,
     private val effectiveMonitoredChains: EffectiveMonitoredChains,
 ) {
@@ -273,7 +276,7 @@ class TransactionMonitor(
     ): String? {
         if (!showCoinAmount || mainValue == null) return null
         val decimalValue = mainValue.decimalValue ?: return null
-        return numberFormatter.formatCoinFull(decimalValue, mainValue.coinCode, mainValue.decimals ?: 8)
+        return coinAmountFormatter.full(decimalValue.abs(), coinAmountFormatter.unit(mainValue))
     }
 
     private fun buildFiatText(

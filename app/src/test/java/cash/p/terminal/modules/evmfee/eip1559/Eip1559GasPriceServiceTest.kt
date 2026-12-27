@@ -1,9 +1,12 @@
 package cash.p.terminal.modules.evmfee.eip1559
 
+import cash.p.terminal.modules.evmfee.FeeSettingsWarning
 import cash.p.terminal.modules.evmfee.GasPriceInfo
 import cash.p.terminal.ui_compose.entities.DataState
+import cash.p.terminal.wallet.Warning
 import io.horizontalsystems.ethereumkit.core.eip1559.Eip1559GasPriceProvider
 import io.horizontalsystems.ethereumkit.core.eip1559.FeeHistory
+import io.horizontalsystems.ethereumkit.models.Chain
 import io.horizontalsystems.ethereumkit.models.GasPrice
 import io.mockk.every
 import io.mockk.mockk
@@ -29,7 +32,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 class Eip1559GasPriceServiceTest {
 
     private val gasProvider = mockk<Eip1559GasPriceProvider>()
-    private val service = Eip1559GasPriceService(gasProvider, Flowable.empty())
+    private val service = Eip1559GasPriceService(gasProvider, Flowable.empty(), Chain.Ethereum)
     private val collectorScope = CoroutineScope(Dispatchers.Unconfined)
 
     @After
@@ -93,9 +96,7 @@ class Eip1559GasPriceServiceTest {
     @Test
     fun start_withInitialGasPrice_keepsDappMaxFeeAndPriorityFee() {
         val dappGasPrice = GasPrice.Eip1559(maxFeePerGas = 1_500_000_000, maxPriorityFeePerGas = 1_000_000_000)
-        val service = Eip1559GasPriceService(gasProvider, Flowable.empty(), initialGasPrice = dappGasPrice)
-
-        service.start()
+        val service = startedDappService(dappGasPrice)
 
         val state = service.stateFlow.value
         val gasPrice = state.dataOrNull?.gasPrice as? GasPrice.Eip1559
@@ -107,7 +108,7 @@ class Eip1559GasPriceServiceTest {
     @Test
     fun start_historyBelowMinGasPrice_recommendsMinimumWithHeadroom() = runBlocking {
         val minGasPrice = GasPrice.Eip1559(maxFeePerGas = 1_000, maxPriorityFeePerGas = 300)
-        val service = Eip1559GasPriceService(gasProvider, Flowable.empty(), minGasPrice = minGasPrice)
+        val service = Eip1559GasPriceService(gasProvider, Flowable.empty(), Chain.Ethereum, minGasPrice)
         stubFetches(Single.just(feeHistory))
 
         service.start()
@@ -117,6 +118,122 @@ class Eip1559GasPriceServiceTest {
         assertEquals(1_250L, gasPrice?.maxFeePerGas)
         assertEquals(300L, gasPrice?.maxPriorityFeePerGas)
     }
+
+    @Test
+    fun start_robinhoodPaidHistory_recommendsZeroTipWithBaseFeeHeadroom() = runBlocking {
+        val gasPrice = startedService(Chain.RobinhoodChain).eip1559Price()
+
+        assertEquals(0L, gasPrice.maxPriorityFeePerGas)
+        assertEquals(ROBINHOOD_MAX_FEE, gasPrice.maxFeePerGas)
+    }
+
+    @Test
+    fun setPriorityFee_robinhood_raisesMaxFeeByTipWithoutWarnings() = runBlocking {
+        val service = startedService(Chain.RobinhoodChain)
+
+        service.changeTip(200)
+
+        assertEquals(200L, service.eip1559Price().maxPriorityFeePerGas)
+        assertEquals(ROBINHOOD_MAX_FEE + 200, service.eip1559Price().maxFeePerGas)
+        assertEquals(emptyList<Warning>(), service.stateFlow.value.dataOrNull?.warnings)
+    }
+
+    @Test
+    fun setPriorityFee_robinhoodTipLowered_returnsMaxFeeToBase() = runBlocking {
+        val service = startedService(Chain.RobinhoodChain)
+        service.changeTip(200)
+
+        service.changeTip(0)
+
+        assertEquals(ROBINHOOD_MAX_FEE, service.eip1559Price().maxFeePerGas)
+    }
+
+    @Test
+    fun setPriorityFee_robinhoodTypedMaxFee_recalculatesFromRecommended() = runBlocking {
+        val service = startedService(Chain.RobinhoodChain)
+        service.setGasPrice(maxFee = 10, priorityFee = 0)
+
+        service.changeTip(60)
+
+        assertEquals(ROBINHOOD_MAX_FEE + 60, service.eip1559Price().maxFeePerGas)
+    }
+
+    @Test
+    fun setPriorityFee_negativeTip_countsAsZero() = runBlocking {
+        val service = startedService(Chain.RobinhoodChain)
+
+        service.changeTip(-40)
+
+        assertEquals(0L, service.eip1559Price().maxPriorityFeePerGas)
+        assertEquals(ROBINHOOD_MAX_FEE, service.eip1559Price().maxFeePerGas)
+    }
+
+    @Test
+    fun setGasPrice_robinhoodAfterTip_keepsTypedMaxFee() = runBlocking {
+        val service = startedService(Chain.RobinhoodChain)
+        service.changeTip(200)
+
+        service.setGasPrice(maxFee = 140, priorityFee = 200)
+
+        assertEquals(140L, service.eip1559Price().maxFeePerGas)
+    }
+
+    @Test
+    fun setPriorityFee_robinhoodDappPrice_raisesCapOnlyToCoverTip() {
+        val service = startedDappService(GasPrice.Eip1559(maxFeePerGas = 25, maxPriorityFeePerGas = 10))
+
+        service.changeTip(40)
+        assertEquals(40L, service.eip1559Price().maxFeePerGas)
+
+        service.changeTip(5)
+        assertEquals(25L, service.eip1559Price().maxFeePerGas)
+    }
+
+    @Test
+    fun setRecommended_dappPrice_publishesLoadingUntilHistoryArrives() {
+        val service = startedDappService(GasPrice.Eip1559(maxFeePerGas = 25, maxPriorityFeePerGas = 10))
+        stubFetches(SingleSubject.create())
+
+        service.setRecommended()
+
+        assertEquals(DataState.Loading, service.stateFlow.value)
+    }
+
+    @Test
+    fun setPriorityFee_robinhoodTipFarAboveBaseFee_warnsOverpricing() = runBlocking {
+        val service = startedService(Chain.RobinhoodChain)
+
+        service.changeTip(ROBINHOOD_MAX_FEE * 11)
+
+        assertEquals(listOf(FeeSettingsWarning.Overpricing), service.stateFlow.value.dataOrNull?.warnings)
+    }
+
+    @Test
+    fun setPriorityFee_otherChain_keepsMaxFee() = runBlocking {
+        val service = startedService(Chain.Ethereum)
+
+        service.changeTip(25)
+
+        assertEquals(25L, service.eip1559Price().maxPriorityFeePerGas)
+        assertEquals(RECOMMENDED_MAX_FEE, service.eip1559Price().maxFeePerGas)
+    }
+
+    private suspend fun startedService(chain: Chain): Eip1559GasPriceService {
+        stubFetches(Single.just(feeHistory))
+        val service = Eip1559GasPriceService(gasProvider, Flowable.empty(), chain)
+        service.start()
+        withTimeout(TIMEOUT_MS) { service.stateFlow.first { it is DataState.Success } }
+        return service
+    }
+
+    private fun startedDappService(gasPrice: GasPrice.Eip1559) =
+        Eip1559GasPriceService(gasProvider, Flowable.empty(), Chain.RobinhoodChain, initialGasPrice = gasPrice)
+            .apply { start() }
+
+    private fun Eip1559GasPriceService.changeTip(tip: Long) = setPriorityFee(eip1559Price().maxFeePerGas, tip)
+
+    private fun Eip1559GasPriceService.eip1559Price() =
+        stateFlow.value.dataOrNull?.gasPrice as GasPrice.Eip1559
 
     private fun stubFetches(vararg fetches: Single<FeeHistory>) {
         every { gasProvider.feeHistorySingle(any(), any(), any()) } returnsMany fetches.toList()
@@ -146,5 +263,7 @@ class Eip1559GasPriceServiceTest {
         )
         // (base 100 + tip 20) with the 125% headroom.
         const val RECOMMENDED_MAX_FEE = 150L
+        // Base 100 with the 125% headroom, no tip.
+        const val ROBINHOOD_MAX_FEE = 125L
     }
 }

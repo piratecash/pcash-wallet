@@ -318,6 +318,29 @@ class PendingBalanceCalculatorTest {
     }
 
     @Test
+    fun adjustBalance_thorchainPendingWithTxHashBalanceMoved_keepsPendingForHistory() = runTest(dispatcher) {
+        listOf(BlockchainType.Thorchain, BlockchainType.Mayachain).forEach { blockchainType ->
+            val calculator = PendingBalanceCalculator(pendingRepository, dispatcherProvider)
+            val wallet = createNativeWallet(blockchainType, coinUid = "native-coin", decimals = 9)
+            calculator.onPendingInserted(
+                createPendingEntity(
+                    id = blockchainType.uid,
+                    blockchainTypeUid = blockchainType.uid,
+                    txHash = "HASH",
+                    coinUid = "native-coin",
+                )
+            )
+
+            val adjusted = calculator.adjustBalance(wallet, BalanceData(available = BigDecimal("7.2657")))
+            advanceUntilIdle()
+
+            assertEquals(0, BigDecimal("7.2657").compareTo(adjusted.available))
+            coVerify(exactly = 1) { pendingRepository.markBalanceConfirmed(listOf(blockchainType.uid)) }
+        }
+        coVerify(exactly = 0) { pendingRepository.deleteByIds(any()) }
+    }
+
+    @Test
     fun adjustBalance_zcashPendingExists_returnsSdkBalanceWithoutLocalDeduction() = runTest(dispatcher) {
         val calculator = PendingBalanceCalculator(pendingRepository, dispatcherProvider)
         calculator.onPendingInserted(createPendingEntity("zcash-pending"))
@@ -384,13 +407,16 @@ class PendingBalanceCalculatorTest {
         }
     }
 
-    private fun createMoneroWallet(): Wallet {
+    private fun createMoneroWallet(): Wallet =
+        createNativeWallet(BlockchainType.Monero, coinUid = "monero", decimals = 12)
+
+    private fun createNativeWallet(blockchainType: BlockchainType, coinUid: String, decimals: Int): Wallet {
         val account = mockk<Account> { every { id } returns "account-1" }
         val token = mockk<Token> {
-            every { coin } returns Coin(uid = "monero", name = "Monero", code = "XMR")
+            every { coin } returns Coin(uid = coinUid, name = coinUid, code = coinUid)
             every { type } returns TokenType.Native
-            every { blockchainType } returns BlockchainType.Monero
-            every { decimals } returns 12
+            every { this@mockk.blockchainType } returns blockchainType
+            every { this@mockk.decimals } returns decimals
         }
         return mockk {
             every { this@mockk.account } returns account

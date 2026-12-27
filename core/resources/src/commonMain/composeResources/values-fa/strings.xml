@@ -69,6 +69,9 @@
     <string name="ledger_install_identity_app">برای تأیید اینکه این همان Ledger است، یکی از این برنامه‌ها را از طریق Ledger Live نصب کنید: %1$s</string>
     <string name="ledger_not_found">Ledger پیدا نشد. آن را با کابل USB وصل کنید و قفلش را باز کنید.</string>
     <string name="ledger_usb_permission_denied">دسترسی USB به Ledger رد شد</string>
+    <string name="ledger_usb_os_access_denied">سیستم دسترسی به Ledger را مسدود کرده است. قوانین udev را طبق دستورالعمل Ledger اضافه کنید و دوباره وصل کنید.</string>
+    <string name="ledger_usb_claimed_by_other_app">برنامه دیگری در حال استفاده از Ledger است. Ledger Live را ببندید و دوباره تلاش کنید.</string>
+    <string name="ledger_multiple_devices">چند دستگاه Ledger متصل است. فقط یکی را متصل نگه دارید و دوباره تلاش کنید.</string>
     <string name="ledger_device_locked">قفل Ledger را باز کنید</string>
     <string name="ledger_device_not_set_up">Ledger هنوز راه‌اندازی نشده است. آن را راه‌اندازی کنید و برنامه‌ها را از طریق Ledger Live نصب کنید، سپس دوباره متصل شوید</string>
     <string name="ledger_no_supported_apps">هیچ شبکه پشتیبانی‌شده‌ای از این Ledger افزوده نشد</string>
@@ -553,6 +556,12 @@
     <string name="WalletConnect_Error_UnsupportedMethods">روش‌های پشتیبانی‌نشده: %s</string>
     <string name="WalletConnect_Error_UnsupportedEvents">رویدادهای پشتیبانی‌نشده: %s</string>
     <string name="WalletConnect_Error_RequestNotFoundError">خطا: درخواست پیدا نشد</string>
+    <string name="wallet_connect_request_expired">درخواست منقضی شده است</string>
+    <string name="wallet_connect_unavailable">WalletConnect در دسترس نیست. برنامه را دوباره راه‌اندازی کنید.</string>
+    <string name="wallet_connect_request_already_answered">به این درخواست قبلاً پاسخ داده شده است</string>
+    <string name="wallet_connect_transaction_status_unknown">وضعیت تراکنش نامشخص است. تاریخچهٔ تراکنش‌ها را بررسی کنید.</string>
+    <string name="wallet_connect_answer_not_delivered">تراکنش ارسال شد، اما پاسخ به dApp نرسید.</string>
+    <string name="wallet_connect_request_before_update">این درخواست پیش از به‌روزرسانی رسیده است. تاریخچهٔ تراکنش‌ها را بررسی کنید و آن را از dApp تکرار کنید.</string>
     <string name="WalletConnect_NoConnection">هیچ dApp متصلی ندارید</string>
     <string name="WalletConnect_PendingRequests">درخواست‌های در انتظار</string>
     <string name="wallet_connect_verify_scam_title">کلاهبرداری شناخته‌شده</string>
@@ -1968,6 +1977,7 @@
 
     <!-- Display options -->
     <string name="display_options">گزینه‌های نمایش</string>
+    <string name="display_options_bitcoin_unit">واحد بیت‌کوین</string>
     <string name="display_options_price_period">دوره قیمت</string>
     <string name="display_options_percent_change">% تغییر</string>
     <string name="display_options_price_change">تغییر قیمت</string>
@@ -2205,13 +2215,15 @@
     <string name="update_details_ellipsis">جزئیات…</string>
     <string name="update_details">جزئیات</string>
     <string name="update_version_label">نسخه %1$s</string>
-    <string name="update_current_version_section">نسخه فعلی</string>
+    <string name="update_current_version_section">آخرین نسخه</string>
     <string name="update_old_versions_section">نسخه‌های قدیمی</string>
     <string name="update_checking">در حال بررسی به‌روزرسانی‌ها…</string>
+    <string name="update_check_failed">بررسی به‌روزرسانی‌ها ناموفق بود</string>
     <string name="update_improvements_fixes">این به‌روزرسانی: %1$d بهبود، %2$d رفع اشکال</string>
     <string name="update_source_google_play">Play Market</string>
     <string name="update_source_fdroid">F-Droid</string>
     <string name="update_source_github">GitHub</string>
+    <string name="file_size_megabytes">%1$d مگابایت</string>
     <string name="update_screen_title">به‌روزرسانی‌ها</string>
     <string name="update_interval_day_full">1 روز</string>
     <string name="update_interval_week_full">1 هفته</string>
@@ -3197,6 +3209,7 @@
     <string name="swap_status_enter_amount">مشخص کنید چه مقدار می‌خواهید بپردازید یا دریافت کنید.</string>
     <string name="swap_status_calculating">در حال مقایسه نرخ‌ها و محاسبه کارمزد…</string>
     <string name="swap_status_invalid_amount">مبلغ را بررسی کنید. تا %1$d رقم اعشار مجاز است.</string>
+    <string name="swap_status_whole_sats">مبلغ را بررسی کنید. مقدار sats باید عدد صحیح باشد.</string>
     <string name="swap_status_zero_amount">مبلغ باید بیشتر از صفر باشد.</string>
     <string name="swap_status_no_coin">در کیف پول شما %1$s وجود ندارد. ارز دیگری انتخاب کنید.</string>
     <string name="swap_status_insufficient_hidden">%1$s کافی نیست. مبلغ را کاهش دهید.</string>

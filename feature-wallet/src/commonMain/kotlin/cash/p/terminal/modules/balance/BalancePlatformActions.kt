@@ -1,5 +1,8 @@
 package cash.p.terminal.modules.balance
 
+import cash.p.terminal.core.managers.TonConnectManager
+import cash.p.terminal.modules.walletconnect.ConnectionLinkResult
+import cash.p.terminal.modules.walletconnect.WalletConnectEntry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 
@@ -10,9 +13,18 @@ interface BalancePlatformActions {
 
     val connectionsSupported: Boolean
 
-    /** Opens a WalletConnect or TON Connect link; `false` when [text] is neither. */
-    fun openConnectionLink(text: String, scope: CoroutineScope, onPairingResult: (paired: Boolean) -> Unit): Boolean
+    /** Opens a WalletConnect or TON Connect link; null when [text] is neither. */
+    suspend fun openConnectionLink(text: String, scope: CoroutineScope): ConnectionLinkResult?
 
     fun onBalancePageActive()
     fun onBalancePageInactive()
 }
+
+/** WalletConnect first, then TON Connect; null when [text] is a link of neither. */
+suspend fun openDAppLink(
+    text: String,
+    scope: CoroutineScope,
+    walletConnectEntry: WalletConnectEntry,
+    tonConnectManager: TonConnectManager,
+): ConnectionLinkResult? = walletConnectEntry.openConnectionLink(text)
+    ?: ConnectionLinkResult.Paired.takeIf { tonConnectManager.openConnectionLink(text, scope) }

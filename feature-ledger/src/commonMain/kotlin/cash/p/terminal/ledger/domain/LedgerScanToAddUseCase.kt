@@ -45,14 +45,34 @@ class LedgerScanToAddUseCase(
 
     private suspend fun readProven(account: Account, queries: List<TokenQuery>): LedgerKeyRead {
         val proof = appAccess.verifyIdentity(account, queries)
+        val beforeGeneration = proof.transportGeneration
+        var verifiedAfterReconnect = false
         // Starting in the proven app skips one switch and ties every later app back to the proven device.
         val ordered = proof.app?.let { app -> queries.sortedBy { appAccess.appNameFor(it) != app } } ?: queries
         return try {
-            keyReader.read(ordered, proof.connectionId) {}
+            val read = keyReader.read(ordered, proof.connectionId) {}
+            if (read.keys.isNotEmpty() && appAccess.transportGeneration != beforeGeneration) {
+                val verifiedGen = read.verifiedGeneration
+                // Re-checked with no skipped apps and matching stored key means ensureSameDevice proved this account.
+                val alreadyConfirmed = verifiedGen != null &&
+                    read.skipped.isEmpty() &&
+                    appAccess.matchesStoredKey(account, read.keys.first())
+                if (alreadyConfirmed) {
+                    appAccess.refreshProof(account.id, proof.connectionId, verifiedGen)
+                } else {
+                    appAccess.confirmIdentity(account, proof.app, proof.connectionId)
+                }
+                verifiedAfterReconnect = true
+            }
+            read
         } catch (error: LedgerIdentityMismatchException) {
             // Another device answered on the proven connection, so the proof no longer holds.
             appAccess.forgetProof(account.id)
             throw error
+        } finally {
+            if (appAccess.transportGeneration != beforeGeneration && !verifiedAfterReconnect) {
+                appAccess.forgetProof(account.id)
+            }
         }
     }
 }
