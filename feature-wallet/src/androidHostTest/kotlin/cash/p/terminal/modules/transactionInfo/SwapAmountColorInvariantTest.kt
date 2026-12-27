@@ -18,6 +18,7 @@ import cash.p.terminal.modules.offline.OfflineOperationGate
 import cash.p.terminal.modules.transactions.TransactionItem
 import cash.p.terminal.modules.transactions.TransactionViewItemFactory
 import cash.p.terminal.modules.transactions.poison_status.PoisonStatus
+import cash.p.terminal.wallet.testCoinAmountFormatter
 import io.horizontalsystems.core.Translator
 import cash.p.terminal.modules.multiswap.providers.AndroidUnstoppableProviderTitles
 import cash.p.terminal.wallet.MarketKitWrapper
@@ -79,6 +80,7 @@ class SwapAmountColorInvariantTest {
             modules(
                 module {
                     single { numberFormatter }
+                    single { testCoinAmountFormatter(numberFormatter) }
                     single { contactsRepository }
                     single { addressLabelManager }
                     single {
@@ -119,7 +121,7 @@ class SwapAmountColorInvariantTest {
             balanceHiddenManager = balanceHiddenManager,
             swapProviderTransactionsStorage = swapProviderTransactionsStorage,
             swapTransactionMatcher = swapTransactionMatcher,
-            numberFormatter = numberFormatter,
+            coinAmountFormatter = testCoinAmountFormatter(numberFormatter),
             marketKit = marketKit,
             localStorage = localStorage,
             poisonAddressManager = poisonAddressManager,

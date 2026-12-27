@@ -2,14 +2,20 @@ package cash.p.terminal.entities
 
 import cash.p.terminal.core.getKoinInstance
 import cash.p.terminal.wallet.Token
+import cash.p.terminal.wallet.amount.CoinAmountFormatter
 import cash.p.terminal.wallet.entities.Coin
-import io.horizontalsystems.core.IAppNumberFormatter
+import io.horizontalsystems.core.entities.BlockchainType
 import java.math.BigDecimal
 import java.math.BigInteger
 
-data class CoinValue(val coin: Coin, val decimal: Int, val value: BigDecimal) {
+data class CoinValue(
+    val coin: Coin,
+    val decimal: Int,
+    val value: BigDecimal,
+    val blockchainType: BlockchainType? = null,
+) {
 
-    constructor(token: Token, value: BigDecimal) : this(token.coin, token.decimals, value)
+    constructor(token: Token, value: BigDecimal) : this(token.coin, token.decimals, value, token.blockchainType)
 
     override fun equals(other: Any?): Boolean {
         if (other is CoinValue) {
@@ -26,7 +32,8 @@ data class CoinValue(val coin: Coin, val decimal: Int, val value: BigDecimal) {
     }
 
     fun getFormattedFull(): String {
-        return getKoinInstance<IAppNumberFormatter>().formatCoinFull(value, coin.code, 8)
+        val formatter = getKoinInstance<CoinAmountFormatter>()
+        return formatter.full(value, formatter.unit(blockchainType, coin.code, 8))
     }
 }
 

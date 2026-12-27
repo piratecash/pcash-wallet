@@ -6,6 +6,7 @@ import cash.p.terminal.entities.Address
 import cash.p.terminal.modules.amount.AmountValidator
 import cash.p.terminal.wallet.IAdapterManager
 import cash.p.terminal.wallet.Wallet
+import cash.p.terminal.wallet.amount.AmountUnit
 import cash.p.terminal.wallet.isLitecoinMweb
 import io.horizontalsystems.bitcoincore.core.IPluginData
 import io.horizontalsystems.bitcoincore.storage.UnspentOutputInfo
@@ -17,7 +18,7 @@ import java.math.BigDecimal
 
 class SendBitcoinAmountService(
     private val adapter: ISendBitcoinAdapter,
-    private val coinCode: String,
+    private val unit: AmountUnit,
     private val amountValidator: AmountValidator,
     private val adapterManager: IAdapterManager,
     private val wallet: Wallet
@@ -122,9 +123,10 @@ class SendBitcoinAmountService(
             val mins = listOfNotNull(minimumSendAmount, userMinimumSendAmount)
             amountCaution = amountValidator.validate(
                 amount,
-                coinCode,
+                unit.code,
                 it,
                 mins.maxOrNull(),
+                unit = unit,
             )
         }
     }

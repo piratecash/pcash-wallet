@@ -37,6 +37,7 @@ import cash.p.terminal.core.managers.StellarHardwareSigners
 import cash.p.terminal.core.managers.TonHardwareSigners
 import cash.p.terminal.core.managers.TronHardwareSigners
 import cash.p.terminal.core.managers.KitPlatformContexts
+import cash.p.terminal.wallet.amount.BitcoinUnitProvider
 import cash.p.terminal.wallet.policy.PlatformChainSupport
 import cash.p.terminal.wallet.policy.AndroidPlatformChainSupport
 import cash.p.terminal.wallet.policy.AndroidPlatformOperationSupport
@@ -303,6 +304,7 @@ val managerModule = module {
         bind<WalletOnboardingStorage>()
         bind<AppearanceSettingsStore>()
         bind<BalanceSettingsStorage>()
+        bind<BitcoinUnitProvider>()
         bind<TransactionSettingsStorage>()
         bind<NetworkSettingsStorage>()
         bind<TorSettings>()

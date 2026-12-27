@@ -42,7 +42,7 @@ class AddressUriService(val token: Token) : ServiceState<AddressUriService.State
             addressUri.address = address
 
             addressUri.parameters[AddressUri.Field.amountField(token.blockchainType)] =
-                tmpAmount.toString()
+                tmpAmount.toPlainString()
             addressUri.parameters[AddressUri.Field.BlockchainUid] = token.blockchainType.uid
             token.tokenQuery.paymentUriTokenUid?.let { addressUri.parameters[AddressUri.Field.TokenUid] = it }
 

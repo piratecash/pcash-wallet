@@ -26,6 +26,7 @@ import cash.p.terminal.modules.transactions.poison_status.PoisonStatus
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.entities.Coin
 import cash.p.terminal.wallet.entities.TokenType
+import cash.p.terminal.wallet.testCoinAmountFormatter
 import cash.p.terminal.wallet.transaction.TransactionSource
 import io.horizontalsystems.core.IAppNumberFormatter
 import io.horizontalsystems.core.Translator
@@ -93,7 +94,7 @@ class TransactionListTitlesTest {
             },
             swapProviderTransactionsStorage = swapStorage,
             swapTransactionMatcher = swapTransactionMatcher,
-            numberFormatter = mockk<IAppNumberFormatter>(relaxed = true),
+            coinAmountFormatter = testCoinAmountFormatter(mockk<IAppNumberFormatter>(relaxed = true)),
             marketKit = mockk(relaxed = true),
             localStorage = localStorage,
             poisonAddressManager = mockk<PoisonAddressManager> {

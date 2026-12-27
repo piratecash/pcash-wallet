@@ -34,6 +34,7 @@ import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.entities.Coin
 import cash.p.terminal.wallet.entities.TokenType
 import cash.p.terminal.wallet.meta
+import cash.p.terminal.wallet.testCoinAmountFormatter
 import cash.p.terminal.wallet.transaction.TransactionSource
 import io.horizontalsystems.core.IAppNumberFormatter
 import io.horizontalsystems.core.entities.Blockchain
@@ -77,6 +78,7 @@ class TonConnectSendRequestScreenDesktopTest {
                     single<SecretActionAuthorizer> { passThroughPin }
                     single<TransactionInfoHelper> { transactionInfoHelper }
                     single<IAppNumberFormatter> { numberFormatter }
+                    single { testCoinAmountFormatter(numberFormatter) }
                     single<IClipboardManager> { mockk(relaxed = true) }
                 }
             )
