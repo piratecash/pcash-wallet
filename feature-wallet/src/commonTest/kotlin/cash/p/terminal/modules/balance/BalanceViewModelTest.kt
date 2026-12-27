@@ -18,6 +18,8 @@ import cash.p.terminal.modules.emergencytransfer.EmergencyTransferBanner
 import cash.p.terminal.modules.emergencytransfer.EmergencyTransferBannerProvider
 import cash.p.terminal.modules.offline.OperationAvailability
 import cash.p.terminal.modules.settings.appearance.PriceChangeInterval
+import cash.p.terminal.modules.walletconnect.ConnectionLinkResult
+import cash.p.terminal.modules.walletconnect.SupportState
 import cash.p.terminal.premium.domain.usecase.PremiumType
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.ActiveAccountState
@@ -27,6 +29,7 @@ import cash.p.terminal.wallet.BalanceSortType
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.IAdapterManager
 import cash.p.terminal.wallet.Wallet
+import cash.p.terminal.wallet.amount.BitcoinUnit
 import cash.p.terminal.wallet.balance.BalanceViewType
 import cash.p.terminal.wallet.balance.DeemedValue
 import cash.p.terminal.wallet.entities.BalanceData
@@ -39,6 +42,9 @@ import cash.p.terminal.wallet.tokenQueryId
 import cash.p.terminal.wallet.useCases.WalletUseCase
 import io.horizontalsystems.core.DispatcherProvider
 import io.horizontalsystems.core.entities.BlockchainType
+import io.mockk.clearMocks
+import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.unmockkAll
@@ -97,6 +103,8 @@ class BalanceViewModelTest : KoinTest {
         ((Flow<ActiveAccountState>) -> Flow<Pair<String?, Set<String>>>)? = null
     private val totalBalance = mockk<TotalBalance>(relaxed = true)
     private val lockStateFlow = MutableStateFlow(HardwareCardLockState.UNLOCKED)
+    private val bitcoinUnitFlow = MutableStateFlow(BitcoinUnit.Btc)
+    private val roundingFlow = MutableStateFlow(false)
     private val hardwareCardVerificationManager = mockk<HardwareCardVerificationManager>(relaxed = true) {
         every { activeAccountLockStateFlow } returns lockStateFlow
         every { isActiveAccountLocked } answers { lockStateFlow.value != HardwareCardLockState.UNLOCKED }
@@ -248,6 +256,22 @@ class BalanceViewModelTest : KoinTest {
         balanceItems.value = null
 
         assertNull(createViewModel().uiState.viewState)
+    }
+
+    @Test
+    fun balanceViewItems_unitOrRoundingChangesWithSameBalance_rowsAreRebuilt() {
+        balanceItems.value = listOf(balanceItem(accountId = setActiveAccount("acc-1").id))
+        createViewModel()
+        fun conversions(count: Int) = verify(exactly = count) {
+            balanceViewItemFactory.viewItem2(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+        }
+        clearMocks(balanceViewItemFactory, answers = false)
+
+        bitcoinUnitFlow.value = BitcoinUnit.Sats
+        conversions(1)
+
+        roundingFlow.value = true
+        conversions(2)
     }
 
     @Test
@@ -640,64 +664,6 @@ class BalanceViewModelTest : KoinTest {
         return account
     }
 
-    private fun balanceItem(
-        accountId: String = "",
-        tokenQueryId: String = "token-$accountId",
-        total: BigDecimal = BigDecimal.ONE,
-        pending: Boolean = false,
-        eip20Contract: String? = null,
-    ): BalanceItem {
-        val wallet = mockk<Wallet>(relaxed = true) {
-            every { account.id } returns accountId
-            every { this@mockk.tokenQueryId } returns tokenQueryId
-            eip20Contract?.let {
-                every { token.type } returns TokenType.Eip20(it)
-                every { token.blockchainType } returns BlockchainType.BinanceSmartChain
-            }
-        }
-        val state = if (pending) AdapterState.Syncing() else AdapterState.Synced
-        val coinPrice = CoinPrice(
-            coinUid = "coin",
-            currencyCode = "USD",
-            value = total,
-            diff1h = null,
-            diff24h = null,
-            diff7d = null,
-            diff30d = null,
-            diff1y = null,
-            diffAll = null,
-            timestamp = 0L,
-        )
-        return BalanceItem(
-            wallet = wallet,
-            balanceData = BalanceData(available = total),
-            state = state,
-            sendAllowed = true,
-            coinPrice = coinPrice,
-        )
-    }
-
-    private fun realBalanceViewItem2(wallet: Wallet) = BalanceViewItem2(
-        wallet = wallet,
-        primaryValue = DeemedValue("1", dimmed = false, visible = true),
-        exchangeValue = DeemedValue("$1", dimmed = false, visible = true),
-        diff = null,
-        fullDiff = "",
-        secondaryValue = DeemedValue("$1", dimmed = false, visible = true),
-        sendAvailability = OperationAvailability.Available,
-        syncingProgress = SyncingProgress(null, null),
-        syncingTextValue = null,
-        syncedUntilTextValue = null,
-        failedIconVisible = false,
-        badge = null,
-        swapAvailability = OperationAvailability.Available,
-        errorMessage = null,
-        isWatchAccount = false,
-        isSwipeToDeleteEnabled = true,
-        displayDiffOptionType = DisplayDiffOptionType.BOTH,
-        stackingUnpaid = null,
-    )
-
     @Test
     fun isStackingEnabled_stellarKeyAccount_isFalse() {
         setActiveAccount("stellar", AccountType.StellarSecretKey("key"))
@@ -759,14 +725,30 @@ class BalanceViewModelTest : KoinTest {
 
         viewModel.handleScannedData("wc:test@2")
 
-        verify(exactly = 0) { platformActions.openConnectionLink(any(), any(), any()) }
+        coVerify(exactly = 0) { platformActions.openConnectionLink(any(), any()) }
         assertTrue(detectorThreads.isEmpty())
         assertNull(viewModel.uiState.openOfflineBroadcast)
         assertNull(viewModel.uiState.openSend)
     }
 
+    @Test
+    fun handleScannedData_connectionLinkFails_reportsWhyUntilHandled() {
+        val notSupported = ConnectionLinkResult.WalletConnectNotSupported(SupportState.NotSupported)
+        val viewModel = createViewModel(platformActions(ConnectionLinkResult.InvalidLink, notSupported))
+
+        viewModel.handleScannedData("wc:test@2")
+        assertTrue(viewModel.walletConnectPairingFailed)
+        viewModel.onHandleRoute()
+        assertFalse(viewModel.walletConnectPairingFailed)
+
+        viewModel.handleScannedData("wc:test@2")
+        assertEquals(SupportState.NotSupported, viewModel.walletConnectNotSupported)
+        viewModel.onHandleRoute()
+        assertNull(viewModel.walletConnectNotSupported)
+    }
+
     private fun createViewModel(
-        platformActions: BalancePlatformActions = mockk(relaxed = true),
+        platformActions: BalancePlatformActions = platformActions(null),
     ): BalanceViewModel {
         val addressHandlerFactory = mockk<AddressHandlerFactory> {
             every { parserChain(null) } returns parserChain
@@ -781,6 +763,8 @@ class BalanceViewModelTest : KoinTest {
             localStorage = mockk<BalanceSettingsStorage>(relaxed = true) {
                 every { displayDiffOptionType } returns DisplayDiffOptionType.BOTH
                 every { displayDiffPricePeriod } returns DisplayPricePeriod.ONE_DAY
+                every { bitcoinUnitFlow } returns this@BalanceViewModelTest.bitcoinUnitFlow
+                every { isRoundingAmountMainPageFlow } returns roundingFlow
             },
             platformActions = platformActions,
             addressHandlerFactory = addressHandlerFactory,
@@ -807,3 +791,65 @@ class BalanceViewModelTest : KoinTest {
         const val RAW_TX_HEX = "0200000001abcdef0123456789abcdef"
     }
 }
+
+private fun platformActions(vararg results: ConnectionLinkResult?) = mockk<BalancePlatformActions>(relaxed = true) {
+    coEvery { openConnectionLink(any(), any()) } returnsMany results.toList()
+}
+
+private fun balanceItem(
+    accountId: String = "",
+    tokenQueryId: String = "token-$accountId",
+    total: BigDecimal = BigDecimal.ONE,
+    pending: Boolean = false,
+    eip20Contract: String? = null,
+): BalanceItem {
+    val wallet = mockk<Wallet>(relaxed = true) {
+        every { account.id } returns accountId
+        every { this@mockk.tokenQueryId } returns tokenQueryId
+        eip20Contract?.let {
+            every { token.type } returns TokenType.Eip20(it)
+            every { token.blockchainType } returns BlockchainType.BinanceSmartChain
+        }
+    }
+    val state = if (pending) AdapterState.Syncing() else AdapterState.Synced
+    val coinPrice = CoinPrice(
+        coinUid = "coin",
+        currencyCode = "USD",
+        value = total,
+        diff1h = null,
+        diff24h = null,
+        diff7d = null,
+        diff30d = null,
+        diff1y = null,
+        diffAll = null,
+        timestamp = 0L,
+    )
+    return BalanceItem(
+        wallet = wallet,
+        balanceData = BalanceData(available = total),
+        state = state,
+        sendAllowed = true,
+        coinPrice = coinPrice,
+    )
+}
+
+private fun realBalanceViewItem2(wallet: Wallet) = BalanceViewItem2(
+    wallet = wallet,
+    primaryValue = DeemedValue("1", dimmed = false, visible = true),
+    exchangeValue = DeemedValue("$1", dimmed = false, visible = true),
+    diff = null,
+    fullDiff = "",
+    secondaryValue = DeemedValue("$1", dimmed = false, visible = true),
+    sendAvailability = OperationAvailability.Available,
+    syncingProgress = SyncingProgress(null, null),
+    syncingTextValue = null,
+    syncedUntilTextValue = null,
+    failedIconVisible = false,
+    badge = null,
+    swapAvailability = OperationAvailability.Available,
+    errorMessage = null,
+    isWatchAccount = false,
+    isSwipeToDeleteEnabled = true,
+    displayDiffOptionType = DisplayDiffOptionType.BOTH,
+    stackingUnpaid = null,
+)

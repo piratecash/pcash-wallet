@@ -1,6 +1,7 @@
 package cash.p.terminal.modules.send.bitcoin.utxoexpert
 
 import androidx.lifecycle.viewModelScope
+import cash.p.terminal.wallet.amount.CoinAmountFormatter
 import io.horizontalsystems.core.collectWith
 import cash.p.terminal.core.ISendBitcoinAdapter
 import io.horizontalsystems.core.ViewModelUiState
@@ -14,7 +15,6 @@ import java.util.Date
 import org.koin.core.scope.Scope
 import cash.p.terminal.core.getKoinInstance
 import io.horizontalsystems.core.CurrencyManager
-import io.horizontalsystems.core.IAppNumberFormatter
 
 class UtxoExpertModeViewModel(
     private val adapter: ISendBitcoinAdapter,
@@ -23,11 +23,12 @@ class UtxoExpertModeViewModel(
     xRateService: XRateService,
 ) : ViewModelUiState<UtxoExpertModeModule.UiState>() {
 
+    private val coinAmountFormatter = getKoinInstance<CoinAmountFormatter>()
     private var unspentOutputViewItems = listOf<UtxoExpertModeModule.UnspentOutputViewItem>()
     private var selectedUnspentOutputs = listOf<String>()
     private var coinRate = xRateService.getRate(token.coin.uid)
     private var availableBalanceInfo = UtxoExpertModeModule.InfoItem(
-        value = getKoinInstance<IAppNumberFormatter>().formatCoinFull(BigDecimal.ZERO, token.coin.code, token.decimals),
+        value = formatAmount(BigDecimal.ZERO),
         subValue = "",
     )
 
@@ -55,6 +56,8 @@ class UtxoExpertModeViewModel(
 
     private fun getUnspentId(unspentOutputInfo: UnspentOutputInfo) = "${unspentOutputInfo.transactionHash.to0xHexString()}-${unspentOutputInfo.outputIndex}"
 
+    private fun formatAmount(value: BigDecimal) = coinAmountFormatter.full(value, coinAmountFormatter.unit(token))
+
     private fun setAvailableBalanceInfo() {
         var totalCoinValue = BigDecimal.ZERO
         adapter.unspentOutputs.map { utxo ->
@@ -64,8 +67,7 @@ class UtxoExpertModeViewModel(
             }
         }
         availableBalanceInfo = availableBalanceInfo.copy(
-            value = getKoinInstance<IAppNumberFormatter>()
-                .formatCoinFull(totalCoinValue, token.coin.code, token.decimals),
+            value = formatAmount(totalCoinValue),
             subValue = coinRate?.let { rate ->
                 rate.copy(value = totalCoinValue.times(rate.value)).getFormattedFull()
             } ?: "",
@@ -80,8 +82,7 @@ class UtxoExpertModeViewModel(
                 id = id,
                 outputIndex = utxo.outputIndex,
                 date = DateHelper.shortDate(Date(utxo.timestamp * 1000), "MMM d", "MM/dd/yyyy"),
-                amountToken = getKoinInstance<IAppNumberFormatter>()
-                    .formatCoinFull(coinValue, token.coin.code, token.decimals),
+                amountToken = formatAmount(coinValue),
                 amountFiat = coinRate?.let { rate ->
                     rate.copy(value = coinValue.times(rate.value)).getFormattedFull()
                 } ?: "",

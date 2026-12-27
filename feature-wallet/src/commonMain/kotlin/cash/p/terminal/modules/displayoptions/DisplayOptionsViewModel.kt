@@ -9,6 +9,7 @@ import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.IWalletManager
 import cash.p.terminal.wallet.Wallet
+import cash.p.terminal.wallet.amount.BitcoinUnit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,7 +25,8 @@ internal class DisplayOptionsViewModel(
 
     private val _uiState = MutableStateFlow(DisplayOptionsUiState(
         isRoundingAmountMainPage = localStorage.isRoundingAmountMainPage,
-        isCoinManagerEnabled = true
+        isCoinManagerEnabled = true,
+        bitcoinUnit = localStorage.bitcoinUnit,
     ))
     val uiState: StateFlow<DisplayOptionsUiState> = _uiState.asStateFlow()
 
@@ -57,6 +59,11 @@ internal class DisplayOptionsViewModel(
         }
     }
 
+    fun onBitcoinUnitChanged(unit: BitcoinUnit) {
+        localStorage.bitcoinUnit = unit
+        updateUiState { it.copy(bitcoinUnit = unit) }
+    }
+
     fun onPricePeriodChanged(period: DisplayPricePeriod) {
         viewModelScope.launch {
             localStorage.displayDiffPricePeriod = period
@@ -64,20 +71,9 @@ internal class DisplayOptionsViewModel(
         }
     }
 
-    fun onPercentChangeToggled(enabled: Boolean) {
-        val currentState = _uiState.value
-        updateDisplayOption(
-            showPriceChangeEnabled = currentState.displayDiffOptionType.hasPriceChange,
-            showPercentagePriceChangeEnabled = enabled
-        )
-    }
-
-    fun onPriceChangeToggled(enabled: Boolean) {
-        val currentState = _uiState.value
-        updateDisplayOption(
-            showPriceChangeEnabled = enabled,
-            showPercentagePriceChangeEnabled = currentState.displayDiffOptionType.hasPercentChange
-        )
+    fun onDiffOptionTypeChanged(type: DisplayDiffOptionType) {
+        localStorage.displayDiffOptionType = type
+        updateUiState { it.copy(displayDiffOptionType = type) }
     }
 
     fun onRoundingAmountMainPageToggled(enabled: Boolean) {
@@ -97,17 +93,6 @@ internal class DisplayOptionsViewModel(
         return NftDisplaySection(show = show, hasGram = added.isNotEmpty())
     }
 
-    private fun updateDisplayOption(
-        showPriceChangeEnabled: Boolean,
-        showPercentagePriceChangeEnabled: Boolean
-    ) {
-        viewModelScope.launch {
-            val newOption = DisplayDiffOptionType.fromFlags(showPriceChangeEnabled, showPercentagePriceChangeEnabled)
-            localStorage.displayDiffOptionType = newOption
-            updateUiState { it.copy(displayDiffOptionType = newOption) }
-        }
-    }
-
     private inline fun updateUiState(update: (DisplayOptionsUiState) -> DisplayOptionsUiState) {
         _uiState.value = update(_uiState.value)
     }
@@ -116,6 +101,7 @@ internal class DisplayOptionsViewModel(
 internal data class DisplayOptionsUiState(
     val isCoinManagerEnabled : Boolean,
     val isRoundingAmountMainPage: Boolean,
+    val bitcoinUnit: BitcoinUnit = BitcoinUnit.Btc,
     val pricePeriod: DisplayPricePeriod = DisplayPricePeriod.ONE_DAY,
     val displayDiffOptionType: DisplayDiffOptionType = DisplayDiffOptionType.BOTH,
     val nftSection: NftDisplaySection? = null,

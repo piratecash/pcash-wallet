@@ -1,7 +1,8 @@
 package cash.p.terminal.modules.multiswap
 
-import cash.p.terminal.entities.CoinValue
+import cash.p.terminal.core.getKoinInstance
 import cash.p.terminal.wallet.Token
+import io.horizontalsystems.core.IAppNumberFormatter
 import java.math.BigDecimal
 import java.math.RoundingMode
 
@@ -14,7 +15,11 @@ class SwapPriceUIHelper(tokenIn: Token, tokenOut: Token, amountIn: BigDecimal, a
     }
 
     val priceStr =
-        "${CoinValue(tokenIn, BigDecimal.ONE).getFormattedFull()} ≈ ${CoinValue(tokenOut, price).getFormattedFull()}"
+        "${formatRateAmount(tokenIn, BigDecimal.ONE)} ≈ ${formatRateAmount(tokenOut, price)}"
     val priceInvStr =
-        "${CoinValue(tokenOut, BigDecimal.ONE).getFormattedFull()} ≈ ${CoinValue(tokenIn, priceInv).getFormattedFull()}"
+        "${formatRateAmount(tokenOut, BigDecimal.ONE)} ≈ ${formatRateAmount(tokenIn, priceInv)}"
 }
+
+/** Rates stay in BTC whatever unit is chosen for amounts. */
+internal fun formatRateAmount(token: Token, value: BigDecimal): String =
+    getKoinInstance<IAppNumberFormatter>().formatCoinFull(value, token.coin.code, 8)

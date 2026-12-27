@@ -10,8 +10,10 @@ import cash.p.terminal.modules.softwareupdate.AppUpdateChecker
 import cash.p.terminal.feature.logging.domain.usecase.LogLoginAttemptUseCase
 import cash.p.terminal.shared.settings.CounterType
 import cash.p.terminal.shared.settings.MainSettingUiState
+import cash.p.terminal.modules.walletconnect.SupportState
 import cash.p.terminal.modules.walletconnect.WCManager
 import cash.p.terminal.modules.walletconnect.WCSessionManager
+import cash.p.terminal.shared.settings.walletConnectCounter
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.hardware.HardwareCardVerificationManager
 import cash.p.terminal.wallet.supportsTonConnect
@@ -49,7 +51,7 @@ class MainSettingsViewModel(
 
     val companyWebPage = AppConfigProvider.companyWebPageLink
 
-    val walletConnectSupportState: WCManager.SupportState
+    val walletConnectSupportState: SupportState
         get() = wcManager.getWalletConnectSupportState()
 
     private val currentLanguageDisplayName: String
@@ -169,9 +171,7 @@ class MainSettingsViewModel(
     private fun syncCounter() {
         wcCounterType = when {
             isActiveAccountLocked -> null
-            wcPendingRequestCount > 0 -> CounterType.PendingRequestCounter(wcPendingRequestCount)
-            wcSessionsCount > 0 -> CounterType.SessionCounter(wcSessionsCount)
-            else -> null
+            else -> walletConnectCounter(wcSessionsCount, wcPendingRequestCount)
         }
         emitState()
     }

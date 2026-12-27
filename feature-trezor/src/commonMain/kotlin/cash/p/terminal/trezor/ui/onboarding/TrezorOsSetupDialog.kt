@@ -7,6 +7,7 @@ import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.trezor_usb_open_instructions
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import cash.p.terminal.wallet.hardware.DesktopUsbSetupException
+import cash.p.terminal.wallet.hardware.HardwareVendor
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -17,7 +18,7 @@ fun TrezorOsSetupDialog(
 ) {
     TrezorSetupActionDialog(
         title = stringResource(Res.string.Error),
-        description = stringResource(problem.messageRes),
+        description = stringResource(problem.messageRes(HardwareVendor.Trezor)),
         actionButtonTitle = stringResource(Res.string.trezor_usb_open_instructions),
         onAction = onOpenInstructions,
         onDismiss = onDismiss

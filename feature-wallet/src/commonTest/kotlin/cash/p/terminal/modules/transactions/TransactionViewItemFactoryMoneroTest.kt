@@ -21,6 +21,7 @@ import cash.p.terminal.ui_compose.ColoredValue
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.entities.Coin
 import cash.p.terminal.wallet.entities.TokenType
+import cash.p.terminal.wallet.testCoinAmountFormatter
 import cash.p.terminal.wallet.transaction.TransactionSource
 import io.horizontalsystems.core.IAppNumberFormatter
 import io.horizontalsystems.core.Translator
@@ -65,7 +66,7 @@ class TransactionViewItemFactoryMoneroTest {
             },
             swapProviderTransactionsStorage = mockk<SwapProviderTransactionsStorage>(relaxed = true),
             swapTransactionMatcher = mockk<SwapTransactionMatcher> { every { findMatchingSwap(any()) } returns null },
-            numberFormatter = mockk<IAppNumberFormatter>(relaxed = true),
+            coinAmountFormatter = testCoinAmountFormatter(mockk<IAppNumberFormatter>(relaxed = true)),
             marketKit = mockk(relaxed = true),
             localStorage = mockk<TransactionSettingsStorage> {
                 every { addressPoisoningViewMode } returns AddressPoisoningViewMode.COMPACT

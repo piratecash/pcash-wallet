@@ -12,15 +12,21 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class LedgerTokenDescriptorSyncTest {
 
@@ -118,16 +124,63 @@ class LedgerTokenDescriptorSyncTest {
         coVerify { failingStore.save(56, CONTRACT, DESCRIPTOR) }
     }
 
-    private fun TestScope.startSync(descriptorStore: LedgerTokenDescriptorStore = store) {
-        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+    @Test
+    fun stop_cancelsInFlightRequestAndJoins_thenStartRestarts() = runTest {
+        val started = CompletableDeferred<Unit>()
+        val cleanupStarted = CompletableDeferred<Unit>()
+        val releaseCleanup = CompletableDeferred<Unit>()
+        var cleanupFinished = false
+        var calls = 0
+        coEvery { calClient.erc20Descriptor(any(), any()) } coAnswers {
+            if (++calls == 1) {
+                started.complete(Unit)
+                try {
+                    CompletableDeferred<ByteArray?>().await()
+                } finally {
+                    withContext(NonCancellable) {
+                        cleanupStarted.complete(Unit)
+                        releaseCleanup.await()
+                        cleanupFinished = true
+                    }
+                }
+            } else {
+                DESCRIPTOR
+            }
+        }
+        wallets.value = listOf(ledgerWallet(BlockchainType.Ethereum))
+        val sync = createSync()
+
+        sync.start()
+        started.await()
+        val stopJob = launch { sync.stop() }
+        cleanupStarted.await()
+        assertFalse(stopJob.isCompleted)
+        assertFalse(cleanupFinished)
+
+        releaseCleanup.complete(Unit)
+        stopJob.join()
+
+        assertTrue(cleanupFinished)
+        assertNull(store.descriptor(1, CONTRACT))
+
+        sync.start()
+        advanceUntilIdle()
+
+        assertContentEquals(DESCRIPTOR, store.descriptor(1, CONTRACT))
+    }
+
+    private fun TestScope.createSync(descriptorStore: LedgerTokenDescriptorStore = store) =
         LedgerTokenDescriptorSync(
             walletManager,
             connectivity,
             descriptorStore,
             calClient,
             solanaClearSigning,
-            TestDispatcherProvider(dispatcher, backgroundScope),
-        ).start()
+            TestDispatcherProvider(UnconfinedTestDispatcher(testScheduler), backgroundScope),
+        )
+
+    private fun TestScope.startSync(descriptorStore: LedgerTokenDescriptorStore = store) {
+        createSync(descriptorStore).start()
     }
 
     private fun ledgerWallet(blockchainType: BlockchainType, tokenType: TokenType = TokenType.Eip20(CONTRACT)) =

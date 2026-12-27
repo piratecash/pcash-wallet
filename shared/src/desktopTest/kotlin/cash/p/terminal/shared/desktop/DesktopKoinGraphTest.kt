@@ -35,6 +35,41 @@ import cash.p.terminal.core.managers.BtcBlockchainManager
 import cash.p.terminal.core.managers.EvmBlockchainManager
 import cash.p.terminal.core.managers.MoneroHardwareGateway
 import cash.p.terminal.core.managers.TrezorAttachments
+import cash.p.terminal.wallet.amount.AmountUnit
+import cash.p.terminal.modules.chart.ChartIndicatorStorage
+import cash.p.terminal.ledger.di.LEDGER_TOKEN_DESCRIPTORS
+import cash.p.terminal.ledger.domain.ICreateLedgerWalletUseCase
+import cash.p.terminal.ledger.domain.LedgerAddressVerification
+import cash.p.terminal.ledger.domain.LedgerAppAccess
+import cash.p.terminal.ledger.domain.LedgerAppKeyFetchers
+import cash.p.terminal.ledger.domain.LedgerAttachments
+import cash.p.terminal.ledger.domain.LedgerConnector
+import cash.p.terminal.ledger.domain.LedgerHardwareWalletTokenPolicy
+import cash.p.terminal.ledger.domain.LedgerUserOperations
+import cash.p.terminal.ledger.ethereum.LedgerTokenDescriptorStore
+import cash.p.terminal.ledger.ethereum.LedgerTokenDescriptorSync
+import cash.p.terminal.ledger.ui.LedgerVerifyAddressViewModel
+import cash.p.terminal.ledger.ui.LedgerWalletViewModel
+import cash.p.terminal.ledgerkit.LedgerSession
+import cash.p.terminal.ledgerkit.transport.LedgerTransportProvider
+import cash.p.terminal.shared.desktop.vault.DesktopPreferencesReset
+import cash.p.terminal.shared.desktop.vault.DesktopVaultFiles
+import cash.p.terminal.shared.desktop.vault.TEST_ARGON2
+import cash.p.terminal.shared.desktop.vault.TEST_NOISE
+import cash.p.terminal.vault.PasswordVault
+import cash.p.terminal.wallet.favorites.MarketFavoritesManager
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
+import io.horizontalsystems.core.BaseCurrencyStorage
+import io.horizontalsystems.core.DefaultDispatcherProvider
+import io.horizontalsystems.core.DesktopSettingsStore
+import io.horizontalsystems.core.ILockoutStorage
+import io.horizontalsystems.core.MarketSettingsStore
+import io.horizontalsystems.core.PasswordlessMarkStorage
+import org.koin.dsl.bind
+import org.koin.dsl.binds
+import org.koin.dsl.koinApplication
 import cash.p.terminal.wallet.useCases.ScanToAddUseCase
 import cash.p.terminal.core.managers.TrezorMoneroHeightStore
 import cash.p.terminal.trezor.domain.usecase.ICreateTrezorWalletUseCase
@@ -195,7 +230,11 @@ import cash.p.terminal.modules.watchaddress.WatchAddressViewModel
 import cash.p.terminal.modules.watchaddress.selectblockchains.SelectBlockchainsViewModel
 import cash.p.terminal.network.data.AppHeadersProvider
 import cash.p.terminal.network.di.networkModule
-import cash.p.terminal.network.github.data.GithubApiConfig
+import cash.p.terminal.modules.softwareupdate.AppUpdateLauncher
+import cash.p.terminal.modules.softwareupdate.SoftwareUpdateViewModel
+import cash.p.terminal.modules.softwareupdate.changelog.VersionChangelogViewModel
+import cash.p.terminal.modules.softwareupdate.domain.ChangelogRequest
+import cash.p.terminal.modules.softwareupdate.history.VersionHistoryViewModel
 import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.IDeletedWalletRestorer
 import cash.p.terminal.wallet.PassphraseValidator
@@ -253,7 +292,6 @@ import org.koin.core.annotation.KoinExperimentalAPI
 import org.koin.dsl.module
 import org.koin.test.verify.ParameterTypeInjection
 import org.koin.test.verify.definition
-import org.koin.test.verify.injectedParameters
 import org.koin.test.verify.verify
 import cash.p.terminal.modules.backupalert.BackupAlertViewModel
 import cash.p.terminal.modules.basecurrency.BaseCurrencySettingsViewModel
@@ -356,6 +394,19 @@ import cash.p.terminal.modules.send.address.EnterAddressValidator
 import cash.p.terminal.core.address.AddressCheckManager
 import cash.p.terminal.modules.sendevmtransaction.SendEvmTransactionViewItemFactory
 import cash.p.terminal.modules.address.AddressViewModel as SendAddressViewModel
+import cash.p.terminal.core.ethereum.EvmCoinService
+import cash.p.terminal.modules.walletconnect.AccountTypeNotSupportedSheet
+import cash.p.terminal.modules.walletconnect.AccountTypeNotSupportedViewModel
+import cash.p.terminal.modules.walletconnect.list.WalletConnectListViewModel
+import cash.p.terminal.modules.walletconnect.request.AbstractWCAction
+import cash.p.terminal.modules.walletconnect.request.WCRequest
+import cash.p.terminal.modules.walletconnect.request.WCRequestEvmViewModel
+import cash.p.terminal.modules.walletconnect.request.WCRequestPreViewModel
+import cash.p.terminal.modules.walletconnect.request.WCRequestViewModel
+import cash.p.terminal.modules.walletconnect.request.sendtransaction.WCSendEthereumTransactionRequestViewModel
+import cash.p.terminal.modules.walletconnect.request.sendtransaction.WalletConnectTransaction
+import cash.p.terminal.modules.walletconnect.request.signtransaction.WCSignEthereumTransactionRequestViewModel
+import cash.p.terminal.modules.walletconnect.session.WCSessionViewModel
 import cash.p.terminal.modules.tonconnect.TonConnectSendRequestViewModel
 import io.horizontalsystems.tonkit.models.SignTransaction
 
@@ -369,9 +420,8 @@ class DesktopKoinGraphTest {
         }
 
         desktopGraph.verify(
-            extraTypes = providedOutsideTheGraph + builtFromInjectedParameters + stakingPageParameters +
-                notReachedOnDesktop,
-            injections = injectedParameters(
+            extraTypes = providedOutsideTheGraph + builtFromInjectedParameters + stakingPageParameters,
+            injections = listOf(
                 definition<PassphraseTermsViewModel>(Array<String>::class),
                 definition<HiddenWalletTermsViewModel>(Array<String>::class),
                 definition<DuressPasswordViewModel>(List::class),
@@ -398,13 +448,34 @@ class DesktopKoinGraphTest {
                 definition<AddRpcViewModel>(Blockchain::class),
                 definition<SwapSelectCoinViewModel>(Token::class, Account::class),
                 definition<TonConnectSendRequestViewModel>(SignTransaction::class),
-                *marketInjections(),
-                *coinPageInjections(),
-                *walletPageInjections(),
-                *sendInjections(),
-            ),
+                definition<LedgerSession>(LedgerTransportProvider::class),
+                definition<LedgerAppKeyFetchers>(List::class),
+                definition<LedgerAddressVerification>(List::class),
+                definition<LedgerWalletViewModel>(String::class),
+                definition<LedgerVerifyAddressViewModel>(Wallet::class),
+                definition<DeletedAccountsCleanup>(List::class),
+            ) + marketInjections() + coinPageInjections() + walletPageInjections() + sendInjections() +
+                walletConnectInjections(),
         )
     }
+
+    @OptIn(KoinExperimentalAPI::class)
+    private fun walletConnectInjections() = listOf(
+        definition<AccountTypeNotSupportedViewModel>(AccountTypeNotSupportedSheet.Input::class),
+        definition<WalletConnectListViewModel>(String::class),
+        definition<WCSessionViewModel>(Account::class, String::class),
+        definition<WCRequestPreViewModel>(WCRequest::class),
+        definition<WCRequestEvmViewModel>(WCRequest::class),
+        definition<WCRequestViewModel>(WCRequest::class, AbstractWCAction::class),
+        definition<WCSendEthereumTransactionRequestViewModel>(
+            SendEvmTransactionViewItemFactory::class, String::class, WalletConnectTransaction::class, Token::class,
+            EvmKitWrapper::class, WCRequest::class,
+        ),
+        definition<WCSignEthereumTransactionRequestViewModel>(
+            EvmKitWrapper::class, EvmCoinService::class, SendEvmTransactionViewItemFactory::class, String::class,
+            WalletConnectTransaction::class, WCRequest::class,
+        ),
+    )
 
     /** `verify` sees constructors only; these are fetched by composables and `getKoinInstance` on desktop screens. */
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -464,6 +535,57 @@ class DesktopKoinGraphTest {
         }
     }
 
+    @Test
+    fun get_desktopPreferencesReset_resolvesProductionBindingWithoutCycle() {
+        val tempDir = createTempDirectory().toFile()
+        val koinApp = koinApplication {
+            modules(
+                networkModule,
+                marketModule,
+                marketFeatureModule,
+                desktopFeatureModule,
+                DesktopTestGraph.networkStandIns,
+                module {
+                    single { DesktopTestGraph.marketKitMock() }
+                    single { DesktopVaultFiles(tempDir) }
+                    single { PasswordVault(get<DesktopVaultFiles>().vaultFile, TEST_ARGON2) }
+                    single { TEST_NOISE }
+                    single { DesktopSettingsStore(File(tempDir, "settings.preferences_pb")) } binds arrayOf(
+                        MarketSettingsStore::class,
+                        BaseCurrencyStorage::class,
+                        ILockoutStorage::class,
+                        PasswordlessMarkStorage::class,
+                    )
+                    single {
+                        MarketFavoritesManager(
+                            PreferenceDataStoreFactory.create { File(tempDir, "favorites.preferences_pb") },
+                            mockk(relaxed = true),
+                        )
+                    }
+                    single {
+                        DesktopChartIndicatorStorage(
+                            File(tempDir, "indicators.preferences_pb"),
+                            Gson(),
+                            DefaultDispatcherProvider(),
+                        )
+                    } bind ChartIndicatorStorage::class
+                    single<DataStore<Preferences>>(LEDGER_TOKEN_DESCRIPTORS) {
+                        PreferenceDataStoreFactory.create {
+                            File(tempDir, "ledger_token_descriptors.preferences_pb")
+                        }
+                    }
+                },
+            )
+        }
+        try {
+            assertIs<DesktopPreferencesReset>(koinApp.koin.get<DesktopPreferencesReset>())
+            assertIs<LedgerTokenDescriptorSync>(koinApp.koin.get<LedgerTokenDescriptorSync>())
+        } finally {
+            koinApp.close()
+            tempDir.deleteRecursively()
+        }
+    }
+
     /** The storage opens at the first unlock: until then these may stop at it, and at nothing else. */
     private fun assertStopsOnlyAtTheLockedStorage(type: KClass<*>, resolve: () -> Unit) {
         try {
@@ -488,29 +610,34 @@ class DesktopKoinGraphTest {
             SyncErrorViewModel::class to { parametersOf(wallet) },
             ContactsViewModel::class to { parametersOf(Mode.Full) },
             AddressCheckerViewModel::class to null,
+            SoftwareUpdateViewModel::class to null,
+            VersionHistoryViewModel::class to null,
+            VersionChangelogViewModel::class to { parametersOf(ChangelogRequest.archived("2.3")) },
             LoggingSettingsViewModel::class to null,
             LoggingListViewModel::class to null,
             LoggingDetailViewModel::class to { parametersOf(1L) },
             AddressCheckBlockchainSelectorViewModel::class to null,
             UnifiedAddressCheckerViewModel::class to { parametersOf("address") },
             internalClass("hardwarewallet.HardwareWalletViewModel") to null,
+            LedgerWalletViewModel::class to { parametersOf("Ledger") },
+            LedgerVerifyAddressViewModel::class to { parametersOf(wallet) },
             // Not BlockchainStatusViewModel: its init reads the locked log DB on IO; verify() covers it.
         )
     }
 
-    private fun marketInjections() = arrayOf(
+    private fun marketInjections() = listOf(
         definition<MarketPickViewModel>(PickKind::class, RankLimit::class),
         definition<FinanceViewModel>(FinanceTab::class),
         definition<CoinPickerViewModel>(PickerPurpose::class),
     )
 
-    private fun coinPageInjections() = arrayOf(
+    private fun coinPageInjections() = listOf(
         definition<CoinPageViewModel>(CoinPageKey::class),
     )
 
-    private fun sendInjections() = arrayOf(
+    private fun sendInjections() = listOf(
         definition<AmountInputModeViewModel>(String::class),
-        definition<AmountInputViewModel2>(String::class, Int::class, AmountInputType::class),
+        definition<AmountInputViewModel2>(AmountUnit::class, Int::class, AmountInputType::class),
         definition<AddressParserViewModel>(IAddressParser::class, PrefilledData::class),
         definition<SendAddressViewModel>(BlockchainType::class, Address::class),
         definition<SendBitcoinViewModel>(ISendBitcoinAdapter::class, Wallet::class, Address::class, Boolean::class),
@@ -549,7 +676,7 @@ class DesktopKoinGraphTest {
     /** These send classes are internal to feature-wallet; a rename fails here with ClassNotFoundException. */
     private fun internalClass(name: String) = Class.forName("cash.p.terminal.modules.$name").kotlin
 
-    private fun walletPageInjections() = arrayOf(
+    private fun walletPageInjections() = listOf(
         definition<OfflineModeToggleViewModel>(Wallet::class),
         definition<TokenBalanceViewModel>(Wallet::class),
         definition<CreationBlockViewModel>(Wallet::class),
@@ -574,6 +701,7 @@ class DesktopKoinGraphTest {
         definition<UnifiedAddressCheckerViewModel>(String::class),
         definition<ZcashMigrationViewModel>(Wallet::class),
         definition<RestoreMnemonicViewModel>(QrSchemeTag::class),
+        definition<VersionChangelogViewModel>(ChangelogRequest::class),
         definition<EmergencyTransferViewModel>(EmergencyTransferInput::class),
         definition<EmergencyReportViewModel>(EmergencyReportInput::class),
         definition<ResendBitcoinViewModel>(
@@ -645,6 +773,8 @@ class DesktopKoinGraphTest {
 
     private companion object {
         val lookedUpByWalletScreens = listOf(
+            AppUpdateLauncher::class,
+            DesktopUpdateAutoCheck::class,
             WalletPlatformPages::class,
             WalletSendPages::class,
             IBalanceHiddenManager::class,
@@ -680,6 +810,14 @@ class DesktopKoinGraphTest {
             MoneroHardwareGateway::class,
             TrezorAttachments::class,
             TrezorMoneroHeightStore::class,
+            LedgerSession::class,
+            LedgerAppAccess::class,
+            LedgerUserOperations::class,
+            LedgerConnector::class,
+            LedgerAttachments::class,
+            LedgerTokenDescriptorSync::class,
+            LedgerTokenDescriptorStore::class,
+            LedgerHardwareWalletTokenPolicy::class,
             AddressLabelManager::class,
             ChartIndicatorManager::class,
             CoinManager::class,
@@ -720,6 +858,7 @@ class DesktopKoinGraphTest {
             HardwareWalletKeyProvisioner::class,
             ScanToAddUseCase::class,
             ICreateTrezorWalletUseCase::class,
+            ICreateLedgerWalletUseCase::class,
             CheckPremiumUseCase::class,
             BalancePlatformActions::class,
             TonConnectManager::class,
@@ -825,8 +964,5 @@ class DesktopKoinGraphTest {
 
         /** The staking view model is internal; its optional initial tab comes as a parameter. */
         val stakingPageParameters = listOf(StackingType::class)
-
-        /** GitHub release checks have no desktop screen that resolves them. */
-        val notReachedOnDesktop = listOf(GithubApiConfig::class)
     }
 }

@@ -22,3 +22,9 @@ sealed class CounterType {
     class SessionCounter(val number: Int) : CounterType()
     class PendingRequestCounter(val number: Int) : CounterType()
 }
+
+fun walletConnectCounter(sessions: Int, pendingRequests: Int): CounterType? = when {
+    pendingRequests > 0 -> CounterType.PendingRequestCounter(pendingRequests)
+    sessions > 0 -> CounterType.SessionCounter(sessions)
+    else -> null
+}

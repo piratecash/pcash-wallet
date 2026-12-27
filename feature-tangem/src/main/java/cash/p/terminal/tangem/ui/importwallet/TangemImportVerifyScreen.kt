@@ -73,7 +73,7 @@ import java.math.BigDecimal
 @Composable
 internal fun TangemImportVerifyScreen(
     uiState: TangemImportUiState,
-    formatBalance: (BigDecimal, String) -> String,
+    formatBalance: (BigDecimal, UnsupportedAssetItem) -> String,
     onDeleteSourceWalletSelect: (Boolean) -> Unit,
     onSeedBackedUpConfirmedChange: (Boolean) -> Unit,
     onFinishClick: () -> Unit,
@@ -116,7 +116,7 @@ internal fun TangemImportVerifyScreen(
 private fun TangemImportVerifyScrollBody(
     uiState: TangemImportUiState,
     unsupportedNames: String,
-    formatBalance: (BigDecimal, String) -> String,
+    formatBalance: (BigDecimal, UnsupportedAssetItem) -> String,
     onDeleteSourceWalletSelect: (Boolean) -> Unit,
     onSeedBackedUpConfirmedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
@@ -200,7 +200,7 @@ private fun VerificationSummarySection(
 @Composable
 private fun UnsupportedAssetsSection(
     items: List<UnsupportedAssetItem>,
-    formatBalance: (BigDecimal, String) -> String,
+    formatBalance: (BigDecimal, UnsupportedAssetItem) -> String,
 ) {
     HeaderText(text = stringResource(Res.string.tangem_import_verify_unsupported_header))
     CellUniversalLawrenceSection(items = items) { item ->
@@ -226,7 +226,7 @@ private fun UnsupportedAssetsSection(
                 }
             }
             HSpacer(12.dp)
-            val balanceText = item.balanceTotal?.let { formatBalance(it, item.coinCode) } ?: item.coinCode
+            val balanceText = item.balanceTotal?.let { formatBalance(it, item) } ?: item.coinCode
             subhead1_grey(
                 text = balanceText,
                 maxLines = 1,
@@ -415,7 +415,7 @@ private fun TangemImportVerifyWithUnsupportedPreview() {
                     ),
                     deleteSourceWallet = true,
                 ),
-                formatBalance = { amount, code -> "${amount.toPlainString()} $code" },
+                formatBalance = { amount, item -> "${amount.toPlainString()} ${item.coinCode}" },
                 onDeleteSourceWalletSelect = {},
                 onSeedBackedUpConfirmedChange = {},
                 onFinishClick = {},
@@ -439,7 +439,7 @@ private fun TangemImportVerifyAllSupportedPreview() {
                     unsupportedAssets = emptyList(),
                     deleteSourceWallet = false,
                 ),
-                formatBalance = { amount, code -> "${amount.toPlainString()} $code" },
+                formatBalance = { amount, item -> "${amount.toPlainString()} ${item.coinCode}" },
                 onDeleteSourceWalletSelect = {},
                 onSeedBackedUpConfirmedChange = {},
                 onFinishClick = {},

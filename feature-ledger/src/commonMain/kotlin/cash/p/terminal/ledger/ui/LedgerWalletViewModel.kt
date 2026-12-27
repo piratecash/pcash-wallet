@@ -9,9 +9,13 @@ import cash.p.terminal.ledger.domain.ICreateLedgerWalletUseCase
 import cash.p.terminal.ledger.domain.LedgerAppProgress
 import cash.p.terminal.ledger.domain.LedgerConnector
 import cash.p.terminal.ledger.domain.LedgerNoSupportedAppsException
+import cash.p.terminal.wallet.hardware.DesktopUsbSetupException
+import cash.p.terminal.wallet.hardware.findDesktopUsbSetupException
 import co.touchlab.kermit.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
 class LedgerWalletViewModel(
@@ -22,6 +26,9 @@ class LedgerWalletViewModel(
 
     var uiState by mutableStateOf(LedgerSetupUiState())
         private set
+
+    private val _sideEffects = Channel<LedgerSideEffect>(capacity = Channel.BUFFERED)
+    val sideEffects = _sideEffects.receiveAsFlow()
 
     private var connectJob: Job? = null
     private var accountCreated = false
@@ -36,7 +43,7 @@ class LedgerWalletViewModel(
         if (connectJob?.isActive == true) return
 
         connectJob = viewModelScope.launch {
-            uiState = uiState.copy(loading = true, error = null)
+            uiState = uiState.copy(loading = true, error = null, osSetupProblem = null)
             try {
                 val creation = createLedgerWallet(
                     accountName = accountName,
@@ -53,7 +60,12 @@ class LedgerWalletViewModel(
                 throw e
             } catch (e: Exception) {
                 logger.w(e) { "Failed to connect Ledger" }
-                uiState = uiState.copy(error = e)
+                val problem = e.findDesktopUsbSetupException()?.problem
+                uiState = if (problem == DesktopUsbSetupException.Problem.OsAccessDenied) {
+                    uiState.copy(osSetupProblem = problem)
+                } else {
+                    uiState.copy(error = e)
+                }
             } finally {
                 uiState = uiState.copy(loading = false, progress = null, exportingViewKey = false)
             }
@@ -64,9 +76,24 @@ class LedgerWalletViewModel(
         uiState = uiState.copy(skippedApps = emptyList(), success = accountCreated)
     }
 
+    fun openSetupGuide() {
+        // The sheet hides itself on the action; left in the state it would stay composed and block input.
+        dismissSetupPrompt()
+        _sideEffects.trySend(LedgerSideEffect.OpenUrl(LINUX_UDEV_GUIDE_URL))
+    }
+
+    fun dismissSetupPrompt() {
+        uiState = uiState.copy(osSetupProblem = null)
+    }
+
     private companion object {
+        const val LINUX_UDEV_GUIDE_URL = "https://support.ledger.com/article/115005165269-zd"
         val logger = Logger.withTag("LedgerWalletViewModel")
     }
+}
+
+sealed class LedgerSideEffect {
+    data class OpenUrl(val url: String) : LedgerSideEffect()
 }
 
 data class LedgerSetupUiState(
@@ -76,5 +103,6 @@ data class LedgerSetupUiState(
     val exportingViewKey: Boolean = false,
     val skippedApps: List<String> = emptyList(),
     val error: Throwable? = null,
+    val osSetupProblem: DesktopUsbSetupException.Problem? = null,
     val success: Boolean = false,
 )

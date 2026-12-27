@@ -846,6 +846,7 @@ class TransactionInfoViewItemFactory(
                     amountIn = transactionItem.swapAmountIn,
                     coinCodeOut = transactionItem.swapCoinCodeOut,
                     coinCodeIn = transactionItem.swapCoinCodeIn,
+                    blockchainTypeOut = transactionItem.swapBlockchainTypeOut,
                     hideAmount = transactionItem.hideAmount
                 ) + if (awaitingSwapResult) {
                     TransactionViewItemFactoryHelper.awaitingSwapResultItems(
@@ -879,6 +880,7 @@ class TransactionInfoViewItemFactory(
                         awaitingResult = awaitingSwapResult,
                         guaranteedOut = swapTokenValue(transactionItem.swapAmountOut, codeOut, uidOut)
                             .takeIf { transactionItem.fixedRate },
+                        blockchainTypeOut = transactionItem.swapBlockchainTypeOut,
                         hideAmount = transactionItem.hideAmount,
                     ) + listOfNotNull(
                         transactionItem.swapDuration?.let { duration ->

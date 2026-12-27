@@ -69,6 +69,9 @@
     <string name="ledger_install_identity_app">Para confirmar que es el mismo Ledger, instala cualquiera de estas aplicaciones con Ledger Live: %1$s</string>
     <string name="ledger_not_found">No se encontró el Ledger. Conéctalo con un cable USB y desbloquéalo.</string>
     <string name="ledger_usb_permission_denied">Se denegó el acceso USB al Ledger</string>
+    <string name="ledger_usb_os_access_denied">El sistema bloquea el acceso al Ledger. Añade las reglas udev siguiendo las instrucciones de Ledger y vuelve a conectarlo.</string>
+    <string name="ledger_usb_claimed_by_other_app">Otra aplicación está usando el Ledger. Cierra Ledger Live e inténtalo de nuevo.</string>
+    <string name="ledger_multiple_devices">Hay varios dispositivos Ledger conectados. Deja solo uno conectado e inténtalo de nuevo.</string>
     <string name="ledger_device_locked">Desbloquea tu Ledger</string>
     <string name="ledger_device_not_set_up">Tu Ledger aún no está configurado. Configúralo e instala las aplicaciones con Ledger Live y vuelve a conectarlo</string>
     <string name="ledger_no_supported_apps">No se añadió ninguna red compatible desde este Ledger</string>
@@ -548,6 +551,12 @@
     <string name="WalletConnect_Error_UnsupportedMethods">Métodos no compatibles: %s</string>
     <string name="WalletConnect_Error_UnsupportedEvents">Eventos no compatibles: %s</string>
     <string name="WalletConnect_Error_RequestNotFoundError">Error: solicitud no encontrada</string>
+    <string name="wallet_connect_request_expired">La solicitud ha caducado</string>
+    <string name="wallet_connect_unavailable">WalletConnect no está disponible. Reinicia la aplicación.</string>
+    <string name="wallet_connect_request_already_answered">La solicitud ya fue respondida</string>
+    <string name="wallet_connect_transaction_status_unknown">Se desconoce el estado de la transacción. Revisa el historial de transacciones.</string>
+    <string name="wallet_connect_answer_not_delivered">La transacción se envió, pero la respuesta no llegó a la dApp.</string>
+    <string name="wallet_connect_request_before_update">Esta solicitud llegó antes de la actualización. Revisa el historial de transacciones y repítela desde la dApp.</string>
     <string name="WalletConnect_NoConnection">No tienes ninguna dApp conectada</string>
     <string name="WalletConnect_PendingRequests">Solicitudes pendientes</string>
     <string name="wallet_connect_verify_scam_title">Estafa conocida</string>
@@ -1962,6 +1971,7 @@ La aplicación le permite crear una copia de seguridad con una contraseña senci
 
     <!-- Display options -->
     <string name="display_options">Opciones de visualización</string>
+    <string name="display_options_bitcoin_unit">Unidad de Bitcoin</string>
     <string name="display_options_price_period">Período de precio</string>
     <string name="display_options_percent_change">% Cambio</string>
     <string name="display_options_price_change">Cambio de precio</string>
@@ -2192,19 +2202,21 @@ La aplicación le permite crear una copia de seguridad con una contraseña senci
     <string name="update_interval_month">1M</string>
     <string name="update_last_check_date">Última comprobación: %1$s</string>
     <string name="update_available_title">Nueva actualización disponible</string>
-    <string name="update_up_to_date">La actualización está al día</string>
+    <string name="update_up_to_date">Tienes la última versión</string>
     <string name="update_now">Actualizar ahora</string>
     <string name="update_source">Fuente: %1$s</string>
     <string name="update_details_ellipsis">Detalles…</string>
     <string name="update_details">Detalles</string>
     <string name="update_version_label">Versión %1$s</string>
-    <string name="update_current_version_section">Versión actual</string>
+    <string name="update_current_version_section">Última versión</string>
     <string name="update_old_versions_section">VERSIONES ANTERIORES</string>
     <string name="update_checking">Buscando actualizaciones…</string>
+    <string name="update_check_failed">No se pudieron buscar actualizaciones</string>
     <string name="update_improvements_fixes">Esta actualización: %1$d mejoras, %2$d correcciones</string>
     <string name="update_source_google_play">Play Market</string>
     <string name="update_source_fdroid">F-Droid</string>
     <string name="update_source_github">GitHub</string>
+    <string name="file_size_megabytes">%1$d MB</string>
     <string name="update_screen_title">Actualizaciones</string>
     <string name="update_interval_day_full">1 día</string>
     <string name="update_interval_week_full">1 semana</string>
@@ -3205,6 +3217,7 @@ La aplicación le permite crear una copia de seguridad con una contraseña senci
     <string name="swap_status_enter_amount">Indique cuánto quiere pagar o recibir.</string>
     <string name="swap_status_calculating">Comparando tipos y calculando la comisión…</string>
     <string name="swap_status_invalid_amount">Revise el importe. Se admiten hasta %1$d decimales.</string>
+    <string name="swap_status_whole_sats">Revise el importe. Los sats se introducen como número entero.</string>
     <string name="swap_status_zero_amount">El importe debe ser mayor que cero.</string>
     <string name="swap_status_no_coin">No tiene %1$s en la cartera. Elija otra moneda.</string>
     <string name="swap_status_insufficient_hidden">No hay suficiente %1$s. Reduzca el importe.</string>

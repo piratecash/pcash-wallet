@@ -51,14 +51,6 @@ object TextHelper : IClipboardManager {
         } ?: ""
     }
 
-    fun getCleanedUrl(link: String): String{
-        var cleanedUrl = link.replaceFirst("^(http[s]?://www\\.|http[s]?://|www\\.)".toRegex(),"")
-        if (cleanedUrl.endsWith("/")) {
-            cleanedUrl = cleanedUrl.substring(0, cleanedUrl.length - 1)
-        }
-        return cleanedUrl
-    }
-
     private val clipboard: ClipboardManager?
         get() = App.instance.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
 

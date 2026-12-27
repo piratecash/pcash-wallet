@@ -26,7 +26,6 @@ import cash.p.terminal.modules.basecurrency.BaseCurrencySettingsPage
 import cash.p.terminal.modules.blockchainsettings.BlockchainSettingsPage
 import cash.p.terminal.modules.contacts.ContactsPage
 import cash.p.terminal.modules.contacts.Mode
-import cash.p.terminal.modules.manageaccount.dialogs.BackupRequiredSheet
 import cash.p.terminal.modules.manageaccounts.ManageAccountsModule
 import cash.p.terminal.modules.manageaccounts.ManageAccountsPage
 import cash.p.terminal.modules.multiswap.providersettings.SwapProvidersSettingsPage
@@ -45,9 +44,8 @@ import cash.p.terminal.modules.settings.security.SecuritySettingsPage
 import cash.p.terminal.modules.softwareupdate.SoftwareUpdatePage
 import cash.p.terminal.modules.tonconnect.TonConnectMainPage
 import cash.p.terminal.modules.walletconnect.AccountTypeNotSupportedSheet
-import cash.p.terminal.modules.walletconnect.WCErrorNoAccountSheet
-import cash.p.terminal.modules.walletconnect.WCManager
-import cash.p.terminal.modules.walletconnect.list.WCListPage
+import cash.p.terminal.modules.walletconnect.SupportState
+import cash.p.terminal.modules.walletconnect.openWalletConnect
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.PageResumeEffect
@@ -58,9 +56,8 @@ import cash.p.terminal.resources.SettingsShare_Text
 import cash.p.terminal.resources.SettingsShare_Title
 import cash.p.terminal.resources.Settings_Title
 import cash.p.terminal.resources.TonConnect_Title
-import cash.p.terminal.resources.WalletConnect_Error_NeedBackup
-import cash.p.terminal.resources.WalletConnect_Title
 import cash.p.terminal.resources.ic_arrow_right
+import cash.p.terminal.resources.ic_ton_connect_24
 import cash.p.terminal.resources.offline_broadcast_title
 import cash.p.terminal.shared.settings.SettingsAction
 import cash.p.terminal.shared.settings.SettingsContent
@@ -116,13 +113,12 @@ internal data class SettingsActionContext(
     val navigation: HSNavigation,
     val offlineBroadcastScanner: QrScannerLauncher,
     val isActiveAccountLocked: Boolean,
-    val walletConnectSupportState: WCManager.SupportState,
+    val walletConnectSupportState: SupportState,
     val currentAccountSupportsTonConnect: Boolean,
     val appWebPageLink: String,
     val companyWebPage: String,
     val context: Context,
     val rawTxScanTitle: String,
-    val walletConnectTitle: String,
     val tonConnectTitle: String,
     val importTransactionFile: () -> Unit,
     val onRequireUnlockedWallet: () -> Unit,
@@ -140,7 +136,6 @@ fun SettingsScreen(
     val context = LocalContext.current
     val externalActivityGuard = LocalExternalActivityGuard.current
     val rawTxScanTitle = composeStringResource(Res.string.offline_broadcast_title)
-    val walletConnectTitle = composeStringResource(Res.string.WalletConnect_Title)
     val tonConnectTitle = composeStringResource(Res.string.TonConnect_Title)
     val offlineBroadcastScanner = navigation.rememberQrScannerLauncher(koinInject()) { scannedText ->
         if (viewModel.isActiveAccountLocked) {
@@ -168,7 +163,6 @@ fun SettingsScreen(
                         companyWebPage = viewModel.companyWebPage,
                         context = context,
                         rawTxScanTitle = rawTxScanTitle,
-                        walletConnectTitle = walletConnectTitle,
                         tonConnectTitle = tonConnectTitle,
                         importTransactionFile = importTransactionFile,
                         onRequireUnlockedWallet = onRequireUnlockedWallet,
@@ -206,7 +200,6 @@ internal fun handleSettingsAction(
         SettingsAction.WalletConnect -> openWalletConnect(
             actionContext.navigation,
             actionContext.walletConnectSupportState,
-            actionContext.walletConnectTitle,
             actionContext.onRequireUnlockedWallet,
         )
         SettingsAction.TonConnect -> openTonConnect(
@@ -231,33 +224,12 @@ internal fun handleSettingsAction(
 
 private fun openWalletConnect(
     navigation: HSNavigation,
-    supportState: WCManager.SupportState,
-    walletConnectTitle: String,
+    supportState: SupportState,
     onRequireUnlockedWallet: () -> Unit,
 ) {
     when (supportState) {
-        WCManager.SupportState.Supported -> navigation.slideFromRight(WCListPage(null))
-        WCManager.SupportState.NotSupportedDueToNoActiveAccount -> {
-            navigation.slideFromBottom(WCErrorNoAccountSheet())
-        }
-        WCManager.SupportState.NotSupportedDueToLockedHardwareCard -> {
-            onRequireUnlockedWallet()
-        }
-        is WCManager.SupportState.NotSupportedDueToNonBackedUpAccount -> {
-            val text = Translator.getString(Res.string.WalletConnect_Error_NeedBackup)
-            navigation.slideFromBottom(
-                BackupRequiredSheet(BackupRequiredSheet.Input(supportState.account, text))
-            )
-        }
-        is WCManager.SupportState.NotSupported -> navigation.slideFromBottom(
-            AccountTypeNotSupportedSheet(
-                AccountTypeNotSupportedSheet.Input(
-                    iconResId = R.drawable.ic_wallet_connect_24,
-                    titleResId = R.string.WalletConnect_Title,
-                    connectionLabel = walletConnectTitle,
-                )
-            )
-        )
+        SupportState.NotSupportedDueToLockedHardwareCard -> onRequireUnlockedWallet()
+        else -> navigation.openWalletConnect(supportState)
     }
 }
 
@@ -272,8 +244,8 @@ private fun openTonConnect(
         navigation.slideFromBottom(
             AccountTypeNotSupportedSheet(
                 AccountTypeNotSupportedSheet.Input(
-                    iconResId = R.drawable.ic_ton_connect_24,
-                    titleResId = R.string.TonConnect_Title,
+                    icon = Res.drawable.ic_ton_connect_24,
+                    title = Res.string.TonConnect_Title,
                     connectionLabel = tonConnectTitle,
                 )
             )

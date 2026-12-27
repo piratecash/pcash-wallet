@@ -106,9 +106,7 @@ fun AmountCellTV(
             transactionValue.badge ?: stringResource(Res.string.CoinPlatforms_Native)
         },
         coinAmount = coinAmountString(
-            value = transactionValue.decimalValue?.abs(),
-            coinCode = transactionValue.coinCode,
-            coinDecimals = transactionValue.decimals,
+            value = transactionValue,
             sign = coinAmountSign.sign()
         ),
         coinAmountColor = coinAmountColor.color(),

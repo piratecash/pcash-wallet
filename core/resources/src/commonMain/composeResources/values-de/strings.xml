@@ -69,6 +69,9 @@
     <string name="ledger_install_identity_app">Um zu bestätigen, dass es derselbe Ledger ist, installieren Sie eine dieser Apps über Ledger Live: %1$s</string>
     <string name="ledger_not_found">Ledger nicht gefunden. Verbinden Sie ihn per USB-Kabel und entsperren Sie ihn.</string>
     <string name="ledger_usb_permission_denied">USB-Zugriff auf den Ledger wurde verweigert</string>
+    <string name="ledger_usb_os_access_denied">Das System blockiert den Zugriff auf den Ledger. Fügen Sie die udev-Regeln gemäß der Anleitung von Ledger hinzu und verbinden Sie das Gerät erneut.</string>
+    <string name="ledger_usb_claimed_by_other_app">Der Ledger wird von einer anderen App verwendet. Schließen Sie Ledger Live und versuchen Sie es erneut.</string>
+    <string name="ledger_multiple_devices">Es sind mehrere Ledger-Geräte verbunden. Lassen Sie nur eines verbunden und versuchen Sie es erneut.</string>
     <string name="ledger_device_locked">Entsperren Sie Ihren Ledger</string>
     <string name="ledger_device_not_set_up">Ledger ist noch nicht eingerichtet. Richten Sie ihn ein und installieren Sie Apps über Ledger Live, dann verbinden Sie ihn erneut</string>
     <string name="ledger_no_supported_apps">Von diesem Ledger wurden keine unterstützten Netzwerke hinzugefügt</string>
@@ -547,6 +550,12 @@
     <string name="WalletConnect_Error_UnsupportedMethods">Nicht unterstützte Methoden: %s</string>
     <string name="WalletConnect_Error_UnsupportedEvents">Nicht unterstützte Ereignisse: %s</string>
     <string name="WalletConnect_Error_RequestNotFoundError">Fehler: Anfrage nicht gefunden</string>
+    <string name="wallet_connect_request_expired">Anfrage abgelaufen</string>
+    <string name="wallet_connect_unavailable">WalletConnect ist nicht verfügbar. Starten Sie die App neu.</string>
+    <string name="wallet_connect_request_already_answered">Anfrage bereits beantwortet</string>
+    <string name="wallet_connect_transaction_status_unknown">Der Status der Transaktion ist unbekannt. Prüfen Sie den Transaktionsverlauf.</string>
+    <string name="wallet_connect_answer_not_delivered">Die Transaktion wurde gesendet, aber die Antwort wurde der dApp nicht zugestellt.</string>
+    <string name="wallet_connect_request_before_update">Diese Anfrage ist vor dem Update eingegangen. Prüfen Sie den Transaktionsverlauf und wiederholen Sie sie in der dApp.</string>
     <string name="WalletConnect_NoConnection">Sie haben keine verbundenen dApps</string>
     <string name="WalletConnect_PendingRequests">Ausstehende Anfragen</string>
     <string name="wallet_connect_verify_scam_title">Bekannter Betrug</string>
@@ -1962,6 +1971,7 @@ Die App ermöglicht es Ihnen, aus Bequemlichkeit ein Backup mit einem einfachen 
 
     <!-- Display options -->
     <string name="display_options">Anzeigeoptionen</string>
+    <string name="display_options_bitcoin_unit">Bitcoin-Einheit</string>
     <string name="display_options_price_period">Preiszeitraum</string>
     <string name="display_options_percent_change">% Änderung</string>
     <string name="display_options_price_change">Preisänderung</string>
@@ -2190,21 +2200,23 @@ Die App ermöglicht es Ihnen, aus Bequemlichkeit ein Backup mit einem einfachen 
     <string name="update_interval_day">1T</string>
     <string name="update_interval_week">1W</string>
     <string name="update_interval_month">1M</string>
-    <string name="update_last_check_date">Letzte Prüfung war: %1$s</string>
+    <string name="update_last_check_date">Letzte Prüfung: %1$s</string>
     <string name="update_available_title">Neues Update verfügbar</string>
-    <string name="update_up_to_date">Update ist aktuell</string>
+    <string name="update_up_to_date">Neueste Version installiert</string>
     <string name="update_now">Jetzt aktualisieren</string>
     <string name="update_source">Quelle: %1$s</string>
     <string name="update_details_ellipsis">Details…</string>
     <string name="update_details">Details</string>
     <string name="update_version_label">Version %1$s</string>
-    <string name="update_current_version_section">Aktuelle Version</string>
+    <string name="update_current_version_section">Neueste Version</string>
     <string name="update_old_versions_section">ALTE VERSIONEN</string>
     <string name="update_checking">Suche nach Updates…</string>
+    <string name="update_check_failed">Updates konnten nicht geprüft werden</string>
     <string name="update_improvements_fixes">Dieses Update: %1$d Verbesserungen, %2$d Fehlerbehebungen</string>
     <string name="update_source_google_play">Play Market</string>
     <string name="update_source_fdroid">F-Droid</string>
     <string name="update_source_github">GitHub</string>
+    <string name="file_size_megabytes">%1$d MB</string>
     <string name="update_screen_title">Updates</string>
     <string name="update_interval_day_full">1 Tag</string>
     <string name="update_interval_week_full">1 Woche</string>
@@ -3192,6 +3204,7 @@ Die App ermöglicht es Ihnen, aus Bequemlichkeit ein Backup mit einem einfachen 
     <string name="swap_status_enter_amount">Geben Sie an, wie viel Sie zahlen oder erhalten möchten.</string>
     <string name="swap_status_calculating">Kurse werden verglichen und die Gebühr berechnet…</string>
     <string name="swap_status_invalid_amount">Prüfen Sie den Betrag. Erlaubt sind bis zu %1$d Nachkommastellen.</string>
+    <string name="swap_status_whole_sats">Prüfen Sie den Betrag. Sats werden als ganze Zahl eingegeben.</string>
     <string name="swap_status_zero_amount">Der Betrag muss größer als null sein.</string>
     <string name="swap_status_no_coin">In Ihrer Wallet gibt es kein %1$s. Wählen Sie eine andere Münze.</string>
     <string name="swap_status_insufficient_hidden">Nicht genug %1$s. Verringern Sie den Betrag.</string>

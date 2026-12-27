@@ -11,9 +11,16 @@ import cash.p.terminal.core.managers.OfflineModeManager
 import cash.p.terminal.core.managers.TonConnectManager
 import cash.p.terminal.core.managers.TransactionAdapterManager
 import cash.p.terminal.core.managers.WalletServicesStarter
+import cash.p.terminal.ledger.domain.LedgerAppAccess
+import cash.p.terminal.ledger.ethereum.LedgerTokenDescriptorSync
+import cash.p.terminal.ledgerkit.LedgerSession
+import cash.p.terminal.modules.walletconnect.WCDelegate
 import cash.p.terminal.premium.domain.usecase.CheckPremiumUseCase
+import cash.p.terminal.shared.desktop.DesktopDappConnectors
+import cash.p.terminal.shared.desktop.DesktopLedgerSessionHolders
 import cash.p.terminal.shared.desktop.DesktopLogGate
 import cash.p.terminal.shared.desktop.DesktopWalletAccountHolders
+import cash.p.terminal.shared.desktop.DesktopWalletConnect
 import cash.p.terminal.shared.desktop.GatedLogsDao
 import cash.p.terminal.shared.desktop.DesktopWalletSession
 import cash.p.terminal.shared.desktop.vault.DesktopStorageSession
@@ -24,11 +31,16 @@ import cash.p.terminal.wallet.IAdapterManager
 import cash.p.terminal.wallet.managers.UserManager
 import io.horizontalsystems.core.storage.LogEntry
 import io.horizontalsystems.core.storage.LogsDao
+import io.mockk.clearMocks
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.coVerifyOrder
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.runs
+import io.mockk.unmockkObject
 import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -46,7 +58,10 @@ import kotlin.test.assertFalse
 class DesktopWalletSessionTest {
 
     private val vaultState = MutableStateFlow<DesktopVaultState>(DesktopVaultState.Locked)
-    private val vault = mockk<DesktopVault> { every { state } returns vaultState }
+    private val vault = mockk<DesktopVault> {
+        every { state } returns vaultState
+        every { openSession() } answers { (vaultState.value as? DesktopVaultState.Unlocked)?.session }
+    }
     private val userManager = mockk<UserManager>(relaxed = true)
     private val accountManager = mockk<IAccountManager>(relaxed = true)
     private val termsManager = mockk<ITermsManager>(relaxed = true)
@@ -60,6 +75,11 @@ class DesktopWalletSessionTest {
     private val tonConnectManager = mockk<TonConnectManager>(relaxed = true)
     private val lazyTonConnectManager = lazy { tonConnectManager }
     private val moneroHardwareGateway = mockk<MoneroHardwareGateway>(relaxed = true)
+    private val walletConnect = mockk<DesktopWalletConnect>(relaxed = true)
+    private val ledgerTokenDescriptorSync = mockk<LedgerTokenDescriptorSync>(relaxed = true)
+    private val lazyLedgerTokenDescriptorSync = lazy { ledgerTokenDescriptorSync }
+    private val ledgerSession = mockk<LedgerSession>(relaxed = true)
+    private val ledgerAppAccess = mockk<LedgerAppAccess>(relaxed = true)
     private val logGate = DesktopLogGate()
     private val logsDao = mockk<LogsDao>(relaxed = true)
     private val logs = GatedLogsDao(logsDao, logGate)
@@ -174,6 +194,44 @@ class DesktopWalletSessionTest {
     }
 
     @Test
+    fun start_firstUnlock_startsWalletConnectOnceBeforeTheServices() = runTest {
+        startSession()
+        coVerify(exactly = 0) { walletConnect.start() }
+
+        vaultState.value = unlocked()
+        vaultState.value = DesktopVaultState.Locked
+        vaultState.value = unlocked()
+
+        coVerifyOrder {
+            walletConnect.start()
+            walletServicesStarter.start()
+        }
+        coVerify(exactly = 1) { walletConnect.start() }
+    }
+
+    @Test
+    fun pendingProposal_lockLevelChangeOrNewSession_isDropped() = runTest {
+        mockkObject(WCDelegate)
+        try {
+            every { WCDelegate.dropPendingProposal() } just runs
+            val session = startSession()
+            vaultState.value = unlocked()
+            clearMocks(WCDelegate, answers = false)
+
+            vaultState.value = DesktopVaultState.Locked
+            verify(exactly = 1) { WCDelegate.dropPendingProposal() }
+
+            session.onLevelNarrowed(1)
+            verify(exactly = 2) { WCDelegate.dropPendingProposal() }
+
+            session.onSessionClosing()
+            verify(exactly = 3) { WCDelegate.dropPendingProposal() }
+        } finally {
+            unmockkObject(WCDelegate)
+        }
+    }
+
+    @Test
     fun awaitReleased_servicesStarted_closesTonConnectOfTheDroppedAccounts() = runTest {
         val session = startSession()
         vaultState.value = unlocked()
@@ -191,6 +249,113 @@ class DesktopWalletSessionTest {
         session.awaitReleased(setOf(KEPT_ACCOUNT))
 
         verify(exactly = 1) { moneroHardwareGateway.retainSessions(setOf(KEPT_ACCOUNT)) }
+    }
+
+    @Test
+    fun awaitReleased_servicesStarted_retainsKeptLedgerProofsAndClosesSession() = runTest {
+        val session = startSession()
+        vaultState.value = unlocked()
+
+        session.awaitReleased(setOf(KEPT_ACCOUNT))
+
+        verify(exactly = 1) { ledgerAppAccess.retainProofs(setOf(KEPT_ACCOUNT)) }
+        verify(exactly = 1) { ledgerSession.close() }
+    }
+
+    @Test
+    fun onSessionClosing_afterUnlock_stopsDescriptorSyncClearsLedgerProofsAndClosesSession() = runTest {
+        val session = startSession()
+        vaultState.value = unlocked()
+
+        session.onSessionClosing()
+
+        coVerify(exactly = 1) { ledgerTokenDescriptorSync.stop() }
+        verify(exactly = 1) { ledgerAppAccess.retainProofs(emptySet()) }
+        verify(exactly = 1) { ledgerSession.close() }
+    }
+
+    @Test
+    fun onSessionClosing_beforeAnyUnlock_neverBuildsDescriptorSync() = runTest {
+        val session = startSession()
+
+        session.onSessionClosing()
+
+        assertFalse(lazyLedgerTokenDescriptorSync.isInitialized())
+        verify(exactly = 1) { ledgerAppAccess.retainProofs(emptySet()) }
+        verify(exactly = 1) { ledgerSession.close() }
+    }
+
+    @Test
+    fun start_anotherSession_restartsDescriptorSyncAndStartsTonConnectOnce() = runTest {
+        val session = startSession()
+        vaultState.value = unlocked()
+
+        session.onSessionClosing()
+        vaultState.value = unlocked()
+
+        verify(exactly = 1) { tonConnectManager.start() }
+        verify(exactly = 2) { ledgerTokenDescriptorSync.start() }
+        coVerify(exactly = 1) { ledgerTokenDescriptorSync.stop() }
+    }
+
+    @Test
+    fun startWalletServices_delayedDuringOnSessionClosing_skipsAccountHolderServices() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        coEvery { walletServicesStarter.start() } coAnswers { gate.await() }
+        val session = startSession()
+        // Keep vault.openSession() non-null to mirror completeSwitch's awaitWalletRelease window.
+        vaultState.value = unlocked()
+
+        session.onSessionClosing()
+        gate.complete(Unit)
+
+        verify(exactly = 0) { tonConnectManager.start() }
+        verify(exactly = 0) { ledgerTokenDescriptorSync.start() }
+    }
+
+    @Test
+    fun startWalletServices_delayedUntilAfterWipe_skipsAccountHolderServices() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        coEvery { walletServicesStarter.start() } coAnswers { gate.await() }
+        startSession()
+        vaultState.value = unlocked()
+
+        vaultState.value = DesktopVaultState.NoVault
+        gate.complete(Unit)
+
+        verify(exactly = 0) { tonConnectManager.start() }
+        verify(exactly = 0) { ledgerTokenDescriptorSync.start() }
+    }
+
+    @Test
+    fun start_unlockAfterRecoverableFailure_startsTonConnectOnceAndDescriptorSync() = runTest {
+        every { userManager.setUserLevel(0) } throws StorageLockedException() andThen Unit
+        startSession()
+
+        vaultState.value = unlocked()
+        verify(exactly = 0) { tonConnectManager.start() }
+        verify(exactly = 0) { ledgerTokenDescriptorSync.start() }
+
+        vaultState.value = DesktopVaultState.Locked
+        vaultState.value = unlocked()
+
+        verify(exactly = 1) { tonConnectManager.start() }
+        verify(exactly = 1) { ledgerTokenDescriptorSync.start() }
+    }
+
+    @Test
+    fun startWalletServices_delayedAcrossCompletedSwitch_keepsTonConnectStartedOnce() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        coEvery { walletServicesStarter.start() } coAnswers { gate.await() }
+        val session = startSession()
+        vaultState.value = unlocked()
+
+        session.onSessionClosing()
+        vaultState.value = unlocked()
+        gate.complete(Unit)
+
+        verify(exactly = 1) { tonConnectManager.start() }
+        verify(atLeast = 1) { ledgerTokenDescriptorSync.start() }
     }
 
     @Test
@@ -354,8 +519,16 @@ class DesktopWalletSessionTest {
                 offlineModeManager = lazy { offlineModeManager },
                 bitcoinKitDatabaseManager = lazy { mockk<BitcoinKitDatabaseManager>(relaxed = true) },
                 amlStatusManager = lazy { mockk<AmlStatusManager>(relaxed = true) },
-                tonConnectManager = lazyTonConnectManager,
+                dappConnectors = DesktopDappConnectors(
+                    tonConnectManager = lazyTonConnectManager,
+                    walletConnect = lazy { walletConnect },
+                ),
                 moneroHardwareGateway = lazy { moneroHardwareGateway },
+                ledger = DesktopLedgerSessionHolders(
+                    tokenDescriptorSync = lazyLedgerTokenDescriptorSync,
+                    session = ledgerSession,
+                    appAccess = ledgerAppAccess,
+                ),
                 logGate = logGate,
             ),
             dispatcherProvider = TestDispatcherProvider(dispatcher, backgroundScope),

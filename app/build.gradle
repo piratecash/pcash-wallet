@@ -101,14 +101,6 @@ android {
             checkReleaseBuilds false
         }
 
-        resValue "string", "githubApiBaseUrl", "https://api.github.com/repos/piratecash/pcash-wallet"
-        resValue "string", "githubRawBaseUrl", "https://raw.githubusercontent.com/piratecash/pcash-wallet/master"
-        resValue "string", "githubApiProxyBaseUrl", "https://p.cash/api/github"
-        resValue "string", "githubRawProxyBaseUrl", "https://p.cash/api/github-raw"
-        resValue "string", "walletConnectAppMetaDataName", "pcash"
-        resValue "string", "walletConnectAppMetaDataUrl", "p.cash"
-        resValue "string", "walletConnectAppMetaDataIcon", "https://raw.githubusercontent.com/piratecash/pcash-wallet-ios/master/UnstoppableWallet/UnstoppableWallet/AppIcon.xcassets/AppIcon.appiconset/p.cash_1024.png"
-
         ndk {
             abiFilters "armeabi-v7a", "arm64-v8a"
             debugSymbolLevel 'FULL'
@@ -228,7 +220,7 @@ android {
 
     }
 
-    // Debug-only code (speculos Ledger transport) has a no-op twin here, so release builds never contain it.
+    // Debug-only code (LeakCanary process check) has a no-op twin here, so release builds never contain it.
     sourceSets {
         release.kotlin.srcDir 'src/nonDebug/java'
         qa.kotlin.srcDir 'src/nonDebug/java'
@@ -500,11 +492,6 @@ dependencies {
         exclude group: "org.bouncycastle", module: "bcprov-jdk18on"
         exclude group: "org.bouncycastle", module: "bcutil-jdk18on"
     }
-
-    // WalletConnect V2
-    implementation(platform(libs.android.bom))
-    implementation libs.reown.walletkit
-    implementation libs.reown.core
 
     // Unstoppable Domains
     implementation libs.resolution.java

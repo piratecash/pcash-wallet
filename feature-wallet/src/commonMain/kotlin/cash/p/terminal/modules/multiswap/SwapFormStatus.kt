@@ -3,7 +3,7 @@ package cash.p.terminal.modules.multiswap
 import cash.p.terminal.core.getKoinInstance
 import cash.p.terminal.entities.CoinValue
 import cash.p.terminal.wallet.Token
-import io.horizontalsystems.core.IAppNumberFormatter
+import cash.p.terminal.wallet.amount.CoinAmountFormatter
 import java.math.BigDecimal
 
 /** The line under the amount fields; [SwapUiState.currentStep] alone decides what the button does. */
@@ -25,7 +25,7 @@ sealed interface SwapStatusText {
     data object EnterAmount : SwapStatusText
     data object Zero : SwapStatusText
     data object CheckingOtherOptions : SwapStatusText
-    data class InvalidAmount(val decimals: Int) : SwapStatusText
+    data class InvalidAmount(val decimals: Int, val wholeSats: Boolean = false) : SwapStatusText
     data class NoCoin(val code: String) : SwapStatusText
     data class InsufficientHidden(val code: String) : SwapStatusText
     data class Insufficient(val available: CoinValue) : SwapStatusText
@@ -36,8 +36,10 @@ sealed interface SwapStatusText {
 }
 
 /** Boundaries and debits are shown unrounded: a rounded minimum fails the same check again. */
-fun CoinValue.formattedExact(): String =
-    getKoinInstance<IAppNumberFormatter>().formatCoinNotRounded(value, coin.code, decimal)
+fun CoinValue.formattedExact(): String {
+    val formatter = getKoinInstance<CoinAmountFormatter>()
+    return formatter.exact(value, formatter.unit(blockchainType, coin.code, decimal))
+}
 
 fun SwapUiState.formStatus(): SwapFormStatus {
     val tokenIn = tokenIn
@@ -46,7 +48,8 @@ fun SwapUiState.formStatus(): SwapFormStatus {
     return when {
         tokenIn == null -> SwapFormStatus.Hint(SwapStatusText.SelectTokenIn)
         tokenOut == null -> SwapFormStatus.Hint(SwapStatusText.SelectTokenOut)
-        formatError != null -> SwapFormStatus.Error(SwapStatusText.InvalidAmount(formatError.decimals))
+        formatError != null ->
+            SwapFormStatus.Error(SwapStatusText.InvalidAmount(formatError.decimals, formatError.wholeSats))
         amount == null -> SwapFormStatus.Hint(SwapStatusText.EnterAmount)
         amount.signum() == 0 -> SwapFormStatus.Error(SwapStatusText.Zero)
         error != null -> errorStatus(error, tokenIn)
@@ -69,10 +72,10 @@ fun SwapUiState.amountHighlighted(side: SwapAmountDirection): Boolean {
 
 private fun SwapUiState.errorStatus(error: Throwable, tokenIn: Token): SwapFormStatus = when {
     addressHint != null -> SwapFormStatus.None
-    !networkAvailable -> SwapFormStatus.Error(SwapStatusText.FromError(error))
-    error is SwapError.InsufficientBalanceFrom -> SwapFormStatus.Error(insufficientText(tokenIn))
     error is SwapDepositTooSmall ->
         SwapFormStatus.Error(SwapStatusText.MinAmount(CoinValue(minToken(error, tokenIn), error.minValue)))
+    !networkAvailable -> SwapFormStatus.Error(SwapStatusText.FromError(error))
+    error is SwapError.InsufficientBalanceFrom -> SwapFormStatus.Error(insufficientText(tokenIn))
     error is SwapAmountOutOfRange -> SwapFormStatus.Error(
         error.maxValue?.let { SwapStatusText.MaxAmount(CoinValue(tokenIn, it)) } ?: SwapStatusText.FromError(error)
     )

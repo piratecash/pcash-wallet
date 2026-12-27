@@ -1,11 +1,15 @@
 package cash.p.terminal.shared.desktop
 
 import cash.p.terminal.core.managers.DeletedWalletChecker
+import cash.p.terminal.feature.wallet.di.walletConnectModule
 import cash.p.terminal.modules.multiswap.providers.SwapProvidersStorage
+import cash.p.terminal.modules.walletconnect.WCSessionManager
+import cash.p.terminal.modules.walletconnect.WalletConnectAvailability
 import cash.p.terminal.premium.data.LevelSettings
 import cash.p.terminal.ui.compose.BalanceHideOnFlipHandler
 import cash.p.terminal.modules.contacts.ContactsFileStorage
 import cash.p.terminal.modules.contacts.DeleteContactsPinSettings
+import cash.p.terminal.core.AppUpdateStorage
 import cash.p.terminal.core.AppVersionStorage
 import cash.p.terminal.core.BalanceSettingsStorage
 import cash.p.terminal.core.IRestoreSettingsStorage
@@ -50,9 +54,14 @@ import cash.p.terminal.core.managers.TrezorAttachments
 import cash.p.terminal.core.policy.CompositeHardwareWalletTokenPolicy
 import cash.p.terminal.core.policy.CompositeScanToAddUseCase
 import cash.p.terminal.core.managers.TrezorHardwareSigners
-import cash.p.terminal.core.managers.MoneroTrezorOperationGateway
 import cash.p.terminal.core.managers.LibUsbTrezorAttachments
 import cash.p.terminal.core.managers.TrezorMoneroHeightStore
+import cash.p.terminal.ledger.domain.LedgerAppAccess
+import cash.p.terminal.ledger.domain.LedgerHardwareWalletTokenPolicy
+import cash.p.terminal.ledger.ethereum.LedgerTokenDescriptorSync
+import cash.p.terminal.ledgerkit.LedgerSession
+import cash.p.terminal.modules.managewallets.CompositeHardwareWalletKeyProvisioner
+import cash.p.terminal.modules.managewallets.LedgerHardwareWalletKeyProvisioner
 import cash.p.terminal.shared.desktop.vault.DesktopTrezorMoneroHeightStore
 import cash.p.terminal.modules.managewallets.TrezorHardwareWalletKeyProvisioner
 import cash.p.terminal.trezor.domain.policy.TrezorHardwareWalletTokenPolicy
@@ -113,7 +122,12 @@ import cash.p.terminal.modules.settings.appstatus.AppStatusPlatformInfo
 import cash.p.terminal.modules.settings.appearance.LaunchScreenService
 import cash.p.terminal.modules.send.offline.OfflineQrImageSaver
 import cash.p.terminal.modules.send.offline.OfflineTransactionFiles
+import cash.p.terminal.modules.softwareupdate.AppUpdateLauncher
+import cash.p.terminal.modules.softwareupdate.domain.GooglePlayUpdateAvailability
+import cash.p.terminal.modules.softwareupdate.domain.GooglePlayUpdateAvailabilityProvider
+import cash.p.terminal.modules.softwareupdate.domain.InstallSourceProvider
 import cash.p.terminal.modules.theme.ThemeService
+import cash.p.terminal.shared.desktop.qrscanner.DesktopOs
 import cash.p.terminal.navigation.AppPages
 import cash.p.terminal.premium.data.database.PremiumDatabaseRouter
 import cash.p.terminal.shared.desktop.vault.DesktopAccountSettings
@@ -135,6 +149,7 @@ import cash.p.terminal.wallet.IAccountsStorage
 import cash.p.terminal.wallet.IDeletedWalletChecker
 import cash.p.terminal.wallet.IEnabledWalletStorage
 import cash.p.terminal.wallet.AccountType
+import cash.p.terminal.wallet.amount.BitcoinUnitProvider
 import cash.p.terminal.wallet.hardware.HardwareCardVerificationManager
 import cash.p.terminal.wallet.hardware.HardwareCardVerificationStorage
 import cash.p.terminal.modules.balance.BalancePlatformActions
@@ -162,6 +177,7 @@ import org.koin.dsl.module
 
 /** Storage, wallet and premium seams of the desktop app; the databases come from the open vault session. */
 internal val desktopWalletModule = module {
+    includes(walletConnectModule)
     singleOf(::DesktopStorageRouter) bind StorageRouter::class
     singleOf(::ExternalActivityGuard)
     singleOf(::DesktopHardwareCardVerificationStorage) bind HardwareCardVerificationStorage::class
@@ -203,17 +219,29 @@ internal val desktopWalletModule = module {
         )
     } bind DesktopWalletLayer::class
     single {
+        DesktopLedgerSessionHolders(
+            lazy { get<LedgerTokenDescriptorSync>() },
+            get<LedgerSession>(),
+            get<LedgerAppAccess>(),
+        )
+    }
+    single { DesktopDappConnectors(lazy { get<TonConnectManager>() }, lazy { get<DesktopWalletConnect>() }) }
+    single {
         DesktopWalletAccountHolders(
             lazy { get<IAdapterManager>() },
             lazy { get<TransactionAdapterManager>() },
             lazy { get<OfflineModeManager>() },
             lazy { get<BitcoinKitDatabaseManager>() },
             lazy { get<AmlStatusManager>() },
-            lazy { get<TonConnectManager>() },
+            get(),
             lazy { get<MoneroHardwareGateway>() },
+            get(),
             get(),
         )
     }
+    single { WalletConnectAvailability(available = false) }
+    single<WalletConnectSdk> { ReownWalletConnectSdk() }
+    single { DesktopWalletConnect(get(), get(), get(), get(), get(), lazy { get<WCSessionManager>() }, get()) }
     singleOf(::DesktopTonConnectStorage) bind TonConnectStorage::class
     single {
         TonConnectManager(
@@ -233,7 +261,10 @@ internal val desktopWalletModule = module {
     single { DesktopBalanceAutoHide(get(), get(), lazy { get<BalanceHiddenManager>() }) }
     single<HardwareWalletTokenPolicy> {
         CompositeHardwareWalletTokenPolicy(
-            mapOf(AccountType.TrezorDevice::class to get<TrezorHardwareWalletTokenPolicy>()),
+            mapOf(
+                AccountType.TrezorDevice::class to get<TrezorHardwareWalletTokenPolicy>(),
+                AccountType.LedgerDevice::class to get<LedgerHardwareWalletTokenPolicy>(),
+            ),
         )
     }
     singleOf(::TrezorHardwareSigners) binds arrayOf(
@@ -241,7 +272,6 @@ internal val desktopWalletModule = module {
         TronHardwareSigners::class, StellarHardwareSigners::class, ZcashHardwareSigners::class,
     )
     single<TonHardwareSigners> { DesktopNoTonHardwareSigners }
-    single<MoneroHardwareGateway> { get<MoneroTrezorOperationGateway>() }
     singleOf(::LibUsbTrezorAttachments) bind TrezorAttachments::class
     singleOf(::DesktopTrezorMoneroHeightStore) bind TrezorMoneroHeightStore::class
     single<PlatformAccountDataCleaner> { DesktopPlatformAccountDataCleaner }
@@ -276,15 +306,34 @@ internal val desktopWalletModule = module {
     singleOf(::DesktopSecretActionAuthorizer) bind SecretActionAuthorizer::class
     singleOf(::DesktopAppRestarter) bind AppRestarter::class
     singleOf(::DesktopWalletSettingsStorage) binds arrayOf(
-        BalanceSettingsStorage::class, TransactionSettingsStorage::class, NetworkSettingsStorage::class,
-        ReleaseNotesStorage::class, AppVersionStorage::class, SwapProvidersStorage::class,
+        BalanceSettingsStorage::class, BitcoinUnitProvider::class, TransactionSettingsStorage::class,
+        NetworkSettingsStorage::class,
+        ReleaseNotesStorage::class, AppVersionStorage::class, SwapProvidersStorage::class, AppUpdateStorage::class,
     )
+    single<InstallSourceProvider> { DesktopInstallSourceProvider(DesktopOs.current) }
+    single { GooglePlayUpdateAvailabilityProvider { GooglePlayUpdateAvailability.NotAvailable } }
+    singleOf(::DesktopAppUpdateLauncher) bind AppUpdateLauncher::class
+    singleOf(::DesktopUpdateAutoCheck)
     single<PlatformChainSupport> { DesktopPlatformChainSupport }
     single<PlatformOperationSupport> { DesktopPlatformOperationSupport }
     single<BalanceHideOnFlipHandler> { DesktopBalanceHideOnFlipHandler }
-    single<HardwareWalletKeyProvisioner> { get<TrezorHardwareWalletKeyProvisioner>() }
+    single<HardwareWalletKeyProvisioner> {
+        CompositeHardwareWalletKeyProvisioner(
+            mapOf(
+                AccountType.TrezorDevice::class to get<TrezorHardwareWalletKeyProvisioner>(),
+                AccountType.LedgerDevice::class to get<LedgerHardwareWalletKeyProvisioner>(),
+            ),
+        )
+    }
     single<ScanToAddUseCase> {
-        CompositeScanToAddUseCase(get(), mapOf(AccountType.TrezorDevice::class to get(named("trezor"))), get())
+        CompositeScanToAddUseCase(
+            get(),
+            mapOf(
+                AccountType.TrezorDevice::class to get(named("trezor")),
+                AccountType.LedgerDevice::class to get(named("ledger")),
+            ),
+            get(),
+        )
     }
     singleOf(::DesktopBalancePlatformActions) bind BalancePlatformActions::class
     singleOf(::DesktopSystemInfoManager) bind ISystemInfoManager::class

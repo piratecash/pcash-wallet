@@ -43,6 +43,15 @@ class SwapFormStatusTest {
     }
 
     @Test
+    fun formStatus_formatErrorInSats_asksForWholeSats() {
+        val error = SwapAmountFormatError(SwapAmountDirection.In, 0, wholeSats = true)
+
+        val status = state(formatError = error).formStatus()
+
+        assertEquals(SwapFormStatus.Error(SwapStatusText.InvalidAmount(0, wholeSats = true)), status)
+    }
+
+    @Test
     fun formStatus_formatErrorWithoutTokenOut_asksForToken() {
         val status = state(formatError = SwapAmountFormatError(SwapAmountDirection.In, 2), tokenOut = null).formStatus()
 
@@ -126,6 +135,13 @@ class SwapFormStatusTest {
     @Test
     fun formStatus_depositTooSmall_minAmountInPayCoin() {
         val status = state(error = SwapDepositTooSmall(BigDecimal("0.1"))).formStatus()
+
+        assertEquals(SwapFormStatus.Error(SwapStatusText.MinAmount(CoinValue(eth, BigDecimal("0.1")))), status)
+    }
+
+    @Test
+    fun formStatus_depositTooSmallWithoutNetwork_minAmountKeepsCoin() {
+        val status = state(error = SwapDepositTooSmall(BigDecimal("0.1")), networkAvailable = false).formStatus()
 
         assertEquals(SwapFormStatus.Error(SwapStatusText.MinAmount(CoinValue(eth, BigDecimal("0.1")))), status)
     }

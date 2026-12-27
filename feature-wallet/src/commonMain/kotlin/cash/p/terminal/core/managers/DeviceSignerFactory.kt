@@ -28,7 +28,7 @@ class DeviceSignerFactory(
     private val tronHardwareSigners: TronHardwareSigners,
     private val stellarHardwareSigners: StellarHardwareSigners,
 ) {
-    // Lazy: desktop has neither Ledger bindings nor Ledger accounts.
+    // Lazy: avoids resolving Ledger bindings before a Ledger account signs.
     private val ledgerAppAccess: LedgerAppAccess by inject(LedgerAppAccess::class.java)
     private val ledgerSolanaClearSigning: LedgerSolanaClearSigning by inject(LedgerSolanaClearSigning::class.java)
 

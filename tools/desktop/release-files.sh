@@ -1,4 +1,4 @@
-# Stage all platforms together and publish only a complete release.
+# Stage and publish the selected release directory as a unit.
 outputs="$repo/desktopApp/build/outputs"
 release="$outputs/desktop"
 files=(
@@ -6,6 +6,28 @@ files=(
     linux-x64/p.cash-linux-x64.deb
     windows-x64/p.cash-windows-x64.msi
 )
+
+select_release() {
+    local description=$1 usage="Usage: tools/${0##*/} [--apple | --linux | --windows]"
+    shift
+    subdir=
+    if [[ $# == 0 ]]; then return 0; fi
+    [[ $# == 1 ]] || { echo "$usage" >&2; exit 2; }
+    case "$1" in
+        --apple)   files=("${files[0]}") ;;
+        --linux)   files=("${files[1]}") ;;
+        --windows) files=("${files[2]}") ;;
+        --help)
+            echo "$usage"
+            echo "$description"
+            echo "Select one platform or omit the option for all three."
+            exit 0
+            ;;
+        *) echo "$usage" >&2; exit 2 ;;
+    esac
+    # Replace only this platform's directory, including any old signatures.
+    subdir="/${files[0]%/*}"
+}
 
 with_release_lock() (
     mkdir -p "$outputs"
@@ -27,8 +49,9 @@ with_release_lock() (
     (
         scratch=$(mktemp -d "$outputs/.desktop-build.XXXXXX")
         pending="$scratch/release"
+        destination="$release$subdir"
         cleanup() {
-            if [[ -d $scratch/previous && ! -e $release ]]; then mv "$scratch/previous" "$release"; fi
+            if [[ -d $scratch/previous && ! -e $destination ]]; then mv "$scratch/previous" "$destination"; fi
             rm -rf "$scratch"
         }
         trap cleanup EXIT
@@ -36,8 +59,9 @@ with_release_lock() (
         trap 'exit 143' TERM
         for path in "${files[@]}"; do mkdir -p "$pending/${path%/*}"; done
         "$@"
-        if [[ -e $release ]]; then mv "$release" "$scratch/previous"; fi
-        mv "$pending" "$release"
+        mkdir -p "${destination%/*}"
+        if [[ -e $destination ]]; then mv "$destination" "$scratch/previous"; fi
+        mv "$pending$subdir" "$destination"
         for path in "${files[@]}"; do echo "$release/$path"; done
     ) 9>&-
 )

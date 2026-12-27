@@ -53,7 +53,10 @@ import kotlin.test.assertFailsWith
 @OptIn(ExperimentalCoroutinesApi::class)
 class MoneroLedgerOperationGatewayTest {
 
-    private val session = mockk<LedgerSession> { every { connectionId } returns 1L }
+    private val session = mockk<LedgerSession> {
+        every { connectionId } returns 1L
+        every { transportGeneration } returns 1L
+    }
     private var appInForeground = true
     private var userOperationActive = false
     private var apdusSent = 0

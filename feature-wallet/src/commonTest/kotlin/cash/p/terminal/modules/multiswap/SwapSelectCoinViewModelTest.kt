@@ -15,6 +15,7 @@ import cash.p.terminal.wallet.entities.Coin
 import cash.p.terminal.wallet.entities.FullCoin
 import cash.p.terminal.wallet.entities.TokenType
 import cash.p.terminal.wallet.Token
+import cash.p.terminal.wallet.testCoinAmountFormatter
 import io.horizontalsystems.core.BackgroundManagerState
 import io.horizontalsystems.core.CurrencyManager
 import io.horizontalsystems.core.IAppNumberFormatter
@@ -88,6 +89,7 @@ class SwapSelectCoinViewModelTest {
                 single { adapterManager }
                 single { currencyManager }
                 single<IAppNumberFormatter> { mockk(relaxed = true) }
+                single { testCoinAmountFormatter(get()) }
             })
         }
         every { walletManager.activeWallets } returns emptyList()

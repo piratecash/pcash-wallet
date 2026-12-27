@@ -615,6 +615,7 @@ class TransactionInfoService(
                 swapCoinCodeIn = getCoinCode(swapTransaction.coinUidIn),
                 swapCoinUidOut = swapTransaction.coinUidOut,
                 swapCoinUidIn = swapTransaction.coinUidIn,
+                swapBlockchainTypeOut = BlockchainType.fromUid(swapTransaction.blockchainTypeOut),
                 swapProvider = swapTransaction.provider,
                 swapSubProviderId = swapTransaction.subProviderId,
                 swapTransactionId = swapTransaction.transactionId,

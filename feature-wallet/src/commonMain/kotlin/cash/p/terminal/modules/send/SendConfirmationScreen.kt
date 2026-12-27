@@ -30,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import cash.p.terminal.wallet.amount.CoinAmountFormatter
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -94,7 +95,6 @@ import cash.p.terminal.resources.send_failed_offline_prompt_title
 import cash.p.terminal.core.CautionErrorBlock
 import cash.p.terminal.core.HSCaution
 import cash.p.terminal.core.getKoinInstance
-import io.horizontalsystems.core.IAppNumberFormatter
 
 @Composable
 fun SendConfirmationScreen(
@@ -138,6 +138,7 @@ fun SendConfirmationScreen(
     memoEncrypted: Boolean = false,
 ) {
     val closeUntil = sendEntryPoint ?: SendPage::class
+    val formatter = getKoinInstance<CoinAmountFormatter>()
     SendResultHud(
         sendResult = sendResult,
         sendingTextRes = Res.string.Send_Sending,
@@ -186,10 +187,9 @@ fun SendConfirmationScreen(
                             )
                         }
                         add {
-                            val coinAmount = getKoinInstance<IAppNumberFormatter>().formatCoinNotRounded(
+                            val coinAmount = formatter.exact(
                                 amount,
-                                coin.code,
-                                coinMaxAllowedDecimals
+                                formatter.unit(blockchainType, coin.code, coinMaxAllowedDecimals),
                             )
 
                             val currencyAmount = rate?.let { rate ->
@@ -250,7 +250,7 @@ fun SendConfirmationScreen(
                 VSpacer(height = 16.dp)
 
                 val feePrimary = if (fee != null) {
-                    getKoinInstance<IAppNumberFormatter>().formatCoinFull(fee, feeCoin.code, feeCoinMaxAllowedDecimals)
+                    formatter.full(fee, formatter.unit(blockchainType, feeCoin.code, feeCoinMaxAllowedDecimals))
                 } else {
                     "---"
                 }

@@ -7,6 +7,7 @@ import cash.p.terminal.modules.amount.AmountValidator
 import cash.p.terminal.modules.xrate.XRateService
 import cash.p.terminal.wallet.IAdapterManager
 import cash.p.terminal.wallet.Wallet
+import cash.p.terminal.wallet.amount.CoinAmountFormatter
 import io.horizontalsystems.core.CurrencyManager
 import io.horizontalsystems.core.entities.BlockchainType
 import org.koin.core.scope.Scope
@@ -22,7 +23,13 @@ internal fun Scope.sendBitcoinViewModel(
     val feeService = SendBitcoinFeeService(adapter)
     val feeRateService = SendBitcoinFeeRateService(provider)
     val amountService =
-        SendBitcoinAmountService(adapter, wallet.coin.code, AmountValidator(), adapterManager, wallet)
+        SendBitcoinAmountService(
+            adapter,
+            get<CoinAmountFormatter>().unit(wallet.token),
+            AmountValidator(),
+            adapterManager,
+            wallet,
+        )
     val addressService = SendBitcoinAddressService(adapter)
     val pluginService = SendBitcoinPluginService(wallet)
     return SendBitcoinViewModel(

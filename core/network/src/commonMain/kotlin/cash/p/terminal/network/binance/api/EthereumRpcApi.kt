@@ -5,6 +5,7 @@ data class RpcTransaction(
     val from: String? = null,
     val nonceHex: String? = null,
     val blockNumberHex: String? = null,
+    val hash: String? = null,
 )
 
 interface EthereumRpcApi {
@@ -33,5 +34,9 @@ interface EthereumRpcApi {
 
     suspend fun transactionCount(rpcUrl: String, address: String, blockTag: String): String?
 
-    suspend fun transactionByHash(rpcUrl: String, txHash: String): RpcTransaction?
+    /**
+     * Not found only when the node answers with an explicit `null`; null when the answer decides nothing.
+     * [auth] is the password of a node that asks for one.
+     */
+    suspend fun transactionByHash(rpcUrl: String, txHash: String, auth: String? = null): RpcTransaction?
 }

@@ -2,6 +2,8 @@ package cash.p.terminal.shared.desktop
 
 import cash.p.terminal.entities.AppVersion
 import cash.p.terminal.modules.amount.AmountInputType
+import cash.p.terminal.modules.softwareupdate.domain.UpdateCheckInterval
+import cash.p.terminal.wallet.amount.BitcoinUnit
 import io.horizontalsystems.core.DesktopSettingsStore
 import io.mockk.mockk
 import kotlinx.coroutines.CoroutineScope
@@ -65,6 +67,27 @@ class DesktopWalletSettingsStorageTest {
     }
 
     @Test
+    fun amountDisplay_written_isReadBackAndTheFlowFollows() {
+        assertEquals(BitcoinUnit.Btc, storage.bitcoinUnitFlow.value)
+        assertTrue(storage.isRoundingAmountMainPageFlow.value)
+
+        storage.bitcoinUnit = BitcoinUnit.Sats
+        storage.isRoundingAmountMainPage = false
+
+        assertEquals(BitcoinUnit.Sats, storage.bitcoinUnit)
+        assertEquals(BitcoinUnit.Sats, storage.bitcoinUnitFlow.value)
+        assertFalse(storage.isRoundingAmountMainPage)
+        assertFalse(storage.isRoundingAmountMainPageFlow.value)
+    }
+
+    @Test
+    fun bitcoinUnit_unknownStoredValue_isBtc() {
+        settingsStore.setString("bitcoinUnit", "Bits")
+
+        assertEquals(BitcoinUnit.Btc, storage.bitcoinUnit)
+    }
+
+    @Test
     fun swapProviders_written_areReadBack() {
         assertEquals(emptySet(), storage.disabledProviderIds)
         assertNull(storage.backendProviders)
@@ -92,13 +115,30 @@ class DesktopWalletSettingsStorageTest {
     }
 
     @Test
-    fun appVersions_nothingStored_isEmpty() {
-        assertEquals(emptyList(), storage.appVersions)
+    fun appUpdate_nothingStored_checksDailyAndHasNoKnownVersion() {
+        assertEquals(UpdateCheckInterval.DAY, storage.updateCheckInterval)
+        assertEquals(0L, storage.lastUpdateCheckTimestamp)
+        assertNull(storage.latestKnownVersion)
+    }
+
+    @Test
+    fun appUpdate_written_isReadBackAndVersionCanBeForgotten() {
+        storage.updateCheckInterval = UpdateCheckInterval.WEEK
+        storage.lastUpdateCheckTimestamp = 1_700_000_000_000L
+        storage.latestKnownVersion = "2.4.0"
+
+        assertEquals(UpdateCheckInterval.WEEK, storage.updateCheckInterval)
+        assertEquals(1_700_000_000_000L, storage.lastUpdateCheckTimestamp)
+        assertEquals("2.4.0", storage.latestKnownVersion)
+
+        storage.latestKnownVersion = null
+        assertNull(storage.latestKnownVersion)
     }
 
     @Test
     fun appVersions_written_isReadBack() {
         val versions = listOf(AppVersion("1.0.0", 10L), AppVersion("1.1.0", 20L))
+        assertEquals(emptyList(), storage.appVersions)
 
         storage.appVersions = versions
 

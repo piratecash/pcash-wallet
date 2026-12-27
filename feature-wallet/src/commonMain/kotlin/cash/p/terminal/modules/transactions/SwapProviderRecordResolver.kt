@@ -2,6 +2,7 @@ package cash.p.terminal.modules.transactions
 
 import cash.p.terminal.core.adapters.BitcoinReplacementChain
 import cash.p.terminal.core.adapters.BitcoinReplacementRegistry
+import cash.p.terminal.core.managers.thorchainDenom
 import cash.p.terminal.core.storage.SwapProviderTransactionsStorage
 import cash.p.terminal.core.utils.IncomingTransaction
 import cash.p.terminal.core.utils.SwapTransactionMatcher
@@ -187,7 +188,7 @@ class SwapProviderRecordResolver(
             amountIn = record.mainValue?.decimalValue?.abs(),
             timestamp = record.timestamp * 1000
         ) ?: return null
-        if (link && outgoingRecordUid != null && swap.outgoingRecordUid != outgoingRecordUid) {
+        if (link && outgoingRecordUid != null && record.shouldRelink(swap, outgoingRecordUid)) {
             storage.setOutgoingRecordUid(date = swap.date, outgoingRecordUid = outgoingRecordUid)
         }
         return swap
@@ -201,9 +202,17 @@ class SwapProviderRecordResolver(
             ?.let(storage::getByOutgoingRecordUid)
 
     private fun TransactionRecord.outgoingRecordUidForSwapMatching(): String? = when (this) {
-        is PendingTransactionRecord -> transactionHash.takeIf { it.isNotBlank() }
+        is PendingTransactionRecord -> transactionHash.takeIf { it.isNotBlank() }?.let { hash ->
+            // THORChain swaps are stored under hash and denom, while a pending row has the bare hash.
+            token.thorchainDenom?.let { ThorchainTransactionRecord.uid(hash, it) } ?: hash
+        }
         else -> uid
     }
+
+    // Other chains may add a suffix to the hash too: a pending row fills a missing link, never replaces one.
+    private fun TransactionRecord.shouldRelink(swap: SwapProviderTransaction, outgoingRecordUid: String) =
+        swap.outgoingRecordUid != outgoingRecordUid &&
+            (this !is PendingTransactionRecord || swap.outgoingRecordUid == null)
 }
 
 /** Every uid the chain's swap can be stored under, including this record's own. */

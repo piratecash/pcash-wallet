@@ -43,10 +43,14 @@ class DesktopPlatformChainSupportTest {
     }
 
     @Test
-    fun isSupported_cardOrLedgerAccount_returnsFalse() {
-        assertFalse(DesktopPlatformChainSupport.isSupported(account(AccountType.HardwareCard("card", 0, "pub", 0))))
+    fun isSupported_ledgerAccount_returnsTrue() {
         val ledger = account(AccountType.LedgerDevice("ledger", "nanoSP", "key"))
-        assertFalse(DesktopPlatformChainSupport.isSupported(ledger))
+        assertTrue(DesktopPlatformChainSupport.isSupported(ledger))
+    }
+
+    @Test
+    fun isSupported_cardAccount_returnsFalse() {
+        assertFalse(DesktopPlatformChainSupport.isSupported(account(AccountType.HardwareCard("card", 0, "pub", 0))))
     }
 
     private fun wallet(type: BlockchainType): Wallet = mockk {
