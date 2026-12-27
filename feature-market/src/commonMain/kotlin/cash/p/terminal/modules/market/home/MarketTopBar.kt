@@ -73,7 +73,7 @@ fun MarketTopBar(
         )
         MarketIconButton(
             Res.drawable.ic_manage_2_24, stringResource(Res.string.market_settings_title),
-            ComposeAppTheme.colors.textSecondary, 48.dp, 24.dp, onSettings,
+            ComposeAppTheme.colors.brandDefault, 48.dp, 24.dp, onSettings,
             Modifier.testTag("settings"),
         )
         Spacer(Modifier.width(6.dp))
