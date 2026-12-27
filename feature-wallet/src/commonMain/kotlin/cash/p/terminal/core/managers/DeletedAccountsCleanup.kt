@@ -15,6 +15,7 @@ class DeletedAccountsCleanup(
     private val restoreSettingsManager: RestoreSettingsManager,
     private val accountCleaner: IAccountCleaner,
     private val deletionPreflight: AccountDeletionPreflight,
+    private val deletedAccountsListeners: List<DeletedAccountsListener>,
 ) {
     suspend operator fun invoke() {
         try {
@@ -32,11 +33,18 @@ class DeletedAccountsCleanup(
             try {
                 deletionPreflight.ensureCanDelete(listOf(id))
                 accountCleaner.clearAccounts(listOf(id))
+                notifyListeners(id)
                 accountManager.clearDeleted(listOf(id))
             } catch (_: AccountDeletionBlockedException) {
                 // Keep only this tombstone; unrelated deleted accounts can still be cleaned.
                 logger.w { "Deleted account cleanup incomplete; retry marker retained" }
             }
         }
+    }
+
+    private fun notifyListeners(accountId: String) = try {
+        deletedAccountsListeners.forEach { it.onAccountDeleted(accountId) }
+    } catch (e: Exception) {
+        throw AccountDeletionBlockedException(e)
     }
 }

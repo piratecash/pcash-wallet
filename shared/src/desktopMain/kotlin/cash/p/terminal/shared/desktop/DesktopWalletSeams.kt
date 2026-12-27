@@ -15,6 +15,9 @@ import cash.p.terminal.core.storage.desktop.VaultSafeDao
 import cash.p.terminal.core.usecase.MoneroWalletStorage
 import cash.p.terminal.core.usecase.walletsRootOrNull
 import cash.p.terminal.modules.balance.BalancePlatformActions
+import cash.p.terminal.modules.balance.openDAppLink
+import cash.p.terminal.modules.walletconnect.ConnectionLinkResult
+import cash.p.terminal.modules.walletconnect.WalletConnectEntry
 import cash.p.terminal.network.data.EncodedSecrets
 import cash.p.terminal.shared.desktop.vault.DesktopVault
 import cash.p.terminal.shared.desktop.vault.DesktopVaultFiles
@@ -39,16 +42,16 @@ import java.nio.ByteBuffer
 import java.security.MessageDigest
 import java.security.SecureRandom
 
-/** TON Connect only (no WalletConnect, no store rating); the app content is not composed while locked. */
-class DesktopBalancePlatformActions(private val tonConnectManager: TonConnectManager) : BalancePlatformActions {
+/** No store rating; the app content is not composed while locked. */
+class DesktopBalancePlatformActions(
+    private val walletConnectEntry: WalletConnectEntry,
+    private val tonConnectManager: TonConnectManager,
+) : BalancePlatformActions {
     override val appLocked: StateFlow<Boolean> = MutableStateFlow(false)
     override val connectionsSupported = true
 
-    override fun openConnectionLink(
-        text: String,
-        scope: CoroutineScope,
-        onPairingResult: (paired: Boolean) -> Unit,
-    ) = tonConnectManager.openConnectionLink(text, scope)
+    override suspend fun openConnectionLink(text: String, scope: CoroutineScope): ConnectionLinkResult? =
+        openDAppLink(text, scope, walletConnectEntry, tonConnectManager)
 
     override fun onBalancePageActive() = Unit
     override fun onBalancePageInactive() = Unit

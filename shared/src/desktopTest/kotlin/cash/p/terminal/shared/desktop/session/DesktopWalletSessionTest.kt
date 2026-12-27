@@ -15,11 +15,14 @@ import cash.p.terminal.core.managers.WalletServicesStarter
 import cash.p.terminal.ledger.domain.LedgerAppAccess
 import cash.p.terminal.ledger.ethereum.LedgerTokenDescriptorSync
 import cash.p.terminal.ledgerkit.LedgerSession
+import cash.p.terminal.modules.walletconnect.WCDelegate
 import cash.p.terminal.premium.domain.usecase.CheckPremiumUseCase
+import cash.p.terminal.shared.desktop.DesktopDappConnectors
 import cash.p.terminal.shared.desktop.DesktopHardwareSessionHolders
 import cash.p.terminal.shared.desktop.DesktopLedgerSessionHolders
 import cash.p.terminal.shared.desktop.DesktopLogGate
 import cash.p.terminal.shared.desktop.DesktopWalletAccountHolders
+import cash.p.terminal.shared.desktop.DesktopWalletConnect
 import cash.p.terminal.shared.desktop.GatedLogsDao
 import cash.p.terminal.shared.desktop.DesktopWalletSession
 import cash.p.terminal.shared.desktop.vault.DesktopStorageSession
@@ -32,11 +35,16 @@ import io.horizontalsystems.core.DesktopClipboardManager
 import io.horizontalsystems.core.DispatcherProvider
 import io.horizontalsystems.core.storage.LogEntry
 import io.horizontalsystems.core.storage.LogsDao
+import io.mockk.clearMocks
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.coVerifyOrder
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.runs
+import io.mockk.unmockkObject
 import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -78,6 +86,7 @@ class DesktopWalletSessionTest {
     private val tonConnectManager = mockk<TonConnectManager>(relaxed = true)
     private val lazyTonConnectManager = lazy { tonConnectManager }
     private val moneroHardwareGateway = mockk<MoneroHardwareGateway>(relaxed = true)
+    private val walletConnect = mockk<DesktopWalletConnect>(relaxed = true)
     private val ledgerTokenDescriptorSync = mockk<LedgerTokenDescriptorSync>(relaxed = true)
     private val lazyLedgerTokenDescriptorSync = lazy { ledgerTokenDescriptorSync }
     private val ledgerSession = mockk<LedgerSession>(relaxed = true)
@@ -196,6 +205,44 @@ class DesktopWalletSessionTest {
         vaultState.value = unlocked()
 
         verify(exactly = 1) { tonConnectManager.start() }
+    }
+
+    @Test
+    fun start_firstUnlock_startsWalletConnectOnceBeforeTheServices() = runTest {
+        startSession()
+        coVerify(exactly = 0) { walletConnect.start() }
+
+        vaultState.value = unlocked()
+        vaultState.value = DesktopVaultState.Locked
+        vaultState.value = unlocked()
+
+        coVerifyOrder {
+            walletConnect.start()
+            walletServicesStarter.start()
+        }
+        coVerify(exactly = 1) { walletConnect.start() }
+    }
+
+    @Test
+    fun pendingProposal_lockLevelChangeOrNewSession_isDropped() = runTest {
+        mockkObject(WCDelegate)
+        try {
+            every { WCDelegate.dropPendingProposal() } just runs
+            val session = startSession()
+            vaultState.value = unlocked()
+            clearMocks(WCDelegate, answers = false)
+
+            vaultState.value = DesktopVaultState.Locked
+            verify(exactly = 1) { WCDelegate.dropPendingProposal() }
+
+            session.onLevelNarrowed(1)
+            verify(exactly = 2) { WCDelegate.dropPendingProposal() }
+
+            session.onSessionClosing()
+            verify(exactly = 3) { WCDelegate.dropPendingProposal() }
+        } finally {
+            unmockkObject(WCDelegate)
+        }
     }
 
     @Test
@@ -585,7 +632,10 @@ class DesktopWalletSessionTest {
                 offlineModeManager = lazy { offlineModeManager },
                 bitcoinKitDatabaseManager = lazy { mockk<BitcoinKitDatabaseManager>(relaxed = true) },
                 amlStatusManager = lazy { mockk<AmlStatusManager>(relaxed = true) },
-                tonConnectManager = lazyTonConnectManager,
+                dappConnectors = DesktopDappConnectors(
+                    tonConnectManager = lazyTonConnectManager,
+                    walletConnect = lazy { walletConnect },
+                ),
                 hardware = DesktopHardwareSessionHolders(
                     moneroGateway = lazy { moneroHardwareGateway },
                     ledger = DesktopLedgerSessionHolders(

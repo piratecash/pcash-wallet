@@ -48,6 +48,7 @@ import cash.p.terminal.resources.ic_search
 import cash.p.terminal.resources.ic_calendar_24
 import cash.p.terminal.resources.transactions_calendar_period_selected
 import cash.p.terminal.resources.transactions_calendar_title
+import cash.p.terminal.wallet.amount.BitcoinUnit
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import cash.p.terminal.core.rememberPremiumToggle
@@ -116,6 +117,7 @@ fun TransactionsScreen(
 
     val offlineSignedViewModel: OfflineSignedTransactionsViewModel = koinViewModel()
     val offlineSignedState = offlineSignedViewModel.uiState
+    val bitcoinUnit by viewModel.bitcoinUnitFlow.collectAsStateWithLifecycle()
 
     val uiState = viewModel.uiState
     val transactions = uiState.transactions
@@ -165,6 +167,7 @@ fun TransactionsScreen(
                     uiState = offlineSignedState,
                     convertToViewItem = viewModel::convertToViewItem,
                     balanceHidden = uiState.balanceHidden,
+                    bitcoinUnit = bitcoinUnit,
                     accountViewItemId = accountViewItemId,
                     onItemClick = { item ->
                         onOfflineSignedTransactionClick(
@@ -401,6 +404,7 @@ private fun OfflineSignedTransactionsTabContent(
     uiState: OfflineSignedTransactionsUiState,
     convertToViewItem: suspend (TransactionItem) -> TransactionViewItem,
     balanceHidden: Boolean,
+    bitcoinUnit: BitcoinUnit,
     accountViewItemId: String?,
     onItemClick: (OfflineSignedTransactionViewItem) -> Unit,
     onToggleBalanceVisibility: () -> Unit,
@@ -423,6 +427,7 @@ private fun OfflineSignedTransactionsTabContent(
         uiState.items,
         signedTitle,
         balanceHidden,
+        bitcoinUnit,
     ) {
         value = uiState.items.map { item ->
             val viewItem = currentConvertToViewItem(item.transactionItem)

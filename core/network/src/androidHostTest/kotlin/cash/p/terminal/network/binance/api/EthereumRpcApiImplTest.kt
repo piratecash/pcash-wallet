@@ -11,6 +11,7 @@ import io.ktor.http.headersOf
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import kotlin.io.encoding.Base64
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -19,12 +20,14 @@ import kotlin.test.assertTrue
 class EthereumRpcApiImplTest {
 
     private val bodies = mutableListOf<String>()
+    private val authorizations = mutableListOf<String?>()
     private var answer = """{"jsonrpc":"2.0","id":1,"result":"0x1"}"""
 
     private val api = EthereumRpcApiImpl(
         HttpClient(
             MockEngine { request ->
                 bodies += String(request.body.toByteArray())
+                authorizations += request.headers[HttpHeaders.Authorization]
                 respond(answer, headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()))
             }
         ) {
@@ -72,10 +75,33 @@ class EthereumRpcApiImplTest {
     }
 
     @Test
+    fun transactionByHash_nodeWithPassword_sendsIt() = runTest {
+        api.transactionByHash("https://rpc", "0xhash", auth = "secret")
+        api.transactionByHash("https://rpc", "0xhash")
+
+        assertEquals(listOf("Basic " + Base64.encode(":secret".encodeToByteArray()), null), authorizations)
+    }
+
+    @Test
     fun transactionByHash_errorResponse_returnsNull() = runTest {
         answer = """{"jsonrpc":"2.0","id":1,"error":{"code":-32000,"message":"boom"}}"""
 
         assertNull(api.transactionByHash("https://rpc", "0xhash"))
+    }
+
+    @Test
+    fun transactionByHash_missingResult_returnsNull() = runTest {
+        listOf("""{"jsonrpc":"2.0","id":1}""", "{}").forEach {
+            answer = it
+            assertNull(api.transactionByHash("https://rpc", "0xhash"))
+        }
+    }
+
+    @Test
+    fun transactionByHash_emptyObjectResult_returnsNoHash() = runTest {
+        answer = """{"jsonrpc":"2.0","id":1,"result":{}}"""
+
+        assertEquals(RpcTransaction(found = true), api.transactionByHash("https://rpc", "0xhash"))
     }
 
     @Test
@@ -90,10 +116,11 @@ class EthereumRpcApiImplTest {
 
     @Test
     fun transactionByHash_minedTransaction_returnsFields() = runTest {
-        answer = """{"jsonrpc":"2.0","id":1,"result":{"from":"0xAb","nonce":"0x5","blockNumber":"0x10"}}"""
+        answer = """{"jsonrpc":"2.0","id":1,"result":
+            {"hash":"0xhash","from":"0xAb","nonce":"0x5","blockNumber":"0x10"}}"""
 
         assertEquals(
-            RpcTransaction(found = true, from = "0xAb", nonceHex = "0x5", blockNumberHex = "0x10"),
+            RpcTransaction(true, from = "0xAb", nonceHex = "0x5", blockNumberHex = "0x10", hash = "0xhash"),
             api.transactionByHash("https://rpc", "0xhash"),
         )
     }

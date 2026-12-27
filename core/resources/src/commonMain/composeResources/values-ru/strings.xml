@@ -520,6 +520,12 @@
     <string name="WalletConnect_Error_UnsupportedMethods">Неподдерживаемые методы: %s</string>
     <string name="WalletConnect_Error_UnsupportedEvents">Неподдерживаемые события: %s</string>
     <string name="WalletConnect_Error_RequestNotFoundError">Запрос не найден</string>
+    <string name="wallet_connect_request_expired">Срок действия запроса истёк</string>
+    <string name="wallet_connect_unavailable">WalletConnect недоступен. Перезапустите приложение.</string>
+    <string name="wallet_connect_request_already_answered">На запрос уже дан ответ</string>
+    <string name="wallet_connect_transaction_status_unknown">Статус транзакции неизвестен. Проверьте историю транзакций.</string>
+    <string name="wallet_connect_answer_not_delivered">Транзакция отправлена, но ответ не доставлен в dApp.</string>
+    <string name="wallet_connect_request_before_update">Этот запрос пришёл до обновления. Проверьте историю транзакций и повторите его из dApp.</string>
     <string name="WalletConnect_NoConnection">У вас нет подключенных dApps</string>
     <string name="WalletConnect_PendingRequests">Ожидающие запросы</string>
     <string name="wallet_connect_verify_scam_title">Известный скам</string>
@@ -2189,6 +2195,7 @@
 
     <!-- Параметры отображения -->
     <string name="display_options">Параметры отображения</string>
+    <string name="display_options_bitcoin_unit">Единица Bitcoin</string>
     <string name="display_options_price_period">Период цены</string>
     <string name="display_options_percent_change">% Изменение</string>
     <string name="display_options_price_change">Изменение цены</string>
@@ -3388,6 +3395,7 @@
     <string name="swap_status_enter_amount">Укажите, сколько хотите заплатить или получить.</string>
     <string name="swap_status_calculating">Сравниваем курсы и считаем комиссию…</string>
     <string name="swap_status_invalid_amount">Проверьте сумму. Можно ввести до %1$d знаков после запятой.</string>
+    <string name="swap_status_whole_sats">Проверьте сумму. Количество sats — целое число.</string>
     <string name="swap_status_zero_amount">Сумма должна быть больше нуля.</string>
     <string name="swap_status_no_coin">В кошельке нет %1$s. Выберите другую монету.</string>
     <string name="swap_status_insufficient_hidden">Недостаточно %1$s. Уменьшите сумму.</string>

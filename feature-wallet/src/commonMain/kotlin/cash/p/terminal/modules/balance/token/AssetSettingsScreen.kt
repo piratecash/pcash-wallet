@@ -34,7 +34,6 @@ import cash.p.terminal.resources.Settings_Title
 import cash.p.terminal.resources.address_poisoning_view
 import cash.p.terminal.resources.asset_settings_include_in_total
 import cash.p.terminal.resources.asset_settings_include_in_total_description
-import cash.p.terminal.resources.display_options_price_period
 import cash.p.terminal.resources.ic_flask_20
 import cash.p.terminal.resources.ic_rescan_24
 import cash.p.terminal.resources.offline_mode_title
@@ -46,8 +45,6 @@ import cash.p.terminal.resources.rescan_in_progress
 import cash.p.terminal.resources.rescan_offline
 import cash.p.terminal.resources.sign_message_title
 import cash.p.terminal.resources.transaction_filter
-import cash.p.terminal.ui_compose.Select
-import cash.p.terminal.ui_compose.components.AlertGroup
 import cash.p.terminal.ui_compose.components.AppBar
 import cash.p.terminal.ui_compose.components.CellSpinner
 import cash.p.terminal.ui_compose.components.CellUniversalLawrenceSection
@@ -93,7 +90,6 @@ data class AssetSettingsCallbacks(
 
 private enum class AssetSettingsModal {
     AmlInfo,
-    PeriodSelector,
     OfflineInfo,
     OfflineConfirm,
 }
@@ -176,9 +172,7 @@ private fun AssetSettingsBody(
             onInfoClick = { onOpenModal(AssetSettingsModal.AmlInfo) }
         )
         VSpacer(16.dp)
-        AssetSettingsPriceSection(uiState, callbacks, onShowPeriodSelector = {
-            onOpenModal(AssetSettingsModal.PeriodSelector)
-        })
+        AssetSettingsPriceSection(uiState, callbacks)
         VSpacer(24.dp)
         CellUniversalLawrenceSection(
             listOf {
@@ -230,29 +224,13 @@ private fun IncludeInTotalSection(
 private fun AssetSettingsPriceSection(
     uiState: AssetSettingsUiState,
     callbacks: AssetSettingsCallbacks,
-    onShowPeriodSelector: () -> Unit,
 ) {
     PriceParametersSection(
         pricePeriod = uiState.pricePeriod,
         displayDiffOptionType = uiState.displayDiffOptionType,
         isRoundingAmount = uiState.isRoundingAmount,
-        onPricePeriodClick = onShowPeriodSelector,
-        onPercentChangeToggled = { enabled ->
-            callbacks.onDisplayDiffOptionTypeChange(
-                DisplayDiffOptionType.fromFlags(
-                    priceChange = uiState.displayDiffOptionType.hasPriceChange,
-                    percentChange = enabled
-                )
-            )
-        },
-        onPriceChangeToggled = { enabled ->
-            callbacks.onDisplayDiffOptionTypeChange(
-                DisplayDiffOptionType.fromFlags(
-                    priceChange = enabled,
-                    percentChange = uiState.displayDiffOptionType.hasPercentChange
-                )
-            )
-        },
+        onPricePeriodChange = callbacks.onPricePeriodChange,
+        onDiffOptionTypeChange = callbacks.onDisplayDiffOptionTypeChange,
         onRoundingAmountToggled = callbacks.onRoundingAmountChange,
     )
 }
@@ -382,16 +360,6 @@ private fun AssetSettingsSheets(
                 navigation.slideFromRight(PremiumSettingsPage())
             },
             onLaterClick = onDismiss,
-            onDismiss = onDismiss
-        )
-
-        AssetSettingsModal.PeriodSelector -> AlertGroup(
-            title = Res.string.display_options_price_period,
-            select = Select(uiState.pricePeriod, DisplayPricePeriod.entries),
-            onSelect = { selected ->
-                callbacks.onPricePeriodChange(selected)
-                onDismiss()
-            },
             onDismiss = onDismiss
         )
 

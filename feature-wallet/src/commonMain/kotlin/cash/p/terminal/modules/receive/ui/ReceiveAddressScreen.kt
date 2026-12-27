@@ -79,10 +79,17 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import cash.p.beam.BeamAddressType
 import cash.p.terminal.ui_compose.components.Loading
+import cash.p.terminal.modules.amount.SatsVisualTransformation
+import cash.p.terminal.modules.amount.previewSatsTransformation
+import cash.p.terminal.modules.amount.rememberSatsTransformation
+import cash.p.terminal.modules.amount.toAmountFieldValue
+import cash.p.terminal.ui.compose.animations.shake
 import cash.p.terminal.modules.receive.ReceiveModule
 import cash.p.terminal.modules.receive.ReceiveModule.UiState
 import cash.p.terminal.strings.helpers.TranslatableString
@@ -121,6 +128,10 @@ import cash.p.terminal.ui_compose.components.title3_leah
 import cash.p.terminal.ui_compose.entities.ViewState
 import cash.p.terminal.ui_compose.theme.ColoredTextStyle
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
+import cash.p.terminal.wallet.amount.AmountUnit
+import cash.p.terminal.wallet.amount.CoinAmountFormatter
+import io.horizontalsystems.core.AmountInputResult
+import org.koin.compose.koinInject
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
@@ -134,6 +145,7 @@ import cash.p.terminal.resources.ic_share_24px
 fun ReceiveAddressScreen(
     title: String,
     uiState: ReceiveModule.AbstractUiState,
+    amountUnit: AmountUnit,
     setAmount: (BigDecimal?) -> Unit,
     onBackPress: () -> Unit,
     closeModule: () -> Unit,
@@ -145,34 +157,14 @@ fun ReceiveAddressScreen(
     statusContent: @Composable () -> Unit = {},
 ) {
     val openAmountDialog = remember { mutableStateOf(false) }
-    val tronAlertSheetState =
-        rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val tronInfoSheetState =
-        rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val scope = rememberCoroutineScope()
-    var isTronAlertVisible by remember { mutableStateOf(false) }
     var isTronInfoVisible by remember { mutableStateOf(false) }
-
-    if (uiState is UiState) {
-        LaunchedEffect(uiState.showTronAlert) {
-            if (uiState.showTronAlert) {
-                isTronAlertVisible = true
-                scope.launch {
-                    delay(2000)
-                    tronAlertSheetState.show()
-                }
-            }
-        }
-    }
 
     Scaffold(
         containerColor = ComposeAppTheme.colors.backgroundBase,
         topBar = {
             AppBar(
                 title = title,
-                navigationIcon = {
-                    HsBackButton(onClick = onBackPress)
-                },
+                navigationIcon = { HsBackButton(onClick = onBackPress) },
                 menuItems = listOf(
                     MenuItem(
                         title = TranslatableString.ResString(Res.string.Button_Done),
@@ -188,52 +180,24 @@ fun ReceiveAddressScreen(
                 .fillMaxSize()
                 .padding(it)
         ) {
-            // BEAM keeps one card while a new token is generated, so the screen does not jump. Its
-            // token is cleared meanwhile, so a card fading out must not draw a QR of it.
-            val beamType = (uiState as? UiState)?.beamReceiveType
-            val beamPending = beamType != null && uiState.viewState != ViewState.Success
-            val cardKey = uiState.viewState.takeUnless { beamType != null && it == ViewState.Loading }
-                ?: ViewState.Success
-            Crossfade(cardKey, label = "") { viewState ->
-                Column {
-                    when (viewState) {
-                        is ViewState.Error, ViewState.Loading -> {
-                            statusContent()
-                            if (viewState is ViewState.Error) {
-                                ListErrorView(stringResource(Res.string.SyncError), onErrorClick)
-                            } else {
-                                Loading()
-                            }
-                        }
-
-                        ViewState.Success -> {
-                            // PcashQrCodeImage draws nothing for a refused payload. A pending
-                            // BEAM card sizes the panel for the type's token instead.
-                            val qrEncodable = remember(uiState.uri, beamPending, beamType) {
-                                if (beamPending) {
-                                    beamType?.addressType != BeamAddressType.Offline
-                                } else {
-                                    canEncodeAsPcashQrCode(uiState.uri)
-                                }
-                            }
-                            ReceiveAddressCard(
-                                uiState = uiState,
-                                loading = beamPending,
-                                qrEncodable = qrEncodable,
-                                setAmount = setAmount,
-                                allowSetAmount = allowSetAmount,
-                                openAmountDialog = openAmountDialog,
-                                showTronInfo = { isTronInfoVisible = true },
-                                topContent = topContent,
-                                addressBadge = addressBadge,
-                                bottomContent = bottomContent,
-                            )
-                        }
-                    }
+            ReceiveAddressContent(uiState, onErrorClick, statusContent) { loading, qrEncodable ->
+                ReceiveAddressCard(uiState, loading, qrEncodable, topContent, addressBadge) {
+                    ReceiveCardActions(
+                        uiState = uiState,
+                        amountUnit = amountUnit,
+                        loading = loading,
+                        setAmount = setAmount,
+                        allowSetAmount = allowSetAmount,
+                        openAmountDialog = openAmountDialog,
+                        showTronInfo = { isTronInfoVisible = true },
+                    )
+                    VSpacer(16.dp)
+                    bottomContent()
                 }
             }
             if (openAmountDialog.value && allowSetAmount) {
                 AmountInputDialog(
+                    unit = amountUnit,
                     initialAmount = uiState.amount,
                     onDismissRequest = { openAmountDialog.value = false },
                     onAmountConfirm = { amount ->
@@ -244,27 +208,94 @@ fun ReceiveAddressScreen(
             }
         }
     }
-    if (isTronInfoVisible) {
+    TronActivationSheets(
+        showAlert = (uiState as? UiState)?.showTronAlert == true,
+        isInfoVisible = isTronInfoVisible,
+        onInfoDismiss = { isTronInfoVisible = false },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TronActivationSheets(showAlert: Boolean, isInfoVisible: Boolean, onInfoDismiss: () -> Unit) {
+    val alertSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val infoSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
+    var isAlertVisible by remember { mutableStateOf(false) }
+
+    LaunchedEffect(showAlert) {
+        if (showAlert) {
+            isAlertVisible = true
+            scope.launch {
+                delay(2000)
+                alertSheetState.show()
+            }
+        }
+    }
+    if (isInfoVisible) {
         TronInfoBottomSheet(
             title = stringResource(Res.string.Tron_AddressNotActive_Title),
             text = stringResource(Res.string.Tron_AddressNotActive_Info),
             hideBottomSheet = {
-                scope.launch { tronInfoSheetState.hide() }
-                isTronInfoVisible = false
+                scope.launch { infoSheetState.hide() }
+                onInfoDismiss()
             },
-            bottomSheetState = tronInfoSheetState
+            bottomSheetState = infoSheetState
         )
     }
-    if (isTronAlertVisible) {
+    if (isAlertVisible) {
         TronAlertBottomSheet(
             title = stringResource(Res.string.Tron_AddressNotActive_Title),
             text = stringResource(Res.string.Tron_AddressNotActive_Info),
             hideBottomSheet = {
-                scope.launch { tronAlertSheetState.hide() }
-                isTronAlertVisible = false
+                scope.launch { alertSheetState.hide() }
+                isAlertVisible = false
             },
-            bottomSheetState = tronAlertSheetState,
+            bottomSheetState = alertSheetState,
         )
+    }
+}
+
+/** Error, spinner or [card], which gets whether it is still loading and whether a QR fits its address. */
+@Composable
+private fun ReceiveAddressContent(
+    uiState: ReceiveModule.AbstractUiState,
+    onErrorClick: () -> Unit,
+    statusContent: @Composable () -> Unit,
+    card: @Composable ColumnScope.(loading: Boolean, qrEncodable: Boolean) -> Unit,
+) {
+    // BEAM keeps one card while a new token is generated, so the screen does not jump. Its
+    // token is cleared meanwhile, so a card fading out must not draw a QR of it.
+    val beamType = (uiState as? UiState)?.beamReceiveType
+    val beamPending = beamType != null && uiState.viewState != ViewState.Success
+    val cardKey = uiState.viewState.takeUnless { beamType != null && it == ViewState.Loading }
+        ?: ViewState.Success
+    Crossfade(cardKey, label = "") { viewState ->
+        Column {
+            when (viewState) {
+                is ViewState.Error, ViewState.Loading -> {
+                    statusContent()
+                    if (viewState is ViewState.Error) {
+                        ListErrorView(stringResource(Res.string.SyncError), onErrorClick)
+                    } else {
+                        Loading()
+                    }
+                }
+
+                ViewState.Success -> {
+                    // PcashQrCodeImage draws nothing for a refused payload. A pending
+                    // BEAM card sizes the panel for the type's token instead.
+                    val qrEncodable = remember(uiState.uri, beamPending, beamType) {
+                        if (beamPending) {
+                            beamType?.addressType != BeamAddressType.Offline
+                        } else {
+                            canEncodeAsPcashQrCode(uiState.uri)
+                        }
+                    }
+                    card(beamPending, qrEncodable)
+                }
+            }
+        }
     }
 }
 
@@ -278,10 +309,6 @@ private fun ColumnScope.ReceiveAddressCard(
     uiState: ReceiveModule.AbstractUiState,
     loading: Boolean,
     qrEncodable: Boolean,
-    setAmount: (BigDecimal?) -> Unit,
-    allowSetAmount: Boolean,
-    openAmountDialog: MutableState<Boolean>,
-    showTronInfo: () -> Unit,
     topContent: @Composable () -> Unit,
     addressBadge: @Composable () -> Unit,
     bottomContent: @Composable () -> Unit,
@@ -331,31 +358,7 @@ private fun ColumnScope.ReceiveAddressCard(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 VSpacer(16.dp)
-                if (qrEncodable) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(ComposeAppTheme.colors.qrBackground)
-                            .size(PcashQrCodeDefaults.Size)
-                            .testTag(QrPanelTestTag),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (loading) QrCodePlaceholder() else QrCodeImage(uiState.uri)
-                    }
-                } else if (loading) {
-                    // The settled card of a type whose token cannot be encoded shows a message
-                    // where the QR would be, so the invisible message reserves exactly the
-                    // height this panel is about to take.
-                    Box(
-                        modifier = Modifier.testTag(QrPanelTestTag),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        QrCodeUnavailableMessage(modifier = Modifier.alpha(0f))
-                        QrCodePlaceholder()
-                    }
-                } else {
-                    QrCodeUnavailableMessage(modifier = Modifier.testTag(QrPanelTestTag))
-                }
+                ReceiveQrPanel(uiState.uri, loading, qrEncodable)
                 VSpacer(12.dp)
                 addressBadge()
                 ReceiveAddressValue(
@@ -363,60 +366,104 @@ private fun ColumnScope.ReceiveAddressCard(
                     collapsible = !qrEncodable,
                 )
 
-                val testNetBadge =
-                    if (!uiState.mainNet) " (TestNet)" else ""
-                uiState.blockchainName?.let { blockchainName ->
-                    VSpacer(12.dp)
-                    subhead2_grey(
-                        modifier = Modifier.padding(horizontal = 32.dp),
-                        text = stringResource(
-                            Res.string.Balance_Network
-                        ) + ": " + blockchainName + testNetBadge,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-                uiState.addressFormat?.let { addressFormat ->
-                    VSpacer(12.dp)
-                    subhead2_grey(
-                        modifier = Modifier.padding(horizontal = 32.dp),
-                        text = stringResource(
-                            Res.string.Balance_Format
-                        ) + ": " + addressFormat + testNetBadge,
-                        textAlign = TextAlign.Center,
-                    )
-                }
+                ReceiveNetworkInfo(uiState)
                 VSpacer(16.dp)
             }
-            val additionalItems = buildList {
-                addAll(uiState.additionalItems)
-                uiState.amount?.let {
-                    add(ReceiveModule.AdditionalData.Amount(it.toString()))
-                }
-            }
-
-            if (additionalItems.isNotEmpty()) {
-                AdditionalDataSection(
-                    items = additionalItems,
-                    onClearAmount = {
-                        setAmount(null)
-                    },
-                    showAccountNotActiveWarningDialog = showTronInfo
-                )
-            }
-
-            ActionButtonsRow(
-                uri = uiState.uri,
-                watchAccount = uiState.watchAccount,
-                openAmountDialog = openAmountDialog,
-                allowSetAmount = allowSetAmount,
-                enabled = !loading,
-            )
-            VSpacer(16.dp)
-
             bottomContent()
         }
     }
 }
+
+@Composable
+private fun ReceiveQrPanel(uri: String, loading: Boolean, qrEncodable: Boolean) {
+    if (qrEncodable) {
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(8.dp))
+                .background(ComposeAppTheme.colors.qrBackground)
+                .size(PcashQrCodeDefaults.Size)
+                .testTag(QrPanelTestTag),
+            contentAlignment = Alignment.Center
+        ) {
+            if (loading) QrCodePlaceholder() else QrCodeImage(uri)
+        }
+    } else if (loading) {
+        // The settled card of a type whose token cannot be encoded shows a message
+        // where the QR would be, so the invisible message reserves exactly the
+        // height this panel is about to take.
+        Box(
+            modifier = Modifier.testTag(QrPanelTestTag),
+            contentAlignment = Alignment.Center,
+        ) {
+            QrCodeUnavailableMessage(modifier = Modifier.alpha(0f))
+            QrCodePlaceholder()
+        }
+    } else {
+        QrCodeUnavailableMessage(modifier = Modifier.testTag(QrPanelTestTag))
+    }
+}
+
+@Composable
+private fun ColumnScope.ReceiveNetworkInfo(uiState: ReceiveModule.AbstractUiState) {
+    val testNetBadge =
+        if (!uiState.mainNet) " (TestNet)" else ""
+    uiState.blockchainName?.let { blockchainName ->
+        VSpacer(12.dp)
+        subhead2_grey(
+            modifier = Modifier.padding(horizontal = 32.dp),
+            text = stringResource(
+                Res.string.Balance_Network
+            ) + ": " + blockchainName + testNetBadge,
+            textAlign = TextAlign.Center,
+        )
+    }
+    uiState.addressFormat?.let { addressFormat ->
+        VSpacer(12.dp)
+        subhead2_grey(
+            modifier = Modifier.padding(horizontal = 32.dp),
+            text = stringResource(
+                Res.string.Balance_Format
+            ) + ": " + addressFormat + testNetBadge,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun ColumnScope.ReceiveCardActions(
+    uiState: ReceiveModule.AbstractUiState,
+    amountUnit: AmountUnit,
+    loading: Boolean,
+    setAmount: (BigDecimal?) -> Unit,
+    allowSetAmount: Boolean,
+    openAmountDialog: MutableState<Boolean>,
+    showTronInfo: () -> Unit,
+) {
+    val additionalItems = uiState.additionalItems + listOfNotNull(
+        uiState.amount?.let { ReceiveModule.AdditionalData.Amount(amountText(it, amountUnit)) }
+    )
+    if (additionalItems.isNotEmpty()) {
+        AdditionalDataSection(
+            items = additionalItems,
+            onClearAmount = {
+                setAmount(null)
+            },
+            showAccountNotActiveWarningDialog = showTronInfo
+        )
+    }
+
+    ActionButtonsRow(
+        uri = uiState.uri,
+        watchAccount = uiState.watchAccount,
+        openAmountDialog = openAmountDialog,
+        allowSetAmount = allowSetAmount,
+        enabled = !loading,
+    )
+}
+
+@Composable
+private fun amountText(amount: BigDecimal, unit: AmountUnit): String =
+    if (unit.isSats) koinInject<CoinAmountFormatter>().exact(amount, unit) else amount.toPlainString()
 
 /** Matches the indicator of the full-screen [Loading] it replaces. */
 @Composable
@@ -658,12 +705,16 @@ private fun ReceiveActionButton(
 
 @Composable
 fun AmountInputDialog(
+    unit: AmountUnit,
     initialAmount: BigDecimal? = null,
     onDismissRequest: () -> Unit,
     onAmountConfirm: (BigDecimal?) -> Unit,
     modifier: Modifier = AppDialogDefaultModifier,
 ) {
-    val textState = remember { mutableStateOf(TextFieldValue(text = initialAmount?.toString() ?: "")) }
+    val textState = remember {
+        mutableStateOf(TextFieldValue(text = initialAmount?.let(unit::fromCoin)?.toPlainString().orEmpty()))
+    }
+    var refused by remember { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
     AppDialog(onDismissRequest = onDismissRequest, modifier = modifier, closeOnClickOutside = false) {
         VSpacer(24.dp)
@@ -675,27 +726,16 @@ fun AmountInputDialog(
         )
         VSpacer(16.dp)
 
-        BasicTextField(
-            modifier = Modifier
-                .padding(horizontal = 24.dp)
-                .fillMaxWidth()
-                .padding(16.dp)
-                .focusRequester(focusRequester),
-            value = textState.value,
-            onValueChange = { textState.value = it },
-            singleLine = true,
-            textStyle = ColoredTextStyle(
-                color = ComposeAppTheme.colors.textPrimary,
-                textStyle = ComposeAppTheme.typography.body
-            ),
-            decorationBox = { innerTextField ->
-                if (textState.value.text.isEmpty()) {
-                    body_disabled("0")
-                }
-                innerTextField()
+        ReceiveAmountField(
+            text = textState.value,
+            sats = rememberSatsTransformation(unit),
+            onTextChange = { edited ->
+                val accepted = edited.toAmountFieldValue { unit.parse(it) != AmountInputResult.Invalid }
+                if (accepted == null) refused = true else textState.value = accepted
             },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            cursorBrush = SolidColor(ComposeAppTheme.colors.brandDefault),
+            modifier = Modifier
+                .focusRequester(focusRequester)
+                .shake(enabled = refused, onAnimationFinish = { refused = false }),
         )
         SideEffect {
             focusRequester.requestFocus()
@@ -717,9 +757,53 @@ fun AmountInputDialog(
             }
             HSpacer(8.dp)
             HsTextButton(
-                onClick = { onAmountConfirm.invoke(textState.value.text.toBigDecimalOrNull()) }
+                onClick = { onAmountConfirm((unit.parse(textState.value.text) as? AmountInputResult.Valid)?.value) }
             ) {
                 body_brand(stringResource(Res.string.Button_Confirm).uppercase())
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReceiveAmountField(
+    text: TextFieldValue,
+    sats: SatsVisualTransformation?,
+    onTextChange: (TextFieldValue) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    BasicTextField(
+        modifier = Modifier
+            .padding(horizontal = 24.dp)
+            .fillMaxWidth()
+            .padding(16.dp)
+            .then(modifier),
+        value = text,
+        onValueChange = onTextChange,
+        singleLine = true,
+        textStyle = ColoredTextStyle(
+            color = ComposeAppTheme.colors.textPrimary,
+            textStyle = ComposeAppTheme.typography.body
+        ),
+        visualTransformation = sats ?: VisualTransformation.None,
+        decorationBox = { innerTextField ->
+            if (text.text.isEmpty()) {
+                body_disabled(sats?.placeholder ?: "0")
+            }
+            innerTextField()
+        },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        cursorBrush = SolidColor(ComposeAppTheme.colors.brandDefault),
+    )
+}
+
+@Preview
+@Composable
+private fun ReceiveAmountFieldSatsPreview() {
+    ComposeAppTheme {
+        Column(modifier = Modifier.background(ComposeAppTheme.colors.surfacePrimary)) {
+            listOf("", "1240000").forEach { text ->
+                ReceiveAmountField(TextFieldValue(text), previewSatsTransformation(), onTextChange = {})
             }
         }
     }

@@ -6,6 +6,7 @@ import cash.p.terminal.modules.send.SendErrorLowFee
 import cash.p.terminal.modules.send.SendResult
 import cash.p.terminal.strings.helpers.TranslatableString
 import cash.p.terminal.wallet.Wallet
+import cash.p.terminal.wallet.testCoinAmountFormatter
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.Assert.assertEquals
@@ -133,7 +134,7 @@ class OfflineSignGateTest {
             every { offlineSignState } returns OfflineSignState.Idle
         }
 
-        val state = viewModel.offlineSignRouteState()
+        val state = viewModel.offlineSignRouteState(testCoinAmountFormatter(mockk(relaxed = true)))
 
         assertEquals(false, state?.canSign)
         assertEquals(caution, state?.caution)
@@ -161,7 +162,7 @@ class OfflineSignGateTest {
             override fun onClickSignOffline(format: OfflineTransactionFormat) = Unit
         }
 
-        val state = viewModel.offlineSignRouteState()
+        val state = viewModel.offlineSignRouteState(testCoinAmountFormatter(mockk(relaxed = true)))
 
         assertEquals(true, state?.canSign)
         assertNull(state?.caution)

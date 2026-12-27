@@ -47,6 +47,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import cash.p.terminal.entities.CoinValue
 import cash.p.terminal.modules.multiswap.action.ActionCreate
 import cash.p.terminal.modules.multiswap.action.ISwapProviderAction
+import cash.p.terminal.modules.amount.rememberSatsTransformation
 import cash.p.terminal.modules.fee.FeeInfoSection
 import cash.p.terminal.modules.fee.feeBalanceMayBeShortText
 import cash.p.terminal.modules.send.tron.TronResourcesSection
@@ -779,6 +780,7 @@ private fun SwapUiState.pairSide(side: PairSide, formatter: IAppNumberFormatter)
         label = stringResource(if (isTop) Res.string.Swap_YouPay else Res.string.Swap_YouGet),
         token = token,
         coinText = input.coinText,
+        sats = rememberSatsTransformation(input.unit),
         fiatText = input.fiatText,
         fiatSymbol = currency.symbol,
         fiatCode = currency.code,

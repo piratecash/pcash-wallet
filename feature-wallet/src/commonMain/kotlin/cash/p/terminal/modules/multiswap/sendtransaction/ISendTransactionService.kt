@@ -63,7 +63,7 @@ abstract class ISendTransactionService<T>(protected val token: Token) :
     private val locallyCreatedTransactionRepository: LocallyCreatedTransactionRepository by inject(
         LocallyCreatedTransactionRepository::class.java
     )
-    private val offlineOperationGate: OfflineOperationGate by inject(OfflineOperationGate::class.java)
+    protected val offlineOperationGate: OfflineOperationGate by inject(OfflineOperationGate::class.java)
 
     protected val rate: CurrencyValue?
         get() {

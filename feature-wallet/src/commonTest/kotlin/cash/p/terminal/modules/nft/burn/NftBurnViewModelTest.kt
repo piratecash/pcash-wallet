@@ -27,6 +27,7 @@ import cash.p.terminal.wallet.entities.BalanceData
 import cash.p.terminal.wallet.entities.Coin
 import cash.p.terminal.wallet.entities.TokenType
 import cash.p.terminal.wallet.managers.IBalanceHiddenManager
+import cash.p.terminal.wallet.testCoinAmountFormatter
 import io.horizontalsystems.core.IAppNumberFormatter
 import io.horizontalsystems.core.entities.Blockchain
 import io.horizontalsystems.core.entities.BlockchainType
@@ -146,6 +147,7 @@ class NftBurnViewModelTest {
         startKoin {
             modules(module {
                 single { numberFormatter }
+                single { testCoinAmountFormatter(numberFormatter) }
                 single { locallyCreated }
             })
         }

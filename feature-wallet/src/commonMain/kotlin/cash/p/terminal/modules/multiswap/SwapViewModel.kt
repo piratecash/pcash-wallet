@@ -18,6 +18,9 @@ import cash.p.terminal.modules.multiswap.exchange.LegStatus
 import cash.p.terminal.modules.multiswap.exchange.LegUiState
 import cash.p.terminal.modules.multiswap.exchange.MultiSwapExchangePresentation
 import cash.p.terminal.modules.multiswap.exchange.MultiSwapExchangeUiState
+import cash.p.terminal.wallet.amount.AmountUnit
+import cash.p.terminal.wallet.amount.CoinAmountFormatter
+import cash.p.terminal.wallet.amount.amountUnit
 import io.horizontalsystems.core.AmountInputResult
 import cash.p.terminal.wallet.badge
 import cash.p.terminal.wallet.coinImageUrl
@@ -102,6 +105,8 @@ class SwapViewModel(
     private var fiatRateIn: BigDecimal? = null
     private var fiatRateOut: BigDecimal? = null
     private val amountInput = SwapAmountInput()
+    // Read once: the text of an open form must not change its meaning
+    private val bitcoinUnit = getKoinInstance<CoinAmountFormatter>().bitcoinUnitFlow.value
     private var calculatingVisible = false
     private val currency = currencyManager.baseCurrency
     private val balanceHiddenManager: IBalanceHiddenManager by inject(IBalanceHiddenManager::class.java)
@@ -226,10 +231,13 @@ class SwapViewModel(
 
     override fun createState(): SwapUiState = baseState().let { state ->
         state.copy(
-            topInput = amountInput.sideState(state, SwapAmountDirection.In, price(SwapAmountDirection.In)),
-            bottomInput = amountInput.sideState(state, SwapAmountDirection.Out, price(SwapAmountDirection.Out)),
+            topInput = sideState(state, SwapAmountDirection.In),
+            bottomInput = sideState(state, SwapAmountDirection.Out),
         )
     }
+
+    private fun sideState(state: SwapUiState, side: SwapAmountDirection) =
+        amountInput.sideState(state, side, price(side), inputUnit(side, SwapInputMode.Token))
 
     private fun baseState(): SwapUiState {
         val feeToken = balanceState.feeToken
@@ -507,7 +515,7 @@ class SwapViewModel(
 
     fun onAmountText(direction: SwapAmountDirection, mode: SwapInputMode, text: String) {
         releaseFiatSource(direction)
-        val parsed = amountInput.onText(direction, mode, text, inputDecimals(direction, mode))
+        val parsed = amountInput.onText(direction, mode, text, inputUnit(direction, mode))
         val value = (parsed as? AmountInputResult.Valid)?.value
         if (value != null && mode == SwapInputMode.Fiat) {
             setFiatAmount(value, direction)
@@ -551,6 +559,7 @@ class SwapViewModel(
 
     fun onSwitchPairs() {
         val source = amountInput.source
+        val movedUnit = inputUnit(SwapAmountDirection.Out, SwapInputMode.Token)
         val payFiat = source?.direction == SwapAmountDirection.In && source.mode == SwapInputMode.Fiat &&
             amountInput.formatError == null
         // Before switchPairs(): it publishes the reversed pair, which may be handled inline on these services
@@ -562,9 +571,9 @@ class SwapViewModel(
         val movedAmount = quoteService.switchPairs()
         val movedFiat = movedAmount?.takeIf { payFiat && rateAvailable(SwapAmountDirection.In) }?.let(::movedFiatAmount)
         if (movedFiat != null) {
-            amountInput.switchPairs(SwapInputMode.Fiat, movedFiat)
+            amountInput.switchPairs(SwapInputMode.Fiat, movedFiat, fiatUnit)
         } else {
-            amountInput.switchPairs(SwapInputMode.Token, movedAmount)
+            amountInput.switchPairs(SwapInputMode.Token, movedAmount, movedUnit)
         }
         emitState()
     }
@@ -594,7 +603,8 @@ class SwapViewModel(
     /** The coin field becomes the source, so the user sees exactly the amount put in. */
     private fun replaceAmountIn(value: BigDecimal?) {
         releaseFiatSource(SwapAmountDirection.In)
-        amountInput.replace(SwapAmountDirection.In, SwapInputMode.Token, value)
+        val unit = inputUnit(SwapAmountDirection.In, SwapInputMode.Token)
+        amountInput.replace(SwapAmountDirection.In, SwapInputMode.Token, value, unit)
         setTokenAmount(value, SwapAmountDirection.In)
         emitState()
     }
@@ -605,7 +615,7 @@ class SwapViewModel(
         if (token(direction) == token) return
         when (source.mode) {
             SwapInputMode.Token -> {
-                val parsed = amountInput.reparse(token.decimals)
+                val parsed = amountInput.changeUnit(unit(token))
                 setTokenAmount((parsed as? AmountInputResult.Valid)?.value, direction)
             }
             // The fiat amount stays and converts with the new coin's rate once it arrives
@@ -622,10 +632,14 @@ class SwapViewModel(
         }
     }
 
-    private fun inputDecimals(direction: SwapAmountDirection, mode: SwapInputMode): Int? = when (mode) {
-        SwapInputMode.Fiat -> currency.decimal
-        SwapInputMode.Token -> token(direction)?.decimals
+    private fun inputUnit(direction: SwapAmountDirection, mode: SwapInputMode): AmountUnit? = when (mode) {
+        SwapInputMode.Fiat -> fiatUnit
+        SwapInputMode.Token -> token(direction)?.let(::unit)
     }
+
+    private val fiatUnit get() = AmountUnit(currency.code, currency.decimal)
+
+    private fun unit(token: Token) = amountUnit(token.blockchainType, token.coin.code, token.decimals, bitcoinUnit)
 
     private fun token(direction: SwapAmountDirection): Token? = when (direction) {
         SwapAmountDirection.In -> quoteState.tokenIn
@@ -782,6 +796,13 @@ internal fun shouldRefreshMultiSwapRoute(quoting: Boolean, timeout: Boolean, rou
 private fun settledMultiSwapRoute(quoting: Boolean, route: MultiSwapRoute?): MultiSwapRoute? =
     route?.takeUnless { quoting }
 
+private fun quoteAmountText(token: Token, amount: BigDecimal): String {
+    val formatter = getKoinInstance<CoinAmountFormatter>()
+    val unit = formatter.unit(token)
+    if (unit.isSats) return formatter.exact(amount, unit)
+    return "${amount.stripTrailingZeros().toPlainString()} ${unit.code}"
+}
+
 private fun SwapProviderQuote.toLegUiState(
     currency: Currency,
     fiatAmountIn: BigDecimal?,
@@ -801,10 +822,8 @@ private fun SwapProviderQuote.toLegUiState(
         currency = currency,
         badgeIn = tokenIn.badge,
         badgeOut = tokenOut.badge,
-        coinIn = tokenIn.coin.code,
-        coinOut = tokenOut.coin.code,
-        amountInFormatted = amountIn.stripTrailingZeros().toPlainString(),
-        amountOutFormatted = amountOut.stripTrailingZeros().toPlainString(),
+        amountInFormatted = quoteAmountText(tokenIn, amountIn),
+        amountOutFormatted = quoteAmountText(tokenOut, amountOut),
         priceImpact = priceImpact,
         priceImpactLevel = PriceImpactService.priceImpactLevel(priceImpact),
         riskType = provider.riskType,
@@ -968,6 +987,7 @@ private fun SwapAmountInput.sideState(
     state: SwapUiState,
     side: SwapAmountDirection,
     price: BigDecimal?,
+    coinUnit: AmountUnit?,
 ): SwapInputSideState {
     val calculated = side != (source?.direction ?: state.direction)
     val pending = calculated && state.calculating
@@ -978,7 +998,7 @@ private fun SwapAmountInput.sideState(
     val fiatValue = if (isIn) state.fiatAmountIn else state.fiatAmountOut
     val fiatHidden = hidden || price == null
     return SwapInputSideState(
-        coinText = displayText(side, SwapInputMode.Token, coinValue.takeUnless { hidden }),
+        coinText = displayText(side, SwapInputMode.Token, coinValue.takeUnless { hidden }, coinUnit),
         fiatText = displayText(side, SwapInputMode.Fiat, fiatValue.takeUnless { fiatHidden }),
         source = source?.takeIf { it.direction == side }?.mode,
         fiatEditable = price != null,
@@ -987,6 +1007,8 @@ private fun SwapAmountInput.sideState(
         highlight = state.amountHighlighted(side),
         pending = pending,
         unavailable = unavailable,
+        // Typed text brings its own unit: the coin may be gone or already replaced
+        unit = source?.takeIf { it.direction == side && it.mode == SwapInputMode.Token }?.unit ?: coinUnit,
     )
 }
 

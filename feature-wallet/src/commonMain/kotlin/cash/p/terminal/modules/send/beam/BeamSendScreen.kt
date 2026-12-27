@@ -14,6 +14,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import cash.p.terminal.wallet.amount.AmountUnit
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -132,9 +133,10 @@ internal class BeamOfflineSignPage : HSPage() {
             page = this,
             navigation = navigation,
             state = viewModel.reviewedQuote?.let {
+                val unit = AmountUnit(viewModel.wallet.token.coin.code, BeamAmount.DECIMALS)
                 OfflineSignRouteState(
                     viewModel.confirmationData(), viewModel.wallet.token.blockchain.name,
-                    BeamAmount.DECIMALS, BeamAmount.DECIMALS, viewModel.coinRate, viewModel.signing.signState,
+                    unit, unit, viewModel.coinRate, viewModel.signing.signState,
                 )
             },
             callbacks = OfflineSignCallbacks(

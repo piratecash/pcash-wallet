@@ -15,6 +15,7 @@ import cash.p.terminal.modules.receive.FullCoinsProvider
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.Token
+import cash.p.terminal.wallet.amount.CoinAmountFormatter
 import cash.p.terminal.wallet.badge
 import cash.p.terminal.wallet.entities.TokenQuery
 import io.horizontalsystems.core.DispatcherProvider
@@ -46,6 +47,7 @@ class SwapSelectCoinViewModel(
     private val currencyManager = getKoinInstance<CurrencyManager>()
     private val marketKit = getKoinInstance<MarketKitWrapper>()
     private val numberFormatter = getKoinInstance<IAppNumberFormatter>()
+    private val coinAmountFormatter = getKoinInstance<CoinAmountFormatter>()
     private var query = ""
 
     private var coinBalanceItems = listOf<CoinBalanceItem>()
@@ -206,7 +208,10 @@ class SwapSelectCoinViewModel(
         val id = item.token.tokenQuery.id
         val hidden = balanceHiddenManager.isWalletBalanceHidden(id)
         return item.copy(
-            balanceText = numberFormatter.formatCoinShort(balance, item.token.coin.code, 8),
+            balanceText = coinAmountFormatter.short(
+                balance,
+                coinAmountFormatter.unit(item.token.blockchainType, item.token.coin.code, 8),
+            ),
             fiatBalanceText = item.fiatBalanceValue?.let {
                 numberFormatter.formatFiatShort(it.value, it.currency.symbol, 2)
             },

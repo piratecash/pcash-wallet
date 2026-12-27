@@ -15,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import cash.p.terminal.wallet.amount.CoinAmountFormatter
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -69,6 +70,7 @@ import cash.p.terminal.resources.send_confirmation_syncing_warning
 import cash.p.terminal.core.getKoinInstance
 import io.horizontalsystems.core.IAppNumberFormatter
 import cash.p.terminal.modules.send.rememberBalanceToggle
+import org.koin.compose.koinInject
 
 @Composable
 fun SendTronConfirmationScreen(
@@ -242,8 +244,7 @@ private fun TronOnlineConfirmation(
                                 HSFeeRaw(
                                     title = stringResource(Res.string.FeeInfo_TronActivationFee_Title),
                                     info = stringResource(Res.string.FeeInfo_TronActivationFee_Description),
-                                    coinCode = feeCoin.code,
-                                    coinDecimal = feeCoinMaxAllowedDecimals,
+                                    unit = koinInject<CoinAmountFormatter>().unit(sendViewModel.feeToken),
                                     fee = it,
                                     amountInputType = amountInputType,
                                     rate = feeCoinRate,

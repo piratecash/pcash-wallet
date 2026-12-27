@@ -11,6 +11,7 @@ import cash.p.terminal.core.storage.LevelDaos
 import cash.p.terminal.core.storage.SharedDaos
 import cash.p.terminal.core.storage.migrations.EmergencyTransferTables
 import cash.p.terminal.core.storage.migrations.createExcludedFromTotalWalletTable
+import cash.p.terminal.core.storage.migrations.createWalletConnectSentTransactionTable
 import cash.p.terminal.core.storage.typeconverter.DatabaseConverters
 import cash.p.terminal.entities.ActiveAccount
 import cash.p.terminal.entities.AddressLabel
@@ -43,6 +44,7 @@ import cash.p.terminal.entities.UserDeletedWallet
 import cash.p.terminal.entities.ZcashSingleUseAddress
 import cash.p.terminal.modules.chart.ChartIndicatorSetting
 import cash.p.terminal.modules.pin.core.Pin
+import cash.p.terminal.modules.walletconnect.storage.WalletConnectSentTransaction
 import cash.p.terminal.modules.walletconnect.storage.WalletConnectV2Session
 import cash.p.terminal.wallet.entities.AccountRecord
 import cash.p.terminal.wallet.entities.EnabledWallet
@@ -51,7 +53,7 @@ import io.horizontalsystems.core.storage.LogEntry
 
 /** One account's data: it never moves, whichever level the account is visible from. */
 @Database(
-    version = 3,
+    version = 4,
     exportSchema = false,
     entities = [
         AccountRecord::class,
@@ -59,6 +61,7 @@ import io.horizontalsystems.core.storage.LogEntry
         EnabledWalletCache::class,
         RestoreSettingRecord::class,
         WalletConnectV2Session::class,
+        WalletConnectSentTransaction::class,
         TokenAutoEnabledBlockchain::class,
         SpamAddress::class,
         SpamScanState::class,
@@ -97,6 +100,11 @@ val ACCOUNT_DATABASE_MIGRATIONS: List<Migration> = listOf(
             // Pre-release builds reached 2 with the emergency tables instead of this one.
             createExcludedFromTotalWalletTable(connection)
             EmergencyTransferTables.create(connection)
+        }
+    },
+    object : Migration(3, 4) {
+        override fun migrate(connection: SQLiteConnection) {
+            createWalletConnectSentTransactionTable(connection)
         }
     },
 )

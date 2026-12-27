@@ -17,12 +17,9 @@ import cash.p.terminal.modules.calculator.lockscreen.CalculatorLockScreenViewMod
 import cash.p.terminal.modules.calculator.pinsettings.CalculatorPinSettingsViewModel
 import cash.p.terminal.modules.settings.advancedsecurity.AdvancedSecurityViewModel
 import cash.p.terminal.modules.settings.guides.GuidesViewModel
-import cash.p.terminal.modules.walletconnect.request.WCRequestEvmViewModel
 import cash.p.terminal.modules.settings.main.MainSettingsViewModel
 import cash.p.terminal.modules.settings.privacy.PrivacyViewModel
 import cash.p.terminal.modules.settings.security.passcode.SecuritySettingsViewModel
-import cash.p.terminal.modules.walletconnect.AccountTypeNotSupportedSheet
-import cash.p.terminal.modules.walletconnect.AccountTypeNotSupportedViewModel
 import io.horizontalsystems.core.DefaultDispatcherProvider
 import io.horizontalsystems.core.DispatcherProvider
 import cash.p.terminal.modules.settings.appearance.AppIconViewModel
@@ -39,7 +36,6 @@ val viewModelModule = module {
     viewModelOf(::MainViewModel)
     viewModelOf(::MainActivityViewModel)
     viewModelOf(::GuidesViewModel)
-    viewModelOf(::WCRequestEvmViewModel)
     viewModelOf(::PrivacyViewModel)
     viewModelOf(::AppIconViewModel)
     viewModelOf(::HardwareCardViewModel)
@@ -52,9 +48,6 @@ val viewModelModule = module {
     viewModelOf(::PushNotificationsViewModel)
     viewModelOf(::SendSmsNotificationViewModel)
     viewModelOf(::PinUnlockViewModel)
-    viewModel { (input: AccountTypeNotSupportedSheet.Input) ->
-        AccountTypeNotSupportedViewModel(input = input, accountManager = get())
-    }
     viewModelOf(::AdvancedSecurityViewModel)
     viewModelOf(::CalculatorPinSettingsViewModel)
     viewModelOf(::CalculatorAutoLockViewModel)

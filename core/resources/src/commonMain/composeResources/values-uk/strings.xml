@@ -517,6 +517,12 @@
     <string name="WalletConnect_Error_UnsupportedMethods">Непідтримувані методи: %s</string>
     <string name="WalletConnect_Error_UnsupportedEvents">Непідтримувані події: %s</string>
     <string name="WalletConnect_Error_RequestNotFoundError">Запит не знайдено</string>
+    <string name="wallet_connect_request_expired">Термін дії запиту минув</string>
+    <string name="wallet_connect_unavailable">WalletConnect недоступний. Перезапустіть застосунок.</string>
+    <string name="wallet_connect_request_already_answered">На запит уже надано відповідь</string>
+    <string name="wallet_connect_transaction_status_unknown">Статус транзакції невідомий. Перевірте історію транзакцій.</string>
+    <string name="wallet_connect_answer_not_delivered">Транзакцію надіслано, але відповідь не доставлено до dApp.</string>
+    <string name="wallet_connect_request_before_update">Цей запит надійшов до оновлення. Перевірте історію транзакцій і повторіть його з dApp.</string>
     <string name="WalletConnect_NoConnection">У вас немає підключених dapps</string>
     <string name="WalletConnect_PendingRequests">Очікуючі запити</string>
     <string name="wallet_connect_verify_scam_title">Відомий скам</string>
@@ -2144,6 +2150,7 @@
     <string name="Send_Confirmation_YouReceive">Ви отримуєте</string>
     <string name="Send_Confirmation_Mint">Випустити</string>
     <string name="display_options">Параметри відображення</string>
+    <string name="display_options_bitcoin_unit">Одиниця Bitcoin</string>
     <string name="display_options_price_period">Ціновий період</string>
     <string name="display_options_percent_change">Зміна, %</string>
     <string name="display_options_price_change">Зміна ціни</string>
@@ -3363,6 +3370,7 @@
     <string name="swap_status_enter_amount">Вкажіть, скільки ви хочете сплатити або отримати.</string>
     <string name="swap_status_calculating">Порівнюємо курси та рахуємо комісію…</string>
     <string name="swap_status_invalid_amount">Перевірте суму. Можна ввести до %1$d знаків після коми.</string>
+    <string name="swap_status_whole_sats">Перевірте суму. Кількість sats — ціле число.</string>
     <string name="swap_status_zero_amount">Сума має бути більшою за нуль.</string>
     <string name="swap_status_no_coin">У гаманці немає %1$s. Виберіть іншу монету.</string>
     <string name="swap_status_insufficient_hidden">Недостатньо %1$s. Зменште суму.</string>

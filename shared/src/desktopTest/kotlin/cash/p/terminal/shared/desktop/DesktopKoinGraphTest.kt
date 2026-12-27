@@ -35,6 +35,7 @@ import cash.p.terminal.core.managers.BtcBlockchainManager
 import cash.p.terminal.core.managers.EvmBlockchainManager
 import cash.p.terminal.core.managers.MoneroHardwareGateway
 import cash.p.terminal.core.managers.TrezorAttachments
+import cash.p.terminal.wallet.amount.AmountUnit
 import cash.p.terminal.modules.chart.ChartIndicatorStorage
 import cash.p.terminal.ledger.di.LEDGER_TOKEN_DESCRIPTORS
 import cash.p.terminal.ledger.domain.ICreateLedgerWalletUseCase
@@ -404,6 +405,19 @@ import cash.p.terminal.modules.send.address.EnterAddressValidator
 import cash.p.terminal.core.address.AddressCheckManager
 import cash.p.terminal.modules.sendevmtransaction.SendEvmTransactionViewItemFactory
 import cash.p.terminal.modules.address.AddressViewModel as SendAddressViewModel
+import cash.p.terminal.core.ethereum.EvmCoinService
+import cash.p.terminal.modules.walletconnect.AccountTypeNotSupportedSheet
+import cash.p.terminal.modules.walletconnect.AccountTypeNotSupportedViewModel
+import cash.p.terminal.modules.walletconnect.list.WalletConnectListViewModel
+import cash.p.terminal.modules.walletconnect.request.AbstractWCAction
+import cash.p.terminal.modules.walletconnect.request.WCRequest
+import cash.p.terminal.modules.walletconnect.request.WCRequestEvmViewModel
+import cash.p.terminal.modules.walletconnect.request.WCRequestPreViewModel
+import cash.p.terminal.modules.walletconnect.request.WCRequestViewModel
+import cash.p.terminal.modules.walletconnect.request.sendtransaction.WCSendEthereumTransactionRequestViewModel
+import cash.p.terminal.modules.walletconnect.request.sendtransaction.WalletConnectTransaction
+import cash.p.terminal.modules.walletconnect.request.signtransaction.WCSignEthereumTransactionRequestViewModel
+import cash.p.terminal.modules.walletconnect.session.WCSessionViewModel
 import cash.p.terminal.modules.tonconnect.TonConnectSendRequestViewModel
 import io.horizontalsystems.tonkit.models.SignTransaction
 
@@ -453,9 +467,29 @@ class DesktopKoinGraphTest {
                 definition<LedgerAddressVerification>(List::class),
                 definition<LedgerWalletViewModel>(String::class),
                 definition<LedgerVerifyAddressViewModel>(Wallet::class),
-            ) + marketInjections() + coinPageInjections() + walletPageInjections() + sendInjections(),
+                definition<DeletedAccountsCleanup>(List::class),
+            ) + marketInjections() + coinPageInjections() + walletPageInjections() + sendInjections() +
+                walletConnectInjections(),
         )
     }
+
+    @OptIn(KoinExperimentalAPI::class)
+    private fun walletConnectInjections() = listOf(
+        definition<AccountTypeNotSupportedViewModel>(AccountTypeNotSupportedSheet.Input::class),
+        definition<WalletConnectListViewModel>(String::class),
+        definition<WCSessionViewModel>(Account::class, String::class),
+        definition<WCRequestPreViewModel>(WCRequest::class),
+        definition<WCRequestEvmViewModel>(WCRequest::class),
+        definition<WCRequestViewModel>(WCRequest::class, AbstractWCAction::class),
+        definition<WCSendEthereumTransactionRequestViewModel>(
+            SendEvmTransactionViewItemFactory::class, String::class, WalletConnectTransaction::class, Token::class,
+            EvmKitWrapper::class, WCRequest::class,
+        ),
+        definition<WCSignEthereumTransactionRequestViewModel>(
+            EvmKitWrapper::class, EvmCoinService::class, SendEvmTransactionViewItemFactory::class, String::class,
+            WalletConnectTransaction::class, WCRequest::class,
+        ),
+    )
 
     /** `verify` sees constructors only; these are fetched by composables and `getKoinInstance` on desktop screens. */
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -617,7 +651,7 @@ class DesktopKoinGraphTest {
 
     private fun sendInjections() = listOf(
         definition<AmountInputModeViewModel>(String::class),
-        definition<AmountInputViewModel2>(String::class, Int::class, AmountInputType::class),
+        definition<AmountInputViewModel2>(AmountUnit::class, Int::class, AmountInputType::class),
         definition<AddressParserViewModel>(IAddressParser::class, PrefilledData::class),
         definition<SendAddressViewModel>(BlockchainType::class, Address::class),
         definition<SendBitcoinViewModel>(ISendBitcoinAdapter::class, Wallet::class, Address::class, Boolean::class),

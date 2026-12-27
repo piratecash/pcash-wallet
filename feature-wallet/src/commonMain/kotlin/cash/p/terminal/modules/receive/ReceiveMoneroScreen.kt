@@ -23,6 +23,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
 import cash.p.terminal.modules.receive.ui.AddressBadgeChip
+import cash.p.terminal.modules.amount.rememberAmountUnit
 import cash.p.terminal.modules.receive.ui.ReceiveAddressScreen
 import cash.p.terminal.modules.receive.viewmodels.AddressBadge
 import cash.p.terminal.modules.receive.viewmodels.MoneroSubaddressParcelable
@@ -76,6 +77,7 @@ fun ReceiveMoneroScreen(
     ReceiveAddressScreen(
         title = stringResource(Res.string.Deposit_Title, wallet.coin.code),
         uiState = uiState,
+        amountUnit = rememberAmountUnit(wallet.token),
         setAmount = viewModel::setAmount,
         onErrorClick = viewModel::onErrorClick,
         topContent = { MoneroTopContent(uiState, viewModel, navigation) },
