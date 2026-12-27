@@ -537,15 +537,23 @@ class DesktopWalletSessionTest {
     }
 
     @Test
-    fun onStorageErased_afterTheServicesStarted_syncsTheLabelsOnceForTheNextSession() = runTest {
+    fun onStorageErased_servicesStarted_nextSessionRestartsWalletConnectAndSyncsTheLabelsOnce() = runTest {
         val session = startSession()
         vaultState.value = unlocked()
 
+        session.onStorageErasing()
         session.onStorageErased()
         vaultState.value = unlocked()
         vaultState.value = unlocked()
 
         coVerify(exactly = 1) { walletServicesStarter.start() }
+        coVerifyOrder {
+            walletConnect.start()
+            walletConnect.close()
+            walletConnect.start()
+            walletServicesStarter.syncLabels()
+        }
+        coVerify(exactly = 2) { walletConnect.start() }
         coVerify(exactly = 1) { walletServicesStarter.syncLabels() }
     }
 

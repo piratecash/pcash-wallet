@@ -24,7 +24,7 @@ interface WalletConnectEntry {
 /** Connections and undecided requests of the active account. */
 data class WalletConnectCounters(val sessions: Int = 0, val pendingRequests: Int = 0)
 
-/** Whether the SDK is initialized; when its storage does not open, it stays unavailable until a restart. */
+/** Whether the SDK is initialized; when its storage does not open, it stays unavailable. */
 class WalletConnectAvailability(available: Boolean) {
     @Volatile
     var isAvailable = available
@@ -32,6 +32,10 @@ class WalletConnectAvailability(available: Boolean) {
 
     fun onInitialized() {
         isAvailable = true
+    }
+
+    fun onClosed() {
+        isAvailable = false
     }
 }
 

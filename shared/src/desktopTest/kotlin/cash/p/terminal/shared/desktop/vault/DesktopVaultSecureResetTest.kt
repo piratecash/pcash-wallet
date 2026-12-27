@@ -99,6 +99,13 @@ class DesktopVaultSecureResetTest {
         val before = fixture.session
         fixture.vault.lock()
         var erasedWhileLocked = false
+        var releasedBetweenTheSlotAndTheFiles = false
+        val kitFile = File(fixture.files.kitsDirectory, "kit").apply { parentFile.mkdirs() }
+        kitFile.writeText("open")
+        fixture.walletLayer.onErasing = {
+            releasedBetweenTheSlotAndTheFiles =
+                !fixture.files.vaultFile.exists() && kitFile.exists()
+        }
         fixture.walletLayer.onErased = {
             erasedWhileLocked =
                 fixture.vault.state.value == DesktopVaultState.Locked && fixture.vault.openSession() == null
@@ -107,9 +114,11 @@ class DesktopVaultSecureResetTest {
         assertEquals(UnlockOutcome.Success, fixture.vault.unlock(password(RESET_PASSWORD)))
 
         assertEquals(
-            listOf("onSessionClosing", "awaitReleased", "onPreferencesReset", "onStorageErased"),
+            listOf("onSessionClosing", "awaitReleased", "onPreferencesReset", "onStorageErasing", "onStorageErased"),
             fixture.walletLayer.calls,
         )
+        assertTrue(releasedBetweenTheSlotAndTheFiles)
+        assertFalse(kitFile.exists())
         assertTrue(erasedWhileLocked)
         assertNotSame(before, (fixture.vault.state.value as DesktopVaultState.Unlocked).session)
         assertEquals(emptyMap(), fixture.visibleAccounts())
@@ -149,6 +158,7 @@ class DesktopVaultSecureResetTest {
             assertTrue(fixture.files.vaultFile.exists())
             assertEquals(1, fixture.lockoutStorage.failedAttempts)
             assertEquals(0, fixture.walletLayer.storageErasures)
+            assertFalse("onStorageErasing" in fixture.walletLayer.calls)
 
             assertEquals(UnlockOutcome.Success, fixture.vault.unlock(password(RESET_PASSWORD)))
             assertEquals(emptyMap(), fixture.visibleAccounts())
@@ -211,6 +221,7 @@ class DesktopVaultSecureResetTest {
         try {
             assertIs<UnlockOutcome.WrongPassword>(fixture.vault.unlock(password(RESET_PASSWORD)))
             assertTrue(fixture.files.vaultFile.exists())
+            assertFalse("onStorageErasing" in fixture.walletLayer.calls)
         } finally {
             Files.setPosixFilePermissions(directory, permissions)
         }
@@ -231,6 +242,7 @@ class DesktopVaultSecureResetTest {
 
             assertTrue(fixture.files.vaultFile.exists())
             assertEquals(0, fixture.walletLayer.storageErasures)
+            assertFalse("onStorageErasing" in fixture.walletLayer.calls)
             assertEquals(1, fixture.lockoutStorage.failedAttempts)
             fixture.walletLayer.onReleased = {}
             assertEquals(UnlockOutcome.Success, fixture.vault.unlock(password(MAIN_PASSWORD)))

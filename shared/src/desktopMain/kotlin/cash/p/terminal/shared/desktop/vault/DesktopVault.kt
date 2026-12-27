@@ -400,8 +400,7 @@ class DesktopVault(
             false
         }
         if (!erased) return refuseReset()
-        forgetErasedVault()
-        return createAfterReset(password)
+        return if (forgetErasedVault()) createAfterReset(password) else failReset()
     }
 
     private suspend fun resetPreferences() {
@@ -413,13 +412,28 @@ class DesktopVault(
         }
     }
 
-    /** The keys went with the slot file; this only drops what the process still holds of the old vault. */
-    private suspend fun forgetErasedVault() {
+    /**
+     * The keys went with the slot file; this only drops what the process still holds of the old vault.
+     * False when a library kept its files open: they stay for the next process to delete.
+     */
+    private suspend fun forgetErasedVault(): Boolean {
         // Journal entries queued before the reset must not land in the new vault's mailbox.
         mailbox.dropQueued()
-        if (!deleteStorageFiles()) logger.w { "Storage files outlived the reset; creating the vault deletes them" }
+        val released = releaseStorageFiles()
+        if (released && !deleteStorageFiles()) {
+            logger.w { "Storage files outlived the reset; creating the vault deletes them" }
+        }
         bestEffort("Releasing the erased storage") { walletLayer.value.onStorageErased() }
         bestEffort("Dropping the failed attempts") { lockoutManager.dropFailedAttempts() }
+        return released
+    }
+
+    private suspend fun releaseStorageFiles(): Boolean = try {
+        walletLayer.value.onStorageErasing()
+        true
+    } catch (e: Exception) {
+        logger.w(e) { "Closing the files of the erased storage failed" }
+        false
     }
 
     /** Without the wipe guard of createInternal: the wallet was released above, before the erase. */
@@ -430,15 +444,17 @@ class DesktopVault(
             logger.w(e) { "Creating the vault after the reset failed" }
             CreateOutcome.FAILED
         }
-        if (created == CreateOutcome.FAILED) {
-            // Nothing of the old vault is left, and this process may not open a storage again.
-            wipeStarted = true
-            _state.value = DesktopVaultState.NoVault
-            incompleteReset.value.restartAfterIncompleteReset()
-            return UnlockOutcome.Failed
-        }
+        if (created == CreateOutcome.FAILED) return failReset()
         bestEffort("Switching to the system language") { preferencesReset.applySystemLanguage() }
         return if (_state.value is DesktopVaultState.Unlocked) UnlockOutcome.Success else UnlockOutcome.Failed
+    }
+
+    /** Nothing readable of the old vault is left, and this process may not open a storage again. */
+    private fun failReset(): UnlockOutcome {
+        wipeStarted = true
+        _state.value = DesktopVaultState.NoVault
+        incompleteReset.value.restartAfterIncompleteReset()
+        return UnlockOutcome.Failed
     }
 
     /** Counts as a wrong password; a counter that cannot be written must not leave the form waiting. */

@@ -1,5 +1,6 @@
 package cash.p.terminal.shared.desktop.session
 
+import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.execSQL
 import cash.p.terminal.core.TestDispatcherProvider
@@ -171,17 +172,43 @@ internal class DesktopWalletGraph(
     }
 }
 
-/** Opens the databases the real SDK opens, without its network; then fails when [failure] is given. */
-internal class TestWalletConnectSdk(private val failure: Throwable? = null) : WalletConnectSdk {
+/** Opens the databases the real SDK opens and keeps them open, without its network; then fails when [failure] is given. */
+internal class TestWalletConnectSdk(
+    private val failure: Throwable? = null,
+    private val onShutdown: () -> Unit = {},
+) : WalletConnectSdk {
     val directories = mutableListOf<File>()
+    val connections = mutableListOf<Connection>()
 
     override fun initialize(storageDirectory: File, databaseDriver: SQLiteDriver) {
         directories += storageDirectory
         SDK_DATABASES.forEach { name ->
-            databaseDriver.open(File(storageDirectory, name).path)
-                .execSQL("CREATE TABLE IF NOT EXISTS wc_topics (id TEXT)")
+            val connection = Connection(databaseDriver.open(File(storageDirectory, name).path), storageDirectory)
+            connections += connection
+            connection.execSQL("CREATE TABLE IF NOT EXISTS wc_topics (id TEXT)")
         }
         failure?.let { throw it }
+    }
+
+    override suspend fun shutdown() {
+        onShutdown()
+        connections.filterNot { it.isClosed }.forEach { it.close() }
+    }
+
+    class Connection(
+        private val connection: SQLiteConnection,
+        val directory: File,
+    ) : SQLiteConnection by connection {
+        var isClosed = false
+            private set
+        var closedBeforeTheErase = false
+            private set
+
+        override fun close() {
+            isClosed = true
+            closedBeforeTheErase = directory.exists()
+            connection.close()
+        }
     }
 
     private companion object {

@@ -85,6 +85,7 @@ internal class RecordingWalletLayer : DesktopWalletLayer {
     var storageErasures = 0
     var onNarrowed: suspend (Int) -> Unit = {}
     var onReleased: suspend (Set<String>) -> Unit = {}
+    var onErasing: suspend () -> Unit = {}
     var onErased: suspend () -> Unit = {}
 
     /** The singletons a reset of the stored preferences reloads. */
@@ -114,6 +115,11 @@ internal class RecordingWalletLayer : DesktopWalletLayer {
     override fun onPreferencesReset() {
         calls += "onPreferencesReset"
         preferenceHolders.forEach(PreferencesReloadable::reload)
+    }
+
+    override suspend fun onStorageErasing() {
+        calls += "onStorageErasing"
+        onErasing()
     }
 
     override suspend fun onStorageErased() {

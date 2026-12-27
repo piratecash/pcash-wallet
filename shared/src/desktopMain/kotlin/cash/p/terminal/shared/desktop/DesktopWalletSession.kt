@@ -53,7 +53,7 @@ class DesktopWalletSession(
     private val logger = Logger.withTag("DesktopWalletSession")
     private val servicesStarted = AtomicBoolean(false)
     private val preferencesStale = AtomicBoolean(false)
-    private val labelsErased = AtomicBoolean(false)
+    private val storageErased = AtomicBoolean(false)
     private val tonConnectStarted = AtomicBoolean(false)
     private val servicesMutex = Mutex()
     private var sessionOpen = false
@@ -74,8 +74,8 @@ class DesktopWalletSession(
                     // Its own coroutine: the label sync waits on the network and must not hold up a wipe.
                     if (servicesStarted.compareAndSet(false, true)) {
                         launch { startWalletServices() }
-                    } else if (labelsErased.compareAndSet(true, false)) {
-                        launch { whileSessionOpen { walletServicesStarter.value.syncLabels() } }
+                    } else if (storageErased.compareAndSet(true, false)) {
+                        launch { restartErasedServices() }
                     }
                 }
                 DesktopVaultState.NoVault -> onWiped()
@@ -135,9 +135,11 @@ class DesktopWalletSession(
 
     private fun reloadPreferences() = preferenceHolders.value.forEach(PreferencesReloadable::reload)
 
+    override suspend fun onStorageErasing() = accountHolders.closeWalletConnect()
+
     override suspend fun onStorageErased() {
-        // The services start once per process; a vault created in this one would never fetch them again.
-        if (servicesStarted.get()) labelsErased.set(true)
+        // The services start once per process; a vault created in this one would never get what it lost.
+        if (servicesStarted.get()) storageErased.set(true)
         stopPremiumWarmUp()
         accountManager.unload()
         contactsRepository.clear()
@@ -180,6 +182,11 @@ class DesktopWalletSession(
         servicesMutex.withLock {
             if (sessionOpen) startAccountHolderServicesLocked()
         }
+    }
+
+    private suspend fun restartErasedServices() = whileSessionOpen {
+        accountHolders.startWalletConnect()
+        walletServicesStarter.value.syncLabels()
     }
 
     private fun startAccountHolderServicesLocked() {
@@ -279,6 +286,10 @@ class DesktopWalletAccountHolders(
     fun onLocked() = WCDelegate.dropPendingProposal()
 
     suspend fun startWalletConnect() = dappConnectors.walletConnect.value.start()
+
+    suspend fun closeWalletConnect() {
+        if (dappConnectors.walletConnect.isInitialized()) dappConnectors.walletConnect.value.close()
+    }
 
     fun startTonConnect() = dappConnectors.tonConnectManager.value.start()
 

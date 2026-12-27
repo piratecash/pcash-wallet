@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.reactive.asFlow
 import org.jetbrains.compose.resources.StringResource
+import java.util.concurrent.atomic.AtomicBoolean
 
 class WCSessionManager(
     private val accountManager: IAccountManager,
@@ -67,6 +68,9 @@ class WCSessionManager(
     // Fixed at the first sync: an approval settling later must not pass for a session from before the update.
     private var settledUnrecordedTopics: Set<String>? = null
 
+    private val collectorsStarted = AtomicBoolean(false)
+
+    /** Again after the desktop erased the storage and opened a new one. */
     suspend fun start() {
         // Waiting for WalletKit to be initialized in App
         Utils.waitUntil(5_000, 100) {
@@ -79,7 +83,10 @@ class WCSessionManager(
                 false
             }
         }
+        if (collectorsStarted.compareAndSet(false, true)) startCollectors()
+    }
 
+    private fun startCollectors() {
         val activeAccountFlow = accountManager.activeAccountStateFlow
             .filterIsInstance<ActiveAccountState.ActiveAccount>()
 

@@ -43,6 +43,12 @@ interface DesktopWalletLayer {
     /** Under the vault lock, right after the stored preferences were reset, even partly. */
     fun onPreferencesReset()
 
+    /**
+     * Under the vault lock, past the point of no return: whatever has files of the storage open closes them.
+     * Throws when it could not.
+     */
+    suspend fun onStorageErasing()
+
     /** Under the vault lock: the storage is erased, nothing it held may stay in the process. */
     suspend fun onStorageErased()
 }
