@@ -280,11 +280,11 @@ class TransactionInfoViewItemFactoryTest {
         unitProvider.bitcoinUnitFlow.value = BitcoinUnit.Sats
 
         assertEquals(
-            listOf("1,000,000 sats", "900,000 sats", "-10.00%", "1 ETH = 0.0045 BTC"),
+            listOf("1,000,000 sats", "900,000 sats", "1 ETH = 0.0045 BTC"),
             swapAmountValues(BlockchainType.Bitcoin),
         )
         assertEquals(
-            listOf("0.01 BTC", "0.009 BTC", "-10.00%", "1 ETH = 0.0045 BTC"),
+            listOf("0.01 BTC", "0.009 BTC", "1 ETH = 0.0045 BTC"),
             swapAmountValues(BlockchainType.Thorchain),
         )
     }
