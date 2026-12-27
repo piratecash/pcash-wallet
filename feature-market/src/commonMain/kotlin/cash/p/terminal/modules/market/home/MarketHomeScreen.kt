@@ -57,6 +57,7 @@ class MarketHomeActions(
     val onClearSearch: () -> Unit = {},
     val onOpenSettings: () -> Unit = {},
     val onSelectTab: (Tab) -> Unit = {},
+    val onToggleBalance: () -> Unit = {},
     val onSelectPick: (PickKind) -> Unit = {},
     val onOpenPeriods: () -> Unit = {},
     val onOpenRankLimit: () -> Unit = {},

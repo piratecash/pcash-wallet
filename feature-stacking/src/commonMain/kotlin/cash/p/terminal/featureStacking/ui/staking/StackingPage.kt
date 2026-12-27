@@ -8,6 +8,7 @@ import cash.p.terminal.navigation.AppPages
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.navigateUpSafely
+import cash.p.terminal.ui.compose.BalanceHideOnFlipHandling
 import cash.p.terminal.ui_compose.components.LocalHudMessenger
 import cash.p.terminal.ui_compose.components.openOrNotifyUnsupported
 import cash.p.terminal.wallet.StackingType
@@ -25,6 +26,8 @@ class StackingPage(val input: StackingType?) : HSPage(requiresUnlockedWallet = t
         val appPages: AppPages = koinInject()
         val walletPages: WalletPages = koinInject()
         val hud = LocalHudMessenger.current
+
+        BalanceHideOnFlipHandling()
 
         StackingScreen(
             uiState = viewModel.uiState.value,
