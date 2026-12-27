@@ -93,9 +93,9 @@ import cash.p.terminal.resources.ic_market_plus
 import cash.p.terminal.resources.ic_market_users
 import cash.p.terminal.resources.ic_market_wallet
 import cash.p.terminal.resources.ic_market_wallet_minimal
-import cash.p.terminal.resources.market_finance_staking
 import cash.p.terminal.resources.market_sort_cap
 import cash.p.terminal.resources.market_volume_caption
+import cash.p.terminal.resources.staking
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
@@ -244,7 +244,7 @@ private fun WalletPanel(
             val onOpenStaking = actions.onOpenStaking
             if (onOpenStaking != null) {
                 WalletButton(
-                    "ostake", Res.drawable.ic_market_coins, stringResource(Res.string.market_finance_staking),
+                    "ostake", Res.drawable.ic_market_coins, stringResource(Res.string.staking),
                     onOpenStaking, Modifier.weight(1f),
                 )
             } else if (holding != null && !holding.isHidden && onToConverter != null) {

@@ -23,7 +23,7 @@ import cash.p.terminal.featureStacking.ui.stackingCoinScreen.StackingCoinScreen
 import cash.p.terminal.featureStacking.ui.stackingCoinScreen.StackingCoinUIState
 import cash.p.terminal.featureStacking.ui.stackingCoinScreen.StackingCoinViewModel
 import cash.p.terminal.resources.Res
-import cash.p.terminal.resources.stacking
+import cash.p.terminal.resources.staking
 import cash.p.terminal.ui_compose.TransparentModalBottomSheet
 import cash.p.terminal.ui_compose.components.AppBar
 import cash.p.terminal.ui_compose.components.BottomSheetSurface
@@ -65,7 +65,7 @@ internal fun StackingScreen(
     Scaffold(
         topBar = {
             AppBar(
-                title = stringResource(Res.string.stacking),
+                title = stringResource(Res.string.staking),
                 navigationIcon = {
                     HsBackButton(onClick = onClickClose)
                 }
