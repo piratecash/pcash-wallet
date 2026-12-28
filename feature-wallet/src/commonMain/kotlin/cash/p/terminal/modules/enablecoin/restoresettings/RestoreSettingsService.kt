@@ -39,13 +39,7 @@ class RestoreSettingsService(
 
         // A hardware account is created in-app around a seed that usually already holds funds.
         if (account != null && account.origin == AccountOrigin.Created && !account.isHardwareWalletAccount) {
-            val settings = RestoreSettings()
-            token.restoreSettingTypes.forEach { settingType ->
-                manager.getSettingValueForCreatedAccount(settingType, blockchainType)?.let {
-                    settings[settingType] = it
-                }
-            }
-            approveSettingsObservable.onNext(TokenWithSettings(token, settings))
+            approveSettingsObservable.onNext(TokenWithSettings(token, createdAccountSettings(token, account)))
             return
         }
 
@@ -84,6 +78,21 @@ class RestoreSettingsService(
         )
     }
 
+    private fun createdAccountSettings(token: Token, account: Account): RestoreSettings {
+        val settings = RestoreSettings()
+        // Enabling a coin again must not move its start past payments already received.
+        manager.settings(account, token.blockchainType).birthdayHeight?.takeIf { it >= 0 }?.let {
+            settings.birthdayHeight = it
+            return settings
+        }
+        token.restoreSettingTypes.forEach { settingType ->
+            manager.getSettingValueForCreatedAccount(settingType, token.blockchainType)?.let {
+                settings[settingType] = it
+            }
+        }
+        return settings
+    }
+
     fun save(settings: RestoreSettings, account: Account, blockchainType: BlockchainType) {
         manager.save(settings, account, blockchainType)
     }
@@ -91,7 +100,10 @@ class RestoreSettingsService(
     fun enter(tokenConfig: TokenConfig, token: Token): Boolean {
         val settings = RestoreSettings()
         settings.birthdayHeight = when (token.blockchainType) {
-            BlockchainType.Zcash -> tokenConfig.zcashBirthdayHeight(zcashBirthdayProvider)
+            BlockchainType.Zcash -> tokenConfig.zcashBirthdayHeight(
+                zcashBirthdayProvider = zcashBirthdayProvider,
+                hardwareWallet = accountManager.activeAccount?.isHardwareWalletAccount == true,
+            )
 
             BlockchainType.Monero -> {
                 tokenConfig.birthdayHeight?.toLongOrNull() ?: -1

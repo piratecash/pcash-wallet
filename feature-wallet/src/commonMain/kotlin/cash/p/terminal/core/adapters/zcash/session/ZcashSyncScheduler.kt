@@ -46,9 +46,11 @@ class ZcashSyncScheduler(
     private var loop: Job? = null
     private val wakeUps = Channel<Unit>(Channel.CONFLATED)
 
+    /** A wallet just opened goes first: the pause after someone else's turn is not its to wait out. */
     suspend fun enqueue(session: ZcashSession) = mutex.withLock {
-        if (queue.none { it === session }) queue += session
-        if (loop?.isActive != true) loop = scope.launch { runLoop() }
+        val added = queue.none { it === session }
+        if (added) queue.add(0, session)
+        if (loop?.isActive != true) loop = scope.launch { runLoop() } else if (added) wakeUp()
     }
 
     suspend fun remove(session: ZcashSession) {

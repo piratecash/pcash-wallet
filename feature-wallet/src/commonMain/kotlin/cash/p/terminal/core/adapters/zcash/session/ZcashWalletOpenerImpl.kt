@@ -216,7 +216,7 @@ class ZcashWalletOpenerImpl(
             account.origin == AccountOrigin.Created ->
                 // Birthday persistence predates the P.CASH fork, so a missing value cannot
                 // identify a migrated P.CASH wallet. Avoid a full scan for incomplete setup data.
-                Birth(BirthSource.CHECKPOINT, birthdayProvider.getLatestCheckpointBlockHeight().toInt())
+                Birth(BirthSource.CHECKPOINT, birthdayProvider.heightForUnknownCreationDate.toInt())
 
             else -> Birth(BirthSource.NONE, 0)
         }

@@ -133,7 +133,20 @@ class ZcashWalletOpenerImplTest {
         coVerify(exactly = 1) {
             zcashWallet.restoreAccount(name = any(), key = any(), birthHeight = 0, passphrase = any())
         }
-        verify(exactly = 0) { birthdayProvider.getLatestCheckpointBlockHeight() }
+        verify(exactly = 0) { birthdayProvider.heightForUnknownCreationDate }
+    }
+
+    @Test
+    fun open_createdAccountWithoutStoredHeight_doesNotRestoreFromTodaysHeight() = runTest {
+        every { restoreSettingsManager.settings(any(), any()) } returns RestoreSettings()
+        every { birthdayProvider.getLatestCheckpointBlockHeight() } returns 3_700_000L
+        every { birthdayProvider.heightForUnknownCreationDate } returns 3_424_810L
+
+        opener().open(wallet(origin = AccountOrigin.Created))
+
+        coVerify(exactly = 1) {
+            zcashWallet.restoreAccount(name = any(), key = any(), birthHeight = 3_424_810, passphrase = any())
+        }
     }
 
     @Test
