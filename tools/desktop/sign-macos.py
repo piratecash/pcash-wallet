@@ -217,7 +217,7 @@ if __name__ == "__main__":
     if plistlib.loads(plist.read_bytes())["CFBundleIdentifier"] != bundle:
         raise SystemExit("Incorrect bundle ID")
     jar, = (contents / "app").glob("desktopApp-*.jar")
-    main = subprocess.check_output([java + "/bin/javap", "-c", "-classpath", jar,
+    main = subprocess.check_output([java + "/bin/javap", "-p", "-c", "-classpath", jar,
                                     "cash.p.terminal.desktop.MainKt"], text=True)
     if "DesktopAppDataKt.initializeProtectedMacStorage:()V" not in main:
         raise SystemExit("Missing protected storage in packaged app")
