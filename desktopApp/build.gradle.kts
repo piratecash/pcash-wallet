@@ -325,16 +325,19 @@ val androidVersionName = Regex("""versionName\s*=?\s*["']([^"']+)["']""").find(a
     ?.groupValues?.get(1)
     ?: throw GradleException("versionName is not found in ${androidBuildGradle.path}")
 val desktopBuildNumber: String? = providers.gradleProperty("desktopBuildNumber").orNull
+val protectedMac = isMacOs && providers.gradleProperty("protectedMac").orNull == "true"
 val desktopBuildInfoDir = layout.buildDirectory.dir("generated/desktopBuildInfo")
 
 // The desktop shows and reports the version of the Android app it is built from.
 val generateDesktopBuildInfo = tasks.register("generateDesktopBuildInfo") {
     inputs.property("versionName", androidVersionName)
+    inputs.property("protectedMac", protectedMac)
     outputs.dir(desktopBuildInfoDir)
     doLast {
         val packageDir = desktopBuildInfoDir.get().dir("cash/p/terminal/desktop").asFile.apply { mkdirs() }
         File(packageDir, "DesktopBuildInfo.kt").writeText(
-            "package cash.p.terminal.desktop\n\ninternal const val APP_VERSION_NAME = \"$androidVersionName\"\n"
+            "package cash.p.terminal.desktop\n\ninternal const val APP_VERSION_NAME = \"$androidVersionName\"\n" +
+                "internal const val PROTECTED_MAC = $protectedMac\n"
         )
     }
 }

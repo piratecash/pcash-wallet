@@ -13,6 +13,9 @@ sign_desktop() {
             echo "Missing $release/$path. Run tools/build-desktop.sh${1:+ $1} first." >&2; exit 1;
         }
         ln "$release/$path" "$pending/$path"
+        if [[ $path == macos-arm64/* && $(uname -s) == Darwin ]]; then
+            verify_apple_zip "$pending/$path" "$scratch/check"
+        fi
     done
 
     for path in "${files[@]}"; do

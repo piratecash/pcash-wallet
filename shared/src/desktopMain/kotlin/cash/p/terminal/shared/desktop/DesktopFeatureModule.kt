@@ -19,6 +19,7 @@ import cash.p.terminal.modules.pin.core.LockoutUntilDateFactory
 import cash.p.terminal.modules.pin.core.UptimeProvider
 import cash.p.terminal.network.desktopAppDataDirectory
 import cash.p.terminal.network.desktopAppDataFile
+import cash.p.terminal.network.desktopTorDataDirectory
 import cash.p.terminal.feature.logging.detail.LoggingDetailViewModel
 import cash.p.terminal.feature.logging.history.LoggingListViewModel
 import cash.p.terminal.feature.logging.settings.LoggingSettingsViewModel
@@ -156,7 +157,7 @@ val desktopFeatureModule = module {
     singleOf(::DesktopTorSettings) bind TorSettings::class
     single {
         val resources = System.getProperty("compose.application.resources.dir")
-        ProcessTorGateway(resources?.let { File(it, "tor/tor") }, desktopAppDataFile("tor"), DesktopOs.current)
+        ProcessTorGateway(resources?.let { File(it, "tor/tor") }, desktopTorDataDirectory(), DesktopOs.current)
     } bind TorGateway::class
     singleOf(::TorManager) bind ITorManager::class
     singleOf(::TorConnectionStatusUseCase) bind ITorConnectionStatusUseCase::class

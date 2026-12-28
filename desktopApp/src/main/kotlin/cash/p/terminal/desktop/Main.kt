@@ -17,6 +17,7 @@ import cash.p.terminal.network.data.AppHeadersProvider
 import cash.p.terminal.network.desktopAppDataFile
 import cash.p.terminal.network.di.networkModule
 import cash.p.terminal.network.pirate.di.PREMIUM_API_BASE_URL_QUALIFIER
+import cash.p.terminal.network.initializeProtectedMacStorage
 import cash.p.terminal.network.secureDesktopAppDataDirectory
 import cash.p.terminal.feature.market.di.marketFeatureModule
 import cash.p.terminal.resources.Res
@@ -109,8 +110,23 @@ fun main(args: Array<String>) {
     configureSwingLook()
     val launchArguments = DesktopLaunchArguments.parse(args)
     useBundledNatives()
-    secureDesktopAppDataDirectory()
     launchArguments.awaitPreviousInstance()
+    if (PROTECTED_MAC) {
+        try {
+            initializeProtectedMacStorage()
+        } catch (failure: Throwable) {
+            if (failure !is Exception && failure !is LinkageError) throw failure
+            javax.swing.JOptionPane.showMessageDialog(
+                null,
+                "P.CASH could not open protected storage. Close other copies and retry on macOS 15 or later. " +
+                    "If this continues, keep both data locations intact and contact support.",
+                APPLICATION_NAME,
+                javax.swing.JOptionPane.ERROR_MESSAGE,
+            )
+            exitProcess(1)
+        }
+    }
+    secureDesktopAppDataDirectory()
     instanceLock = SingleInstanceLock.acquire(desktopAppDataFile(INSTANCE_LOCK_FILE))
     if (instanceLock == null) {
         showAlreadyRunning()
