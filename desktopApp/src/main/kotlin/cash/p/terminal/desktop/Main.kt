@@ -74,6 +74,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.core.context.startKoin
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
+import javax.swing.JOptionPane
 import javax.swing.UIManager
 import kotlin.system.exitProcess
 
@@ -111,22 +112,7 @@ fun main(args: Array<String>) {
     val launchArguments = DesktopLaunchArguments.parse(args)
     useBundledNatives()
     launchArguments.awaitPreviousInstance()
-    if (PROTECTED_MAC) {
-        try {
-            initializeProtectedMacStorage()
-        } catch (failure: Throwable) {
-            if (failure !is Exception && failure !is LinkageError) throw failure
-            javax.swing.JOptionPane.showMessageDialog(
-                null,
-                "P.CASH could not open protected storage. Close other copies and retry on macOS 15 or later. " +
-                    "If this continues, keep both data locations intact and contact support.",
-                APPLICATION_NAME,
-                javax.swing.JOptionPane.ERROR_MESSAGE,
-            )
-            exitProcess(1)
-        }
-    }
-    secureDesktopAppDataDirectory()
+    openAppDataDirectory()
     instanceLock = SingleInstanceLock.acquire(desktopAppDataFile(INSTANCE_LOCK_FILE))
     if (instanceLock == null) {
         showAlreadyRunning()
@@ -183,6 +169,30 @@ fun main(args: Array<String>) {
         }
     }
     closeAndExit(vault, koin.get())
+}
+
+private fun openAppDataDirectory() {
+    if (PROTECTED_MAC) {
+        try {
+            initializeProtectedMacStorage()
+        } catch (_: Exception) {
+            exitWithoutProtectedStorage()
+        } catch (_: LinkageError) {
+            exitWithoutProtectedStorage()
+        }
+    }
+    secureDesktopAppDataDirectory()
+}
+
+private fun exitWithoutProtectedStorage(): Nothing {
+    JOptionPane.showMessageDialog(
+        null,
+        "P.CASH could not open protected storage. Close other copies and retry on macOS 15 or later. " +
+            "If this continues, keep both data locations intact and contact support.",
+        APPLICATION_NAME,
+        JOptionPane.ERROR_MESSAGE,
+    )
+    exitProcess(1)
 }
 
 /** The packager re-signs natives inside jars, so every kit native and JNA load their copies from the app resources. */
