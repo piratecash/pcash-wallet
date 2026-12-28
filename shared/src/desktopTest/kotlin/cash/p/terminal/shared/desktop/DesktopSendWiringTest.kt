@@ -1,5 +1,6 @@
 package cash.p.terminal.shared.desktop
 
+import cash.p.terminal.entities.transactionrecords.bitcoin.BitcoinTransactionRecord
 import cash.p.terminal.modules.activatetoken.ActivateTokenPage
 import cash.p.terminal.modules.send.SendPage
 import cash.p.terminal.modules.sendtokenselect.PrefilledData
@@ -60,10 +61,12 @@ class DesktopSendWiringTest {
     }
 
     @Test
-    fun resendBitcoin_type_opensResendPage() {
-        val page = assertIs<ResendBitcoinPage>(pages.resendBitcoin(SpeedUpCancelType.SpeedUp))
+    fun resendBitcoin_record_opensResendPageForIt() {
+        val record = mockk<BitcoinTransactionRecord>()
 
-        assertEquals(SpeedUpCancelType.SpeedUp, page.input.optionType)
+        val page = assertIs<ResendBitcoinPage>(pages.resendBitcoin(SpeedUpCancelType.SpeedUp, record))
+
+        assertEquals(ResendBitcoinPage.Input(SpeedUpCancelType.SpeedUp, record), page.input)
     }
 
     @Test

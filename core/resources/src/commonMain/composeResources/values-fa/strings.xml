@@ -455,8 +455,17 @@
     <string name="FeeSettings_RiskOfGettingStuck">To ensure speedy execution of the transaction the max fee rate (subtracted max. miner tip) should be higher than current base fee rate. If not transaction may remain pending until condition is met.</string>
     <string name="FeeSettings_Overpricing_Title">هزینه خیلی بالا</string>
     <string name="FeeSettings_Overpricing">کارمزد تراکنش تعیین‌شده در حال حاضر بیشتر از نیاز برای پردازش این تراکنش است.</string>
-    <string name="FeeSettings_FeeRate">Fee Rate (SAT/BYTE)</string>
+    <string name="FeeSettings_FeeRate">نرخ کارمزد (sat/vB)</string>
     <string name="FeeSettings_FeeRate_RecommendedInfo">Here is the recommended value for hitting the next 2 blocks</string>
+    <string name="fee_speed_slow">کند</string>
+    <string name="fee_speed_standard">استاندارد</string>
+    <string name="fee_speed_fast">سریع</string>
+    <string name="fee_speed_slow_time">~۱ ساعت</string>
+    <string name="fee_speed_standard_time">~۳۰ دقیقه</string>
+    <string name="fee_speed_fast_time">~۱۰ دقیقه</string>
+    <string name="fee_speed_manual">دستی</string>
+    <string name="fee_set_manually">تنظیم دستی</string>
+    <string name="fee_rate">نرخ کارمزد</string>
     <string name="FeeSettings_FeeRate_Info">Blockchains require users to pay network fees when sending transactions. The fees are higher when a lot of transactions are taking place on the network.
         \n\nThe P.CASH wallet estimates fee based on the current blockchain activity and recommends the optimal value in order for the transaction to be processed within reasonable amount of time.
         \n\nThe recommended fee rate shown as the amount of satoshi user needs to pay for a single byte of the transaction. Thus, the total fee depends on the total size of the transaction which is measured in bytes.
@@ -1007,7 +1016,12 @@
     <string name="TransactionInfoOptions_Cancel_Button">لغو تراکنش</string>
     <string name="TransactionInfoOptions_Warning_TransactionInBlock">تراکنش در حال حاضر در بلاک است</string>
     <string name="TransactionInfoOptions_Rbf_ReplacedTransactions">Replaced Transactions</string>
-    <string name="TransactionInfoOptions_Rbf_FeeTitle">Fee (Sat)</string>
+    <string name="speed_up_current_fee">کارمزد فعلی</string>
+    <string name="speed_up_surcharge">مبلغ اضافی</string>
+    <string name="speed_up_description">این تراکنش با تراکنش جدیدی با کارمزد بالاتر جایگزین می‌شود. مبلغ و گیرنده تغییر نمی‌کنند.</string>
+    <string name="speed_up_description_reduced">این تراکنش با تراکنش جدیدی با کارمزد بالاتر جایگزین می‌شود. گیرنده همان است.</string>
+    <string name="speed_up_reduced_title">مبلغ کاهش می‌یابد</string>
+    <string name="speed_up_reduced_text">موجودی برای پرداخت مبلغ اضافی کافی نیست. تفاوت از مبلغ انتقال کسر می‌شود: گیرنده به‌جای %2$s مبلغ %1$s دریافت می‌کند.</string>
     <string name="TransactionInfoOptions_Rbf_FeeTooLow">Fee Too Low</string>
     <string name="TransactionInfoOptions_Rbf_NotEnabled">RBF not enabled</string>
     <string name="TransactionInfoOptions_Rbf_UnableToReplace">Unable to replace</string>

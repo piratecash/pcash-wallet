@@ -16,6 +16,7 @@ import cash.p.terminal.wallet.IAdapterManager
 import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.wallet.entities.BalanceData
 import cash.p.terminal.wallet.entities.TokenType
+import io.horizontalsystems.bitcoincore.models.FeeRate
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.litecoinkit.LitecoinKit
 import io.mockk.coEvery
@@ -225,7 +226,7 @@ class BitcoinEmergencySenderTest {
         return litecoin
     }
 
-    private fun maxSendable(feeRate: Int, amount: String) {
+    private fun maxSendable(feeRate: FeeRate, amount: String) {
         every {
             adapter.availableBalance(feeRate, ADDRESS, any(), any(), any(), any(), any())
         } returns BigDecimal(amount)
@@ -251,8 +252,8 @@ class BitcoinEmergencySenderTest {
     )
 
     private companion object {
-        const val RECOMMENDED = 10
-        const val CONFIRMED = 7
+        val RECOMMENDED = FeeRate.perVByte(10)
+        val CONFIRMED = FeeRate.perVByte(7)
         const val ADDRESS = "bc1-destination"
         const val UID = "uid"
         const val HASH = "hash"

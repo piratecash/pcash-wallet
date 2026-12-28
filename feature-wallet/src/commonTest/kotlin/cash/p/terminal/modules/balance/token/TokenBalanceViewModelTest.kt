@@ -45,6 +45,8 @@ import cash.p.terminal.entities.PendingTransactionDraft
 import cash.p.terminal.entities.transactionrecords.PendingTransactionRecord
 import cash.p.terminal.entities.transactionrecords.TransactionRecord
 import cash.p.terminal.modules.multiswap.providers.AndroidUnstoppableProviderTitles
+import cash.p.terminal.modules.transactionInfo.noSpeedUp
+import cash.p.terminal.modules.transactions.SwapProviderRecordResolver
 import cash.p.terminal.modules.transactions.poison_status.PoisonStatus
 import cash.p.terminal.modules.balance.BalanceViewItem
 import cash.p.terminal.modules.balance.BalanceViewItemFactory
@@ -1762,13 +1764,13 @@ class TokenBalanceViewModelTest : KoinTest {
         return TransactionViewItemFactory(
             addressMetadataManager = AddressMetadataManager(contactsRepository, addressLabelManager),
             balanceHiddenManager = realBalanceHidden,
-            swapProviderTransactionsStorage = mockk(relaxed = true),
-            swapTransactionMatcher = mockk(relaxed = true),
+            swapProviderRecordResolver = SwapProviderRecordResolver(mockk(relaxed = true), mockk(relaxed = true)),
             coinAmountFormatter = testCoinAmountFormatter(numberFormatter),
             marketKit = mockk(relaxed = true),
             localStorage = localStorage,
             poisonAddressManager = realPoisonManager,
             unstoppableProviderTitles = AndroidUnstoppableProviderTitles(),
+            speedUpAvailability = noSpeedUp(),
         )
     }
 

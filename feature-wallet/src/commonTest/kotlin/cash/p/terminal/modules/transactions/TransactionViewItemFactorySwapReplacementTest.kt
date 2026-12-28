@@ -16,6 +16,7 @@ import cash.p.terminal.entities.transactionrecords.TransactionRecordType
 import cash.p.terminal.entities.transactionrecords.bitcoin.BitcoinTransactionRecord
 import cash.p.terminal.modules.balance.token.addresspoisoning.AddressPoisoningViewMode
 import cash.p.terminal.modules.multiswap.providers.AndroidUnstoppableProviderTitles
+import cash.p.terminal.modules.transactionInfo.noSpeedUp
 import cash.p.terminal.modules.transactions.poison_status.PoisonStatus
 import cash.p.terminal.network.swaprepository.SwapProvider
 import cash.p.terminal.wallet.WalletFactory
@@ -102,13 +103,13 @@ class TransactionViewItemFactorySwapReplacementTest {
         factory = TransactionViewItemFactory(
             addressMetadataManager = mockk<AddressMetadataManager>(relaxed = true),
             balanceHiddenManager = balanceHiddenManager,
-            swapProviderTransactionsStorage = swapStorage,
-            swapTransactionMatcher = mockk(relaxed = true),
+            swapProviderRecordResolver = SwapProviderRecordResolver(swapStorage, mockk(relaxed = true)),
             coinAmountFormatter = testCoinAmountFormatter(numberFormatter),
             marketKit = mockk(relaxed = true),
             localStorage = settingsStorage,
             poisonAddressManager = poisonAddressManager,
             unstoppableProviderTitles = AndroidUnstoppableProviderTitles(),
+            speedUpAvailability = noSpeedUp(),
         )
     }
 

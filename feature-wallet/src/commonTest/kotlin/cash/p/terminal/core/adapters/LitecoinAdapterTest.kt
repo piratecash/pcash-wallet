@@ -9,6 +9,7 @@ import cash.p.terminal.core.TestDispatcherProvider
 import cash.p.terminal.core.TransactionExplorerData
 import cash.p.terminal.core.UnsupportedAccountException
 import cash.p.terminal.core.managers.LitecoinKitPool
+import cash.p.terminal.core.providers.FeeRates
 import cash.p.terminal.entities.TransactionDataSortMode
 import cash.p.terminal.entities.TransactionValue
 import cash.p.terminal.entities.transactionrecords.TransactionRecordType
@@ -32,6 +33,7 @@ import io.horizontalsystems.bitcoincore.core.IPluginData
 import io.horizontalsystems.bitcoincore.exceptions.AddressFormatException
 import io.horizontalsystems.bitcoincore.models.BalanceInfo
 import io.horizontalsystems.bitcoincore.models.BlockInfo
+import io.horizontalsystems.bitcoincore.models.FeeRate
 import io.horizontalsystems.bitcoincore.models.RawTransactionBroadcastResult
 import io.horizontalsystems.bitcoincore.models.RawTransactionBroadcastStatus
 import io.horizontalsystems.bitcoincore.models.Transaction
@@ -76,12 +78,15 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import io.reactivex.Single
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -427,6 +432,31 @@ class LitecoinAdapterTest {
     }
 
     @Test
+    fun onBalanceUpdate_feeRateStillLoading_notifiesAtOnceAndAgainWithTheRate() =
+        assertNotifiesAtOnceAndAgainWithTheRate { it.onBalanceUpdate(BalanceInfo(1_000, 0, 0)) }
+
+    @Test
+    fun resumeNetwork_feeRateStillLoading_notifiesAtOnceAndAgainWithTheRate() =
+        assertNotifiesAtOnceAndAgainWithTheRate { it.resumeNetwork() }
+
+    private fun assertNotifiesAtOnceAndAgainWithTheRate(action: (LitecoinAdapter) -> Unit) = runTest {
+        val feeRates = CompletableDeferred<FeeRates>()
+        coEvery { feeRateProvider.getFeeRates() } coAnswers { feeRates.await() }
+        val adapter = createPublicAdapter()
+        val balanceUpdates = Channel<Unit>(Channel.UNLIMITED)
+        val balanceUpdatesJob = launch(UnconfinedTestDispatcher(testScheduler)) {
+            adapter.balanceUpdatedFlow.collect { balanceUpdates.send(Unit) }
+        }
+
+        action(adapter)
+        balanceUpdates.receive()
+
+        feeRates.complete(FeeRates(FeeRate.perVByte(2)))
+        balanceUpdates.receive()
+        balanceUpdatesJob.cancel()
+    }
+
+    @Test
     fun availableBalance_mwebFullBalancePreviewFails_calculatesInBackgroundAndReturnsCachedValue() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val adapter = createMwebAdapter(TestDispatcherProvider(dispatcher, this))
@@ -450,7 +480,7 @@ class LitecoinAdapterTest {
                 address = MWEB_ADDRESS,
                 memo = null,
                 source = LitecoinSendSource.Mweb,
-                feeRate = 1,
+                feeRate = FeeRate.perVByte(1),
                 unspentOutputs = null,
                 pluginData = emptyMap(),
                 changeToFirstInput = false,
@@ -463,7 +493,7 @@ class LitecoinAdapterTest {
                 address = MWEB_ADDRESS,
                 memo = null,
                 source = LitecoinSendSource.Mweb,
-                feeRate = 1,
+                feeRate = FeeRate.perVByte(1),
                 unspentOutputs = null,
                 pluginData = emptyMap(),
                 changeToFirstInput = false,
@@ -476,7 +506,7 @@ class LitecoinAdapterTest {
                 address = MWEB_ADDRESS,
                 memo = null,
                 source = LitecoinSendSource.Mweb,
-                feeRate = 1,
+                feeRate = FeeRate.perVByte(1),
                 unspentOutputs = null,
                 pluginData = emptyMap(),
                 changeToFirstInput = false,
@@ -485,7 +515,7 @@ class LitecoinAdapterTest {
         } returns mwebSendInfo(totalFee = 100)
 
         val availableBalance = adapter.availableBalance(
-            feeRate = 1,
+            feeRate = FeeRate.perVByte(1),
             address = MWEB_ADDRESS,
             memo = null,
             unspentOutputs = null,
@@ -501,7 +531,7 @@ class LitecoinAdapterTest {
                 address = MWEB_ADDRESS,
                 memo = null,
                 source = LitecoinSendSource.Mweb,
-                feeRate = 1,
+                feeRate = FeeRate.perVByte(1),
                 unspentOutputs = null,
                 pluginData = emptyMap(),
                 changeToFirstInput = false,
@@ -512,7 +542,7 @@ class LitecoinAdapterTest {
         advanceUntilIdle()
 
         val cachedAvailableBalance = adapter.availableBalance(
-            feeRate = 1,
+            feeRate = FeeRate.perVByte(1),
             address = MWEB_ADDRESS,
             memo = null,
             unspentOutputs = null,
@@ -529,7 +559,7 @@ class LitecoinAdapterTest {
                 address = MWEB_ADDRESS,
                 memo = null,
                 source = LitecoinSendSource.Mweb,
-                feeRate = 1,
+                feeRate = FeeRate.perVByte(1),
                 unspentOutputs = null,
                 pluginData = emptyMap(),
                 changeToFirstInput = false,
@@ -560,7 +590,7 @@ class LitecoinAdapterTest {
                 address = MWEB_ADDRESS,
                 memo = null,
                 source = LitecoinSendSource.Mweb,
-                feeRate = 1,
+                feeRate = FeeRate.perVByte(1),
                 unspentOutputs = null,
                 pluginData = emptyMap(),
                 changeToFirstInput = false,
@@ -569,7 +599,7 @@ class LitecoinAdapterTest {
         } throws MwebError.InsufficientFunds()
 
         val first = adapter.availableBalance(
-            feeRate = 1,
+            feeRate = FeeRate.perVByte(1),
             address = MWEB_ADDRESS,
             memo = null,
             unspentOutputs = null,
@@ -583,7 +613,7 @@ class LitecoinAdapterTest {
         // After the first async DONE the result is 0 -> we expect it NOT to be cached.
         // The next call must MISS again and trigger a fresh dry-run.
         val second = adapter.availableBalance(
-            feeRate = 1,
+            feeRate = FeeRate.perVByte(1),
             address = MWEB_ADDRESS,
             memo = null,
             unspentOutputs = null,
@@ -600,7 +630,7 @@ class LitecoinAdapterTest {
                 address = MWEB_ADDRESS,
                 memo = null,
                 source = LitecoinSendSource.Mweb,
-                feeRate = 1,
+                feeRate = FeeRate.perVByte(1),
                 unspentOutputs = null,
                 pluginData = emptyMap(),
                 changeToFirstInput = false,
@@ -629,7 +659,7 @@ class LitecoinAdapterTest {
                 address = MWEB_ADDRESS,
                 memo = null,
                 source = LitecoinSendSource.Mweb,
-                feeRate = 1,
+                feeRate = FeeRate.perVByte(1),
                 unspentOutputs = null,
                 pluginData = emptyMap(),
                 changeToFirstInput = false,
@@ -642,7 +672,7 @@ class LitecoinAdapterTest {
                 address = MWEB_ADDRESS,
                 memo = null,
                 source = LitecoinSendSource.Mweb,
-                feeRate = 1,
+                feeRate = FeeRate.perVByte(1),
                 unspentOutputs = null,
                 pluginData = emptyMap(),
                 changeToFirstInput = false,
@@ -655,7 +685,7 @@ class LitecoinAdapterTest {
                 address = MWEB_ADDRESS,
                 memo = null,
                 source = LitecoinSendSource.Mweb,
-                feeRate = 1,
+                feeRate = FeeRate.perVByte(1),
                 unspentOutputs = null,
                 pluginData = emptyMap(),
                 changeToFirstInput = false,
@@ -664,7 +694,7 @@ class LitecoinAdapterTest {
         } returns mwebSendInfo(totalFee = 100)
 
         adapter.availableBalance(
-            feeRate = 1,
+            feeRate = FeeRate.perVByte(1),
             address = MWEB_ADDRESS,
             memo = null,
             unspentOutputs = null,
@@ -676,7 +706,7 @@ class LitecoinAdapterTest {
 
         // Sanity: value is now cached.
         val cached = adapter.availableBalance(
-            feeRate = 1,
+            feeRate = FeeRate.perVByte(1),
             address = MWEB_ADDRESS,
             memo = null,
             unspentOutputs = null,
@@ -690,7 +720,7 @@ class LitecoinAdapterTest {
         adapter.onMwebSyncStateUpdate(MwebSyncState(1_001, 1_001, 1_001))
 
         val afterTip = adapter.availableBalance(
-            feeRate = 1,
+            feeRate = FeeRate.perVByte(1),
             address = MWEB_ADDRESS,
             memo = null,
             unspentOutputs = null,
@@ -709,7 +739,7 @@ class LitecoinAdapterTest {
                 address = MWEB_ADDRESS,
                 memo = null,
                 source = LitecoinSendSource.Mweb,
-                feeRate = 1,
+                feeRate = FeeRate.perVByte(1),
                 unspentOutputs = null,
                 pluginData = emptyMap(),
                 changeToFirstInput = false,
@@ -1001,7 +1031,7 @@ class LitecoinAdapterTest {
             amount = BigDecimal("0.00000100"),
             address = PUBLIC_ADDRESS,
             memo = null,
-            feeRate = 1,
+            feeRate = FeeRate.perVByte(1),
             unspentOutputs = null,
             pluginData = null,
             transactionSorting = null,
@@ -1064,7 +1094,7 @@ class LitecoinAdapterTest {
             amount = BigDecimal("0.00000100"),
             address = PUBLIC_ADDRESS,
             memo = null,
-            feeRate = 1,
+            feeRate = FeeRate.perVByte(1),
             unspentOutputs = null,
             pluginData = null,
             transactionSorting = null,
@@ -1095,7 +1125,7 @@ class LitecoinAdapterTest {
             amount = BigDecimal("0.00000100"),
             address = PUBLIC_ADDRESS,
             memo = null,
-            feeRate = 1,
+            feeRate = FeeRate.perVByte(1),
             unspentOutputs = null,
             pluginData = null,
             transactionSorting = null,
@@ -1129,7 +1159,7 @@ class LitecoinAdapterTest {
             amount = BigDecimal("0.00000100"),
             address = MWEB_ADDRESS,
             memo = null,
-            feeRate = 1,
+            feeRate = FeeRate.perVByte(1),
             unspentOutputs = null,
             pluginData = null,
             transactionSorting = null,
@@ -1155,7 +1185,7 @@ class LitecoinAdapterTest {
                 memo = null,
                 value = 100,
                 source = source,
-                feeRate = 1,
+                feeRate = FeeRate.perVByte(1),
                 sortType = TransactionDataSortType.Shuffle,
                 unspentOutputs = null,
                 pluginData = emptyMap(),
@@ -1177,7 +1207,7 @@ class LitecoinAdapterTest {
                 address = PUBLIC_ADDRESS,
                 memo = null,
                 source = LitecoinSendSource.Mweb,
-                feeRate = 1,
+                feeRate = FeeRate.perVByte(1),
                 unspentOutputs = null,
                 pluginData = emptyMap(),
                 changeToFirstInput = false,
@@ -1187,7 +1217,7 @@ class LitecoinAdapterTest {
 
         val initialFeeInfo = adapter.bitcoinFeeInfo(
             amount = BigDecimal("0.00000100"),
-            feeRate = 1,
+            feeRate = FeeRate.perVByte(1),
             address = PUBLIC_ADDRESS,
             memo = null,
             unspentOutputs = null,
@@ -1203,7 +1233,7 @@ class LitecoinAdapterTest {
                 address = PUBLIC_ADDRESS,
                 memo = null,
                 source = LitecoinSendSource.Mweb,
-                feeRate = 1,
+                feeRate = FeeRate.perVByte(1),
                 unspentOutputs = null,
                 pluginData = emptyMap(),
                 changeToFirstInput = false,
@@ -1215,7 +1245,7 @@ class LitecoinAdapterTest {
 
         val feeInfo = adapter.bitcoinFeeInfo(
             amount = BigDecimal("0.00000100"),
-            feeRate = 1,
+            feeRate = FeeRate.perVByte(1),
             address = PUBLIC_ADDRESS,
             memo = null,
             unspentOutputs = null,
@@ -1231,7 +1261,7 @@ class LitecoinAdapterTest {
                 address = PUBLIC_ADDRESS,
                 memo = null,
                 source = LitecoinSendSource.Mweb,
-                feeRate = 1,
+                feeRate = FeeRate.perVByte(1),
                 unspentOutputs = null,
                 pluginData = emptyMap(),
                 changeToFirstInput = false,
@@ -1250,7 +1280,7 @@ class LitecoinAdapterTest {
                 memo = null,
                 value = 100,
                 source = LitecoinSendSource.Mweb,
-                feeRate = 1,
+                feeRate = FeeRate.perVByte(1),
                 sortType = TransactionDataSortType.Shuffle,
                 unspentOutputs = null,
                 pluginData = emptyMap(),
@@ -1270,7 +1300,7 @@ class LitecoinAdapterTest {
             amount = BigDecimal("0.00000100"),
             address = PUBLIC_ADDRESS,
             memo = null,
-            feeRate = 1,
+            feeRate = FeeRate.perVByte(1),
             unspentOutputs = null,
             pluginData = null,
             transactionSorting = null,
@@ -1320,7 +1350,7 @@ class LitecoinAdapterTest {
                 amount = BigDecimal.ONE,
                 address = MWEB_ADDRESS,
                 memo = null,
-                feeRate = 1,
+                feeRate = FeeRate.perVByte(1),
                 unspentOutputs = null,
                 pluginData = null,
                 transactionSorting = null,
@@ -1364,7 +1394,7 @@ class LitecoinAdapterTest {
                 amount = BigDecimal.ONE,
                 address = PUBLIC_ADDRESS,
                 memo = null,
-                feeRate = 1,
+                feeRate = FeeRate.perVByte(1),
                 unspentOutputs = null,
                 pluginData = hodlerPluginData(),
                 transactionSorting = null,
@@ -1410,7 +1440,7 @@ class LitecoinAdapterTest {
                     amount = BigDecimal.ONE,
                     address = PUBLIC_ADDRESS,
                     memo = null,
-                    feeRate = 1,
+                    feeRate = FeeRate.perVByte(1),
                     unspentOutputs = null,
                     pluginData = hodlerPluginData(),
                     transactionSorting = TransactionDataSortMode.Shuffle,
@@ -2032,7 +2062,7 @@ class LitecoinAdapterTest {
                 address = MWEB_ADDRESS,
                 memo = null,
                 source = LitecoinSendSource.Public,
-                feeRate = 1,
+                feeRate = FeeRate.perVByte(1),
                 unspentOutputs = null,
                 pluginData = emptyMap(),
                 changeToFirstInput = false,
@@ -2045,7 +2075,7 @@ class LitecoinAdapterTest {
 
         val initialFeeInfo = adapter.bitcoinFeeInfo(
             amount = BigDecimal("0.00000100"),
-            feeRate = 1,
+            feeRate = FeeRate.perVByte(1),
             address = MWEB_ADDRESS,
             memo = null,
             unspentOutputs = null,
@@ -2061,7 +2091,7 @@ class LitecoinAdapterTest {
                 address = MWEB_ADDRESS,
                 memo = null,
                 source = LitecoinSendSource.Public,
-                feeRate = 1,
+                feeRate = FeeRate.perVByte(1),
                 unspentOutputs = null,
                 pluginData = emptyMap(),
                 changeToFirstInput = false,
@@ -2073,7 +2103,7 @@ class LitecoinAdapterTest {
 
         val feeInfo = adapter.bitcoinFeeInfo(
             amount = BigDecimal("0.00000100"),
-            feeRate = 1,
+            feeRate = FeeRate.perVByte(1),
             address = MWEB_ADDRESS,
             memo = null,
             unspentOutputs = null,
@@ -2090,7 +2120,7 @@ class LitecoinAdapterTest {
                 address = MWEB_ADDRESS,
                 memo = null,
                 source = LitecoinSendSource.Public,
-                feeRate = 1,
+                feeRate = FeeRate.perVByte(1),
                 unspentOutputs = null,
                 pluginData = emptyMap(),
                 changeToFirstInput = false,
@@ -2126,7 +2156,7 @@ class LitecoinAdapterTest {
                 address = MWEB_ADDRESS,
                 memo = null,
                 source = LitecoinSendSource.Public,
-                feeRate = 1,
+                feeRate = FeeRate.perVByte(1),
                 unspentOutputs = null,
                 pluginData = emptyMap(),
                 changeToFirstInput = false,
@@ -2139,7 +2169,7 @@ class LitecoinAdapterTest {
                 address = MWEB_ADDRESS,
                 memo = null,
                 source = LitecoinSendSource.Public,
-                feeRate = 1,
+                feeRate = FeeRate.perVByte(1),
                 unspentOutputs = null,
                 pluginData = emptyMap(),
                 changeToFirstInput = false,
@@ -2152,7 +2182,7 @@ class LitecoinAdapterTest {
                 address = MWEB_ADDRESS,
                 memo = null,
                 source = LitecoinSendSource.Public,
-                feeRate = 1,
+                feeRate = FeeRate.perVByte(1),
                 unspentOutputs = null,
                 pluginData = emptyMap(),
                 changeToFirstInput = false,
@@ -2161,7 +2191,7 @@ class LitecoinAdapterTest {
         } returns mwebSendInfo(totalFee = 100)
 
         val availableBalance = adapter.availableBalance(
-            feeRate = 1,
+            feeRate = FeeRate.perVByte(1),
             address = MWEB_ADDRESS,
             memo = null,
             unspentOutputs = null,
@@ -2174,7 +2204,7 @@ class LitecoinAdapterTest {
         advanceUntilIdle()
 
         val cachedAvailableBalance = adapter.availableBalance(
-            feeRate = 1,
+            feeRate = FeeRate.perVByte(1),
             address = MWEB_ADDRESS,
             memo = null,
             unspentOutputs = null,
@@ -2199,7 +2229,7 @@ class LitecoinAdapterTest {
                 memo = null,
                 value = 100,
                 source = LitecoinSendSource.Public,
-                feeRate = 1,
+                feeRate = FeeRate.perVByte(1),
                 sortType = TransactionDataSortType.Shuffle,
                 unspentOutputs = null,
                 pluginData = emptyMap(),
@@ -2219,7 +2249,7 @@ class LitecoinAdapterTest {
             amount = BigDecimal("0.00000100"),
             address = MWEB_ADDRESS,
             memo = null,
-            feeRate = 1,
+            feeRate = FeeRate.perVByte(1),
             unspentOutputs = null,
             pluginData = null,
             transactionSorting = null,
@@ -2242,7 +2272,7 @@ class LitecoinAdapterTest {
                 memo = null,
                 value = any(),
                 source = LitecoinSendSource.Public,
-                feeRate = 1,
+                feeRate = FeeRate.perVByte(1),
                 sortType = TransactionDataSortType.Shuffle,
                 unspentOutputs = null,
                 pluginData = emptyMap(),
@@ -2263,7 +2293,7 @@ class LitecoinAdapterTest {
                 amount = BigDecimal("92233720368.54775808"),
                 address = MWEB_ADDRESS,
                 memo = null,
-                feeRate = 1,
+                feeRate = FeeRate.perVByte(1),
                 unspentOutputs = null,
                 pluginData = null,
                 transactionSorting = null,
@@ -2279,7 +2309,7 @@ class LitecoinAdapterTest {
                 memo = null,
                 value = any(),
                 source = LitecoinSendSource.Public,
-                feeRate = 1,
+                feeRate = FeeRate.perVByte(1),
                 sortType = TransactionDataSortType.Shuffle,
                 unspentOutputs = null,
                 pluginData = emptyMap(),
@@ -2300,7 +2330,7 @@ class LitecoinAdapterTest {
                 address = MWEB_ADDRESS,
                 value = 123_000_000,
                 source = LitecoinSendSource.Public,
-                feeRate = 5,
+                feeRate = FeeRate.perVByte(5),
                 rbfEnabled = true,
                 changeToFirstInput = true,
                 filters = filters,
@@ -2313,7 +2343,7 @@ class LitecoinAdapterTest {
                 amount = BigDecimal("1.23"),
                 address = MWEB_ADDRESS,
                 memo = "ignored for mweb",
-                feeRate = 5,
+                feeRate = FeeRate.perVByte(5),
                 unspentOutputs = null,
                 pluginData = null,
                 transactionSorting = TransactionDataSortMode.Shuffle,
@@ -2331,7 +2361,7 @@ class LitecoinAdapterTest {
                 address = MWEB_ADDRESS,
                 value = 123_000_000,
                 source = LitecoinSendSource.Public,
-                feeRate = 5,
+                feeRate = FeeRate.perVByte(5),
                 rbfEnabled = true,
                 changeToFirstInput = true,
                 filters = filters,
@@ -2349,7 +2379,7 @@ class LitecoinAdapterTest {
                 address = PUBLIC_ADDRESS,
                 value = 10_000_000,
                 source = LitecoinSendSource.Mweb,
-                feeRate = 3,
+                feeRate = FeeRate.perVByte(3),
                 rbfEnabled = false,
                 changeToFirstInput = false,
                 filters = filters,
@@ -2362,7 +2392,7 @@ class LitecoinAdapterTest {
                 amount = BigDecimal("0.1"),
                 address = PUBLIC_ADDRESS,
                 memo = null,
-                feeRate = 3,
+                feeRate = FeeRate.perVByte(3),
                 unspentOutputs = listOf(mockk<UnspentOutputInfo>(relaxed = true)),
                 pluginData = null,
                 transactionSorting = TransactionDataSortMode.Shuffle,
@@ -2379,7 +2409,7 @@ class LitecoinAdapterTest {
                 address = PUBLIC_ADDRESS,
                 value = 10_000_000,
                 source = LitecoinSendSource.Mweb,
-                feeRate = 3,
+                feeRate = FeeRate.perVByte(3),
                 rbfEnabled = false,
                 changeToFirstInput = false,
                 filters = filters,

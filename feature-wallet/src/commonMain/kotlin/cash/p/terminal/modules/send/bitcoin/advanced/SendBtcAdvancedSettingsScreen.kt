@@ -32,7 +32,7 @@ import androidx.compose.ui.unit.dp
 import cash.p.terminal.core.HSCaution
 import cash.p.terminal.entities.TransactionDataSortMode
 import cash.p.terminal.modules.amount.AmountInputType
-import cash.p.terminal.modules.evmfee.EvmSettingsInput
+import cash.p.terminal.modules.fee.BtcFeeRateInput
 import cash.p.terminal.modules.fee.HSFeeRaw
 import cash.p.terminal.modules.hodler.HSHodlerInput
 import cash.p.terminal.modules.send.bitcoin.SendBitcoinViewModel
@@ -56,14 +56,10 @@ import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import cash.p.terminal.ui_compose.components.CellUniversalLawrenceSection
 import cash.p.terminal.ui_compose.components.RowUniversal
 import kotlinx.coroutines.launch
-import java.math.BigDecimal
 import cash.p.terminal.resources.ic_attention_20
 import cash.p.terminal.resources.BtcBlockchainSettings_InputsOutputs
 import cash.p.terminal.resources.BtcBlockchainSettings_TransactionInputsOutputsSettingsDescription
 import cash.p.terminal.resources.BtcBlockchainSettings_TransactionSettings
-import cash.p.terminal.resources.FeeSettings_FeeRate
-import cash.p.terminal.resources.FeeSettings_FeeRate_Info
-import cash.p.terminal.resources.FeeSettings_FeeRate_RecommendedInfo
 import cash.p.terminal.resources.Send_Advanced
 import cash.p.terminal.resources.Send_Hodler_Description
 import cash.p.terminal.resources.Send_Rbf
@@ -159,25 +155,11 @@ fun SendBtcAdvancedSettingsScreen(
 
                     if (feeRateVisible) {
                         VSpacer(24.dp)
-                        EvmSettingsInput(
-                            title = stringResource(Res.string.FeeSettings_FeeRate),
-                            info = stringResource(Res.string.FeeSettings_FeeRate_Info),
-                            value = feeRate?.toBigDecimal() ?: BigDecimal.ZERO,
-                            decimals = 0,
+                        BtcFeeRateInput(
+                            feeRate = feeRate,
                             caution = feeRateCaution,
                             navigation = navigation,
-                            onValueChange = {
-                                sendBitcoinViewModel.updateFeeRate(it.toInt())
-                            },
-                            onClickIncrement = {
-                                sendBitcoinViewModel.incrementFeeRate()
-                            },
-                            onClickDecrement = {
-                                sendBitcoinViewModel.decrementFeeRate()
-                            }
-                        )
-                        InfoText(
-                            text = stringResource(Res.string.FeeSettings_FeeRate_RecommendedInfo),
+                            onFeeRateChange = sendBitcoinViewModel::updateFeeRate,
                         )
                     }
 
@@ -271,7 +253,6 @@ fun UtxoSwitch(enabled: Boolean, onChange: (Boolean) -> Unit) {
             checked = enabled,
             onCheckedChange = { onChange.invoke(it) }
         )
-        Spacer(modifier = Modifier.width(16.dp))
     }
 }
 
@@ -294,7 +275,6 @@ fun RbfSwitch(enabled: Boolean, onChange: (Boolean) -> Unit) {
             checked = enabled,
             onCheckedChange = { onChange.invoke(it) }
         )
-        Spacer(modifier = Modifier.width(16.dp))
     }
 }
 

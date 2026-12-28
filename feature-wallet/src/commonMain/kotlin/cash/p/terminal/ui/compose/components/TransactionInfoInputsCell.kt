@@ -1,13 +1,5 @@
 package cash.p.terminal.ui.compose.components
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -28,9 +20,11 @@ import cash.p.terminal.resources.transaction_info_input_address_unknown
 import cash.p.terminal.resources.transaction_info_inputs
 import cash.p.terminal.resources.transaction_info_inputs_show_all
 import cash.p.terminal.ui_compose.components.CellUniversalLawrenceSection
+import cash.p.terminal.ui_compose.components.ExpandableContent
 import cash.p.terminal.ui_compose.components.HSpacer
 import cash.p.terminal.ui_compose.components.HsDivider
 import cash.p.terminal.ui_compose.components.RowUniversal
+import cash.p.terminal.ui_compose.components.animateArrowRotation
 import cash.p.terminal.ui_compose.components.subhead1_brand
 import cash.p.terminal.ui_compose.components.subhead1_leah
 import cash.p.terminal.ui_compose.components.subhead2_grey
@@ -84,21 +78,15 @@ private fun InputsCard(
     CellUniversalLawrenceSection {
         Column {
             InputsHeader(count = addresses.size, expanded = expanded, onClick = { expanded = !expanded })
-            AnimatedVisibility(
-                visible = expanded,
-                enter = expandVertically(tween(250, easing = FastOutSlowInEasing)) + fadeIn(tween(250)),
-                exit = shrinkVertically(tween(250, easing = FastOutSlowInEasing)) + fadeOut(tween(200)),
-            ) {
-                Column {
-                    addresses.take(visibleCount).forEachIndexed { index, address ->
-                        val title = "#${index + 1}"
-                        InputDivider()
-                        if (address == null) UnknownInputRow(title) else addressRow(title, address)
-                    }
-                    if (addresses.size > visibleCount) {
-                        InputDivider()
-                        ShowAllRow(count = addresses.size, onClick = { showAll = true })
-                    }
+            ExpandableContent(expanded) {
+                addresses.take(visibleCount).forEachIndexed { index, address ->
+                    val title = "#${index + 1}"
+                    InputDivider()
+                    if (address == null) UnknownInputRow(title) else addressRow(title, address)
+                }
+                if (addresses.size > visibleCount) {
+                    InputDivider()
+                    ShowAllRow(count = addresses.size, onClick = { showAll = true })
                 }
             }
         }
@@ -112,10 +100,6 @@ private fun InputDivider() {
 
 @Composable
 private fun InputsHeader(count: Int, expanded: Boolean, onClick: () -> Unit) {
-    val arrowRotation by animateFloatAsState(
-        targetValue = if (expanded) 0f else 180f,
-        animationSpec = tween(200, easing = FastOutSlowInEasing),
-    )
     RowUniversal(
         modifier = Modifier.padding(horizontal = 16.dp),
         onClick = onClick,
@@ -131,7 +115,7 @@ private fun InputsHeader(count: Int, expanded: Boolean, onClick: () -> Unit) {
             painter = painterResource(Res.drawable.ic_arrow_big_up_20),
             contentDescription = null,
             tint = ComposeAppTheme.colors.iconSecondary,
-            modifier = Modifier.rotate(arrowRotation),
+            modifier = Modifier.rotate(animateArrowRotation(if (expanded) 0f else 180f)),
         )
     }
 }

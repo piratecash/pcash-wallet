@@ -35,7 +35,7 @@ import org.koin.core.parameter.parametersOf
 class TransactionSpeedUpCancelPage(
     val input: Input,
     private val evmKitWrapper: EvmKitWrapper,
-) : HSPage() {
+) : HSPage(requiresUnlockedWallet = true) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {

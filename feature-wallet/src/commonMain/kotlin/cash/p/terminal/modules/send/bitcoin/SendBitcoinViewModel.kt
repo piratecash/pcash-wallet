@@ -23,9 +23,15 @@ import cash.p.terminal.core.managers.PendingTransactionRegistrar
 import cash.p.terminal.core.managers.RecentAddressManager
 import cash.p.terminal.entities.OfflineSignedTransactionDraft
 import cash.p.terminal.entities.PendingTransactionDraft
+import cash.p.terminal.core.providers.FeeSpeed
+import cash.p.terminal.core.providers.FeeSpeedRates
 import cash.p.terminal.core.providers.SharedAppConfig
+import cash.p.terminal.core.providers.formatFeeRate
 import cash.p.terminal.entities.Address
 import cash.p.terminal.modules.contacts.ContactsRepository
+import cash.p.terminal.modules.fee.FeeSpeedOption
+import cash.p.terminal.modules.fee.FeeSpeedUiState
+import cash.p.terminal.modules.fee.UNKNOWN_FEE
 import cash.p.terminal.modules.memo.fitsMemoBytes
 import cash.p.terminal.modules.send.SendConfirmationData
 import cash.p.terminal.modules.send.SendResult
@@ -47,14 +53,18 @@ import cash.p.terminal.wallet.Wallet
 import io.horizontalsystems.core.collectWith
 import cash.p.terminal.wallet.hardware.HardwareCancelledException
 import cash.p.terminal.modules.send.isHardwareWalletCancelled
+import io.horizontalsystems.bitcoincore.models.FeeRate
 import io.horizontalsystems.bitcoincore.storage.UnspentOutputInfo
 import io.horizontalsystems.bitcoincore.storage.UtxoFilters
 import cash.p.terminal.modules.send.BaseSendViewModel
 import cash.p.terminal.wallet.isLitecoinMweb
 import io.horizontalsystems.core.DispatcherProvider
+import io.horizontalsystems.core.IAppNumberFormatter
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.core.logger.AppLogger
 import io.horizontalsystems.hodler.LockTimeInterval
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -79,7 +89,8 @@ class SendBitcoinViewModel(
     private val address: Address?,
     private val pendingRegistrar: PendingTransactionRegistrar,
     private val adapterManager: IAdapterManager,
-    private val dispatcherProvider: DispatcherProvider
+    private val dispatcherProvider: DispatcherProvider,
+    private val numberFormatter: IAppNumberFormatter,
 ) : BaseSendViewModel<SendBitcoinUiState>(wallet, adapterManager), OfflineSignCapableViewModel {
     private companion object {
         val BLOCKCHAINS_NOT_SUPPORTING_EXTRA_SETTINGS = listOf(
@@ -93,10 +104,12 @@ class SendBitcoinViewModel(
         const val MEMO_MAX_BYTES_BCH_FAMILY = 220
     }
 
+    private class SpeedFeesRequest(val speeds: FeeSpeedRates, val params: SendBitcoinFeeService.Params)
+
     private data class SendRequest(
         val address: Address,
         val amount: BigDecimal,
-        val feeRate: Int,
+        val feeRate: FeeRate,
         val sdkBalance: BigDecimal
     )
 
@@ -143,6 +156,11 @@ class SendBitcoinViewModel(
     private var addressState = addressService.stateFlow.value
     private var pluginState = pluginService.stateFlow.value
     private var fee: BigDecimal? = feeService.bitcoinFeeInfoFlow.value?.fee
+    private var feeSpeedExpanded = false
+    private var speedFees: Map<FeeSpeed, BigDecimal?> = emptyMap()
+
+    /** Null while the fees of the speeds are not on screen. */
+    private val speedFeesRequest = MutableStateFlow<SpeedFeesRequest?>(null)
     private var utxoData = SendBitcoinModule.UtxoData()
     private var memo: String? = null
     private var pendingTxId: String? = null
@@ -188,7 +206,17 @@ class SendBitcoinViewModel(
                     withContext(dispatcherProvider.default) {
                         refreshBalanceDependentServices()
                     }
+                    refreshSpeedFees()
                 }
+            }
+        }
+
+        viewModelScope.launch {
+            speedFeesRequest.collectLatest { request ->
+                // A closed list keeps its fees: it stays on screen while it folds.
+                if (request == null) return@collectLatest
+                speedFees = speedFees(request)
+                emitState()
             }
         }
 
@@ -215,6 +243,7 @@ class SendBitcoinViewModel(
             availableBalance = amountState.availableBalance,
             amount = amountState.amount,
             feeRate = feeRateState.feeRate,
+            feeSpeed = feeSpeedUiState(),
             address = addressState.validAddress,
             memo = memo,
             isMemoAvailable = isMemoAvailable,
@@ -232,6 +261,58 @@ class SendBitcoinViewModel(
             isPoisonAddress = poison,
             riskAccepted = riskAccepted,
         )
+    }
+
+    /** Null where the rate cannot be changed. */
+    private fun feeSpeedUiState(): FeeSpeedUiState? {
+        if (!feeRateChangeable) return null
+
+        return FeeSpeedUiState(
+            selectedSpeed = feeRateState.selectedSpeed,
+            feeRate = feeRateState.feeRate?.let(numberFormatter::formatFeeRate),
+            fee = formatFeeOrUnknown(fee),
+            options = feeRateState.speeds?.let(::feeSpeedOptions).orEmpty(),
+            choiceEnabled = true,
+            expanded = feeSpeedExpanded,
+            loading = feeRateState.feeRate == null,
+        )
+    }
+
+    private fun feeSpeedOptions(speeds: FeeSpeedRates) = FeeSpeed.entries.map { speed ->
+        FeeSpeedOption(
+            speed = speed,
+            feeRate = numberFormatter.formatFeeRate(speeds[speed]),
+            fee = formatFeeOrUnknown(if (speed == feeRateState.selectedSpeed) fee else speedFees[speed]),
+        )
+    }
+
+    private fun formatFeeOrUnknown(fee: BigDecimal?) = fee?.let(::formatFeePrimary) ?: UNKNOWN_FEE
+
+    fun toggleFeeSpeed() {
+        feeSpeedExpanded = !feeSpeedExpanded
+        if (feeSpeedExpanded) speedFees = emptyMap()
+        onFeeInputsChanged()
+    }
+
+    fun selectFeeSpeed(speed: FeeSpeed) {
+        feeRateService.setSpeed(speed)
+    }
+
+    private fun onFeeInputsChanged() {
+        refreshSpeedFees()
+        emitState()
+    }
+
+    private fun refreshSpeedFees() {
+        val speeds = feeRateState.speeds?.takeIf { feeSpeedExpanded }
+        speedFeesRequest.value = speeds?.let { SpeedFeesRequest(it, feeService.params) }
+    }
+
+    private suspend fun speedFees(request: SpeedFeesRequest) = withContext(dispatcherProvider.io) {
+        FeeSpeed.entries.associateWith { speed ->
+            ensureActive()
+            feeService.feeInfo(request.speeds[speed], request.params)?.fee
+        }
     }
 
     fun onEnterAmount(amount: BigDecimal?) {
@@ -253,7 +334,7 @@ class SendBitcoinViewModel(
         amountService.setMemo(memo)
         feeService.setMemo(memo)
 
-        emitState()
+        onFeeInputsChanged()
     }
 
     fun reset() {
@@ -261,21 +342,8 @@ class SendBitcoinViewModel(
         onEnterLockTimeInterval(null)
     }
 
-    fun updateFeeRate(value: Int) {
+    fun updateFeeRate(value: FeeRate) {
         feeRateService.setFeeRate(value)
-    }
-
-    fun incrementFeeRate() {
-        val incremented = (feeRateState.feeRate ?: 0) + 1
-        updateFeeRate(incremented)
-    }
-
-    fun decrementFeeRate() {
-        var incremented = (feeRateState.feeRate ?: 0) - 1
-        if (incremented < 0) {
-            incremented = 0
-        }
-        updateFeeRate(incremented)
     }
 
     fun onEnterLockTimeInterval(lockTimeInterval: LockTimeInterval?) {
@@ -289,7 +357,7 @@ class SendBitcoinViewModel(
         updateUtxoData(customUnspentOutputs.size)
         feeService.setCustomUnspentOutputs(unspentOutputs)
         amountService.setCustomUnspentOutputs(unspentOutputs)
-        emitState()
+        onFeeInputsChanged()
     }
 
     private fun updateUtxoData(usedUtxosSize: Int) {
@@ -309,7 +377,7 @@ class SendBitcoinViewModel(
 
         feeService.setAmount(amountState.amount)
 
-        emitState()
+        onFeeInputsChanged()
     }
 
     private fun handleUpdatedAddressState(addressState: SendBitcoinAddressService.State) {
@@ -319,7 +387,7 @@ class SendBitcoinViewModel(
         amountService.setValidAddress(addressState.validAddress)
         feeService.setValidAddress(addressState.validAddress)
 
-        emitState()
+        onFeeInputsChanged()
     }
 
     private fun refreshFeatureAvailability() {
@@ -349,7 +417,7 @@ class SendBitcoinViewModel(
         feeService.setFeeRate(feeRateState.feeRate)
         amountService.setFeeRate(feeRateState.feeRate)
 
-        emitState()
+        onFeeInputsChanged()
     }
 
     private fun handleUpdatedPluginState(pluginState: SendBitcoinPluginService.State) {
@@ -361,7 +429,7 @@ class SendBitcoinViewModel(
         amountService.setPluginData(pluginState.pluginData)
         addressService.setPluginData(pluginState.pluginData)
 
-        emitState()
+        onFeeInputsChanged()
     }
 
     private fun handleUpdatedFeeInfo(info: BitcoinFeeInfo?) {
@@ -546,7 +614,8 @@ data class SendBitcoinUiState(
     val availableBalance: BigDecimal?,
     val amount: BigDecimal?,
     val fee: BigDecimal?,
-    val feeRate: Int?,
+    val feeRate: FeeRate?,
+    val feeSpeed: FeeSpeedUiState?,
     val address: Address?,
     val memo: String?,
     val isMemoAvailable: Boolean,

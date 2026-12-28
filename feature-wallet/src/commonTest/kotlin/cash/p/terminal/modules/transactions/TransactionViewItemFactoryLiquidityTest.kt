@@ -18,6 +18,7 @@ import cash.p.terminal.entities.transactionrecords.ton.TonTransactionRecord
 import cash.p.terminal.modules.balance.token.addresspoisoning.AddressPoisoningViewMode
 import cash.p.terminal.modules.contacts.ContactsRepository
 import cash.p.terminal.modules.multiswap.providers.AndroidUnstoppableProviderTitles
+import cash.p.terminal.modules.transactionInfo.noSpeedUp
 import cash.p.terminal.modules.transactions.poison_status.PoisonStatus
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.Transactions_Multiple
@@ -92,13 +93,16 @@ class TransactionViewItemFactoryLiquidityTest {
         factory = TransactionViewItemFactory(
             addressMetadataManager = AddressMetadataManager(contactsRepository, addressLabelManager),
             balanceHiddenManager = balanceHiddenManager,
-            swapProviderTransactionsStorage = swapProviderTransactionsStorage,
-            swapTransactionMatcher = swapTransactionMatcher,
+            swapProviderRecordResolver = SwapProviderRecordResolver(
+                swapProviderTransactionsStorage,
+                swapTransactionMatcher,
+            ),
             coinAmountFormatter = testCoinAmountFormatter(appNumberFormatter),
             marketKit = mockk(relaxed = true),
             localStorage = localStorage,
             poisonAddressManager = poisonAddressManager,
             unstoppableProviderTitles = AndroidUnstoppableProviderTitles(),
+            speedUpAvailability = noSpeedUp(),
         )
     }
 

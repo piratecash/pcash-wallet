@@ -209,6 +209,13 @@ class SwapProviderRecordResolver(
         else -> uid
     }
 
+    fun syncReceivedAt(swap: SwapProviderTransaction, recordUid: String, timestampSeconds: Long) {
+        val receivedAt = timestampSeconds * 1000
+        if (swap.receivedAt != receivedAt) {
+            storage.syncReceivedAt(swap.date, recordUid, receivedAt)
+        }
+    }
+
     // Other chains may add a suffix to the hash too: a pending row fills a missing link, never replaces one.
     private fun TransactionRecord.shouldRelink(swap: SwapProviderTransaction, outgoingRecordUid: String) =
         swap.outgoingRecordUid != outgoingRecordUid &&

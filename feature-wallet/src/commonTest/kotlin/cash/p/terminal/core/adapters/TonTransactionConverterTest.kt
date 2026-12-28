@@ -19,6 +19,8 @@ import cash.p.terminal.modules.balance.token.addresspoisoning.AddressPoisoningVi
 import cash.p.terminal.modules.contacts.ContactsRepository
 import cash.p.terminal.modules.tonconnect.TonConnectRequestPreview
 import cash.p.terminal.modules.multiswap.providers.AndroidUnstoppableProviderTitles
+import cash.p.terminal.modules.transactionInfo.noSpeedUp
+import cash.p.terminal.modules.transactions.SwapProviderRecordResolver
 import cash.p.terminal.modules.transactions.TransactionItem
 import cash.p.terminal.modules.transactions.TransactionViewItemFactory
 import cash.p.terminal.modules.transactions.poison_status.PoisonStatus
@@ -285,13 +287,13 @@ class TonTransactionConverterTest {
         return TransactionViewItemFactory(
             addressMetadataManager = AddressMetadataManager(contactsRepository, addressLabelManager),
             balanceHiddenManager = balanceHiddenManager,
-            swapProviderTransactionsStorage = swapStorage,
-            swapTransactionMatcher = swapMatcher,
+            swapProviderRecordResolver = SwapProviderRecordResolver(swapStorage, swapMatcher),
             coinAmountFormatter = testCoinAmountFormatter(mockk(relaxed = true)),
             marketKit = mockk(relaxed = true),
             localStorage = localStorage,
             poisonAddressManager = poisonAddressManager,
             unstoppableProviderTitles = AndroidUnstoppableProviderTitles(),
+            speedUpAvailability = noSpeedUp(),
         )
     }
 

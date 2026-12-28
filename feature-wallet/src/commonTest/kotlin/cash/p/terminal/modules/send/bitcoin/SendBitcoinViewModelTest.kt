@@ -12,6 +12,8 @@ import cash.p.terminal.core.managers.OfflineSignedTransactionRepository
 import cash.p.terminal.core.managers.OfflineTransactionPayloadEncoder
 import cash.p.terminal.core.managers.PendingTransactionRegistrar
 import cash.p.terminal.core.managers.PoisonAddressManager
+import cash.p.terminal.core.providers.FeeSpeed
+import cash.p.terminal.core.providers.FeeSpeedRates
 import cash.p.terminal.entities.Address
 import cash.p.terminal.manager.IConnectivityManager
 import cash.p.terminal.modules.amount.AmountInputType
@@ -40,6 +42,8 @@ import cash.p.terminal.wallet.entities.Coin
 import cash.p.terminal.wallet.entities.TokenType
 import cash.p.terminal.wallet.managers.IBalanceHiddenManager
 import cash.p.terminal.wallet.policy.HardwareWalletTokenPolicy
+import cash.p.terminal.wallet.testCoinAmountFormatter
+import io.horizontalsystems.bitcoincore.models.FeeRate
 import io.horizontalsystems.core.DispatcherProvider
 import io.horizontalsystems.core.entities.Blockchain
 import io.horizontalsystems.core.entities.BlockchainType
@@ -112,6 +116,15 @@ class SendBitcoinViewModelTest {
                 single<IConnectivityManager> { mockConnectivityManager() }
                 single<UptimeProvider> { mockk(relaxed = true) }
                 single { mockk<MarketKitWrapper>(relaxed = true) }
+                single {
+                    testCoinAmountFormatter(
+                        mockk(relaxed = true) {
+                            every { formatCoinFull(any(), any(), any()) } answers {
+                                firstArg<BigDecimal>().toPlainString()
+                            }
+                        }
+                    )
+                }
                 single<IBalanceHiddenManager> {
                     mockk(relaxed = true) {
                         every { balanceHiddenFlow } returns MutableStateFlow(false)
@@ -139,7 +152,9 @@ class SendBitcoinViewModelTest {
                 feeRate = null,
                 feeRateCaution = null,
                 canBeSend = false,
-                isRecommended = false
+                isRecommended = false,
+                speeds = null,
+                selectedSpeed = null,
             )
         )
         every { feeRateService.stateFlow } returns feeRateStateFlow
@@ -424,8 +439,51 @@ class SendBitcoinViewModelTest {
         }
     }
 
+    @Test
+    fun toggleFeeSpeed_formChangesWhileExpanded_showsFeesOfLastForm() = runTest(mainDispatcher) {
+        var params = SendBitcoinFeeService.Params(amount = BigDecimal.ONE)
+        stubSpeedFees { params }
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        verify(exactly = 0) { feeService.feeInfo(any(), any()) }
+
+        viewModel.toggleFeeSpeed()
+        params = params.copy(amount = BigDecimal.TEN)
+        amountStateFlow.value = amountStateFlow.value.copy(amount = BigDecimal.TEN)
+        advanceUntilIdle()
+
+        assertEquals(FeeSpeed.entries.map { "${speeds[it].satPerKvByte * 10}" }, viewModel.speedFees())
+    }
+
+    @Test
+    fun toggleFeeSpeed_closed_keepsFeesOfTheFoldingList() = runTest(mainDispatcher) {
+        stubSpeedFees { SendBitcoinFeeService.Params(amount = BigDecimal.ONE) }
+        val viewModel = createViewModel()
+        viewModel.toggleFeeSpeed()
+        advanceUntilIdle()
+
+        viewModel.toggleFeeSpeed()
+        advanceUntilIdle()
+
+        assertEquals(FeeSpeed.entries.map { "${speeds[it].satPerKvByte}" }, viewModel.speedFees())
+    }
+
+    private val speeds = FeeSpeedRates(fast = FeeRate(1_500), standard = FeeRate(837), slow = FeeRate(375))
+
+    private fun SendBitcoinViewModel.speedFees() = uiState.feeSpeed?.options?.map { it.fee }
+
+    private fun stubSpeedFees(params: () -> SendBitcoinFeeService.Params) {
+        every { feeRateService.feeRateChangeable } returns true
+        every { feeService.params } answers { params() }
+        every { feeService.feeInfo(any(), any()) } answers {
+            val amount = requireNotNull(secondArg<SendBitcoinFeeService.Params>().amount)
+            BitcoinFeeInfo(emptyList(), firstArg<FeeRate>().fee(1_000).toBigDecimal() * amount, null, null)
+        }
+        feeRateStateFlow.value = feeRateStateFlow.value.copy(speeds = speeds)
+    }
+
     private fun TestScope.createSendableViewModel(): SendBitcoinViewModel {
-        feeRateStateFlow.value = feeRateStateFlow.value.copy(feeRate = 1, canBeSend = true)
+        feeRateStateFlow.value = feeRateStateFlow.value.copy(feeRate = FeeRate.perVByte(1), canBeSend = true)
         amountStateFlow.value = amountStateFlow.value.copy(
             amount = BigDecimal.ONE,
             availableBalance = BigDecimal.TEN,
@@ -468,7 +526,8 @@ class SendBitcoinViewModelTest {
         address = null,
         pendingRegistrar = mockk<PendingTransactionRegistrar>(relaxed = true),
         adapterManager = adapterManager,
-        dispatcherProvider = dispatcherProvider
+        dispatcherProvider = dispatcherProvider,
+        numberFormatter = mockk(relaxed = true),
     )
 
     private interface SendBalanceAdapter : ISendBitcoinAdapter, IBalanceAdapter

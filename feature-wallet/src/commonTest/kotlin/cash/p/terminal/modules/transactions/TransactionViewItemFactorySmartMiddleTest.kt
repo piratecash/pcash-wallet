@@ -18,6 +18,7 @@ import cash.p.terminal.modules.contacts.ContactsRepository
 import cash.p.terminal.modules.contacts.model.Contact
 import cash.p.terminal.modules.contacts.model.ContactAddress
 import cash.p.terminal.modules.multiswap.providers.AndroidUnstoppableProviderTitles
+import cash.p.terminal.modules.transactionInfo.noSpeedUp
 import cash.p.terminal.modules.transactions.poison_status.PoisonStatus
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.Transactions_From
@@ -115,13 +116,16 @@ class TransactionViewItemFactorySmartMiddleTest {
         factory = TransactionViewItemFactory(
             addressMetadataManager = AddressMetadataManager(contactsRepository, addressLabelManager),
             balanceHiddenManager = balanceHiddenManager,
-            swapProviderTransactionsStorage = swapProviderTransactionsStorage,
-            swapTransactionMatcher = swapTransactionMatcher,
+            swapProviderRecordResolver = SwapProviderRecordResolver(
+                swapProviderTransactionsStorage,
+                swapTransactionMatcher,
+            ),
             coinAmountFormatter = testCoinAmountFormatter(appNumberFormatter),
             marketKit = marketKit,
             localStorage = localStorage,
             poisonAddressManager = poisonAddressManager,
             unstoppableProviderTitles = AndroidUnstoppableProviderTitles(),
+            speedUpAvailability = noSpeedUp(),
         )
     }
 
@@ -268,13 +272,16 @@ class TransactionViewItemFactorySmartMiddleTest {
         val targetedFactory = TransactionViewItemFactory(
             addressMetadataManager = AddressMetadataManager(contactsRepository, addressLabelManager),
             balanceHiddenManager = balanceHiddenManager,
-            swapProviderTransactionsStorage = swapProviderTransactionsStorage,
-            swapTransactionMatcher = swapTransactionMatcher,
+            swapProviderRecordResolver = SwapProviderRecordResolver(
+                swapProviderTransactionsStorage,
+                swapTransactionMatcher,
+            ),
             coinAmountFormatter = testCoinAmountFormatter(appNumberFormatter),
             marketKit = marketKit,
             localStorage = localStorage,
             poisonAddressManager = poisonAddressManager,
             unstoppableProviderTitles = AndroidUnstoppableProviderTitles(),
+            speedUpAvailability = noSpeedUp(),
         )
 
         val record = evmOutgoingRecord(uid = "tx-1", to = EVM_COFFEE_ADDRESS)

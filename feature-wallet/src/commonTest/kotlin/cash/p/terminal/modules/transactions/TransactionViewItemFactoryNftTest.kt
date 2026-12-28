@@ -11,6 +11,7 @@ import cash.p.terminal.entities.transactionrecords.TransactionRecord
 import cash.p.terminal.modules.balance.token.addresspoisoning.AddressPoisoningViewMode
 import cash.p.terminal.modules.contacts.ContactsRepository
 import cash.p.terminal.modules.multiswap.providers.AndroidUnstoppableProviderTitles
+import cash.p.terminal.modules.transactionInfo.noSpeedUp
 import cash.p.terminal.modules.transactions.poison_status.PoisonStatus
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.icon_24_nft_placeholder
@@ -64,13 +65,13 @@ class TransactionViewItemFactoryNftTest {
                 addressLabelManager = addressLabelManager,
             ),
             balanceHiddenManager = balanceHiddenManager,
-            swapProviderTransactionsStorage = mockk(relaxed = true),
-            swapTransactionMatcher = mockk(relaxed = true),
+            swapProviderRecordResolver = SwapProviderRecordResolver(mockk(relaxed = true), mockk(relaxed = true)),
             coinAmountFormatter = testCoinAmountFormatter(appNumberFormatter),
             marketKit = mockk(relaxed = true),
             localStorage = localStorage,
             poisonAddressManager = poisonAddressManager,
             unstoppableProviderTitles = AndroidUnstoppableProviderTitles(),
+            speedUpAvailability = noSpeedUp(),
         )
     }
 

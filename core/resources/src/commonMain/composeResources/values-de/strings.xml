@@ -453,8 +453,17 @@
     <string name="FeeSettings_RiskOfGettingStuck">Um eine schnelle Ausführung der Transaktion zu gewährleisten, ist die maximale Gebührenrate (abgezogen max. Miner-Tipp) sollte höher sein als die aktuelle Basisgebühr. Wenn nicht die Transaktion ausbleibt, bis die Bedingung erfüllt ist.</string>
     <string name="FeeSettings_Overpricing_Title">Gebühr zu hoch</string>
     <string name="FeeSettings_Overpricing">Die festgelegte Transaktionsgebühr ist höher als für die Bearbeitung dieser Transaktion jetzt erforderlich.</string>
-    <string name="FeeSettings_FeeRate">Gebühr (SAT/BYTE)</string>
+    <string name="FeeSettings_FeeRate">Gebührensatz (sat/vB)</string>
     <string name="FeeSettings_FeeRate_RecommendedInfo">Hier ist der empfohlene Wert, um die nächsten 2 Blöcke zu treffen</string>
+    <string name="fee_speed_slow">Langsam</string>
+    <string name="fee_speed_standard">Standard</string>
+    <string name="fee_speed_fast">Schnell</string>
+    <string name="fee_speed_slow_time">~1 Std.</string>
+    <string name="fee_speed_standard_time">~30 Min.</string>
+    <string name="fee_speed_fast_time">~10 Min.</string>
+    <string name="fee_speed_manual">Manuell</string>
+    <string name="fee_set_manually">Manuell festlegen</string>
+    <string name="fee_rate">Gebührensatz</string>
     <string name="FeeSettings_FeeRate_Info">Blockchains require users to pay network fees when sending transactions. The fees are higher when a lot of transactions are taking place on the network.\n\nThe P.CASH wallet estimates fee based on the current blockchain activity and recommends the optimal value in order for the transaction to be processed within reasonable amount of time.\n\nThe recommended fee rate shown as the amount of satoshi user needs to pay for a single byte of the transaction. Thus, the total fee depends on the total size of the transaction which is measured in bytes.\n\nUsers may use provided controls to increase or decrease the fee rate value. The change in fee rate changes the total fee for the transaction the user will pay.\n\nSetting fee rate below recommended value may result in a transaction being held as pending for hours, or being rejected. The lower the value, the longer it will take for the transaction to confirm. For transactions where priority is important, we recommend setting higher fee rate.</string>
     <string name="warning_inaccurate_commission">Die Netzwerkgebühr konnte nicht genau berechnet werden. Wir haben einen ungefähren Wert verwendet, aber die Transaktion kann fehlschlagen oder die Gebühr kann höher als üblich ausfallen.</string>
     <!--Fee Info -->
@@ -1000,7 +1009,12 @@
     <string name="TransactionInfoOptions_Cancel_Button">Transaktion abbrechen</string>
     <string name="TransactionInfoOptions_Warning_TransactionInBlock">Transaktion bereits im Block</string>
     <string name="TransactionInfoOptions_Rbf_ReplacedTransactions">Ersetzte Transaktionen</string>
-    <string name="TransactionInfoOptions_Rbf_FeeTitle">Gebühr (Sat)</string>
+    <string name="speed_up_current_fee">Aktuelle Gebühr</string>
+    <string name="speed_up_surcharge">Aufpreis</string>
+    <string name="speed_up_description">Die Transaktion wird durch eine neue mit höherer Gebühr ersetzt. Betrag und Empfänger ändern sich nicht.</string>
+    <string name="speed_up_description_reduced">Die Transaktion wird durch eine neue mit höherer Gebühr ersetzt. Der Empfänger bleibt derselbe.</string>
+    <string name="speed_up_reduced_title">Der Betrag wird geringer</string>
+    <string name="speed_up_reduced_text">Das Guthaben reicht für den Aufpreis nicht aus. Die Differenz wird vom überwiesenen Betrag abgezogen: Der Empfänger erhält %1$s statt %2$s.</string>
     <string name="TransactionInfoOptions_Rbf_FeeTooLow">Gebühr zu niedrig</string>
     <string name="TransactionInfoOptions_Rbf_NotEnabled">RBF(Ersetzen durch Gebühr) nicht aktiviert</string>
     <string name="TransactionInfoOptions_Rbf_UnableToReplace">Nicht möglich zu ersetzen</string>

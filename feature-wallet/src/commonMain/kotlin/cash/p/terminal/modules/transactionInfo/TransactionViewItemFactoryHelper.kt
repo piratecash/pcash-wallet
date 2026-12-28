@@ -1,5 +1,8 @@
 package cash.p.terminal.modules.transactionInfo
 
+import cash.p.terminal.core.providers.formatPaidFeeRate
+import cash.p.terminal.resources.fee_rate
+import io.horizontalsystems.bitcoincore.models.FeeRate
 import cash.p.beam.BeamTransactionDirection
 import cash.p.terminal.entities.transactionrecords.beam.BeamTransactionRecord
 import cash.p.terminal.entities.unit
@@ -116,6 +119,7 @@ fun moneroConfirmationState(
 
 object TransactionViewItemFactoryHelper {
     val zeroAddress = "0x0000000000000000000000000000000000000000"
+    private val feeRateNetworks = setOf(BlockchainType.Bitcoin, BlockchainType.Litecoin)
     private val numberFormatter: IAppNumberFormatter
         get() = getKoinInstance()
     private val coinAmountFormatter: CoinAmountFormatter
@@ -168,6 +172,11 @@ object TransactionViewItemFactoryHelper {
             feeAmountString
         )
     }
+
+    private fun getFeeRateItem(feeRate: FeeRate) = TransactionInfoViewItem.Value(
+        Translator.getString(Res.string.fee_rate),
+        numberFormatter.formatPaidFeeRate(feeRate),
+    )
 
     private fun getFeeItem(
         transactionValue: TransactionValue,
@@ -861,6 +870,9 @@ object TransactionViewItemFactoryHelper {
             is BitcoinTransactionRecord -> {
                 if (transaction.transactionRecordType == TransactionRecordType.BITCOIN_OUTGOING) {
                     transaction.fee?.let { items.add(getFee(it, rates[it.coinUid])) }
+                    transaction.feeRate
+                        ?.takeIf { transaction.blockchainType in feeRateNetworks }
+                        ?.let { items.add(getFeeRateItem(it)) }
                 }
             }
 

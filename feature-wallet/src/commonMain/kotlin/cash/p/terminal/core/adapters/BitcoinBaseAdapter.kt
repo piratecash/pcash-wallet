@@ -55,6 +55,7 @@ import cash.p.terminal.core.managers.appendNetworkErrors
 import cash.p.terminal.core.managers.toNetworkErrorInfo
 import io.horizontalsystems.bitcoincore.AbstractKit
 import io.horizontalsystems.bitcoincore.BitcoinCore
+import io.horizontalsystems.bitcoincore.models.FeeRate
 import io.horizontalsystems.bitcoincore.network.Network
 import io.horizontalsystems.bitcoincore.utils.AddressConverterChain
 import io.horizontalsystems.bitcoincore.utils.Base58AddressConverter
@@ -69,7 +70,6 @@ import io.horizontalsystems.bitcoincore.models.TransactionInfo
 import io.horizontalsystems.bitcoincore.models.TransactionStatus
 import io.horizontalsystems.bitcoincore.models.TransactionType
 import io.horizontalsystems.bitcoincore.rbf.ReplacementTransaction
-import io.horizontalsystems.bitcoincore.rbf.ReplacementTransactionInfo
 import io.horizontalsystems.bitcoincore.storage.FullTransaction
 import io.horizontalsystems.bitcoincore.storage.UnspentOutputInfo
 import io.horizontalsystems.bitcoincore.storage.UtxoFilters
@@ -137,7 +137,7 @@ abstract class BitcoinBaseAdapter(
     // Fee state
     private val _fee = MutableStateFlow(BigDecimal.ZERO)
     override val fee: StateFlow<BigDecimal> = _fee.asStateFlow()
-    private var recommendedFeeRate: Int? = null
+    private var recommendedFeeRate: FeeRate? = null
 
     override val maxSpendableBalance: BigDecimal
         get() {
@@ -329,8 +329,16 @@ abstract class BitcoinBaseAdapter(
 
     override fun resumeNetwork() {
         kit.start()
+        notifyBalanceUpdated()
+    }
+
+    /** The fee rate comes from the network, the new balance must not wait for it. The latest request wins. */
+    protected fun notifyBalanceUpdated() {
+        feeJob?.cancel()
         feeJob = scope.launch {
+            balanceUpdatedSubject.onNext(Unit)
             estimateFeeForMax()
+            balanceUpdatedSubject.onNext(Unit)
         }
     }
 
@@ -455,27 +463,17 @@ abstract class BitcoinBaseAdapter(
         return kit.getRawTransaction(transactionHash)
     }
 
-    fun speedUpTransactionInfo(transactionHash: String): ReplacementTransactionInfo? {
-        return kit.speedUpTransactionInfo(transactionHash)
-    }
-
-    fun cancelTransactionInfo(transactionHash: String): ReplacementTransactionInfo? {
-        return kit.cancelTransactionInfo(transactionHash)
+    /** The lowest rate a replacement of this transaction may be asked for. */
+    fun minSpeedUpFeeRate(transactionHash: String): FeeRate {
+        return kit.minSpeedUpFeeRate(transactionHash)
     }
 
     fun speedUpTransaction(
         transactionHash: String,
-        minFee: Long
+        feeRate: FeeRate,
+        reduceRecipient: Boolean
     ): Pair<ReplacementTransaction, BitcoinTransactionRecord> {
-        val replacement = kit.speedUpTransaction(transactionHash, minFee)
-        return Pair(replacement, transactionRecord(replacement.info))
-    }
-
-    fun cancelTransaction(
-        transactionHash: String,
-        minFee: Long
-    ): Pair<ReplacementTransaction, BitcoinTransactionRecord> {
-        val replacement = kit.cancelTransaction(transactionHash, minFee)
+        val replacement = kit.speedUpTransaction(transactionHash, feeRate, reduceRecipient)
         return Pair(replacement, transactionRecord(replacement.info))
     }
 
@@ -542,7 +540,7 @@ abstract class BitcoinBaseAdapter(
         amount: BigDecimal,
         address: String,
         memo: String?,
-        feeRate: Int,
+        feeRate: FeeRate,
         unspentOutputs: List<UnspentOutputInfo>?,
         pluginData: Map<Byte, IPluginData>?,
         transactionSorting: TransactionDataSortMode?,
@@ -584,7 +582,7 @@ abstract class BitcoinBaseAdapter(
         amount: BigDecimal,
         address: String,
         memo: String?,
-        feeRate: Int,
+        feeRate: FeeRate,
         unspentOutputs: List<UnspentOutputInfo>?,
         pluginData: Map<Byte, IPluginData>?,
         transactionSorting: TransactionDataSortMode?,
@@ -664,7 +662,7 @@ abstract class BitcoinBaseAdapter(
         reversedArray().toRawHexString()
 
     override fun availableBalance(
-        feeRate: Int,
+        feeRate: FeeRate,
         address: String?,
         memo: String?,
         unspentOutputs: List<UnspentOutputInfo>?,
@@ -698,7 +696,7 @@ abstract class BitcoinBaseAdapter(
 
     override fun bitcoinFeeInfo(
         amount: BigDecimal,
-        feeRate: Int,
+        feeRate: FeeRate,
         address: String?,
         memo: String?,
         unspentOutputs: List<UnspentOutputInfo>?,
@@ -796,6 +794,7 @@ abstract class BitcoinBaseAdapter(
             canRebroadcast = !incoming && transaction.status == TransactionStatus.NEW &&
                 replacement.replacedByHash == null && transaction.conflictingTxHash == null,
             hasDeliveryStatus = true,
+            feeRate = transaction.feeRate,
         ).also { it.inputAddresses = inputAddresses }
     }
 

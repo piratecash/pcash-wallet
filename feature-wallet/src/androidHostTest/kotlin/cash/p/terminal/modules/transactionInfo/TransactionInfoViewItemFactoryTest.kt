@@ -1,13 +1,14 @@
 package cash.p.terminal.modules.transactionInfo
 
+import cash.p.terminal.resources.fee_rate
 import cash.p.terminal.wallet.TestBitcoinUnitProvider
 import cash.p.terminal.wallet.amount.BitcoinUnit
 import cash.p.terminal.wallet.amount.CoinAmountFormatter
+import io.horizontalsystems.bitcoincore.models.FeeRate
 import org.jetbrains.compose.resources.StringResource
 import cash.p.terminal.core.TestCoreApp
 import cash.p.terminal.core.TransactionDeliveryInfo
 import cash.p.terminal.core.TransactionDeliveryInfo.Stage
-import cash.p.terminal.wallet.policy.PlatformOperationSupport
 import cash.p.beam.BeamTransactionDirection
 import cash.p.beam.BeamTransactionStatus
 import cash.p.terminal.entities.LastBlockInfo
@@ -24,7 +25,6 @@ import cash.p.terminal.modules.transactions.beamInteractiveHistoryRecord
 import io.horizontalsystems.core.Translator
 import cash.p.terminal.core.managers.AddressLabelManager
 import cash.p.terminal.core.managers.AddressMetadataManager
-import cash.p.terminal.core.managers.EvmKitWrapper
 import cash.p.terminal.core.managers.NumberFormatter
 import cash.p.terminal.entities.transactionrecords.LiquidityOperation
 import cash.p.terminal.entities.transactionrecords.TransactionRecordType
@@ -148,9 +148,6 @@ class TransactionInfoViewItemFactoryTest {
     private val numberFormatter = mockk<IAppNumberFormatter>(relaxed = true)
     private val unitProvider = TestBitcoinUnitProvider()
     private val beamWallet = mockk<Wallet>(relaxed = true)
-    private val allOperationsSupported = mockk<PlatformOperationSupport> {
-        every { supports(any()) } returns true
-    }
 
     @Before
     fun setUp() {
@@ -217,8 +214,7 @@ class TransactionInfoViewItemFactoryTest {
             offlineOperationGate = mockk<OfflineOperationGate>(relaxed = true),
             wallet = null,
             blockchainType = BlockchainType.Bitcoin,
-            evmKitWrapper = null,
-            platformOperationSupport = allOperationsSupported,
+            speedUpAvailability = noSpeedUp(),
             unstoppableProviderTitles = mockk(relaxed = true),
         ).getViewItemSections(item)
 
@@ -241,8 +237,7 @@ class TransactionInfoViewItemFactoryTest {
             offlineOperationGate = mockk<OfflineOperationGate>(relaxed = true),
             wallet = null,
             blockchainType = BlockchainType.Bitcoin,
-            evmKitWrapper = null,
-            platformOperationSupport = allOperationsSupported,
+            speedUpAvailability = noSpeedUp(),
             unstoppableProviderTitles = mockk(relaxed = true),
         ).getViewItemSections(item)
 
@@ -313,8 +308,7 @@ class TransactionInfoViewItemFactoryTest {
             offlineOperationGate = mockk<OfflineOperationGate>(relaxed = true),
             wallet = null,
             blockchainType = BlockchainType.Thorchain,
-            evmKitWrapper = null,
-            platformOperationSupport = allOperationsSupported,
+            speedUpAvailability = noSpeedUp(),
             unstoppableProviderTitles = mockk(relaxed = true),
         ).getViewItemSections(transactionInfoItem(pendingRecord(toAddress = "", amount = BigDecimal.ONE)))
 
@@ -601,8 +595,7 @@ class TransactionInfoViewItemFactoryTest {
             offlineOperationGate = mockk(relaxed = true),
             wallet = null,
             blockchainType = BlockchainType.Ton,
-            evmKitWrapper = null,
-            platformOperationSupport = allOperationsSupported,
+            speedUpAvailability = noSpeedUp(),
             unstoppableProviderTitles = mockk(relaxed = true),
         ).getViewItemSections(transactionInfoItem(tonLiquidityRecord()))
 
@@ -659,8 +652,7 @@ class TransactionInfoViewItemFactoryTest {
             offlineOperationGate = mockk(relaxed = true),
             wallet = null,
             blockchainType = BlockchainType.BinanceSmartChain,
-            evmKitWrapper = null,
-            platformOperationSupport = allOperationsSupported,
+            speedUpAvailability = noSpeedUp(),
             unstoppableProviderTitles = mockk(relaxed = true),
         ).getViewItemSections(transactionInfoItem(record))
 
@@ -1041,24 +1033,46 @@ class TransactionInfoViewItemFactoryTest {
     }
 
     @Test
-    fun getViewItemSections_pendingEvmTransactionWithoutKitInstance_hasNoSpeedUp() {
-        val items = pendingEvmItems(evmKitWrapper = null)
+    fun getViewItemSections_speedUpUnavailable_hasNoSpeedUp() {
+        val items = speedUpItems(pendingEvmRecord(), speedUpWallet = null)
 
-        assertEquals(
-            emptyList<TransactionInfoViewItem.SpeedUpCancel>(),
-            items.filterIsInstance<TransactionInfoViewItem.SpeedUpCancel>(),
-        )
+        assertTrue(items.none { it is TransactionInfoViewItem.SpeedUpCancel })
     }
 
     @Test
-    fun getViewItemSections_pendingEvmTransactionWithKitInstance_speedUpCarriesThatInstance() {
-        val wrapper = mockk<EvmKitWrapper>(relaxed = true)
+    fun getViewItemSections_speedUpOfBitcoinTransaction_hasNoDescription() {
+        val record = bitcoinRecord(recordType = TransactionRecordType.BITCOIN_OUTGOING)
 
-        val speedUp = pendingEvmItems(evmKitWrapper = wrapper)
-            .filterIsInstance<TransactionInfoViewItem.SpeedUpCancel>()
-            .single()
+        val items = speedUpItems(record, speedUpWallet = beamWallet)
 
-        assertSame(wrapper, speedUp.evmKitWrapper)
+        assertEquals(1, items.count { it is TransactionInfoViewItem.SpeedUpCancel })
+        assertEquals(0, items.count { it is TransactionInfoViewItem.Description })
+    }
+
+    @Test
+    fun getViewItemSections_bitcoinFeeRate_isShownOnlyForOutgoingBitcoinAndLitecoin() {
+        every { numberFormatter.format(any(), any(), any(), any(), any()) } answers { "${firstArg<Number>()}" }
+        fun rateRows(type: TransactionRecordType, network: BlockchainType = BlockchainType.Bitcoin) =
+            bitcoinSections(bitcoinRecord(recordType = type, feeRate = FeeRate(837), network = network)).flatten()
+                .filterIsInstance<TransactionInfoViewItem.Value>()
+                .filter { it.title == Translator.getString(Res.string.fee_rate) }
+
+        assertTrue(rateRows(TransactionRecordType.BITCOIN_OUTGOING).single().value.contains("0.837"))
+        assertEquals(1, rateRows(TransactionRecordType.BITCOIN_OUTGOING, BlockchainType.Litecoin).size)
+        assertEquals(0, rateRows(TransactionRecordType.BITCOIN_INCOMING).size)
+        assertEquals(0, rateRows(TransactionRecordType.BITCOIN_OUTGOING, BlockchainType.Dogecoin).size)
+    }
+
+    @Test
+    fun getViewItemSections_speedUpOfEvmTransaction_isFollowedByDescription() {
+        val record = pendingEvmRecord()
+
+        val items = speedUpItems(record, speedUpWallet = beamWallet)
+
+        val speedUp = items.filterIsInstance<TransactionInfoViewItem.SpeedUpCancel>().single()
+        assertSame(record, speedUp.record)
+        assertSame(beamWallet, speedUp.wallet)
+        assertTrue(items[items.indexOf(speedUp) + 1] is TransactionInfoViewItem.Description)
     }
 
     @Test
@@ -1352,8 +1366,7 @@ class TransactionInfoViewItemFactoryTest {
             offlineOperationGate = mockk(relaxed = true),
             wallet = null,
             blockchainType = blockchainType,
-            evmKitWrapper = null,
-            platformOperationSupport = allOperationsSupported,
+            speedUpAvailability = noSpeedUp(),
             unstoppableProviderTitles = mockk(relaxed = true),
         ).getViewItemSections(item)
 
@@ -1489,8 +1502,7 @@ class TransactionInfoViewItemFactoryTest {
             offlineOperationGate = mockk(relaxed = true),
             wallet = null,
             blockchainType = BlockchainType.Bitcoin,
-            evmKitWrapper = null,
-            platformOperationSupport = allOperationsSupported,
+            speedUpAvailability = noSpeedUp(),
             unstoppableProviderTitles = mockk(relaxed = true) { every { title(any()) } returns "Pegasus" },
             walletUid = "wallet-1",
         ).getViewItemSections(
@@ -1541,8 +1553,7 @@ class TransactionInfoViewItemFactoryTest {
             offlineOperationGate = mockk(relaxed = true),
             wallet = null,
             blockchainType = BlockchainType.Bitcoin,
-            evmKitWrapper = null,
-            platformOperationSupport = allOperationsSupported,
+            speedUpAvailability = noSpeedUp(),
             unstoppableProviderTitles = mockk(relaxed = true),
         ).getViewItemSections(
             transactionInfoItem(pendingRecord(toAddress = "")).copy(
@@ -1575,8 +1586,7 @@ class TransactionInfoViewItemFactoryTest {
             offlineOperationGate = mockk(relaxed = true),
             wallet = null,
             blockchainType = BlockchainType.Bitcoin,
-            evmKitWrapper = null,
-            platformOperationSupport = allOperationsSupported,
+            speedUpAvailability = noSpeedUp(),
             unstoppableProviderTitles = mockk(relaxed = true),
         ).getViewItemSections(
             transactionInfoItem(pendingRecord(toAddress = "")).copy(
@@ -1591,19 +1601,16 @@ class TransactionInfoViewItemFactoryTest {
             )
         ).flatten()
 
-    private fun pendingEvmItems(evmKitWrapper: EvmKitWrapper?): List<TransactionInfoViewItem> {
-        val gate = mockk<OfflineOperationGate>(relaxed = true) {
-            every { availability(beamWallet, any()) } returns OperationAvailability.Available
-        }
-        return TransactionInfoViewItemFactory(
-            offlineOperationGate = gate,
+    private fun speedUpItems(record: TransactionRecord, speedUpWallet: Wallet?): List<TransactionInfoViewItem> =
+        TransactionInfoViewItemFactory(
+            offlineOperationGate = mockk(relaxed = true) {
+                every { availability(beamWallet, any()) } returns OperationAvailability.Available
+            },
             wallet = beamWallet,
-            blockchainType = BlockchainType.BinanceSmartChain,
-            evmKitWrapper = evmKitWrapper,
-            platformOperationSupport = allOperationsSupported,
+            blockchainType = record.blockchainType,
+            speedUpAvailability = mockk { every { walletFor(record, any()) } returns speedUpWallet },
             unstoppableProviderTitles = mockk(relaxed = true),
-        ).getViewItemSections(transactionInfoItem(pendingEvmRecord())).flatten()
-    }
+        ).getViewItemSections(transactionInfoItem(record)).flatten()
 
     private fun pendingEvmRecord() = EvmTransactionRecord(
         transaction = mockk<EvmKitTransaction>(relaxed = true) {
@@ -1643,8 +1650,7 @@ class TransactionInfoViewItemFactoryTest {
         offlineOperationGate = offlineOperationGate,
         wallet = wallet,
         blockchainType = BlockchainType.Beam,
-        evmKitWrapper = null,
-        platformOperationSupport = allOperationsSupported,
+        speedUpAvailability = noSpeedUp(),
         unstoppableProviderTitles = mockk(relaxed = true),
     ).getViewItemSections(transactionInfoItem(record).copy(
         lastBlockInfo = LastBlockInfo(height = 1_000), hideAmount = hideAmount,
@@ -1852,8 +1858,7 @@ class TransactionInfoViewItemFactoryTest {
             offlineOperationGate = gate,
             wallet = beamWallet,
             blockchainType = BlockchainType.Bitcoin,
-            evmKitWrapper = null,
-            platformOperationSupport = allOperationsSupported,
+            speedUpAvailability = noSpeedUp(),
             unstoppableProviderTitles = mockk(relaxed = true),
         ).getViewItemSections(transactionInfoItem(record, delivery = delivery))
     }
@@ -1862,8 +1867,7 @@ class TransactionInfoViewItemFactoryTest {
         offlineOperationGate = mockk(relaxed = true),
         wallet = null,
         blockchainType = blockchainType,
-        evmKitWrapper = null,
-        platformOperationSupport = allOperationsSupported,
+        speedUpAvailability = noSpeedUp(),
         unstoppableProviderTitles = mockk(relaxed = true),
     ).getViewItemSections(transactionInfoItem(record)).flatten()
         .filterIsInstance<TransactionInfoViewItem.Memo>().single().memo
@@ -1913,8 +1917,7 @@ class TransactionInfoViewItemFactoryTest {
         offlineOperationGate = mockk(relaxed = true),
         wallet = null,
         blockchainType = BlockchainType.Bitcoin,
-        evmKitWrapper = null,
-        platformOperationSupport = allOperationsSupported,
+        speedUpAvailability = noSpeedUp(),
         unstoppableProviderTitles = mockk(relaxed = true),
     ).getViewItemSections(transactionInfoItem(record).copy(poisonStatus = poisonStatus))
 
@@ -1930,6 +1933,8 @@ class TransactionInfoViewItemFactoryTest {
         hasDeliveryStatus: Boolean = false,
         blockHeight: Int? = null,
         inputAddresses: List<String?> = emptyList(),
+        feeRate: FeeRate? = null,
+        network: BlockchainType = BlockchainType.Bitcoin,
     ): BitcoinTransactionRecord {
         val token = pendingRecord("to").token
         return BitcoinTransactionRecord(
@@ -1946,7 +1951,7 @@ class TransactionInfoViewItemFactoryTest {
             timestamp = 1_000L,
             failed = false,
             memo = memo,
-            source = TransactionSource(token.blockchain, mockk<Account>(relaxed = true), null),
+            source = TransactionSource(Blockchain(network, network.uid, null), mockk<Account>(relaxed = true), null),
             transactionRecordType = recordType,
             fee = null,
             lockInfo = null,
@@ -1957,6 +1962,7 @@ class TransactionInfoViewItemFactoryTest {
             ownReplacementConflict = ownReplacementConflict,
             canRebroadcast = canRebroadcast,
             hasDeliveryStatus = hasDeliveryStatus,
+            feeRate = feeRate,
         ).also { it.inputAddresses = inputAddresses }
     }
 
@@ -2093,8 +2099,7 @@ class TransactionInfoViewItemFactoryTest {
             offlineOperationGate = mockk<OfflineOperationGate>(relaxed = true),
             wallet = null,
             blockchainType = BlockchainType.Bitcoin,
-            evmKitWrapper = null,
-            platformOperationSupport = allOperationsSupported,
+            speedUpAvailability = noSpeedUp(),
             unstoppableProviderTitles = mockk(relaxed = true),
         ).getViewItemSections(transactionInfoItem(pendingRecord(toAddress = "to")))
 
@@ -2106,8 +2111,7 @@ class TransactionInfoViewItemFactoryTest {
             offlineOperationGate = mockk<OfflineOperationGate>(relaxed = true),
             wallet = null,
             blockchainType = BlockchainType.Monero,
-            evmKitWrapper = null,
-            platformOperationSupport = allOperationsSupported,
+            speedUpAvailability = noSpeedUp(),
             unstoppableProviderTitles = mockk(relaxed = true),
         ).getViewItemSections(transactionInfoItem(record, lastBlockHeight = height))
 

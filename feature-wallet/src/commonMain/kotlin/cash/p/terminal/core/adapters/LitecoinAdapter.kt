@@ -50,6 +50,7 @@ import io.horizontalsystems.bitcoincore.core.IPluginData
 import io.horizontalsystems.bitcoincore.extensions.toReversedHex
 import io.horizontalsystems.bitcoincore.models.BalanceInfo
 import io.horizontalsystems.bitcoincore.models.BlockInfo
+import io.horizontalsystems.bitcoincore.models.FeeRate
 import io.horizontalsystems.bitcoincore.models.TransactionInfo
 import io.horizontalsystems.bitcoincore.network.peer.SharedPeerGroupHolder
 import io.horizontalsystems.bitcoincore.storage.UnspentOutputInfo
@@ -280,20 +281,14 @@ class LitecoinAdapter(
         if (mwebMode) return
 
         clearMwebQuoteCache()
-        scope.launch {
-            estimateFeeForMax()
-            balanceUpdatedSubject.onNext(Unit)
-        }
+        notifyBalanceUpdated()
     }
 
     @Synchronized
     override fun onMwebBalanceUpdate(balance: MwebBalance) {
         if (mwebMode) {
             clearMwebQuoteCache()
-            scope.launch {
-                estimateFeeForMax()
-                balanceUpdatedSubject.onNext(Unit)
-            }
+            notifyBalanceUpdated()
         }
     }
 
@@ -695,7 +690,7 @@ class LitecoinAdapter(
         }
 
     override fun availableBalance(
-        feeRate: Int,
+        feeRate: FeeRate,
         address: String?,
         memo: String?,
         unspentOutputs: List<UnspentOutputInfo>?,
@@ -756,7 +751,7 @@ class LitecoinAdapter(
 
     override fun bitcoinFeeInfo(
         amount: BigDecimal,
-        feeRate: Int,
+        feeRate: FeeRate,
         address: String?,
         memo: String?,
         unspentOutputs: List<UnspentOutputInfo>?,
@@ -815,16 +810,16 @@ class LitecoinAdapter(
     }
 
     /** Computed now: [availableBalance] answers 0 for MWEB until its async cache is filled. */
-    suspend fun maxSpendableMweb(address: String, feeRate: Int): BigDecimal {
+    suspend fun maxSpendableMweb(address: String, feeRate: FeeRate): BigDecimal {
         val balance = mwebSpendableBalance(LitecoinSendSource.Mweb, null)
         return satoshiToBTC(maximumSpendableMwebValue(balance, mwebRequest(address, feeRate)))
     }
 
     /** The MWEB fee for [amount], computed now; [bitcoinFeeInfo] answers null until its async cache is filled. */
-    fun mwebFee(amount: BigDecimal, address: String, feeRate: Int): BigDecimal? =
+    fun mwebFee(amount: BigDecimal, address: String, feeRate: FeeRate): BigDecimal? =
         mwebFeeInfo(amount, mwebRequest(address, feeRate))?.fee
 
-    private fun mwebRequest(address: String, feeRate: Int) = MwebQuoteRequest(
+    private fun mwebRequest(address: String, feeRate: FeeRate) = MwebQuoteRequest(
         source = LitecoinSendSource.Mweb,
         feeRate = feeRate,
         address = address,
@@ -1025,7 +1020,7 @@ class LitecoinAdapter(
         amount: BigDecimal,
         address: String,
         memo: String?,
-        feeRate: Int,
+        feeRate: FeeRate,
         unspentOutputs: List<UnspentOutputInfo>?,
         pluginData: Map<Byte, IPluginData>?,
         transactionSorting: TransactionDataSortMode?,
@@ -1067,7 +1062,7 @@ class LitecoinAdapter(
         amount: BigDecimal,
         address: String,
         memo: String?,
-        feeRate: Int,
+        feeRate: FeeRate,
         unspentOutputs: List<UnspentOutputInfo>?,
         pluginData: Map<Byte, IPluginData>?,
         transactionSorting: TransactionDataSortMode?,
@@ -1402,7 +1397,7 @@ class LitecoinAdapter(
 
     private data class MwebQuoteRequest(
         val source: LitecoinSendSource,
-        val feeRate: Int,
+        val feeRate: FeeRate,
         val address: String,
         val memo: String?,
         val pluginData: Map<Byte, IPluginData>,

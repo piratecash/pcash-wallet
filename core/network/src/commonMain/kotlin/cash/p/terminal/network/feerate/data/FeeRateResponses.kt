@@ -4,15 +4,19 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
-internal data class MempoolRecommendedFees(
-    val halfHourFee: Int,
-    val minimumFee: Int,
+internal data class MempoolPreciseFees(
+    val fastestFee: Double,
+    val halfHourFee: Double,
+    val hourFee: Double,
+    val minimumFee: Double,
 )
 
 @Serializable
 internal data class BlockstreamEstimates(
+    @SerialName("1") val nextBlock: Double,
     @SerialName("3") val threeBlocks: Double,
-    @SerialName("8") val eightBlocks: Double,
+    @SerialName("6") val sixBlocks: Double,
+    @SerialName("1008") val week: Double,
 )
 
 @Serializable

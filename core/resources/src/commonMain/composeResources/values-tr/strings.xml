@@ -455,8 +455,17 @@
     <string name="FeeSettings_RiskOfGettingStuck">İşlemin hızlı bir şekilde yürütülmesini sağlamak için maksimum ücret oranı (çıkarılan maksimum mineri tip) mevcut baz ücret oranından daha yüksek olmalıdır. Aksi takdirde işlem, koşul yerine getirilene kadar beklemede kalabilir.</string>
     <string name="FeeSettings_Overpricing_Title">Ücret Çok Yüksek</string>
     <string name="FeeSettings_Overpricing">Belirlenen işlem ücreti, bu işlemin şimdi işlenmesi için gereken ücretten daha yüksek.</string>
-    <string name="FeeSettings_FeeRate">Ücret Oranı (SAT/BYTE)</string>
+    <string name="FeeSettings_FeeRate">Ücret Oranı (sat/vB)</string>
     <string name="FeeSettings_FeeRate_RecommendedInfo">İşte sonraki 2 bloğa eklenmek için önerilen değer</string>
+    <string name="fee_speed_slow">Yavaş</string>
+    <string name="fee_speed_standard">Standart</string>
+    <string name="fee_speed_fast">Hızlı</string>
+    <string name="fee_speed_slow_time">~1 sa</string>
+    <string name="fee_speed_standard_time">~30 dk</string>
+    <string name="fee_speed_fast_time">~10 dk</string>
+    <string name="fee_speed_manual">Manuel</string>
+    <string name="fee_set_manually">Elle ayarla</string>
+    <string name="fee_rate">Ücret oranı</string>
     <string name="FeeSettings_FeeRate_Info">Blok zincirleri, kullanıcıların işlemleri gönderirken ağ ücretlerini ödemelerini gerektirir. Ağda çok sayıda işlem gerçekleştiğinde ücretler daha yüksektir.
          \n\nP.CASH cüzdan, mevcut blockchain etkinliğine dayalı olarak ücreti tahmin eder ve işlemin makul bir süre içinde işlenmesi için en uygun değeri önerir.
          \n\nSatoshi kullanıcının işlemin tek bir baytı için ödemesi gereken miktar olarak gösterilen önerilen ücret oranı. Bu nedenle toplam ücret, işlemin bayt cinsinden ölçülen toplam boyutuna bağlıdır.
@@ -1007,7 +1016,12 @@
     <string name="TransactionInfoOptions_Cancel_Button">İşlemi İptal Et</string>
     <string name="TransactionInfoOptions_Warning_TransactionInBlock">İşlem zaten blokta</string>
     <string name="TransactionInfoOptions_Rbf_ReplacedTransactions">Değiştirilmiş İşlemler</string>
-    <string name="TransactionInfoOptions_Rbf_FeeTitle">Ücret (Sat)</string>
+    <string name="speed_up_current_fee">Mevcut ücret</string>
+    <string name="speed_up_surcharge">Ek ücret</string>
+    <string name="speed_up_description">İşlem, daha yüksek ücretli yeni bir işlemle değiştirilecek. Tutar ve alıcı değişmeyecek.</string>
+    <string name="speed_up_description_reduced">İşlem, daha yüksek ücretli yeni bir işlemle değiştirilecek. Alıcı aynı kalacak.</string>
+    <string name="speed_up_reduced_title">Tutar azalacak</string>
+    <string name="speed_up_reduced_text">Bakiye ek ücrete yetmiyor. Fark, transfer tutarından alınacak: alıcı %2$s yerine %1$s alacak.</string>
     <string name="TransactionInfoOptions_Rbf_FeeTooLow">Ücret Çok Düşük</string>
     <string name="TransactionInfoOptions_Rbf_NotEnabled">RBF (Ücretle Değiştir) etkin değil</string>
     <string name="TransactionInfoOptions_Rbf_UnableToReplace">Değiştirilemiyor</string>

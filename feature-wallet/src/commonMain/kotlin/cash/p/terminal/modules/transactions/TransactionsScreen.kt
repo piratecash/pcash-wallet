@@ -42,13 +42,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.coin_placeholder
 import cash.p.terminal.modules.balance.token.addresspoisoning.AddressPoisoningViewMode
+import cash.p.terminal.modules.offline.OfflineOperationGate
+import cash.p.terminal.modules.offline.rememberOfflineGatedAction
 import cash.p.terminal.modules.transactions.poison_status.PoisonStatus
 import cash.p.terminal.modules.transactions.poison_status.PoisonStatusBadge
 import cash.p.terminal.modules.transactions.poison_status.SmartMiddleAddressText
@@ -56,6 +60,7 @@ import cash.p.terminal.modules.transactions.poison_status.SmartMiddleInfoSheet
 import cash.p.terminal.modules.transactions.poison_status.TransactionStatusesInfoSheet
 import cash.p.terminal.strings.helpers.SmartMiddleFinder
 import cash.p.terminal.ui_compose.components.ButtonPrimaryYellow
+import cash.p.terminal.ui_compose.components.ButtonSecondary
 import cash.p.terminal.ui_compose.components.ColumnUniversal
 import cash.p.terminal.ui_compose.components.HSCircularProgressIndicator
 import cash.p.terminal.ui_compose.components.HeaderStick
@@ -67,10 +72,13 @@ import cash.p.terminal.ui_compose.components.VSpacer
 import cash.p.terminal.ui_compose.components.body_leah
 import cash.p.terminal.ui_compose.components.placeholderPainter
 import cash.p.terminal.ui_compose.components.subhead2_grey
+import cash.p.terminal.ui_compose.components.subhead2_leah
 import cash.p.terminal.ui.compose.components.coinIconPlate
 import cash.p.terminal.ui_compose.entities.SectionItemPosition
 import cash.p.terminal.ui_compose.sectionItemBorder
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
+import cash.p.terminal.wallet.Wallet
+import cash.p.terminal.resources.TransactionInfo_SpeedUp
 import cash.p.terminal.resources.Transactions_Hide
 import cash.p.terminal.resources.ic_arrow_return_20
 import cash.p.terminal.resources.ic_attention_24
@@ -142,7 +150,8 @@ fun LazyListScope.transactionList(
     onSensitiveValueClick: (TransactionViewItem) -> Unit,
     onClick: (TransactionViewItem) -> Unit,
     onBottomReached: () -> Unit,
-    stickyDateHeaders: Boolean = true
+    stickyDateHeaders: Boolean = true,
+    onSpeedUpClick: ((TransactionViewItem) -> Unit)? = null,
 ) {
     val bottomReachedUid = getBottomReachedUid(transactionsMap)
 
@@ -182,7 +191,8 @@ fun LazyListScope.transactionList(
                     },
                     onClick = {
                         onClick(item)
-                    }
+                    },
+                    onSpeedUpClick = onSpeedUpClick?.let { { it(item) } },
                 )
             }
 
@@ -218,6 +228,7 @@ private class TransactionCardCallbacks(
     val onPreviewClick: () -> Unit,
     val onShowStatusesInfo: () -> Unit,
     val onShowSmartMiddleInfo: () -> Unit,
+    val onSpeedUpClick: (() -> Unit)?,
 )
 
 @Composable
@@ -228,6 +239,7 @@ fun TransactionCell(
     onValueClick: () -> Unit,
     onClick: () -> Unit,
     previewMode: Boolean = false,
+    onSpeedUpClick: (() -> Unit)? = null,
 ) {
     var activeDialog by remember { mutableStateOf<TransactionCellDialog?>(null) }
 
@@ -254,6 +266,7 @@ fun TransactionCell(
                     onPreviewClick = onClick,
                     onShowStatusesInfo = { activeDialog = TransactionCellDialog.Statuses },
                     onShowSmartMiddleInfo = { activeDialog = TransactionCellDialog.SmartMiddle },
+                    onSpeedUpClick = onSpeedUpClick,
                 ),
             )
         }
@@ -340,6 +353,44 @@ private fun TransactionCardBody(
                 onHighlightClick = onHighlightClick,
             )
         }
+        if (item.speedUpWallet != null && callbacks.onSpeedUpClick != null) {
+            GatedSpeedUpRow(wallet = item.speedUpWallet, onClick = callbacks.onSpeedUpClick)
+        }
+    }
+}
+
+/** Offline mode is read at the click: the row outlives its changes. */
+@Composable
+private fun GatedSpeedUpRow(wallet: Wallet, onClick: () -> Unit) {
+    val offlineOperationGate = koinInject<OfflineOperationGate>()
+    val offlineGatedAction = rememberOfflineGatedAction(wallet)
+    SpeedUpRow(
+        onClick = {
+            offlineGatedAction.onClick(offlineOperationGate.availability(wallet, enabled = true), onClick)
+        }
+    )
+    offlineGatedAction.Sheet()
+}
+
+@Composable
+internal fun SpeedUpRow(onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, top = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        ButtonSecondary(onClick = onClick, modifier = Modifier.height(32.dp)) {
+            subhead2_leah(text = stringResource(Res.string.TransactionInfo_SpeedUp), maxLines = 1)
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun SpeedUpRowPreview() {
+    ComposeAppTheme {
+        SpeedUpRow(onClick = {})
     }
 }
 

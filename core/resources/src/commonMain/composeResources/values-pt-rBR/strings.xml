@@ -455,8 +455,17 @@
     <string name="FeeSettings_RiskOfGettingStuck">Para garantir uma execução rápida da transação a taxa máxima (valor máximo subtraído para o minerador) deve ser maior do que a taxa base atual. Se não a transação pode permanecer pendente até que a condição seja cumprida.</string>
     <string name="FeeSettings_Overpricing_Title">Taxa Muito Alta</string>
     <string name="FeeSettings_Overpricing">A taxa de transação definida é maior que o necessário para processar esta transação agora.</string>
-    <string name="FeeSettings_FeeRate">Taxa de Taxa (SAT/BYTE)</string>
+    <string name="FeeSettings_FeeRate">Taxa por byte (sat/vB)</string>
     <string name="FeeSettings_FeeRate_RecommendedInfo">Aqui é o valor recomendado para atingir os próximos 2 blocos</string>
+    <string name="fee_speed_slow">Lenta</string>
+    <string name="fee_speed_standard">Padrão</string>
+    <string name="fee_speed_fast">Rápida</string>
+    <string name="fee_speed_slow_time">~1 h</string>
+    <string name="fee_speed_standard_time">~30 min</string>
+    <string name="fee_speed_fast_time">~10 min</string>
+    <string name="fee_speed_manual">Manual</string>
+    <string name="fee_set_manually">Definir manualmente</string>
+    <string name="fee_rate">Taxa por byte</string>
     <string name="FeeSettings_FeeRate_Info">As Blockchains exigem que os usuários paguem taxas de rede ao enviar transações. As taxas são maiores quando um monte de transações ocorrem na rede.
         \n\nA taxa de estimativas de carteira Imparáveis baseada na atividade atual do blockchain e recomenda o valor ideal para que a transação seja processada dentro de um período razoável de tempo.
         \n\nA taxa recomendada é mostrada como a quantidade de usuário de satoshi precisa pagar por um único byte da transação. Assim, a taxa total depende do tamanho total da transação que é medida em bytes.
@@ -1006,7 +1015,12 @@
     <string name="TransactionInfoOptions_Cancel_Button">Cancelar transação</string>
     <string name="TransactionInfoOptions_Warning_TransactionInBlock">A transação já foi confirmada</string>
     <string name="TransactionInfoOptions_Rbf_ReplacedTransactions">Transações Substituídas</string>
-    <string name="TransactionInfoOptions_Rbf_FeeTitle">Taxa (Sat)</string>
+    <string name="speed_up_current_fee">Taxa atual</string>
+    <string name="speed_up_surcharge">Acréscimo</string>
+    <string name="speed_up_description">A transação será substituída por uma nova com taxa mais alta. O valor e o destinatário não mudam.</string>
+    <string name="speed_up_description_reduced">A transação será substituída por uma nova com taxa mais alta. O destinatário é o mesmo.</string>
+    <string name="speed_up_reduced_title">O valor será reduzido</string>
+    <string name="speed_up_reduced_text">O saldo não cobre o acréscimo. A diferença será descontada do valor da transferência: o destinatário receberá %1$s em vez de %2$s.</string>
     <string name="TransactionInfoOptions_Rbf_FeeTooLow">Taxa Baixa Muito</string>
     <string name="TransactionInfoOptions_Rbf_NotEnabled">RBF (Substituir por taxa) não ativado</string>
     <string name="TransactionInfoOptions_Rbf_UnableToReplace">Incapaz de substituir</string>

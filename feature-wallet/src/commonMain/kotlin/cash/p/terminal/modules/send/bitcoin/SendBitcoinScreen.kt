@@ -31,6 +31,7 @@ import cash.p.terminal.modules.amount.AmountInputModeViewModel
 import cash.p.terminal.modules.amount.rememberAmountUnit
 import cash.p.terminal.modules.amount.HSAmountInput
 import cash.p.terminal.modules.fee.FeeInfoSection
+import cash.p.terminal.modules.fee.FeeSpeedCard
 import cash.p.terminal.modules.memo.HSMemoInput
 import cash.p.terminal.modules.send.SendBtcAdvancedSettingsPage
 import cash.p.terminal.modules.send.SendConfirmationPage
@@ -45,6 +46,7 @@ import cash.p.terminal.modules.send.offline.OfflineSignPage
 import cash.p.terminal.modules.sendtokenselect.PrefilledData
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.navigateUpSafely
+import cash.p.terminal.navigation.slideFromRightSafely
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.SendEvmSettings_Title
 import cash.p.terminal.resources.Send_DialogProceed
@@ -224,6 +226,18 @@ internal fun SendBitcoinScreen(
                         feeSecondary = viewModel.formatFeeSecondary(fee, rate),
                         insufficientFeeBalance = viewModel.isInsufficientFeeBalance(fee),
                         onBalanceClicked = rememberBalanceToggle(viewModel::toggleHideBalance),
+                        feeLoading = uiState.feeRate == null,
+                        feeContent = uiState.feeSpeed?.let { feeSpeed ->
+                            {
+                                FeeSpeedCard(
+                                    state = feeSpeed,
+                                    balanceHidden = viewModel.balanceHidden,
+                                    onToggle = viewModel::toggleFeeSpeed,
+                                    onSelect = viewModel::selectFeeSpeed,
+                                    onManualClick = { navigation.slideFromRightSafely(SendBtcAdvancedSettingsPage()) },
+                                )
+                            }
+                        },
                     )
 
                     listOfNotNull(uiState.feeRateCaution, uiState.ledgerTaprootCaution).forEach {

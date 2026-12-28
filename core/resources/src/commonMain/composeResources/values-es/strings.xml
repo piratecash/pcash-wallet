@@ -454,8 +454,17 @@
     <string name="FeeSettings_RiskOfGettingStuck">Para asegurar la ejecución rápida de la transacción la tasa máxima de comisión (máximo restado. propina de miner) debe ser mayor que la tarifa base actual. Si no es así, la transacción puede permanecer pendiente hasta que se cumpla la condición.</string>
     <string name="FeeSettings_Overpricing_Title">Cuota demasiado alta</string>
     <string name="FeeSettings_Overpricing">La tarifa de transacción establecida es mayor de lo necesario para procesar esta transacción ahora.</string>
-    <string name="FeeSettings_FeeRate">Tarifa de tarifa (SAT/BYTE)</string>
+    <string name="FeeSettings_FeeRate">Tasa de comisión (sat/vB)</string>
     <string name="FeeSettings_FeeRate_RecommendedInfo">Este es el valor recomendado para golpear los siguientes 2 bloques</string>
+    <string name="fee_speed_slow">Lenta</string>
+    <string name="fee_speed_standard">Estándar</string>
+    <string name="fee_speed_fast">Rápida</string>
+    <string name="fee_speed_slow_time">~1 h</string>
+    <string name="fee_speed_standard_time">~30 min</string>
+    <string name="fee_speed_fast_time">~10 min</string>
+    <string name="fee_speed_manual">Manual</string>
+    <string name="fee_set_manually">Definir manualmente</string>
+    <string name="fee_rate">Tasa de comisión</string>
     <string name="FeeSettings_FeeRate_Info">Las cadenas de bloques requieren que los usuarios paguen tarifas de red al enviar transacciones. Las tarifas son más altas cuando hay muchas transacciones ocurriendo en la red.\n\nLa cartera %@ estima la tarifa basándose en la actividad actual de la cadena de bloques y recomienda el valor óptimo para que la transacción sea procesada en un tiempo razonable.\n\nLa tarifa recomendada se muestra como la cantidad de satoshis que el usuario necesita pagar por un solo byte de la transacción. Por lo tanto, la tarifa total depende del tamaño total de la transacción, que se mide en bytes.\n\nLos usuarios pueden usar los controles proporcionados para aumentar o disminuir el valor de la tarifa. El cambio en la tarifa modifica la tarifa total que el usuario pagará por la transacción.\n\nEstablecer una tarifa por debajo del valor recomendado puede resultar en que la transacción se mantenga en espera durante horas o sea rechazada. Cuanto más bajo sea el valor, más tiempo tardará en confirmarse la transacción. Para transacciones donde la prioridad es importante, recomendamos establecer una tarifa más alta.</string>
     <string name="warning_inaccurate_commission">No se pudo calcular con precisión la comisión de la red. Usamos un valor aproximado, pero la transacción podría fallar o la comisión podría ser más alta de lo normal.</string>
     <!--Fee Info -->
@@ -1002,7 +1011,12 @@
     <string name="TransactionInfoOptions_Cancel_Button">Cancelar la transacción</string>
     <string name="TransactionInfoOptions_Warning_TransactionInBlock">La transacción ya está en bloque</string>
     <string name="TransactionInfoOptions_Rbf_ReplacedTransactions">Transacciones Reemplazadas</string>
-    <string name="TransactionInfoOptions_Rbf_FeeTitle">Tarifa (Sat)</string>
+    <string name="speed_up_current_fee">Comisión actual</string>
+    <string name="speed_up_surcharge">Recargo</string>
+    <string name="speed_up_description">La transacción será reemplazada por una nueva con una comisión más alta. El importe y el destinatario no cambiarán.</string>
+    <string name="speed_up_description_reduced">La transacción será reemplazada por una nueva con una comisión más alta. El destinatario es el mismo.</string>
+    <string name="speed_up_reduced_title">El importe disminuirá</string>
+    <string name="speed_up_reduced_text">El saldo no alcanza para el recargo. La diferencia se tomará del importe de la transferencia: el destinatario recibirá %1$s en lugar de %2$s.</string>
     <string name="TransactionInfoOptions_Rbf_FeeTooLow">Tarifa Demasiado Baja</string>
     <string name="TransactionInfoOptions_Rbf_NotEnabled">RBF (Reemplazar por tarifa) no habilitado</string>
     <string name="TransactionInfoOptions_Rbf_UnableToReplace">No se puede reemplazar</string>

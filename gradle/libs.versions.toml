@@ -80,7 +80,7 @@ beam-sdk = "v0.3.3"
 openpnp-capture-java = "v0.0.30-2-pcash.2"
 # Matches ledger-kit's JNA version so the packaged jnidispatch natives match the runtime classpath.
 jna = "5.17.0"
-piratecash-bitcoin = "v0.1.0-pcash.59"
+piratecash-bitcoin = "v0.1.0-pcash.65"
 
 hd-wallet-kit = "1.0.2"
 stellar-kit = "v2.0.0-pcash.10"
