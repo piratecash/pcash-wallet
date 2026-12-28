@@ -9,6 +9,9 @@ _Release date: December 28, 2026_
 - **Added a satoshi display option for Bitcoin**
   Choose BTC or sats in Display Options. The setting applies to amounts on the Bitcoin network, including balances, history, sending, receiving, and fees.
 
+- **Added system-level protection for wallet data on macOS**
+  The first time you open P.CASH after updating, it automatically moves your local wallet data to a protected container. macOS restricts other apps’ access to this data. P.CASH does not need Full Disk Access. Apple has notarized the Mac app, which requires macOS 15 or later.
+
 ### ⚙️ Improvements
 
 - **New Zcash wallets sync faster the first time**
