@@ -37,7 +37,8 @@ import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * A trezor-user-env Safe 5 emulator: `TREZOR_EMULATOR_UDP_PORT` for the wire, `TREZOR_USER_ENV_URL` for its
- * controller. The first use starts it wiped and loads [MNEMONIC]; only `desktopEmulatorTest` runs these tests.
+ * controller. The first use of a phrase, [MNEMONIC] by default, starts it wiped and loads that phrase; only
+ * `desktopEmulatorTest` runs these tests.
  */
 object TrezorEmulator {
     const val MNEMONIC = "all all all all all all all all all all all all"
@@ -45,10 +46,13 @@ object TrezorEmulator {
     val seed: ByteArray by lazy { Mnemonic().toSeed(MNEMONIC.split(" ")) }
 
     /** A Trezor account of this device; its identity key is derived from [seed] in software, not read from it. */
-    val account: Account by lazy {
+    val account: Account by lazy { account("trezor-emulator", seed) }
+
+    /** As [account], for the wallet of another [seed]. */
+    fun account(id: String, seed: ByteArray): Account {
         val identityKey = HDKeychain(seed).getKeyByPath("m/84'/0'/0'").serializePublic(HDExtendedKeyVersion.zpub.value)
-        Account(
-            id = "trezor-emulator",
+        return Account(
+            id = id,
             name = "Trezor emulator",
             type = AccountType.TrezorDevice(
                 deviceId = "unknown",
@@ -69,23 +73,29 @@ object TrezorEmulator {
     )
     private val http = HttpClient.newHttpClient()
 
-    private val loaded = lazy {
+    @Volatile
+    private var loadedMnemonic: String? = null
+
+    private fun load(mnemonic: String) {
+        if (mnemonic == loadedMnemonic) return
+        loadedMnemonic = null
         command("emulator-start") {
             put("model", "T3T1")
             put("wipe", true)
         }
         command("emulator-setup") {
-            put("mnemonic", MNEMONIC)
+            put("mnemonic", mnemonic)
             put("pin", "")
             put("passphrase_protection", false)
             put("label", "P.CASH emulator")
             put("needs_backup", false)
         }
+        loadedMnemonic = mnemonic
     }
 
-    /** A coordinator over the emulator, the way the app reaches a USB Trezor. */
-    fun coordinator(): TrezorUsbCoordinator {
-        loaded.value
+    /** A coordinator over the emulator holding [mnemonic], the way the app reaches a USB Trezor. */
+    fun coordinator(mnemonic: String = MNEMONIC): TrezorUsbCoordinator {
+        load(mnemonic)
         return TrezorUsbCoordinator(UdpTrezorBackend(udpPort))
     }
 
@@ -95,7 +105,7 @@ object TrezorEmulator {
      */
     suspend fun <T> confirming(block: suspend () -> T): T {
         // Boot and load the seed before sending debuglink presses; otherwise a press can collide with load_device.
-        withContext(Dispatchers.IO) { loaded.value }
+        withContext(Dispatchers.IO) { load(loadedMnemonic ?: MNEMONIC) }
         return coroutineScope {
             val presser = launch(Dispatchers.IO) {
                 DatagramSocket().use { socket ->

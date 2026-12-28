@@ -6,6 +6,7 @@ import cash.p.terminal.core.managers.RestoreSettingType
 import cash.p.terminal.core.managers.WordsManager
 import cash.p.terminal.core.toPrivateKeyBytes
 import cash.p.terminal.core.tryOrNull
+import cash.p.terminal.core.managers.MoneroKitManager
 import cash.p.terminal.core.usecase.MoneroWalletUseCase
 import cash.p.terminal.modules.address.AddressHandlerThorchain
 import cash.p.terminal.wallet.AccountType
@@ -215,10 +216,9 @@ object BackupLocalModule {
                 val words = parts[0].split(" ")
                 val height = parts[1].toLong()
                 val generateMoneroWalletUseCase: MoneroWalletUseCase = getKoinInstance()
-                return generateMoneroWalletUseCase.restore(
-                    words,
-                    height,
-                ) ?: throw IllegalStateException("Wallet is empty")
+                return getKoinInstance<MoneroKitManager>().replaceNativeWallet {
+                    generateMoneroWalletUseCase.restore(words, height)
+                } ?: throw IllegalStateException("Wallet is empty")
             }
 
             PRIVATE_KEY -> AccountType.EvmPrivateKey(data.toBigInteger())
