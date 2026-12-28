@@ -60,7 +60,6 @@ import kotlinx.coroutines.test.runTest
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
-import kotlin.concurrent.thread
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -606,20 +605,15 @@ class DesktopWalletSessionTest {
         assertTrue(reading.await(5, TimeUnit.SECONDS))
         val session = startSession(contacts = contacts)
 
-        val erasing = thread { runBlocking { session.onStorageErased() } }
-        // The clear has either returned or is waiting for the load: only then may the load go on.
-        awaitWaitingOrDone(erasing)
-        release.countDown()
-        erasing.join(5_000)
+        runBlocking {
+            // Queued on this thread: runs once the clear has either returned or is waiting for the load.
+            launch { release.countDown() }
+            session.onStorageErased()
+        }
 
         // The clear's write runs on the load's thread, after the load.
         assertTrue(written.await(5, TimeUnit.SECONDS))
         assertEquals(emptyList(), contacts.contactsFlow.value)
-    }
-
-    private fun awaitWaitingOrDone(thread: Thread) {
-        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
-        while (thread.isAlive && thread.state != Thread.State.WAITING && System.nanoTime() < deadline) Thread.sleep(1)
     }
 
     private fun TestScope.startSession(
