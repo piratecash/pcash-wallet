@@ -18,6 +18,7 @@ object RestoreMnemonicModule {
         val accountType: AccountType?,
         val wordSuggestions: WordSuggestions?,
         val language: Language,
+        val restoring: Boolean,
     )
 
     data class WordItem(val word: String, val range: IntRange)

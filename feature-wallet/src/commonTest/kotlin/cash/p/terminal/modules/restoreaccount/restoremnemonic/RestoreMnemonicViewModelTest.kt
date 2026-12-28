@@ -1,6 +1,15 @@
 package cash.p.terminal.modules.restoreaccount.restoremnemonic
 
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.verify
+import cash.p.terminal.wallet.entities.TokenQuery
+import cash.p.terminal.wallet.AccountOrigin
+import cash.p.terminal.wallet.Account
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.test.runCurrent
 import cash.p.terminal.resources.Res
+import cash.p.terminal.resources.monero_restore_error
 import cash.p.terminal.resources.invalid_height_format
 import cash.p.terminal.resources.restore_error_ledger_phrase
 import cash.p.terminal.resources.restore_error_standard_phrase
@@ -8,6 +17,7 @@ import cash.p.terminal.core.IAccountFactory
 import cash.p.terminal.core.managers.SeedPhraseQrCrypto
 import cash.p.terminal.core.managers.WalletActivator
 import cash.p.terminal.core.utils.Bip39LanguageDetector
+import cash.p.terminal.core.managers.MoneroKitManager
 import cash.p.terminal.core.usecase.MoneroWalletUseCase
 import cash.p.terminal.core.usecase.ValidateMoneroHeightUseCase
 import cash.p.terminal.core.usecase.ValidateMoneroMnemonicUseCase
@@ -29,6 +39,9 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
+import org.koin.core.context.startKoin
+import org.koin.core.context.stopKoin
+import org.koin.dsl.module
 import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
@@ -44,6 +57,7 @@ class RestoreMnemonicViewModelTest {
     private val validateMoneroMnemonicUseCase = mockk<ValidateMoneroMnemonicUseCase>()
     private val validateMoneroHeightUseCase = mockk<ValidateMoneroHeightUseCase>()
     private val moneroWalletUseCase = mockk<MoneroWalletUseCase>()
+    private val moneroKitManager = mockk<MoneroKitManager>()
     private val accountManager = mockk<IAccountManager>()
     private val walletActivator = mockk<WalletActivator>()
     private val seedPhraseQrCrypto = mockk<SeedPhraseQrCrypto>()
@@ -53,6 +67,7 @@ class RestoreMnemonicViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(dispatcher)
+        startKoin { modules(module { single { moneroKitManager } }) }
         every { validateMoneroMnemonicUseCase(any(), false) } just Runs
         every { accountFactory.getNextAccountName() } returns "Wallet 1"
         every { thirdKeyboardStorage.isThirdPartyKeyboardAllowed } returns false
@@ -60,6 +75,7 @@ class RestoreMnemonicViewModelTest {
 
     @After
     fun tearDown() {
+        stopKoin()
         Dispatchers.resetMain()
     }
 
@@ -462,6 +478,58 @@ class RestoreMnemonicViewModelTest {
         }
 
     @Test
+    fun onProceed_tappedAgainWhileMoneroWalletRestores_restoresOnce() = runTest(dispatcher) {
+        val restored = AccountType.MnemonicMonero(moneroPhrase, "password", 5L, "wallet")
+        val lock = CompletableDeferred<Unit>()
+        val account = mockk<Account>()
+        every { accountFactory.account(any(), restored, AccountOrigin.Restored, true, false) } returns account
+        every { accountManager.save(account) } just Runs
+        coEvery { walletActivator.activateWalletsSuspended(account, any<List<TokenQuery>>()) } just Runs
+        val viewModel = moneroViewModel { lock.await(); restored }
+
+        viewModel.onProceed(MnemonicScheme.Standard)
+        runCurrent()
+        assertTrue(viewModel.uiState.restoring)
+        viewModel.onProceed(MnemonicScheme.Standard)
+        lock.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(restored, viewModel.uiState.accountType)
+        assertNull(viewModel.uiState.error)
+        assertFalse(viewModel.uiState.restoring)
+        coVerify(exactly = 1) { moneroKitManager.replaceNativeWallet<AccountType.MnemonicMonero>(any()) }
+        coVerify(exactly = 1) { moneroWalletUseCase.restore(moneroPhrase, 5L) }
+        verify(exactly = 1) { accountManager.save(account) }
+        coVerify(exactly = 1) { walletActivator.activateWalletsSuspended(account, any<List<TokenQuery>>()) }
+    }
+
+    @Test
+    fun onProceed_moneroRestoreFails_showsErrorAndAllowsRetry() = runTest(dispatcher) {
+        val viewModel = moneroViewModel { error("disk full") }
+
+        viewModel.onProceed(MnemonicScheme.Standard)
+        advanceUntilIdle()
+
+        assertNull(viewModel.uiState.accountType)
+        assertEquals(Translator.getString(Res.string.monero_restore_error), viewModel.uiState.error)
+        assertFalse(viewModel.uiState.restoring)
+    }
+
+    private fun moneroViewModel(restore: suspend () -> AccountType.MnemonicMonero?): RestoreMnemonicViewModel {
+        every { validateMoneroMnemonicUseCase(moneroPhrase, true) } just Runs
+        every { validateMoneroHeightUseCase(any()) } returns 5L
+        coEvery { moneroWalletUseCase.restore(moneroPhrase, 5L) } coAnswers { restore() }
+        coEvery { moneroKitManager.replaceNativeWallet<AccountType.MnemonicMonero>(any()) } coAnswers {
+            firstArg<suspend () -> AccountType.MnemonicMonero?>().invoke()
+        }
+        return createViewModel().apply {
+            onToggleMoneroMnemonic(true)
+            val text = moneroPhrase.joinToString(" ")
+            onEnterMnemonicPhrase(text, text.length)
+        }
+    }
+
+    @Test
     fun applyPrefill_reappliedAfterEdit_keepsEditedPhrase() =
         runTest(dispatcher) {
             val viewModel = createViewModel()
@@ -563,6 +631,7 @@ class RestoreMnemonicViewModelTest {
 
     private val ledgerPhrase = ("glory promote mansion idle axis finger extra february uncover one trip resource " +
             "lawn turtle enact monster seven myth punch hobby comfort wild raise skin").split(" ")
+    private val moneroPhrase = List(25) { "abbey" }
     private val englishPhrase = ("abandon abandon abandon abandon abandon abandon " +
             "abandon abandon abandon abandon abandon about").split(" ")
 

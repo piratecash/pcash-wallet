@@ -488,7 +488,7 @@ class TransactionInfoViewItemFactory(
                     )
                 }
 
-                transaction.actions.forEach { action ->
+                transaction.shownActions.forEach { action ->
                     itemSections.add(
                         TonHelper.getViewItemsForAction(
                             action,

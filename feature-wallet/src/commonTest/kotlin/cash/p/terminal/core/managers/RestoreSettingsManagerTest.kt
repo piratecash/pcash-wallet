@@ -38,6 +38,22 @@ class RestoreSettingsManagerTest {
     }
 
     @Test
+    fun getSettingValueForCreatedAccount_zcashWithNothingStored_doesNotUseTodaysHeight() {
+        val manager = RestoreSettingsManager(
+            storage = storage,
+            zcashBirthdayProvider = ZcashBirthdayProvider(),
+            litecoinBirthdayProvider = litecoinBirthdayProvider,
+            validateMoneroHeightUseCase = validateMoneroHeightUseCase,
+            trezorMoneroHeights = RestoreSettingsTrezorMoneroHeightStore(storage),
+        )
+
+        assertEquals(
+            "3424810",
+            manager.getSettingValueForCreatedAccount(RestoreSettingType.BirthdayHeight, BlockchainType.Zcash),
+        )
+    }
+
+    @Test
     fun pendingMoneroRescan_saveAndClear_preservesBirthdayHeight() {
         val records = mutableMapOf<Pair<String, String>, RestoreSettingRecord>()
         every {

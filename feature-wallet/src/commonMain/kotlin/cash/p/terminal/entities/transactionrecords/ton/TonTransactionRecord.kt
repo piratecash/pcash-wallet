@@ -21,6 +21,10 @@ class TonTransactionRecord(
     token: Token,
     val actions: List<Action>,
     liquidityOperation: LiquidityOperation? = null,
+    /** [actions] without the unspent TON a contract sent back; for display only. */
+    val shownActions: List<Action> = actions,
+    /** Part of `extra` that is not a fee: a hidden return or TON attached to a failed call. */
+    nonFeeNanotons: Long = 0,
 ) : TransactionRecord(
     uid = recordUid(event.id, source),
     transactionHash = event.id,
@@ -62,7 +66,7 @@ class TonTransactionRecord(
     /** Incoming and outgoing amounts of a pool operation; the LP token itself is left out. */
     fun liquidityValues(): Pair<List<TransactionValue>, List<TransactionValue>> {
         val keepFailed = liquidityOperation?.failed == true
-        val values = actions.filter { keepFailed || it.status != TransactionStatus.Failed }.flatMap { action ->
+        val values = shownActions.filter { keepFailed || it.status != TransactionStatus.Failed }.flatMap { action ->
             when (val type = action.type) {
                 is Action.Type.Send -> listOf(type.value)
                 is Action.Type.Receive -> listOf(type.value)
@@ -81,10 +85,14 @@ class TonTransactionRecord(
 
     val lt = event.lt
     val inProgress = event.inProgress
-    val fee = TransactionValue.CoinValue(
-        token,
-        event.extra.absoluteValue.toBigDecimal().movePointLeft(9).stripTrailingZeros()
-    )
+
+    /** Null when more TON came back than was charged: the real fee is unknown then. */
+    val fee: TransactionValue.CoinValue? = (event.extra + nonFeeNanotons).takeIf { it <= 0 }?.let { charged ->
+        TransactionValue.CoinValue(
+            token,
+            charged.absoluteValue.toBigDecimal().movePointLeft(9).stripTrailingZeros()
+        )
+    }
 
     override fun status(lastBlockHeight: Int?) = when {
         inProgress -> TransactionStatus.Pending

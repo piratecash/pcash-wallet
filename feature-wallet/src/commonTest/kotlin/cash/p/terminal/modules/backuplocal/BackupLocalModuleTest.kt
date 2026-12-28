@@ -1,5 +1,9 @@
 package cash.p.terminal.modules.backuplocal
 
+import cash.p.terminal.core.managers.MoneroKitManager
+import cash.p.terminal.core.usecase.MoneroWalletUseCase
+import io.mockk.coEvery
+import io.mockk.mockk
 import cash.p.terminal.core.hexToByteArray
 import cash.p.terminal.modules.restoreaccount.restoreshamir.Slip39TestShares
 import cash.p.terminal.core.managers.WordsManager
@@ -446,6 +450,30 @@ class BackupLocalModuleTest {
     @Test
     fun getAccountTypeFromData_unknownType_returnsNull() = runBlockingSuspend {
         assertNull(BackupLocalModule.getAccountTypeFromData("future_type", "payload".toByteArray(Charsets.UTF_8)))
+    }
+
+    @Test
+    fun getAccountTypeFromData_monero_restoresInsideNativeWalletReplacement() {
+        val words = List(25) { "word" }
+        val restored = AccountType.MnemonicMonero(words, "password", 5L, "wallet")
+        var replacing = false
+        val useCase = mockk<MoneroWalletUseCase> {
+            coEvery { restore(words, 5L) } coAnswers { restored.takeIf { replacing } }
+        }
+        val manager = mockk<MoneroKitManager> {
+            coEvery { replaceNativeWallet<AccountType.MnemonicMonero>(any()) } coAnswers {
+                replacing = true
+                firstArg<suspend () -> AccountType.MnemonicMonero?>().invoke()
+            }
+        }
+        startKoin { modules(module { single { useCase }; single { manager } }) }
+        try {
+            val data = "${words.joinToString(" ")}@5".toByteArray(Charsets.UTF_8)
+            val type = runBlockingSuspend { BackupLocalModule.getAccountTypeFromData("mnemonic_monero", data) }
+            assertEquals(restored, type)
+        } finally {
+            stopKoin()
+        }
     }
 
     private fun withSlip39Factory(block: suspend () -> Unit) {

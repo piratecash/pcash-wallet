@@ -42,6 +42,10 @@ class Trc20Adapter(
         evmLabelManager
     )
 
+    init {
+        tronKit.watchTrc20(this.contractAddress)
+    }
+
     // IAdapter
 
     override fun attachLocalData() {

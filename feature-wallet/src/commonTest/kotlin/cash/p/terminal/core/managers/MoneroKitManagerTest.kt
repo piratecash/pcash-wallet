@@ -1,5 +1,6 @@
 package cash.p.terminal.core.managers
 
+import kotlinx.coroutines.launch
 import cash.p.terminal.core.TestDispatcherProvider
 import cash.p.terminal.core.storage.MoneroFileDao
 import cash.p.terminal.core.storage.SingleDatabaseStorageRouter
@@ -405,6 +406,77 @@ class MoneroKitManagerTest : MoneroKitManagerTestFixture() {
         assertEquals("created", manager.withExclusiveNativeWallet { "created" })
 
         coVerify(exactly = 1) { mockWrapper.withNativeWalletReleased<String>(true, any()) }
+    }
+
+    @Test
+    fun replaceNativeWallet_created_leavesOldWalletClosed() = testScope.runTest {
+        val manager = managerWithClosableWallet()
+
+        assertEquals("created", manager.replaceNativeWallet { "created" })
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { mockWrapper.withNativeWalletClosed<String?>(any()) }
+        coVerify(exactly = 0) { mockWrapper.resume() }
+        coVerify(exactly = 0) { mockWrapper.start() }
+    }
+
+    @Test
+    fun replaceNativeWallet_nothingCreated_startsOldWalletAgain() = testScope.runTest {
+        val manager = managerWithClosableWallet()
+
+        assertNull(manager.replaceNativeWallet<String> { null })
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { mockWrapper.start() }
+    }
+
+    @Test
+    fun replaceNativeWallet_creationFails_startsOldWalletAgainAndRethrows() = testScope.runTest {
+        val manager = managerWithClosableWallet()
+
+        assertFailsWith<IllegalStateException> { manager.replaceNativeWallet<String> { error("disk full") } }
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { mockWrapper.start() }
+    }
+
+    @Test
+    fun replaceNativeWallet_cancelled_startsOldWalletAgain() = testScope.runTest {
+        val manager = managerWithClosableWallet()
+
+        val creation = launch { manager.replaceNativeWallet<String> { awaitCancellation() } }
+        creation.cancel()
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { mockWrapper.start() }
+    }
+
+    @Test
+    fun replaceNativeWallet_failsInBackground_leavesOldWalletClosed() = testScope.runTest {
+        val manager = managerWithClosableWallet(inForeground = false)
+
+        assertNull(manager.replaceNativeWallet<String> { null })
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) { mockWrapper.resume() }
+        coVerify(exactly = 0) { mockWrapper.start() }
+    }
+
+    @Test
+    fun replaceNativeWallet_noOpenWallet_runsBlock() = testScope.runTest {
+        val manager = createManager(MutableStateFlow(BackgroundManagerState.EnterForeground), wrapper = null)
+
+        assertEquals("created", manager.replaceNativeWallet { "created" })
+    }
+
+    private fun managerWithClosableWallet(inForeground: Boolean = true): MoneroKitManager {
+        coEvery { mockWrapper.withNativeWalletClosed<String?>(any()) } coAnswers {
+            firstArg<suspend () -> String?>().invoke()
+        }
+        coEvery { mockWrapper.resume() } returns false
+        return createManager(MutableStateFlow(BackgroundManagerState.EnterForeground), inForeground).also {
+            setField(it, "currentAccount", account)
+        }
     }
 
     @Test

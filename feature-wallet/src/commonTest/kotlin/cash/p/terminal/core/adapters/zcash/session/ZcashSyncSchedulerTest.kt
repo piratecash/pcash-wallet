@@ -132,6 +132,7 @@ class ZcashSyncSchedulerTest {
         val scheduler = scheduler()
 
         scheduler.enqueue(session)
+        runCurrent()
         scheduler.enqueue(other)
         advanceTimeBy(LONG_ENOUGH_FOR_A_FULL_TURN_MS)
 
@@ -302,6 +303,40 @@ class ZcashSyncSchedulerTest {
         verify(exactly = 1) { session.syncAttempts = 0 }
         scheduler.remove(session)
         advanceTimeBy(LONG_ENOUGH_FOR_A_FULL_TURN_MS)
+    }
+
+    @Test
+    fun enqueue_newSessionDuringThePollWait_syncsItAtOnceAheadOfTheOldOne() = runTest {
+        val other = mockk<ZcashSession>(relaxed = true)
+        every { other.accountId } returns "other"
+        every { other.discovery } returns ZcashDiscoveryState()
+        coEvery { other.sync() } returns SYNCED
+        val scheduler = scheduler()
+        scheduler.enqueue(session)
+        advanceTimeBy(1_000)
+
+        scheduler.enqueue(other)
+        runCurrent()
+        scheduler.remove(session)
+        scheduler.remove(other)
+        advanceTimeBy(LONG_ENOUGH_FOR_A_FULL_TURN_MS)
+
+        coVerify(exactly = 1) { other.sync() }
+        coVerify(exactly = 1) { session.sync() }
+    }
+
+    @Test
+    fun enqueue_sessionAlreadyQueued_keepsThePollWait() = runTest {
+        val scheduler = scheduler()
+        scheduler.enqueue(session)
+        advanceTimeBy(1_000)
+
+        scheduler.enqueue(session)
+        advanceTimeBy(1_000)
+        scheduler.remove(session)
+        advanceTimeBy(LONG_ENOUGH_FOR_A_FULL_TURN_MS)
+
+        coVerify(exactly = 1) { session.sync() }
     }
 
     @Test

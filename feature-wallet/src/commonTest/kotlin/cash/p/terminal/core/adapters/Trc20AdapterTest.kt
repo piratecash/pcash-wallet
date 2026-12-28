@@ -14,6 +14,7 @@ import io.horizontalsystems.tronkit.transaction.Fee
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -81,6 +82,11 @@ class Trc20AdapterTest {
         assertNotEquals(ownAddress, first)
         assertNotEquals(first, second)
         assertEquals(Network.Mainnet.addressPrefixByte, first.raw.first())
+    }
+
+    @Test
+    fun init_enabledToken_isWatchedByKit() {
+        verify { tronKit.watchTrc20(Address.fromBase58(USDT_CONTRACT)) }
     }
 
     private companion object {
