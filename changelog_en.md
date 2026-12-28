@@ -1,3 +1,59 @@
+## 🚀 Version 2.5.270 Update
+_Release date: December 28, 2026_
+
+### ✨ New Features
+
+- **Added fixed-rate swaps**
+  Choose a fixed rate for eligible pairs and amounts through ChangeNOW and Baltex. Before you confirm, the app shows the terms and how the quote compares with the floating rate. Swap details for supported providers now include support contacts and an option to copy the order ID.
+
+- **Added a satoshi display option for Bitcoin**
+  Choose BTC or sats in Display Options. The setting applies to amounts on the Bitcoin network, including balances, history, sending, receiving, and fees.
+
+### ⚙️ Improvements
+
+- **New Zcash wallets sync faster the first time**
+  New software wallets start scanning near their creation date. Saved restore heights are unchanged. Re-enabling Monero also preserves the wallet's original creation height.
+
+- **Updated the Monero core to 0.18.5.5**
+  Fixed rare crashes when syncing restored wallets or opening a wallet on Windows. If a node stops responding, the app can open the wallet with saved data instead of waiting indefinitely.
+
+- **Adjusted fee handling on Robinhood Chain**
+  The priority fee defaults to zero. You can still set it manually. Transaction confirmation is unavailable while the fee is recalculating.
+
+- **Improved Markets**
+  The calculator in Finance now links to the full staking screen for the selected coin. Staking labels are consistent, and the Markets settings button matches the other active controls.
+
+- **Improved memo handling for TRON transactions**
+  If a swap provider supplies a prepared transaction with a memo, the app preserves it and includes the extra charge in the total fee.
+
+### 🐛 Fixes
+
+- **Fixed missing history and balances for BTC, BCH, LTC, and DOGE, and missing TRC-20 balances**
+  The first sync after updating fills in missing transactions without restoring your wallet again. TRC-20 balances update even on addresses without TRX or when TronGrid history is unavailable.
+
+- **Fixed statuses and fees in TON history**
+  Completed operations no longer stay stuck in progress. Unspent TON returned by a contract no longer appears as a separate incoming transfer or inflates the fee. Contract call details show the amount sent and the destination address.
+
+- **Swaps stay in history if the connection drops during payment**
+  If the result is unknown, the order ID and swap status stay in history. A new attempt creates a new order instead of reusing the previous one.
+
+- **Fixed pending THORChain and Maya swap history**
+  Swaps paid with RUNE or CACAO now appear in transaction history even if the network doesn't respond or you close the screen during sending.
+
+- **Fixed balance visibility in Markets and Staking**
+  On the In Wallet tab, tap the total or flip your phone to hide or show balances again. When enabled in security settings, the flip gesture also works on the PIRATE, COSA, and wDASH staking screens.
+
+### 🖥️ Desktop
+
+- **Added Ledger support over USB on macOS, Windows, and Linux**
+  Connect your Ledger, view balances and history, receive funds, and confirm outgoing transactions on the device for supported networks.
+
+- **Added WalletConnect**
+  Connect dApps on supported EVM networks and Stellar using a QR code or link, manage sessions, and approve signing or transaction requests.
+
+- **Added app update checks**
+  The app notifies you when a new version is available and shows the release notes and download link for your operating system. Installation is manual.
+
 ## 🚀 Version 2.4.269 Update
 _Release date: December 23, 2026_
 
