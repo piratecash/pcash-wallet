@@ -3,8 +3,10 @@ package cash.p.terminal.modules.multiswap
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import cash.p.terminal.core.usecase.FetchSwapQuotesUseCase
+import cash.p.terminal.core.usecase.FetchFixedRateQuoteUseCase
+import cash.p.terminal.core.usecase.SwapQuoteFetchers
 import cash.p.terminal.modules.multiswap.action.ISwapProviderAction
+import cash.p.terminal.modules.multiswap.providers.IFixedRateSwapProvider
 import cash.p.terminal.modules.multiswap.providers.IMultiSwapProvider
 import cash.p.terminal.modules.multiswap.providers.SwapProvidersRegistry
 import cash.p.terminal.modules.multiswap.providers.SwapProvidersRepository
@@ -14,6 +16,7 @@ import io.horizontalsystems.core.DispatcherProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
@@ -29,6 +32,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.cancellation.CancellationException
 import java.math.BigDecimal
+import java.math.MathContext
 import java.math.RoundingMode
 import co.touchlab.kermit.Logger
 
@@ -36,9 +40,22 @@ private val logger = Logger.withTag("SwapQuoteService")
 
 enum class SwapQuoteSelectionTarget { Primary, RouteLeg2 }
 
+/** Whether the shown floating quote could be swapped at a fixed rate. */
+sealed interface FixedRateOffer {
+    /** There is no floating quote to compare with, or the fixed rate is already on. */
+    data object None : FixedRateOffer
+    data class NotInProvider(val title: String) : FixedRateOffer
+    data object NotForPair : FixedRateOffer
+    data object NotForAmount : FixedRateOffer
+    data object Checking : FixedRateOffer
+
+    /** Positive [differencePercent]: the fixed rate gives less than the floating one. */
+    data class Available(val differencePercent: BigDecimal) : FixedRateOffer
+}
+
 class SwapQuoteService(
     private val routeResolver: MultiSwapRouteResolver,
-    private val fetchSwapQuotesUseCase: FetchSwapQuotesUseCase,
+    private val quoteFetchers: SwapQuoteFetchers,
     private val swapProvidersRepository: SwapProvidersRepository,
     private val swapProvidersRegistry: SwapProvidersRegistry,
     private val backendSwapProvidersRepository: BackendSwapProvidersRepository,
@@ -76,6 +93,9 @@ class SwapQuoteService(
     private var quoting = false
     private var quotes: List<SwapProviderQuote> = listOf()
     private var preferredProvider: IMultiSwapProvider? = null
+
+    /** Null: the rate is floating. */
+    private var fixedRateProvider: IFixedRateSwapProvider? = null
     private var error by mutableStateOf<Throwable?>(null)
     private var quote: SwapProviderQuote? = null
     private var multiSwapRoute: MultiSwapRoute? = null
@@ -85,16 +105,20 @@ class SwapQuoteService(
     private var quotedInput: QuoteInput? = null
 
     private val currentInput: QuoteInput?
-        get() = QuoteInput(tokenIn ?: return null, tokenOut ?: return null, amount ?: return null, direction)
+        get() = quoteInput(tokenIn, tokenOut, amount, direction, fixedRateProvider)
 
     private val quoteMatchesInput: Boolean
         get() = quote != null && quotedInput == currentInput
 
-    /** Another address type on the same blockchain may still have a swap, so the error is not final while quoting. */
+    /**
+     * Another address type on the same blockchain may still have a swap, so the error is not final while quoting.
+     * The hint knows floating quotes only, so it would hide why there is no fixed rate.
+     */
     private val otherAddressTypeMayFit: Boolean
         get() {
             val out = tokenOut ?: return false
-            return noQuotes &&
+            return fixedRateProvider == null &&
+                noQuotes &&
                 out.hasAlternativeAddressTypes &&
                 !settings.hasCustomRecipient(out)
         }
@@ -128,6 +152,10 @@ class SwapQuoteService(
     val searchingOtherOptions = _searchingOtherOptions.asStateFlow()
 
     private val coroutineScope = CoroutineScope(dispatcherProvider.io + SupervisorJob())
+    private val fixedRateQuotes = FixedRateQuotes(quoteFetchers.fixedRate, coroutineScope)
+
+    /** Not in [State]: each of those restarts the quote timer. */
+    val fixedRateOffer = fixedRateQuotes.offer
     private var quotingJob: Job? = null
 
     /** The job whose chosen quote still resolves its token-out step; a newer user choice supersedes it. */
@@ -156,6 +184,13 @@ class SwapQuoteService(
     private fun onDisabledProvidersChanged(disabledIds: Set<String>) {
         val newlyEnabledIds = previousDisabledIds - disabledIds
         previousDisabledIds = disabledIds
+        val fixedProvider = fixedRateProvider
+        if (fixedProvider != null) {
+            // The cached quotes of the other providers are floating, none of them may replace the fixed one
+            if (swapProvidersRepository.isDisabled(fixedProvider.id)) changeFixedRateProvider(null)
+            recalculate()
+            return
+        }
         if (direction == SwapAmountDirection.Out &&
             newlyEnabledIds.any { id -> quotes.none { it.provider.id == id } }
         ) {
@@ -277,9 +312,15 @@ class SwapQuoteService(
                 addressHint = addressHint.takeIf { errorMayBeReplaced },
                 quoteMatchesInput = quoteMatchesInput,
                 hasDisabledProviders = disabledByUserProviders.isNotEmpty(),
+                fixedRateEnabled = fixedRateProvider != null,
             )
         }
         if (!_stateFlow.value.quoting) _searchingOtherOptions.value = false
+        fixedRateQuotes.updateOffer(
+            floatingQuote = quote.takeIf { fixedRateProvider == null },
+            input = quotedInput.takeIf { quoteMatchesInput },
+            twoStepRoute = multiSwapRoute != null,
+        )
     }
 
     suspend fun start() = withContext(dispatcherProvider.io) {
@@ -307,10 +348,7 @@ class SwapQuoteService(
         quotingJob?.cancel()
         quoting = false
         if (clearQuotes) {
-            quotes = listOf()
-            quote = null
-            multiSwapRoute = null
-            tokenOutAction = null
+            dropQuotes()
         }
         error = null
         addressHint = null
@@ -332,8 +370,11 @@ class SwapQuoteService(
                     quoting = true
                     emitState()
 
-                    val cexMinimum = cexMinimum(tokenIn, tokenOut, amount, direction)
-                    val newQuotes = fetchSwapQuotesUseCase(
+                    val fixedProvider = fixedRateProvider
+                    val input = QuoteInput(tokenIn, tokenOut, amount, direction, fixedProvider?.id)
+                    val cexMinimum = cexMinimumAmount.belowMinimum(tokenIn, tokenOut, amount, direction)
+                    val fixedRateRequest = fixedProvider?.let { async { fetchFixedRate(it, input, cexMinimum) } }
+                    val newQuotes = quoteFetchers.floating(
                         providers = if (direction == SwapAmountDirection.Out) {
                             enabledProviders
                         } else {
@@ -346,7 +387,8 @@ class SwapQuoteService(
                         settings = settings,
                         onProviderError = ::onProviderError,
                     )
-                    if (amount != this@SwapQuoteService.amount || direction != this@SwapQuoteService.direction) {
+                    val fixedRate = fixedRateRequest?.await()
+                    if (input != currentInput) {
                         return@launch // ignore outdated quotes
                     }
                     quotes = newQuotes
@@ -355,7 +397,9 @@ class SwapQuoteService(
                         swapProvidersRepository.isDisabled(it.provider.id)
                     }
 
-                    val selected = if (enabledQuotes.isEmpty()) {
+                    val selected = if (fixedProvider != null && fixedRate != null) {
+                        selectFixedRate(fixedProvider, fixedRate)
+                    } else if (enabledQuotes.isEmpty()) {
                         if (direction == SwapAmountDirection.In) {
                             tryFallbackToMultiSwapRoute(
                                 tokenIn,
@@ -383,29 +427,53 @@ class SwapQuoteService(
                             ?: enabledQuotes.firstOrNull()
                     }
 
-                    if (preferredProvider != null && quotes.none { it.provider == preferredProvider }) {
+                    val preferenceQuoted = fixedProvider != null || quotes.any { it.provider == preferredProvider }
+                    if (preferredProvider != null && !preferenceQuoted) {
                         preferredProvider = null
                     }
 
-                    if (!publishQuote(selected, QuoteInput(tokenIn, tokenOut, amount, direction))) return@launch
+                    if (!publishQuote(selected, input)) return@launch
                     if (otherAddressTypeMayFit) findAddressHint() else emitState()
                 } else {
                     // Amount is null or zero - clear quotes, don't set error yet
-                    quotes = listOf()
-                    quote = null
-                    multiSwapRoute = null
-                    tokenOutAction = null
+                    dropQuotes()
                     emitState()
                 }
             }
         } else {
             // Tokens are null - clear quotes
-            quotes = listOf()
-            quote = null
-            multiSwapRoute = null
-            tokenOutAction = null
+            dropQuotes()
             emitState()
         }
+    }
+
+    private fun dropQuotes() {
+        quotes = listOf()
+        quote = null
+        multiSwapRoute = null
+        tokenOutAction = null
+    }
+
+    private suspend fun fetchFixedRate(
+        provider: IFixedRateSwapProvider,
+        input: QuoteInput,
+        cexMinimum: BigDecimal?,
+    ): Result<SwapProviderQuote> {
+        if (cexMinimum == null || !provider.isCex) return fixedRateQuotes.fetch(provider, input)
+        val cexError = cexMinimumError(cexMinimum, input.tokenIn, input.tokenOut, input.direction)
+        return Result.failure(cexError ?: SwapRouteNotFound())
+    }
+
+    private fun selectFixedRate(
+        provider: IFixedRateSwapProvider,
+        fixedRate: Result<SwapProviderQuote>,
+    ): SwapProviderQuote? {
+        val fixedQuote = fixedRate.getOrNull()
+        quotes = (quotes.filterNot { it.provider.id == provider.id } + listOfNotNull(fixedQuote))
+            .sortedByBest(direction)
+        multiSwapRoute = null
+        error = fixedRate.exceptionOrNull()
+        return fixedQuote
     }
 
     private suspend fun findAddressHint() {
@@ -425,7 +493,8 @@ class SwapQuoteService(
         val tokenIn = tokenIn ?: return null
         val tokenOut = tokenOut ?: return null
         val amount = amount?.takeIf { it > BigDecimal.ZERO } ?: return null
-        val providers = enabledProviders.exceptCexWhen(cexMinimum(tokenIn, tokenOut, amount, direction) != null)
+        val cexMinimum = cexMinimumAmount.belowMinimum(tokenIn, tokenOut, amount, direction)
+        val providers = enabledProviders.exceptCexWhen(cexMinimum != null)
 
         return addressHintResolver.resolve(providers, tokenIn, tokenOut, amount, direction, settings)
     }
@@ -470,17 +539,6 @@ class SwapQuoteService(
         error = mergeAmountLimits(error, e)
     }
 
-    /** In the token of the field the user types into. */
-    private suspend fun cexMinimum(
-        tokenIn: Token,
-        tokenOut: Token,
-        amount: BigDecimal,
-        direction: SwapAmountDirection,
-    ): BigDecimal? = when (direction) {
-        SwapAmountDirection.In -> cexMinimumAmount.belowMinimum(tokenIn, amount)
-        SwapAmountDirection.Out -> cexMinimumAmount.belowMinimum(tokenOut, amount)
-    }
-
     /** Shown when nothing else serves the input but an enabled CEX would at [cexMinimum]. */
     private suspend fun cexMinimumError(
         cexMinimum: BigDecimal?,
@@ -490,7 +548,7 @@ class SwapQuoteService(
     ): SwapDepositTooSmall? {
         cexMinimum ?: return null
         val skippedCex = enabledProviders.filter { it.isCex }
-        if (fetchSwapQuotesUseCase.findSupportedProviders(skippedCex, tokenIn, tokenOut, direction).isEmpty()) {
+        if (quoteFetchers.floating.findSupportedProviders(skippedCex, tokenIn, tokenOut, direction).isEmpty()) {
             return null
         }
         return SwapDepositTooSmall(cexMinimum, belowCexThreshold = true)
@@ -503,7 +561,7 @@ class SwapQuoteService(
     ): Throwable = when {
         !noDirectProviders -> SwapRouteNotFound()
         disabledByUserProviders.isEmpty() -> NoSupportedSwapProvider()
-        fetchSwapQuotesUseCase
+        quoteFetchers.floating
             .findSupportedProviders(disabledByUserProviders, tokenIn, tokenOut)
             .isNotEmpty() -> NoEnabledSwapProvider()
         else -> NoSupportedSwapProvider()
@@ -559,6 +617,7 @@ class SwapQuoteService(
 
         tokenIn = token
         preferredProvider = null
+        changeFixedRateProvider(null)
         if (tokenOut == token) {
             tokenOut = null
         }
@@ -571,6 +630,7 @@ class SwapQuoteService(
 
         tokenOut = token
         preferredProvider = null
+        changeFixedRateProvider(null)
         settings = settings.withoutCustomRecipient(token)
         if (tokenIn == token) {
             tokenIn = null
@@ -593,6 +653,7 @@ class SwapQuoteService(
 
         amount = movedAmount
         direction = SwapAmountDirection.In
+        changeFixedRateProvider(null)
 
         runQuotation(clearQuotes = true)
         return movedAmount
@@ -618,6 +679,15 @@ class SwapQuoteService(
             return true
         }
 
+        val fixedProvider = fixedRateProvider
+        if (fixedProvider != null) {
+            if (quote.provider.id == fixedProvider.id) return true
+            preferredProvider = quote.provider
+            changeFixedRateProvider(null)
+            requoteForNewChoice()
+            return true
+        }
+
         preferredProvider = quote.provider
         val currentQuote = quotes.find { it.provider == quote.provider }
 
@@ -625,11 +695,7 @@ class SwapQuoteService(
         // A quote missing from the current list comes from an outdated picker snapshot and must
         // never be published as is - it may be a leg 1 quote whose amountOut is the intermediate token.
         if (multiSwapRoute != null || currentQuote == null) {
-            // Mark quoting synchronously so the swap button cannot act on the superseded quote
-            quoting = true
-            quotedInput = null
-            emitState()
-            runQuotation()
+            requoteForNewChoice()
         } else if (publicationInFlight) {
             // The older choice must not land over this one, and this provider needs its own token-out step
             publishCachedQuote(currentQuote)
@@ -638,6 +704,34 @@ class SwapQuoteService(
             emitState()
         }
         return true
+    }
+
+    /** Turning on takes the provider of the shown quote and does nothing when it has no fixed rate. */
+    fun setFixedRateEnabled(enabled: Boolean) {
+        if (enabled == (fixedRateProvider != null)) return
+        val provider = if (enabled) {
+            (quote?.provider as? IFixedRateSwapProvider)?.takeIf { multiSwapRoute == null } ?: return
+        } else {
+            null
+        }
+        if (provider != null) preferredProvider = provider
+        changeFixedRateProvider(provider)
+        requoteForNewChoice()
+    }
+
+    /** The listed quote of the provider gets the wrong rate type, so it must not stay selectable. */
+    private fun changeFixedRateProvider(provider: IFixedRateSwapProvider?) {
+        val affected = provider ?: fixedRateProvider ?: return
+        fixedRateProvider = provider
+        quotes = quotes.filterNot { it.provider.id == affected.id }
+    }
+
+    private fun requoteForNewChoice() {
+        // Mark quoting synchronously so the swap button cannot act on the superseded quote
+        quoting = true
+        quotedInput = null
+        emitState()
+        runQuotation()
     }
 
     fun reQuote() {
@@ -649,7 +743,7 @@ class SwapQuoteService(
         quotedInput = null
         coroutineScope.launch {
             quotingJob?.cancelAndJoin()
-            fetchSwapQuotesUseCase.invalidateSearchCache()
+            quoteFetchers.invalidateSearchCache()
             reQuote()
         }
     }
@@ -662,10 +756,6 @@ class SwapQuoteService(
 
     fun onActionStarted() {
         preferredProvider = quote?.provider
-    }
-
-    fun onActionCompleted() {
-        invalidateAndReQuote()
     }
 
     data class State(
@@ -685,20 +775,120 @@ class SwapQuoteService(
         val addressHint: SwapAddressHint? = null,
         val quoteMatchesInput: Boolean = false,
         val hasDisabledProviders: Boolean = false,
+        val fixedRateEnabled: Boolean = false,
     ) {
         /** An incomplete pair or an empty, zero or invalid amount sends no request, even while the debounce runs. */
         val requestsQuote: Boolean
             get() = tokenIn != null && tokenOut != null &&
                 (if (direction == SwapAmountDirection.In) amountIn else requestedAmountOut)?.signum() == 1
     }
-
-    private data class QuoteInput(
-        val tokenIn: Token,
-        val tokenOut: Token,
-        val amount: BigDecimal,
-        val direction: SwapAmountDirection,
-    )
 }
+
+private data class QuoteInput(
+    val tokenIn: Token,
+    val tokenOut: Token,
+    val amount: BigDecimal,
+    val direction: SwapAmountDirection,
+    val fixedRateProviderId: String?,
+)
+
+private fun quoteInput(
+    tokenIn: Token?,
+    tokenOut: Token?,
+    amount: BigDecimal?,
+    direction: SwapAmountDirection,
+    fixedRateProvider: IFixedRateSwapProvider?,
+): QuoteInput? =
+    if (tokenIn == null || tokenOut == null || amount == null) {
+        null
+    } else {
+        QuoteInput(tokenIn, tokenOut, amount, direction, fixedRateProvider?.id)
+    }
+
+/** Fixed-rate quotes, and the check whether the shown floating quote has a fixed-rate counterpart. */
+private class FixedRateQuotes(
+    private val fetchFixedRateQuoteUseCase: FetchFixedRateQuoteUseCase,
+    private val coroutineScope: CoroutineScope,
+) {
+    private val _offer = MutableStateFlow<FixedRateOffer>(FixedRateOffer.None)
+    val offer = _offer.asStateFlow()
+
+    private var checkJob: Job? = null
+    private var checkedQuote: SwapProviderQuote? = null
+    private var checkedInput: QuoteInput? = null
+
+    /** The quote, or the reason to show instead of it: there is no way back to a floating rate from here. */
+    suspend fun fetch(provider: IFixedRateSwapProvider, input: QuoteInput): Result<SwapProviderQuote> = try {
+        val quote = fetchFixedRateQuoteUseCase(
+            provider = provider,
+            tokenIn = input.tokenIn,
+            tokenOut = input.tokenOut,
+            amount = input.amount,
+            direction = input.direction,
+        )
+        Result.success(quote)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Throwable) {
+        Result.failure(e.takeIf { it.isAmountLimit || it is SwapFixedRateUnavailable } ?: SwapRouteNotFound())
+    }
+
+    /** Null [input]: the quote answers an older one. A refresh of the same input keeps the offer until the new answer. */
+    fun updateOffer(floatingQuote: SwapProviderQuote?, input: QuoteInput?, twoStepRoute: Boolean) {
+        val provider = floatingQuote?.provider
+        when {
+            provider == null -> reset(FixedRateOffer.None)
+            twoStepRoute -> reset(FixedRateOffer.NotForPair)
+            provider !is IFixedRateSwapProvider -> reset(FixedRateOffer.NotInProvider(provider.title))
+            input == null -> reset(FixedRateOffer.Checking)
+            floatingQuote !== checkedQuote -> check(floatingQuote, input, provider)
+            input != checkedInput -> checkJob?.cancel()
+        }
+    }
+
+    private fun reset(offer: FixedRateOffer) {
+        checkJob?.cancel()
+        checkedQuote = null
+        _offer.value = offer
+    }
+
+    private fun check(floatingQuote: SwapProviderQuote, input: QuoteInput, provider: IFixedRateSwapProvider) {
+        checkJob?.cancel()
+        if (input != checkedInput || checkedQuote?.provider?.id != provider.id) {
+            _offer.value = FixedRateOffer.Checking
+        }
+        checkedQuote = floatingQuote
+        checkedInput = input
+        checkJob = coroutineScope.launch {
+            val offer = fetchOffer(floatingQuote, provider)
+            currentCoroutineContext().ensureActive()
+            if (floatingQuote === checkedQuote) _offer.value = offer
+        }
+    }
+
+    private suspend fun fetchOffer(
+        floatingQuote: SwapProviderQuote,
+        provider: IFixedRateSwapProvider,
+    ): FixedRateOffer = try {
+        val fixedQuote = fetchFixedRateQuoteUseCase(
+            provider = provider,
+            tokenIn = floatingQuote.tokenIn,
+            tokenOut = floatingQuote.tokenOut,
+            amount = floatingQuote.amountIn,
+            direction = SwapAmountDirection.In,
+        )
+        FixedRateOffer.Available(fixedRateDifferencePercent(fixedQuote.amountOut, floatingQuote.amountOut))
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: SwapFixedRateUnavailable) {
+        FixedRateOffer.NotForPair
+    } catch (e: Throwable) {
+        if (e.isAmountLimit) FixedRateOffer.NotForAmount else FixedRateOffer.Checking
+    }
+}
+
+private fun fixedRateDifferencePercent(fixedOut: BigDecimal, floatingOut: BigDecimal): BigDecimal =
+    (floatingOut - fixedOut).multiply(BigDecimal(100)).divide(floatingOut, MathContext.DECIMAL64)
 
 /** The smallest minimum wins over any maximum; of maximums the largest known one. */
 private fun mergeAmountLimits(current: Throwable?, new: Throwable): Throwable = when {
@@ -728,3 +918,14 @@ private val Throwable?.meansNoProviders: Boolean
 
 private fun List<IMultiSwapProvider>.exceptCexWhen(belowCexMinimum: Boolean): List<IMultiSwapProvider> =
     if (belowCexMinimum) filterNot { it.isCex } else this
+
+/** In the token of the field the user types into. */
+private suspend fun CexMinimumAmount.belowMinimum(
+    tokenIn: Token,
+    tokenOut: Token,
+    amount: BigDecimal,
+    direction: SwapAmountDirection,
+): BigDecimal? = when (direction) {
+    SwapAmountDirection.In -> belowMinimum(tokenIn, amount)
+    SwapAmountDirection.Out -> belowMinimum(tokenOut, amount)
+}

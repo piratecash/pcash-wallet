@@ -2,6 +2,7 @@ package cash.p.terminal.network.baltex
 
 import cash.p.terminal.network.baltex.api.BaltexApi
 import cash.p.terminal.network.baltex.data.entity.BackendBaltexResponseError
+import cash.p.terminal.network.baltex.data.entity.request.CreateExchangeBaltexRequest
 import cash.p.terminal.network.baltex.data.repository.BaltexRepository
 import cash.p.terminal.network.changenow.domain.entity.TransactionStatusEnum
 import cash.p.terminal.network.data.Decoder
@@ -12,6 +13,7 @@ import cash.p.terminal.network.yifi.respondJson
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
+import io.ktor.client.engine.mock.toByteArray
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
@@ -31,19 +33,7 @@ import java.math.BigDecimal
 import java.security.MessageDigest
 import kotlin.test.assertFailsWith
 
-class BaltexRepositoryTest {
-
-    @Before
-    fun setUp() {
-        startKoin {
-            modules(module { single { Decoder(NetworkEnvironment("cash.p.terminal.dev", isDebug = true)) } })
-        }
-    }
-
-    @After
-    fun tearDown() {
-        stopKoin()
-    }
+class BaltexRepositoryTest : BaltexRepositoryTestBase() {
 
     @Test
     fun getRate_anyRequest_sendsReferrerIdHeader() = runTest {
@@ -169,8 +159,91 @@ class BaltexRepositoryTest {
         }
     }
 
-    private fun repository(
-        handler: MockRequestHandleScope.(HttpRequestData) -> HttpResponseData,
+    private fun sha256Hex(value: String): String =
+        MessageDigest.getInstance("SHA-256").digest(value.toByteArray()).joinToString("") { "%02x".format(it) }
+}
+
+class BaltexRepositoryRateFlowTest : BaltexRepositoryTestBase() {
+
+    @Test
+    fun getRate_floating_sendsNoFlow() = runTest {
+        var parameters = emptySet<String>()
+        repository { request ->
+            parameters = request.url.parameters.names()
+            respondJson("""{"min":"0.1","max":null,"toAmount":"2"}""")
+        }.getRate("btc", "btc", "zec", "zec", BigDecimal.ONE)
+
+        assertEquals(setOf("fromCurrency", "fromNetwork", "toCurrency", "toNetwork", "amount"), parameters)
+    }
+
+    @Test
+    fun getRate_fixed_sendsFlowAndReturnsRateIdAndMax() = runTest {
+        var flow: String? = null
+        val rate = repository { request ->
+            flow = request.url.parameters["flow"]
+            respondJson("""{"min":"0.1","max":"5","toAmount":"2","rateId":"r1"}""")
+        }.getRate("btc", "btc", "zec", "zec", BigDecimal.ONE, "fixed-rate")
+
+        assertEquals("fixed-rate", flow)
+        assertEquals("r1", rate.rateId)
+        assertEquals(BigDecimal("5"), rate.max)
+    }
+
+    @Test
+    fun createExchange_floating_bodyUnchanged() = runTest {
+        var body = ""
+        repository { request ->
+            body = request.bodyText()
+            respondJson(exchangeJson())
+        }.createExchange(exchangeRequest())
+
+        assertEquals("{$EXCHANGE_FIELDS}", body)
+    }
+
+    @Test
+    fun createExchange_fixed_sendsRateIdAndMapsOrderTerms() = runTest {
+        var body = ""
+        val exchange = repository { request ->
+            body = request.bodyText()
+            respondJson(exchangeJson(""","flow":"fixed-rate","amountFromRequested":"1.5""""))
+        }.createExchange(exchangeRequest().copy(flow = "fixed-rate", rateId = "r1"))
+
+        assertEquals("""{$EXCHANGE_FIELDS,"flow":"fixed-rate","rateId":"r1"}""", body)
+        assertEquals("fixed-rate", exchange.flow)
+        assertEquals(BigDecimal("1.5"), exchange.amountFrom)
+        assertEquals(BigDecimal("0.7"), exchange.amountTo)
+    }
+
+    private fun exchangeRequest() =
+        CreateExchangeBaltexRequest("btc", "btc", "zec", "zec", "1.5", "receive", "refund")
+
+    private fun exchangeJson(extra: String = "") =
+        """{"id":"bx-1","status":"pending","request":{"depositAddress":"dep","amountToRequested":"0.7"$extra}}"""
+
+    private companion object {
+        const val EXCHANGE_FIELDS = """"fromCurrency":"btc","fromNetwork":"btc","toCurrency":"zec",""" +
+            """"toNetwork":"zec","fromAmount":"1.5","address":"receive","refundAddress":"refund""""
+    }
+}
+
+abstract class BaltexRepositoryTestBase {
+
+    @Before
+    fun setUp() {
+        startKoin {
+            modules(module { single { Decoder(NetworkEnvironment("cash.p.terminal.dev", isDebug = true)) } })
+        }
+    }
+
+    @After
+    fun tearDown() {
+        stopKoin()
+    }
+
+    protected suspend fun HttpRequestData.bodyText() = body.toByteArray().decodeToString()
+
+    protected fun repository(
+        handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData,
     ): BaltexRepository {
         val client = HttpClient(MockEngine { request -> handler(request) }) {
             install(ContentNegotiation) {
@@ -179,7 +252,4 @@ class BaltexRepositoryTest {
         }
         return BaltexRepository(BaltexApi(client))
     }
-
-    private fun sha256Hex(value: String): String =
-        MessageDigest.getInstance("SHA-256").digest(value.toByteArray()).joinToString("") { "%02x".format(it) }
 }

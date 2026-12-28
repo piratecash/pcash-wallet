@@ -1,9 +1,13 @@
 package cash.p.terminal.modules.multiswap.providers
 
 import cash.p.terminal.core.TestDispatcherProvider
+import cash.p.terminal.modules.multiswap.SwapAmountOutOfRange
 import cash.p.terminal.modules.multiswap.SwapDepositTooSmall
+import cash.p.terminal.modules.multiswap.SwapExecutionMode
 import cash.p.terminal.modules.multiswap.SwapFinalQuoteEvm
+import cash.p.terminal.modules.multiswap.SwapFixedRateUnavailable
 import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionData
+import cash.p.terminal.network.baltex.data.entity.BackendBaltexResponseError
 import cash.p.terminal.network.baltex.data.repository.BaltexRepository
 import cash.p.terminal.network.baltex.domain.entity.BaltexCurrency
 import cash.p.terminal.network.baltex.domain.entity.BaltexExchange
@@ -29,10 +33,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.math.BigDecimal
 import kotlin.test.assertFailsWith
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 class BaltexProviderTest {
 
     private val dispatcher = UnconfinedTestDispatcher()
+    private var now = 1_000_000L
     private val walletUseCase = mockk<WalletUseCase>(relaxed = true)
     private val repository = mockk<BaltexRepository>()
     private val accountManager = mockk<IAccountManager>(relaxed = true) {
@@ -195,21 +202,145 @@ class BaltexProviderTest {
     }
 
     @Test
-    fun onTransactionCompleted_afterFinalQuote_nextFinalQuoteCreatesNewExchange() = runTest(dispatcher) {
+    fun onDepositStarted_afterFinalQuote_nextFinalQuoteCreatesNewExchange() = runTest(dispatcher) {
         provider.start()
 
         provider.fetchFinalQuote(btc, ton)
         provider.fetchFinalQuote(btc, ton)
         coVerify(exactly = 1) { repository.createExchange(any()) }
 
-        provider.onTransactionCompleted(
-            buildSwapProviderTransaction(SwapProvider.BALTEX, "bx-1"),
-            mockk(relaxed = true),
-        )
+        provider.onDepositStarted(buildSwapProviderTransaction(SwapProvider.BALTEX, "bx-1"))
         provider.fetchFinalQuote(btc, ton)
 
         coVerify(exactly = 2) { repository.createExchange(any()) }
     }
+
+    @Test
+    fun fetchFixedRateQuote_available_asksFixedFlow() = runTest(dispatcher) {
+        provider.start()
+        fixedRateIs(BaltexRate(null, BigDecimal("1.9"), rateId = "rate"))
+
+        val quote = provider.fetchFixedRateQuote(btc, ton, BigDecimal.ONE, SwapExecutionMode.ExactIn)
+
+        assertEquals(BigDecimal("1.9"), quote.amountOut)
+        assertTrue(quote.fixedRate)
+    }
+
+    @Test
+    fun fetchFixedRateQuote_limitCrossed_throwsThatLimit() = runTest(dispatcher) {
+        provider.start()
+
+        fixedRateIs(BaltexRate(min = BigDecimal("3"), toAmount = null))
+        assertEquals(BigDecimal("3"), assertFailsWith<SwapDepositTooSmall> { fixedQuote() }.minValue)
+
+        fixedRateIs(BaltexRate(min = BigDecimal("0.1"), toAmount = null, max = BigDecimal("0.5")))
+        assertEquals(BigDecimal("0.5"), assertFailsWith<SwapAmountOutOfRange> { fixedQuote() }.maxValue)
+    }
+
+    @Test
+    fun fetchFixedRateQuote_noFixedRateForPair_throwsUnavailable() = runTest(dispatcher) {
+        provider.start()
+
+        fixedRateIs(BaltexRate(min = null, toAmount = BigDecimal("2"), rateId = null))
+        assertFailsWith<SwapFixedRateUnavailable> { fixedQuote() }
+
+        coEvery { repository.getRate(any(), any(), any(), any(), any(), "fixed-rate") } throws
+            BackendBaltexResponseError(statusCode = 404)
+        assertFailsWith<SwapFixedRateUnavailable> { fixedQuote() }
+    }
+
+    @Test
+    fun fetchFixedRateFinalQuote_order_isFixedAndValidForTwoMinutes() = runTest(dispatcher) {
+        startWithFixedOrders()
+
+        val quote = fixedFinalQuote()
+
+        assertEquals(BigDecimal("0.5"), quote.amountOutMin)
+        assertEquals(now + 120_000, quote.validUntilMillis)
+        assertEquals(true, quote.swapProviderTransaction?.fixedRate)
+        coVerify { repository.createExchange(match { it.flow == "fixed-rate" && it.rateId == "rate" }) }
+    }
+
+    @Test
+    fun fetchFixedRateFinalQuote_requestedAgain_reusesOrderUntilItExpires() = runTest(dispatcher) {
+        startWithFixedOrders()
+
+        fixedFinalQuote()
+        now += 118_999
+        fixedFinalQuote()
+        coVerify(exactly = 1) { repository.createExchange(any()) }
+
+        now += 1
+        fixedFinalQuote()
+        coVerify(exactly = 2) { repository.createExchange(any()) }
+    }
+
+    @Test
+    fun fetchFixedRateFinalQuote_orderIsNotWhatWasAsked_isRejected() = runTest(dispatcher) {
+        startWithFixedOrders()
+
+        listOf(
+            exchange().copy(amountFrom = BigDecimal.ONE, flow = "standard"),
+            exchange().copy(amountFrom = BigDecimal("1.1"), flow = "fixed-rate"),
+            exchange().copy(amountFrom = null, flow = "fixed-rate"),
+        ).forEach { order ->
+            coEvery { repository.createExchange(any()) } returns order
+            assertFailsWith<IllegalStateException> { fixedFinalQuote() }
+        }
+        coVerify(exactly = 3) { repository.createExchange(any()) }
+    }
+
+    @Test
+    fun fetchFixedRateFinalQuote_memoOnInputChainWithoutMemo_isRejected() = runTest(dispatcher) {
+        startWithFixedOrders()
+        coEvery { repository.createExchange(any()) } returns
+            exchange(memo = "777").copy(amountFrom = BigDecimal.ONE, flow = "fixed-rate")
+
+        assertFailsWith<SwapDepositMemoUnsupported> { fixedFinalQuote() }
+    }
+
+    @Test
+    fun fetchFinalQuote_afterFixedOrder_createsFloatingOrderWithoutRateId() = runTest(dispatcher) {
+        startWithFixedOrders()
+        fixedFinalQuote()
+
+        val quote = provider.fetchFinalQuote(btc, ton)
+
+        assertNull(quote.amountOutMin)
+        assertEquals(false, quote.swapProviderTransaction?.fixedRate)
+        coVerify(exactly = 1) { repository.createExchange(match { it.flow == null && it.rateId == null }) }
+    }
+
+    @Test
+    fun onDepositStarted_paidFixedOrder_isNotOfferedAgain() = runTest(dispatcher) {
+        startWithFixedOrders()
+        fixedFinalQuote()
+
+        provider.onDepositStarted(buildSwapProviderTransaction(SwapProvider.BALTEX, "bx-1").copy(fixedRate = true))
+        fixedFinalQuote()
+
+        coVerify(exactly = 2) { repository.createExchange(any()) }
+    }
+
+    private suspend fun startWithFixedOrders() {
+        provider.start()
+        provider.fixedRateOrders.clock = object : Clock {
+            override fun now() = Instant.fromEpochMilliseconds(now)
+        }
+        fixedRateIs(BaltexRate(null, BigDecimal("0.5"), rateId = "rate"))
+        coEvery { repository.createExchange(any()) } returns
+            exchange().copy(amountFrom = BigDecimal("1.0"), flow = "fixed-rate")
+    }
+
+    private fun fixedRateIs(rate: BaltexRate) {
+        coEvery { repository.getRate(any(), any(), any(), any(), any(), "fixed-rate") } returns rate
+    }
+
+    private suspend fun fixedQuote() =
+        provider.fetchFixedRateQuote(btc, ton, BigDecimal.ONE, SwapExecutionMode.ExactIn)
+
+    private suspend fun fixedFinalQuote() =
+        provider.fetchFixedRateFinalQuote(btc, ton, BigDecimal.ONE, SwapExecutionMode.ExactIn)
 
     private suspend fun BaltexProvider.fetchFinalQuote(from: Token, to: Token) =
         fetchFinalQuote(from, to, BigDecimal.ONE, emptyMap(), null, mockk(relaxed = true))

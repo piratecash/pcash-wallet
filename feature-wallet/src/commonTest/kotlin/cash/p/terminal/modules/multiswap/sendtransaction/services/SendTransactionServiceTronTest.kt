@@ -5,6 +5,7 @@ import cash.p.terminal.core.TransactionMaybeSentException
 import cash.p.terminal.core.cancelAndAwait
 import cash.p.terminal.core.ethereum.CautionViewItem
 import cash.p.terminal.core.managers.LocallyCreatedTransactionRepository
+import cash.p.terminal.ledger.domain.LedgerNotFoundException
 import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionData
 import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionServiceState
 import cash.p.terminal.modules.offline.OfflineOperationGate
@@ -116,6 +117,7 @@ class SendTransactionServiceTronTest : KoinTest {
         every { adapterManager.getAdjustedBalanceData(any()) } returns BalanceData(BigDecimal.TEN)
         every { adapter.trxBalanceData } returns BalanceData(BigDecimal.TEN)
         every { adapter.isOwnAddress(any()) } returns false
+        every { adapter.memoFee(any()) } returns null
         every { adapter.accountResourcesFlow } returns MutableStateFlow<AccountResources?>(null)
         every { balanceHiddenManager.anyWalletVisibilityChangedFlow } returns emptyFlow()
         mockkObject(Translator)
@@ -244,6 +246,21 @@ class SendTransactionServiceTronTest : KoinTest {
     }
 
     @Test
+    fun setSendTransactionData_trxCoversFeeLimitButNotMemo_notSendable() = runOnServiceThread {
+        val transaction = createdTransaction()
+        coEvery { adapter.estimateFee(transaction) } throws TransactionError.NoFunctionSelector(mockk(relaxed = true))
+        every { adapter.memoFee(transaction) } returns Fee.Memo(1_000_000)
+        every { adapter.trxBalanceData } returns BalanceData(BigDecimal("3.5"))
+        val service = startService()
+
+        service.setSendTransactionData(SendTransactionData.Tron.WithCreateTransaction(transaction))
+        val state = service.awaitState { it.networkFee != null }
+
+        assertFalse(state.sendable)
+        assertEquals(0, BigDecimal("4").compareTo(state.networkFee?.primary?.value))
+    }
+
+    @Test
     fun send_rejectedByNetwork_newDataIsSendableAgain() = runOnServiceThread {
         val service = serviceAfterFailedSend(TransactionError.BroadcastFailed("SIGERROR", "bad", null))
         assertTrue(service.stateFlow.value.cautions.single().type == CautionViewItem.Type.Error)
@@ -256,6 +273,14 @@ class SendTransactionServiceTronTest : KoinTest {
     }
 
     @Test
+    fun send_failsBeforeTheBroadcast_staysSendable() = runOnServiceThread {
+        val service = serviceAfterFailedSend(LedgerNotFoundException())
+
+        assertTrue(service.stateFlow.value.cautions.isEmpty())
+        assertTrue(service.stateFlow.value.sendable)
+    }
+
+    @Test
     fun send_maybeSent_warningSurvivesNewData() = runOnServiceThread {
         val service = serviceAfterFailedSend(TransactionMaybeSentException("hash", null, null))
 
@@ -263,6 +288,16 @@ class SendTransactionServiceTronTest : KoinTest {
         val state = service.awaitState { it.networkFee != null }
 
         assertEquals(CautionViewItem.Type.Warning, state.cautions.single().type)
+    }
+
+    @Test
+    fun setSendTransactionData_collectorsNotRunYet_sendsToTheNewAddress() = runOnServiceThread {
+        val service = SendTransactionServiceTron(trxToken)
+
+        service.setSendTransactionData(SendTransactionData.Tron.Regular(TRON_ADDRESS, BigDecimal.ONE))
+        service.send()
+
+        coVerify { adapter.send(amount = BigDecimal.ONE, to = any(), feeLimit = any()) }
     }
 
     private val sentContract = mockk<TriggerSmartContract>(relaxed = true)

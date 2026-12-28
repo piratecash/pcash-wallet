@@ -3,7 +3,10 @@ package cash.p.terminal.modules.multiswap.sendtransaction.services
 import cash.p.terminal.core.ISendMoneroAdapter
 import cash.p.terminal.core.MoneroSpendReadiness
 import cash.p.terminal.core.TestDispatcherProvider
+import cash.p.terminal.core.ethereum.CautionViewItem
 import cash.p.terminal.core.managers.PendingTransactionRegistrar
+import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionData
+import cash.p.terminal.modules.send.monero.SendMoneroAddressService
 import cash.p.terminal.modules.send.monero.SendMoneroFeeService
 import cash.p.terminal.modules.send.ton.FeeStatus
 import cash.p.terminal.wallet.IAccountManager
@@ -26,12 +29,14 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkConstructor
 import io.mockk.mockkObject
 import io.mockk.unmockkAll
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.io.IOException
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -139,6 +144,26 @@ class SendTransactionServiceMoneroTest : KoinTest {
         )
 
         assertTrue(service.stateFlow.value.cautions.isEmpty())
+    }
+
+    @Test
+    fun setSendTransactionData_afterFailedSend_dropsTheOldErrorAndInstallsTheOrder() = runTest(dispatcher) {
+        // The address check needs the native library.
+        mockkConstructor(SendMoneroAddressService::class)
+        every { adapter.sendAllowed() } returns true
+        val address = MutableStateFlow(SendMoneroAddressService.State(null, null, canBeSend = false))
+        every { anyConstructed<SendMoneroAddressService>().stateFlow } returns address
+        every { anyConstructed<SendMoneroAddressService>().setAddress(any()) } answers {
+            address.value = SendMoneroAddressService.State(firstArg(), null, canBeSend = true)
+        }
+        val service = SendTransactionServiceMonero(token)
+        service.updateCautions(IOException("timeout"))
+        assertEquals(CautionViewItem.Type.Error, service.stateFlow.value.cautions.single().type)
+
+        service.setSendTransactionData(SendTransactionData.Monero(address = "address", amount = FEE))
+
+        assertTrue(service.stateFlow.value.cautions.isEmpty())
+        assertTrue(service.stateFlow.value.sendable)
     }
 
     @Test

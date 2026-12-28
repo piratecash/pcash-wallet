@@ -13,11 +13,13 @@ import cash.p.terminal.modules.multiswap.exchange.LegStatus
 import cash.p.terminal.modules.multiswap.exchange.MultiSwapExchangeViewModel.Companion.mapStatus
 import cash.p.terminal.network.changenow.domain.entity.TransactionStatusEnum
 import cash.p.terminal.network.changenow.domain.entity.toStatus
+import cash.p.terminal.wallet.amount.CoinAmountFormatter
 import io.horizontalsystems.core.Translator
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.MarketKitWrapper
 import cash.p.terminal.wallet.coinImageUrl
-import io.horizontalsystems.core.IAppNumberFormatter
+import io.horizontalsystems.core.entities.BlockchainType
+import java.math.BigDecimal
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import cash.p.terminal.resources.Res
@@ -38,7 +40,7 @@ import org.jetbrains.compose.resources.StringResource
 class MultiSwapExchangesViewModel(
     private val pendingMultiSwapStorage: PendingMultiSwapStorage,
     private val marketKit: MarketKitWrapper,
-    private val numberFormatter: IAppNumberFormatter,
+    private val coinAmountFormatter: CoinAmountFormatter,
     private val swapProviderTransactionsStorage: SwapProviderTransactionsStorage,
     private val accountManager: IAccountManager,
 ) : ViewModel() {
@@ -82,12 +84,12 @@ class MultiSwapExchangesViewModel(
             coinIconUrlIn = coinImageUrl(swap.coinUidIn),
             coinIconUrlIntermediate = coinImageUrl(swap.coinUidIntermediate),
             coinIconUrlOut = coinImageUrl(swap.coinUidOut),
-            amountInFormatted = numberFormatter.formatCoinFull(swap.amountIn, coinCodeIn, 8),
+            amountInFormatted = formatAmount(swap.amountIn, swap.blockchainTypeIn, coinCodeIn),
             amountIntermediateFormatted = swap.leg1AmountOut?.let {
-                numberFormatter.formatCoinFull(it, coinCodeIntermediate, 8)
+                formatAmount(it, swap.blockchainTypeIntermediate, coinCodeIntermediate)
             } ?: "--- $coinCodeIntermediate",
-            amountOutFormatted = numberFormatter.formatCoinFull(
-                swap.leg2AmountOut ?: swap.expectedAmountOut, coinCodeOut, 8
+            amountOutFormatted = formatAmount(
+                swap.leg2AmountOut ?: swap.expectedAmountOut, swap.blockchainTypeOut, coinCodeOut
             ),
             activeLine = activeLine,
             statusText = resolveStatusText(swap, leg1Status, leg2Status),
@@ -120,6 +122,12 @@ class MultiSwapExchangesViewModel(
         }
         return Translator.getString(Res.string.transaction_swap_status_confirming)
     }
+
+    private fun formatAmount(amount: BigDecimal, blockchainTypeUid: String, coinCode: String): String =
+        coinAmountFormatter.full(
+            amount,
+            coinAmountFormatter.unit(BlockchainType.fromUid(blockchainTypeUid), coinCode, 8),
+        )
 
     private fun coinCode(uid: String) = marketKit.coin(uid)?.code ?: uid
 

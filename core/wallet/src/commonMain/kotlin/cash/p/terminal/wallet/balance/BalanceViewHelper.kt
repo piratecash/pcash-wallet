@@ -1,5 +1,9 @@
 package cash.p.terminal.wallet.balance
 
+import cash.p.terminal.core.getKoinInstance
+import cash.p.terminal.wallet.AdapterState
+import cash.p.terminal.wallet.amount.AmountUnit
+import cash.p.terminal.wallet.amount.CoinAmountFormatter
 import io.horizontalsystems.core.IAppNumberFormatter
 import io.horizontalsystems.core.entities.Currency
 import cash.p.terminal.wallet.models.CoinPrice
@@ -9,25 +13,25 @@ import java.math.BigDecimal
 object BalanceViewHelper {
 
     fun getPrimaryAndSecondaryValues(
-        balance: BigDecimal,
+        item: BalanceItem,
+        unit: AmountUnit,
         visible: Boolean,
         fullFormat: Boolean,
-        coinDecimals: Int,
-        dimmed: Boolean,
-        coinPrice: CoinPrice?,
         currency: Currency,
         balanceViewType: BalanceViewType
     ): Pair<DeemedValue<String>, DeemedValue<String>> {
+        val balance = item.balanceData.total
+        val dimmed = item.state !is AdapterState.Synced
         val coinValueStr = coinValue(
             balance = balance,
             visible = visible,
             fullFormat = fullFormat,
-            coinDecimals = coinDecimals,
+            unit = unit,
             dimmed = dimmed
         )
         val currencyValueStr = currencyValue(
             balance = balance,
-            coinPrice = coinPrice,
+            coinPrice = item.coinPrice,
             visible = visible,
             fullFormat = fullFormat,
             currency = currency,
@@ -54,14 +58,14 @@ object BalanceViewHelper {
         balance: BigDecimal,
         visible: Boolean,
         fullFormat: Boolean,
-        coinDecimals: Int,
+        unit: AmountUnit,
         dimmed: Boolean
     ): DeemedValue<String> {
-        val numberFormatter: IAppNumberFormatter by inject(IAppNumberFormatter::class.java)
+        val formatter = getKoinInstance<CoinAmountFormatter>()
         val formatted = if (fullFormat) {
-            numberFormatter.formatCoinFull(balance, null, coinDecimals)
+            formatter.full(balance, unit, showCode = false)
         } else {
-            numberFormatter.formatCoinShort(balance, null, coinDecimals)
+            formatter.short(balance, unit, showCode = false)
         }
 
         return DeemedValue(formatted, dimmed, visible)

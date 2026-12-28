@@ -5,6 +5,7 @@ import cash.p.terminal.modules.multiswap.ISwapQuote
 import cash.p.terminal.modules.multiswap.SwapAmountAccuracy
 import cash.p.terminal.modules.multiswap.SwapExecutionMode
 import cash.p.terminal.modules.multiswap.SwapProviderQuote
+import cash.p.terminal.modules.multiswap.providers.IFixedRateSwapProvider
 import cash.p.terminal.modules.multiswap.providers.IMultiSwapProvider
 import cash.p.terminal.wallet.Token
 import io.horizontalsystems.core.CurrencyManager
@@ -46,9 +47,10 @@ class IterativeExactOutSearch(
         tokenOut: Token,
         target: BigDecimal,
         settings: Map<String, Any?>,
+        fixedRate: Boolean = false,
         onProviderError: ((IMultiSwapProvider, Throwable) -> Unit)? = null,
     ): SwapProviderQuote? {
-        val key = Key(provider.id, tokenIn, tokenOut, target, settings.hashCode())
+        val key = Key(provider.id, tokenIn, tokenOut, target, settings.hashCode(), fixedRate)
         val entry = mutex.withLock {
             cachedResult(key)?.let { return it }
             inFlight[key]?.also { it.waiters++ } ?: createInFlight(
@@ -101,6 +103,7 @@ class IterativeExactOutSearch(
                 target,
                 settings,
                 onProviderError,
+                key.fixedRate,
             )
             if (result != null) {
                 cache(key, entry.generation, result)
@@ -148,9 +151,10 @@ class IterativeExactOutSearch(
         target: BigDecimal,
         settings: Map<String, Any?>,
         onProviderError: ((IMultiSwapProvider, Throwable) -> Unit)?,
+        fixedRate: Boolean,
     ): SwapProviderQuote? {
         return try {
-            performSearch(provider, tokenIn, tokenOut, target, settings)
+            performSearch(provider, tokenIn, tokenOut, target, settings, fixedRate)
                 .also {
                     if (it == null) logger.d { "Exact-out search did not converge: ${provider.id}" }
                 }
@@ -169,13 +173,19 @@ class IterativeExactOutSearch(
         tokenOut: Token,
         target: BigDecimal,
         settings: Map<String, Any?>,
+        fixedRate: Boolean,
     ): SwapProviderQuote? {
         val upperTarget = target.multiply(ACCEPTANCE_MULTIPLIER)
         val progress = SearchProgress(initialCandidate(tokenIn, tokenOut, target))
 
         repeat(MAX_REQUESTS) {
             val candidate = progress.nextUnattempted(tokenIn.decimals) ?: return null
-            val quote = provider.fetchQuote(tokenIn, tokenOut, candidate, settings)
+            val quote = if (fixedRate) {
+                (provider as IFixedRateSwapProvider)
+                    .fetchFixedRateQuote(tokenIn, tokenOut, candidate, SwapExecutionMode.ExactIn)
+            } else {
+                provider.fetchQuote(tokenIn, tokenOut, candidate, settings)
+            }
             val current = Probe(candidate, quote.amountOut)
             if (current.output >= target && current.output <= upperTarget) {
                 return estimatedQuote(provider, quote)
@@ -320,6 +330,7 @@ class IterativeExactOutSearch(
         val tokenOut: Token,
         val target: BigDecimal,
         val settingsHash: Int,
+        val fixedRate: Boolean,
     )
 
     private class InFlight(

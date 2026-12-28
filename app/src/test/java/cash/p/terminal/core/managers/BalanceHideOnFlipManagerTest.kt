@@ -1,12 +1,19 @@
 package cash.p.terminal.core.managers
 
+import cash.p.terminal.core.App
 import cash.p.terminal.core.ILocalStorage
 import cash.p.terminal.core.TestDispatcherProvider
+import cash.p.terminal.ui_compose.components.HudHelper
 import io.horizontalsystems.core.BackgroundManager
 import io.horizontalsystems.core.BackgroundManagerState
+import io.horizontalsystems.core.CoreApp
 import io.horizontalsystems.core.IPinComponent
+import io.mockk.Runs
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
 import io.mockk.verify
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -18,6 +25,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import org.junit.After
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -32,6 +40,13 @@ import org.junit.Test
 class BalanceHideOnFlipManagerTest {
 
     private val flipEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    private val flipHiddenResult = MutableSharedFlow<Boolean>()
+    private val balanceHidden = MutableStateFlow(true)
+
+    @After
+    fun tearDown() {
+        unmockkObject(App, HudHelper)
+    }
 
     @Test
     fun flip_whileLocked_doesNotToggleBalanceNorStartDetector() = runTest(UnconfinedTestDispatcher()) {
@@ -159,6 +174,20 @@ class BalanceHideOnFlipManagerTest {
             verify(exactly = 1) { balanceHiddenManager.toggleBalanceHiddenOnFlip() }
         }
 
+    @Test
+    fun pendingInfo_balanceRevealedWithoutAFlip_isDropped() = runTest(UnconfinedTestDispatcher()) {
+        mockkObject(App, HudHelper)
+        every { App.instance } returns mockk<CoreApp>(relaxed = true)
+        every { HudHelper.vibrateDouble(any(), any(), any()) } just Runs
+        val (manager, _) = createManager(flipDetector(), mockk(relaxed = true), MutableStateFlow(false))
+        flipHiddenResult.emit(true)
+        assertTrue(manager.pendingInfo.value)
+
+        balanceHidden.value = false
+
+        assertFalse(manager.pendingInfo.value)
+    }
+
     private fun flipDetector(supported: Boolean = true): DeviceFlipDetector = mockk(relaxed = true) {
         every { flipEvents } returns this@BalanceHideOnFlipManagerTest.flipEvents
         every { isSupported } returns supported
@@ -184,7 +213,8 @@ class BalanceHideOnFlipManagerTest {
         lockedFlow: MutableStateFlow<Boolean>,
         dispatcher: CoroutineDispatcher = UnconfinedTestDispatcher(testScheduler),
     ): Pair<BalanceHideOnFlipManager, ILocalStorage> {
-        every { balanceHiddenManager.flipHiddenResult } returns MutableSharedFlow()
+        every { balanceHiddenManager.flipHiddenResult } returns flipHiddenResult
+        every { balanceHiddenManager.balanceHiddenFlow } returns balanceHidden
         val backgroundManager = mockk<BackgroundManager> {
             every { stateFlow } returns MutableStateFlow(BackgroundManagerState.EnterForeground)
         }

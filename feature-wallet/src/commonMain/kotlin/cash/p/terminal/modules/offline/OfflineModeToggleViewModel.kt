@@ -18,6 +18,7 @@ import cash.p.terminal.resources.offline_mode_state_degraded
 import cash.p.terminal.wallet.IAdapterManager
 import cash.p.terminal.wallet.IWalletManager
 import cash.p.terminal.wallet.Wallet
+import cash.p.terminal.wallet.amount.CoinAmountFormatter
 import cash.p.terminal.wallet.badge
 import cash.p.terminal.wallet.balance.BalanceViewHelper
 import cash.p.terminal.wallet.entities.Coin
@@ -50,6 +51,7 @@ class OfflineModeToggleViewModel(
     private val offlineModeUseCase: OfflineModeUseCase,
     private val walletManager: IWalletManager,
     private val adapterManager: IAdapterManager,
+    private val coinAmountFormatter: CoinAmountFormatter,
 ) : ViewModel() {
 
     private val key = OfflineKey(wallet.account.id, wallet.token.blockchainType)
@@ -135,7 +137,7 @@ class OfflineModeToggleViewModel(
                         balance = balance,
                         visible = true,
                         fullFormat = true,
-                        coinDecimals = member.decimal,
+                        unit = coinAmountFormatter.unit(member.token),
                         dimmed = false,
                     ).value,
                 )

@@ -87,7 +87,7 @@ fun ButtonSecondaryYellow(
             backgroundColor = ComposeAppTheme.colors.brandDefault,
             contentColor = ComposeAppTheme.colors.buttonPrimaryBrandContent,
             disabledBackgroundColor = ComposeAppTheme.colors.buttonPrimaryDisabledBackground,
-            disabledContentColor = ComposeAppTheme.colors.textDisabled,
+            disabledContentColor = ComposeAppTheme.colors.buttonPrimaryDisabledContent,
         ),
         content = {
             Text(

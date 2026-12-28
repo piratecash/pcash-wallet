@@ -44,14 +44,24 @@ class SendTronFeeService(private val adapter: ISendTronAdapter, private val feeT
 
     suspend fun setCreatedTransaction(createdTransaction: CreatedTransaction) {
         invalidateFees()
+        val generation = estimateGeneration
         // Keep the original fee_limit for sending — estimation only affects displayed fee
         this.feeLimit = createdTransaction.raw_data.fee_limit
         refreshFees(createdTransaction)
         // Fall back to fee_limit if estimation failed, so fee balance check still works
-        if (fee == null && feeLimit != null) {
-            fee = feeLimit?.toBigDecimal()?.movePointLeft(feeToken.decimals)
+        if (generation == estimateGeneration && fee == null) {
+            feeLimit?.let { applyFeeLimitAsFee(it, adapter.memoFee(createdTransaction)) }
         }
         emitState()
+    }
+
+    private fun applyFeeLimitAsFee(feeLimit: Long, memoFee: Fee.Memo?) {
+        val feeLimitCost = feeLimit.toBigDecimal().movePointLeft(feeToken.decimals)
+        // The network charges for the memo on top of fee_limit.
+        val memoBreakdown = memoFee?.let { listOf(it).toTronFeeBreakdown(feeToken.decimals) }
+        val total = feeLimitCost + (memoBreakdown?.totalFee ?: BigDecimal.ZERO)
+        fee = total
+        breakdown = memoBreakdown?.copy(totalFee = total, feeLimit = feeLimit)
     }
 
     suspend fun setTronAddress(address: Address?) {

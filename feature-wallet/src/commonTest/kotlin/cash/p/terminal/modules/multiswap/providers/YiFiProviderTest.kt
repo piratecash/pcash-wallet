@@ -305,16 +305,22 @@ class YiFiProviderTest {
     }
 
     @Test
-    fun onTransactionCompleted_afterFinalQuote_nextFinalQuoteCreatesNewOrder() = runTest(dispatcher) {
-        val transaction = buildSwapProviderTransaction(SwapProvider.YIFI, "tx-1")
-        val result = mockk<SendTransactionResult>(relaxed = true)
-
+    fun onDepositStarted_afterFinalQuote_nextFinalQuoteCreatesNewOrder() = runTest(dispatcher) {
         fetchFinalQuote()
         fetchFinalQuote()
-        provider.onTransactionCompleted(transaction, result)
+        provider.onDepositStarted(buildSwapProviderTransaction(SwapProvider.YIFI, "tx-1"))
         fetchFinalQuote()
 
         coVerify(exactly = 2) { repository.createSwap(any()) }
+    }
+
+    @Test
+    fun onTransactionCompleted_deposit_isRecorded() {
+        val transaction = buildSwapProviderTransaction(SwapProvider.YIFI, "tx-1")
+        val result = mockk<SendTransactionResult>(relaxed = true)
+
+        provider.onTransactionCompleted(transaction, result)
+
         verify { providerSupport.onTransactionCompleted(transaction, result, null) }
     }
 

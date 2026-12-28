@@ -24,8 +24,8 @@ import kotlinx.coroutines.launch
  * foreground && enabled && !locked && an active screen owner. This keeps the accelerometer
  * listener running only while the feature is usable on the current screen, routes each flip to the serialized
  * [BalanceHiddenManager.toggleBalanceHiddenOnFlip], and exposes a durable [pendingInfo] latch that
- * keeps the "balance hidden" info sheet pending until consumed even when the flip happened on a
- * non-Balance screen.
+ * keeps the "balance hidden" info sheet pending until it is consumed or the balance is shown again, even
+ * when the flip happened on a non-Balance screen.
  */
 class BalanceHideOnFlipManager(
     private val deviceFlipDetector: DeviceFlipDetector,
@@ -75,6 +75,12 @@ class BalanceHideOnFlipManager(
             balanceHiddenManager.flipHiddenResult.collect { nowHidden ->
                 HudHelper.vibrateDouble(App.instance)
                 _pendingInfo.value = nowHidden && !localStorage.balanceHideOnFlipInfoSuppressed
+            }
+        }
+
+        scope.launch {
+            balanceHiddenManager.balanceHiddenFlow.collect { hidden ->
+                if (!hidden) _pendingInfo.value = false
             }
         }
     }

@@ -27,6 +27,7 @@ import cash.p.terminal.modules.receive.ReceiveModule
 import cash.p.terminal.modules.receive.viewmodels.ReceiveMoneroUiState
 import cash.p.terminal.ui_compose.entities.ViewState
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
+import cash.p.terminal.wallet.amount.AmountUnit
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -126,6 +127,7 @@ class ReceiveAddressCardLayoutTest {
                 ReceiveAddressScreen(
                     title = "Receive BEAM",
                     uiState = state.value,
+                    amountUnit = AmountUnit("BEAM", 8),
                     setAmount = {},
                     onBackPress = {},
                     closeModule = {},
@@ -172,6 +174,7 @@ class ReceiveAddressCardLayoutTest {
                 ReceiveAddressScreen(
                     title = "Receive BTC",
                     uiState = state.value,
+                    amountUnit = AmountUnit("BEAM", 8),
                     setAmount = {},
                     onBackPress = {},
                     closeModule = {},
@@ -242,6 +245,7 @@ class ReceiveAddressCardLayoutTest {
                 ReceiveAddressScreen(
                     title = "Receive BEAM",
                     uiState = state.value,
+                    amountUnit = AmountUnit("BEAM", 8),
                     setAmount = {},
                     onBackPress = {},
                     closeModule = {},
@@ -267,6 +271,7 @@ class ReceiveAddressCardLayoutTest {
                 ReceiveAddressScreen(
                     title = "Receive BEAM",
                     uiState = uiState,
+                    amountUnit = AmountUnit("BEAM", 8),
                     setAmount = {},
                     onBackPress = {},
                     closeModule = {},

@@ -22,6 +22,7 @@ import cash.p.terminal.wallet.WalletFactory
 import cash.p.terminal.wallet.entities.BalanceData
 import cash.p.terminal.wallet.entities.Coin
 import cash.p.terminal.wallet.entities.TokenType
+import cash.p.terminal.wallet.testCoinAmountFormatter
 import io.horizontalsystems.core.IAppNumberFormatter
 import io.horizontalsystems.core.Translator
 import io.horizontalsystems.core.entities.Blockchain
@@ -77,7 +78,12 @@ class OfflineModeToggleViewModelTest {
     fun setUp() {
         Dispatchers.setMain(dispatcher)
         stopKoin()
-        startKoin { modules(module { single { numberFormatter } }) }
+        startKoin {
+            modules(module {
+                single { numberFormatter }
+                single { testCoinAmountFormatter(numberFormatter) }
+            })
+        }
         mockkObject(Translator)
 
         every { Translator.getString(Res.string.offline_mode_settings_description, *anyVararg()) } answers {
@@ -118,6 +124,7 @@ class OfflineModeToggleViewModelTest {
         offlineModeUseCase = offlineModeUseCase,
         walletManager = walletManager,
         adapterManager = adapterManager,
+        coinAmountFormatter = testCoinAmountFormatter(numberFormatter),
     )
 
     private fun stubBalances(members: List<Wallet>) {

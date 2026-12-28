@@ -30,6 +30,7 @@ import cash.p.terminal.modules.settings.security.autolock.AutoLockInterval
 import cash.p.terminal.modules.theme.ThemeType
 import cash.p.terminal.wallet.BalanceSortType
 import cash.p.terminal.wallet.Derivation
+import cash.p.terminal.wallet.amount.BitcoinUnit
 import cash.p.terminal.wallet.balance.BalanceViewType
 import cash.p.terminal.wallet.entities.EncryptedString
 import cash.p.terminal.wallet.hardware.HardwareCardVerificationStorage
@@ -126,6 +127,8 @@ class LocalStorageManager(
     private val DASH_PEERS = "dash_peers"
     private val MONERO_SKIP_NEW_ADDRESS_CONFIRM = "monero_skip_new_address_confirm"
     private val CALCULATOR_MODE_ENABLED = "calculator_mode_enabled"
+    private val ROUNDING_AMOUNT_MAIN_PAGE = "rounding_amount_main_page"
+    private val BITCOIN_UNIT = "bitcoin_unit"
     private val PREVIOUS_APP_ICON = "previous_app_icon"
     private val CALCULATOR_AUTO_LOCK_OPTION = "calculator_auto_lock_option"
 
@@ -135,6 +138,14 @@ class LocalStorageManager(
     private val _smartMiddleEnabledFlow =
         MutableStateFlow(preferences.getBoolean(SMART_MIDDLE_ENABLED, true))
     override val smartMiddleEnabledFlow = _smartMiddleEnabledFlow.asStateFlow()
+
+    private val _isRoundingAmountMainPageFlow =
+        MutableStateFlow(preferences.getBoolean(ROUNDING_AMOUNT_MAIN_PAGE, true))
+    override val isRoundingAmountMainPageFlow = _isRoundingAmountMainPageFlow.asStateFlow()
+
+    private val _bitcoinUnitFlow =
+        MutableStateFlow(BitcoinUnit.fromName(preferences.getString(BITCOIN_UNIT, null)))
+    override val bitcoinUnitFlow = _bitcoinUnitFlow.asStateFlow()
 
     private val gson by lazy { Gson() }
 
@@ -269,6 +280,8 @@ class LocalStorageManager(
     override fun clear() {
         hardwareCardVerificationStorage.clear { preferences.edit { clear() } }
         _smartMiddleEnabledFlow.value = true
+        _isRoundingAmountMainPageFlow.value = true
+        _bitcoinUnitFlow.value = BitcoinUnit.Btc
     }
 
     override var currentTheme: ThemeType
@@ -727,10 +740,19 @@ class LocalStorageManager(
 
     override val priceChangeIntervalFlow = MutableStateFlow(priceChangeInterval)
 
-    override var isRoundingAmountMainPage by preferences.delegate(
-        key = "rounding_amount_main_page",
-        default = true
-    )
+    override var isRoundingAmountMainPage: Boolean
+        get() = isRoundingAmountMainPageFlow.value
+        set(value) {
+            preferences.edit { putBoolean(ROUNDING_AMOUNT_MAIN_PAGE, value) }
+            _isRoundingAmountMainPageFlow.value = value
+        }
+
+    override var bitcoinUnit: BitcoinUnit
+        get() = bitcoinUnitFlow.value
+        set(value) {
+            preferences.edit { putString(BITCOIN_UNIT, value.name) }
+            _bitcoinUnitFlow.value = value
+        }
 
     override var transactionFiltersEnabled by preferences.delegate(
         key = "transaction_filter_enabled",

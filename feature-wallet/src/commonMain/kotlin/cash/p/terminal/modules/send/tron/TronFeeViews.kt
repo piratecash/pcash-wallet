@@ -20,6 +20,7 @@ import cash.p.terminal.resources.tron_fee_covered_free
 import cash.p.terminal.resources.tron_fee_covered_staked
 import cash.p.terminal.resources.tron_fee_energy_contract
 import cash.p.terminal.resources.tron_fee_energy_own
+import cash.p.terminal.resources.tron_fee_memo
 import cash.p.terminal.resources.tron_resource_available_of
 import cash.p.terminal.resources.tron_resource_bandwidth
 import cash.p.terminal.resources.tron_resource_energy
@@ -92,7 +93,10 @@ fun TronFeeBreakdown.toTronFeeRows(
         }
         TronFeeRow(Res.string.tron_resource_bandwidth, formatter.formatResource(it.points), listOfNotNull(detail))
     }
-    return listOfNotNull(energyRow, bandwidthRow)
+    val memoRow = memoFee?.let {
+        TronFeeRow(Res.string.tron_fee_memo, formatter.formatCoinFull(it, coinCode, decimals), details = emptyList())
+    }
+    return listOfNotNull(energyRow, bandwidthRow, memoRow)
 }
 
 private fun AccountResources.Resource.toRow(title: StringResource, formatter: IAppNumberFormatter, hidden: Boolean) =
@@ -218,6 +222,7 @@ private fun TronFeeRowsPreview() {
                         "345",
                         listOf(TronFeeDetail(Res.string.tron_fee_covered_free)),
                     ),
+                    TronFeeRow(Res.string.tron_fee_memo, "1 TRX", details = emptyList()),
                 ),
                 borderTop = false,
             )

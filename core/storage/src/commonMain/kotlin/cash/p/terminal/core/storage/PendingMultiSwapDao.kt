@@ -34,9 +34,6 @@ interface PendingMultiSwapDao {
     )
     suspend fun updateLeg2(id: String, status: String, amountOut: BigDecimal?, transactionId: String?)
 
-    @Query("UPDATE PendingMultiSwap SET leg1ProviderTransactionId = :providerTransactionId WHERE id = :id")
-    suspend fun setLeg1ProviderTransactionId(id: String, providerTransactionId: String)
-
     @Query("UPDATE PendingMultiSwap SET leg1InfoRecordUid = :recordUid WHERE id = :id AND leg1InfoRecordUid IS NULL")
     suspend fun setLeg1InfoRecordUid(id: String, recordUid: String)
 

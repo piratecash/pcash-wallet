@@ -111,6 +111,8 @@ class DesktopStorageSession private constructor(
 
     internal fun secretFieldsKey(): ByteArray? = if (closed) null else keys.secretFields
 
+    internal val walletConnectKey: ByteArray? get() = if (closed) null else keys.walletConnect
+
     /** The level in this chain that [candidate] opens; null when it belongs to another root or a level above. */
     internal fun levelOpenedBy(candidate: VaultSession): Int? =
         candidate.payload()?.use { parts.chain.levelOpenedBy(it.slotKey) }
@@ -169,10 +171,11 @@ class DesktopStorageSession private constructor(
         }
     }
 
-    private class SessionKeys(val secretFields: ByteArray, val sharedNames: ByteArray) {
+    private class SessionKeys(val secretFields: ByteArray, val sharedNames: ByteArray, val walletConnect: ByteArray) {
         fun wipe() {
             secretFields.fill(0)
             sharedNames.fill(0)
+            walletConnect.fill(0)
         }
     }
 
@@ -216,6 +219,7 @@ class DesktopStorageSession private constructor(
                 val keys = SessionKeys(
                     secretFields = checkNotNull(vaultSession.secretFieldsKey()),
                     sharedNames = checkNotNull(vaultSession.sharedNamesKey()),
+                    walletConnect = checkNotNull(vaultSession.walletConnectKey()),
                 )
                 tryOrNull { environment.slots.alignFileAttributes() }
                 return DesktopStorageSession(

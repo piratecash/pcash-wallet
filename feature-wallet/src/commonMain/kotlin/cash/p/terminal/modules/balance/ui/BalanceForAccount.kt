@@ -31,6 +31,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cash.p.terminal.core.Caution
+import cash.p.terminal.core.getKoinInstance
 import cash.p.terminal.feature.wallet.WalletSendPages
 import cash.p.terminal.navigation.rememberQrScannerLauncher
 import cash.p.terminal.modules.backupalert.BackupAlert
@@ -48,6 +49,7 @@ import cash.p.terminal.modules.manageaccounts.ManageAccountsModule
 import cash.p.terminal.modules.manageaccounts.ManageAccountsPage
 import cash.p.terminal.modules.managewallets.ManageWalletsPage
 import cash.p.terminal.modules.moneroconfigure.ScreenBackHandler
+import cash.p.terminal.modules.walletconnect.WalletConnectEntry
 import cash.p.terminal.navigation.AppPages
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.resources.Button_Cancel
@@ -177,6 +179,7 @@ private fun UnlockedBalanceAccountContent(
     LaunchedEffect(viewModel.walletConnectPairingFailed) {
         if (viewModel.walletConnectPairingFailed) { showInvalidUrlSheet = true; viewModel.onHandleRoute() }
     }
+    WalletConnectNotSupportedEffect(navigation, viewModel)
     BackupAlert(navigation)
     val navigateToTokenBalance: (BalanceViewItem2) -> Unit =
         rememberDebouncedAction { item -> navigation.slideFromRight(TokenBalancePage(item.wallet)) }
@@ -217,6 +220,16 @@ private fun UnlockedBalanceAccountContent(
         onDismissExcludedInfo = viewModel::onExcludedInfoDismissed,
         onCloseZcashMigration = viewModel::zcashMigrationAlertHandled,
     )
+}
+
+@Composable
+private fun WalletConnectNotSupportedEffect(navigation: HSNavigation, viewModel: BalanceViewModel) {
+    LaunchedEffect(viewModel.walletConnectNotSupported) {
+        viewModel.walletConnectNotSupported?.let {
+            getKoinInstance<WalletConnectEntry>().openNotSupported(navigation, it)
+            viewModel.onHandleRoute()
+        }
+    }
 }
 
 @Composable

@@ -8,14 +8,14 @@ import java.math.BigDecimal
 import java.util.Locale
 import kotlin.time.Instant
 
-fun previewPremiumFormatter(): PremiumFormatter = PremiumFormatter(
-    NumberFormatter(
-        object : ILanguageManager {
-            override val currentLanguage = "en"
-            override var currentLocaleTag = "en"
-            override var currentLocale: Locale = Locale.US
-        }
-    )
+fun previewPremiumFormatter(): PremiumFormatter = PremiumFormatter(previewNumberFormatter())
+
+internal fun previewNumberFormatter() = NumberFormatter(
+    object : ILanguageManager {
+        override val currentLanguage = "en"
+        override var currentLocaleTag = "en"
+        override var currentLocale: Locale = Locale.US
+    }
 )
 
 /** One state per screen variant: shared by the @Previews and by screenshot tests of other modules. */

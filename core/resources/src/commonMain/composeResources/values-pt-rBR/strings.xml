@@ -485,6 +485,7 @@
     <string name="tron_fee_covered_staked">do staking</string>
     <string name="tron_fee_energy_own">%1$s própria</string>
     <string name="tron_fee_energy_contract">%1$s pelo contrato</string>
+    <string name="tron_fee_memo">Taxa do memo</string>
     <string name="tron_activation_caution">O endereço do destinatário ainda não está ativado na TRON. A rede cobrará %1$s para ativá-lo.</string>
 
     <!--Network Fee Warning-->
@@ -556,6 +557,12 @@
     <string name="WalletConnect_Error_UnsupportedMethods">Métodos não suportados: %s</string>
     <string name="WalletConnect_Error_UnsupportedEvents">Eventos não suportados: %s</string>
     <string name="WalletConnect_Error_RequestNotFoundError">Erro: solicitação não encontrada</string>
+    <string name="wallet_connect_request_expired">A solicitação expirou</string>
+    <string name="wallet_connect_unavailable">O WalletConnect não está disponível. Reinicie o aplicativo.</string>
+    <string name="wallet_connect_request_already_answered">A solicitação já foi respondida</string>
+    <string name="wallet_connect_transaction_status_unknown">O status da transação é desconhecido. Verifique o histórico de transações.</string>
+    <string name="wallet_connect_answer_not_delivered">A transação foi enviada, mas a resposta não foi entregue ao dApp.</string>
+    <string name="wallet_connect_request_before_update">Esta solicitação chegou antes da atualização. Verifique o histórico de transações e repita-a no dApp.</string>
     <string name="WalletConnect_NoConnection">Você não tem nenhuma dApp conectada</string>
     <string name="WalletConnect_PendingRequests">Solicitações pendentes</string>
     <string name="wallet_connect_verify_scam_title">Golpe conhecido</string>
@@ -703,6 +710,28 @@
     <string name="swap_providers_mandatory_toast">Este provedor não pode ser desativado</string>
     <string name="swap_no_enabled_providers">Nenhum provedor ativo</string>
     <string name="swap_estimated_amount_warning">O valor recebido é estimado e pode mudar.</string>
+    <string name="swap_fixed_rate">Taxa fixa</string>
+    <string name="swap_fixed_rate_unavailable_provider">Indisponível em %1$s</string>
+    <string name="swap_fixed_rate_unavailable_pair">Indisponível para este par</string>
+    <string name="swap_fixed_rate_unavailable_amount">Indisponível para este valor</string>
+    <string name="swap_fixed_rate_info">Com uma taxa variável, o valor a receber pode mudar antes de o swap terminar. Uma taxa fixa trava o valor por tempo limitado, geralmente a um preço um pouco pior.</string>
+    <string name="swap_fixed_rate_warning">O valor a receber fica travado, mas %1$s executa o swap de acordo com as próprias condições.</string>
+    <string name="swap_fixed_rate_warning_difference">A taxa é %1$s% pior que a variável.</string>
+    <string name="swap_fixed_rate_term_time">Entendo que a taxa vale por tempo limitado: se os fundos chegarem a %1$s mais tarde, o swap pode parar</string>
+    <string name="swap_fixed_rate_term_support">Entendo que o swap pode travar e que somente o suporte de %1$s pode devolver os fundos ou continuar o swap</string>
+    <string name="swap_fixed_rate_term_no_cancel">Entendo que a P.CASH não pode cancelar nem reembolsar o swap</string>
+    <string name="swap_fixed_rate_form_notice">A taxa vale enquanto o cronômetro da cotação estiver correndo. Se o swap atrasar, fale com o suporte de %1$s — a P.CASH não pode cancelar o swap.</string>
+    <string name="swap_fixed_rate_confirm_notice">A taxa fixa vale enquanto a cotação estiver ativa. Se os fundos chegarem a %1$s mais tarde, o swap pode parar — nesse caso, somente o suporte de %1$s pode ajudar.</string>
+    <string name="swap_fixed_rate_expired_notice">A taxa fixa não é mais válida. Atualize a cotação — a nova taxa e o valor a receber podem ser diferentes.</string>
+    <string name="swap_fixed_rate_delayed_notice">O swap está demorando mais que o normal. Com taxa fixa, somente o suporte de %1$s pode devolver os fundos ou continuar o swap — informe o ID da troca.</string>
+    <string name="swap_fixed_rate_unavailable_error">A taxa fixa está indisponível. Desative-a ou escolha outro par.</string>
+    <string name="swap_rate_type">Taxa</string>
+    <string name="swap_rate_type_fixed">Fixa</string>
+    <string name="swap_provider_support">Suporte de %1$s</string>
+    <string name="swap_provider_support_description">Este swap é executado por %1$s. Para dúvidas sobre a taxa, um atraso ou um reembolso, fale com o suporte de %1$s e informe o ID da troca.</string>
+    <string name="swap_provider_support_description_without_id">Este swap é executado por %1$s. Para dúvidas sobre a taxa, um atraso ou um reembolso, fale com o suporte de %1$s.</string>
+    <string name="swap_provider_support_id">ID da troca</string>
+    <string name="swap_provider_support_email">E-mail</string>
     <string name="swap_reapprove_required">O limite aprovado não é mais suficiente. Aprove o valor atualizado.</string>
     <string name="swap_reapprove_action">Aprovar limite atualizado</string>
     <string name="swap_no_providers_for_this_amount">Sem provedores para este valor</string>
@@ -873,7 +902,6 @@
     <string name="TransactionInfo_AnnouncedAmount">Valor anunciado</string>
     <string name="transaction_info_executed_amount">Valor executado</string>
     <string name="swap_result_pending_info">O valor estará disponível após a conclusão da troca</string>
-    <string name="TransactionInfo_PriceImpact">Impacto no preço</string>
     <string name="swap_duration">Duração da troca</string>
     <string name="swap_duration_approximate">~%1$s</string>
     <string name="TransactionInfo_ExecutedRate">Taxa executada</string>
@@ -1329,7 +1357,6 @@
     <string name="token_guide_address_usually_starts_with">O endereço geralmente começa com</string>
     <string name="token_guide_own_address_version">próprio de cada versão</string>
     <string name="token_guide_own_address_variant">próprio de cada tipo</string>
-    <string name="token_guide_staking">Staking</string>
     <string name="token_guide_staking_available">Disponível</string>
     <string name="token_guide_staking_unavailable">Indisponível</string>
     <string name="token_guide_contract">Contrato</string>
@@ -1810,10 +1837,10 @@ O aplicativo permite que você crie um backup com uma senha simples para sua con
     <string name="Contacts_Error_DefinedName">O nome já existe</string>
 
     <!-- Stacking screen -->
-    <string name="stacking">Stacking</string>
+    <string name="staking">Staking</string>
     <string name="no_active_stacking">Não há transações de staking ativas.</string>
-    <string name="no_active_stacking_pirate_description">Staking PIRATE: Comece com 100 tokens e ganhe _annual_interest_ de retorno anual!</string>
-    <string name="no_active_stacking_cosanta_description">Staking COSANTA: Comece com 1 token e ganhe _annual_interest_ de retorno anual!</string>
+    <string name="no_active_stacking_pirate_description">Staking de PIRATE: Comece com 100 tokens e ganhe _annual_interest_ de retorno anual!</string>
+    <string name="no_active_stacking_cosanta_description">Staking de COSANTA: Comece com 1 token e ganhe _annual_interest_ de retorno anual!</string>
     <string name="buy_to_activate_premium">⭐ Mantenha PIRATE e COSA para ativar funcionalidades adicionais. As condições estão na página Premium.</string>
     <string name="tokens">tokens</string>
     <string name="buy_pirate">Comprar PirateCash</string>
@@ -1934,9 +1961,9 @@ O aplicativo permite que você crie um backup com uma senha simples para sua con
     <string name="staking_chart_mode_both">Ambos</string>
     <string name="staking_chart_no_fiat_estimate">Sem estimativa em %1$s</string>
     <string name="payouts_history">Payouts History</string>
-    <string name="pos_calculator">POS Calculator</string>
-    <string name="pos_calculator_pirate_description">Calculation of profitability mining PirateCash staking in the pool.</string>
-    <string name="pos_calculator_cosanta_description">Calculation of profitability mining Cosanta in the pool.</string>
+    <string name="pos_calculator">Calculadora POS</string>
+    <string name="pos_calculator_pirate_description">Cálculo da rentabilidade da mineração de PirateCash com staking no pool.</string>
+    <string name="pos_calculator_cosanta_description">Cálculo da rentabilidade da mineração de Cosanta no pool.</string>
     <string name="enter_coin_amount">Enter Coin Amount</string>
     <string name="period">Period</string>
     <string name="done">Done</string>
@@ -1947,6 +1974,7 @@ O aplicativo permite que você crie um backup com uma senha simples para sua con
 
     <!-- Display options -->
     <string name="display_options">Opções de exibição</string>
+    <string name="display_options_bitcoin_unit">Unidade do Bitcoin</string>
     <string name="display_options_price_period">Período de preço</string>
     <string name="display_options_percent_change">% Mudança</string>
     <string name="display_options_price_change">Mudança de preço</string>
@@ -2177,19 +2205,21 @@ O aplicativo permite que você crie um backup com uma senha simples para sua con
     <string name="update_interval_month">1M</string>
     <string name="update_last_check_date">Última verificação: %1$s</string>
     <string name="update_available_title">Nova atualização disponível</string>
-    <string name="update_up_to_date">A atualização está atualizada</string>
+    <string name="update_up_to_date">Você tem a versão mais recente</string>
     <string name="update_now">Atualizar agora</string>
     <string name="update_source">Fonte: %1$s</string>
     <string name="update_details_ellipsis">Detalhes…</string>
     <string name="update_details">Detalhes</string>
     <string name="update_version_label">Versão %1$s</string>
-    <string name="update_current_version_section">Versão atual</string>
+    <string name="update_current_version_section">Versão mais recente</string>
     <string name="update_old_versions_section">VERSÕES ANTIGAS</string>
     <string name="update_checking">Verificando atualizações…</string>
+    <string name="update_check_failed">Não foi possível verificar as atualizações</string>
     <string name="update_improvements_fixes">Nesta atualização: %1$d melhorias, %2$d correções</string>
     <string name="update_source_google_play">Play Market</string>
     <string name="update_source_fdroid">F-Droid</string>
     <string name="update_source_github">GitHub</string>
+    <string name="file_size_megabytes">%1$d MB</string>
     <string name="update_screen_title">Atualizações</string>
     <string name="update_interval_day_full">1 dia</string>
     <string name="update_interval_week_full">1 semana</string>
@@ -3191,6 +3221,7 @@ O aplicativo permite que você crie um backup com uma senha simples para sua con
     <string name="swap_status_enter_amount">Informe quanto você quer pagar ou receber.</string>
     <string name="swap_status_calculating">Comparando taxas e calculando a comissão…</string>
     <string name="swap_status_invalid_amount">Confira o valor. São permitidas até %1$d casas decimais.</string>
+    <string name="swap_status_whole_sats">Confira o valor. Os sats são informados como número inteiro.</string>
     <string name="swap_status_zero_amount">O valor precisa ser maior que zero.</string>
     <string name="swap_status_no_coin">Você não tem %1$s na carteira. Escolha outra moeda.</string>
     <string name="swap_status_insufficient_hidden">%1$s insuficiente. Reduza o valor.</string>
@@ -3632,7 +3663,6 @@ O aplicativo permite que você crie um backup com uma senha simples para sua con
     <string name="market_finance_portfolio_note">Variação no período com os saldos atuais</string>
     <string name="market_finance_ecosystem_period">Moedas do ecossistema P.CASH · últimas 24 horas</string>
     <string name="market_finance_volume">Volume</string>
-    <string name="market_finance_staking">Staking</string>
     <string name="market_finance_calculate_staking">Calcular staking</string>
     <string name="market_staking_invalid">Digite de 0,000001 a 9.999.999, com até 6 casas decimais.</string>
     <string name="market_staking_rate">Taxa indicativa</string>

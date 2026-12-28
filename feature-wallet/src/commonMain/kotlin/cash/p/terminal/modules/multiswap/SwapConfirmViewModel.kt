@@ -10,6 +10,9 @@ import cash.p.terminal.wallet.managers.IBalanceHiddenManager
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlin.concurrent.Volatile
+import kotlin.time.Clock
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
@@ -37,9 +40,12 @@ import cash.p.terminal.entities.PendingMultiSwap
 import cash.p.terminal.entities.SwapProviderTransaction
 import cash.p.terminal.modules.multiswap.providers.IMultiSwapProvider
 import cash.p.terminal.modules.multiswap.providers.IExactOutSwapProvider
+import cash.p.terminal.modules.multiswap.providers.IFixedRateSwapProvider
 import cash.p.terminal.modules.multiswap.providers.InsufficientAllowanceCaution
 import cash.p.terminal.modules.multiswap.providers.OffChainSwapProvider
 import cash.p.terminal.modules.multiswap.providers.SwapDepositMemoUnsupported
+import cash.p.terminal.modules.multiswap.support.SwapProviderSupport
+import cash.p.terminal.modules.multiswap.support.support
 import cash.p.terminal.modules.multiswap.providers.isOffChain
 import cash.p.terminal.modules.multiswap.providers.requiredInput
 import cash.p.terminal.modules.multiswap.sendtransaction.ISendTransactionService
@@ -49,6 +55,7 @@ import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionServiceS
 import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionSettings
 import cash.p.terminal.modules.multiswap.sendtransaction.services.SendTransactionServiceMonero
 import cash.p.terminal.modules.multiswap.sendtransaction.SwapTransactionServiceFactory
+import cash.p.terminal.modules.multiswap.sendtransaction.isBeforeBroadcast
 import cash.p.terminal.modules.multiswap.ui.DataField
 import cash.p.terminal.modules.send.BaseSendViewModel
 import cash.p.terminal.modules.send.hardwareWalletErrorMessage
@@ -93,7 +100,6 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.StringResource
 import org.koin.java.KoinJavaComponent.inject
 import java.math.BigDecimal
-import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.cancellation.CancellationException
@@ -144,18 +150,18 @@ class SwapConfirmViewModel(
         private set
 
     override fun getEstimatedFee(): BigDecimal? = sendTransactionState.networkFee?.primary?.value
-    override fun onSendRequested() = executeSwap()
+    override fun onSendRequested() {
+        if (canSendHeldOrder()) executeSwap()
+    }
 
     private var sendTransactionSettings: SendTransactionSettings? = null
     private val currency = currencyManager.baseCurrency
     private val tokenIn = swapQuote.tokenIn
     private val tokenOut = swapQuote.tokenOut
     private var amountIn = swapQuote.amountIn
-    private var fiatAmountIn: BigDecimal? = null
-    private var rateIn: BigDecimal? = null
-
-    private var fiatAmountOut: BigDecimal? = null
-    private var fiatAmountOutMin: BigDecimal? = null
+    private var fiatIn: FiatService.State? = null
+    private var fiatOut: FiatService.State? = null
+    private var fiatOutMin: FiatService.State? = null
 
     private var loading = true
     private var timerState = timerService.stateFlow.value
@@ -172,6 +178,8 @@ class SwapConfirmViewModel(
     private var fetchingFinalQuote = false
     private var swapProviderTransaction: SwapProviderTransaction? = null
     private var swapRecipientAddress: String? = null
+    private var orderDeadlineMillis: Long? = null
+    private var settingsChangedWhileSending = false
     private var isAdvancedSettingsAvailable: Boolean = sendTransactionService.hasSettings()
     private var fetchJob: Job? = null
     // Started with each final quote, so its network reads do not eat the quote lifetime at Send.
@@ -197,39 +205,32 @@ class SwapConfirmViewModel(
         swapProvider.signsOrderWithAccountKey && wallet.account.type is AccountType.HardwareCard
 
     init {
-        fiatServiceIn.setCurrency(currency)
-        fiatServiceIn.setToken(tokenIn)
-        fiatServiceIn.setAmount(amountIn)
+        fiatServiceIn.setUp(tokenIn, amountIn)
         addCloseable(fiatServiceIn)
 
-        fiatServiceOut.setCurrency(currency)
-        fiatServiceOut.setToken(tokenOut)
-        fiatServiceOut.setAmount(amountOut)
+        fiatServiceOut.setUp(tokenOut, amountOut)
         addCloseable(fiatServiceOut)
 
-        fiatServiceOutMin.setCurrency(currency)
-        fiatServiceOutMin.setToken(tokenOut)
-        fiatServiceOutMin.setAmount(amountOutMin)
+        fiatServiceOutMin.setUp(tokenOut, amountOutMin)
         addCloseable(fiatServiceOutMin)
 
         viewModelScope.launch {
             fiatServiceIn.stateFlow.collect {
-                fiatAmountIn = it.fiatAmount
-                rateIn = it.rate
+                fiatIn = it
                 emitState()
             }
         }
 
         viewModelScope.launch {
             fiatServiceOut.stateFlow.collect {
-                fiatAmountOut = it.fiatAmount
+                fiatOut = it
                 emitState()
             }
         }
 
         viewModelScope.launch {
             fiatServiceOutMin.stateFlow.collect {
-                fiatAmountOutMin = it.fiatAmount
+                fiatOutMin = it
                 emitState()
             }
         }
@@ -237,10 +238,7 @@ class SwapConfirmViewModel(
         viewModelScope.launch {
             sendTransactionService.sendTransactionSettingsFlow.collect {
                 sendTransactionSettings = it
-                // The order ignores fee settings, and a refetch would restart its signature on the device.
-                if (swapProvider.signsOrderWithAccountKey && fetchJob != null) return@collect
-
-                fetchFinalQuote()
+                refetchForNewSettings()
             }
         }
 
@@ -277,19 +275,33 @@ class SwapConfirmViewModel(
         sendTransactionService.start(viewModelScope)
     }
 
+    private fun refetchForNewSettings() {
+        // An order ignores fee settings, and a refetch would replace the one that is about to be paid
+        // or restart its signature on the device.
+        val orderIgnoresSettings = swapProvider.isOffChain
+        when {
+            orderIgnoresSettings && fetchJob != null -> Unit
+            sendResult.isInFlightOrSent -> settingsChangedWhileSending = true
+            else -> fetchFinalQuote()
+        }
+    }
+
     private fun shrinkAmountInIfNeeded(availableBalance: BigDecimal?) {
         if (availableBalance == null || !shouldShrinkAmountInTo(availableBalance)) return
         // First: setAmount publishes synchronously and its collector may emit UI state.
         amountInShrinkCount++
         amountIn = availableBalance
+        clearFinalQuote()
         fiatServiceIn.setAmount(amountIn)
         refresh()
     }
 
     // A non-positive spendable cannot be quoted: keep the amount and let the balance caution show.
+    // A withdrawn order may be what lowered the balance: only the user asks for another one.
     private fun shouldShrinkAmountInTo(availableBalance: BigDecimal) =
         direction == SwapAmountDirection.In &&
             !sendResult.isInFlightOrSent &&
+            !finalQuoteCancelled &&
             availableBalance.signum() > 0 &&
             availableBalance < amountIn
 
@@ -301,10 +313,19 @@ class SwapConfirmViewModel(
 
     override fun createState(): SwapConfirmUiState {
         val cautions = buildCautions()
+        val sending = sendResult.isInFlightOrSent
+        val fiatAmountIn = fiatIn.fiatOf(amountIn)
+        val fiatAmountOut = fiatOut.fiatOf(amountOut)
+        val priceImpact = priceImpactState.priceImpact
+            ?: PriceImpactService.fiatPriceImpact(fiatAmountOut, fiatAmountIn)
 
         return SwapConfirmUiState(
-            expiresIn = timerState.remaining.takeIf { needUseTimer() },
-            expired = timerState.timeout,
+            // Expiry matters only until the send starts: a long signature may cross the deadline.
+            expiresIn = timerState.remaining.takeIf { hasCountdown && !(sending && timerState.timeout) },
+            expired = timerState.timeout && !sending,
+            sending = sending,
+            fixedRate = request.fixedRate,
+            support = swapProviderTransaction?.support,
             // The send service may still hold the previous quote's transaction while a new one is fetched,
             // and may still report loading after the final quote failed.
             loading = fetchingFinalQuote || loading && criticalError == null && !finalQuoteCancelled,
@@ -316,15 +337,15 @@ class SwapConfirmViewModel(
             amountOutMin = amountOutMin,
             fiatAmountIn = fiatAmountIn,
             fiatAmountOut = fiatAmountOut,
-            fiatAmountOutMin = fiatAmountOutMin,
+            fiatAmountOutMin = fiatOutMin.fiatOf(amountOutMin),
             currency = currency,
             networkFee = sendTransactionState.networkFee,
             cautions = cautions,
             feeCaution = sendTransactionState.feeCaution.takeUnless { amountInShrinkPending },
             validQuote = !amountInShrinkPending && isSendable(cautions),
             reapprovalRequired = finalQuoteCautions.any { it is InsufficientAllowanceCaution },
-            priceImpact = priceImpactState.priceImpact,
-            priceImpactLevel = priceImpactState.priceImpactLevel,
+            priceImpact = priceImpact,
+            priceImpactLevel = PriceImpactService.priceImpactLevel(priceImpact),
             quoteFields = quoteFields,
             transactionFields = sendTransactionState.fields,
             feeDetails = sendTransactionState.feeDetails,
@@ -345,7 +366,7 @@ class SwapConfirmViewModel(
                 tokenIn = tokenIn,
                 amountIn = amountIn,
                 amountInMax = amountInMax,
-                tokenInRate = rateIn,
+                tokenInRate = fiatIn?.rate,
                 networkFee = sendTransactionState.networkFee,
                 totalNativeDebit = sendTransactionState.totalNativeDebit,
             ).takeUnless { amountInShrinkPending },
@@ -359,24 +380,12 @@ class SwapConfirmViewModel(
             priceImpactState.priceImpactCaution?.toCautionViewItem()
         )
         val balanceCaution = if (!amountInShrinkPending && hasInsufficientInputBalance()) {
-            listOf(
-                HSCaution(
-                    TranslatableString.ResString(Res.string.Swap_ErrorInsufficientBalance),
-                    HSCaution.Type.Error,
-                ).toCautionViewItem()
-            )
+            val text = TranslatableString.ResString(Res.string.Swap_ErrorInsufficientBalance)
+            listOf(HSCaution(text).toCautionViewItem())
         } else {
             emptyList()
         }
-        val criticalErrorCaution = criticalError?.let {
-            listOf(
-                HSCaution(
-                    s = TranslatableString.ResString(Res.string.Error),
-                    type = HSCaution.Type.Error,
-                    description = TranslatableString.PlainString(it),
-                ).toCautionViewItem()
-            )
-        } ?: emptyList()
+        val criticalErrorCaution = listOfNotNull(criticalError?.let(::criticalErrorCaution))
         return transactionCautions + quoteCautions + priceImpactCaution + balanceCaution +
             criticalErrorCaution
     }
@@ -395,6 +404,25 @@ class SwapConfirmViewModel(
 
     private fun needUseTimer() =
         !swapProvider.isOffChain
+
+    private val hasCountdown get() = needUseTimer() || request.fixedRate
+
+    /**
+     * The fee warning can be confirmed after the order was replaced, failed or expired.
+     * On-chain quotes stay sendable: their timer tracks freshness, not a deadline.
+     */
+    private fun canSendHeldOrder(): Boolean {
+        if (!swapProvider.isOffChain) return true
+        val deadlinePassed = orderDeadlineMillis?.let { it <= Clock.System.now().toEpochMilliseconds() } == true
+        val orderHeld = !fetchingFinalQuote && criticalError == null && !finalQuoteCancelled
+        return orderHeld && !timerState.timeout && !deadlinePassed
+    }
+
+    private fun FiatService.setUp(token: Token, amount: BigDecimal?) {
+        setCurrency(currency)
+        setToken(token)
+        setAmount(amount)
+    }
 
     fun retryMoneroPreparation() {
         prepareMoneroSpendIfNeeded(sendTransactionState.moneroSpendReadiness, automatic = false)
@@ -441,6 +469,7 @@ class SwapConfirmViewModel(
     }
 
     fun refresh() {
+        if (sendResult.isInFlightOrSent) return
         loading = true
         emitState()
 
@@ -452,29 +481,15 @@ class SwapConfirmViewModel(
         premiumCheck?.deferred?.cancel()
         premiumCheck = null
         swapRecipientAddress = null
+        settingsChangedWhileSending = false
         fetchingFinalQuote = true
         emitState()
         val shrinkCount = amountInShrinkCount
         fetchJob = viewModelScope.launch(dispatcherProvider.io) {
             try {
                 val finalQuote = fetchFinalQuoteByExecutionMode()
-
-                amountIn = finalQuote.amountIn
-                amountInMax = finalQuote.amountInMax
-                amountOut = finalQuote.amountOut
-                amountOutMin = finalQuote.amountOutMin
-                quoteFields = finalQuote.fields
-                finalQuoteCautions = finalQuote.cautions
-                criticalError = null
-                finalQuoteCancelled = false
-                swapProviderTransaction = finalQuote.swapProviderTransaction
-                swapRecipientAddress = finalQuote.sendTransactionData.recipientAddress
-                    ?.takeIf { swapProvider.isOffChain && it.isNotBlank() }
-
-                fiatServiceIn.setAmount(amountIn)
-                fiatServiceOut.setAmount(amountOut)
-                fiatServiceOutMin.setAmount(amountOutMin)
-                quoteAwaitingTimer.set(true)
+                // On main, so a request cancelled by a newer one cannot publish its order over it.
+                withContext(dispatcherProvider.main) { applyFinalQuote(finalQuote) }
                 sendTransactionService.setSendTransactionData(finalQuote.sendTransactionData)
                 installedTransactionShrinkCount.accumulateAndGet(shrinkCount, ::maxOf)
 
@@ -501,6 +516,43 @@ class SwapConfirmViewModel(
                 if (t.isHardwareWalletCancelled()) setFinalQuoteCancelled() else setCriticalError(finalQuoteCriticalError(t))
             }
         }
+    }
+
+    private fun applyFinalQuote(finalQuote: ISwapFinalQuote) {
+        amountIn = finalQuote.amountIn
+        amountInMax = finalQuote.amountInMax
+        amountOut = finalQuote.amountOut
+        amountOutMin = finalQuote.amountOutMin
+        quoteFields = finalQuote.fields
+        finalQuoteCautions = finalQuote.cautions
+        criticalError = null
+        finalQuoteCancelled = false
+        swapProviderTransaction = finalQuote.swapProviderTransaction
+        orderDeadlineMillis = finalQuote.validUntilMillis
+        swapRecipientAddress = finalQuote.sendTransactionData.recipientAddress
+            ?.takeIf { swapProvider.isOffChain && it.isNotBlank() }
+
+        fiatServiceIn.setAmount(amountIn)
+        fiatServiceOut.setAmount(amountOut)
+        fiatServiceOutMin.setAmount(amountOutMin)
+        quoteAwaitingTimer.set(true)
+    }
+
+    /** What the previous quote promised belongs to an order or an amount that is gone. */
+    private fun clearFinalQuote() {
+        amountOut = null
+        amountOutMin = null
+        quoteFields = emptyList()
+        finalQuoteCautions = emptyList()
+        swapProviderTransaction = null
+        orderDeadlineMillis = null
+        swapRecipientAddress = null
+        onFeeWarningCancelled()
+
+        fiatServiceOut.setAmount(null)
+        fiatServiceOutMin.setAmount(null)
+        priceImpactService.setPriceImpact(null, swapProvider.title)
+        timerService.reset()
     }
 
     private fun CoroutineScope.startPremiumCheck(): StartedPremiumCheck? {
@@ -565,7 +617,7 @@ class SwapConfirmViewModel(
     }
 
     private fun finalQuoteCriticalError(error: Throwable): String =
-        when (val hardwareError = error.toHardwareWalletError()) {
+        error.swapLimitText()?.toString() ?: when (val hardwareError = error.toHardwareWalletError()) {
             // A user cancel is handled before; this is any other error reported by the card SDK.
             HardwareWalletError.Cancelled -> Translator.getString(Res.string.swap_card_scan_failed)
             is HardwareWalletError.Failed -> hardwareError.message
@@ -577,7 +629,7 @@ class SwapConfirmViewModel(
         }
 
     private suspend fun fetchFinalQuoteByExecutionMode(): ISwapFinalQuote =
-        when (executionMode) {
+        if (request.fixedRate) fetchFixedRateFinalQuote() else when (executionMode) {
             SwapExecutionMode.ExactIn -> swapProvider.fetchFinalQuote(
                 tokenIn = tokenIn,
                 tokenOut = tokenOut,
@@ -600,54 +652,23 @@ class SwapConfirmViewModel(
             }
         }
 
-    private val BackendChangeNowResponseError.changeNowCriticalError: String
-        get() = when (error) {
-            BackendChangeNowResponseError.NOT_VALID_REFUND_ADDRESS -> {
-                Translator.getString(Res.string.unsupported_refund_address)
-            }
+    private suspend fun fetchFixedRateFinalQuote(): ISwapFinalQuote {
+        val provider = checkNotNull(swapProvider as? IFixedRateSwapProvider) { "No fixed rate in ${swapProvider.id}" }
+        val amount = if (executionMode == SwapExecutionMode.ExactIn) amountIn else checkNotNull(requestedAmountOut)
+        return provider.fetchFixedRateFinalQuote(tokenIn, tokenOut, amount, executionMode)
+    }
 
-            BackendChangeNowResponseError.NOT_VALID_ADDRESS -> {
-                Translator.getString(Res.string.unsupported_address)
-            }
+    private suspend fun setCriticalError(error: String) = setFinalQuoteFailed(error, cancelled = false)
 
-            else -> {
-                Translator.getString(Res.string.unexpected_error)
-            }
-        }
+    private suspend fun setFinalQuoteCancelled() = setFinalQuoteFailed(error = null, cancelled = true)
 
-    private fun criticalErrorOf(vararg candidates: String?): String =
-        candidates.firstOrNull { !it.isNullOrBlank() } ?: Translator.getString(Res.string.unexpected_error)
-
-    private val BackendYiFiResponseError.yiFiCriticalError: String
-        get() = when (code) {
-            BackendYiFiResponseError.INVALID_RECEIVE_ADDRESS -> {
-                Translator.getString(Res.string.unsupported_address)
-            }
-
-            BackendYiFiResponseError.INVALID_REFUND_ADDRESS -> {
-                Translator.getString(Res.string.unsupported_refund_address)
-            }
-
-            else -> {
-                Translator.getString(Res.string.swap_provider_order_failed)
-            }
-        }
-
-    private fun setCriticalError(error: String) {
+    private suspend fun setFinalQuoteFailed(error: String?, cancelled: Boolean) = withContext(dispatcherProvider.main) {
         loading = false
         fetchingFinalQuote = false
         criticalError = error
-        finalQuoteCancelled = false
+        finalQuoteCancelled = cancelled
         swapRecipientAddress = null
-        emitState()
-    }
-
-    private fun setFinalQuoteCancelled() {
-        loading = false
-        fetchingFinalQuote = false
-        criticalError = null
-        finalQuoteCancelled = true
-        swapRecipientAddress = null
+        if (request.fixedRate) clearFinalQuote()
         emitState()
     }
 
@@ -663,40 +684,77 @@ class SwapConfirmViewModel(
 
     private fun executeSwap() {
         if (!startSending()) return
+        // The order being paid: nothing that happens during the send may replace it.
+        val transaction = swapProviderTransaction?.copy(date = Clock.System.now().toEpochMilliseconds())
+        val recipientAddress = swapRecipientAddress
+        transaction?.let(::withdrawOrder)
+        emitState()
 
         viewModelScope.launch {
-            try {
-                val recipientAddress = swapRecipientAddress
+            val outcome = try {
                 // Leaving the screen must not drop tracking of a transaction the node may already hold.
-                val result = withContext(NonCancellable) {
-                    val sent = swap()
-                    onSendSuccess(recipientAddress)
-                    handleMultiSwapCompletion(sent)
-                    onTransactionCompleted(sent)
-                    sent
-                }
-
-                val queued = result is SendTransactionResult.Btc && result.isQueued ||
-                    result is SendTransactionResult.Beam && result.result is SendResult.SentButQueued
-                sendResult = if (queued) {
-                    SendResult.SentButQueued()
-                } else {
-                    SendResult.Sent()
-                }
-            } catch (e: ResponseError.RpcError) {
-                val caution = HSCaution(TranslatableString.PlainString(e.error.message.orUnexpectedError()))
-                sendResult = SendResult.Failed(caution)
-            } catch (e: TransactionMaybeSentException) {
-                sendResult = SendResult.MaybeSent(e.transactionHash)
+                withContext(NonCancellable) { sendAndRecord(transaction, recipientAddress) }
             } catch (t: Throwable) {
-                sendResult = when (val hardwareError = t.toHardwareWalletError()) {
-                    // A cancel on the device, or any other Tangem error, just resets the state.
-                    HardwareWalletError.Cancelled -> null
-                    is HardwareWalletError.Failed ->
-                        SendResult.Failed(HSCaution(TranslatableString.PlainString(hardwareError.message)))
-                    null -> SendResult.Failed(sendFailureCaution(t))
-                }
+                t.toSendResult()
             }
+            // MaybeSent is on screen already, and the bookkeeping after it must not turn it into a repeatable state.
+            if (sendResult !is SendResult.MaybeSent) sendResult = outcome
+            // The order may be paid already, so its deadline has nothing to count down to.
+            if (finalQuoteCancelled && !sendResult.isInFlightOrSent) timerService.reset()
+            emitState()
+            if (settingsChangedWhileSending && !sendResult.isInFlightOrSent) fetchFinalQuote()
+        }
+    }
+
+    /** Until the send is known not to have left, the order may be paid: neither side may offer it again. */
+    private fun withdrawOrder(order: SwapProviderTransaction) {
+        val provider = swapProvider as? OffChainSwapProvider ?: return
+        finalQuoteCancelled = true
+        provider.onDepositStarted(order)
+    }
+
+    private suspend fun sendAndRecord(transaction: SwapProviderTransaction?, recipientAddress: String?): SendResult {
+        val order = transaction?.takeIf { swapProvider.isOffChain }
+        val multiSwap = (multiSwapLegInfo as? MultiSwapLegInfo.Leg1)
+            ?.toPendingMultiSwap(accountId, amountOut, swapProvider.isOffChain, transaction?.transactionId)
+        // Before the send: if it fails after the deposit has left, the record is all that is known of the swap.
+        if (order != null) {
+            swapProviderTransactionsStorage.saveAsync(order)
+            multiSwap?.let { pendingMultiSwapStorage.insert(it) }
+        }
+        val sent = try {
+            swap()
+        } catch (e: TransactionMaybeSentException) {
+            sendResult = SendResult.MaybeSent(e.transactionHash)
+            emitState()
+            SendTransactionResult.Tron(SendResult.MaybeSent(e.transactionHash))
+        } catch (t: Throwable) {
+            if (order != null && t.isBeforeBroadcast()) restoreOrder(order, multiSwap)
+            throw t
+        }
+        // An unconfirmed deposit does not prove the address.
+        if (sendResult !is SendResult.MaybeSent) onSendSuccess(recipientAddress)
+        completeMultiSwap(multiSwap, sent)
+        onTransactionCompleted(transaction, sent)
+        return if (sent.queued) SendResult.SentButQueued() else SendResult.Sent()
+    }
+
+    private suspend fun restoreOrder(order: SwapProviderTransaction, multiSwap: PendingMultiSwap?) {
+        swapProviderTransactionsStorage.delete(order)
+        multiSwap?.let { pendingMultiSwapStorage.delete(it.id) }
+        finalQuoteCancelled = false
+    }
+
+    /** Null for a cancel on the device or any other Tangem error: they just reset the state. */
+    private fun Throwable.toSendResult(): SendResult? {
+        if (this is ResponseError.RpcError) {
+            return SendResult.Failed(HSCaution(TranslatableString.PlainString(error.message.orUnexpectedError())))
+        }
+        return when (val hardwareError = toHardwareWalletError()) {
+            HardwareWalletError.Cancelled -> null
+            is HardwareWalletError.Failed ->
+                SendResult.Failed(HSCaution(TranslatableString.PlainString(hardwareError.message)))
+            null -> SendResult.Failed(sendFailureCaution(this))
         }
     }
 
@@ -718,62 +776,32 @@ class SwapConfirmViewModel(
         else -> hardwareWalletErrorMessage()?.let(HardwareWalletError::Failed)
     }
 
-    private suspend fun handleMultiSwapCompletion(result: SendTransactionResult) {
-        val legInfo = multiSwapLegInfo ?: return
-        when (legInfo) {
-            is MultiSwapLegInfo.Leg1 -> createPendingMultiSwap(legInfo, result)
-            is MultiSwapLegInfo.Leg2 -> updatePendingMultiSwapLeg2(legInfo)
+    private suspend fun completeMultiSwap(leg1Swap: PendingMultiSwap?, result: SendTransactionResult) {
+        when (val legInfo = multiSwapLegInfo) {
+            is MultiSwapLegInfo.Leg1 -> leg1Swap?.let {
+                pendingMultiSwapStorage.insert(
+                    it.copy(
+                        leg1TransactionId = result.getRecordUid(),
+                        // The search for the payout starts here: a slow confirmation must not let older receipts in.
+                        createdAt = Clock.System.now().toEpochMilliseconds(),
+                    )
+                )
+                completedMultiSwapId = it.id
+            }
+
+            is MultiSwapLegInfo.Leg2 -> {
+                pendingMultiSwapStorage.delete(legInfo.pendingMultiSwapId)
+                completedMultiSwapId = legInfo.pendingMultiSwapId
+            }
+
+            null -> Unit
         }
     }
 
-    private suspend fun createPendingMultiSwap(
-        legInfo: MultiSwapLegInfo.Leg1,
-        result: SendTransactionResult,
-    ) {
-        val id = UUID.randomUUID().toString()
-        val record = PendingMultiSwap(
-            id = id,
-            accountId = accountId,
-            createdAt = System.currentTimeMillis(),
-            coinUidIn = legInfo.coinUidIn,
-            blockchainTypeIn = legInfo.blockchainTypeIn,
-            tokenQueryIdIn = legInfo.tokenQueryIdIn,
-            amountIn = legInfo.amountIn,
-            coinUidIntermediate = legInfo.coinUidIntermediate,
-            blockchainTypeIntermediate = legInfo.blockchainTypeIntermediate,
-            tokenQueryIdIntermediate = legInfo.tokenQueryIdIntermediate,
-            coinUidOut = legInfo.coinUidOut,
-            blockchainTypeOut = legInfo.blockchainTypeOut,
-            tokenQueryIdOut = legInfo.tokenQueryIdOut,
-            leg1ProviderId = legInfo.leg1ProviderId,
-            leg1IsOffChain = swapProvider.isOffChain,
-            leg1TransactionId = result.getRecordUid(),
-            leg1AmountOut = amountOut,
-            leg1Status = PendingMultiSwap.STATUS_EXECUTING,
-            leg2ProviderId = legInfo.leg2ProviderId,
-            leg2IsOffChain = legInfo.leg2IsOffChain,
-            leg2TransactionId = null,
-            leg2AmountOut = null,
-            leg2Status = PendingMultiSwap.STATUS_PENDING,
-            expectedAmountOut = legInfo.expectedAmountOut,
-        )
-        pendingMultiSwapStorage.insert(record)
-        swapProviderTransaction?.transactionId?.takeIf { it.isNotBlank() }?.let { providerTxId ->
-            pendingMultiSwapStorage.setLeg1ProviderTransactionId(id, providerTxId)
-        }
-        completedMultiSwapId = id
-    }
-
-    private suspend fun updatePendingMultiSwapLeg2(
-        legInfo: MultiSwapLegInfo.Leg2,
-    ) {
-        pendingMultiSwapStorage.delete(legInfo.pendingMultiSwapId)
-        completedMultiSwapId = legInfo.pendingMultiSwapId
-    }
-
-    fun onTransactionCompleted(result: SendTransactionResult) {
+    /** [transaction] is the order that was paid. */
+    fun onTransactionCompleted(transaction: SwapProviderTransaction?, result: SendTransactionResult) {
         swapProvider.onTransactionCompleted(result)
-        val transaction = swapProviderTransaction ?: return
+        transaction ?: return
         val offChainProvider = swapProvider as? OffChainSwapProvider
         if (offChainProvider != null) {
             offChainProvider.onTransactionCompleted(transaction, result)
@@ -899,7 +927,56 @@ data class SwapConfirmRequest(
     val multiSwapLegInfo: MultiSwapLegInfo? = null,
     /** The terms whose Premium loss the user already accepted on the swap form: not asked again up to it. */
     val acceptedPremiumLoss: AcceptedPremiumLoss? = null,
-)
+) {
+    val fixedRate: Boolean get() = quote.fixedRate
+}
+
+/** Null while the fiat service still holds the amount of another quote, and for a zero rate: the market has no price. */
+private fun FiatService.State?.fiatOf(amount: BigDecimal?): BigDecimal? =
+    this?.fiatAmount?.takeIf { this.amount == amount && rate?.signum() != 0 }
+
+private fun criticalErrorCaution(error: String): CautionViewItem = HSCaution(
+    s = TranslatableString.ResString(Res.string.Error),
+    type = HSCaution.Type.Error,
+    description = TranslatableString.PlainString(error),
+).toCautionViewItem()
+
+private val SendTransactionResult.queued: Boolean
+    get() = this is SendTransactionResult.Btc && isQueued ||
+        this is SendTransactionResult.Beam && result is SendResult.SentButQueued
+
+private val BackendChangeNowResponseError.changeNowCriticalError: String
+    get() = when (error) {
+        BackendChangeNowResponseError.NOT_VALID_REFUND_ADDRESS -> {
+            Translator.getString(Res.string.unsupported_refund_address)
+        }
+
+        BackendChangeNowResponseError.NOT_VALID_ADDRESS -> {
+            Translator.getString(Res.string.unsupported_address)
+        }
+
+        else -> {
+            Translator.getString(Res.string.unexpected_error)
+        }
+    }
+
+private fun criticalErrorOf(vararg candidates: String?): String =
+    candidates.firstOrNull { !it.isNullOrBlank() } ?: Translator.getString(Res.string.unexpected_error)
+
+private val BackendYiFiResponseError.yiFiCriticalError: String
+    get() = when (code) {
+        BackendYiFiResponseError.INVALID_RECEIVE_ADDRESS -> {
+            Translator.getString(Res.string.unsupported_address)
+        }
+
+        BackendYiFiResponseError.INVALID_REFUND_ADDRESS -> {
+            Translator.getString(Res.string.unsupported_refund_address)
+        }
+
+        else -> {
+            Translator.getString(Res.string.swap_provider_order_failed)
+        }
+    }
 
 private class StartedPremiumCheck(
     val deferred: Deferred<PremiumLossSheetState?>,
@@ -928,7 +1005,42 @@ sealed class MultiSwapLegInfo {
         val leg2ProviderId: String,
         val leg2IsOffChain: Boolean,
         val expectedAmountOut: BigDecimal,
-    ) : MultiSwapLegInfo()
+    ) : MultiSwapLegInfo() {
+
+        @OptIn(ExperimentalUuidApi::class)
+        internal fun toPendingMultiSwap(
+            accountId: String,
+            amountOut: BigDecimal?,
+            isOffChain: Boolean,
+            orderId: String?,
+        ) = PendingMultiSwap(
+            id = Uuid.random().toString(),
+            accountId = accountId,
+            createdAt = Clock.System.now().toEpochMilliseconds(),
+            coinUidIn = coinUidIn,
+            blockchainTypeIn = blockchainTypeIn,
+            tokenQueryIdIn = tokenQueryIdIn,
+            amountIn = amountIn,
+            coinUidIntermediate = coinUidIntermediate,
+            blockchainTypeIntermediate = blockchainTypeIntermediate,
+            tokenQueryIdIntermediate = tokenQueryIdIntermediate,
+            coinUidOut = coinUidOut,
+            blockchainTypeOut = blockchainTypeOut,
+            tokenQueryIdOut = tokenQueryIdOut,
+            leg1ProviderId = leg1ProviderId,
+            leg1IsOffChain = isOffChain,
+            leg1TransactionId = null,
+            leg1AmountOut = amountOut,
+            leg1Status = PendingMultiSwap.STATUS_EXECUTING,
+            leg1ProviderTransactionId = orderId?.takeIf { it.isNotBlank() },
+            leg2ProviderId = leg2ProviderId,
+            leg2IsOffChain = leg2IsOffChain,
+            leg2TransactionId = null,
+            leg2AmountOut = null,
+            leg2Status = PendingMultiSwap.STATUS_PENDING,
+            expectedAmountOut = expectedAmountOut,
+        )
+    }
 
     data class Leg2(
         val pendingMultiSwapId: String,
@@ -970,10 +1082,16 @@ data class SwapConfirmUiState(
     val tapCardAgainHintVisible: Boolean = false,
     val finalQuoteCancelled: Boolean = false,
     val totalDebit: SwapTotalDebit? = null,
+    val fixedRate: Boolean = false,
+    /** Known once the order exists. */
+    val support: SwapProviderSupport? = null,
+    /** A send runs or has succeeded: the held quote must not be replaced any more. */
+    val sending: Boolean = false,
 ) {
     /** Which confirm button the quote calls for. */
     val quoteStatus: SwapQuoteStatus
         get() = when {
+            sending -> SwapQuoteStatus.Sending
             loading -> SwapQuoteStatus.Loading
             criticalError != null || finalQuoteCancelled -> SwapQuoteStatus.Failed
             moneroSpendReadiness != null && moneroSpendReadiness != MoneroSpendReadiness.Ready ->
@@ -989,7 +1107,7 @@ data class SwapConfirmUiState(
     val readyToSwap: Boolean get() = quoteStatus == SwapQuoteStatus.Ready && hasRequiredQuoteData
 }
 
-enum class SwapQuoteStatus { Loading, Failed, MoneroNotReady, Invalid, Expired, Ready }
+enum class SwapQuoteStatus { Sending, Loading, Failed, MoneroNotReady, Invalid, Expired, Ready }
 
 private enum class MoneroPreparationActivity {
     Idle,

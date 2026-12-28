@@ -46,7 +46,7 @@ class HSAmountInputPrefillTest {
             modules(
                 module {
                     single<IClipboardManager> { mockk(relaxed = true) }
-                    viewModel { params -> AmountInputViewModel2(params[0], params[1], params[2], params[3]) }
+                    viewModel { params -> AmountInputViewModel2(params[0], params[1], params[2]) }
                 }
             )
         }

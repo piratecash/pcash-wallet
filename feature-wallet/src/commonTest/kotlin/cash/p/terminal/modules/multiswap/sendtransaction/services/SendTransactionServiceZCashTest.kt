@@ -14,6 +14,7 @@ import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.wallet.entities.Coin
 import cash.p.terminal.wallet.entities.TokenType
+import cash.p.terminal.wallet.hardware.HardwareSigningException
 import cash.p.terminal.wallet.useCases.WalletUseCase
 import cash.p.terminal.core.ethereum.CautionViewItem
 import cash.p.terminal.resources.Res
@@ -27,9 +28,11 @@ import io.horizontalsystems.core.entities.Blockchain
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.core.entities.Currency
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.unmockkAll
+import kotlin.test.assertFails
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -39,6 +42,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.io.IOException
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -233,6 +237,53 @@ class SendTransactionServiceZCashTest : KoinTest {
 
         assertTrue(service.stateFlow.value.sendable)
         assertTrue(service.stateFlow.value.cautions.isEmpty())
+    }
+
+    @Test
+    fun send_unknownFailure_newDataDropsTheOldError() = runTest(dispatcher) {
+        coEvery { adapter.validate(any()) } returns ZcashAdapter.ZCashAddressType.Transparent
+        coEvery { adapter.send(any(), any(), any()) } throws IOException("timeout")
+        val service = startedService(address = "t1valid")
+        assertFails { service.send() }
+        assertEquals(CautionViewItem.Type.Error, service.stateFlow.value.cautions.single().type)
+
+        service.setSendTransactionData(sendData(amount = BigDecimal("1"), address = "t1valid"))
+        settle()
+
+        assertTrue(service.stateFlow.value.cautions.isEmpty())
+        assertTrue(service.stateFlow.value.sendable)
+    }
+
+    @Test
+    fun setSendTransactionData_nextOrderAfterFailure_isBlockedUntilItsAddressIsInstalled() = runTest(dispatcher) {
+        coEvery { adapter.validate(any()) } returns ZcashAdapter.ZCashAddressType.Transparent
+        coEvery { adapter.send(any(), any(), any()) } throws IOException("timeout")
+        val service = startedService(address = "t1valid")
+        assertFails { service.send() }
+        val nextAddressType = CompletableDeferred<ZcashAdapter.ZCashAddressType>()
+        coEvery { adapter.validate("t1next") } coAnswers { nextAddressType.await() }
+
+        service.setSendTransactionData(sendData(amount = BigDecimal("1"), address = "t1next"))
+        settle()
+        assertEquals(CautionViewItem.Type.Error, service.stateFlow.value.cautions.single().type)
+
+        nextAddressType.complete(ZcashAdapter.ZCashAddressType.Transparent)
+        settle()
+        assertTrue(service.stateFlow.value.cautions.isEmpty())
+        assertFails { service.send() }
+        coVerify(exactly = 1) { adapter.send(any(), "t1next", any()) }
+    }
+
+    @Test
+    fun send_failsBeforeTheBroadcast_staysSendable() = runTest(dispatcher) {
+        coEvery { adapter.validate(any()) } returns ZcashAdapter.ZCashAddressType.Transparent
+        coEvery { adapter.send(any(), any(), any()) } throws HardwareSigningException("card is lost")
+        val service = startedService(address = "t1valid")
+
+        assertFails { service.send() }
+
+        assertTrue(service.stateFlow.value.cautions.isEmpty())
+        assertTrue(service.stateFlow.value.sendable)
     }
 
     private fun createService() = SendTransactionServiceZCash(testToken)

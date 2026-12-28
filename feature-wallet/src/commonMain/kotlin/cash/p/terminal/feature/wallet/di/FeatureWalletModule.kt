@@ -133,6 +133,7 @@ import io.horizontalsystems.core.entities.Blockchain
 import io.horizontalsystems.core.entities.BlockchainType
 import kotlin.time.TimeSource
 import org.koin.core.module.dsl.viewModel
+import cash.p.terminal.wallet.amount.CoinAmountFormatter
 import cash.p.terminal.wallet.managers.UserManager
 import io.horizontalsystems.ethereumkit.ens.EnsResolver
 import io.horizontalsystems.ethereumkit.models.RpcSource
@@ -418,12 +419,13 @@ import cash.p.terminal.wallet.entities.TokenQuery
 import io.horizontalsystems.bitcoincore.storage.UnspentOutputInfo
 
 val featureWalletModule = module {
-    includes(contractValidatorModule, swapProvidersModule)
+    includes(contractValidatorModule, swapProvidersModule, softwareUpdateModule)
     singleOf(::OfflineModeManager)
     singleOf(::OfflinePremiumNetworkGate) bind PremiumNetworkGate::class
     singleOf(::KitPremiumPendingTransactions) bind PremiumPendingTransactions::class
     factoryOf(::PremiumSpendGuard)
     singleOf(::OfflineModeUseCase)
+    singleOf(::CoinAmountFormatter)
     singleOf(::AdapterFactory)
     singleOf(::AdapterManager)
     singleOf(::TransactionAdapterManager)
@@ -467,7 +469,8 @@ val featureWalletModule = module {
     }
     singleOf(::AccountStorageCleaner)
     singleOf(::AccountCleaner) bind IAccountCleaner::class
-    singleOf(::DeletedAccountsCleanup)
+    // getAll: a platform without WalletConnect has no listener.
+    single { DeletedAccountsCleanup(get(), get(), get(), get(), get(), getAll()) }
     singleOf(::BeamDeletionState)
     single<AccountDeletionPreflight> {
         // Key wrapping depends on KeyStoreCleaner, which itself needs the AccountManager guarded here.
@@ -694,6 +697,7 @@ val featureWalletModule = module {
             offlineModeUseCase = get(),
             walletManager = get(),
             adapterManager = get(),
+            coinAmountFormatter = get(),
         )
     }
     viewModel { (mode: Mode) -> ContactsViewModel(get(), mode) }
@@ -822,7 +826,7 @@ val featureWalletModule = module {
     viewModelOf(::BalanceAccountsViewModel)
     viewModelOf(::DisplayOptionsViewModel)
     viewModel { (coinUid: String, isPirate: Boolean, blockchainType: BlockchainType) ->
-        AddressPoisoningViewModel(coinUid, isPirate, blockchainType, get(), get(), get(), get())
+        AddressPoisoningViewModel(coinUid, isPirate, blockchainType, get(), get(), get(), get(), get())
     }
     viewModel { (wallet: Wallet) -> CreationBlockViewModel(wallet, get(), get(), get(), get(), get()) }
     viewModel { (wallet: Wallet) -> SignMessageViewModel(wallet, get()) }
@@ -838,7 +842,7 @@ val featureWalletModule = module {
     singleOf(::OfflineTransactionFileTransfer)
     viewModelOf(::OfflineBroadcastViewModel)
     viewModel { (coinUid: String) -> amountInputModeViewModel(coinUid) }
-    viewModel { params -> AmountInputViewModel2(params[0], params[1], params[2], params[3]) }
+    viewModel { params -> AmountInputViewModel2(params[0], params[1], params[2]) }
     viewModel { (token: Token, prefilledData: PrefilledData?) ->
         AddressParserViewModel(AddressUriParser(token.blockchainType, token.type), prefilledData)
     }

@@ -652,6 +652,18 @@ class ReceiveAddressViewModelTest {
     }
 
     @Test
+    fun setAmount_fiftySats_uriAmountWithoutExponent() = runTest(dispatcher) {
+        every { adapterManager.getReceiveAdapterForWallet(wallet) } returns adapter
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.setAmount(BigDecimal("5E-7"))
+
+        val uri = viewModel.uiState.uri
+        assertTrue(uri, uri.contains("amount=0.0000005&"))
+    }
+
+    @Test
     fun beamReceiveToken_neverBecomesGenericAmountUri() = runTest(dispatcher) {
         every { token.blockchainType } returns BlockchainType.Beam
         every { adapterManager.getReceiveAdapterForWallet(wallet) } returns adapter

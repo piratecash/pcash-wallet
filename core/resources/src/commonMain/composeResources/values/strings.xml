@@ -596,6 +596,7 @@ Proceed only if you\u0027re sure.</string>
     <string name="tron_fee_covered_staked">from staking</string>
     <string name="tron_fee_energy_own">%1$s own</string>
     <string name="tron_fee_energy_contract">%1$s by contract</string>
+    <string name="tron_fee_memo">Memo fee</string>
     <string name="tron_activation_caution">The recipient address is not activated on TRON yet. The network will charge %1$s to activate it.</string>
 
     <!--Network Fee Warning-->
@@ -674,6 +675,12 @@ Proceed only if you\u0027re sure.</string>
     <string name="WalletConnect_Error_UnsupportedMethods">Unsupported methods: %s</string>
     <string name="WalletConnect_Error_UnsupportedEvents">Unsupported events: %s</string>
     <string name="WalletConnect_Error_RequestNotFoundError">Request not found</string>
+    <string name="wallet_connect_request_expired">Request expired</string>
+    <string name="wallet_connect_unavailable">WalletConnect is unavailable. Restart the app.</string>
+    <string name="wallet_connect_request_already_answered">Request already answered</string>
+    <string name="wallet_connect_transaction_status_unknown">The transaction status is unknown. Check the transaction history.</string>
+    <string name="wallet_connect_answer_not_delivered">The transaction was sent, but the answer was not delivered to the dApp.</string>
+    <string name="wallet_connect_request_before_update">This request arrived before the update. Check the transaction history and repeat it from the dApp.</string>
     <string name="WalletConnect_NoConnection">You don\u0027t have any connected dApps</string>
     <string name="WalletConnect_PendingRequests">Pending Requests</string>
     <string name="wallet_connect_verify_scam_title">Known scam</string>
@@ -902,6 +909,28 @@ Proceed only if you\u0027re sure.</string>
     <string name="swap_providers_mandatory_toast">This provider cannot be disabled</string>
     <string name="swap_no_enabled_providers">No enabled providers</string>
     <string name="swap_estimated_amount_warning">The received amount is estimated and may change.</string>
+    <string name="swap_fixed_rate">Fixed rate</string>
+    <string name="swap_fixed_rate_unavailable_provider">Not available in %1$s</string>
+    <string name="swap_fixed_rate_unavailable_pair">Not available for this pair</string>
+    <string name="swap_fixed_rate_unavailable_amount">Not available for this amount</string>
+    <string name="swap_fixed_rate_info">With a floating rate, the amount you receive may change before the swap completes. A fixed rate locks the amount for a limited time, usually at a slightly worse price.</string>
+    <string name="swap_fixed_rate_warning">The amount you receive is locked, but %1$s carries out the swap on its own terms.</string>
+    <string name="swap_fixed_rate_warning_difference">The rate is %1$s% worse than the floating one.</string>
+    <string name="swap_fixed_rate_term_time">I understand that the rate is valid for a limited time: if the funds reach %1$s later, the swap may stop</string>
+    <string name="swap_fixed_rate_term_support">I understand that the swap may get stuck, and only %1$s support can return the funds or continue the swap</string>
+    <string name="swap_fixed_rate_term_no_cancel">I understand that P.CASH cannot cancel or refund the swap</string>
+    <string name="swap_fixed_rate_form_notice">The rate is valid while the quote timer is running. If the swap is delayed, contact %1$s support — P.CASH cannot cancel the swap.</string>
+    <string name="swap_fixed_rate_confirm_notice">The fixed rate is valid while the quote is active. If the funds reach %1$s later, the swap may stop — then only %1$s support can help.</string>
+    <string name="swap_fixed_rate_expired_notice">The fixed rate is no longer valid. Refresh the quote — the new rate and the amount you receive may differ.</string>
+    <string name="swap_fixed_rate_delayed_notice">The swap is taking longer than usual. With a fixed rate, only %1$s support can return the funds or continue the swap — give them the exchange ID.</string>
+    <string name="swap_fixed_rate_unavailable_error">Fixed rate is unavailable. Turn it off or choose another pair.</string>
+    <string name="swap_rate_type">Rate</string>
+    <string name="swap_rate_type_fixed">Fixed</string>
+    <string name="swap_provider_support">%1$s support</string>
+    <string name="swap_provider_support_description">This swap is carried out by %1$s. For questions about the rate, a delay or a refund, contact %1$s support and give them the exchange ID.</string>
+    <string name="swap_provider_support_description_without_id">This swap is carried out by %1$s. For questions about the rate, a delay or a refund, contact %1$s support.</string>
+    <string name="swap_provider_support_id">Exchange ID</string>
+    <string name="swap_provider_support_email">Email</string>
     <string name="swap_reapprove_required">The approved limit is no longer sufficient. Approve the updated amount.</string>
     <string name="swap_reapprove_action">Approve updated limit</string>
     <string name="swap_no_providers_for_this_amount">No providers for this amount</string>
@@ -1102,7 +1131,6 @@ Proceed only if you\u0027re sure.</string>
     <string name="TransactionInfo_AnnouncedAmount">Announced Amount</string>
     <string name="transaction_info_executed_amount">Executed Amount</string>
     <string name="swap_result_pending_info">The value will be available once the swap is completed</string>
-    <string name="TransactionInfo_PriceImpact">Price Impact</string>
     <string name="swap_duration">Swap time</string>
     <string name="swap_duration_approximate">~%1$s</string>
     <string name="TransactionInfo_ExecutedRate">Executed Rate</string>
@@ -1246,6 +1274,7 @@ Proceed only if you\u0027re sure.</string>
 
     <!-- Display options -->
     <string name="display_options">Display Options</string>
+    <string name="display_options_bitcoin_unit">Bitcoin Unit</string>
     <string name="display_options_price_period">Price Period</string>
     <string name="display_options_percent_change">% Change</string>
     <string name="display_options_price_change">Price Change</string>
@@ -1704,7 +1733,6 @@ Proceed only if you\u0027re sure.</string>
     <string name="token_guide_address_usually_starts_with">Address usually starts with</string>
     <string name="token_guide_own_address_version">separate for each version</string>
     <string name="token_guide_own_address_variant">separate for each type</string>
-    <string name="token_guide_staking">Staking</string>
     <string name="token_guide_staking_available">Available</string>
     <string name="token_guide_staking_unavailable">Not available</string>
     <string name="token_guide_contract">Contract</string>
@@ -2146,7 +2174,7 @@ Proceed only if you\u0027re sure.</string>
     <string name="Contacts_Error_DefinedName">The name already exists</string>
 
     <!-- Stacking screen -->
-    <string name="stacking">Stacking</string>
+    <string name="staking">Staking</string>
     <string name="pirate_cash" translatable="false">PirateCash</string>
     <string name="cosanta" translatable="false">Cosanta</string>
     <string name="no_active_stacking">There are no active staking transactions.</string>
@@ -2575,21 +2603,23 @@ Proceed only if you\u0027re sure.</string>
     <string name="update_interval_day_full">1 day</string>
     <string name="update_interval_week_full">1 week</string>
     <string name="update_interval_month_full">1 month</string>
-    <string name="update_last_check_date">Last check was: %1$s</string>
+    <string name="update_last_check_date">Last check: %1$s</string>
     <string name="update_available_title">New update available</string>
-    <string name="update_up_to_date">Update is up to date</string>
+    <string name="update_up_to_date">You have the latest version</string>
     <string name="update_now">Update now</string>
     <string name="update_source">Source: %1$s</string>
     <string name="update_details_ellipsis">Details…</string>
     <string name="update_details">Details</string>
     <string name="update_version_label">Version %1$s</string>
-    <string name="update_current_version_section">Current version</string>
+    <string name="update_current_version_section">Latest version</string>
     <string name="update_old_versions_section">OLD VERSIONS</string>
     <string name="update_checking">Checking for updates…</string>
+    <string name="update_check_failed">Couldn\u0027t check for updates</string>
     <string name="update_improvements_fixes">This update: %1$d improvements, %2$d fixes</string>
     <string name="update_source_google_play">Play Market</string>
     <string name="update_source_fdroid">F-Droid</string>
     <string name="update_source_github">GitHub</string>
+    <string name="file_size_megabytes">%1$d MB</string>
     <string name="balance_zcash_migration_required">Migration Required</string>
     <string name="balance_zcash_migration_title">Migration to Ironwood</string>
     <string name="balance_zcash_migration_description">Zcash network upgrade:\nMove your ZEC from Orchard to the new Ironwood pool. Your funds are safe.</string>
@@ -3573,6 +3603,7 @@ Proceed only if you\u0027re sure.</string>
     <string name="swap_status_enter_amount">Enter how much you want to pay or receive.</string>
     <string name="swap_status_calculating">Comparing rates and calculating the fee…</string>
     <string name="swap_status_invalid_amount">Check the amount. Up to %1$d decimal places are allowed.</string>
+    <string name="swap_status_whole_sats">Check the amount. Sats are entered as a whole number.</string>
     <string name="swap_status_zero_amount">The amount must be greater than zero.</string>
     <string name="swap_status_no_coin">You have no %1$s in your wallet. Choose another coin.</string>
     <string name="swap_status_insufficient_hidden">Not enough %1$s. Reduce the amount.</string>
@@ -4003,7 +4034,6 @@ Proceed only if you\u0027re sure.</string>
     <string name="market_finance_portfolio_note">Change for the period at current balances</string>
     <string name="market_finance_ecosystem_period">P.CASH ecosystem coins · last 24 hours</string>
     <string name="market_finance_volume">Volume</string>
-    <string name="market_finance_staking">Staking</string>
     <string name="market_finance_calculate_staking">Calculate staking</string>
     <string name="market_staking_invalid">Enter 0.000001 to 9,999,999 with up to 6 decimal places.</string>
     <string name="market_staking_rate">Indicative rate</string>

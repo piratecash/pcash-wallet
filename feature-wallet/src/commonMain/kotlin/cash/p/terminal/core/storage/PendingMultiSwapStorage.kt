@@ -65,11 +65,6 @@ class PendingMultiSwapStorage(
         router.forEachAccount { pendingMultiSwapDao().updateLeg2(id, status, amountOut, transactionId) }
     }
 
-    suspend fun setLeg1ProviderTransactionId(id: String, providerTransactionId: String) =
-        withContext(dispatcherProvider.io) {
-            router.forEachAccount { pendingMultiSwapDao().setLeg1ProviderTransactionId(id, providerTransactionId) }
-        }
-
     suspend fun setLeg1InfoRecordUid(id: String, recordUid: String) =
         withContext(dispatcherProvider.io) {
             router.forEachAccount { pendingMultiSwapDao().setLeg1InfoRecordUid(id, recordUid) }

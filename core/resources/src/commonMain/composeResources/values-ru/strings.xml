@@ -450,6 +450,7 @@
     <string name="tron_fee_covered_staked">из стейкинга</string>
     <string name="tron_fee_energy_own">%1$s своей</string>
     <string name="tron_fee_energy_contract">%1$s от контракта</string>
+    <string name="tron_fee_memo">Комиссия за memo</string>
     <string name="tron_activation_caution">Адрес получателя ещё не активирован в сети TRON. Сеть возьмёт %1$s за его активацию.</string>
 
     <!--Network Fee Warning-->
@@ -520,6 +521,12 @@
     <string name="WalletConnect_Error_UnsupportedMethods">Неподдерживаемые методы: %s</string>
     <string name="WalletConnect_Error_UnsupportedEvents">Неподдерживаемые события: %s</string>
     <string name="WalletConnect_Error_RequestNotFoundError">Запрос не найден</string>
+    <string name="wallet_connect_request_expired">Срок действия запроса истёк</string>
+    <string name="wallet_connect_unavailable">WalletConnect недоступен. Перезапустите приложение.</string>
+    <string name="wallet_connect_request_already_answered">На запрос уже дан ответ</string>
+    <string name="wallet_connect_transaction_status_unknown">Статус транзакции неизвестен. Проверьте историю транзакций.</string>
+    <string name="wallet_connect_answer_not_delivered">Транзакция отправлена, но ответ не доставлен в dApp.</string>
+    <string name="wallet_connect_request_before_update">Этот запрос пришёл до обновления. Проверьте историю транзакций и повторите его из dApp.</string>
     <string name="WalletConnect_NoConnection">У вас нет подключенных dApps</string>
     <string name="WalletConnect_PendingRequests">Ожидающие запросы</string>
     <string name="wallet_connect_verify_scam_title">Известный скам</string>
@@ -687,6 +694,28 @@
     <string name="swap_providers_mandatory_toast">Этот провайдер нельзя отключить</string>
     <string name="swap_no_enabled_providers">Нет включённых провайдеров</string>
     <string name="swap_estimated_amount_warning">Сумма получения рассчитана приблизительно и может измениться.</string>
+    <string name="swap_fixed_rate">Фиксированный курс</string>
+    <string name="swap_fixed_rate_unavailable_provider">Недоступен в %1$s</string>
+    <string name="swap_fixed_rate_unavailable_pair">Недоступен для этой пары</string>
+    <string name="swap_fixed_rate_unavailable_amount">Недоступен для этой суммы</string>
+    <string name="swap_fixed_rate_info">При плавающем курсе сумма получения может измениться до завершения обмена. Фиксированный курс закрепляет сумму на ограниченное время, обычно немного дороже.</string>
+    <string name="swap_fixed_rate_warning">Сумма получения фиксируется, но обмен выполняет %1$s на своих условиях.</string>
+    <string name="swap_fixed_rate_warning_difference">Курс хуже плавающего на %1$s%.</string>
+    <string name="swap_fixed_rate_term_time">Я понимаю, что курс действует ограниченное время: если средства дойдут до %1$s позже, обмен может остановиться</string>
+    <string name="swap_fixed_rate_term_support">Я понимаю, что обмен может зависнуть, и вернуть средства или продолжить обмен может только поддержка %1$s</string>
+    <string name="swap_fixed_rate_term_no_cancel">Я понимаю, что P.CASH не может отменить или вернуть обмен</string>
+    <string name="swap_fixed_rate_form_notice">Курс действует, пока идёт таймер котировки. Если обмен задержится, решать вопрос нужно с поддержкой %1$s — P.CASH не может отменить обмен.</string>
+    <string name="swap_fixed_rate_confirm_notice">Фиксированный курс действует, пока идёт котировка. Если средства дойдут до %1$s позже, обмен может остановиться — тогда поможет только поддержка %1$s.</string>
+    <string name="swap_fixed_rate_expired_notice">Фиксированный курс больше не действует. Обновите котировку — новый курс и сумма получения могут отличаться.</string>
+    <string name="swap_fixed_rate_delayed_notice">Обмен идёт дольше обычного. При фиксированном курсе вернуть средства или продолжить обмен может только поддержка %1$s — сообщите им ID обмена.</string>
+    <string name="swap_fixed_rate_unavailable_error">Фиксированный курс недоступен. Выключите его или выберите другую пару.</string>
+    <string name="swap_rate_type">Курс</string>
+    <string name="swap_rate_type_fixed">Фиксированный</string>
+    <string name="swap_provider_support">Поддержка %1$s</string>
+    <string name="swap_provider_support_description">Этот обмен выполняет %1$s. По вопросам курса, задержки или возврата обратитесь в поддержку %1$s и укажите ID обмена.</string>
+    <string name="swap_provider_support_description_without_id">Этот обмен выполняет %1$s. По вопросам курса, задержки или возврата обратитесь в поддержку %1$s.</string>
+    <string name="swap_provider_support_id">ID обмена</string>
+    <string name="swap_provider_support_email">Email</string>
     <string name="swap_reapprove_required">Одобренного лимита больше недостаточно. Одобрите обновлённую сумму.</string>
     <string name="swap_reapprove_action">Одобрить лимит повторно</string>
     <string name="swap_no_providers_for_this_amount">Нет провайдеров для этой суммы</string>
@@ -863,7 +892,6 @@
     <string name="TransactionInfo_AnnouncedAmount">Объявленная сумма</string>
     <string name="transaction_info_executed_amount">Реальная сумма</string>
     <string name="swap_result_pending_info">Значение будет доступно после завершения обмена</string>
-    <string name="TransactionInfo_PriceImpact">Влияние на цену</string>
     <string name="swap_duration">Время обмена</string>
     <string name="swap_duration_approximate">~%1$s</string>
     <string name="TransactionInfo_ExecutedRate">Исполненный курс</string>
@@ -1321,7 +1349,7 @@
     <string name="token_guide_intro_piratecash">PIRATE есть в трёх сетях. Это одна монета, но адрес и баланс в каждой сети свои. Перевести монеты из одной сети в другую можно только обменом.</string>
     <string name="token_guide_intro_cosanta">COSA есть в двух сетях. Это одна монета, но адрес и баланс в каждой сети свои. Перевести монеты из одной сети в другую можно только обменом.</string>
     <string name="token_guide_recommended_for_most">Рекомендуем · подходит большинству</string>
-    <string name="token_guide_recommended_for_staking">Рекомендуем · здесь работает стэкинг</string>
+    <string name="token_guide_recommended_for_staking">Рекомендуем · здесь работает стейкинг</string>
     <string name="token_guide_badge_private">Приватный</string>
     <string name="token_guide_badge_standard">Стандартный</string>
     <string name="token_guide_badge_old">Старый</string>
@@ -1334,7 +1362,6 @@
     <string name="token_guide_address_usually_starts_with">Адрес обычно начинается с</string>
     <string name="token_guide_own_address_version">свой у каждой версии</string>
     <string name="token_guide_own_address_variant">свой у каждого варианта</string>
-    <string name="token_guide_staking">Стэкинг</string>
     <string name="token_guide_staking_available">Есть</string>
     <string name="token_guide_staking_unavailable">Нет</string>
     <string name="token_guide_contract">Контракт</string>
@@ -1355,7 +1382,7 @@
     <string name="token_guide_zcash_post_quantum">Постквантовый адрес: защищён от квантовых компьютеров. Все переводы видны в блокчейне. Пока поддерживают не все сервисы.</string>
     <string name="token_guide_ton_v4r2">Классическая версия кошелька TON. Используется по умолчанию, адрес принимают все биржи и кошельки.</string>
     <string name="token_guide_ton_w5">Новая версия кошелька TON. Отдельный адрес и баланс от той же фразы. Пока поддерживают не все сервисы.</string>
-    <string name="token_guide_network_bnb">Стэкинг и выплаты работают только в этой сети. Комиссия сети платится в BNB.</string>
+    <string name="token_guide_network_bnb">Стейкинг и выплаты работают только в этой сети. Комиссия сети платится в BNB.</string>
     <string name="token_guide_network_own">Монета в собственной сети %1$s. Отправлять можно только на адреса этой сети.</string>
     <string name="token_guide_network_ton">PIRATE в сети TON. Комиссия сети платится в GRAM.</string>
     <string name="token_guide_hint_title">Не знаете, что выбрать?</string>
@@ -1363,7 +1390,7 @@
     <string name="token_guide_hint_bch">Выберите %1$s. Если восстановили старый кошелёк и не видите баланс, включите Type 0.</string>
     <string name="token_guide_hint_zcash">Давайте отправителю адрес %1$s: он работает и для приватных, и для обычных переводов. Если сервис его не принимает, дайте Transparent (t1…).</string>
     <string name="token_guide_hint_ton">Выберите %1$s — эта версия используется по умолчанию, и её адрес принимают все биржи и кошельки.</string>
-    <string name="token_guide_hint_networks">Чтобы получать доход от стэкинга, держите монеты в сети %1$s. Отправляйте только в той сети, в которой их ждёт получатель.</string>
+    <string name="token_guide_hint_networks">Чтобы получать доход от стейкинга, держите монеты в сети %1$s. Отправляйте только в той сети, в которой их ждёт получатель.</string>
     <string name="token_guide_birthday_description">Высота блока, на которой был создан ваш %1$s кошелёк.</string>
     <string name="ManageCoins_ContractAddress">АДРЕС КОНТРАКТА</string>
 
@@ -1705,22 +1732,22 @@
     <string name="Contacts_Error_DefinedName">Такое имя уже существует</string>
 
     <!-- Stacking screen -->
-    <string name="stacking">Стэкинг</string>
+    <string name="staking">Стейкинг</string>
     <string name="no_active_stacking">Нет активных стейкинг-транзакций.</string>
     <string name="no_active_stacking_pirate_description">Стейкинг PIRATE: Для активации стейкинга необходимо еще 100 токенов и будете получать _annual_interest_ годовых!</string>
-    <string name="no_active_stacking_cosanta_description">COSANTA Стейкинг: Внесите 1 токен и будете получать _annual_interest_ годовых!</string>
+    <string name="no_active_stacking_cosanta_description">Стейкинг COSANTA: Внесите 1 токен и будете получать _annual_interest_ годовых!</string>
     <string name="buy_to_activate_premium">⭐ Держите PIRATE и COSA, чтобы активировать дополнительные функции. Условия — на странице Премиума.</string>
     <string name="tokens">токены</string>
     <string name="buy_pirate">Купить PirateCash</string>
-    <string name="staking_details">Детали стэкинга</string>
+    <string name="staking_details">Детали стейкинга</string>
     <string name="buy_cosanta">Купить Cosanta</string>
     <string name="waiting_for_stacking">Стейкинг монет начнется не позднее чем через %1$d часов</string>
     <string name="total_balance">Общий баланс</string>
     <string name="total_income">Общий доход</string>
     <string name="unpaid">Невыплачено</string>
-    <string name="staking_unpaid">Ожидающие выплаты за стэкинг</string>
-    <string name="staking_active">Стекинг активен</string>
-    <string name="staking_inactive">Стекинг неактивен</string>
+    <string name="staking_unpaid">Ожидающие выплаты за стейкинг</string>
+    <string name="staking_active">Стейкинг активен</string>
+    <string name="staking_inactive">Стейкинг неактивен</string>
     <string name="staking_unpaid_info_title">Информация о выплатах</string>
     <string name="staking_unpaid_info_body_pirate">Количество средств, полученное путем стейкинга токенов, которое еще не было выплачено.\nВыплата производится раз в день при условии наличия 100 токенов на невыплаченном остатке и по истечении 9 часов с момента их поступления.</string>
     <string name="staking_unpaid_info_body_cosanta">Количество средств, полученное путем стейкинга токенов, которое еще не было выплачено.\nВыплата производится раз в 12 часов при условии наличия 10 токенов на невыплаченном остатке и по истечении 36 часов с момента их поступления.</string>
@@ -1747,7 +1774,7 @@
     <string name="staking_wdash_empty_description">Держите wDASH в кошельке, чтобы получать долю наград мастернод DASH. Награды зависят от вашего баланса.</string>
     <string name="staking_wdash_empty_minimum">Минимальная выплата — 1 wDASH. Переводить монеты в пул не нужно.</string>
     <string name="no_active_stacking_pirate_description_no_roi">Стейкинг PIRATE: Для активации стейкинга необходимо еще 100 токенов, и вы начнёте получать награды!</string>
-    <string name="no_active_stacking_cosanta_description_no_roi">COSANTA Стейкинг: Внесите 1 токен и начнёте получать награды!</string>
+    <string name="no_active_stacking_cosanta_description_no_roi">Стейкинг COSANTA: Внесите 1 токен и начнёте получать награды!</string>
     <string name="staking_notice_to_activation">До активации ещё %1$s</string>
     <string name="staking_notice_not_active">Стейкинг пока не активен</string>
     <string name="staking_notice_balance_of_minimum">На балансе %1$s из %2$s %3$s. Стейкинг начнётся автоматически.</string>
@@ -2189,6 +2216,7 @@
 
     <!-- Параметры отображения -->
     <string name="display_options">Параметры отображения</string>
+    <string name="display_options_bitcoin_unit">Единица Bitcoin</string>
     <string name="display_options_price_period">Период цены</string>
     <string name="display_options_percent_change">% Изменение</string>
     <string name="display_options_price_change">Изменение цены</string>
@@ -2357,9 +2385,9 @@
     <string name="update_interval_day_full">1 день</string>
     <string name="update_interval_week_full">1 неделя</string>
     <string name="update_interval_month_full">1 месяц</string>
-    <string name="update_last_check_date">Дата последней проверки была: %1$s</string>
+    <string name="update_last_check_date">Последняя проверка: %1$s</string>
     <string name="update_available_title">Доступно новое обновление</string>
-    <string name="update_up_to_date">Обновление актуально</string>
+    <string name="update_up_to_date">Установлена последняя версия</string>
     <string name="update_now">Обновить сейчас</string>
     <string name="update_source">Источник: %1$s</string>
     <string name="update_details_ellipsis">Подробнее…</string>
@@ -2368,10 +2396,12 @@
     <string name="update_current_version_section">Актуальная версия</string>
     <string name="update_old_versions_section">СТАРЫЕ ВЕРСИИ</string>
     <string name="update_checking">Проверка обновлений…</string>
+    <string name="update_check_failed">Не удалось проверить обновления</string>
     <string name="update_improvements_fixes">В этом обновлении: улучшений — %1$d, исправлений — %2$d</string>
     <string name="update_source_google_play">Play Market</string>
     <string name="update_source_fdroid">F-Droid</string>
     <string name="update_source_github">GitHub</string>
+    <string name="file_size_megabytes">%1$d МБ</string>
     <string name="balance_zcash_migration_required">Миграция обязательна</string>
     <string name="balance_zcash_migration_title">Миграция на Ironwood</string>
     <string name="balance_zcash_migration_description">Обновление сети Zcash:\nПереместите свои ZEC из пула Orchard в новый пул Ironwood. Ваши средства в безопасности.</string>
@@ -3394,6 +3424,7 @@
     <string name="swap_status_enter_amount">Укажите, сколько хотите заплатить или получить.</string>
     <string name="swap_status_calculating">Сравниваем курсы и считаем комиссию…</string>
     <string name="swap_status_invalid_amount">Проверьте сумму. Можно ввести до %1$d знаков после запятой.</string>
+    <string name="swap_status_whole_sats">Проверьте сумму. Количество sats — целое число.</string>
     <string name="swap_status_zero_amount">Сумма должна быть больше нуля.</string>
     <string name="swap_status_no_coin">В кошельке нет %1$s. Выберите другую монету.</string>
     <string name="swap_status_insufficient_hidden">Недостаточно %1$s. Уменьшите сумму.</string>
@@ -3834,7 +3865,6 @@
     <string name="market_finance_portfolio_note">Изменение за период при текущих остатках</string>
     <string name="market_finance_ecosystem_period">Монеты экосистемы P.CASH · за 24 часа</string>
     <string name="market_finance_volume">Объём</string>
-    <string name="market_finance_staking">Стейкинг</string>
     <string name="market_finance_calculate_staking">Рассчитать стейкинг</string>
     <string name="market_staking_invalid">Введите от 0,000001 до 9 999 999, до 6 знаков после запятой.</string>
     <string name="market_staking_rate">Условная ставка</string>

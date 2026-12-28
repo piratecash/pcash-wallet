@@ -485,6 +485,7 @@
     <string name="tron_fee_covered_staked">از استیکینگ</string>
     <string name="tron_fee_energy_own">%1$s از خودتان</string>
     <string name="tron_fee_energy_contract">%1$s از قرارداد</string>
+    <string name="tron_fee_memo">کارمزد یادداشت (memo)</string>
     <string name="tron_activation_caution">آدرس گیرنده هنوز در شبکه TRON فعال نشده است. شبکه برای فعال‌سازی آن %1$s دریافت می‌کند.</string>
 
     <!--Network Fee Warning-->
@@ -556,6 +557,12 @@
     <string name="WalletConnect_Error_UnsupportedMethods">روش‌های پشتیبانی‌نشده: %s</string>
     <string name="WalletConnect_Error_UnsupportedEvents">رویدادهای پشتیبانی‌نشده: %s</string>
     <string name="WalletConnect_Error_RequestNotFoundError">خطا: درخواست پیدا نشد</string>
+    <string name="wallet_connect_request_expired">درخواست منقضی شده است</string>
+    <string name="wallet_connect_unavailable">WalletConnect در دسترس نیست. برنامه را دوباره راه‌اندازی کنید.</string>
+    <string name="wallet_connect_request_already_answered">به این درخواست قبلاً پاسخ داده شده است</string>
+    <string name="wallet_connect_transaction_status_unknown">وضعیت تراکنش نامشخص است. تاریخچهٔ تراکنش‌ها را بررسی کنید.</string>
+    <string name="wallet_connect_answer_not_delivered">تراکنش ارسال شد، اما پاسخ به dApp نرسید.</string>
+    <string name="wallet_connect_request_before_update">این درخواست پیش از به‌روزرسانی رسیده است. تاریخچهٔ تراکنش‌ها را بررسی کنید و آن را از dApp تکرار کنید.</string>
     <string name="WalletConnect_NoConnection">هیچ dApp متصلی ندارید</string>
     <string name="WalletConnect_PendingRequests">درخواست‌های در انتظار</string>
     <string name="wallet_connect_verify_scam_title">کلاهبرداری شناخته‌شده</string>
@@ -703,6 +710,28 @@
     <string name="swap_providers_mandatory_toast">این ارائه‌دهنده را نمی‌توان غیرفعال کرد</string>
     <string name="swap_no_enabled_providers">هیچ ارائه‌دهنده فعالی وجود ندارد</string>
     <string name="swap_estimated_amount_warning">مبلغ دریافتی تخمینی است و ممکن است تغییر کند.</string>
+    <string name="swap_fixed_rate">نرخ ثابت</string>
+    <string name="swap_fixed_rate_unavailable_provider">در %1$s در دسترس نیست</string>
+    <string name="swap_fixed_rate_unavailable_pair">برای این جفت در دسترس نیست</string>
+    <string name="swap_fixed_rate_unavailable_amount">برای این مبلغ در دسترس نیست</string>
+    <string name="swap_fixed_rate_info">با نرخ شناور، مبلغ دریافتی ممکن است پیش از تکمیل مبادله تغییر کند. نرخ ثابت مبلغ را برای مدتی محدود قفل می‌کند، معمولاً با قیمتی کمی نامطلوب‌تر.</string>
+    <string name="swap_fixed_rate_warning">مبلغ دریافتی قفل می‌شود، اما %1$s مبادله را طبق شرایط خود انجام می‌دهد.</string>
+    <string name="swap_fixed_rate_warning_difference">این نرخ %1$s% بدتر از نرخ شناور است.</string>
+    <string name="swap_fixed_rate_term_time">می‌دانم که نرخ برای مدتی محدود معتبر است: اگر وجوه دیرتر به %1$s برسد، ممکن است مبادله متوقف شود</string>
+    <string name="swap_fixed_rate_term_support">می‌دانم که ممکن است مبادله گیر کند و فقط پشتیبانی %1$s می‌تواند وجوه را بازگرداند یا مبادله را ادامه دهد</string>
+    <string name="swap_fixed_rate_term_no_cancel">می‌دانم که P.CASH نمی‌تواند مبادله را لغو یا وجه آن را بازگرداند</string>
+    <string name="swap_fixed_rate_form_notice">نرخ تا زمانی که زمان‌سنج قیمت پیشنهادی فعال است معتبر است. اگر مبادله به تأخیر افتاد، با پشتیبانی %1$s تماس بگیرید — P.CASH نمی‌تواند مبادله را لغو کند.</string>
+    <string name="swap_fixed_rate_confirm_notice">نرخ ثابت تا زمانی که قیمت پیشنهادی فعال است معتبر است. اگر وجوه دیرتر به %1$s برسد، ممکن است مبادله متوقف شود — در این صورت فقط پشتیبانی %1$s می‌تواند کمک کند.</string>
+    <string name="swap_fixed_rate_expired_notice">نرخ ثابت دیگر معتبر نیست. قیمت پیشنهادی را به‌روز کنید — نرخ جدید و مبلغ دریافتی ممکن است متفاوت باشد.</string>
+    <string name="swap_fixed_rate_delayed_notice">مبادله بیش از حد معمول طول کشیده است. با نرخ ثابت، فقط پشتیبانی %1$s می‌تواند وجوه را بازگرداند یا مبادله را ادامه دهد — شناسه مبادله را به آن‌ها بدهید.</string>
+    <string name="swap_fixed_rate_unavailable_error">نرخ ثابت در دسترس نیست. آن را خاموش کنید یا جفت دیگری انتخاب کنید.</string>
+    <string name="swap_rate_type">نرخ</string>
+    <string name="swap_rate_type_fixed">ثابت</string>
+    <string name="swap_provider_support">پشتیبانی %1$s</string>
+    <string name="swap_provider_support_description">این مبادله را %1$s انجام می‌دهد. برای پرسش درباره نرخ، تأخیر یا بازپرداخت، با پشتیبانی %1$s تماس بگیرید و شناسه مبادله را به آن‌ها بدهید.</string>
+    <string name="swap_provider_support_description_without_id">این مبادله را %1$s انجام می‌دهد. برای پرسش درباره نرخ، تأخیر یا بازپرداخت، با پشتیبانی %1$s تماس بگیرید.</string>
+    <string name="swap_provider_support_id">شناسه مبادله</string>
+    <string name="swap_provider_support_email">ایمیل</string>
     <string name="swap_reapprove_required">سقف تأییدشده دیگر کافی نیست. مبلغ به‌روزشده را تأیید کنید.</string>
     <string name="swap_reapprove_action">تأیید سقف به‌روزشده</string>
     <string name="swap_no_providers_for_this_amount">هیچ ارائه‌دهنده‌ای برای این مبلغ وجود ندارد</string>
@@ -874,7 +903,6 @@
     <string name="TransactionInfo_AnnouncedAmount">مبلغ اعلام شده</string>
     <string name="transaction_info_executed_amount">مبلغ اجرا شده</string>
     <string name="swap_result_pending_info">مقدار پس از تکمیل جایگزینی در دسترس خواهد بود</string>
-    <string name="TransactionInfo_PriceImpact">تأثیر قیمت</string>
     <string name="swap_duration">مدت جایگزینی</string>
     <string name="swap_duration_approximate">~%1$s</string>
     <string name="TransactionInfo_ExecutedRate">نرخ اجرا شده</string>
@@ -1333,7 +1361,6 @@
     <string name="token_guide_address_usually_starts_with">آدرس معمولاً با این شروع می‌شود</string>
     <string name="token_guide_own_address_version">برای هر نسخه جدا</string>
     <string name="token_guide_own_address_variant">برای هر نوع جدا</string>
-    <string name="token_guide_staking">استیکینگ</string>
     <string name="token_guide_staking_available">موجود</string>
     <string name="token_guide_staking_unavailable">موجود نیست</string>
     <string name="token_guide_contract">قرارداد</string>
@@ -1813,7 +1840,7 @@
     <string name="Contacts_Error_DefinedName">The name already exists</string>
 
     <!-- Stacking screen -->
-    <string name="stacking">Stacking</string>
+    <string name="staking">استیکینگ</string>
     <string name="no_active_stacking">هیچ تراکنش استیکینگ فعالی وجود ندارد.</string>
     <string name="no_active_stacking_pirate_description">استیکینگ PIRATE: با ۱۰۰ توکن شروع کنید و _annual_interest_ بازده سالانه کسب کنید!</string>
     <string name="no_active_stacking_cosanta_description">استیکینگ COSANTA: با ۱ توکن شروع کنید و _annual_interest_ بازده سالانه کسب کنید!</string>
@@ -1937,9 +1964,9 @@
     <string name="staking_chart_mode_both">هر دو</string>
     <string name="staking_chart_no_fiat_estimate">بدون برآورد به %1$s</string>
     <string name="payouts_history">Payouts History</string>
-    <string name="pos_calculator">POS Calculator</string>
-    <string name="pos_calculator_pirate_description">Calculation of profitability mining PirateCash staking in the pool.</string>
-    <string name="pos_calculator_cosanta_description">Calculation of profitability mining Cosanta in the pool.</string>
+    <string name="pos_calculator">ماشین‌حساب POS</string>
+    <string name="pos_calculator_pirate_description">محاسبه سودآوری ماینینگ PirateCash با استیکینگ در استخر.</string>
+    <string name="pos_calculator_cosanta_description">محاسبه سودآوری ماینینگ Cosanta در استخر.</string>
     <string name="enter_coin_amount">Enter Coin Amount</string>
     <string name="period">Period</string>
     <string name="done">Done</string>
@@ -1950,6 +1977,7 @@
 
     <!-- Display options -->
     <string name="display_options">گزینه‌های نمایش</string>
+    <string name="display_options_bitcoin_unit">واحد بیت‌کوین</string>
     <string name="display_options_price_period">دوره قیمت</string>
     <string name="display_options_percent_change">% تغییر</string>
     <string name="display_options_price_change">تغییر قیمت</string>
@@ -2187,13 +2215,15 @@
     <string name="update_details_ellipsis">جزئیات…</string>
     <string name="update_details">جزئیات</string>
     <string name="update_version_label">نسخه %1$s</string>
-    <string name="update_current_version_section">نسخه فعلی</string>
+    <string name="update_current_version_section">آخرین نسخه</string>
     <string name="update_old_versions_section">نسخه‌های قدیمی</string>
     <string name="update_checking">در حال بررسی به‌روزرسانی‌ها…</string>
+    <string name="update_check_failed">بررسی به‌روزرسانی‌ها ناموفق بود</string>
     <string name="update_improvements_fixes">این به‌روزرسانی: %1$d بهبود، %2$d رفع اشکال</string>
     <string name="update_source_google_play">Play Market</string>
     <string name="update_source_fdroid">F-Droid</string>
     <string name="update_source_github">GitHub</string>
+    <string name="file_size_megabytes">%1$d مگابایت</string>
     <string name="update_screen_title">به‌روزرسانی‌ها</string>
     <string name="update_interval_day_full">1 روز</string>
     <string name="update_interval_week_full">1 هفته</string>
@@ -3179,6 +3209,7 @@
     <string name="swap_status_enter_amount">مشخص کنید چه مقدار می‌خواهید بپردازید یا دریافت کنید.</string>
     <string name="swap_status_calculating">در حال مقایسه نرخ‌ها و محاسبه کارمزد…</string>
     <string name="swap_status_invalid_amount">مبلغ را بررسی کنید. تا %1$d رقم اعشار مجاز است.</string>
+    <string name="swap_status_whole_sats">مبلغ را بررسی کنید. مقدار sats باید عدد صحیح باشد.</string>
     <string name="swap_status_zero_amount">مبلغ باید بیشتر از صفر باشد.</string>
     <string name="swap_status_no_coin">در کیف پول شما %1$s وجود ندارد. ارز دیگری انتخاب کنید.</string>
     <string name="swap_status_insufficient_hidden">%1$s کافی نیست. مبلغ را کاهش دهید.</string>
@@ -3617,7 +3648,6 @@
     <string name="market_finance_portfolio_note">تغییر در بازه با موجودی‌های فعلی</string>
     <string name="market_finance_ecosystem_period">سکه‌های اکوسیستم P.CASH · ۲۴ ساعت گذشته</string>
     <string name="market_finance_volume">حجم</string>
-    <string name="market_finance_staking">استیکینگ</string>
     <string name="market_finance_calculate_staking">محاسبه استیکینگ</string>
     <string name="market_staking_invalid">مقداری از ۰٫۰۰۰۰۰۱ تا ۹٬۹۹۹٬۹۹۹ با حداکثر ۶ رقم اعشار وارد کنید.</string>
     <string name="market_staking_rate">نرخ تقریبی</string>

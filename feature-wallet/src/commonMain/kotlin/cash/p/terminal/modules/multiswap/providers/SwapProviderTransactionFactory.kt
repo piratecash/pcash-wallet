@@ -29,6 +29,7 @@ class SwapProviderTransactionFactory(
         subProviderId: String? = null,
         externalId: String? = null,
         walletAddress: String? = null,
+        fixedRate: Boolean = false,
     ) = SwapProviderTransaction(
         date = System.currentTimeMillis(),
         outgoingRecordUid = null,
@@ -49,5 +50,6 @@ class SwapProviderTransactionFactory(
         providerWalletAddress = walletAddress,
         tokenQueryIdIn = tokenIn.swapSideTokenQueryId,
         tokenQueryIdOut = tokenOut.swapSideTokenQueryId,
+        fixedRate = fixedRate,
     )
 }

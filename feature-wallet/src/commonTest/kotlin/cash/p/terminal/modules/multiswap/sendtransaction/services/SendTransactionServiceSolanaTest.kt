@@ -34,6 +34,7 @@ import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.unmockkAll
 import junit.framework.TestCase.assertEquals
+import kotlin.test.assertFails
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -42,6 +43,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.io.IOException
 import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -232,6 +234,7 @@ class SendTransactionServiceSolanaTest : KoinTest {
         }
 
         assertTrue(thrown is EvmError.InsufficientBalanceWithFee)
+        assertTrue(service.stateFlow.value.cautions.isEmpty())
         coVerify(exactly = 0) { pendingRegistrar.register(any()) }
         coVerify(exactly = 0) { adapter.send(any<ByteArray>()) }
     }
@@ -455,6 +458,43 @@ class SendTransactionServiceSolanaTest : KoinTest {
         // Then
         assert(exceptionThrown) { "Expected exception to be thrown" }
         coVerify { pendingRegistrar.deleteFailed("pending-tx-id") }
+    }
+
+    @Test
+    fun setSendTransactionData_sameAmountAfterFailedSend_dropsOnlyTheSendError() = runTest(dispatcher) {
+        every { balanceAdapter.balanceData } returns BalanceData(testBalance * BigDecimal.TEN)
+        coEvery { pendingRegistrar.register(any()) } returns "pending-tx-id"
+        coEvery { adapter.send(any<BigDecimal>(), any()) } throws IOException("timeout")
+        val service = createService()
+        service.start(CoroutineScope(dispatcher))
+        val wholeBalance = SendTransactionData.Solana.Regular(
+            address = "11111111111111111111111111111111",
+            amount = testBalance.setScale(testToken.decimals),
+        )
+        service.setSendTransactionData(wholeBalance)
+        advanceUntilIdle()
+        val amountCaution = service.stateFlow.value.cautions.single()
+        assertFails { service.send() }
+        assertEquals(2, service.stateFlow.value.cautions.size)
+
+        service.setSendTransactionData(wholeBalance)
+        advanceUntilIdle()
+
+        assertEquals(listOf(amountCaution), service.stateFlow.value.cautions)
+    }
+
+    @Test
+    fun setSendTransactionData_collectorsNotRunYet_sendsToTheNewAddress() = runTest(dispatcher) {
+        every { balanceAdapter.balanceData } returns BalanceData(testBalance * BigDecimal.TEN)
+        coEvery { pendingRegistrar.register(any()) } returns "pending-tx-id"
+        val service = createService()
+
+        service.setSendTransactionData(
+            SendTransactionData.Solana.Regular(address = "11111111111111111111111111111111", amount = BigDecimal("0.1"))
+        )
+        service.send()
+
+        coVerify { adapter.send(BigDecimal("0.1"), any()) }
     }
 
     private fun setupTestData() {

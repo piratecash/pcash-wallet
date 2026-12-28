@@ -36,8 +36,8 @@ jobs:
         with:
           java-version: "21"
           distribution: temurin
-          # The runner's cached JDK lags behind security patches, and the installers bundle this JDK.
-          check-latest: true
+          # The installers bundle this JDK. No check-latest: it fails when the Adoptium API is down. Set it only for
+          # an urgent JDK patch that the runner images do not have yet.
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:

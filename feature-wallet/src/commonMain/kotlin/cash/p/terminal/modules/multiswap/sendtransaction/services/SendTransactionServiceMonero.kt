@@ -181,6 +181,11 @@ class SendTransactionServiceMonero(
         check(data is SendTransactionData.Monero)
         amountService.setAmount(data.amount)
         addressService.setAddress(addressHandlerMonero.parseAddress(data.address))
+        // The collectors run later: the emitted state must not offer the new order with the previous address.
+        amountState = amountService.stateFlow.value
+        addressState = addressService.stateFlow.value
+        cautions = emptyList()
+        emitState()
     }
 
     override val requiresSendableState: Boolean

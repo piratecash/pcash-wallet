@@ -112,6 +112,8 @@ abstract class BaseTronAdapter(
         tronKit.estimateFee(transaction)
     }
 
+    override fun memoFee(transaction: CreatedTransaction): Fee.Memo? = tronKit.memoFee(transaction)
+
     override suspend fun send(amount: BigDecimal, to: Address, feeLimit: Long?): String =
         send(transferContract(amount, to), feeLimit)
 

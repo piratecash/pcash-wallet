@@ -28,6 +28,7 @@ class StorageGroupsSchemaTest {
             "EnabledWalletCache",
             "RestoreSettingRecord",
             "WalletConnectV2Session",
+            "WalletConnectSentTransaction",
             "TokenAutoEnabledBlockchain",
             "SpamAddress",
             "SpamScanState",

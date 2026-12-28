@@ -335,9 +335,11 @@ class UnstoppableSwapProvider(
         }
     }
 
-    override fun onTransactionCompleted(transaction: SwapProviderTransaction, result: SendTransactionResult) {
-        // The deposit is funded now; a repeat swap must get a new order.
+    override fun onDepositStarted(transaction: SwapProviderTransaction) {
         cachedRoute = null
+    }
+
+    override fun onTransactionCompleted(transaction: SwapProviderTransaction, result: SendTransactionResult) {
         providerSupport.onTransactionCompleted(
             transaction, result,
             depositTransactionHash = result.getCanonicalTxHash(),

@@ -27,8 +27,9 @@ class BaltexRepository internal constructor(
         toCurrency: String,
         toNetwork: String,
         amount: BigDecimal,
-    ): BaltexRate = baltexApi.getRate(fromCurrency, fromNetwork, toCurrency, toNetwork, amount)
-        .let { BaltexRate(min = it.min, toAmount = it.toAmount) }
+        flow: String? = null,
+    ): BaltexRate = baltexApi.getRate(fromCurrency, fromNetwork, toCurrency, toNetwork, amount, flow)
+        .let { BaltexRate(min = it.min, toAmount = it.toAmount, max = it.max, rateId = it.rateId) }
 
     suspend fun createExchange(request: CreateExchangeBaltexRequest): BaltexExchange =
         baltexApi.createExchange(request).let {
@@ -37,6 +38,8 @@ class BaltexRepository internal constructor(
                 depositAddress = it.request.depositAddress,
                 depositMemo = it.request.depositMemo,
                 amountTo = it.request.amountToRequested,
+                amountFrom = it.request.amountFromRequested,
+                flow = it.request.flow,
             )
         }
 
