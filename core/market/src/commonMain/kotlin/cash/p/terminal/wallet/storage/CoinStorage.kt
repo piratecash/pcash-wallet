@@ -188,20 +188,17 @@ class CoinStorage(val marketDatabase: MarketDatabase) {
     """.trimIndent()
 
     private fun filterOrderByStatement() = """
-        priority ASC,
         CASE
-            WHEN `Coin`.`code` IS NULL OR `Coin`.`code`  = '' THEN 5
-            WHEN `Coin`.`name` LIKE ? THEN 1
+            WHEN ? = '' THEN 0
+            WHEN `Coin`.`code` = '' THEN 5
+            WHEN `Coin`.`code` = ? COLLATE NOCASE AND length(`Coin`.`code`) > 1 THEN 1
             WHEN `Coin`.`code` LIKE ? THEN 2
             WHEN `Coin`.`name` LIKE ? THEN 3
-            WHEN `Coin`.`code` LIKE ? THEN 4
-            ELSE 5
+            ELSE 4
         END,
-        CASE
-            WHEN `Coin`.`marketCapRank` IS NULL THEN 1
-            ELSE 0
-        END,
-        `Coin`.`marketCapRank` ASC,
+        `Coin`.`priority` ASC,
+        `Coin`.`code` = '' ASC,
+        ${canonicalCoinOrderBy()},
         `Coin`.`name` ASC
     """
 
@@ -211,8 +208,8 @@ class CoinStorage(val marketDatabase: MarketDatabase) {
         return listOf(
             // For WHERE conditions
             filterParam, filterParam,
-            // For ORDER BY conditions
-            filterStartParam, filterStartParam, filter, filter
+            // Empty search, exact ticker, ticker prefix, name prefix
+            filter, filter, filterStartParam, filterStartParam
         )
     }
 
