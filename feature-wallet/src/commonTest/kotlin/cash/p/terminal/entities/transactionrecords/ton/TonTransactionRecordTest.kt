@@ -5,6 +5,7 @@ import cash.p.terminal.modules.transactions.TransactionStatus
 import io.horizontalsystems.tonkit.models.Event
 import io.mockk.mockk
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.math.BigDecimal
@@ -39,7 +40,12 @@ class TonTransactionRecordTest {
         assertFalse(record(coin).isNftOnly)
     }
 
-    private fun record(vararg values: TransactionValue) = TonTransactionRecord(
+    @Test
+    fun fee_moreReturnedThanCharged_isNull() {
+        assertNull(record(coin, extra = 191_417_239L).fee)
+    }
+
+    private fun record(vararg values: TransactionValue, extra: Long = 0L) = TonTransactionRecord(
         source = mockk(relaxed = true),
         event = Event(
             id = "event",
@@ -47,7 +53,7 @@ class TonTransactionRecordTest {
             timestamp = 1L,
             scam = false,
             inProgress = false,
-            extra = 0L,
+            extra = extra,
             actions = emptyList(),
         ),
         token = mockk(relaxed = true),
