@@ -5,6 +5,7 @@ import org.jetbrains.compose.desktop.application.tasks.AbstractJPackageTask
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.net.URI
 import java.security.MessageDigest
+import java.util.jar.JarFile
 
 val isMacOs = System.getProperty("os.name").startsWith("Mac")
 val applicationName = "P.CASH"
@@ -295,8 +296,32 @@ val verifyNativeResources = tasks.register("verifyNativeResources") {
     }
 }
 
+// The packaged app takes a duplicated class from whichever jar comes first, and that order differs from a Gradle run.
+val verifyNoDuplicateClasses = tasks.register("verifyNoDuplicateClasses") {
+    val jars = files(configurations.runtimeClasspath, tasks.jar)
+    inputs.files(jars)
+    doLast {
+        val versionedPrefix = Regex("""^META-INF/versions/\d+/""")
+        val jarsByClass = mutableMapOf<String, MutableSet<File>>()
+        jars.forEach { jar ->
+            JarFile(jar).use { file ->
+                file.entries().asSequence()
+                    .map { it.name.replace(versionedPrefix, "") }
+                    .filter { it.endsWith(".class") && it != "module-info.class" }
+                    .forEach { jarsByClass.getOrPut(it, ::mutableSetOf) += jar }
+            }
+        }
+        val duplicates = jarsByClass.entries.filter { it.value.size > 1 }.groupBy({ it.value }, { it.key })
+        check(duplicates.isEmpty()) {
+            duplicates.entries.joinToString("\n", prefix = "Several desktop libraries contain the same classes:\n") { (jars, classes) ->
+                "${jars.joinToString { it.name }}: ${classes.size} classes, e.g. ${classes.first()}"
+            }
+        }
+    }
+}
+
 tasks.withType<AbstractJPackageTask>().configureEach {
-    dependsOn(verifyNativeResources)
+    dependsOn(verifyNativeResources, verifyNoDuplicateClasses)
 }
 
 // Compose copies the app resources into the app image without their mode; the installers are built from that image.
@@ -309,6 +334,10 @@ if (hostTorDir != null) {
                     "Tor is missing or not executable in the app image: $tor"
                 }
             }
+        }
+        tasks.named<AbstractJPackageTask>("packageDeb") {
+            // Emoji are drawn with a system font, and a minimal desktop has none.
+            freeArgs.addAll("--linux-package-deps", "fonts-noto-color-emoji")
         }
     }
 }

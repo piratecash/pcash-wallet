@@ -100,7 +100,6 @@ class SendTonViewModel(
     private var addressState = addressService.stateFlow.value
     private var feeState = feeService.stateFlow.value
     private var memo: String? = null
-    private var pendingTxId: String? = null
     private val commentKeyService = TonRecipientCommentKeyService(adapter, viewModelScope, dispatcherProvider)
 
     // The fee service keeps the previous success while it debounces new inputs.
@@ -279,11 +278,11 @@ class SendTonViewModel(
     }
 
     private suspend fun send() = withContext(dispatcherProvider.io) {
+        var pendingTxId: String? = null
         try {
             logger.info("sending tx")
             val quote = currentQuote ?: throw LocalizedException(Res.string.send_error_fee_rate_unavailable)
 
-            // 1. Create pending transaction draft BEFORE sending
             val sdkBalance = adapterManager.getBalanceAdapterForWallet(wallet)
                 ?.balanceData?.available ?: amountState.availableBalance ?: error("Balance unavailable")
             val draft = PendingTransactionDraft(
@@ -296,14 +295,12 @@ class SendTonViewModel(
                 toAddress = destinationAddress.hex,
                 // An encrypted comment is never stored in plain text.
                 memo = quote.memo.takeIf { quote.encryptFor == null },
-                txHash = null  // TON doesn't return hash immediately
             )
 
-            // 2. Register pending transaction
-            pendingTxId = pendingRegistrar.register(draft)
+            val message = adapter.sign(decimalAmount, destinationTonAddress, quote.memo, quote.encryptFor)
+            pendingTxId = pendingRegistrar.register(draft.copy(txHash = message.messageHash))
 
-            // 3. Broadcast transaction
-            adapter.send(decimalAmount, destinationTonAddress, quote.memo, quote.encryptFor)
+            adapter.send(message)
 
             onSendSuccess(destinationAddress.hex)
             sendResult = SendResult.Sent()

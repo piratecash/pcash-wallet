@@ -42,8 +42,10 @@ import io.horizontalsystems.core.entities.Blockchain
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.core.entities.CurrencyValue
 import io.horizontalsystems.tonkit.FriendlyAddress
+import io.horizontalsystems.tonkit.models.SignedTonMessage
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
@@ -131,6 +133,7 @@ class SendTonViewModelTest : KoinTest {
     private val amount = BigDecimal("1.2")
     private val address = Address(VALID_TON_ADDRESS)
     private val friendlyAddress = FriendlyAddress.parse(VALID_TON_ADDRESS)
+    private val signedMessage = SignedTonMessage(boc = "boc", messageHash = "message-hash")
     private val signedTransaction = SignedOfflineTonTransaction(
         rawHex = "deadbeef",
         txHash = TON_MESSAGE_HASH,
@@ -174,6 +177,7 @@ class SendTonViewModelTest : KoinTest {
         every { payloadEncoder.encode(any()) } returns "payload"
         coEvery { offlineSignedTransactionRepository.save(any(), any()) } returns Unit
         coEvery { adapter.signOffline(any()) } returns signedTransaction
+        coEvery { adapter.sign(any(), any(), any()) } returns signedMessage
         coEvery { adapter.fetchOfflineAnchor() } returns TonOfflineAnchor(
             seqno = 7,
             unixTimeSeconds = ANCHOR_UNIX_TIME,
@@ -393,8 +397,43 @@ class SendTonViewModelTest : KoinTest {
         viewModel.onClickSendWithWarningCheck()
         advanceUntilIdle()
 
-        coVerify { adapter.send(amount, any(), null) }
+        coVerifyOrder {
+            adapter.sign(amount, any(), null)
+            pendingRegistrar.register(match { it.txHash == signedMessage.messageHash })
+            adapter.send(signedMessage)
+        }
         coVerify(exactly = 0) { adapter.signOffline(any()) }
+    }
+
+    @Test
+    fun onClickSendWithWarningCheck_signingCancelledOnDevice_registersNothing() = runTest(dispatcher) {
+        coEvery { adapter.sign(any(), any(), any()) } throws TangemSdkError.UserCancelled()
+        val viewModel = createViewModel()
+        viewModel.onEnterAddress(address)
+        viewModel.onEnterAmount(amount)
+        advanceUntilIdle()
+
+        viewModel.onClickSendWithWarningCheck()
+        advanceUntilIdle()
+
+        assertNull(viewModel.sendResult)
+        coVerify(exactly = 0) { pendingRegistrar.register(any()) }
+        coVerify(exactly = 0) { adapter.send(any()) }
+    }
+
+    @Test
+    fun onClickSendWithWarningCheck_sendFails_dropsTheRow() = runTest(dispatcher) {
+        coEvery { pendingRegistrar.register(any()) } returns "row"
+        coEvery { adapter.send(any()) } throws IllegalStateException("rejected")
+        val viewModel = createViewModel()
+        viewModel.onEnterAddress(address)
+        viewModel.onEnterAmount(amount)
+        advanceUntilIdle()
+
+        viewModel.onClickSendWithWarningCheck()
+        advanceUntilIdle()
+
+        coVerify { pendingRegistrar.deleteFailed("row") }
     }
 
     @Test
@@ -450,7 +489,7 @@ class SendTonViewModelTest : KoinTest {
         broadcast.complete(Unit)
         advanceUntilIdle()
 
-        coVerify(exactly = 1) { adapter.send(any(), any(), any()) }
+        coVerify(exactly = 1) { adapter.send(any()) }
     }
 
     @Test
@@ -465,12 +504,12 @@ class SendTonViewModelTest : KoinTest {
         broadcast.complete(Unit)
         advanceUntilIdle()
 
-        coVerify(exactly = 1) { adapter.send(any(), any(), any()) }
+        coVerify(exactly = 1) { adapter.send(any()) }
     }
 
     private fun gateSend(): CompletableDeferred<Unit> {
         val broadcast = CompletableDeferred<Unit>()
-        coEvery { adapter.send(any(), any(), any()) } coAnswers { broadcast.await() }
+        coEvery { adapter.send(any()) } coAnswers { broadcast.await() }
         return broadcast
     }
 

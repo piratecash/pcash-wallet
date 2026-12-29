@@ -1114,9 +1114,7 @@ class MoneroKitWrapper(
         logger.info("start: using seed account")
         if (moneroFileDao?.getAssociatedRecord(account.id) == null) {
             logger.info("start: no associated wallet files, restoring from mnemonic")
-            val restoreSettings = restoreSettingsManager.settings(account, BlockchainType.Monero)
-            val height = restoreSettings.birthdayHeight
-                ?: validateMoneroHeightUseCase.getTodayHeight()
+            val height = seedRestoreHeight()
             check(height != -1L) { "Monero restore height can't be -1" }
             restoreFromSeedAccount(account = account, height = height)
         }
@@ -1124,6 +1122,18 @@ class MoneroKitWrapper(
             "Account does not have a valid Monero file association"
         }
         return MoneroWalletCredentials(record.fileName.value, record.password.value)
+    }
+
+    private fun seedRestoreHeight(): Long {
+        val savedHeight = restoreSettingsManager.settings(account, BlockchainType.Monero).birthdayHeight
+            ?: return validateMoneroHeightUseCase.getTodayHeight()
+        if (savedHeight >= 0) return savedHeight
+
+        // The lookup of the creation day failed and its error value was saved, so the day is unknown.
+        val height = ValidateMoneroHeightUseCase.HEIGHT_FOR_UNKNOWN_CREATION_DATE
+        logger.info("start: saved height is invalid, using $height")
+        restoreSettingsManager.saveMoneroRestoreHeight(account, height)
+        return height
     }
 
     private suspend fun deviceCredentials(): MoneroWalletCredentials {
@@ -1760,9 +1770,7 @@ class MoneroKitWrapper(
         ) return
 
         logger.info("fixWalletHeight: restoreHeight missing, resetting to validated height")
-        // Use day of publishing this changes on google play as height
-        // to fix possible first day of using this feature by users
-        resetWalletAndRestart(validateMoneroHeightUseCase("2025-08-13"))
+        resetWalletAndRestart(ValidateMoneroHeightUseCase.HEIGHT_FOR_UNKNOWN_CREATION_DATE)
     }
 
     /**

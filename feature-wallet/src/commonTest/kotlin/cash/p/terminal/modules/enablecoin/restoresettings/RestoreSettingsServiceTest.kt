@@ -175,7 +175,12 @@ class RestoreSettingsServiceTest : KoinTest {
 
     @Test
     fun approveSettings_createdAccountWithFailedHeightLookup_replacesTheStoredHeight() {
-        assertEquals(FRESH_HEIGHT, approvedHeightForCreated(moneroToken(), storedHeight = -1))
+        assertEquals(FRESH_HEIGHT, approvedHeightForCreated(litecoinMwebToken(), storedHeight = -1))
+    }
+
+    @Test
+    fun approveSettings_createdMoneroWithFailedHeightLookup_startsFromTheReleaseOfMonero() {
+        assertEquals(3_474_292, approvedHeightForCreated(moneroToken(), storedHeight = -1))
     }
 
     @Test

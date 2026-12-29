@@ -24,6 +24,7 @@ import io.horizontalsystems.tonkit.models.Network
 import io.horizontalsystems.tonkit.models.RawMessageBroadcastMetadata
 import io.horizontalsystems.tonkit.models.RawMessageBroadcastStatus
 import io.horizontalsystems.tonkit.models.RecipientCommentKey
+import io.horizontalsystems.tonkit.models.SignedTonMessage
 import io.horizontalsystems.tonkit.models.TonFeeEstimate as KitTonFeeEstimate
 import kotlinx.coroutines.CancellationException
 import org.json.JSONArray
@@ -51,8 +52,11 @@ abstract class BaseTonAdapter(
 
     // IReceiveAdapter
 
-    suspend fun sendWithPayloadBoc(amount: BigInteger, address: String, payload: String) {
-        signAndSend(singlePayloadRequest(amount, address, payload))
+    suspend fun signWithPayload(amount: BigInteger, address: String, payload: String): SignedTonMessage =
+        tonKit.signMessage(singlePayloadRequest(amount, address, payload), tonKitWrapper.tonWallet)
+
+    suspend fun send(message: SignedTonMessage) {
+        tonKit.send(message.boc)
     }
 
     suspend fun estimateFeeWithPayload(amount: BigInteger, address: String, payload: String): TonFeeEstimate =

@@ -7,6 +7,7 @@ import io.mockk.every
 import io.mockk.mockk
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class SendTransactionResultTest {
@@ -40,6 +41,22 @@ class SendTransactionResultTest {
         assertEquals("0xabc", result.getRecordUid())
         assertEquals("abc", result.getCanonicalTxHash())
         assertNotEquals(result.getRecordUid(), result.getCanonicalTxHash())
+    }
+
+    @Test
+    fun tonResult_messageHashIsOnlyTheDepositLink() {
+        val result = SendTransactionResult.Ton(SendResult.Sent(), messageHash = "message-hash")
+
+        assertEquals("message-hash", result.getDepositLinkUid())
+        assertNull(result.getRecordUid())
+        assertNull(result.getCanonicalTxHash())
+    }
+
+    @Test
+    fun getDepositLinkUid_otherChain_isTheRecordUid() {
+        val result = SendTransactionResult.Btc(uid = "u", canonicalHashReversedHex = "h")
+
+        assertEquals("u", result.getDepositLinkUid())
     }
 
     @Test

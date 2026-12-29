@@ -16,13 +16,14 @@ import cash.p.terminal.wallet.entities.TokenQuery
 import cash.p.terminal.wallet.entities.tonAsset
 import io.horizontalsystems.tonkit.FriendlyAddress
 import io.horizontalsystems.tonkit.core.TonKit
+import io.horizontalsystems.tonkit.models.SignedTonMessage
 import java.math.BigDecimal
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 
 /**
- * TON sends everything in Max mode; a jetton pays its fee and forward amount in TON. The kit returns no hash,
- * so a send counts once the wallet seqno moves past the one it was signed with.
+ * TON sends everything in Max mode; a jetton pays its fee and forward amount in TON. An accepted message may still
+ * not be applied, so a send counts once the wallet seqno moves past the one it was signed with.
  */
 class TonEmergencySender(
     private val adapterManager: IAdapterManager,
@@ -71,11 +72,20 @@ class TonEmergencySender(
         val tonKit = (adapter as? BaseTonAdapter)?.tonKit ?: return AssetState.NotSent(SkipReason.Unsupported)
         val prepared = outcomeOf {
             val seqno = tonKit.getAccountSeqno()
-            pendingRegistrar.register(quote.pendingDraft(adapterManager, fromAddress = "", toAddress = quote.address))
-            seqno
+            val recipient = FriendlyAddress.parse(quote.address)
+            val message = adapter.sign(sendAmount(adapter, quote), recipient, memo = null, seqno = seqno)
+            pendingRegistrar.register(
+                quote.pendingDraft(
+                    adapterManager,
+                    fromAddress = "",
+                    toAddress = quote.address,
+                    txHash = message.messageHash,
+                )
+            )
+            seqno to message
         }
-        val seqno = prepared.getOrElse { return errorOutcome() }
-        val outcome = broadcast(adapter, tonKit, quote, seqno)
+        val (seqno, message) = prepared.getOrElse { return errorOutcome() }
+        val outcome = broadcast(adapter, tonKit, message, seqno)
         // Status bookkeeping only: it must not change what the network got. Only an applied 0 used the seqno up.
         if (seqno == 0 && outcome is AssetState.Sent) failureOf { replaceEarlierFirstMessages(quote.wallet) }
         return outcome
@@ -85,11 +95,10 @@ class TonEmergencySender(
     private suspend fun broadcast(
         adapter: ISendTonAdapter,
         tonKit: TonKit,
-        quote: Quote.Ready,
+        message: SignedTonMessage,
         seqno: Int,
     ): SendOutcome {
-        val amount = sendAmount(adapter, quote)
-        if (failureOf { adapter.send(amount, FriendlyAddress.parse(quote.address), memo = null) } != null) {
+        if (failureOf { adapter.send(message) } != null) {
             return AssetState.Unacknowledged(emptyList())
         }
         val applied = failureOf { tonKit.awaitSeqnoAbove(seqno) } == null

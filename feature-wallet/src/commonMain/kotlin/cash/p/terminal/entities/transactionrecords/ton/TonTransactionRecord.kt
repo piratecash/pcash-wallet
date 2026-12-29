@@ -86,6 +86,9 @@ class TonTransactionRecord(
     val lt = event.lt
     val inProgress = event.inProgress
 
+    /** Hash of the message our send started the event with; null when tonapi did not report it. */
+    val externalMessageHash = event.extMsgHash
+
     /** Null when more TON came back than was charged: the real fee is unknown then. */
     val fee: TransactionValue.CoinValue? = (event.extra + nonFeeNanotons).takeIf { it <= 0 }?.let { charged ->
         TransactionValue.CoinValue(
@@ -167,6 +170,10 @@ class TonTransactionRecord(
         }
     }
 }
+
+/** The event is replaced by one with another uid once it finishes. */
+val TransactionRecord.isUnfinishedTonEvent: Boolean
+    get() = this is TonTransactionRecord && inProgress
 
 /** V4R2 keeps the bare event id so uids stored before W5 stay valid; W5 sees the same event as a separate record. */
 private fun recordUid(eventId: String, source: TransactionSource): String =
