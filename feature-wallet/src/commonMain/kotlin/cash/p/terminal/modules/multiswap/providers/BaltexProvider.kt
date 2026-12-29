@@ -224,14 +224,15 @@ class BaltexProvider(
         mode: SwapExecutionMode,
     ): ISwapQuote = withContext(dispatcherProvider.io) {
         requireExactIn(mode)
+        val orderAmount = amount.toFixedRateOrderAmount()
         SwapQuoteOffChain(
-            amountOut = getFixedRate(requireAsset(tokenIn), requireAsset(tokenOut), amount).amount,
+            amountOut = getFixedRate(requireAsset(tokenIn), requireAsset(tokenOut), orderAmount).amount,
             priceImpact = null,
             fields = emptyList(),
             settings = emptyList(),
             tokenIn = tokenIn,
             tokenOut = tokenOut,
-            amountIn = amount,
+            amountIn = orderAmount,
             actionRequired = getCreateTokenActionRequired(listOf(tokenIn, tokenOut)),
             fixedRate = true,
         )
@@ -244,13 +245,14 @@ class BaltexProvider(
         mode: SwapExecutionMode,
     ): ISwapFinalQuote = withContext(dispatcherProvider.io) {
         requireExactIn(mode)
-        val request = buildExchangeRequest(tokenIn, tokenOut, amount).copy(flow = FIXED_RATE_FLOW)
+        val orderAmount = amount.toFixedRateOrderAmount()
+        val request = buildExchangeRequest(tokenIn, tokenOut, orderAmount).copy(flow = FIXED_RATE_FLOW)
         val order = fixedRateOrders.getOrCreate(
             request = request,
-            fetchRate = { getFixedRate(requireAsset(tokenIn), requireAsset(tokenOut), amount) },
-            createOrder = { rate -> createFixedRateOrder(request.copy(rateId = rate.rateId), tokenIn, amount) },
+            fetchRate = { getFixedRate(requireAsset(tokenIn), requireAsset(tokenOut), orderAmount) },
+            createOrder = { rate -> createFixedRateOrder(request.copy(rateId = rate.rateId), tokenIn, orderAmount) },
         )
-        providerSupport.buildFixedRateFinalQuote(SwapProvider.BALTEX, tokenIn, tokenOut, amount, order)
+        providerSupport.buildFixedRateFinalQuote(SwapProvider.BALTEX, tokenIn, tokenOut, orderAmount, order)
     }
 
     private fun requireExactIn(mode: SwapExecutionMode) =
