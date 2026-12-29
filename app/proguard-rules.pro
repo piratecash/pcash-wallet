@@ -45,6 +45,8 @@
 # breaks the kit at construction — the package here must match the kit's real package,
 # which is not always its module name.
 -keep class io.horizontalsystems.ethereumkit.** { *; }
+# Scarlet reads Flowable<...> of the kit's WebSocket interface; R8 drops the type argument unless Flowable is kept.
+-keep,allowobfuscation,allowshrinking class io.reactivex.Flowable
 -keep class io.horizontalsystems.erc20kit.** { *; }
 -keep class io.horizontalsystems.uniswapkit.** { *; }
 -keep class io.horizontalsystems.oneinchkit.** { *; }

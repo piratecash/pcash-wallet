@@ -261,29 +261,9 @@ android {
     configurations.all { c ->
         exclude(group: "com.github.metaplex-foundation.kborsh", module: "kborsh-jvm")
 
-        exclude(group: "com.walletconnect.Scarlet", module: "scarlet-core")
-        exclude(group: "com.walletconnect.Scarlet", module: "scarlet")
-        exclude(group: "com.walletconnect.Scarlet", module: "websocket-okhttp")
-        exclude(group: "com.walletconnect.Scarlet", module: "stream-adapter-rxjava2")
-        exclude(group: "com.walletconnect.Scarlet", module: "message-adapter-gson")
-        exclude(group: "com.walletconnect.Scarlet", module: "lifecycle-android")
-
         c.resolutionStrategy.dependencySubstitution {
-            // Kits declare various BouncyCastle builds (bcprov also as jdk15on); pin all to the catalog's single version.
-            def bouncycastle = libs.versions.bouncycastle.get()
-            substitute module('org.bouncycastle:bcprov-jdk15on') using module("org.bouncycastle:bcprov-jdk15to18:$bouncycastle")
-            ['bcprov-jdk15to18', 'bcpkix-jdk15to18', 'bcutil-jdk15to18'].each { name ->
-                substitute module("org.bouncycastle:$name") using module("org.bouncycastle:$name:$bouncycastle")
-            }
-
             substitute module('com.google.protobuf:protobuf-java:3.6.1') using module('com.google.protobuf:protobuf-javalite:3.21.1')
             substitute module('net.jcip:jcip-annotations:1.0') using module('com.github.stephenc.jcip:jcip-annotations:1.0-1')
-
-            substitute module('com.tinder.scarlet:scarlet:0.1.12') using module('com.github.WalletConnect.Scarlet:scarlet:1.0.2')
-            substitute module('com.tinder.scarlet:websocket-okhttp:0.1.12') using module('com.github.WalletConnect.Scarlet:websocket-okhttp:1.0.2')
-            substitute module('com.tinder.scarlet:stream-adapter-rxjava2:0.1.12') using module('com.github.WalletConnect.Scarlet:stream-adapter-rxjava2:1.0.2')
-            substitute module('com.tinder.scarlet:message-adapter-gson:0.1.12') using module('com.github.WalletConnect.Scarlet:message-adapter-gson:1.0.2')
-            substitute module('com.tinder.scarlet:lifecycle-android:0.1.12') using module('com.github.WalletConnect.Scarlet:lifecycle-android:1.0.2')
         }
 
         resolutionStrategy.eachDependency { details ->
@@ -486,12 +466,6 @@ dependencies {
     coreLibraryDesugaring libs.desugar.jdk.libs
     implementation libs.kermit
     implementation libs.zcash.sdk.kmp
-
-    // Exclude old version from wherever it's coming
-    configurations.configureEach {
-        exclude group: "org.bouncycastle", module: "bcprov-jdk18on"
-        exclude group: "org.bouncycastle", module: "bcutil-jdk18on"
-    }
 
     // Unstoppable Domains
     implementation libs.resolution.java
