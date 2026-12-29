@@ -2,8 +2,6 @@ package cash.p.terminal.core.usecase
 
 import co.touchlab.kermit.Logger
 import com.m2049r.xmrwallet.util.RestoreHeight
-import java.text.ParseException
-import java.text.SimpleDateFormat
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
@@ -13,9 +11,6 @@ class ValidateMoneroHeightUseCase {
 
     private val logger = Logger.withTag("ValidateMoneroHeightUseCase")
 
-    private val parser = SimpleDateFormat("yyyy-MM-dd").apply {
-        isLenient = false
-    }
     private val dateFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
 
     fun getHeight(date: LocalDate): Long = invoke(date.format(dateFormatter))
@@ -26,13 +21,8 @@ class ValidateMoneroHeightUseCase {
         val restoreHeight = heightStr.trim { it <= ' ' }
         if (restoreHeight.isEmpty()) return -1
         try {
-            height = RestoreHeight.getInstance().getHeight(parser.parse(restoreHeight))
-        } catch (_: ParseException) {
-        }
-        if ((height < 0) && (restoreHeight.length == 8)) try {
-            // is it a date without dashes?
-            height = RestoreHeight.getInstance().getHeight(parser.parse(restoreHeight))
-        } catch (_: ParseException) {
+            height = RestoreHeight.getInstance().getHeight(restoreHeight)
+        } catch (_: IllegalArgumentException) {
         }
         if (height < 0) {
             // or is it a height? Native reads a negative one as a huge uint64 and would skip every block.
@@ -72,7 +62,10 @@ class ValidateMoneroHeightUseCase {
         return low
     }
 
-    private companion object {
-        val GENESIS_DATE: LocalDate = LocalDate.of(2014, 4, 18)
+    companion object {
+        /** Four days before Monero was released in the app (2025-08-13): no wallet created here is older. */
+        const val HEIGHT_FOR_UNKNOWN_CREATION_DATE = 3_474_292L
+
+        private val GENESIS_DATE: LocalDate = LocalDate.of(2014, 4, 18)
     }
 }

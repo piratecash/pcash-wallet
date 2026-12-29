@@ -95,6 +95,7 @@ import cash.p.terminal.wallet.useCases.IGetMoneroWalletFilesNameUseCase
 import cash.p.terminal.wallet.useCases.IRemoveMoneroWalletFilesUseCase
 import cash.p.terminal.core.usecase.MoneroWalletStorage
 import cash.p.terminal.core.usecase.MoneroWalletUseCase
+import cash.p.terminal.core.usecase.ValidateMoneroHeightUseCase
 import cash.p.terminal.wallet.entities.HardwarePublicKey
 import cash.p.terminal.wallet.entities.TokenType
 import cash.p.terminal.wallet.hardware.DesktopUsbSetupException
@@ -150,6 +151,9 @@ class MoneroKitWrapperRefreshTest {
     )
     private val ledgerAccount = account.copy(
         type = AccountType.LedgerDevice(deviceId = "device-id", model = "NanoSPlus", walletPublicKey = "wallet-key"),
+    )
+    private val phraseAccount = account.copy(
+        type = AccountType.Mnemonic(List(12) { "word" }, "", MnemonicScheme.Standard),
     )
 
     @Test
@@ -2134,8 +2138,62 @@ class MoneroKitWrapperRefreshTest {
         }
     }
 
+    @Test
+    fun start_neverStartedWithFailedHeight_savesTheReleaseHeightAndStartsFromIt() = runTest {
+        val events = startPhraseWallet(savedHeight = -1)
+
+        assertEquals(listOf("saved $RELEASE_HEIGHT", "restored from $RELEASE_HEIGHT"), events)
+    }
+
+    @Test
+    fun start_neverStartedWithUserHeight_startsFromItUnchanged() = runTest {
+        for (height in listOf(0L, 3_600_000L)) {
+            assertEquals(listOf("restored from $height"), startPhraseWallet(savedHeight = height))
+        }
+    }
+
+    @Test
+    fun start_existingWalletWithFailedHeight_isNeitherRestoredNorMoved() = runTest {
+        assertEquals(emptyList<String>(), startPhraseWallet(savedHeight = -1, hasFiles = true))
+    }
+
+    /** Starts a wallet made from a phrase and returns what happened to its height. */
+    private suspend fun startPhraseWallet(savedHeight: Long, hasFiles: Boolean = false): List<String> {
+        val events = mutableListOf<String>()
+        every { restoreSettingsManager.settings(phraseAccount, BlockchainType.Monero) } returns
+            RestoreSettings().apply { birthdayHeight = savedHeight }
+        every { restoreSettingsManager.save(any(), phraseAccount, BlockchainType.Monero) } answers {
+            events += "saved ${firstArg<RestoreSettings>().birthdayHeight}"
+        }
+        val restore = mockk<MoneroWalletUseCase> {
+            coEvery { restoreFromSeedAccount(any(), any()) } answers {
+                events += "restored from ${secondArg<Long>()}"
+                account.type as AccountType.MnemonicMonero
+            }
+        }
+        val files = MoneroFileRecord(phraseAccount.id, SecretString("wallet"), SecretString("password"))
+        var record = files.takeIf { hasFiles }
+        val fileDao = mockk<MoneroFileDao>(relaxed = true) {
+            coEvery { getAssociatedRecord(phraseAccount.id) } answers { record }
+            coEvery { insert(any()) } answers { record = firstArg() }
+        }
+        val service = openedWalletService()
+        every { service.start("wallet", "password") } returns okStatus()
+        startKoinWithMoneroFiles(phraseAccount, fileDao) {
+            single { restore }
+            single { ValidateMoneroHeightUseCase() }
+        }
+        try {
+            val wrapper = createWrapper(service, phraseAccount)
+            wrapper.start()
+            assertTrue(privateField(wrapper, "isStarted").getBoolean(wrapper))
+        } finally {
+            stopKoin()
+        }
+        return events
+    }
+
     private fun phraseWrapper(savedHeight: Long?, failure: MoneroWalletService.() -> Unit): MoneroKitWrapper {
-        val phraseAccount = account.copy(type = AccountType.Mnemonic(List(12) { "word" }, "", MnemonicScheme.Standard))
         every { restoreSettingsManager.settings(phraseAccount, BlockchainType.Monero) } returns
             RestoreSettings().apply { birthdayHeight = savedHeight }
         val wrapper = spyk(createWrapper(mockService().apply(failure), phraseAccount), recordPrivateCalls = true)
@@ -4282,6 +4340,7 @@ class MoneroKitWrapperRefreshTest {
     }
 
     private companion object {
+        const val RELEASE_HEIGHT = 3_474_292L
         const val TREZOR_TIP = 1_000L
         const val TREZOR_RESTORE = 100L
         val CONTINUE = HardwareKeyImageRefreshResult.Mode.Continue
