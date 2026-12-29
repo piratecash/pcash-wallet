@@ -8,12 +8,14 @@ import cash.p.terminal.core.managers.RestoreSettings
 import cash.p.terminal.core.managers.RestoreSettingsManager
 import cash.p.terminal.core.managers.ZcashBirthdayProvider
 import cash.p.terminal.core.restoreSettingTypes
+import cash.p.terminal.core.usecase.ValidateMoneroHeightUseCase
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountOrigin
 import cash.p.terminal.wallet.Clearable
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.isLitecoinMweb
+import cash.p.terminal.wallet.isMonero
 import io.horizontalsystems.core.entities.BlockchainType
 import io.reactivex.subjects.PublishSubject
 
@@ -81,8 +83,10 @@ class RestoreSettingsService(
     private fun createdAccountSettings(token: Token, account: Account): RestoreSettings {
         val settings = RestoreSettings()
         // Enabling a coin again must not move its start past payments already received.
-        manager.settings(account, token.blockchainType).birthdayHeight?.takeIf { it >= 0 }?.let {
-            settings.birthdayHeight = it
+        val savedHeight = manager.settings(account, token.blockchainType).birthdayHeight
+        if (savedHeight != null && (savedHeight >= 0 || token.isMonero())) {
+            settings.birthdayHeight = savedHeight.takeIf { it >= 0 }
+                ?: ValidateMoneroHeightUseCase.HEIGHT_FOR_UNKNOWN_CREATION_DATE
             return settings
         }
         token.restoreSettingTypes.forEach { settingType ->
