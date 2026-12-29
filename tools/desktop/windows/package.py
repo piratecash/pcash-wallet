@@ -22,12 +22,15 @@ shutil.copytree("input", app, dirs_exist_ok=True)
 shutil.copytree("win-runtime", runtime, dirs_exist_ok=True)
 for name in ["msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll"]:
     shutil.copy2(runtime / "bin" / name, image / name)
-with zipfile.ZipFile(next(app.glob("skiko-awt-runtime-windows-x64-*.jar"))) as jar:
+skiko_natives = next(app.glob("skiko-awt-runtime-all-*.jar"))
+with zipfile.ZipFile(skiko_natives) as jar:
     for name in ["skiko-windows-x64.dll", "skiko-windows-x64.dll.sha256", "icudtl.dat"]:
         (app / name).write_bytes(jar.read(name))
+# Holds the natives of every system; skiko.library.path makes Skiko load the extracted ones instead.
+skiko_natives.unlink()
 assert hashlib.sha256((app / "skiko-windows-x64.dll").read_bytes()).hexdigest() == (app / "skiko-windows-x64.dll.sha256").read_text().strip()
 assert {f.stem for f in (app / "resources").glob("*.dll")} == {
-    "sqlcipher_jni", "beam_sdk_kmp", "openpnp-capture", "jnidispatch", "monerujo", "zcash_sdk_kmp", "dashjbls", "usb4java"
+    "sqlcipher_jni", "beam_sdk_kmp", "openpnp-capture", "jnidispatch", "monerujo", "zcash_sdk_kmp", "dashjbls", "usb4java", "hidapi"
 }
 with zipfile.ZipFile(app / "pcash-desktop.jar") as jar:
     assert "cash/p/terminal/desktop/MainKt.class" in jar.namelist()

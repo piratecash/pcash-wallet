@@ -3,6 +3,7 @@
 buildscript {
     ext {
         compile_sdk_version = 37
+        compile_sdk_minor_version = 1
         target_sdk_version = 36
         min_sdk_version = 27
         lifecycle_version = '2.10.0'
@@ -47,6 +48,17 @@ subprojects {
     tasks.withType(Test).configureEach {
         // Robolectric accesses file descriptor internals when initializing Android SDK 36+.
         jvmArgs '--add-opens=java.base/jdk.internal.access=ALL-UNNAMED'
+    }
+
+    // Modules set only the major level: the DSLs of a plain and of a multiplatform library share no minor property.
+    ['com.android.base', 'com.android.kotlin.multiplatform.library'].each { pluginId ->
+        plugins.withId(pluginId) {
+            androidComponents.finalizeDsl { dsl ->
+                dsl.compileSdk { spec ->
+                    spec.version = spec.release(compile_sdk_version) { it.minorApiLevel = compile_sdk_minor_version }
+                }
+            }
+        }
     }
 }
 
