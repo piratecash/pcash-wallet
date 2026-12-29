@@ -6,8 +6,11 @@ import cash.p.terminal.entities.transactionrecords.evm.EvmTransactionRecord
 import io.horizontalsystems.erc20kit.events.TransferEventInstance
 import io.horizontalsystems.ethereumkit.models.Address
 import io.horizontalsystems.ethereumkit.models.Chain
+import io.horizontalsystems.ethereumkit.models.InternalTransaction
+import io.horizontalsystems.uniswapkit.v3.router.ExactInputMethod
 import io.horizontalsystems.uniswapkit.v3.router.ExactInputSingleMethod
 import io.horizontalsystems.uniswapkit.v3.router.ExactOutputSingleMethod
+import io.horizontalsystems.uniswapkit.v3.router.RefundETHMethod
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -20,6 +23,7 @@ class EvmTransactionConverterSwapCallTest {
 
     private val fixture = EvmConverterFixture()
     private val oneToken = BigInteger.TEN.pow(18)
+    private val weth = Address("0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2")
 
     private fun exactInputCall(
         from: EvmConverterFixture = fixture,
@@ -33,8 +37,8 @@ class EvmTransactionConverterSwapCallTest {
         sqrtPriceLimitX96 = BigInteger.ZERO,
     ).encodedABI()
 
-    private fun exactOutputCall(recipient: Address) = ExactOutputSingleMethod(
-        tokenIn = fixture.tokenA,
+    private fun exactOutputCall(recipient: Address, tokenIn: Address = fixture.tokenA) = ExactOutputSingleMethod(
+        tokenIn = tokenIn,
         tokenOut = fixture.tokenB,
         fee = BigInteger.valueOf(500),
         recipient = recipient,
@@ -132,6 +136,46 @@ class EvmTransactionConverterSwapCallTest {
         assertTrue(record.swapDecodedFromCall)
         assertAmount("-2", record.valueIn?.decimalValue)
         assertAmount("5", record.valueOut?.decimalValue)
+    }
+
+    @Test
+    fun transactionRecord_legWithIncompleteHopInPath_isStillCountedAsSwapLeg() {
+        val path = fixture.tokenA.raw + ByteArray(3) { 1 } + fixture.tokenB.raw + ByteArray(20)
+        val call = ExactInputMethod(path, fixture.user, oneToken, BigInteger.ONE).encodedABI()
+
+        val record = fixture.record(
+            multicallWithDeadline(listOf(exactInputCall(), call)),
+            events = listOf(spent(1), spent(1), received(2), received(3)),
+        )
+
+        assertEquals(TransactionRecordType.EVM_UNKNOWN_SWAP, record.transactionRecordType)
+        assertAmount("-2", record.valueIn?.decimalValue)
+        assertAmount("5", record.valueOut?.decimalValue)
+    }
+
+    @Test
+    fun transactionRecord_nativeExactOutputWithRefund_isDecoratedSwapWithActualSpend() {
+        val maximum = oneToken * BigInteger.TEN
+        val refund = InternalTransaction(
+            hash = ByteArray(32) { 9 },
+            blockNumber = 1,
+            from = fixture.router,
+            to = fixture.user,
+            value = oneToken * BigInteger.valueOf(9),
+            traceId = "0",
+        )
+        val calls = listOf(exactOutputCall(fixture.user, tokenIn = weth), RefundETHMethod().encodedABI())
+
+        val record = fixture.record(
+            multicallWithDeadline(calls),
+            events = listOf(received(2)),
+            value = maximum,
+            internalTransactions = listOf(refund),
+        )
+
+        assertEquals(TransactionRecordType.EVM_SWAP, record.transactionRecordType)
+        assertAmount("-1", record.valueIn?.decimalValue)
+        assertAmount("2", record.valueOut?.decimalValue)
     }
 
     @Test
