@@ -316,6 +316,8 @@ if (hostTorDir != null) {
             appImage.set(createDistributable.flatMap { it.destinationDir.dir(applicationName) })
             // Compose passes --icon only when jpackage builds the image itself.
             freeArgs.addAll("--icon", "\"${appIconFile.absolutePath}\"")
+            // Emoji are drawn with a system font, and a minimal desktop has none.
+            freeArgs.addAll("--linux-package-deps", "fonts-noto-color-emoji")
         }
     }
 }

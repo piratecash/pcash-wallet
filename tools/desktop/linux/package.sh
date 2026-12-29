@@ -11,6 +11,7 @@ deb=(desktopApp/build/compose/binaries/main/deb/*.deb)
 [[ ${#deb[@]} == 1 && -f "${deb[0]}" ]]
 [[ $(dpkg-deb -f "${deb[0]}" Architecture) == amd64 ]]
 [[ $(dpkg-deb -f "${deb[0]}" Version) == "$PACKAGE_VERSION" ]]
+[[ $(dpkg-deb -f "${deb[0]}" Depends) == *fonts-noto-color-emoji* ]]
 
 # Compose's DEB task skips the createDistributable hook that makes Tor executable.
 tor_dir=opt/p.cash/lib/app/resources/tor
