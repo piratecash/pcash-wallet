@@ -43,7 +43,20 @@ plugins {
     id 'io.gitlab.arturbosch.detekt' version '1.23.8'
 }
 
+def bouncycastleVersion = libs.versions.bouncycastle.get()
+
 subprojects {
+    // Libraries ask for the same BouncyCastle classes under several artifact names (-jdk15on, -jdk15to18, -jdk18on).
+    // The full match leaves bc-jdk18on-bom alone: it is not a library.
+    configurations.configureEach {
+        resolutionStrategy.eachDependency { details ->
+            def matcher = details.requested.name =~ /^(bc\w+)-jdk\w+$/
+            if (details.requested.group == 'org.bouncycastle' && matcher) {
+                details.useTarget("org.bouncycastle:${matcher.group(1)}-jdk15to18:$bouncycastleVersion")
+            }
+        }
+    }
+
     tasks.withType(Test).configureEach {
         // Robolectric accesses file descriptor internals when initializing Android SDK 36+.
         jvmArgs '--add-opens=java.base/jdk.internal.access=ALL-UNNAMED'
