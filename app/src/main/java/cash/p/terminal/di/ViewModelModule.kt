@@ -20,7 +20,6 @@ import cash.p.terminal.modules.settings.advancedsecurity.terms.DeleteContactsTer
 import cash.p.terminal.modules.settings.advancedsecurity.securereset.SecureResetTermsViewModel
 import cash.p.terminal.modules.settings.guides.GuidesViewModel
 import cash.p.terminal.modules.settings.main.MainSettingsViewModel
-import cash.p.terminal.modules.settings.privacy.PrivacyViewModel
 import cash.p.terminal.modules.settings.security.passcode.SecuritySettingsViewModel
 import io.horizontalsystems.core.DefaultDispatcherProvider
 import io.horizontalsystems.core.DispatcherProvider
@@ -38,7 +37,6 @@ val viewModelModule = module {
     viewModelOf(::MainViewModel)
     viewModelOf(::MainActivityViewModel)
     viewModelOf(::GuidesViewModel)
-    viewModelOf(::PrivacyViewModel)
     viewModelOf(::AppIconViewModel)
     viewModelOf(::HardwareCardViewModel)
     viewModelOf(::PendingTangemImportViewModel)

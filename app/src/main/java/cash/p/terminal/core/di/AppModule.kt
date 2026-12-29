@@ -40,7 +40,6 @@ val appModule = module {
         ledgerUsbModule,
         networkModule,
         useCaseModule,
-        appUpdateModule,
         featurePremiumModule,
         featureLoggingModule,
         featureMiniAppModule
