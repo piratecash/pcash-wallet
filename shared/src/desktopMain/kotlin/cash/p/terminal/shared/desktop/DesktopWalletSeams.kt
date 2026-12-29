@@ -45,7 +45,7 @@ import java.nio.ByteBuffer
 import java.security.MessageDigest
 import java.security.SecureRandom
 
-/** No store rating; the app content is not composed while locked. */
+/** WalletConnect and TON Connect; the app content is not composed while locked. */
 class DesktopBalancePlatformActions(
     private val walletConnectEntry: WalletConnectEntry,
     private val tonConnectManager: TonConnectManager,
@@ -55,9 +55,6 @@ class DesktopBalancePlatformActions(
 
     override suspend fun openConnectionLink(text: String, scope: CoroutineScope): ConnectionLinkResult? =
         openDAppLink(text, scope, walletConnectEntry, tonConnectManager)
-
-    override fun onBalancePageActive() = Unit
-    override fun onBalancePageInactive() = Unit
 }
 
 /** TON has no Trezor signer and desktop has no cards, so no hardware account reaches the TON kit. */

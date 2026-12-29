@@ -1,6 +1,5 @@
 package cash.p.terminal.modules.balance
 
-import cash.p.terminal.core.IRateAppManager
 import cash.p.terminal.core.managers.TonConnectManager
 import cash.p.terminal.modules.walletconnect.ConnectionLinkResult
 import cash.p.terminal.modules.walletconnect.WalletConnectEntry
@@ -11,7 +10,6 @@ import kotlinx.coroutines.flow.StateFlow
 class AndroidBalancePlatformActions(
     private val walletConnectEntry: WalletConnectEntry,
     private val tonConnectManager: TonConnectManager,
-    private val rateAppManager: IRateAppManager,
     pinComponent: IPinComponent,
 ) : BalancePlatformActions {
 
@@ -21,8 +19,4 @@ class AndroidBalancePlatformActions(
 
     override suspend fun openConnectionLink(text: String, scope: CoroutineScope): ConnectionLinkResult? =
         openDAppLink(text, scope, walletConnectEntry, tonConnectManager)
-
-    override fun onBalancePageActive() = rateAppManager.onBalancePageActive()
-
-    override fun onBalancePageInactive() = rateAppManager.onBalancePageInactive()
 }

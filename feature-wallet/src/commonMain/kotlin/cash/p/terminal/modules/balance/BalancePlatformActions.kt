@@ -6,7 +6,7 @@ import cash.p.terminal.modules.walletconnect.WalletConnectEntry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 
-/** Balance-tab actions backed by services only a platform has: dApp connections and rating. */
+/** Balance-tab actions backed by services only a platform has: dApp connections. */
 interface BalancePlatformActions {
     /** Whether the app content is hidden behind the lock screen. */
     val appLocked: StateFlow<Boolean>
@@ -15,9 +15,6 @@ interface BalancePlatformActions {
 
     /** Opens a WalletConnect or TON Connect link; null when [text] is neither. */
     suspend fun openConnectionLink(text: String, scope: CoroutineScope): ConnectionLinkResult?
-
-    fun onBalancePageActive()
-    fun onBalancePageInactive()
 }
 
 /** WalletConnect first, then TON Connect; null when [text] is a link of neither. */

@@ -90,7 +90,6 @@ import org.koin.compose.viewmodel.koinViewModel
 private val DESKTOP_HIDDEN_SETTINGS = setOf(
     SettingsAction.MiniApp,
     SettingsAction.AdvancedSecurity,
-    SettingsAction.RateApp,
 )
 
 /**
