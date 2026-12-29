@@ -11,17 +11,23 @@ import io.horizontalsystems.core.Translator
 import cash.p.terminal.wallet.Token
 import io.horizontalsystems.core.entities.BlockchainType
 import cash.p.terminal.wallet.badge
+import cash.p.terminal.wallet.evmChain
 import cash.p.terminal.core.toRawHexString
+import cash.p.terminal.core.tryOrNull
 import io.horizontalsystems.erc20kit.decorations.ApproveEip20Decoration
 import io.horizontalsystems.erc20kit.decorations.OutgoingEip20Decoration
 import io.horizontalsystems.ethereumkit.decorations.OutgoingDecoration
 import io.horizontalsystems.ethereumkit.decorations.TransactionDecoration
 import io.horizontalsystems.ethereumkit.models.Address
 import io.horizontalsystems.ethereumkit.models.TransactionData
+import io.horizontalsystems.oneinchkit.OneInchKit
 import io.horizontalsystems.oneinchkit.decorations.OneInchDecoration
 import io.horizontalsystems.oneinchkit.decorations.OneInchSwapDecoration
 import io.horizontalsystems.oneinchkit.decorations.OneInchUnoswapDecoration
+import io.horizontalsystems.uniswapkit.TradeManager
 import io.horizontalsystems.uniswapkit.decorations.SwapDecoration
+import io.horizontalsystems.uniswapkit.models.DexType
+import io.horizontalsystems.uniswapkit.v3.router.SwapRouter
 import java.math.BigInteger
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.Approve_Spender
@@ -49,9 +55,10 @@ class SendEvmTransactionViewItemFactory(
         transactionData: TransactionData?,
         decoration: TransactionDecoration?
     ): List<SectionViewItem> {
-        var sections = decoration?.let {
-            getViewItems(it)
-        } ?: listOf()
+        var sections = decoration
+            ?.takeIf { transactionData == null || it.matches(transactionData) }
+            ?.let { getViewItems(it) }
+            ?: listOf()
 
         if (sections.isEmpty()) {
             if (transactionData != null) {
@@ -63,6 +70,30 @@ class SendEvmTransactionViewItemFactory(
         }
 
         return sections
+    }
+
+    /** False when a swap would look smaller or safer on the screen than the call that gets signed. */
+    private fun TransactionDecoration.matches(data: TransactionData): Boolean {
+        val shownValue = when (this) {
+            is SwapDecoration -> if (tokenIn is SwapDecoration.Token.EvmCoin) amountIn.value else BigInteger.ZERO
+            is OneInchSwapDecoration -> {
+                // Bit 0 allows a partial fill, which lowers the minimum in proportion to the amount spent
+                if (flags.testBit(0)) return false
+                if (tokenIn is OneInchDecoration.Token.EvmCoin) amountIn else BigInteger.ZERO
+            }
+            else -> return true
+        }
+        return shownValue == data.value && (data.value.signum() == 0 || data.to in swapRouters)
+    }
+
+    private val swapRouters: Set<Address> by lazy {
+        val chain = blockchainType.evmChain ?: return@lazy emptySet()
+        setOfNotNull(
+            tryOrNull { TradeManager.getRouterAddress(chain) },
+            tryOrNull { SwapRouter(DexType.Uniswap).swapRouterAddress(chain) },
+            tryOrNull { SwapRouter(DexType.PancakeSwap).swapRouterAddress(chain) },
+            tryOrNull { OneInchKit.routerAddress(chain) },
+        )
     }
 
     private fun getViewItems(
@@ -98,7 +129,9 @@ class SendEvmTransactionViewItemFactory(
                 decoration.tokenIn,
                 decoration.tokenOut,
                 decoration.amountIn,
-                decoration.amountOut
+                decoration.amountOut,
+                // The router pays the sender when the recipient is the zero address
+                decoration.recipient?.takeUnless { it == Address(ByteArray(20)) }
             )
 
             is OneInchUnoswapDecoration -> getOneInchSwapViewItems(
@@ -127,25 +160,6 @@ class SendEvmTransactionViewItemFactory(
         val sections = mutableListOf<SectionViewItem>()
         val inViewItems = mutableListOf<ViewItem>()
         val outViewItems = mutableListOf<ViewItem>()
-        val otherViewItems = mutableListOf<ViewItem>()
-
-        if (recipient != null) {
-            val addressValue = recipient.eip55
-            val contact = getContact(addressValue)
-            otherViewItems.add(
-                ViewItem.Address(
-                    Translator.getString(Res.string.SwapSettings_RecipientAddressTitle),
-                    addressValue,
-                    contact == null,
-                    blockchainType,
-                )
-            )
-            contact?.let {
-                otherViewItems.add(
-                    ViewItem.ContactItem(it)
-                )
-            }
-        }
 
         when (amountIn) {
             is SwapDecoration.Amount.Exact -> { // you pay exact
@@ -191,18 +205,33 @@ class SendEvmTransactionViewItemFactory(
         )
         sections.add(SectionViewItem(outViewItems))
 
-        if (otherViewItems.isNotEmpty()) {
-            sections.add(SectionViewItem(otherViewItems))
-        }
+        recipient?.let { sections.add(getSwapRecipientSection(it)) }
 
         return sections
+    }
+
+    private fun getSwapRecipientSection(recipient: Address): SectionViewItem {
+        val addressValue = recipient.eip55
+        val contact = getContact(addressValue)
+        return SectionViewItem(
+            listOfNotNull(
+                ViewItem.Address(
+                    Translator.getString(Res.string.SwapSettings_RecipientAddressTitle),
+                    addressValue,
+                    contact == null,
+                    blockchainType,
+                ),
+                contact?.let { ViewItem.ContactItem(it) },
+            )
+        )
     }
 
     private fun getOneInchSwapViewItems(
         tokenIn: OneInchDecoration.Token,
         tokenOut: OneInchDecoration.Token?,
         amountIn: BigInteger,
-        amountOut: OneInchDecoration.Amount
+        amountOut: OneInchDecoration.Amount,
+        recipient: Address? = null
     ): List<SectionViewItem>? {
         val coinServiceIn = getCoinService(tokenIn) ?: return null
         val coinServiceOut = tokenOut?.let { getCoinService(it) } ?: return null
@@ -240,6 +269,7 @@ class SendEvmTransactionViewItemFactory(
             outViewItems.add(getGuaranteedAmount(guaranteedAmountData, coinServiceOut.token))
         }
         sections.add(SectionViewItem(outViewItems))
+        recipient?.let { sections.add(getSwapRecipientSection(it)) }
 
         return sections
     }
