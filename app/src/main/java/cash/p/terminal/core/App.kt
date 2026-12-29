@@ -127,7 +127,6 @@ class App : CoreApp(), WorkConfiguration.Provider, SingletonImageLoader.Factory 
         val appDatabase: AppDatabase by inject(AppDatabase::class.java)
         val tonKitManager: TonKitManager by inject(TonKitManager::class.java)
         val numberFormatter: IAppNumberFormatter by inject(IAppNumberFormatter::class.java)
-        val rateAppManager: IRateAppManager by inject(IRateAppManager::class.java)
         val coinManager: ICoinManager by inject(ICoinManager::class.java)
         val termsManager: ITermsManager by inject(ITermsManager::class.java)
         val marketFavoritesManager: MarketFavoritesManager by inject(MarketFavoritesManager::class.java)
@@ -379,7 +378,6 @@ class App : CoreApp(), WorkConfiguration.Provider, SingletonImageLoader.Factory 
                     // An exception escaping collectLatest would end this collector for good.
                     .collectLatest { marketKit.sync(tryOrNull { needForceUpdateCoins() } ?: false) }
             }
-            rateAppManager.onAppLaunch()
             get<LedgerTokenDescriptorSync>().start()
             walletServicesStarter.scheduleAccountDataCleanup()
             get<TangemImportAccountDeletionCleaner>().start()
