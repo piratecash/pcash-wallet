@@ -1,10 +1,10 @@
 ## 🚀 Version 2.5.270 Update
-_Release date: December 28, 2026_
+_Release date: December 29, 2026_
 
 ### ✨ New Features
 
 - **Added fixed-rate swaps**
-  Choose a fixed rate for eligible pairs and amounts through ChangeNOW and Baltex. Before you confirm, the app shows the terms and how the quote compares with the floating rate. Swap details for supported providers now include support contacts and an option to copy the order ID.
+  Choose a fixed rate for eligible pairs and amounts through ChangeNOW and Baltex. Before you confirm, the app shows the terms and how the quote compares with the floating rate. Fixed a quote error that could occur when entering an amount in fiat. Swap details for supported providers include support contacts and an option to copy the order ID.
 
 - **Added a satoshi display option for Bitcoin**
   Choose BTC or sats in Display Options. The setting applies to amounts on the Bitcoin network, including balances, history, sending, receiving, and fees.
@@ -18,7 +18,7 @@ _Release date: December 28, 2026_
   New software wallets start scanning near their creation date. Saved restore heights are unchanged. Re-enabling Monero also preserves the wallet's original creation height.
 
 - **Updated the Monero core to 0.18.5.5**
-  Fixed rare crashes when syncing restored wallets or opening a wallet on Windows. If a node stops responding, the app can open the wallet with saved data instead of waiting indefinitely.
+  Fixed rare crashes when syncing restored wallets or opening a wallet on Windows. If a node stops responding, the app can open the wallet with saved data instead of waiting indefinitely. Also fixed Monero startup when the app language is Persian.
 
 - **Adjusted fee handling on Robinhood Chain**
   The priority fee defaults to zero. You can still set it manually. Transaction confirmation is unavailable while the fee is recalculating.
@@ -31,11 +31,20 @@ _Release date: December 28, 2026_
 
 ### 🐛 Fixes
 
+- **Improved WalletConnect swap confirmations**
+  Requests with additional actions no longer look like ordinary swaps. Before you confirm, the app shows the contract call details, including the contract address and any native coin attached to the request.
+
+- **Fixed connection library compatibility issues**
+  Resolved a library conflict that could prevent WalletConnect from starting in installed desktop builds. Custom EVM nodes using WebSocket (`wss://`) work again on Android.
+
 - **Fixed missing history and balances for BTC, BCH, LTC, and DOGE, and missing TRC-20 balances**
   The first sync after updating fills in missing transactions without restoring your wallet again. TRC-20 balances update even on addresses without TRX or when TronGrid history is unavailable.
 
 - **Fixed statuses and fees in TON history**
-  Completed operations no longer stay stuck in progress. Unspent TON returned by a contract no longer appears as a separate incoming transfer or inflates the fee. Contract call details show the amount sent and the destination address.
+  Transfer and swap statuses update even if confirmation data arrives late. Unspent TON returned by a contract no longer appears as a separate incoming transfer or inflates the fee. Contract call details show the amount sent and the destination address.
+
+- **Expired Solana transfers no longer stay pending**
+  If a transfer expires without reaching the network, the app marks it as failed.
 
 - **Swaps stay in history if the connection drops during payment**
   If the result is unknown, the order ID and swap status stay in history. A new attempt creates a new order instead of reusing the previous one.
@@ -56,6 +65,9 @@ _Release date: December 28, 2026_
 
 - **Added app update checks**
   The app notifies you when a new version is available and shows the release notes and download link for your operating system. Installation is manual.
+
+- **Fixed emoji display in release notes on Linux**
+  The DEB package now depends on an emoji font so release notes don't show empty squares in place of emoji.
 
 ## 🚀 Version 2.4.269 Update
 _Release date: December 23, 2026_
