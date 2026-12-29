@@ -79,7 +79,6 @@ class SendTransactionServiceTon(
     private var feeState = feeService.stateFlow.value
 
     private val pendingRegistrar: PendingTransactionRegistrar by inject(PendingTransactionRegistrar::class.java)
-    private var pendingTxId: String? = null
 
     var coinRate by mutableStateOf(xRateService.getRate(token.coin.uid))
         private set
@@ -212,6 +211,7 @@ class SendTransactionServiceTon(
     }
 
     override suspend fun sendTransaction(mevProtectionEnabled: Boolean): SendTransactionResult {
+        var pendingTxId: String? = null
         try {
             val sdkBalance = adapterManager.getBalanceAdapterForWallet(wallet)
                 ?.balanceData?.available ?: amountState.availableBalance
@@ -225,14 +225,13 @@ class SendTransactionServiceTon(
                 fromAddress = "",  // TON doesn't require from address
                 toAddress = addressState.address!!.hex,
                 memo = amountState.memo,
-                txHash = null
             )
 
-            // 2. Register pending transaction
-            pendingTxId = pendingRegistrar.register(draft)
+            val message = adapter.sign(amountState.amount!!, addressState.tonAddress!!, amountState.memo)
+            pendingTxId = pendingRegistrar.register(draft.copy(txHash = message.messageHash))
 
-            adapter.send(amountState.amount!!, addressState.tonAddress!!, amountState.memo)
-            return SendTransactionResult.Ton(SendResult.Sent())
+            adapter.send(message)
+            return SendTransactionResult.Ton(SendResult.Sent(), message.messageHash)
         } catch (e: Throwable) {
             pendingTxId?.let {
                 pendingRegistrar.deleteFailed(it)

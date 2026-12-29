@@ -27,6 +27,7 @@ import io.horizontalsystems.bitcoincore.storage.UtxoFilters
 import io.horizontalsystems.solanakit.models.FullTransaction
 import io.horizontalsystems.tonkit.FriendlyAddress
 import io.horizontalsystems.tonkit.models.RecipientCommentKey
+import io.horizontalsystems.tonkit.models.SignedTonMessage
 import io.horizontalsystems.tronkit.models.AccountResources
 import io.horizontalsystems.tronkit.models.Contract
 import io.horizontalsystems.tronkit.network.CreatedTransaction
@@ -495,14 +496,19 @@ interface ISendTonAdapter : IBalanceAdapter {
     /** Transport errors are thrown. */
     suspend fun recipientCommentKey(address: FriendlyAddress): RecipientCommentKey
 
-    /** A non-null [encryptFor] sends [memo] as an encrypted comment readable only by that key's owner and us. */
-    suspend fun send(
+    /**
+     * Signs without sending. A non-null [encryptFor] makes [memo] an encrypted comment readable only by that key's
+     * owner and us; without a [seqno] the current one is requested.
+     */
+    suspend fun sign(
         amount: BigDecimal,
         address: FriendlyAddress,
         memo: String?,
         encryptFor: PublicKeyEd25519? = null,
-    )
-    suspend fun sendWithPayload(amount: BigInteger, address: String, payload: String)
+        seqno: Int? = null,
+    ): SignedTonMessage
+    suspend fun signWithPayload(amount: BigInteger, address: String, payload: String): SignedTonMessage
+    suspend fun send(message: SignedTonMessage)
     suspend fun estimateFee(
         amount: BigDecimal,
         address: FriendlyAddress,

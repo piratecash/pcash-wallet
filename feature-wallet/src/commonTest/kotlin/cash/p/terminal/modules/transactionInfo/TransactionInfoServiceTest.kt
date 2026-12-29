@@ -10,6 +10,7 @@ import cash.p.terminal.core.TransactionDeliveryInfo.Stage
 import cash.p.terminal.core.TransactionExplorerData
 import cash.p.terminal.core.TransactionRescanAdapter
 import cash.p.terminal.core.adapters.BitcoinBaseAdapter
+import cash.p.terminal.core.adapters.TonTransactionsAdapter
 import cash.p.terminal.core.managers.AmlStatusManager
 import cash.p.terminal.core.managers.OfflineKey
 import cash.p.terminal.core.managers.OfflineModeManager
@@ -28,6 +29,7 @@ import cash.p.terminal.entities.transactionrecords.evm.EvmTransactionRecord
 import cash.p.terminal.entities.transactionrecords.monero.MoneroTransactionRecord
 import cash.p.terminal.entities.transactionrecords.beam.BeamTransactionRecord
 import cash.p.terminal.entities.transactionrecords.thorchain.ThorchainTransactionRecord
+import cash.p.terminal.entities.transactionrecords.ton.TonTransactionRecord
 import cash.p.terminal.modules.transactions.FilterTransactionType
 import cash.p.terminal.modules.transactions.TransactionStatus
 import cash.p.terminal.modules.transactions.beamHistoryRecord
@@ -56,6 +58,7 @@ import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.core.DispatcherProvider
 import io.horizontalsystems.core.CurrencyManager
 import io.horizontalsystems.thorchainkit.models.Transaction
+import io.horizontalsystems.tonkit.models.Event
 import io.mockk.clearMocks
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -1142,6 +1145,104 @@ class TransactionInfoServiceTest : KoinTest {
         }
     }
 
+    @Test
+    fun recordEmission_tonPending_replacedOnlyByTheFinishedEvent() = runTest(dispatcher) {
+        val pending = createPendingRecord(
+            token = tonToken,
+            source = createSource(tonToken.blockchain),
+            uid = "pending-ton",
+            transactionHash = "message-hash",
+            timestamp = 1_000L,
+            amount = BigDecimal.ONE,
+            toAddress = "ton-recipient",
+        )
+        val records = MutableStateFlow(emptyList<TransactionRecord>())
+        every { adapter.getTransactionRecordsFlow(any(), any(), any()) } returns records
+        val service = createService(initialTransactionRecord = pending)
+        backgroundScope.launch { service.start() }
+        advanceUntilIdle()
+
+        records.value = listOf(tonRecord(mempoolEvent))
+        advanceUntilIdle()
+        assertEquals("pending-ton", service.transactionRecord.uid)
+
+        records.value = listOf(tonRecord(finishedEvent))
+        advanceUntilIdle()
+        assertEquals("event-id", service.transactionRecord.uid)
+    }
+
+    @Test
+    fun start_tonOperationFinishedWithoutRecordBatch_cardShowsTheFinishedEvent() = runTest(dispatcher) {
+        val stored = mutableListOf(tonRecord(mempoolEvent.copy(extMsgHash = "message-hash")))
+        val rescanned = MutableSharedFlow<Unit>()
+        val tonAdapter = mockk<TonTransactionsAdapter>(relaxed = true) {
+            stubTransactionsAdapter(this)
+            every { rescannedFlow } returns rescanned
+            coEvery { getTransactionsByMessageHash(listOf("message-hash")) } answers { stored.toList() }
+        }
+        val opened = createService(tonRecord(mempoolEvent), adapter = tonAdapter)
+        backgroundScope.launch { opened.start() }
+        advanceUntilIdle()
+        assertEquals("message-hash", opened.transactionRecord.uid)
+
+        stored += tonRecord(finishedEvent)
+        rescanned.emit(Unit)
+        advanceUntilIdle()
+        assertEquals("event-id", opened.transactionRecord.uid)
+
+        val openedLate = createService(tonRecord(mempoolEvent), adapter = tonAdapter)
+        backgroundScope.launch { openedLate.start() }
+        advanceUntilIdle()
+        assertEquals("event-id", openedLate.transactionRecord.uid)
+    }
+
+    @Test
+    fun recordEmission_tonEventFinishesAndThenGetsRicher_ratesAreOfTheLastRecord() = runTest(dispatcher) {
+        val pendingPrice = CompletableDeferred<BigDecimal>()
+        coEvery { marketKit.coinHistoricalPriceSingle(any(), any(), 1_000L) } coAnswers { pendingPrice.await() }
+        coEvery { marketKit.coinHistoricalPriceSingle(any(), any(), 2_000L) } returns BigDecimal.TEN
+        val records = MutableStateFlow(emptyList<TransactionRecord>())
+        every { adapter.getTransactionRecordsFlow(any(), any(), any()) } returns records
+        val service = createService(tonRecord(mempoolEvent))
+        backgroundScope.launch { service.start() }
+        advanceUntilIdle()
+
+        val finished = mempoolEvent.copy(inProgress = false, timestamp = 2_000L)
+        records.value = listOf(tonRecord(finished))
+        advanceUntilIdle()
+        pendingPrice.complete(BigDecimal.ONE)
+        advanceUntilIdle()
+        assertEquals(mapOf("toncoin" to BigDecimal.TEN), service.transactionInfoItem.rates.mapValues { it.value.value })
+
+        val received = TonTransactionRecord.Action.Type.Receive(
+            value = TransactionValue.CoinValue(tonToken.copy(coin = Coin("tether", "Tether", "USDT")), BigDecimal.ONE),
+            from = "router",
+            to = null,
+            memo = null,
+        )
+        // Records are equal by uid, so the same list would not be emitted twice in a row.
+        records.value = emptyList()
+        advanceUntilIdle()
+        records.value = listOf(
+            tonRecord(finished, listOf(TonTransactionRecord.Action(received, TransactionStatus.Completed)))
+        )
+        advanceUntilIdle()
+        assertEquals(setOf("toncoin", "tether"), service.transactionInfoItem.rates.keys)
+    }
+
+    private val tonToken = Token(
+        coin = Coin(uid = "toncoin", name = "Toncoin", code = "TON"),
+        blockchain = Blockchain(BlockchainType.Ton, "TON", null),
+        type = TokenType.Native,
+        decimals = 9,
+    )
+    private val mempoolEvent =
+        Event("message-hash", lt = 1L, 1_000L, scam = false, inProgress = true, extra = 0L, emptyList())
+    private val finishedEvent = mempoolEvent.copy(id = "event-id", inProgress = false, extMsgHash = "message-hash")
+
+    private fun tonRecord(event: Event, actions: List<TonTransactionRecord.Action> = emptyList()) =
+        TonTransactionRecord(createSource(tonToken.blockchain), event, tonToken, actions)
+
     private suspend fun TestScope.startWithMoneroPending(
         pendingHash: String,
         history: List<TransactionRecord>,
@@ -1405,6 +1506,9 @@ class TransactionInfoServiceTest : KoinTest {
         every { this@mockk.timestamp } returns timestamp
         every { to } returns listOf(toAddress)
         every { from } returns null
+        every { valueOut } returns null
+        every { fee } returns null
+        every { foreignTransaction } returns false
         every { transactionRecordType } returns TransactionRecordType.EVM_SWAP
     }
 

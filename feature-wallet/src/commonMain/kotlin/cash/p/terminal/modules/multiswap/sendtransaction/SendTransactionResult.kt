@@ -11,7 +11,7 @@ sealed class SendTransactionResult {
         val canonicalHashReversedHex: String,
         val isQueued: Boolean = false
     ) : SendTransactionResult()
-    data class Ton(val result: SendResult) : SendTransactionResult()
+    data class Ton(val result: SendResult, val messageHash: String) : SendTransactionResult()
     data class Tron(val result: SendResult) : SendTransactionResult()
     data class Stellar(val transactionResponse: TransactionResponse) : SendTransactionResult()
     data class Solana(val result: SendResult) : SendTransactionResult()
@@ -51,4 +51,10 @@ sealed class SendTransactionResult {
         is SendResult.Failed,
         SendResult.Sending -> null
     }
+}
+
+/** What a provider order is linked by: the uid and the hash of a TON transaction are unknown until it finishes. */
+fun SendTransactionResult.getDepositLinkUid(): String? = when (this) {
+    is SendTransactionResult.Ton -> messageHash
+    else -> getRecordUid()
 }

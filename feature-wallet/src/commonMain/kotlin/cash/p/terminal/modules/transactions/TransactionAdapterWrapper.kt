@@ -2,6 +2,7 @@ package cash.p.terminal.modules.transactions
 
 import cash.p.terminal.core.ITransactionsAdapter
 import cash.p.terminal.core.TransactionRescanAdapter
+import cash.p.terminal.core.adapters.TonTransactionsAdapter
 import cash.p.terminal.core.converters.PendingTransactionConverter
 import cash.p.terminal.core.managers.CoinManager
 import cash.p.terminal.core.managers.LocallyCreatedTransactionRepository
@@ -13,6 +14,7 @@ import cash.p.terminal.entities.PendingTransactionEntity
 import cash.p.terminal.entities.transactionrecords.PendingTransactionRecord
 import cash.p.terminal.entities.transactionrecords.TransactionRecord
 import cash.p.terminal.entities.transactionrecords.bitcoin.BitcoinTransactionRecord
+import cash.p.terminal.entities.transactionrecords.ton.isUnfinishedTonEvent
 import cash.p.terminal.modules.contacts.model.Contact
 import cash.p.terminal.wallet.Clearable
 import cash.p.terminal.wallet.entities.TokenQuery
@@ -452,7 +454,7 @@ class TransactionAdapterWrapper(
 
     private fun getPending(pendingEntities: List<PendingTransactionEntity>): List<TransactionRecord> {
         val blockchainUid = transactionWallet.source.blockchain.type.uid
-        val filtered = pendingEntities.filter { it.blockchainTypeUid == blockchainUid }
+        val filtered = pendingEntities.filter { it.blockchainTypeUid == blockchainUid && it.isOfTonWalletVersion() }
 
         return if (transactionWallet.token != null) {
             val token = transactionWallet.token
@@ -476,6 +478,10 @@ class TransactionAdapterWrapper(
         }
     }
 
+    // V4R2 and W5 are separate sources of one blockchain; each knows only its own events.
+    private fun PendingTransactionEntity.isOfTonWalletVersion(): Boolean =
+        blockchainTypeUid != BlockchainType.Ton.uid || meta == transactionWallet.source.meta
+
     // Pending records are created now, so a past period drops them.
     private suspend fun mergePendingAndReal(realRecords: List<TransactionRecord>): List<TransactionRecord> =
         mergeAllPendingAndReal(realRecords).filterInPeriod(period) { it.timestamp }
@@ -494,9 +500,11 @@ class TransactionAdapterWrapper(
         return try {
             val pendingEntities = pendingRepository.getPendingForWallet(walletId)
             val pendingRecords = getPending(pendingEntities)
-            val matchedPendingByReal = matchedPendingByRealIndexes(pendingRecords, realRecords)
+            // Only listed records are displayed; the rest just settle their pending rows.
+            val matchCandidates = realRecords + unlistedRecordsOf(pendingRecords, realRecords)
+            val matchedPendingByReal = matchedPendingByRealIndexes(pendingRecords, matchCandidates)
             val adjustedRealRecords = adjustMatchedRealRecords(realRecords, pendingRecords, matchedPendingByReal)
-            markMatchedRealRecordsCreated(matchedPendingByReal, realRecords, pendingRecords)
+            markMatchedRealRecordsCreated(matchedPendingByReal, matchCandidates, pendingRecords)
             val matchedPendingIndexes = matchedPendingByReal.values.mapTo(HashSet()) { it.pendingIndex }
             val filteredPending = filterDuplicatedPending(
                 pendingRecords = pendingRecords,
@@ -511,6 +519,17 @@ class TransactionAdapterWrapper(
             // If something fails, return real records only
             realRecords
         }
+    }
+
+    /** Network records of [pendingRecords] that the current filter or page leaves out of [realRecords]. */
+    private suspend fun unlistedRecordsOf(
+        pendingRecords: List<TransactionRecord>,
+        realRecords: List<TransactionRecord>,
+    ): List<TransactionRecord> {
+        val adapter = transactionsAdapter as? TonTransactionsAdapter ?: return emptyList()
+        val hashes = pendingRecords.map { it.transactionHash }.filter { it.isNotEmpty() }
+        if (hashes.isEmpty()) return emptyList()
+        return adapter.getTransactionsByMessageHash(hashes) - realRecords.toSet()
     }
 
     private fun adjustMatchedRealRecords(
@@ -570,7 +589,8 @@ class TransactionAdapterWrapper(
             val realRecord = realRecords.getOrNull(realIndex) ?: return@forEach
 
             locallyCreatedTransactionRepository.markCreated(realRecord)
-            pendingIdsToDelete.add(pendingId)
+            // The finished event has another uid, and the row must still be there to match it.
+            if (!realRecord.isUnfinishedTonEvent) pendingIdsToDelete.add(pendingId)
         }
 
         if (pendingIdsToDelete.isNotEmpty()) {
@@ -601,6 +621,7 @@ class TransactionAdapterWrapper(
                 )
             }.sortedWith(
                 compareByDescending<PendingRealMatchCandidate> { it.confidence }
+                    .thenBy { realRecords[it.realIndex].isUnfinishedTonEvent }
                     .thenBy { it.timestampDifference }
                     .thenBy { it.realIndex }
             )

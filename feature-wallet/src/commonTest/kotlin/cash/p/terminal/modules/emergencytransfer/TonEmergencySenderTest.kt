@@ -16,8 +16,10 @@ import cash.p.terminal.wallet.entities.BalanceData
 import cash.p.terminal.wallet.entities.TokenType
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.tonkit.core.TonKit
+import io.horizontalsystems.tonkit.models.SignedTonMessage
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.Runs
 import io.mockk.every
 import io.mockk.just
@@ -45,6 +47,7 @@ class TonEmergencySenderTest {
         coEvery { estimateFee(any(), any(), any(), any()) } returns
             TonFeeEstimate(fee = BigDecimal("0.01"), requiredTon = BigDecimal("0.01"))
         every { tonKit } returns this@TonEmergencySenderTest.tonKit
+        coEvery { sign(any(), any(), any(), any(), any()) } returns SIGNED
     }
     private val jettonAdapter = mockk<JettonAdapter>(relaxed = true) {
         every { balanceState } returns AdapterState.Synced
@@ -105,7 +108,7 @@ class TonEmergencySenderTest {
 
         sender.send(quote, mockk(relaxed = true))
 
-        coVerify { tonAdapter.send(BigDecimal("10"), any(), null, any()) }
+        coVerify { tonAdapter.sign(BigDecimal("10"), any(), null, any(), any()) }
     }
 
     @Test
@@ -114,7 +117,7 @@ class TonEmergencySenderTest {
 
         sender.send(quote.copy(amount = BigDecimal("5")), mockk(relaxed = true))
 
-        coVerify { tonAdapter.send(BigDecimal("5"), any(), null, any()) }
+        coVerify { tonAdapter.sign(BigDecimal("5"), any(), null, any(), any()) }
     }
 
     @Test
@@ -156,7 +159,21 @@ class TonEmergencySenderTest {
         val quote = sender.quote(tonWallet, DESTINATION, FeeLevel.High) as Quote.Ready
 
         assertEquals(AssetState.Sent(emptyList()), sender.send(quote, mockk(relaxed = true)))
-        coVerify { pendingRegistrar.register(any()) }
+        coVerifyOrder {
+            tonAdapter.sign(any(), any(), null, null, seqno = 7)
+            pendingRegistrar.register(match { it.txHash == SIGNED.messageHash })
+            tonAdapter.send(SIGNED)
+        }
+    }
+
+    @Test
+    fun send_signingFails_notSentWithoutPendingRow() = runTest {
+        val quote = sender.quote(tonWallet, DESTINATION, FeeLevel.High) as Quote.Ready
+        coEvery { tonAdapter.sign(any(), any(), any(), any(), any()) } throws IOException("offline")
+
+        assertEquals(AssetState.NotSent(SkipReason.Error), sender.send(quote, mockk(relaxed = true)))
+        coVerify(exactly = 0) { pendingRegistrar.register(any()) }
+        coVerify(exactly = 0) { tonAdapter.send(any()) }
     }
 
     @Test
@@ -170,7 +187,7 @@ class TonEmergencySenderTest {
     @Test
     fun send_kitThrows_unacknowledgedAndPendingRowKept() = runTest {
         val quote = sender.quote(tonWallet, DESTINATION, FeeLevel.High) as Quote.Ready
-        coEvery { tonAdapter.send(any(), any(), any(), any()) } throws IOException("timeout")
+        coEvery { tonAdapter.send(any()) } throws IOException("timeout")
 
         assertEquals(AssetState.Unacknowledged(emptyList()), sender.send(quote, mockk(relaxed = true)))
         coVerify(exactly = 0) { pendingRegistrar.deleteFailed(any()) }
@@ -212,7 +229,7 @@ class TonEmergencySenderTest {
         coEvery { storage.transfersFromSource(account.id) } returns listOf(transferWith(attempt(secondsAgo = 400)))
         coEvery { storage.updateAttempt(any(), any()) } just Runs
         coEvery { tonKit.getAccountSeqno() } returns 0
-        coEvery { tonAdapter.send(any(), any(), any(), any()) } throws IOException("seqno request failed")
+        coEvery { tonAdapter.send(any()) } throws IOException("timeout")
         val quote = sender.quote(tonWallet, DESTINATION, FeeLevel.High) as Quote.Ready
 
         assertEquals(AssetState.Unacknowledged(emptyList()), sender.send(quote, mockk(relaxed = true)))
@@ -258,6 +275,7 @@ class TonEmergencySenderTest {
     )
 
     private companion object {
+        val SIGNED = SignedTonMessage(boc = "boc", messageHash = "message-hash")
         const val DESTINATION = "0:1111111111111111111111111111111111111111111111111111111111111111"
         const val DESTINATION_ACCOUNT = "destination"
     }

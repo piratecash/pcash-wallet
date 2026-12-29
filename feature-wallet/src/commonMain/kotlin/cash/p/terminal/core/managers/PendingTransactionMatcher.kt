@@ -51,6 +51,10 @@ class PendingTransactionMatcher {
             return MatchScore(isMatch = true, confidence = 1.0)
         }
 
+        tonMessageHashMatchScore(pending, real)?.let {
+            return it
+        }
+
         if (real is PendingTransactionRecord || !real.isOutgoingForPendingMatch()) {
             return MatchScore(isMatch = false, confidence = 0.0)
         }
@@ -76,6 +80,17 @@ class PendingTransactionMatcher {
         pending: PendingTransactionRecord,
         real: TransactionRecord
     ): Boolean = matchScoreForRealRecord(pending, real).isMatch
+
+    /** Decides alone when both sides know the hash; null when one does not. */
+    private fun tonMessageHashMatchScore(
+        pending: PendingTransactionRecord,
+        real: TransactionRecord
+    ): MatchScore? {
+        val pendingHash = pending.transactionHash.takeIf { it.isNotEmpty() } ?: return null
+        val messageHash = (real as? TonTransactionRecord)?.externalMessageHash ?: return null
+        val isMatch = pendingHash == messageHash
+        return MatchScore(isMatch = isMatch, confidence = if (isMatch) 1.0 else 0.0)
+    }
 
     private fun calculateFuzzyMatchScore(
         timestampPending: Long,
