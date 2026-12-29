@@ -13,7 +13,7 @@ import androidx.compose.ui.window.MenuBar
 import androidx.compose.ui.window.MenuBarScope
 import androidx.compose.ui.window.MenuScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import cash.p.terminal.core.AppearanceSettingsStore
+import cash.p.terminal.core.managers.MarketsTabVisibility
 import cash.p.terminal.core.providers.SharedAppConfig
 import cash.p.terminal.modules.backuplocal.fullbackup.BackupManagerPage
 import cash.p.terminal.modules.balance.supportsCoinManager
@@ -90,7 +90,7 @@ fun FrameWindowScope.DesktopRootWithMenu(wipeFailed: Boolean) {
 @Composable
 private fun FrameWindowScope.DesktopMenuBar(vaultState: DesktopVaultState, navigation: HSNavigation) {
     val accountManager = koinInject<IAccountManager>()
-    val appearanceStore = koinInject<AppearanceSettingsStore>()
+    val marketsTabVisibility = koinInject<MarketsTabVisibility>()
     val balanceHiddenManager = koinInject<IBalanceHiddenManager>()
     val vault = koinInject<DesktopVault>()
     val appExit = koinInject<DesktopAppExit>()
@@ -98,13 +98,14 @@ private fun FrameWindowScope.DesktopMenuBar(vaultState: DesktopVaultState, navig
     val scope = rememberCoroutineScope()
     val actions = remember(navigation) {
         DesktopMenuActions(
-            navigation, vault, accountManager, appearanceStore, balanceHiddenManager, appExit, urlOpener, scope,
+            navigation, vault, accountManager, marketsTabVisibility, balanceHiddenManager, appExit, urlOpener, scope,
         )
     }
     val activeAccount by remember(accountManager) {
         accountManager.activeAccountStateFlow.map { (it as? ActiveAccountState.ActiveAccount)?.account }
     }.collectAsStateWithLifecycle(accountManager.activeAccount)
-    val marketsTabEnabled by appearanceStore.marketsTabEnabledFlow.collectAsStateWithLifecycle()
+    val marketsTabEnabled by marketsTabVisibility.isVisibleFlow
+        .collectAsStateWithLifecycle(marketsTabVisibility.isVisible)
     val balanceHidden by balanceHiddenManager.balanceHiddenFlow.collectAsStateWithLifecycle()
     val context = desktopMenuContext(
         unlocked = vaultState is DesktopVaultState.Unlocked,
@@ -136,7 +137,7 @@ class DesktopMenuActions(
     private val navigation: HSNavigation,
     private val vault: DesktopVault,
     private val accountManager: IAccountManager,
-    private val appearanceStore: AppearanceSettingsStore,
+    private val marketsTabVisibility: MarketsTabVisibility,
     private val balanceHiddenManager: IBalanceHiddenManager,
     private val appExit: DesktopAppExit,
     private val urlOpener: UrlOpener,
@@ -147,7 +148,7 @@ class DesktopMenuActions(
             unlocked = vault.state.value is DesktopVaultState.Unlocked,
             navigation = navigation,
             activeAccount = accountManager.activeAccount,
-            marketsTabEnabled = appearanceStore.marketsTabEnabledFlow.value,
+            marketsTabEnabled = marketsTabVisibility.isVisible,
         )
         if (!command.isEnabled(context)) return
         val tab = command.tab

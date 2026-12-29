@@ -8,6 +8,7 @@ import cash.p.terminal.core.usecase.SwapQuoteFetchers
 import cash.p.terminal.modules.multiswap.action.ISwapProviderAction
 import cash.p.terminal.modules.multiswap.providers.IFixedRateSwapProvider
 import cash.p.terminal.modules.multiswap.providers.IMultiSwapProvider
+import cash.p.terminal.modules.multiswap.providers.SwapProvidersOffer
 import cash.p.terminal.modules.multiswap.providers.SwapProvidersRegistry
 import cash.p.terminal.modules.multiswap.providers.SwapProvidersRepository
 import cash.p.terminal.modules.multiswap.providers.backendswap.BackendSwapProvidersRepository
@@ -72,8 +73,10 @@ class SwapQuoteService(
 
     private var runQuotationJob: Job? = null
 
+    private val providersOffer = swapProvidersRegistry.offer()
+
     private val allProviders: List<IMultiSwapProvider>
-        get() = swapProvidersRegistry.providers
+        get() = providersOffer.providers
 
     val providers: List<IMultiSwapProvider> get() = allProviders
 
@@ -152,7 +155,7 @@ class SwapQuoteService(
     val searchingOtherOptions = _searchingOtherOptions.asStateFlow()
 
     private val coroutineScope = CoroutineScope(dispatcherProvider.io + SupervisorJob())
-    private val fixedRateQuotes = FixedRateQuotes(quoteFetchers.fixedRate, coroutineScope)
+    private val fixedRateQuotes = FixedRateQuotes(quoteFetchers.fixedRate, providersOffer, coroutineScope)
 
     /** Not in [State]: each of those restarts the quote timer. */
     val fixedRateOffer = fixedRateQuotes.offer
@@ -710,7 +713,7 @@ class SwapQuoteService(
     fun setFixedRateEnabled(enabled: Boolean) {
         if (enabled == (fixedRateProvider != null)) return
         val provider = if (enabled) {
-            (quote?.provider as? IFixedRateSwapProvider)?.takeIf { multiSwapRoute == null } ?: return
+            quote?.provider?.let(providersOffer::fixedRateProvider)?.takeIf { multiSwapRoute == null } ?: return
         } else {
             null
         }
@@ -808,6 +811,7 @@ private fun quoteInput(
 /** Fixed-rate quotes, and the check whether the shown floating quote has a fixed-rate counterpart. */
 private class FixedRateQuotes(
     private val fetchFixedRateQuoteUseCase: FetchFixedRateQuoteUseCase,
+    private val providersOffer: SwapProvidersOffer,
     private val coroutineScope: CoroutineScope,
 ) {
     private val _offer = MutableStateFlow<FixedRateOffer>(FixedRateOffer.None)
@@ -836,12 +840,13 @@ private class FixedRateQuotes(
     /** Null [input]: the quote answers an older one. A refresh of the same input keeps the offer until the new answer. */
     fun updateOffer(floatingQuote: SwapProviderQuote?, input: QuoteInput?, twoStepRoute: Boolean) {
         val provider = floatingQuote?.provider
+        val fixedRateProvider = provider?.let(providersOffer::fixedRateProvider)
         when {
             provider == null -> reset(FixedRateOffer.None)
             twoStepRoute -> reset(FixedRateOffer.NotForPair)
-            provider !is IFixedRateSwapProvider -> reset(FixedRateOffer.NotInProvider(provider.title))
+            fixedRateProvider == null -> reset(FixedRateOffer.NotInProvider(provider.title))
             input == null -> reset(FixedRateOffer.Checking)
-            floatingQuote !== checkedQuote -> check(floatingQuote, input, provider)
+            floatingQuote !== checkedQuote -> check(floatingQuote, input, fixedRateProvider)
             input != checkedInput -> checkJob?.cancel()
         }
     }

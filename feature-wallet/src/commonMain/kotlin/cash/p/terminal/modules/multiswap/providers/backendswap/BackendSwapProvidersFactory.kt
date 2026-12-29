@@ -9,6 +9,7 @@ import io.horizontalsystems.core.DispatcherProvider
 
 /** Reuses a provider instance while its backend info is unchanged, so its order cache survives list refreshes. */
 class BackendSwapProvidersFactory(
+    private val backendSwapProvidersRepository: BackendSwapProvidersRepository,
     private val walletUseCase: WalletUseCase,
     private val accountManager: IAccountManager,
     private val backendSwapRepository: BackendSwapRepository,
@@ -20,12 +21,14 @@ class BackendSwapProvidersFactory(
     @Volatile
     private var providersByName: Map<String, BackendSwapProvider> = emptyMap()
 
-    fun providers(infos: List<BackendSwapProviderInfo>): List<BackendSwapProvider> {
-        val known = providersByName
-        val providers = infos.map { info -> known[info.name]?.takeIf { it.info == info } ?: create(info) }
-        providersByName = providers.associateBy { it.info.name }
-        return providers
-    }
+    val providers: List<BackendSwapProvider>
+        get() {
+            val known = providersByName
+            val providers = backendSwapProvidersRepository.providers.value
+                .map { info -> known[info.name]?.takeIf { it.info == info } ?: create(info) }
+            providersByName = providers.associateBy { it.info.name }
+            return providers
+        }
 
     private fun create(info: BackendSwapProviderInfo) = BackendSwapProvider(
         info = info,

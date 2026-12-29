@@ -8,6 +8,7 @@ import cash.p.terminal.core.ILocalStorage
 import cash.p.terminal.core.IRateAppManager
 import cash.p.terminal.core.ITermsManager
 import cash.p.terminal.core.managers.EvmBlockchainManager
+import cash.p.terminal.core.managers.MarketsTabVisibility
 import cash.p.terminal.core.managers.ReleaseNotesManager
 import cash.p.terminal.core.managers.isTonConnectDeeplink
 import cash.p.terminal.premium.domain.usecase.CheckPremiumUseCase
@@ -21,6 +22,7 @@ import cash.p.terminal.modules.balance.openSendTokenSelect
 import cash.p.terminal.shared.main.MainDestination
 import cash.p.terminal.shared.main.launchDestination
 import cash.p.terminal.shared.main.rememberedMainTab
+import cash.p.terminal.shared.main.shownTab
 import cash.p.terminal.modules.coin.CoinPage
 import cash.p.terminal.modules.walletconnect.SupportState
 import cash.p.terminal.modules.walletconnect.WCManager
@@ -72,10 +74,12 @@ class MainViewModel(
         HardwareCardVerificationManager::class.java
     )
 
+    private val marketsTabVisibility: MarketsTabVisibility by inject(MarketsTabVisibility::class.java)
+
     private var walletSwitchPremiumTypes: Map<String, PremiumType> = emptyMap()
 
     private var wcPendingRequestsCount = 0
-    private var marketsTabEnabled = localStorage.marketsTabEnabledFlow.value
+    private var marketsTabEnabled = marketsTabVisibility.isVisible
     private var transactionsEnabled = isTransactionsTabEnabled()
     private var settingsBadge: MainModule.BadgeType? = null
     private val launchPage: LaunchPage
@@ -96,7 +100,7 @@ class MainViewModel(
     private val items: List<MainDestination>
         get() = MainDestination.entries.filter { it != MainDestination.Market || marketsTabEnabled }
 
-    private var selectedTabIndex = getTabIndexToOpen()
+    private var selectedTab = tabToOpen()
     private var deeplinkPage: DeeplinkPage? = null
     private var mainNavItems = navigationItems()
     private var showRateAppDialog = false
@@ -122,7 +126,7 @@ class MainViewModel(
             emitState()
         }
 
-        localStorage.marketsTabEnabledFlow.collectWith(viewModelScope) {
+        marketsTabVisibility.isVisibleFlow.collectWith(viewModelScope) {
             marketsTabEnabled = it
             syncNavigation()
         }
@@ -202,7 +206,7 @@ class MainViewModel(
     }
 
     override fun createState() = MainModule.UiState(
-        selectedTabIndex = selectedTabIndex,
+        selectedTabIndex = items.indexOf(selectedTab),
         deeplinkPage = deeplinkPage,
         mainNavItems = mainNavItems,
         showRateAppDialog = showRateAppDialog,
@@ -257,7 +261,7 @@ class MainViewModel(
         if (mainNavItem == MainDestination.Transactions) {
             evmBlockchainManager.syncTransactionHistory()
         }
-        selectedTabIndex = items.indexOf(mainNavItem)
+        selectedTab = mainNavItem
         syncNavigation()
     }
 
@@ -272,8 +276,8 @@ class MainViewModel(
     }
 
     private fun navigationItems(): List<MainModule.NavigationViewItem> {
-        return items.mapIndexed { index, mainNavItem ->
-            getNavItem(mainNavItem, index == selectedTabIndex)
+        return items.map { mainNavItem ->
+            getNavItem(mainNavItem, mainNavItem == selectedTab)
         }
     }
 
@@ -312,16 +316,13 @@ class MainViewModel(
         }
     }
 
-    private fun getTabIndexToOpen(): Int {
-        val tab = if (relaunchBySettingChange) {
+    private fun tabToOpen(): MainDestination =
+        if (relaunchBySettingChange) {
             relaunchBySettingChange = false
             MainDestination.Settings
         } else {
             launchDestination(launchPage, marketsTabEnabled, currentMainTab)
         }
-
-        return items.indexOf(tab)
-    }
 
     private fun getNavigationDataForDeeplink(deepLink: Uri): Pair<MainDestination, DeeplinkPage?> {
         var tab = currentMainTab
@@ -362,8 +363,7 @@ class MainViewModel(
     }
 
     private fun syncNavigation() {
-        val maxIndex = (items.size - 1).coerceAtLeast(0)
-        selectedTabIndex = selectedTabIndex.coerceIn(0, maxIndex)
+        selectedTab = shownTab(selectedTab, marketsTabEnabled)
         mainNavItems = navigationItems()
         emitState()
     }
@@ -443,11 +443,10 @@ class MainViewModel(
                 return@launch
             }
             val (tab, deeplinkPageData) = getNavigationDataForDeeplink(uri)
-            val tabIndex = items.indexOf(tab)
             deeplinkPage = deeplinkPageData
-            if (tabIndex >= 0) {
+            if (tab in items) {
                 currentMainTab = tab
-                selectedTabIndex = tabIndex
+                selectedTab = tab
             }
             syncNavigation()
         }

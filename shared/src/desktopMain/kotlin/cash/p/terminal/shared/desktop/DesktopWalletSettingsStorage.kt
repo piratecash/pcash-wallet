@@ -3,6 +3,7 @@ package cash.p.terminal.shared.desktop
 import cash.p.terminal.core.AppUpdateStorage
 import cash.p.terminal.core.AppVersionStorage
 import cash.p.terminal.core.BalanceSettingsStorage
+import cash.p.terminal.core.FeatureFlagsStorage
 import cash.p.terminal.core.NetworkSettingsStorage
 import cash.p.terminal.core.ReleaseNotesStorage
 import cash.p.terminal.core.TransactionSettingsStorage
@@ -39,7 +40,8 @@ class DesktopWalletSettingsStorage(
     ReleaseNotesStorage,
     AppUpdateStorage,
     AppVersionStorage,
-    SwapProvidersStorage {
+    SwapProvidersStorage,
+    FeatureFlagsStorage {
 
     override var sortType: BalanceSortType
         get() = BalanceSortType.getTypeFromString(store.string(SORT_TYPE) ?: BalanceSortType.Value.getAsString())
@@ -219,6 +221,14 @@ class DesktopWalletSettingsStorage(
         get() = store.string(BACKEND_SWAP_PROVIDERS)
         set(value) = store.setString(BACKEND_SWAP_PROVIDERS, value)
 
+    override var featureFlags: String?
+        get() = store.string(FEATURE_FLAGS)
+        set(value) = store.setString(FEATURE_FLAGS, value)
+
+    override var featureFlagsUpdatedAt: Long
+        get() = store.string(FEATURE_FLAGS_UPDATED_AT)?.toLongOrNull() ?: 0L
+        set(value) = store.setString(FEATURE_FLAGS_UPDATED_AT, value.toString())
+
     override fun isNetworkFeeWarningDismissed(blockchainTypeUid: String): Boolean =
         store.flag(networkFeeWarningKey(blockchainTypeUid)) ?: false
 
@@ -277,5 +287,7 @@ class DesktopWalletSettingsStorage(
         const val NETWORK_FEE_WARNING_PREFIX = "networkFeeWarningDismissed_"
         const val DISABLED_SWAP_PROVIDERS = "disabledSwapProviders"
         const val BACKEND_SWAP_PROVIDERS = "backendSwapProviders"
+        const val FEATURE_FLAGS = "featureFlags"
+        const val FEATURE_FLAGS_UPDATED_AT = "featureFlagsUpdatedAt"
     }
 }

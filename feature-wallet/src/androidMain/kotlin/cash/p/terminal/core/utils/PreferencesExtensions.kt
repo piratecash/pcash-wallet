@@ -55,3 +55,12 @@ inline fun <reified T : Any> SharedPreferences.delegate(
         }
     }
 }
+
+fun SharedPreferences.nullableString(key: String): ReadWriteProperty<Any, String?> =
+    object : ReadWriteProperty<Any, String?> {
+        override fun getValue(thisRef: Any, property: KProperty<*>) = getString(key, null)
+
+        override fun setValue(thisRef: Any, property: KProperty<*>, value: String?) {
+            edit { putString(key, value) }
+        }
+    }

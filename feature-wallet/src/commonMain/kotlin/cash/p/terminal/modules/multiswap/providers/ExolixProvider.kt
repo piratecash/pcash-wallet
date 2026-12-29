@@ -72,7 +72,7 @@ class ExolixProvider(
     private companion object {
         const val CACHE_MIN_AMOUNT_DURATION = 1000L * 60
         const val CACHE_FINAL_QUOTE_DURATION = 1000L * 60 * 5
-        const val RATE_TYPE = "fixed"
+        const val RATE_TYPE = "float"
         val networkByBlockchainUid = mapOf(
             BlockchainType.Bitcoin.uid to "BTC",
             BlockchainType.BitcoinCash.uid to "BCH",
@@ -252,7 +252,7 @@ class ExolixProvider(
                 tokenOut = tokenOut,
                 amountIn = amountIn,
                 amountOut = transaction.amountTo,
-                amountOutMin = transaction.amountTo,
+                amountOutMin = null, // floating rate
                 sendTransactionData = providerSupport.buildTransactionData(
                     tokenIn = tokenIn,
                     amountIn = amountIn,

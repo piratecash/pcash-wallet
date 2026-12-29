@@ -7,8 +7,11 @@ import cash.p.terminal.core.usecase.SwapQuoteFetchers
 import cash.p.terminal.entities.Address
 import cash.p.terminal.modules.multiswap.action.ISwapProviderAction
 import cash.p.terminal.modules.multiswap.providers.IMultiSwapProvider
+import cash.p.terminal.modules.multiswap.providers.SwapProvidersOffer
 import cash.p.terminal.modules.multiswap.providers.SwapProvidersRegistry
 import cash.p.terminal.modules.multiswap.providers.SwapProvidersRepository
+import cash.p.terminal.network.pirate.data.entity.CexProviderFlags
+import cash.p.terminal.network.pirate.data.entity.FeatureFlags
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.entities.TokenQuery
 import cash.p.terminal.wallet.entities.TokenType
@@ -28,6 +31,7 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -55,6 +59,27 @@ import java.math.BigDecimal
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SwapQuoteServiceTest : SwapQuoteServiceTestFixture() {
+    @Test
+    fun flagsChange_providerSwitchedOff_openServiceKeepsItAndTheNextOneDoesNot() = runTest {
+        val flags = MutableStateFlow(FeatureFlags())
+        val providers = listOf(mockProvider("changenow", BigDecimal.TEN), mockProvider("other"))
+        val quotedService = {
+            createService(providers, testScheduler, MutableStateFlow(emptySet()), flags = flags)
+                .also { it.enter(BigDecimal.ONE) }
+        }
+        val opened = quotedService()
+        advanceUntilIdle()
+
+        flags.value = FeatureFlags(cexProviders = mapOf("changenow" to CexProviderFlags(enabled = false)))
+        opened.reQuote()
+        val next = quotedService()
+        advanceUntilIdle()
+
+        assertEquals(listOf("changenow", "other"), opened.stateFlow.value.quotes.map { it.provider.id })
+        assertEquals("changenow", opened.stateFlow.value.quote?.provider?.id)
+        assertEquals(listOf("other"), next.stateFlow.value.quotes.map { it.provider.id })
+    }
+
     @Test
     fun setTokens_allProvidersSlow_noSupportedSwapProviderError() = runTest {
         val slowProvider = mockk<IMultiSwapProvider>(relaxed = true) {
@@ -1855,6 +1880,7 @@ abstract class SwapQuoteServiceTestFixture {
         disabledIdsFlow: MutableStateFlow<Set<String>>,
         fetchSwapQuotesUseCase: FetchSwapQuotesUseCase? = null,
         routeResolver: MultiSwapRouteResolver? = null,
+        flags: StateFlow<FeatureFlags> = MutableStateFlow(FeatureFlags()),
     ): SwapQuoteService {
         val dispatcher = StandardTestDispatcher(scheduler)
         val resolvedRouteResolver = routeResolver ?: mockk<MultiSwapRouteResolver>(relaxed = true) {
@@ -1867,7 +1893,8 @@ abstract class SwapQuoteServiceTestFixture {
             }
         }
         val registry = mockk<SwapProvidersRegistry>(relaxed = true) {
-            every { this@mockk.providers } returns providers
+            every { allProviders } returns providers
+            every { offer() } answers { SwapProvidersOffer(this@mockk, flags.value) }
             every { findById(any()) } answers {
                 val id = firstArg<String>()
                 providers.firstOrNull { it.id == id }

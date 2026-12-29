@@ -28,6 +28,7 @@ import cash.p.terminal.shared.desktop.DesktopBalanceAutoHide
 import cash.p.terminal.shared.desktop.DesktopForegroundEffect
 import cash.p.terminal.shared.desktop.DesktopLaunchArguments
 import cash.p.terminal.shared.desktop.DesktopDAppAttentionEffect
+import cash.p.terminal.shared.desktop.DesktopFeatureFlagsRefresh
 import cash.p.terminal.shared.desktop.DesktopUpdateAutoCheck
 import cash.p.terminal.shared.desktop.DesktopWalletSession
 import cash.p.terminal.shared.desktop.DesktopWipeCoordinator
@@ -71,6 +72,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import org.jetbrains.compose.resources.stringResource
+import org.koin.core.Koin
 import org.koin.core.context.startKoin
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
@@ -132,11 +134,7 @@ fun main(args: Array<String>) {
     koin.get<ITorManager>()
     koin.get<TorSyncState>()
     SingletonImageLoader.setSafe(::buildImageLoader)
-    koin.get<MarketCatalogSyncer>().start(applicationScope)
-    koin.get<DesktopWalletSession>().start(applicationScope)
-    koin.get<DesktopBalanceAutoHide>().start(applicationScope)
-    koin.get<DesktopUpdateAutoCheck>().start(applicationScope)
-    koin.get<DesktopWipeCoordinator>().start(applicationScope)
+    startBackgroundWork(koin)
     val inactivityLock = koin.get<DesktopInactivityLock>()
     inactivityLock.start(applicationScope)
     inactivityLock.watchUserInput()
@@ -169,6 +167,15 @@ fun main(args: Array<String>) {
         }
     }
     closeAndExit(vault, koin.get())
+}
+
+private fun startBackgroundWork(koin: Koin) {
+    koin.get<MarketCatalogSyncer>().start(applicationScope)
+    koin.get<DesktopWalletSession>().start(applicationScope)
+    koin.get<DesktopBalanceAutoHide>().start(applicationScope)
+    koin.get<DesktopUpdateAutoCheck>().start(applicationScope)
+    koin.get<DesktopFeatureFlagsRefresh>().start(applicationScope)
+    koin.get<DesktopWipeCoordinator>().start(applicationScope)
 }
 
 private fun openAppDataDirectory() {
