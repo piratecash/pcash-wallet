@@ -35,6 +35,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import cash.p.terminal.resources.Res
@@ -260,6 +261,48 @@ class TransactionInfoViewModelTest {
 
         coVerify(exactly = 1) { service.rebroadcast() }
         assertFalse(viewModel.rebroadcastInProgress)
+    }
+
+    @Test
+    fun loadDetailsPublicly_tappedAgainWhileInFlight_asksOnceAndReportsNoFailure() = runTest(dispatcher) {
+        val answer = CompletableDeferred<Unit>()
+        coEvery { service.fetchDetailsPublicly("eu.zec.rocks") } coAnswers { answer.await() }
+        val viewModel = createViewModel()
+
+        viewModel.loadDetailsPublicly("eu.zec.rocks")
+        viewModel.loadDetailsPublicly("eu.zec.rocks")
+        assertTrue(viewModel.detailsLoading)
+        answer.complete(Unit)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { service.fetchDetailsPublicly("eu.zec.rocks") }
+        assertFalse(viewModel.detailsLoading)
+        assertFalse(viewModel.detailsFailed)
+    }
+
+    @Test
+    fun loadDetailsPublicly_requestFails_reportsItOnceAndCanBeRepeated() = runTest(dispatcher) {
+        coEvery { service.fetchDetailsPublicly("eu.zec.rocks") } throws IllegalStateException("not scanned yet")
+        val viewModel = createViewModel()
+
+        viewModel.loadDetailsPublicly("eu.zec.rocks")
+        advanceUntilIdle()
+
+        assertTrue(viewModel.detailsFailed)
+        assertFalse(viewModel.detailsLoading)
+        viewModel.onDetailsFailedShown()
+        assertFalse(viewModel.detailsFailed)
+    }
+
+    @Test
+    fun loadDetailsPublicly_offlineMode_asksNothing() = runTest(dispatcher) {
+        every { offlineOperationGate.isBlocked(wallet) } returns true
+        val viewModel = createViewModel()
+
+        viewModel.loadDetailsPublicly("eu.zec.rocks")
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) { service.fetchDetailsPublicly("eu.zec.rocks") }
     }
 
     @Test

@@ -53,6 +53,7 @@ class DesktopAppSettingsBackupTest {
             appearanceStore.priceChangeInterval = requireNotNull(expected.priceChangeMode)
             evmSyncSourceManager.saveSyncSource(BlockchainType.Ethereum, CUSTOM_RPC, CUSTOM_AUTH)
             blockchainSettingsStorage.save(SELECTED_RPC, BlockchainType.Ethereum)
+            blockchainSettingsStorage.zcashPrivateLookup = listOf("on", "https://search.example.com")
         }
 
         val settings = fixture.export()
@@ -89,6 +90,16 @@ class DesktopAppSettingsBackupTest {
             assertEquals(SELECTED_RPC, blockchainSettingsStorage.evmSyncSourceUrl(BlockchainType.Ethereum))
             assertEquals(SOLANA_RPC, blockchainSettingsStorage.evmSyncSourceUrl(BlockchainType.Solana))
         }
+    }
+
+    @Test
+    fun restorePrivateLookup_androidSettings_appliesModeAndServer() {
+        backup.restorePrivateLookup(androidSettings())
+
+        assertEquals(
+            listOf("on", "https://search.example.com"),
+            fixture.blockchainSettingsStorage.zcashPrivateLookup,
+        )
     }
 
     @Test

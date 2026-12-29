@@ -60,6 +60,7 @@ import cash.p.terminal.wallet.managers.IBalanceHiddenManager
 import cash.p.terminal.wallet.requiresBackupForActions
 import cash.p.terminal.wallet.tokenQueryId
 import cash.p.terminal.wallet.useCases.WalletUseCase
+import cash.p.zcash.PrivateLookupFailure
 import io.horizontalsystems.core.DispatcherProvider
 import io.horizontalsystems.core.Translator
 import co.touchlab.kermit.Logger
@@ -598,7 +599,8 @@ class BalanceViewModel(
             viewItem.wallet,
             viewItem.errorMessage,
             viewItem.syncErrorBlockedByProvider,
-            viewItem.syncErrorFromDevice
+            viewItem.syncErrorFromDevice,
+            viewItem.syncErrorPrivateLookup,
         )
         else -> SyncError.NetworkNotAvailable()
     }
@@ -765,7 +767,8 @@ class BalanceViewModel(
             val wallet: Wallet,
             val errorMessage: String?,
             val isBlockedByProvider: Boolean,
-            val isDeviceError: Boolean
+            val isDeviceError: Boolean,
+            val privateLookup: PrivateLookupFailure?,
         ) : SyncError()
     }
 

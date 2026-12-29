@@ -123,6 +123,7 @@ import io.reactivex.subjects.PublishSubject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
@@ -138,6 +139,7 @@ import kotlinx.coroutines.reactive.asFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import org.koin.java.KoinJavaComponent.inject
 import java.math.BigDecimal
 import java.util.concurrent.atomic.AtomicInteger
@@ -1430,7 +1432,23 @@ class ZcashAdapter(
                 TransactionRecordType.BITCOIN_OUTGOING
             },
             isIronwoodMigration = isIronwoodMigration,
-        )
+        ).also { it.missingDetails = transaction.missingDetails }
+    }
+
+    /** The server that learns from [fetchDetailsPublicly] whose transaction it is. */
+    val detailsServer: String
+        get() = (session?.serverUrl ?: serverManager.current.url).substringAfter("://").substringBeforeLast(":")
+
+    /**
+     * Asks [server], the one the user agreed to, and fails when the wallet has moved to another. The SDK
+     * writes the answer even for a page that is gone, so the history is reread then too.
+     */
+    suspend fun fetchDetailsPublicly(txid: String, server: String) = withContext(NonCancellable) {
+        requireWallet { wallet, accountId ->
+            check(server == detailsServer) { "The server has changed" }
+            wallet.fetchDetailsPublicly(accountId, txid)
+        }
+        refresh()
     }
 
     /** The SDK's value counts the fee when funds leave; a transaction that only pays the fee keeps it. */

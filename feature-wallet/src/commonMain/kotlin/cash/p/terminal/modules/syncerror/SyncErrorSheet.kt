@@ -1,5 +1,7 @@
 package cash.p.terminal.modules.syncerror
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -9,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import cash.p.terminal.core.isEvm
 import cash.p.terminal.modules.btcblockchainsettings.BtcBlockchainSettingsPage
@@ -28,6 +31,15 @@ import cash.p.terminal.resources.balance_sync_error_changeable_source
 import cash.p.terminal.resources.balance_sync_error_fixed_source
 import cash.p.terminal.resources.ic_attention_red_24
 import cash.p.terminal.resources.source_blocked_by_provider_error
+import cash.p.terminal.resources.zcash_private_lookup_error
+import cash.p.terminal.resources.zcash_private_lookup_error_behind
+import cash.p.terminal.resources.zcash_private_lookup_error_busy
+import cash.p.terminal.resources.zcash_private_lookup_error_retry_openly
+import cash.p.terminal.resources.zcash_private_lookup_error_unreachable
+import cash.p.terminal.resources.zcash_private_lookup_error_unreadable
+import cash.p.terminal.resources.zcash_private_lookup_error_update_needed
+import cash.p.terminal.resources.zcash_private_lookup_error_wrong_chain
+import cash.p.terminal.resources.zcash_private_lookup_retry_openly
 import cash.p.terminal.ui_compose.BottomSheetHeader
 import cash.p.terminal.ui_compose.annotatedStringResource
 import cash.p.terminal.ui_compose.components.ButtonPrimaryDefault
@@ -38,8 +50,7 @@ import cash.p.terminal.ui_compose.components.subhead2_grey
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.wallet.isMonero
-import io.horizontalsystems.core.common.CommonParcelable
-import io.horizontalsystems.core.common.CommonParcelize
+import cash.p.zcash.PrivateLookupFailure
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -53,33 +64,32 @@ class SyncErrorSheet(val input: Input) : HSBottomSheet(
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {
-        SyncErrorScreen(
-            navigation,
-            input.wallet,
-            input.errorMessage ?: "",
-            input.isBlockedByProvider,
-            input.isDeviceError,
-        )
+        SyncErrorScreen(navigation, input)
     }
 
-    @CommonParcelize
     data class Input(
         val wallet: Wallet,
         val errorMessage: String?,
         val isBlockedByProvider: Boolean,
-        val isDeviceError: Boolean
-    ) : CommonParcelable
+        val isDeviceError: Boolean,
+        val privateLookup: PrivateLookupFailure? = null,
+    )
 }
 
 fun HSNavigation.showSyncErrorDialog(
     wallet: Wallet,
     errorMessage: String?,
     isBlockedByProvider: Boolean,
-    isDeviceError: Boolean
+    isDeviceError: Boolean,
+    privateLookup: PrivateLookupFailure?,
 ) {
     if (lastOrNull() is SyncErrorSheet) return
 
-    slideFromBottom(SyncErrorSheet(SyncErrorSheet.Input(wallet, errorMessage, isBlockedByProvider, isDeviceError)))
+    slideFromBottom(
+        SyncErrorSheet(
+            SyncErrorSheet.Input(wallet, errorMessage, isBlockedByProvider, isDeviceError, privateLookup)
+        )
+    )
 }
 
 /** The sheet holds a copy of the error, so it closes once its wallet no longer shows one. */
@@ -99,73 +109,99 @@ internal fun syncErrorDescriptionRes(
     else -> Res.string.balance_sync_error_fixed_source
 }
 
-@Composable
-private fun SyncErrorScreen(
-    navigation: HSNavigation,
-    wallet: Wallet,
-    error: String,
-    isBlockedByProvider: Boolean,
-    isDeviceError: Boolean
-) {
-    val viewModel = koinViewModel<SyncErrorViewModel> { parametersOf(wallet) }
+/** What the sheet offers besides a retry. */
+internal enum class SyncErrorAction(val titleRes: StringResource) {
+    RetryOpenly(Res.string.zcash_private_lookup_retry_openly),
+    ChangeSource(Res.string.BalanceSyncError_ButtonChangeSource),
+}
 
-    val sendSupportMail = rememberSupportMailAction()
-
-    val errorDescription = if (isDeviceError) {
-        AnnotatedString(error)
-    } else {
-        annotatedStringResource(
-            syncErrorDescriptionRes(
-                isMonero = wallet.token.isMonero(),
-                isEvm = wallet.token.blockchainType.isEvm,
-                isBlockedByProvider = isBlockedByProvider,
-                sourceChangeable = viewModel.sourceChangeable
-            )
-        )
+internal fun syncErrorAction(privateLookup: PrivateLookupFailure?, sourceChangeable: Boolean): SyncErrorAction? =
+    when {
+        privateLookup != null -> SyncErrorAction.RetryOpenly
+        sourceChangeable -> SyncErrorAction.ChangeSource
+        else -> null
     }
 
+private val PrivateLookupFailure.textRes: StringResource
+    get() = when (this) {
+        PrivateLookupFailure.UNREACHABLE -> Res.string.zcash_private_lookup_error_unreachable
+        PrivateLookupFailure.BUSY -> Res.string.zcash_private_lookup_error_busy
+        PrivateLookupFailure.BEHIND -> Res.string.zcash_private_lookup_error_behind
+        PrivateLookupFailure.UPDATE_NEEDED -> Res.string.zcash_private_lookup_error_update_needed
+        PrivateLookupFailure.UNREADABLE -> Res.string.zcash_private_lookup_error_unreadable
+        PrivateLookupFailure.WRONG_CHAIN -> Res.string.zcash_private_lookup_error_wrong_chain
+    }
+
+@Composable
+private fun privateLookupDescription(failure: PrivateLookupFailure): List<AnnotatedString> = listOf(
+    AnnotatedString(stringResource(Res.string.zcash_private_lookup_error, stringResource(failure.textRes))),
+    AnnotatedString(stringResource(Res.string.zcash_private_lookup_error_retry_openly)),
+)
+
+@Composable
+private fun syncErrorDescription(input: SyncErrorSheet.Input, sourceChangeable: Boolean): List<AnnotatedString> {
+    if (input.privateLookup != null) return privateLookupDescription(input.privateLookup)
+    if (input.isDeviceError) return listOf(AnnotatedString(input.errorMessage.orEmpty()))
+    val descriptionRes = syncErrorDescriptionRes(
+        isMonero = input.wallet.token.isMonero(),
+        isEvm = input.wallet.token.blockchainType.isEvm,
+        isBlockedByProvider = input.isBlockedByProvider,
+        sourceChangeable = sourceChangeable
+    )
+    return listOf(annotatedStringResource(descriptionRes))
+}
+
+@Composable
+private fun SyncErrorScreen(navigation: HSNavigation, input: SyncErrorSheet.Input) {
+    val viewModel = koinViewModel<SyncErrorViewModel> { parametersOf(input.wallet) }
+    val sendSupportMail = rememberSupportMailAction()
+
     SyncErrorContent(
-        coinCode = wallet.coin.code,
-        errorDescription = errorDescription,
-        showChangeSourceButton = viewModel.sourceChangeable,
+        coinCode = input.wallet.coin.code,
+        description = syncErrorDescription(input, viewModel.sourceChangeable),
+        action = syncErrorAction(input.privateLookup, viewModel.sourceChangeable),
         onClose = navigation::navigateUpSafely,
         onRetry = {
             viewModel.retry()
             navigation.navigateUpSafely()
         },
-        onChangeSource = {
+        onAction = { action ->
             navigation.navigateUpSafely()
 
-            val blockchainWrapper = viewModel.blockchainWrapper
-            when (blockchainWrapper?.type) {
-                SyncErrorModule.BlockchainWrapper.Type.Bitcoin -> {
-                    navigation.slideFromBottom(BtcBlockchainSettingsPage(blockchainWrapper.blockchain))
-                }
-
-                SyncErrorModule.BlockchainWrapper.Type.Evm -> {
-                    navigation.slideFromBottom(EvmNetworkPage(blockchainWrapper.blockchain))
-                }
-
-                else -> {}
+            when (action) {
+                SyncErrorAction.RetryOpenly -> viewModel.lookUpInPublicOnce()
+                SyncErrorAction.ChangeSource -> navigation.openSourceSettings(viewModel.blockchainWrapper)
             }
         },
         onReport = {
             navigation.navigateUpSafely()
 
-            sendSupportMail(viewModel.reportEmail, viewModel.buildReportBody(error))
-        }
+            sendSupportMail(viewModel.reportEmail, viewModel.buildReportBody(input.errorMessage.orEmpty()))
+        }.takeIf { input.privateLookup == null }
     )
+}
+
+private fun HSNavigation.openSourceSettings(blockchainWrapper: SyncErrorModule.BlockchainWrapper?) {
+    when (blockchainWrapper?.type) {
+        SyncErrorModule.BlockchainWrapper.Type.Bitcoin ->
+            slideFromBottom(BtcBlockchainSettingsPage(blockchainWrapper.blockchain))
+
+        SyncErrorModule.BlockchainWrapper.Type.Evm ->
+            slideFromBottom(EvmNetworkPage(blockchainWrapper.blockchain))
+
+        else -> {}
+    }
 }
 
 @Composable
 internal fun SyncErrorContent(
     coinCode: String,
-    errorDescription: AnnotatedString,
-    showChangeSourceButton: Boolean,
+    description: List<AnnotatedString>,
+    action: SyncErrorAction?,
     onClose: () -> Unit,
     onRetry: () -> Unit,
-    onChangeSource: () -> Unit,
-    onReport: () -> Unit,
+    onAction: (SyncErrorAction) -> Unit,
+    onReport: (() -> Unit)?,
 ) {
     ComposeAppTheme {
         BottomSheetHeader(
@@ -174,10 +210,12 @@ internal fun SyncErrorContent(
             title = stringResource(Res.string.BalanceSyncError_Title) + " - $coinCode",
             onCloseClick = onClose
         ) {
-            subhead2_grey(
-                text = errorDescription,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp)
-            )
+            Column(
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                description.forEach { subhead2_grey(text = it) }
+            }
 
             Spacer(Modifier.height(20.dp))
             ButtonPrimaryYellow(
@@ -187,27 +225,44 @@ internal fun SyncErrorContent(
                 title = stringResource(Res.string.BalanceSyncError_ButtonRetry),
                 onClick = onRetry
             )
-            if (showChangeSourceButton) {
+            if (action != null) {
                 Spacer(Modifier.height(12.dp))
                 ButtonPrimaryDefault(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 24.dp),
-                    title = stringResource(Res.string.BalanceSyncError_ButtonChangeSource),
-                    onClick = onChangeSource
+                    title = stringResource(action.titleRes),
+                    onClick = { onAction(action) }
                 )
             }
-            Spacer(Modifier.height(12.dp))
-            ButtonPrimaryTransparent(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp),
-                title = stringResource(Res.string.BalanceSyncError_ButtonReport),
-                onClick = onReport
-            )
+            if (onReport != null) {
+                Spacer(Modifier.height(12.dp))
+                ButtonPrimaryTransparent(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp),
+                    title = stringResource(Res.string.BalanceSyncError_ButtonReport),
+                    onClick = onReport
+                )
+            }
             Spacer(Modifier.height(32.dp))
         }
     }
+}
+
+@Preview
+@Composable
+private fun SyncErrorPrivateLookupPreview() {
+    val failure = PrivateLookupFailure.UNREACHABLE
+    SyncErrorContent(
+        coinCode = "ZEC",
+        description = privateLookupDescription(failure),
+        action = syncErrorAction(failure, sourceChangeable = false),
+        onClose = {},
+        onRetry = {},
+        onAction = {},
+        onReport = null,
+    )
 }
 
 /** Opens a mail draft of the report; `false` when there is no mail app to open it. */

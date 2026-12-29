@@ -4,12 +4,15 @@ import cash.p.terminal.core.NetworkSettingsStorage
 import cash.p.terminal.core.TestDispatcherProvider
 import cash.p.terminal.core.managers.OfflineKey
 import cash.p.terminal.core.managers.OfflineModeManager
+import cash.p.terminal.core.managers.ZcashPrivateLookupManager
 import cash.p.terminal.core.managers.ZcashServerManager
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.Wallet
 import cash.p.zcash.MempoolEvent
 import cash.p.zcash.PoolBalance
+import cash.p.zcash.PrivateLookupConfig
+import cash.p.zcash.PrivateLookupMode
 import cash.p.zcash.ServerConfig
 import cash.p.zcash.Transaction
 import cash.p.zcash.ZcashWallet
@@ -36,6 +39,8 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -86,6 +91,12 @@ class ZcashSessionManagerTest {
         every { serverConfig(any()) } answers { ServerConfig(currentServerUrl) }
     }
 
+    private val privateLookupChanged = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    private val privateLookupManager = mockk<ZcashPrivateLookupManager> {
+        every { changedFlow } returns privateLookupChanged
+        every { config } returns PrivateLookupConfig(PrivateLookupMode.ON)
+    }
+
     private val scheduler = mockk<ZcashSyncScheduler>(relaxed = true)
 
     private val offlineModeManager = mockk<OfflineModeManager> {
@@ -102,6 +113,7 @@ class ZcashSessionManagerTest {
         ),
         networkErrorTracker = mockk(relaxed = true),
         serverManager = serverManager,
+        privateLookupManager = privateLookupManager,
         failureReporter = mockk<ZcashDatabaseFailureReporter>(relaxed = true),
         localStorage = mockk<NetworkSettingsStorage>(relaxed = true),
     )
@@ -657,6 +669,66 @@ class ZcashSessionManagerTest {
         assertEquals(0, switchedBeforeOpen)
         assertEquals(NEW_SERVER_URL, session.serverUrl)
         assertEquals(listOf(ServerConfig(NEW_SERVER_URL)), switchedServers)
+    }
+
+    @Test
+    fun privateLookupChanged_openSession_changesItAndStartsATurn() = runTest {
+        val manager = manager()
+        runCurrent()
+        manager.acquire(wallet)
+
+        privateLookupChanged.emit(Unit)
+        advanceUntilIdle()
+
+        coVerifyOrder {
+            zcashWallet.setPrivateLookup(PrivateLookupConfig(PrivateLookupMode.ON))
+            scheduler.wakeUp()
+        }
+    }
+
+    @Test
+    fun syncNow_publicLookup_takesTheConsentBeforeThePass() = runTest {
+        val manager = manager()
+        val session = manager.acquire(wallet)
+
+        manager.syncNow(ACCOUNT_ID, publicLookup = true)
+
+        coVerifyOrder {
+            zcashWallet.publicLookupConsent()
+            scheduler.wakeUp()
+        }
+        assertNotNull(session.privateLookup.takeConsent())
+    }
+
+    @Test
+    fun syncNow_publicLookupWhileTheWalletOpens_waitsForIt() = runTest {
+        val opening = CompletableDeferred<Unit>()
+        coEvery { walletOpener.open(wallet) } coAnswers {
+            opening.await()
+            OpenedZcashWallet(zcashWallet, 0, deepSweepRequired = true, serverUrl = SERVER_URL)
+        }
+        val manager = manager()
+        val acquiring = async { manager.acquire(wallet) }
+        runCurrent()
+        launch { manager.syncNow(ACCOUNT_ID, publicLookup = true) }
+        runCurrent()
+
+        opening.complete(Unit)
+        val session = acquiring.await()
+        advanceUntilIdle()
+
+        assertNotNull(session.privateLookup.takeConsent())
+    }
+
+    @Test
+    fun syncNow_plainRetry_givesNoConsent() = runTest {
+        val manager = manager()
+        val session = manager.acquire(wallet)
+
+        manager.syncNow(ACCOUNT_ID)
+
+        coVerify { scheduler.wakeUp() }
+        assertNull(session.privateLookup.takeConsent())
     }
 
     private fun walletOf(accountId: String): Wallet {

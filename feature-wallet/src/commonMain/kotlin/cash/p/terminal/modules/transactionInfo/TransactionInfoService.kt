@@ -8,6 +8,7 @@ import cash.p.terminal.core.TransactionExplorerData
 import cash.p.terminal.core.TransactionRescanAdapter
 import cash.p.terminal.core.adapters.BeamAdapter
 import cash.p.terminal.core.adapters.BitcoinBaseAdapter
+import cash.p.terminal.core.adapters.zcash.ZcashAdapter
 import cash.p.terminal.core.getKoinInstance
 import cash.p.terminal.core.managers.AmlStatusManager
 import cash.p.terminal.core.managers.OfflineKey
@@ -696,6 +697,14 @@ class TransactionInfoService(
                 logger.w(e) { "Failed to fetch missing transaction details" }
             }
         }
+    }
+
+    val detailsServer: String get() = (adapter as? ZcashAdapter)?.detailsServer.orEmpty()
+
+    /** Asks in public for what a private lookup left out; the record comes back through the usual updates. */
+    suspend fun fetchDetailsPublicly(server: String) = withContext(dispatcherProvider.io) {
+        val adapter = checkNotNull(adapter as? ZcashAdapter) { "Zcash adapter unavailable" }
+        adapter.fetchDetailsPublicly(transactionHash, server)
     }
 
     private suspend fun handleRates(rates: Map<String, CurrencyValue>) {

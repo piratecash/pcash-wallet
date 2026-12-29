@@ -10,6 +10,7 @@ import cash.p.terminal.wallet.AccountOrigin
 import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.MnemonicScheme
 import cash.p.terminal.wallet.Wallet
+import cash.p.zcash.PrivateLookupConfig
 import cash.p.zcash.ServerConfig
 import cash.p.zcash.ZcashNetwork
 import cash.p.zcash.ZcashSdk
@@ -81,6 +82,7 @@ class ZcashUnreadableDatabaseTest {
         birthdayProvider = mockk(),
         dbKeyProvider = mockk { every { keyFor(ACCOUNT_ID) } returns ZcashDbKey(CURRENT_KEY, newlyGenerated = false) },
         serverManager = mockk<ZcashServerManager> { every { serverConfig(any()) } returns server },
+        privateLookupManager = mockk { every { config } returns PrivateLookupConfig() },
         failureReporter = ZcashDatabaseFailureReporter(databaseFiles, mockk(relaxed = true)),
         addressSearch = mockk(relaxed = true),
     )

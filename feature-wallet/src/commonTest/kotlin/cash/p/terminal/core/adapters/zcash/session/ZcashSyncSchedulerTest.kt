@@ -10,6 +10,7 @@ import cash.p.terminal.core.managers.OfflineModeManager
 import cash.p.terminal.modules.pin.core.UptimeProvider
 import cash.p.zcash.BlockDownload
 import cash.p.zcash.PoolBalance
+import cash.p.zcash.PublicLookupConsent
 import cash.p.zcash.SyncState
 import cash.p.zcash.Transaction
 import cash.p.zcash.ZcashWallet
@@ -58,6 +59,7 @@ class ZcashSyncSchedulerTest {
     private val prober = mockk<ZcashServerProber>(relaxed = true)
     private val transparentIndexStore = mockk<ZcashTransparentIndexStore>(relaxed = true)
     private val addressSearch = mockk<ZcashAddressSearch>()
+    private val consent = mockk<PublicLookupConsent>()
     private val blockDownloadPolicy = mockk<ZcashBlockDownloadPolicy> {
         every { blockDownload } returns BlockDownload()
     }
@@ -73,6 +75,7 @@ class ZcashSyncSchedulerTest {
         every { session.accountId } returns "account"
         every { session.discovery } returns ZcashDiscoveryState()
         coEvery { session.sync() } returns SYNCED
+        every { session.privateLookup.takeConsent() } returns null
         coEvery { addressSearch.runStep(any()) } returns ZcashAddressSearchStep.IDLE
     }
 
@@ -124,6 +127,7 @@ class ZcashSyncSchedulerTest {
         val other = mockk<ZcashSession>(relaxed = true)
         every { other.accountId } returns "other"
         every { other.discovery } returns ZcashDiscoveryState()
+        every { other.privateLookup.takeConsent() } returns null
         val blocked = CompletableDeferred<Unit>()
         coEvery { session.sync() } coAnswers {
             blocked.await()
@@ -310,6 +314,7 @@ class ZcashSyncSchedulerTest {
         val other = mockk<ZcashSession>(relaxed = true)
         every { other.accountId } returns "other"
         every { other.discovery } returns ZcashDiscoveryState()
+        every { other.privateLookup.takeConsent() } returns null
         coEvery { other.sync() } returns SYNCED
         val scheduler = scheduler()
         scheduler.enqueue(session)
@@ -790,6 +795,53 @@ class ZcashSyncSchedulerTest {
 
         currentUptime = DISCOVERY_RETRY_MS + 1
         advanceTimeBy(POLL_INTERVAL_MS)
+        runCurrent()
+
+        coVerify(exactly = 2) { session.discoverForEpoch(any()) }
+        scheduler.remove(session)
+        advanceTimeBy(LONG_ENOUGH_FOR_A_FULL_TURN_MS)
+    }
+
+    @Test
+    fun runTick_publicLookupAllowed_usesItForOneTurnWithinTheRetryInterval() = runTest {
+        every { backgroundManager.inForeground } returns true
+        coEvery { session.discoverForEpoch(any(), any()) } returns false
+        coEvery { session.sync(any(), any()) } returns SYNCED
+        coEvery { addressSearch.runStep(any(), any()) } returns ZcashAddressSearchStep.IDLE
+        val scheduler = scheduler()
+        scheduler.enqueue(session)
+        runCurrent()
+
+        every { session.privateLookup.takeConsent() } returns consent andThen null
+        scheduler.wakeUp()
+        runCurrent()
+        scheduler.wakeUp()
+        runCurrent()
+
+        coVerifyOrder {
+            session.discoverForEpoch(any(), null)
+            session.sync(any(), null)
+            session.discoverForEpoch(any(), consent)
+            addressSearch.runStep(session, consent)
+            session.sync(any(), consent)
+            addressSearch.runStep(session, null)
+            session.sync(any(), null)
+        }
+        coVerify(exactly = 2) { session.discoverForEpoch(any(), any()) }
+        scheduler.remove(session)
+        advanceTimeBy(LONG_ENOUGH_FOR_A_FULL_TURN_MS)
+    }
+
+    @Test
+    fun runTick_settingChangeEndsTheWalk_walksAgainOnTheNextTurn() = runTest {
+        every { backgroundManager.inForeground } returns true
+        every { session.privateLookup.changes } returnsMany listOf(0, 1)
+        coEvery { session.discoverForEpoch(any()) } returns false
+        val scheduler = scheduler()
+
+        scheduler.enqueue(session)
+        runCurrent()
+        scheduler.wakeUp()
         runCurrent()
 
         coVerify(exactly = 2) { session.discoverForEpoch(any()) }

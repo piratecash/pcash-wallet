@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -31,6 +32,7 @@ import cash.p.terminal.ui_compose.components.PageScaffold
 import cash.p.terminal.ui_compose.entities.DataState
 import cash.p.terminal.ui_compose.entities.FormsInputStateWarning
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -40,6 +42,7 @@ fun AddSourceScreen(
     onAdd: () -> Unit,
     modifier: Modifier = Modifier,
     windowInsets: WindowInsets = NavigationBarDefaults.windowInsets,
+    addTitle: StringResource = Res.string.Button_Add,
     fields: @Composable ColumnScope.() -> Unit,
 ) {
     PageScaffold(
@@ -51,6 +54,7 @@ fun AddSourceScreen(
                     .fillMaxSize()
                     .windowInsetsPadding(windowInsets)
                     .background(ComposeAppTheme.colors.backgroundBase)
+                    .imePadding()
             ) {
                 AppBar(
                     title = title,
@@ -65,13 +69,13 @@ fun AddSourceScreen(
                 Fields(60.dp, Modifier.weight(1f), fields)
 
                 ButtonsGroupWithShade {
-                    AddButton(onAdd, Modifier.padding(horizontal = 24.dp))
+                    AddButton(addTitle, onAdd, Modifier.padding(horizontal = 24.dp))
                 }
             }
         },
     ) {
         Fields(0.dp, Modifier.weight(1f, fill = false), fields)
-        AddButton(onAdd, Modifier.padding(start = 24.dp, top = 12.dp, end = 24.dp, bottom = 24.dp))
+        AddButton(addTitle, onAdd, Modifier.padding(start = 24.dp, top = 12.dp, end = 24.dp, bottom = 24.dp))
     }
 }
 
@@ -85,10 +89,10 @@ private fun Fields(bottomSpace: Dp, modifier: Modifier = Modifier, fields: @Comp
 }
 
 @Composable
-private fun AddButton(onAdd: () -> Unit, modifier: Modifier = Modifier) {
+private fun AddButton(title: StringResource, onAdd: () -> Unit, modifier: Modifier = Modifier) {
     ButtonPrimaryYellow(
         modifier = Modifier.fillMaxWidth().then(modifier),
-        title = stringResource(Res.string.Button_Add),
+        title = stringResource(title),
         onClick = onAdd,
     )
 }

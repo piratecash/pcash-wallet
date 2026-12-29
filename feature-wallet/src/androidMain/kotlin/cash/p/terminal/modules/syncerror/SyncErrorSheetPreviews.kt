@@ -12,11 +12,11 @@ import cash.p.terminal.ui_compose.annotatedStringResource
 private fun SyncError403Preview() {
     SyncErrorContent(
         coinCode = "ETH",
-        errorDescription = annotatedStringResource(Res.string.source_blocked_by_provider_error),
-        showChangeSourceButton = true,
+        description = listOf(annotatedStringResource(Res.string.source_blocked_by_provider_error)),
+        action = SyncErrorAction.ChangeSource,
         onClose = {},
         onRetry = {},
-        onChangeSource = {},
+        onAction = {},
         onReport = {},
     )
 }

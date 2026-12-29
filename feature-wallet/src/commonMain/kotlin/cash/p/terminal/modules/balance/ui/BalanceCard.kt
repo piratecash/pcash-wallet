@@ -720,7 +720,8 @@ fun onSyncErrorClicked(
                 wallet,
                 errorMessage,
                 syncErrorDetails.isBlockedByProvider,
-                syncErrorDetails.isDeviceError
+                syncErrorDetails.isDeviceError,
+                syncErrorDetails.privateLookup,
             )
         }
 

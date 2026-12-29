@@ -1,26 +1,29 @@
 package cash.p.terminal.modules.syncerror
 
+import cash.p.terminal.core.adapters.zcash.session.ZcashSessionManager
 import cash.p.terminal.wallet.IAdapterManager
 import cash.p.terminal.core.managers.BtcBlockchainManager
 import cash.p.terminal.core.managers.EvmBlockchainManager
 import cash.p.terminal.core.managers.NetworkErrorTracker
+import cash.p.terminal.core.providers.SharedAppConfig
 import cash.p.terminal.core.tor.TorSyncState
 import cash.p.terminal.wallet.Wallet
 import co.touchlab.kermit.Logger
 import io.horizontalsystems.core.DispatcherProvider
 import io.horizontalsystems.core.ISystemInfoManager
+import io.horizontalsystems.core.entities.BlockchainType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 class SyncErrorService(
     private val wallet: Wallet,
     private val adapterManager: IAdapterManager,
-    val reportEmail: String,
     private val btcBlockchainManager: BtcBlockchainManager,
     private val evmBlockchainManager: EvmBlockchainManager,
     private val networkErrorTracker: NetworkErrorTracker,
     private val systemInfoManager: ISystemInfoManager,
     private val torSyncState: TorSyncState,
+    private val zcashSessionManager: ZcashSessionManager,
     private val dispatcherProvider: DispatcherProvider,
 ) {
 
@@ -38,6 +41,8 @@ class SyncErrorService(
 
     val coinName: String = wallet.coin.name
 
+    val reportEmail: String = SharedAppConfig.reportEmail
+
     val sourceChangeable = blockchainWrapper != null
 
     // The sheet closes right after Retry, so the work must not depend on its lifetime
@@ -51,6 +56,14 @@ class SyncErrorService(
                 logger.w(e) { "New Tor circuits request failed" }
             }
             adapterManager.refreshByWallet(wallet)
+            // A refresh only rereads the database, and the next pass may be two minutes away.
+            if (wallet.token.blockchainType == BlockchainType.Zcash) zcashSessionManager.syncNow(wallet.account.id)
+        }
+    }
+
+    fun lookUpInPublicOnce() {
+        dispatcherProvider.applicationScope.launch {
+            zcashSessionManager.syncNow(wallet.account.id, publicLookup = true)
         }
     }
 

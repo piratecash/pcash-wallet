@@ -59,7 +59,7 @@ class ZcashDatabaseFiles(
     fun delete(accountId: String): Boolean {
         val path = databaseFile(accountId).path
         return (listOf(pristineMark(accountId)) + DB_SUFFIXES.map { File(path + it) })
-            .all { it.delete() || !it.exists() }
+            .all { it.delete() || !it.exists() } && File(path + PRIVATE_LOOKUP_SUFFIX).deleteRecursively()
     }
 
     /** One `db-fs:` line of filesystem facts for the App Log; never opens the database files and never throws. */
@@ -78,6 +78,9 @@ class ZcashDatabaseFiles(
         /** ECC's own constant, typo included. */
         const val ECC_NO_BACKUP_DIR_NAME = "co.electricoin.zcash"
         const val PRISTINE_SUFFIX = ".pristine"
+
+        /** The folder where the SDK keeps what private lookups found. */
+        const val PRIVATE_LOOKUP_SUFFIX = ".pir"
 
         /** Goes after the pristine mark: `all` stops at the first failure, so an undeletable mark keeps the database. */
         val DB_SUFFIXES = listOf("", "-wal", "-shm", "-journal")
