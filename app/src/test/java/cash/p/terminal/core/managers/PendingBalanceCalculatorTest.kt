@@ -302,24 +302,26 @@ class PendingBalanceCalculatorTest {
         val calculator = PendingBalanceCalculator(pendingRepository, dispatcherProvider)
         calculator.onPendingInserted(
             createPendingEntity(
-                id = "ton-pending-with-hash",
-                txHash = "ton-transaction-hash",
+                id = "pending-with-hash",
+                blockchainTypeUid = BlockchainType.Stellar.uid,
+                txHash = "transaction-hash",
+                coinUid = "native-coin",
             )
         )
 
-        val wallet = createMockWallet()
+        val wallet = createNativeWallet(BlockchainType.Stellar, coinUid = "native-coin", decimals = 9)
         val rawBalance = BalanceData(available = BigDecimal("7.2657"))
 
         calculator.adjustBalance(wallet, rawBalance)
         advanceUntilIdle()
 
-        coVerify(exactly = 1) { pendingRepository.deleteByIds(listOf("ton-pending-with-hash")) }
+        coVerify(exactly = 1) { pendingRepository.deleteByIds(listOf("pending-with-hash")) }
         coVerify(exactly = 0) { pendingRepository.markBalanceConfirmed(any()) }
     }
 
     @Test
-    fun adjustBalance_thorchainPendingWithTxHashBalanceMoved_keepsPendingForHistory() = runTest(dispatcher) {
-        listOf(BlockchainType.Thorchain, BlockchainType.Mayachain).forEach { blockchainType ->
+    fun adjustBalance_historyBehindBalanceWithTxHashBalanceMoved_keepsPendingForHistory() = runTest(dispatcher) {
+        listOf(BlockchainType.Thorchain, BlockchainType.Mayachain, BlockchainType.Ton).forEach { blockchainType ->
             val calculator = PendingBalanceCalculator(pendingRepository, dispatcherProvider)
             val wallet = createNativeWallet(blockchainType, coinUid = "native-coin", decimals = 9)
             calculator.onPendingInserted(

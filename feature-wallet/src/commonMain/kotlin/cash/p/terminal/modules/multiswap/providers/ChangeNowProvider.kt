@@ -273,15 +273,16 @@ class ChangeNowProvider(
     ): ISwapQuote = withContext(Dispatchers.IO) {
         val (tickerFrom, tickerTo) = requireTickers(tokenIn, tokenOut)
         val reverse = mode == SwapExecutionMode.NativeExactOut
-        val rate = getFixedRate(tickerFrom, tickerTo, amount, reverse)
+        val orderAmount = amount.toFixedRateOrderAmount()
+        val rate = getFixedRate(tickerFrom, tickerTo, orderAmount, reverse)
         SwapQuoteOffChain(
-            amountOut = if (reverse) amount else rate.amount,
+            amountOut = if (reverse) orderAmount else rate.amount,
             priceImpact = null,
             fields = emptyList(),
             settings = emptyList(),
             tokenIn = tokenIn,
             tokenOut = tokenOut,
-            amountIn = if (reverse) rate.amount.roundUpTo(tokenIn.decimals) else amount,
+            amountIn = if (reverse) rate.amount.roundUpTo(tokenIn.decimals) else orderAmount,
             actionRequired = getCreateTokenActionRequired(listOf(tokenIn, tokenOut)),
             estimationTime = parseMinutesRangeToSeconds(rate.transactionSpeedForecast),
             fixedRate = true,
@@ -295,24 +296,26 @@ class ChangeNowProvider(
         mode: SwapExecutionMode,
     ): ISwapFinalQuote = withContext(Dispatchers.IO) {
         val (tickerFrom, tickerTo) = requireTickers(tokenIn, tokenOut)
+        val orderAmount = amount.toFixedRateOrderAmount()
         val request = FixedRateOrderRequest(
             from = tickerFrom,
             to = tickerTo,
-            amount = amount,
+            amount = orderAmount,
             reverse = mode == SwapExecutionMode.NativeExactOut,
             address = walletUseCase.getReceiveAddress(tokenOut),
             refundAddress = providerSupport.getRefundAddress(tokenIn),
         )
         val order = fixedRateOrders.getOrCreate(
             request = request,
-            fetchRate = { getFixedRate(tickerFrom, tickerTo, amount, request.reverse) },
+            fetchRate = { getFixedRate(tickerFrom, tickerTo, orderAmount, request.reverse) },
             createOrder = { rate -> createFixedRateOrder(request, rate, tokenIn) },
         )
         providerSupport.buildFixedRateFinalQuote(
             provider = SwapProvider.CHANGENOW,
             tokenIn = tokenIn,
             tokenOut = tokenOut,
-            amountIn = order.amountIn.roundUpTo(tokenIn.decimals),
+            // The response drops trailing zeros, and the next request with such a value would miss the cached order.
+            amountIn = if (request.reverse) order.amountIn.roundUpTo(tokenIn.decimals) else orderAmount,
             order = order,
         )
     }

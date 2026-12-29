@@ -155,10 +155,7 @@ kotlin {
                 implementation(libs.bouncycastle.bcprov)
                 implementation(libs.bitcoinj)
                 implementation(libs.web3j.crypto)
-                implementation(libs.resolution.java.get().toString()) {
-                    // BouncyCastle 1.66 under another artifact name: it shadows the current one, and WalletConnect fails.
-                    exclude(group = "org.bouncycastle", module = "bcprov-jdk15on")
-                }
+                implementation(libs.resolution.java)
 
                 implementation(libs.bitcoin.core)
                 api(libs.bitcoin.kit.database.naming)

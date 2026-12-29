@@ -8,6 +8,7 @@ import cash.p.terminal.core.TransactionExplorerData
 import cash.p.terminal.core.TransactionRescanAdapter
 import cash.p.terminal.core.adapters.BeamAdapter
 import cash.p.terminal.core.adapters.BitcoinBaseAdapter
+import cash.p.terminal.core.adapters.TonTransactionsAdapter
 import cash.p.terminal.core.adapters.zcash.ZcashAdapter
 import cash.p.terminal.core.getKoinInstance
 import cash.p.terminal.core.managers.AmlStatusManager
@@ -32,6 +33,7 @@ import cash.p.terminal.entities.transactionrecords.solana.SolanaTransactionRecor
 import cash.p.terminal.entities.transactionrecords.stellar.StellarTransactionRecord
 import cash.p.terminal.entities.transactionrecords.thorchain.ThorchainTransactionRecord
 import cash.p.terminal.entities.transactionrecords.ton.TonTransactionRecord
+import cash.p.terminal.entities.transactionrecords.ton.isUnfinishedTonEvent
 import cash.p.terminal.entities.transactionrecords.tron.TronTransactionRecord
 import cash.p.terminal.modules.paycore.PayCoreAssetResolver
 import cash.p.terminal.modules.transactions.FilterTransactionType
@@ -62,8 +64,12 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.reactive.asFlow
 import kotlinx.coroutines.sync.Mutex
@@ -489,8 +495,19 @@ class TransactionInfoService(
             }
         }
 
-        fetchRates()
+        launchRatesUpdates()
         fetchAmlStatus()
+    }
+
+    // A replaced or richer record may name other coins or another time; a request for the old ones is cancelled.
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun CoroutineScope.launchRatesUpdates() {
+        launch {
+            transactionInfoItemFlow
+                .map { coinUidsForRates to transactionRecord.timestamp }
+                .distinctUntilChanged()
+                .collectLatest { fetchRates() }
+        }
     }
 
     // Follows the record uid: a pending record is replaced by the matched real one.
@@ -517,16 +534,9 @@ class TransactionInfoService(
                         handleRecordUpdate(record)
                     }
 
-                    if (_transactionRecord is PendingTransactionRecord) {
-                        val matchedReal = findMatchingRealTransaction(
-                            pending = _transactionRecord as PendingTransactionRecord,
-                            allRecords = transactionRecords
-                        )
-
-                        if (matchedReal != null) {
-                            updateRecord(matchedReal)
-                        }
-                    }
+                    (_transactionRecord as? PendingTransactionRecord)
+                        ?.let { findMatchingRealTransaction(pending = it, allRecords = transactionRecords) }
+                        ?.let { updateRecord(it) }
                     updateRecordListed(transactionRecords.contains(transactionRecord))
                     refreshDelivery()
                 }
@@ -534,6 +544,19 @@ class TransactionInfoService(
 
         launch {
             adapter.getTransactionsReloadSignalFlow().collect { refreshDelivery() }
+        }
+
+        (adapter as? TonTransactionsAdapter)?.let { launch { followFinishedTonEvent(it) } }
+    }
+
+    // The finished event has another uid and may be stored without a record batch, so it is read by the message hash.
+    private suspend fun followFinishedTonEvent(adapter: TonTransactionsAdapter) {
+        merge(adapter.getTransactionsReloadSignalFlow(), adapter.rescannedFlow, flowOf(Unit)).collect {
+            val current = transactionRecord
+            if (current !is PendingTransactionRecord && !current.isUnfinishedTonEvent) return@collect
+            adapter.getTransactionsByMessageHash(listOf(current.transactionHash))
+                .firstOrNull { !it.isUnfinishedTonEvent }
+                ?.let { updateRecord(it) }
         }
     }
 
@@ -573,7 +596,8 @@ class TransactionInfoService(
             return allRecords.firstOrNull { it.transactionHash.equals(pending.transactionHash, ignoreCase = true) }
         }
         return allRecords.firstOrNull { real ->
-            pendingTransactionMatcher.isMatchingRealRecord(pending, real)
+            // The finished event has another uid: a card switched to this one would never see it.
+            !real.isUnfinishedTonEvent && pendingTransactionMatcher.isMatchingRealRecord(pending, real)
         }
     }
 

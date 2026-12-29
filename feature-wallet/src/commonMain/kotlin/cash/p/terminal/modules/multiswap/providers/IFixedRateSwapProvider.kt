@@ -12,6 +12,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.math.BigDecimal
+import java.math.RoundingMode
 import kotlin.time.Clock
 
 /** The rate is locked by the order, so a form quote is only an estimate of it. */
@@ -34,6 +35,10 @@ interface IFixedRateSwapProvider : OffChainSwapProvider {
         mode: SwapExecutionMode,
     ): ISwapFinalQuote
 }
+
+/** The providers drop the digits after the eighth when they create an order. */
+internal fun BigDecimal.toFixedRateOrderAmount(): BigDecimal =
+    if (scale() > 8) setScale(8, RoundingMode.DOWN) else this
 
 /** The provider no longer honours the rate the order was asked with. */
 internal class FixedRateExpired(cause: Throwable) : Exception(cause)

@@ -82,6 +82,7 @@ internal fun Quote.Ready.pendingDraft(
     adapterManager: IAdapterManager,
     fromAddress: String,
     toAddress: String,
+    txHash: String? = null,
 ) = PendingTransactionDraft(
     wallet = wallet,
     token = wallet.token,
@@ -90,6 +91,7 @@ internal fun Quote.Ready.pendingDraft(
     sdkBalanceAtCreation = adapterManager.getBalanceAdapterForWallet(wallet)?.balanceData?.available ?: amount,
     fromAddress = fromAddress,
     toAddress = toAddress,
+    txHash = txHash,
 )
 
 /** A send held by a pending row: its [result], or a [failure] that left nothing on the network only if proven so. */

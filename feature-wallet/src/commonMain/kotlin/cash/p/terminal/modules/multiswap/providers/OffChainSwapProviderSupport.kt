@@ -9,6 +9,7 @@ import cash.p.terminal.modules.multiswap.SwapFinalQuoteEvm
 import cash.p.terminal.modules.multiswap.action.ActionCreate
 import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionData
 import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionResult
+import cash.p.terminal.modules.multiswap.sendtransaction.getDepositLinkUid
 import cash.p.terminal.modules.multiswap.ui.DataFieldRecipientExtended
 import cash.p.terminal.network.changenow.domain.entity.FixedRateOrder
 import cash.p.terminal.network.swaprepository.SwapProvider
@@ -294,7 +295,7 @@ class OffChainSwapProviderSupport(
         swapProviderTransactionsStorage.recordDeposit(
             transaction.date,
             transaction.copy(
-                outgoingRecordUid = result.getRecordUid(),
+                outgoingRecordUid = result.getDepositLinkUid(),
                 date = System.currentTimeMillis(),
                 depositTransactionHash = depositTransactionHash ?: transaction.depositTransactionHash,
             )

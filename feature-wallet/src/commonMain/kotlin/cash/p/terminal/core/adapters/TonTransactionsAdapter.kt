@@ -76,6 +76,10 @@ class TonTransactionsAdapter(
         emptyList<TransactionRecord>()
     }
 
+    /** Stored records of these external messages, whatever filter they fall under. */
+    suspend fun getTransactionsByMessageHash(hashes: List<String>): List<TransactionRecord> =
+        tonKit.eventsByMessageHash(hashes).map { tonTransactionConverter.createTransactionRecord(it) }
+
     private fun getTagQuery(
         token: Token?,
         transactionType: FilterTransactionType,
@@ -123,6 +127,10 @@ class TonTransactionsAdapter(
     } catch (e: NotSupportedException) {
         emptyFlow()
     }
+
+    // Unlike getTransactionRecordsFlow, also emits for an event of another tag: a sent transfer may finish as a swap.
+    override fun getTransactionsReloadSignalFlow(): Flow<Unit> =
+        tonKit.eventFlow(TagQuery(null, null, null, null)).map { }
 
     override val rescannedFlow: Flow<Unit>
         get() = tonKit.rescannedFlow

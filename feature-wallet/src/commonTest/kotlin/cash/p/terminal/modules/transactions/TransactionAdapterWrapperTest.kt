@@ -3,6 +3,7 @@ package cash.p.terminal.modules.transactions
 import cash.p.terminal.core.ITransactionsAdapter
 import cash.p.terminal.core.TestDispatcherProvider
 import cash.p.terminal.core.TransactionRescanAdapter
+import cash.p.terminal.core.adapters.TonTransactionsAdapter
 import cash.p.terminal.core.converters.PendingTransactionConverter
 import cash.p.terminal.core.managers.CoinManager
 import cash.p.terminal.core.managers.LocallyCreatedTransactionRepository
@@ -15,6 +16,7 @@ import cash.p.terminal.entities.transactionrecords.TransactionRecord
 import cash.p.terminal.entities.transactionrecords.TransactionRecordType
 import cash.p.terminal.entities.transactionrecords.bitcoin.BitcoinTransactionRecord
 import cash.p.terminal.entities.transactionrecords.evm.EvmTransactionRecord
+import cash.p.terminal.entities.transactionrecords.ton.TonTransactionRecord
 import cash.p.terminal.modules.contacts.model.Contact
 import cash.p.terminal.modules.contacts.model.ContactAddress
 import cash.p.terminal.wallet.Account
@@ -23,9 +25,11 @@ import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.entities.Coin
 import cash.p.terminal.wallet.entities.TokenQuery
 import cash.p.terminal.wallet.entities.TokenType
+import cash.p.terminal.wallet.meta
 import cash.p.terminal.wallet.transaction.TransactionSource
 import io.horizontalsystems.core.entities.Blockchain
 import io.horizontalsystems.core.entities.BlockchainType
+import io.horizontalsystems.tonkit.models.Event
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -53,6 +57,8 @@ import java.math.BigDecimal
 @OptIn(ExperimentalCoroutinesApi::class)
 class TransactionAdapterWrapperTest {
     private companion object {
+        const val TON_PENDING_ID = "pending-ton"
+        const val TON_MESSAGE_HASH = "message-hash"
         val PERIOD = TimestampRange(since = 1_000, until = 2_000)
         val OTHER_PERIOD = TimestampRange(since = 2_000, until = 3_000)
         const val MWEB_ADDRESS =
@@ -1338,6 +1344,114 @@ class TransactionAdapterWrapperTest {
             requestedContact = null,
         )
         assertEquals(emptyList<String>(), recordsAfterDelete.map { it.uid })
+    }
+
+    @Test
+    fun get_tonEventOutsideTheFilter_settlesPendingRowWithoutBeingListed() = runTest {
+        val finished = tonRecord(uid = "event-id", extMsgHash = TON_MESSAGE_HASH)
+        val pendingRepository = createPendingRepository(listOf(tonPending()))
+        val wrapper = createTonWrapper(FilterTransactionType.Outgoing, pendingRepository, unlisted = finished)
+
+        val records = wrapper.get(20, FilterTransactionType.Outgoing, requestedContact = null)
+
+        assertEquals(emptyList<String>(), records.map { it.uid })
+        coVerify(exactly = 1) { pendingRepository.deleteByIds(listOf(TON_PENDING_ID)) }
+    }
+
+    @Test
+    fun get_tonEventInProgress_hidesPendingRowAndDeletesItOnlyWhenFinished() = runTest {
+        val inProgress = tonRecord(uid = TON_MESSAGE_HASH, inProgress = true)
+        val finished = tonRecord(uid = "event-id", extMsgHash = TON_MESSAGE_HASH)
+        val pendingRepository = createPendingRepository(listOf(tonPending()))
+        val listed = mutableListOf(inProgress)
+        val wrapper = createTonWrapper(FilterTransactionType.All, pendingRepository, listed)
+
+        val whileInProgress = wrapper.get(20, FilterTransactionType.All, requestedContact = null)
+        coVerify(exactly = 0) { pendingRepository.deleteByIds(any()) }
+        listed[0] = finished
+        wrapper.reload()
+        val afterFinish = wrapper.get(20, FilterTransactionType.All, requestedContact = null)
+
+        assertEquals(listOf(TON_MESSAGE_HASH), whileInProgress.map { it.uid })
+        assertEquals(listOf("event-id"), afterFinish.map { it.uid })
+        coVerify(exactly = 1) { pendingRepository.deleteByIds(listOf(TON_PENDING_ID)) }
+    }
+
+    @Test
+    fun get_tonMempoolAndFinishedEventsBothStored_deletesPendingRow() = runTest {
+        val pendingRepository = createPendingRepository(listOf(tonPending()))
+        val stored = listOf(
+            tonRecord(uid = TON_MESSAGE_HASH, inProgress = true),
+            tonRecord(uid = "event-id", extMsgHash = TON_MESSAGE_HASH),
+        )
+
+        createTonWrapper(FilterTransactionType.All, pendingRepository, stored)
+            .get(20, FilterTransactionType.All, requestedContact = null)
+
+        coVerify(exactly = 1) { pendingRepository.deleteByIds(listOf(TON_PENDING_ID)) }
+    }
+
+    @Test
+    fun get_tonPendingOfOtherWalletVersion_isNotListed() = runTest {
+        val w5Pending = tonPending(tonSource.copy(meta = TokenType.TonW5Native.meta))
+        val pendingRepository = createPendingRepository(listOf(w5Pending))
+        val wrapper = createTonWrapper(FilterTransactionType.All, pendingRepository)
+
+        val records = wrapper.get(20, FilterTransactionType.All, requestedContact = null)
+
+        assertEquals(emptyList<String>(), records.map { it.uid })
+    }
+
+    private val tonToken = Token(
+        coin = Coin(uid = "toncoin", name = "Toncoin", code = "TON"),
+        blockchain = Blockchain(BlockchainType.Ton, "The Open Network", null),
+        type = TokenType.Native,
+        decimals = 9,
+    )
+    private val tonSource = createSource(tonToken.blockchain)
+
+    private fun tonPending(source: TransactionSource = tonSource) = createPendingRecord(
+        token = tonToken,
+        source = source,
+        uid = TON_PENDING_ID,
+        transactionHash = TON_MESSAGE_HASH,
+        timestamp = 1_715_000_000,
+        amount = BigDecimal("0.5747"),
+        toAddress = "ton-router",
+    )
+
+    private fun tonRecord(uid: String, inProgress: Boolean = false, extMsgHash: String? = null) = TonTransactionRecord(
+        source = tonSource,
+        event = Event(uid, 1L, 1_715_000_030, scam = false, inProgress, extra = 0L, emptyList(), extMsgHash),
+        token = tonToken,
+        actions = emptyList(),
+    )
+
+    private fun TestScope.createTonWrapper(
+        transactionType: FilterTransactionType,
+        pendingRepository: PendingTransactionRepository,
+        listed: List<TransactionRecord> = emptyList(),
+        unlisted: TransactionRecord? = null,
+    ): TransactionAdapterWrapper {
+        val adapter = mockk<TonTransactionsAdapter>(relaxed = true) {
+            coEvery { getTransactions(any(), any(), any(), any(), any(), any()) } answers { listed.toList() }
+            coEvery { getTransactionsByMessageHash(listOf(TON_MESSAGE_HASH)) } answers
+                { listed + listOfNotNull(unlisted) }
+            every { getTransactionRecordsFlow(any(), any(), any()) } returns emptyFlow()
+            every { getTransactionsReloadSignalFlow() } returns emptyFlow()
+            every { rescannedFlow } returns emptyFlow()
+        }
+        return TransactionAdapterWrapper(
+            transactionsAdapter = adapter,
+            transactionWallet = TransactionWallet(token = tonToken, source = tonSource, badge = null),
+            transactionType = transactionType,
+            contact = null,
+            pendingRepository = pendingRepository,
+            pendingConverter = mockk { every { convert(any(), tonToken) } returns tonPending() },
+            pendingTransactionMatcher = PendingTransactionMatcher(),
+            locallyCreatedTransactionRepository = mockk(relaxed = true),
+            dispatcherProvider = TestDispatcherProvider(StandardTestDispatcher(testScheduler), this),
+        )
     }
 
     private data class BitcoinPendingScenario(

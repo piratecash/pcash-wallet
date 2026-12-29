@@ -156,6 +156,7 @@ class TransactionRecordSearchMatcher(
     }
 
     private fun MutableList<String?>.addTonFields(record: TonTransactionRecord) {
+        add(record.externalMessageHash)
         record.actions.forEach { action ->
             when (val type = action.type) {
                 is TonTransactionRecord.Action.Type.Send -> addTonSendFields(type)

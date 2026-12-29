@@ -19,6 +19,7 @@ import cash.p.terminal.entities.transactionrecords.TransactionRecordType
 import cash.p.terminal.entities.transactionrecords.bitcoin.BitcoinTransactionRecord
 import cash.p.terminal.entities.transactionrecords.evm.EvmTransactionRecord
 import cash.p.terminal.entities.transactionrecords.thorchain.ThorchainTransactionRecord
+import cash.p.terminal.entities.transactionrecords.ton.TonTransactionRecord
 import cash.p.terminal.modules.multiswap.providers.AndroidUnstoppableProviderTitles
 import cash.p.terminal.network.changenow.domain.entity.TransactionStatusEnum
 import cash.p.terminal.network.swaprepository.SwapProvider
@@ -50,6 +51,7 @@ import cash.p.terminal.wallet.entities.TokenType
 import cash.p.terminal.wallet.transaction.TransactionSource
 import io.horizontalsystems.core.entities.Blockchain
 import io.horizontalsystems.core.entities.BlockchainType
+import io.horizontalsystems.tonkit.models.Event
 import io.horizontalsystems.thorchainkit.models.Transaction
 import io.mockk.every
 import io.mockk.mockk
@@ -198,6 +200,20 @@ class TransactionRecordSearchMatcherTest {
         )
 
         assertTrue(matches(record, SENDER))
+    }
+
+    @Test
+    fun matches_tonFinishedEvent_findsMessageHashShownWhilePending() {
+        val ton = Blockchain(BlockchainType.Ton, "The Open Network", null)
+        val record = TonTransactionRecord(
+            source = TransactionSource(ton, mockk(relaxed = true), null),
+            event = Event("event-id", 1L, 1L, scam = false, inProgress = false, 0L, emptyList(), "message-hash"),
+            token = Token(Coin("toncoin", "Toncoin", "TON"), ton, TokenType.Native, 9),
+            actions = emptyList(),
+        )
+
+        assertTrue(matches(record, "message-hash"))
+        assertFalse(matches(record, "other-hash"))
     }
 
     @Test

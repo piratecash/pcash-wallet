@@ -172,7 +172,7 @@ class SendTonViewModelEncryptCommentTest {
         verify(exactly = 0) { feeService.setTonAddress(match { it != null }) }
         viewModel.onClickSendWithWarningCheck()
         advanceUntilIdle()
-        coVerify(exactly = 0) { adapter.send(any(), any(), any(), any()) }
+        coVerify(exactly = 0) { adapter.sign(any(), any(), any(), any()) }
     }
 
     @Test
@@ -199,7 +199,7 @@ class SendTonViewModelEncryptCommentTest {
         verify { feeService.setTonAddress(match { it?.addrStd == ADDRESS_A.addrStd }) }
         viewModel.onClickSendWithWarningCheck()
         advanceUntilIdle()
-        coVerify { adapter.send(AMOUNT, any(), null, null) }
+        coVerify { adapter.sign(AMOUNT, any(), null, null) }
     }
 
     @Test
@@ -214,7 +214,7 @@ class SendTonViewModelEncryptCommentTest {
         assertTrue(viewModel.uiState.canBeSend)
         viewModel.onClickSendWithWarningCheck()
         advanceUntilIdle()
-        coVerify { adapter.send(AMOUNT, any(), MEMO, KEY_A) }
+        coVerify { adapter.sign(AMOUNT, any(), MEMO, KEY_A) }
     }
 
     @Test
@@ -231,7 +231,7 @@ class SendTonViewModelEncryptCommentTest {
 
         verify { feeService.setEncryptFor(KEY_A) }
         coVerify { pendingRegistrar.register(match { it.memo == null }) }
-        coVerify { adapter.send(AMOUNT, any(), MEMO, KEY_A) }
+        coVerify { adapter.sign(AMOUNT, any(), MEMO, KEY_A) }
     }
 
     @Test
@@ -255,8 +255,8 @@ class SendTonViewModelEncryptCommentTest {
         viewModel.onClickSendWithWarningCheck()
         advanceUntilIdle()
 
-        coVerify(exactly = 0) { adapter.send(any(), any(), any(), KEY_A) }
-        coVerify { adapter.send(AMOUNT, match { it.addrStd == ADDRESS_B.addrStd }, MEMO, KEY_B) }
+        coVerify(exactly = 0) { adapter.sign(any(), any(), any(), KEY_A) }
+        coVerify { adapter.sign(AMOUNT, match { it.addrStd == ADDRESS_B.addrStd }, MEMO, KEY_B) }
     }
 
     @Test

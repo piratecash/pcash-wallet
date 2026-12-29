@@ -29,8 +29,10 @@ import io.horizontalsystems.core.entities.Blockchain
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.core.entities.Currency
 import io.horizontalsystems.tonkit.Address
+import io.horizontalsystems.tonkit.models.SignedTonMessage
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
@@ -54,6 +56,7 @@ import org.koin.test.KoinTestRule
 import java.math.BigDecimal
 import java.math.BigInteger
 import kotlin.test.assertEquals
+import kotlin.test.assertFails
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -135,9 +138,66 @@ class SendTransactionServiceTonSwapTest : KoinTest {
         assertEquals(testWallet, capturedDraft.wallet)
         assertEquals(testToken, capturedDraft.token)
         assertNull(capturedDraft.fee)
-        assertNull(capturedDraft.txHash)
-        coVerify { adapter.sendWithPayload(any(), data.destinationAddress.orEmpty(), data.payload) }
+        assertEquals(SIGNED.messageHash, capturedDraft.txHash)
+        coVerifyOrder {
+            adapter.signWithPayload(any(), data.destinationAddress.orEmpty(), data.payload)
+            pendingRegistrar.register(any())
+            adapter.send(SIGNED)
+        }
         coVerify(exactly = 0) { pendingRegistrar.updateTxId(any(), any()) }
+    }
+
+    @Test
+    fun sendTransaction_newQuoteWhileSigning_registersTheSignedSwap() = runTest {
+        val draftSlot = slot<PendingTransactionDraft>()
+        coEvery { pendingRegistrar.register(capture(draftSlot)) } returns "pending-tx-id"
+        val service = SendTransactionServiceTonSwap(testToken)
+        service.setSendTransactionData(tonSwapData())
+        coEvery { adapter.signWithPayload(any(), any(), any()) } coAnswers {
+            service.setSendTransactionData(tonSwapData().copy(offerUnits = BigInteger("900000000")))
+            SIGNED
+        }
+
+        service.send()
+
+        assertEquals(BigDecimal("0.574700000"), draftSlot.captured.amount)
+    }
+
+    @Test
+    fun sendTransaction_signingFails_registersNothing() = runTest {
+        coEvery { adapter.signWithPayload(any(), any(), any()) } throws IllegalStateException("cancelled on device")
+        val service = SendTransactionServiceTonSwap(testToken)
+        service.setSendTransactionData(tonSwapData())
+
+        assertFails { service.send() }
+
+        coVerify(exactly = 0) { pendingRegistrar.register(any()) }
+        coVerify(exactly = 0) { adapter.send(any()) }
+    }
+
+    @Test
+    fun sendTransaction_signingFailsAfterSentSwap_keepsTheEarlierRow() = runTest {
+        coEvery { pendingRegistrar.register(any()) } returns "pending-tx-id"
+        val service = SendTransactionServiceTonSwap(testToken)
+        service.setSendTransactionData(tonSwapData())
+        service.send()
+        coEvery { adapter.signWithPayload(any(), any(), any()) } throws IllegalStateException("cancelled on device")
+
+        assertFails { service.send() }
+
+        coVerify(exactly = 0) { pendingRegistrar.deleteFailed(any()) }
+    }
+
+    @Test
+    fun sendTransaction_sendFails_dropsTheRow() = runTest {
+        coEvery { pendingRegistrar.register(any()) } returns "pending-tx-id"
+        coEvery { adapter.send(any()) } throws IllegalStateException("rejected")
+        val service = SendTransactionServiceTonSwap(testToken)
+        service.setSendTransactionData(tonSwapData())
+
+        assertFails { service.send() }
+
+        coVerify { pendingRegistrar.deleteFailed("pending-tx-id") }
     }
 
     @Test
@@ -327,6 +387,7 @@ class SendTransactionServiceTonSwapTest : KoinTest {
         every { adapterManager.getAdjustedBalanceDataForToken(any()) } answers { tonBalance?.let(::BalanceData) }
         coEvery { adapter.estimateFeeWithPayload(any(), any(), any()) } returns
             TonFeeEstimate(fee = BigDecimal("0.01"), requiredTon = BigDecimal("0.301"))
+        coEvery { adapter.signWithPayload(any(), any(), any()) } returns SIGNED
     }
 
     private fun setupAppMocks() {
@@ -349,6 +410,7 @@ class SendTransactionServiceTonSwapTest : KoinTest {
     }
 
     private companion object {
+        val SIGNED = SignedTonMessage(boc = "boc", messageHash = "message-hash")
         const val TON_ROUTER_RAW =
             "0:1111111111111111111111111111111111111111111111111111111111111111"
         const val TON_DESTINATION_RAW =
