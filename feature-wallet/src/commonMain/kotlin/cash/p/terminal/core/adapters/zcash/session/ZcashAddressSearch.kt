@@ -3,6 +3,7 @@ package cash.p.terminal.core.adapters.zcash.session
 import cash.p.terminal.core.IRestoreSettingsStorage
 import cash.p.terminal.core.adapters.zcash.ZcashTransparentIndexStore
 import cash.p.terminal.entities.RestoreSettingRecord
+import cash.p.zcash.PublicLookupConsent
 import cash.p.zcash.ZcashWallet
 import io.horizontalsystems.core.DispatcherProvider
 import io.horizontalsystems.core.entities.BlockchainType
@@ -58,7 +59,10 @@ class ZcashAddressSearch(
     suspend fun clear(accountId: String) = mutex.withLock { write(accountId, KEYS.associateWith { null }) }
 
     /** One session operation, so an erase cannot land between the walk, the index raise and the record. */
-    internal suspend fun runStep(session: ZcashSession): ZcashAddressSearchStep {
+    internal suspend fun runStep(
+        session: ZcashSession,
+        publicLookup: PublicLookupConsent? = null,
+    ): ZcashAddressSearchStep {
         if (!session.supportsTransparent) return ZcashAddressSearchStep.IDLE
         val outcome = session.withOperation { wallet ->
             val state = read(session.accountId)
@@ -71,7 +75,7 @@ class ZcashAddressSearch(
             val from = state.checkedThrough
             val to = minOf(from + CHUNK, target)
             val found = wallet.discoverTransparentAddressRange(
-                session.dbAccountId, from, to, ZcashSession.DISCOVERY_CONCURRENCY,
+                session.dbAccountId, from, to, ZcashSession.DISCOVERY_CONCURRENCY, publicLookup,
             )
             // Before the record: a chunk whose find is not in the index must be walked again.
             transparentIndexStore.raiseFromHistory(session.accountId, wallet, session.dbAccountId)

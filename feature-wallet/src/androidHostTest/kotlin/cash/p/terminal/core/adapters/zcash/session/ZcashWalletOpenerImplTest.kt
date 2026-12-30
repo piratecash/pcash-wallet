@@ -10,6 +10,7 @@ import cash.p.terminal.core.managers.IdentityKitStorageNaming
 import cash.p.terminal.core.managers.RestoreSettings
 import cash.p.terminal.core.managers.RestoreSettingsManager
 import cash.p.terminal.core.managers.ZcashBirthdayProvider
+import cash.p.terminal.core.managers.ZcashPrivateLookupManager
 import cash.p.terminal.core.managers.ZcashServerManager
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountOrigin
@@ -17,6 +18,8 @@ import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.Wallet
 import cash.p.zcash.AccountInfo
 import cash.p.zcash.Addresses
+import cash.p.zcash.PrivateLookupConfig
+import cash.p.zcash.PrivateLookupMode
 import cash.p.zcash.ServerConfig
 import cash.p.zcash.Transport
 import cash.p.zcash.ZcashException
@@ -70,6 +73,10 @@ class ZcashWalletOpenerImplTest {
     private val addressSearch = mockk<ZcashAddressSearch>(relaxed = true)
     private val serverManager = mockk<ZcashServerManager> {
         every { serverConfig(any()) } returns ServerConfig(url = "https://zec.rocks:443", transport = Transport.DIRECT)
+    }
+
+    private val privateLookupManager = mockk<ZcashPrivateLookupManager> {
+        every { config } returns PrivateLookupConfig()
     }
 
     @Before
@@ -231,6 +238,19 @@ class ZcashWalletOpenerImplTest {
                 any(), any(), ServerConfig(url = "https://my.node.io:443", transport = Transport.TOR), any(),
             )
         }
+    }
+
+    @Test
+    fun open_privateLookupSelected_everyAttemptUsesIt() = runTest {
+        val config = PrivateLookupConfig(PrivateLookupMode.ON, "https://search.example.com")
+        every { privateLookupManager.config } returns config
+        storedDatabase()
+        coEvery { ZcashWallet.open(any(), any(), any(), any(), any()) } throws
+            ZcashException(UNREADABLE) andThen zcashWallet
+
+        opener().open(wallet())
+
+        coVerify(exactly = 2) { ZcashWallet.open(any(), any(), any(), any(), config) }
     }
 
     @Test
@@ -495,6 +515,7 @@ class ZcashWalletOpenerImplTest {
         birthdayProvider = birthdayProvider,
         dbKeyProvider = dbKeyProvider,
         serverManager = serverManager,
+        privateLookupManager = privateLookupManager,
         failureReporter = failureReporter,
         addressSearch = addressSearch,
     )

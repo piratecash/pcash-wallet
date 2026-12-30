@@ -3,6 +3,7 @@ package cash.p.terminal.modules.transactionInfo
 import cash.p.terminal.wallet.TestBitcoinUnitProvider
 import cash.p.terminal.wallet.amount.BitcoinUnit
 import cash.p.terminal.wallet.amount.CoinAmountFormatter
+import cash.p.zcash.MissingDetails
 import org.jetbrains.compose.resources.StringResource
 import cash.p.terminal.core.TestCoreApp
 import cash.p.terminal.core.TransactionDeliveryInfo
@@ -1921,6 +1922,37 @@ class TransactionInfoViewItemFactoryTest {
         }
     }
 
+    @Test
+    fun getViewItemSections_privateDetailsMissing_cardStandsBetweenTheAmountAndTheStatus() {
+        listOf(TransactionRecordType.BITCOIN_INCOMING, TransactionRecordType.BITCOIN_OUTGOING).forEach { type ->
+            val record = bitcoinRecord(recordType = type, missingDetails = MissingDetails.PUBLIC_ONLY)
+            val sections = bitcoinSections(record)
+
+            val card = sections.indexOfFirst { it.singleOrNull() is TransactionInfoViewItem.PrivateDetailsMissing }
+            assertTrue("$type", sections[card - 1].any { it is TransactionInfoViewItem.Amount })
+            assertTrue("$type", sections[card + 1].any { it is TransactionInfoViewItem.Status })
+        }
+    }
+
+    @Test
+    fun getViewItemSections_allDetailsKnown_hasNoCard() {
+        val items = bitcoinSections(bitcoinRecord()).flatten()
+
+        assertTrue(items.none { it is TransactionInfoViewItem.PrivateDetailsMissing })
+    }
+
+    @Test
+    fun getViewItemSections_privateDetailsMissingOffline_buttonLeadsToTheOfflineSheet() {
+        val card = deliveryItems(
+            record = bitcoinRecord(missingDetails = MissingDetails.FAILED),
+            delivery = null,
+            availability = OperationAvailability.BlockedOffline,
+        ).filterIsInstance<TransactionInfoViewItem.PrivateDetailsMissing>().single()
+
+        assertEquals(OperationAvailability.BlockedOffline, card.availability)
+        assertEquals(MissingDetails.FAILED, card.missing)
+    }
+
     private fun bitcoinSections(
         record: BitcoinTransactionRecord,
         poisonStatus: PoisonStatus = PoisonStatus.BLOCKCHAIN,
@@ -1945,6 +1977,7 @@ class TransactionInfoViewItemFactoryTest {
         hasDeliveryStatus: Boolean = false,
         blockHeight: Int? = null,
         inputAddresses: List<String?> = emptyList(),
+        missingDetails: MissingDetails? = null,
     ): BitcoinTransactionRecord {
         val token = pendingRecord("to").token
         return BitcoinTransactionRecord(
@@ -1972,7 +2005,10 @@ class TransactionInfoViewItemFactoryTest {
             ownReplacementConflict = ownReplacementConflict,
             canRebroadcast = canRebroadcast,
             hasDeliveryStatus = hasDeliveryStatus,
-        ).also { it.inputAddresses = inputAddresses }
+        ).also {
+            it.inputAddresses = inputAddresses
+            it.missingDetails = missingDetails
+        }
     }
 
     private fun transactionInfoItem(

@@ -12,6 +12,7 @@ import cash.p.terminal.modules.multiswap.support.SwapProviderSupport
 import cash.p.terminal.ui_compose.ColorName
 import cash.p.terminal.ui_compose.ColoredValue
 import cash.p.terminal.wallet.Wallet
+import cash.p.zcash.MissingDetails
 import io.horizontalsystems.core.entities.BlockchainType
 import java.math.BigDecimal
 import java.util.Date
@@ -152,6 +153,12 @@ sealed class TransactionInfoViewItem {
     ) : TransactionInfoViewItem()
 
     class Rescan(val state: TransactionRescanState) : TransactionInfoViewItem()
+
+    class PrivateDetailsMissing(
+        val missing: MissingDetails,
+        val availability: OperationAvailability,
+        val wallet: Wallet?,
+    ) : TransactionInfoViewItem()
 
     class WarningMessage(val message: String) : TransactionInfoViewItem()
 

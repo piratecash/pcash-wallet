@@ -8,6 +8,9 @@ import cash.p.terminal.modules.contacts.ContactsBackup
 interface AppSettingsBackup : ContactsBackup {
     /** `null` when this platform writes no settings into a backup. */
     fun currentSettings(cachedKey: ByteArray, passphrase: String): Settings?
+
+    /** Before the wallets are written: they start to sync at once and must do it as privately as asked. */
+    fun restorePrivateLookup(settings: Settings)
     suspend fun restore(settings: Settings, passphrase: String)
     fun customRpcCount(): Int?
 }

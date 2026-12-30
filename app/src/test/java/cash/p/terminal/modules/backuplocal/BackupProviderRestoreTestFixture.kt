@@ -15,6 +15,7 @@ import cash.p.terminal.core.managers.LanguageManager
 import cash.p.terminal.core.managers.RestoreSettingsManager
 import cash.p.terminal.core.managers.RestoreSettingType
 import cash.p.terminal.core.managers.SolanaRpcSourceManager
+import cash.p.terminal.core.managers.ZcashPrivateLookupManager
 import cash.p.terminal.core.storage.BlockchainSettingsStorage
 import cash.p.terminal.core.storage.EvmSyncSourceStorage
 import cash.p.terminal.entities.LaunchPage
@@ -52,6 +53,8 @@ import cash.p.terminal.wallet.entities.EnabledWallet
 import cash.p.terminal.wallet.entities.TokenQuery
 import cash.p.terminal.wallet.entities.TokenType
 import cash.p.terminal.wallet.favorites.MarketFavoritesManager
+import cash.p.zcash.PrivateLookupConfig
+import cash.p.zcash.PrivateLookupMode
 import io.horizontalsystems.core.CurrencyManager
 import io.horizontalsystems.core.entities.Blockchain
 import io.horizontalsystems.core.entities.BlockchainType
@@ -122,6 +125,9 @@ internal abstract class BackupProviderRestoreTestFixture {
         balanceHiddenManager = balanceHiddenManager,
         dispatcherProvider = TestDispatcherProvider(UnconfinedTestDispatcher(), TestScope()),
     )
+    protected val zcashPrivateLookupManager: ZcashPrivateLookupManager = mockk(relaxed = true) {
+        every { config } returns PrivateLookupConfig(PrivateLookupMode.ON, "https://search.example.com")
+    }
     protected val blockchainSettingsBackup = BlockchainSettingsBackup(
         btcBlockchainManager = btcBlockchainManager,
         evmBlockchains = evmBlockchainManager,
@@ -129,6 +135,7 @@ internal abstract class BackupProviderRestoreTestFixture {
         evmSyncSourceStorage = evmSyncSourceStorage,
         blockchainSettingsStorage = blockchainSettingsStorage,
         solanaRpcSourceManager = solanaRpcSourceManager,
+        zcashPrivateLookupManager = zcashPrivateLookupManager,
     )
     protected val appSettingsBackup = AndroidAppSettingsBackup(
         localStorage = localStorage,

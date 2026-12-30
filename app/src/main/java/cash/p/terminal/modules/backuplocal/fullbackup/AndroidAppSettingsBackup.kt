@@ -31,6 +31,8 @@ class AndroidAppSettingsBackup(
 
     override fun customRpcCount(): Int? = blockchainSettingsBackup.customRpcCount()
 
+    override fun restorePrivateLookup(settings: Settings) = blockchainSettingsBackup.restorePrivateLookup(settings)
+
     override suspend fun restore(settings: Settings, passphrase: String) {
         appearanceSettingsBackup.restore(settings)
 
@@ -80,5 +82,6 @@ class AndroidAppSettingsBackup(
         priceChangeMode = appearanceSettingsBackup.priceChangeMode,
         evmSyncSources = blockchainSettingsBackup.evmSyncSources(cachedKey, passphrase),
         solanaSyncSource = blockchainSettingsBackup.solanaSyncSource(),
+        zcashPrivateLookup = blockchainSettingsBackup.zcashPrivateLookup(),
     )
 }

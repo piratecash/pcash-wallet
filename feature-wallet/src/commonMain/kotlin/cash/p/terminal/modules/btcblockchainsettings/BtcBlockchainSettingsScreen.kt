@@ -194,6 +194,16 @@ internal fun BlockchainSettingCell(
     checked: Boolean,
     icon: BlockchainSettingsIcon?,
     onClick: () -> Unit
+) = BlockchainSettingCell(title, subtitle, checked, icon, subtitleMaxLines = 1, onClick)
+
+@Composable
+internal fun BlockchainSettingCell(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    icon: BlockchainSettingsIcon?,
+    subtitleMaxLines: Int,
+    onClick: () -> Unit
 ) {
     RowUniversal(
         onClick = onClick
@@ -228,7 +238,7 @@ internal fun BlockchainSettingCell(
             Spacer(Modifier.height(1.dp))
             subhead2_grey(
                 text = subtitle,
-                maxLines = 1,
+                maxLines = subtitleMaxLines,
                 overflow = TextOverflow.Ellipsis,
             )
         }

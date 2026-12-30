@@ -20,6 +20,7 @@ import cash.p.zcash.Pool
 import cash.p.zcash.PoolBalance
 import cash.p.zcash.PoolSet
 import cash.p.zcash.PreparedTransaction
+import cash.p.zcash.PublicLookupConsent
 import cash.p.zcash.ServerConfig
 import cash.p.zcash.SyncState
 import cash.p.zcash.Transaction
@@ -180,6 +181,8 @@ class ZcashSession internal constructor(
     /** Touched only by the sync pass; passes never overlap. */
     private var networkFailureStreak = 0
 
+    internal val privateLookup = ZcashSessionPrivateLookup(wallet, logger)
+
     private val transparentIndexGate = Mutex()
 
     @Volatile
@@ -228,9 +231,10 @@ class ZcashSession internal constructor(
     /** Runs one sync pass. Only [ZcashSyncScheduler] calls it — syncs are serialized SDK-wide. */
     suspend fun sync(
         blockDownload: BlockDownload = BlockDownload(),
+        publicLookup: PublicLookupConsent? = null,
     ): ZcashSessionResult<ZcashPassOutcome> = supervisorScope {
         var generation = 0
-        val collector = async(start = CoroutineStart.LAZY) { collectSync(generation, blockDownload) }
+        val collector = async(start = CoroutineStart.LAZY) { collectSync(generation, blockDownload, publicLookup) }
         val operation = enter(collector)
         if (operation == null) {
             collector.cancel()
@@ -251,14 +255,17 @@ class ZcashSession internal constructor(
     }
 
     /** A pass that ends without reaching Synced or Failed was stopped. */
-    private suspend fun collectSync(generation: Int, blockDownload: BlockDownload): ZcashPassOutcome {
+    private suspend fun collectSync(
+        generation: Int,
+        blockDownload: BlockDownload,
+        publicLookup: PublicLookupConsent?,
+    ): ZcashPassOutcome {
         logger.info("sync: start gen=$generation")
         val progress = SyncProgressLog(logger)
         var outcome: ZcashPassOutcome = ZcashPassOutcome.Cancelled
         try {
-            wallet.sync(listOf(dbAccountId), blockDownload = blockDownload).collect { state ->
-                onSyncState(state, generation, progress)?.let { outcome = it }
-            }
+            wallet.sync(listOf(dbAccountId), blockDownload = blockDownload, publicLookup = publicLookup)
+                .collect { state -> onSyncState(state, generation, progress)?.let { outcome = it } }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
@@ -368,15 +375,17 @@ class ZcashSession internal constructor(
      * Ensures the account's transparent address space has been walked for [epoch]. Two callers
      * never run the same walk twice — the second joins the first — and a newer epoch chains
      * behind a walk in flight instead of starting a second one beside it, so at most one native
-     * walk exists per session at any moment.
+     * walk exists per session at any moment. [publicLookup] is for a walk this call starts.
      */
-    suspend fun discoverForEpoch(epoch: Int): Boolean {
+    suspend fun discoverForEpoch(epoch: Int, publicLookup: PublicLookupConsent? = null): Boolean {
         if (!supportsTransparent) return true
+        // A private walk in flight cannot stand in for the public one this call may make.
+        if (publicLookup != null) discovery.gate.withLock { discovery.current }?.deferred?.join()
         while (true) {
             val run = discovery.gate.withLock {
                 if (isCovered(epoch)) return true
                 discovery.demanded = maxOf(discovery.demanded, epoch)
-                discovery.current?.takeIf { it.deferred.isActive } ?: newRun(discovery.demanded)
+                discovery.current?.takeIf { it.deferred.isActive } ?: newRun(discovery.demanded, publicLookup)
             }
             val outcome = run.deferred.await()
             if (run.epoch >= epoch) return outcome
@@ -415,13 +424,13 @@ class ZcashSession internal constructor(
     }
 
     /** Caller holds [ZcashDiscoveryState.gate]. */
-    private suspend fun newRun(epoch: Int): DiscoveryRun {
+    private suspend fun newRun(epoch: Int, publicLookup: PublicLookupConsent?): DiscoveryRun {
         val deep = owesDeepSweep()
-        return DiscoveryRun(epoch, scope.async { runDiscovery(epoch, deep) })
+        return DiscoveryRun(epoch, scope.async { runDiscovery(epoch, deep, publicLookup) })
             .also { discovery.current = it }
     }
 
-    private suspend fun runDiscovery(epoch: Int, deep: Boolean): Boolean {
+    private suspend fun runDiscovery(epoch: Int, deep: Boolean, publicLookup: PublicLookupConsent?): Boolean {
         zcashLogger.i { "Transparent discovery started deep=$deep epoch=$epoch" }
         logger.info("discovery: start deep=$deep epoch=$epoch")
         val started = TimeSource.Monotonic.markNow()
@@ -433,6 +442,7 @@ class ZcashSession internal constructor(
                     dbAccountId,
                     if (deep) DEEP_GAP_LIMIT else STEADY_GAP_LIMIT,
                     DISCOVERY_CONCURRENCY,
+                    publicLookup,
                 )
                 // Read back rather than assumed: the SDK wrote the record, and it is the only
                 // thing that decides whether the obligation is discharged. A pristine account owes
@@ -538,18 +548,20 @@ class ZcashSession internal constructor(
     }
 
     private suspend fun stopSync(invalidateState: Boolean) = syncCancelGate.withLock {
+        var closing = false
         val collector = gate.withLock {
             if (invalidateState) {
                 syncGeneration++
                 _state.update { it.copy(syncState = SyncState.Stopped) }
             }
+            // An address walk is not a pass, and left alone it would go on asking for the whole drain.
+            closing = phase == Phase.DRAINING && operations.value > 0
             syncCollector
         }
-        if (collector != null) {
-            logger.info("sync: cancelled")
-            collector.cancel()
-            withContext(NonCancellable) { wallet.cancelSync() }
-        }
+        if (collector == null && !closing) return@withLock
+        logger.info("sync: cancelled")
+        collector?.cancel()
+        withContext(NonCancellable) { wallet.cancelSync() }
     }
 
     private suspend fun leaveSync(collector: Job) {

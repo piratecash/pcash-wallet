@@ -15,6 +15,7 @@ import cash.p.terminal.core.managers.EncryptDecryptManager
 import cash.p.terminal.core.managers.EvmBlockchainCatalog
 import cash.p.terminal.core.managers.EvmSyncSourceManager
 import cash.p.terminal.core.managers.SolanaRpcSourceManager
+import cash.p.terminal.core.managers.ZcashPrivateLookupManager
 import cash.p.terminal.core.providers.EvmExplorerApiKeys
 import cash.p.terminal.core.storage.BlockchainSettingsStorage
 import cash.p.terminal.core.storage.EvmSyncSourceStorage
@@ -29,6 +30,7 @@ import cash.p.terminal.modules.backuplocal.fullbackup.EvmSyncSourceBackup
 import cash.p.terminal.modules.backuplocal.fullbackup.EvmSyncSources
 import cash.p.terminal.modules.backuplocal.fullbackup.Settings
 import cash.p.terminal.modules.backuplocal.fullbackup.SolanaSyncSource
+import cash.p.terminal.modules.backuplocal.fullbackup.ZcashPrivateLookupBackup
 import cash.p.terminal.modules.backuplocal.fullbackup.decryptedBackupCrypto
 import cash.p.terminal.modules.backuplocal.fullbackup.encryptedBackupCrypto
 import cash.p.terminal.modules.backuplocal.fullbackup.toChartIndicators
@@ -174,6 +176,7 @@ internal class DesktopSettingsBackupFixture {
             evmSyncSourceStorage = evmSyncSourceStorage,
             blockchainSettingsStorage = blockchainSettingsStorage,
             solanaRpcSourceManager = SolanaRpcSourceManager(blockchainSettingsStorage, marketKit),
+            zcashPrivateLookupManager = ZcashPrivateLookupManager(blockchainSettingsStorage),
         ),
         contactsSettingsBackup = ContactsSettingsBackup(contactsRepository),
     )
@@ -244,6 +247,7 @@ internal class DesktopSettingsBackupFixture {
                 ),
             ),
             solanaSyncSource = SolanaSyncSource(BlockchainType.Solana.uid, SOLANA_RPC),
+            zcashPrivateLookup = ZcashPrivateLookupBackup("on", "https://search.example.com"),
         )
 
         fun Settings.customAuth(): String? = evmSyncSources.custom.single().auth

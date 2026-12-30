@@ -1216,7 +1216,8 @@ class TokenBalanceViewModel(
             viewItem.wallet,
             viewItem.errorMessage,
             viewItem.syncErrorBlockedByProvider,
-            viewItem.syncErrorFromDevice
+            viewItem.syncErrorFromDevice,
+            viewItem.syncErrorPrivateLookup,
         )
 
         else -> BalanceViewModel.SyncError.NetworkNotAvailable()

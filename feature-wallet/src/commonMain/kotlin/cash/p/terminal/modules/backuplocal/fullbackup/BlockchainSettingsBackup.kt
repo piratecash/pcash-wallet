@@ -4,6 +4,9 @@ import cash.p.terminal.core.managers.BtcBlockchainManager
 import cash.p.terminal.core.managers.EvmBlockchains
 import cash.p.terminal.core.managers.EvmSyncSourceManager
 import cash.p.terminal.core.managers.SolanaRpcSourceManager
+import cash.p.terminal.core.managers.ZcashPrivateLookupManager
+import cash.p.terminal.core.managers.storedName
+import cash.p.terminal.core.managers.toPrivateLookupMode
 import cash.p.terminal.core.storage.BlockchainSettingsStorage
 import cash.p.terminal.core.storage.EvmSyncSourceStorage
 import cash.p.terminal.entities.BtcRestoreMode
@@ -18,6 +21,7 @@ class BlockchainSettingsBackup(
     private val evmSyncSourceStorage: EvmSyncSourceStorage,
     private val blockchainSettingsStorage: BlockchainSettingsStorage,
     private val solanaRpcSourceManager: SolanaRpcSourceManager,
+    private val zcashPrivateLookupManager: ZcashPrivateLookupManager,
 ) {
 
     fun btcModes(): List<BtcMode> = btcBlockchainManager.allBlockchains.map { blockchain ->
@@ -46,7 +50,17 @@ class BlockchainSettingsBackup(
 
     fun solanaSyncSource() = SolanaSyncSource(BlockchainType.Solana.uid, solanaRpcSourceManager.rpcSource.name)
 
+    fun zcashPrivateLookup(): ZcashPrivateLookupBackup {
+        val config = zcashPrivateLookupManager.config
+        return ZcashPrivateLookupBackup(config.mode.storedName, config.url)
+    }
+
     fun customRpcCount(): Int? = evmSyncSourceStorage.getAll().ifEmpty { null }?.size
+
+    fun restorePrivateLookup(settings: Settings) {
+        val backup = settings.zcashPrivateLookup ?: return
+        zcashPrivateLookupManager.restore(backup.mode.orEmpty().toPrivateLookupMode(), backup.url)
+    }
 
     fun restore(settings: Settings, passphrase: String) {
         settings.btcModes.forEach { btcMode ->

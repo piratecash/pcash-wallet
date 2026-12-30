@@ -41,6 +41,9 @@ import cash.p.terminal.wallet.hardware.DesktopUsbSetupException.Problem
 import cash.p.terminal.wallet.hardware.HardwareDeviceLockedException
 import cash.p.terminal.wallet.entities.BalanceData
 import cash.p.terminal.wallet.policy.PlatformOperationSupport
+import cash.p.zcash.PrivateLookupFailure
+import cash.p.zcash.SyncStage
+import cash.p.zcash.ZcashException
 import com.piratecash.monero.signer.HardwareWalletErrorCode
 import com.piratecash.monero.signer.HardwareWalletOperationException
 import io.horizontalsystems.core.IAppNumberFormatter
@@ -54,6 +57,7 @@ import io.mockk.unmockkAll
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -127,18 +131,7 @@ class BalanceViewItemFactoryDisplaySyncStateTest {
 
     @Test
     fun viewItem2_balanceSyncedTxNotSynced_displaysTxErrorWithoutBlockingActions() {
-        val viewItem = factory.viewItem2(
-            item = balanceItem(transactionsSyncState = AdapterState.NotSynced(historyError)),
-            currency = currency,
-            roundingAmount = false,
-            hideBalance = false,
-            watchAccount = false,
-            isSwipeToDeleteEnabled = true,
-            balanceViewType = BalanceViewType.CoinThenFiat,
-            networkAvailable = true,
-            showStackingUnpaid = false,
-            displayDiffOptionType = DisplayDiffOptionType.BOTH,
-        )
+        val viewItem = viewItem2WithTxError(historyError)
 
         assertTrue(viewItem.failedIconVisible)
         assertEquals(historyError.message, viewItem.errorMessage)
@@ -307,6 +300,16 @@ class BalanceViewItemFactoryDisplaySyncStateTest {
         assertEquals(error.message, viewItemWithTxError(error).errorMessage)
     }
 
+    @Test
+    fun viewItem_privateLookupFailure_carriesItToTheSheet() {
+        val error = ZcashException("[private-lookup:busy] 503", stage = SyncStage.SCAN)
+        val failure = PrivateLookupFailure.BUSY
+
+        assertEquals(failure, viewItemWithTxError(error).syncErrorPrivateLookup)
+        assertEquals(failure, viewItem2WithTxError(error).syncErrorPrivateLookup)
+        assertNull(viewItemWithTxError(SocketTimeoutException()).syncErrorPrivateLookup)
+    }
+
     private fun httpException403() =
         HttpException(Response.error<Any>(403, "".toResponseBody()))
 
@@ -317,6 +320,19 @@ class BalanceViewItemFactoryDisplaySyncStateTest {
         watchAccount = false,
         balanceViewType = BalanceViewType.CoinThenFiat,
         isSwappable = true,
+        displayDiffOptionType = DisplayDiffOptionType.BOTH,
+    )
+
+    private fun viewItem2WithTxError(error: Throwable) = factory.viewItem2(
+        item = balanceItem(transactionsSyncState = AdapterState.NotSynced(error)),
+        currency = currency,
+        roundingAmount = false,
+        hideBalance = false,
+        watchAccount = false,
+        isSwipeToDeleteEnabled = true,
+        balanceViewType = BalanceViewType.CoinThenFiat,
+        networkAvailable = true,
+        showStackingUnpaid = false,
         displayDiffOptionType = DisplayDiffOptionType.BOTH,
     )
 

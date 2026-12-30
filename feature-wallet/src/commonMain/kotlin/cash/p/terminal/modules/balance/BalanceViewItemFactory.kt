@@ -76,6 +76,8 @@ import cash.p.terminal.wallet.hardware.findDesktopUsbSetupException
 import cash.p.terminal.wallet.models.CoinPrice
 import cash.p.terminal.wallet.policy.PlatformOperation
 import cash.p.terminal.wallet.policy.PlatformOperationSupport
+import cash.p.zcash.PrivateLookupFailure
+import cash.p.zcash.ZcashException
 import com.piratecash.monero.signer.HardwareWalletErrorCode
 import com.piratecash.monero.signer.HardwareWalletOperationException
 import io.horizontalsystems.core.IAppNumberFormatter
@@ -112,6 +114,7 @@ data class BalanceViewItem(
     val offline: Boolean = false,
     val syncErrorBlockedByProvider: Boolean = false,
     val syncErrorFromDevice: Boolean = false,
+    val syncErrorPrivateLookup: PrivateLookupFailure? = null,
     val notSupportedOnPlatform: Boolean = false,
     val availableValue: DeemedValue<String>? = null,
     val inSats: Boolean = false,
@@ -153,6 +156,7 @@ data class BalanceViewItem2(
     val offline: Boolean = false,
     val syncErrorBlockedByProvider: Boolean = false,
     val syncErrorFromDevice: Boolean = false,
+    val syncErrorPrivateLookup: PrivateLookupFailure? = null,
     val notSupportedOnPlatform: Boolean = false,
     val excludedFromTotal: Boolean = false,
     val awaitingConfirmations: DeemedValue<String>? = null,
@@ -623,6 +627,7 @@ class BalanceViewItemFactory(
             errorMessage = syncErrorMessage(syncError, deviceErrorMessage),
             syncErrorBlockedByProvider = syncError?.isBlockedByProvider() == true,
             syncErrorFromDevice = deviceErrorMessage != null,
+            syncErrorPrivateLookup = syncError.privateLookupFailure,
             isWatchAccount = watchAccount,
             warning = item.warning?.warningText,
             diff = item.coinPrice?.diffPercentage,
@@ -655,6 +660,9 @@ class BalanceViewItemFactory(
             else -> error?.let(::ledgerErrorMessageOrNull)
         }
     }
+
+    private val Throwable?.privateLookupFailure: PrivateLookupFailure?
+        get() = (this as? ZcashException)?.privateLookupFailure
 
     private fun syncErrorMessage(error: Throwable?, deviceMessage: String?): String? = when {
         deviceMessage != null -> deviceMessage
@@ -739,6 +747,7 @@ class BalanceViewItemFactory(
             errorMessage = errorMessage,
             syncErrorBlockedByProvider = networkAvailable && syncError?.isBlockedByProvider() == true,
             syncErrorFromDevice = networkAvailable && deviceErrorMessage != null,
+            syncErrorPrivateLookup = syncError.privateLookupFailure,
             isWatchAccount = watchAccount,
             isSwipeToDeleteEnabled = isSwipeToDeleteEnabled,
             stackingUnpaid = stackingUnpaid,

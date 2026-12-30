@@ -28,6 +28,7 @@ import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.ethereumkit.core.EthereumKit
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
@@ -112,7 +113,11 @@ class GoldenBackupRestoreDesktopTest {
         assertEquals(PRIMARY_WALLETS, savedWallets.map { it.accountId to it.tokenQueryId })
         verifyZcashBirthdayRestored()
         coVerify { marketFavoritesManager.addAll(listOf("bitcoin", "ethereum")) }
-        coVerify { appSettingsBackup.restore(match { it.language == "de" }, PRIMARY_PASSWORD) }
+        coVerifyOrder {
+            appSettingsBackup.restorePrivateLookup(match { it.language == "de" })
+            accountManager.import(any())
+            appSettingsBackup.restore(match { it.language == "de" }, PRIMARY_PASSWORD)
+        }
     }
 
     @Test

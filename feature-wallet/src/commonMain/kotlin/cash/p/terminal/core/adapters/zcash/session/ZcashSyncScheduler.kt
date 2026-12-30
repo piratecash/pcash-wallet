@@ -10,6 +10,7 @@ import cash.p.terminal.core.managers.OfflineModeManager
 import cash.p.terminal.core.managers.isNetworkPaused
 import cash.p.terminal.core.tryOrNull
 import cash.p.terminal.modules.pin.core.UptimeProvider
+import cash.p.zcash.PublicLookupConsent
 import io.horizontalsystems.core.IBackgroundManager
 import io.horizontalsystems.core.DispatcherProvider
 import io.horizontalsystems.core.entities.BlockchainType
@@ -83,12 +84,13 @@ class ZcashSyncScheduler(
     private suspend fun runTick(session: ZcashSession): Long {
         selector.evaluateIfDue()
         if (!prepareTransparentIndex(session)) return POLL_INTERVAL_MS
-        maybeDiscover(session)
-        val searchPending = searchAddresses(session)
+        val publicLookup = session.privateLookup.takeConsent()
+        maybeDiscover(session, publicLookup)
+        val searchPending = searchAddresses(session, publicLookup)
         // The walks may have taken long enough for offline mode to arrive in the meantime.
         if (session.isNetworkPaused()) return POLL_INTERVAL_MS
         val breaksBefore = prober.streamBreaks()
-        val result = session.sync(blockDownloadPolicy.blockDownload)
+        val result = session.sync(blockDownloadPolicy.blockDownload, publicLookup)
         if (result !is ZcashSessionResult.Success) {
             remove(session)
             return 0
@@ -117,10 +119,13 @@ class ZcashSyncScheduler(
      * instead of racing it. Failures are swallowed and only reschedule — discovery must never
      * propagate into [runTick] and kill the loop.
      */
-    private suspend fun maybeDiscover(session: ZcashSession) {
-        if (!isDiscoveryDue(session.discovery.mark)) return
+    private suspend fun maybeDiscover(session: ZcashSession, publicLookup: PublicLookupConsent?) {
+        if (publicLookup == null && !isDiscoveryDue(session.discovery.mark)) return
         val epoch = backgroundManager.foregroundEpoch.value
-        val succeeded = tryOrNull { session.discoverForEpoch(epoch) } == true
+        val lookupChanges = session.privateLookup.changes
+        val succeeded = tryOrNull { session.discoverForEpoch(epoch, publicLookup) } == true
+        // A walk the change of the setting ended is repeated at once under the new one.
+        if (!succeeded && lookupChanges != session.privateLookup.changes) return
         session.discovery.mark = ZcashDiscoveryMark(epoch, uptimeProvider.uptime, succeeded)
         tryOrNull { transparentIndexStore.raiseFromHistory(session) }
     }
@@ -133,11 +138,11 @@ class ZcashSyncScheduler(
         loggingFailure("Transparent index preparation") { transparentIndexStore.prepare(session) } != null
 
     /** Foreground and online only. Returns whether more of the search is due right away. */
-    private suspend fun searchAddresses(session: ZcashSession): Boolean {
+    private suspend fun searchAddresses(session: ZcashSession, publicLookup: PublicLookupConsent?): Boolean {
         val deadline = uptimeProvider.uptime + SEARCH_TURN_BUDGET_MS
         var pending = false
         while (backgroundManager.inForeground && !session.isNetworkPaused()) {
-            val step = loggingFailure("Address search chunk") { addressSearch.runStep(session) }
+            val step = loggingFailure("Address search chunk") { addressSearch.runStep(session, publicLookup) }
             pending = step == ZcashAddressSearchStep.MORE_PENDING
             if (!pending || uptimeProvider.uptime >= deadline) break
         }

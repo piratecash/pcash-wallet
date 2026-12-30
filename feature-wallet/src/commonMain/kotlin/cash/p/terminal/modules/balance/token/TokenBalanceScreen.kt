@@ -108,7 +108,6 @@ import cash.p.terminal.modules.receive.ReceivePage
 import cash.p.terminal.modules.send.SendResult
 import cash.p.terminal.modules.send.isInFlightOrSent
 import cash.p.terminal.modules.sendtokenselect.PrefilledData
-import cash.p.terminal.modules.syncerror.closeSyncErrorDialogUnlessFailing
 import cash.p.terminal.modules.syncerror.showSyncErrorDialog
 import cash.p.terminal.modules.transactionInfo.TransactionInfoPage
 import cash.p.terminal.modules.transactions.AmlCheckInfoBottomSheet
@@ -214,7 +213,6 @@ import cash.p.terminal.ui.compose.components.CoinIconWithSyncProgress
 import cash.p.terminal.ui.compose.components.ListEmptyView
 import cash.p.terminal.ui_compose.BottomSheetHeader
 import cash.p.terminal.ui_compose.CoinFragmentInput
-import cash.p.terminal.ui_compose.ScreenSecurityState
 import cash.p.terminal.ui_compose.TransparentModalBottomSheet
 import cash.p.terminal.ui_compose.components.AppBar
 import cash.p.terminal.ui_compose.components.BalanceActionButton
@@ -524,28 +522,6 @@ internal fun TokenBalanceScreenContent(
         actions = actions,
         onDismissInfoModal = { activeInfoModal = null },
     )
-}
-
-@Composable
-private fun TokenBalanceSyncErrorEffect(
-    failedIconVisible: Boolean,
-    balanceViewItem: BalanceViewItem?,
-    isLocked: Boolean,
-    navigation: HSNavigation,
-    onSyncErrorClick: (BalanceViewItem) -> Unit,
-) {
-    val currentOnSyncErrorClick by rememberUpdatedState(onSyncErrorClick)
-    LaunchedEffect(failedIconVisible) {
-        if (balanceViewItem != null && shouldAutoShowSyncError(
-                failedIconVisible,
-                isLocked || ScreenSecurityState.isAppLocked,
-            )
-        ) {
-            currentOnSyncErrorClick(balanceViewItem)
-        } else if (!failedIconVisible) {
-            navigation.closeSyncErrorDialogUnlessFailing(emptyList())
-        }
-    }
 }
 
 @Composable
@@ -1964,11 +1940,6 @@ internal fun TokenOfflineSection(
     }
 }
 
-// Never auto-open the wallet sync-error sheet while the app is locked: it lives in its
-// own Window and would leak wallet UI above the calculator/PIN disguise (deanonymization).
-internal fun shouldAutoShowSyncError(failedIconVisible: Boolean, appLocked: Boolean): Boolean =
-    failedIconVisible && !appLocked
-
 internal fun shouldShowNotSyncedRetry(failedIconVisible: Boolean, loadFailed: Boolean): Boolean =
     failedIconVisible || loadFailed
 
@@ -2027,7 +1998,8 @@ private fun onSyncErrorClicked(
                 wallet,
                 errorMessage,
                 syncErrorDetails.isBlockedByProvider,
-                syncErrorDetails.isDeviceError
+                syncErrorDetails.isDeviceError,
+                syncErrorDetails.privateLookup,
             )
         }
 

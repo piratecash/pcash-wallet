@@ -11,6 +11,7 @@ import cash.p.terminal.core.adapters.zcash.zcashAppLogger
 import cash.p.terminal.core.adapters.zcash.zcashKey
 import cash.p.terminal.core.managers.RestoreSettingsManager
 import cash.p.terminal.core.managers.ZcashBirthdayProvider
+import cash.p.terminal.core.managers.ZcashPrivateLookupManager
 import cash.p.terminal.core.managers.ZcashServerManager
 import cash.p.terminal.core.managers.sanitizeNetworkUrl
 import cash.p.terminal.core.tryOrNull
@@ -47,6 +48,7 @@ class ZcashWalletOpenerImpl(
     private val birthdayProvider: ZcashBirthdayProvider,
     private val dbKeyProvider: ZcashDbKeyProvider,
     private val serverManager: ZcashServerManager,
+    private val privateLookupManager: ZcashPrivateLookupManager,
     private val failureReporter: ZcashDatabaseFailureReporter,
     private val addressSearch: ZcashAddressSearch,
 ) : ZcashWalletOpener {
@@ -80,6 +82,7 @@ class ZcashWalletOpenerImpl(
                 "deepSweep=${!databaseFiles.isPristine(accountId)} " +
                 "legacyDir=${if (databaseFiles.legacyDir.exists()) "present" else "absent"} " +
                 "server=${sanitizeNetworkUrl(server.url)} transport=${server.transport} " +
+                "privateLookup=${privateLookupManager.config.mode} " +
                 "accountType=${wallet.account.type::class.simpleName} dir=$dirState"
         )
         val (zcashWallet, existing, dbAccountId) = openAndRestore(wallet, server, dbKey, logger)
@@ -157,15 +160,16 @@ class ZcashWalletOpenerImpl(
         logger: AppLogger,
     ): ZcashWallet {
         val dbPath = databaseFiles.databaseFile(accountId).path
+        val privateLookup = privateLookupManager.config
         try {
-            return ZcashWallet.open(dbPath, ZcashNetwork.MAIN, server, dbKey.bytes)
+            return ZcashWallet.open(dbPath, ZcashNetwork.MAIN, server, dbKey.bytes, privateLookup)
         } catch (e: ZcashException) {
             if (!e.isZcashDatabaseUnreadable()) throw e
             val erased = withContext(NonCancellable) { eraseUnreadableDatabase(accountId) }
             logger.warning("open: database unreadable erased=$erased")
             if (!erased) throw e
         }
-        return ZcashWallet.open(dbPath, ZcashNetwork.MAIN, server, dbKey.bytes)
+        return ZcashWallet.open(dbPath, ZcashNetwork.MAIN, server, dbKey.bytes, privateLookup)
     }
 
     /** False leaves the key in place, so the next open tries again. */

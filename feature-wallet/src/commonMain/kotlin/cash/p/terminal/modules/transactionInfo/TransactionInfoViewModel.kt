@@ -1,5 +1,6 @@
 package cash.p.terminal.modules.transactionInfo
 
+import co.touchlab.kermit.Logger
 import org.jetbrains.compose.resources.StringResource
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,6 +51,8 @@ class TransactionInfoViewModel(
     private val wallet: Wallet? = null,
 ) : ViewModel() {
 
+    private val logger = Logger.withTag("TransactionInfoViewModel")
+
     val smartMiddleEnabled: StateFlow<Boolean> = transactionSettings.smartMiddleEnabledFlow
 
     val balanceHidden: Boolean
@@ -81,6 +84,15 @@ class TransactionInfoViewModel(
 
     var lastRebroadcastAt by mutableStateOf<Instant?>(null)
         private set
+
+    var detailsLoading by mutableStateOf(false)
+        private set
+
+    /** One-shot: the details could not be loaded. */
+    var detailsFailed by mutableStateOf(false)
+        private set
+
+    val detailsServer: String by service::detailsServer
 
     /** One-shot message to show; null while there is nothing to show. */
     var deliveryMessage by mutableStateOf<TransactionDeliveryMessage?>(null)
@@ -178,6 +190,29 @@ class TransactionInfoViewModel(
             deliveryMessage = TransactionDeliveryMessage.Rebroadcast(outcome)
             rebroadcastInProgress = false
         }
+    }
+
+    fun loadDetailsPublicly(server: String) {
+        val wallet = wallet ?: return
+        // Offline Mode is handled by the tap's recovery sheet; a blocked call is a silent no-op.
+        if (detailsLoading || offlineOperationGate.isBlocked(wallet)) return
+        detailsLoading = true
+        viewModelScope.launch {
+            try {
+                service.fetchDetailsPublicly(server)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                // The message is the server's and may name the transaction.
+                logger.w { "Failed to load transaction details: ${error::class.simpleName}" }
+                detailsFailed = true
+            }
+            detailsLoading = false
+        }
+    }
+
+    fun onDetailsFailedShown() {
+        detailsFailed = false
     }
 
     fun onDeliveryMessageShown() {

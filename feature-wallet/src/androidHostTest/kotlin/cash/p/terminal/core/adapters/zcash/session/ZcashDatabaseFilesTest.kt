@@ -56,6 +56,17 @@ class ZcashDatabaseFilesTest {
     }
 
     @Test
+    fun delete_privateLookupFolder_removesItWithItsFiles() {
+        writeDatabase()
+        val folder = File(databaseFiles.databaseFile(ACCOUNT_ID).path + ".pir")
+        folder.mkdirs()
+        File(folder, "history.sqlite3").writeText("addresses")
+
+        assertTrue(databaseFiles.delete(ACCOUNT_ID))
+        assertFalse(folder.exists())
+    }
+
+    @Test
     fun delete_alreadyCleanAccount_reportsSuccess() {
         assertTrue(databaseFiles.delete(ACCOUNT_ID))
     }

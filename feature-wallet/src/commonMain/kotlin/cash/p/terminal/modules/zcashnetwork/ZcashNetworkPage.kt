@@ -3,6 +3,8 @@ package cash.p.terminal.modules.zcashnetwork
 import androidx.compose.runtime.Composable
 import cash.p.terminal.modules.blockchainstatus.blockchainStatusOpener
 import cash.p.terminal.modules.zcashnetwork.addserver.AddZcashServerPage
+import cash.p.terminal.modules.zcashnetwork.privatelookup.PrivateLookupModeSheet
+import cash.p.terminal.modules.zcashnetwork.privatelookup.PrivateLookupServerPage
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.navigateUpSafely
@@ -28,6 +30,9 @@ class ZcashNetworkPage(private val blockchain: Blockchain) : HSPage() {
         val addServerLauncher = navigation.rememberResultLauncher<AddZcashServerPage.Result> {
             hudMessenger.showSuccess(addedText)
         }
+        val lookupModeLauncher = navigation.rememberResultLauncher<PrivateLookupModeSheet.Result> {
+            viewModel.onSelectLookupMode(it.mode)
+        }
         ZcashNetworkScreen(
             uiState = viewModel.uiState,
             blockchain = blockchain,
@@ -38,8 +43,12 @@ class ZcashNetworkPage(private val blockchain: Blockchain) : HSPage() {
                     viewModel.onDelete(it)
                     hudMessenger.showError(removedText)
                 },
+                onAdd = { addServerLauncher.slideFromBottom(AddZcashServerPage()) },
             ),
-            onAddServerClick = { addServerLauncher.slideFromBottom(AddZcashServerPage()) },
+            onLookupModeClick = {
+                lookupModeLauncher.slideFromBottom(PrivateLookupModeSheet(viewModel.uiState.lookupMode))
+            },
+            onLookupServerClick = { navigation.slideFromBottom(PrivateLookupServerPage()) },
             onStatusClick = openStatus?.let { { it(blockchain) } },
             onClose = navigation::navigateUpSafely,
         )
