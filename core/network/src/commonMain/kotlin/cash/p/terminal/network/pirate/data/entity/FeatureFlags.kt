@@ -1,5 +1,6 @@
 package cash.p.terminal.network.pirate.data.entity
 
+import cash.p.terminal.network.data.serializers.FlexibleNullableBigDecimalSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -7,11 +8,13 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
+import java.math.BigDecimal
 
 /** The defaults apply until the server answers, and to every field its answer lacks. */
 @Serializable
 data class FeatureFlags(
     val sdk: SdkFlags = SdkFlags(),
+    val cex: CexFlags = CexFlags(),
     @SerialName("cex_providers")
     val cexProviders: Map<String, CexProviderFlags> = mapOf(
         "changenow" to CexProviderFlags(enabled = true, fixedRateEnabled = true),
@@ -23,6 +26,10 @@ data class FeatureFlags(
     ),
     val markets: MarketsFlags = MarketsFlags(),
 ) {
+    /** Swaps worth less are not sent to the provider. Its own minimum wins even when it is below the common one. */
+    fun cexMinAmountUsd(providerId: String): BigDecimal =
+        cexProviders[providerId]?.minAmountUsd ?: cex.minAmountUsd ?: DEFAULT_CEX_MIN_AMOUNT_USD
+
     companion object {
         private val json = Json {
             ignoreUnknownKeys = true
@@ -47,11 +54,24 @@ data class ZcashFlags(
     val saplingPauseDate: String? = "2027-01-12",
 )
 
+private val DEFAULT_CEX_MIN_AMOUNT_USD = BigDecimal.ONE
+
+@Serializable
+data class CexFlags(
+    @SerialName("min_amount_usd")
+    @Serializable(with = FlexibleNullableBigDecimalSerializer::class)
+    val minAmountUsd: BigDecimal? = DEFAULT_CEX_MIN_AMOUNT_USD,
+)
+
+/** @property minAmountUsd null when the provider has no minimum of its own and the common one applies. */
 @Serializable
 data class CexProviderFlags(
     val enabled: Boolean = true,
     @SerialName("fixed_rate_enabled")
     val fixedRateEnabled: Boolean = true,
+    @SerialName("min_amount_usd")
+    @Serializable(with = FlexibleNullableBigDecimalSerializer::class)
+    val minAmountUsd: BigDecimal? = null,
 )
 
 @Serializable

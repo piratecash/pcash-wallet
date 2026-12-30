@@ -298,19 +298,20 @@ class SwapQuoteServiceFixedRateTest : SwapQuoteServiceFixedRateFixture() {
     }
 
     @Test
-    fun belowCexMinimum_fixedRateIsNotAskedAndMinimumShown() = runTest {
+    fun belowCexMinimum_fixedRateIsNotAskedAndItsOwnMinimumShown() = runTest {
         fixedRateAnswers { fixedQuote("80") }
-        coEvery { fetch.findSupportedProviders(any(), any(), any(), any()) } returns
-            listOf(FetchSwapQuotesUseCase.SupportedProvider(fixedProvider, nativeExactOut = false))
+        supportsEveryPair(fetch)
+        every { other.isCex } returns true
+        flags.value = flagsWithMinimums(common = "10", "fixed" to "25")
         val service = fixedService()
 
-        coEvery { cexMinimumAmount.belowMinimum(any(), any()) } returns BigDecimal.TEN
+        priceIs(tokenIn, "1")
         service.setAmount(BigDecimal.ONE, SwapAmountDirection.In)
         advanceUntilIdle()
 
         val error = service.state.error as SwapDepositTooSmall
         assertTrue(error.belowCexThreshold)
-        assertEquals(BigDecimal.TEN, error.minValue)
+        assertEquals(BigDecimal("25"), error.minValue)
         assertNull(service.state.quote)
         coVerify(exactly = 0) { fetchFixedRateQuoteUseCase(any(), any(), any(), BigDecimal.ONE, any()) }
     }
