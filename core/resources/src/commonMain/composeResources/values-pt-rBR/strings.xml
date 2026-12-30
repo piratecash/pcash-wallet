@@ -2251,6 +2251,11 @@ O aplicativo permite que você crie um backup com uma senha simples para sua con
     <string name="update_interval_day_full">1 dia</string>
     <string name="update_interval_week_full">1 semana</string>
     <string name="update_interval_month_full">1 mês</string>
+    <string name="zcash_sapling_pause_title">Possível pausa do Sapling</string>
+    <string name="zcash_sapling_pause_text">A partir de %1$s, os saques do Sapling podem ser suspensos. É melhor transferir com antecedência as moedas do ZEC Shielded (Sapling) para um endereço ZEC Unified.</string>
+    <string name="zcash_sapling_pause_text_key_wallet">A partir de %1$s, os saques do Sapling podem ser suspensos. Esta carteira foi criada a partir de uma chave, sem frase de recuperação. É melhor transferir com antecedência as moedas para o endereço ZEC Unified de uma carteira com frase de recuperação: após uma pausa, recuperar o acesso com a chave pode demorar mais ou ser impossível.</string>
+    <string name="zcash_sapling_paused_queued">Os saques do Sapling estão suspensos. A transferência está na fila; se falhar, as moedas continuam suas.</string>
+    <string name="zcash_sapling_paused_raw">Os saques do Sapling estão suspensos. Se a transferência falhar, as moedas continuam suas.</string>
     <string name="balance_zcash_migration_required">Migração obrigatória</string>
     <string name="balance_zcash_migration_title">Migração para Ironwood</string>
     <string name="balance_zcash_migration_description">Atualização da rede Zcash:\nMova seu ZEC do pool Orchard para o novo pool Ironwood. Seus fundos estão seguros.</string>

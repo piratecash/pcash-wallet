@@ -58,7 +58,7 @@ fun SendResultHud(
             )
 
             is SendResult.SentButQueued -> hud.showWarning(
-                Translator.getString(Res.string.send_success_queued),
+                Translator.getString(sendResult.reason ?: Res.string.send_success_queued),
                 SnackbarDuration.LONG,
             )
 

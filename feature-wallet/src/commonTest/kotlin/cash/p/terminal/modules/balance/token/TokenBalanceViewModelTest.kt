@@ -28,6 +28,8 @@ import cash.p.terminal.core.managers.PoisonAddressManager
 import cash.p.terminal.core.usecase.UpdateSwapProviderTransactionsStatusUseCase
 import cash.p.terminal.modules.contacts.ContactsRepository
 import cash.p.terminal.core.managers.PriceManager
+import cash.p.terminal.core.managers.SaplingPauseWarning
+import cash.p.terminal.core.managers.SaplingPauseWarningProvider
 import cash.p.terminal.core.managers.StackingInfo
 import cash.p.terminal.core.managers.StackingManager
 import cash.p.terminal.modules.balance.token.TokenBalanceModule.HistoryRescanCardState
@@ -146,6 +148,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.time.Instant
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -238,6 +241,8 @@ class TokenBalanceViewModelTest : KoinTest {
 
     private lateinit var testWallet: Wallet
 
+    private val saplingWarning = MutableStateFlow<SaplingPauseWarning?>(null)
+
     @get:Rule
     val koinRule = KoinTestRule.create {
         modules(
@@ -259,6 +264,7 @@ class TokenBalanceViewModelTest : KoinTest {
                 }
                 single { addressLabelManager }
                 single { evmBlockchainManager }
+                single<SaplingPauseWarningProvider> { mockk { every { warningFlow(any()) } returns saplingWarning } }
                 single { addressSearch }
                 single { syncScheduler }
             }
@@ -845,6 +851,24 @@ class TokenBalanceViewModelTest : KoinTest {
         advanceUntilIdle()
 
         assertEquals(true, viewModel.uiState.isShowShieldFunds)
+    }
+
+    @Test
+    fun uiState_saplingPauseWarning_shownOnTheShieldedPageOnly() = runTest(dispatcher) {
+        saplingWarning.value = SaplingPauseWarning("account", Instant.parse("2027-01-12T00:00:00Z"), keyOnly = false)
+
+        for (spec in TokenType.AddressSpecType.entries) {
+            testWallet = createTestWallet(
+                blockchainType = BlockchainType.Zcash,
+                blockchainName = "Zcash",
+                tokenType = TokenType.AddressSpecTyped(spec),
+            )
+            val viewModel = createViewModel()
+            advanceUntilIdle()
+
+            val expected = saplingWarning.value.takeIf { spec == TokenType.AddressSpecType.Shielded }
+            assertEquals(spec.name, expected, viewModel.uiState.saplingPauseWarning)
+        }
     }
 
     private val postQuantumShieldableFlow = MutableStateFlow(false)

@@ -2239,6 +2239,11 @@
     <string name="update_interval_day_full">1天</string>
     <string name="update_interval_week_full">1周</string>
     <string name="update_interval_month_full">1个月</string>
+    <string name="zcash_sapling_pause_title">Sapling 可能暂停</string>
+    <string name="zcash_sapling_pause_text">从%1$s起，Sapling 提款可能会暂停。建议提前将 ZEC Shielded (Sapling) 中的币转到 ZEC Unified 地址。</string>
+    <string name="zcash_sapling_pause_text_key_wallet">从%1$s起，Sapling 提款可能会暂停。此钱包由密钥创建，没有助记词。建议提前将币转到有助记词的钱包的 ZEC Unified 地址：暂停之后，用密钥恢复访问可能需要更长时间，甚至无法恢复。</string>
+    <string name="zcash_sapling_paused_queued">Sapling 提款已暂停。转账正在排队；如果未能完成，币仍归您所有。</string>
+    <string name="zcash_sapling_paused_raw">Sapling 提款已暂停。如果转账未能完成，币仍归您所有。</string>
     <string name="balance_zcash_migration_required">需要迁移</string>
     <string name="balance_zcash_migration_title">迁移至 Ironwood</string>
     <string name="balance_zcash_migration_description">Zcash 网络升级：\n将您的 ZEC 从 Orchard 池迁移至新的 Ironwood 池。您的资金是安全的。</string>

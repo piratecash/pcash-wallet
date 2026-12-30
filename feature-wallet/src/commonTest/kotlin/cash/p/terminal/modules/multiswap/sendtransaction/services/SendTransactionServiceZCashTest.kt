@@ -7,7 +7,9 @@ import cash.p.terminal.core.ZcashFeeEstimate
 import cash.p.terminal.core.adapters.zcash.ZcashAdapter
 import cash.p.terminal.core.managers.PendingTransactionRegistrar
 import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionData
+import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionResult
 import cash.p.terminal.modules.offline.OfflineOperationGate
+import cash.p.terminal.modules.send.SendResult
 import cash.p.terminal.wallet.IAdapterManager
 import cash.p.terminal.wallet.MarketKitWrapper
 import cash.p.terminal.wallet.Token
@@ -16,9 +18,12 @@ import cash.p.terminal.wallet.entities.Coin
 import cash.p.terminal.wallet.entities.TokenType
 import cash.p.terminal.wallet.hardware.HardwareSigningException
 import cash.p.terminal.wallet.useCases.WalletUseCase
+import cash.p.zcash.BroadcastResult
+import cash.p.zcash.BroadcastStatus
 import cash.p.terminal.core.ethereum.CautionViewItem
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.Swap_ErrorInsufficientBalance
+import cash.p.terminal.resources.zcash_sapling_paused_queued
 import cash.p.terminal.strings.helpers.TranslatableString
 import io.horizontalsystems.bitcoincore.storage.UtxoFilters
 import io.horizontalsystems.core.CurrencyManager
@@ -272,6 +277,22 @@ class SendTransactionServiceZCashTest : KoinTest {
         assertTrue(service.stateFlow.value.cautions.isEmpty())
         assertFails { service.send() }
         coVerify(exactly = 1) { adapter.send(any(), "t1next", any()) }
+    }
+
+    @Test
+    fun send_nodePausesSapling_isQueuedWithTheReason() = runTest(dispatcher) {
+        coEvery { adapter.validate(any()) } returns ZcashAdapter.ZCashAddressType.Transparent
+        coEvery { adapter.send(any(), any(), any()) } returns BroadcastResult(
+            errorCode = 0,
+            message = "txid",
+            status = BroadcastStatus.QUEUED,
+            saplingFrozen = true,
+        )
+
+        val result = startedService(address = "t1valid").send()
+
+        val queued = SendResult.SentButQueued("txid", Res.string.zcash_sapling_paused_queued)
+        assertEquals(SendTransactionResult.ZCash(queued), result)
     }
 
     @Test

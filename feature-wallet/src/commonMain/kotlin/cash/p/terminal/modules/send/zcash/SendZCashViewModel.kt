@@ -36,6 +36,7 @@ import cash.p.terminal.resources.send_error_amount_unavailable
 import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.IAdapterManager
 import cash.p.terminal.wallet.Wallet
+import cash.p.zcash.BroadcastResult
 import io.horizontalsystems.core.collectWith
 import cash.p.terminal.modules.send.BaseSendViewModel
 import io.horizontalsystems.core.DispatcherProvider
@@ -306,12 +307,12 @@ class SendZCashViewModel(
                 memo = memoState.memo,
                 availableBalance = amountState.availableBalance,
             )
-            val txId = pendingRegistrar.broadcasting(draft) {
+            val result = pendingRegistrar.broadcasting(draft, BroadcastResult::message) {
                 adapter.send(amount, address.hex, memoState.memo)
             }
 
             onSendSuccess(address.hex)
-            sendResult = SendResult.Sent(txId)
+            sendResult = result.toSendResult()
             zcashLogger.i { "Send completed" }
         } catch (e: Throwable) {
             if (e.isHardwareWalletCancelled()) {

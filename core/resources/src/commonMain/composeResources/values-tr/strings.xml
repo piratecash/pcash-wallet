@@ -2252,6 +2252,11 @@ Uygulama, kolaylık sağlaması için basit bir şifreyle yedek oluşturmanıza 
     <string name="update_interval_day_full">1 gün</string>
     <string name="update_interval_week_full">1 hafta</string>
     <string name="update_interval_month_full">1 ay</string>
+    <string name="zcash_sapling_pause_title">Olası Sapling duraklatması</string>
+    <string name="zcash_sapling_pause_text">Sapling\u0027den çekimler %1$s tarihinden itibaren duraklatılabilir. Coinlerinizi ZEC Shielded (Sapling) bakiyesinden bir ZEC Unified adresine önceden aktarmanız daha iyi olur.</string>
+    <string name="zcash_sapling_pause_text_key_wallet">Sapling\u0027den çekimler %1$s tarihinden itibaren duraklatılabilir. Bu cüzdan, kurtarma ifadesi olmadan bir anahtardan oluşturuldu. Coinlerinizi, kurtarma ifadesi olan bir cüzdanın ZEC Unified adresine önceden aktarmanız daha iyi olur: duraklatmadan sonra anahtarla erişimi geri kazanmak daha uzun sürebilir veya imkânsız olabilir.</string>
+    <string name="zcash_sapling_paused_queued">Sapling\u0027den çekimler duraklatıldı. Transfer sırada bekliyor; gerçekleşmezse coinler sizde kalır.</string>
+    <string name="zcash_sapling_paused_raw">Sapling\u0027den çekimler duraklatıldı. Transfer gerçekleşmezse coinler sizde kalır.</string>
     <string name="balance_zcash_migration_required">Geçiş gerekli</string>
     <string name="balance_zcash_migration_title">Ironwood\u0027a Geçiş</string>
     <string name="balance_zcash_migration_description">Zcash ağı yükseltmesi:\nZEC\u0027inizi Orchard havuzundan yeni Ironwood havuzuna taşıyın. Fonlarınız güvendedir.</string>

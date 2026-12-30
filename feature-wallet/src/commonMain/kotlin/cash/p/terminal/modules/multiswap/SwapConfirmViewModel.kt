@@ -736,7 +736,7 @@ class SwapConfirmViewModel(
         if (sendResult !is SendResult.MaybeSent) onSendSuccess(recipientAddress)
         completeMultiSwap(multiSwap, sent)
         onTransactionCompleted(transaction, sent)
-        return if (sent.queued) SendResult.SentButQueued() else SendResult.Sent()
+        return sent.queuedResult ?: SendResult.Sent()
     }
 
     private suspend fun restoreOrder(order: SwapProviderTransaction, multiSwap: PendingMultiSwap?) {
@@ -941,9 +941,13 @@ private fun criticalErrorCaution(error: String): CautionViewItem = HSCaution(
     description = TranslatableString.PlainString(error),
 ).toCautionViewItem()
 
-private val SendTransactionResult.queued: Boolean
-    get() = this is SendTransactionResult.Btc && isQueued ||
-        this is SendTransactionResult.Beam && result is SendResult.SentButQueued
+private val SendTransactionResult.queuedResult: SendResult.SentButQueued?
+    get() = when (this) {
+        is SendTransactionResult.Btc -> if (isQueued) SendResult.SentButQueued() else null
+        is SendTransactionResult.Beam -> result as? SendResult.SentButQueued
+        is SendTransactionResult.ZCash -> result as? SendResult.SentButQueued
+        else -> null
+    }
 
 private val BackendChangeNowResponseError.changeNowCriticalError: String
     get() = when (error) {

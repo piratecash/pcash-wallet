@@ -12,20 +12,26 @@ class NotBroadcastException(override val cause: Throwable) : Exception(cause)
  * every other failure, cancellation included, may already have been accepted by the network, and a
  * row removed there would return the amount to the available balance and invite a second send.
  */
-suspend fun PendingTransactionRegistrar.broadcasting(
+suspend fun <T> PendingTransactionRegistrar.broadcasting(
     draft: PendingTransactionDraft,
-    broadcast: suspend () -> String,
-): String {
+    txId: (T) -> String,
+    broadcast: suspend () -> T,
+): T {
     val draftId = register(draft)
-    val txId = try {
+    val result = try {
         broadcast()
     } catch (e: NotBroadcastException) {
         withContext(NonCancellable) { deleteFailed(draftId) }
         throw e.cause
     }
-    updateTxId(draftId, txId)
-    return txId
+    updateTxId(draftId, txId(result))
+    return result
 }
+
+suspend fun PendingTransactionRegistrar.broadcasting(
+    draft: PendingTransactionDraft,
+    broadcast: suspend () -> String,
+): String = broadcasting(draft, txId = { it }, broadcast)
 
 interface PendingTransactionRegistrar {
     /**

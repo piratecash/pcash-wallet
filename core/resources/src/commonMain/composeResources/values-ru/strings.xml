@@ -2429,6 +2429,11 @@
     <string name="update_source_fdroid">F-Droid</string>
     <string name="update_source_github">GitHub</string>
     <string name="file_size_megabytes">%1$d МБ</string>
+    <string name="zcash_sapling_pause_title">Возможна пауза Sapling</string>
+    <string name="zcash_sapling_pause_text">С %1$s вывод из Sapling могут приостановить. Лучше заранее перевести монеты из ZEC Shielded (Sapling) на адрес ZEC Unified.</string>
+    <string name="zcash_sapling_pause_text_key_wallet">С %1$s вывод из Sapling могут приостановить. Этот кошелёк создан из ключа, без seed-фразы. Лучше заранее перевести монеты на адрес ZEC Unified кошелька с seed-фразой: после паузы восстановить доступ по ключу может быть дольше или невозможно.</string>
+    <string name="zcash_sapling_paused_queued">Вывод из Sapling приостановлен. Перевод ждёт в очереди; если он не пройдёт, монеты останутся вашими.</string>
+    <string name="zcash_sapling_paused_raw">Вывод из Sapling приостановлен. Если перевод не пройдёт, монеты останутся вашими.</string>
     <string name="balance_zcash_migration_required">Миграция обязательна</string>
     <string name="balance_zcash_migration_title">Миграция на Ironwood</string>
     <string name="balance_zcash_migration_description">Обновление сети Zcash:\nПереместите свои ZEC из пула Orchard в новый пул Ironwood. Ваши средства в безопасности.</string>

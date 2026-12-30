@@ -2404,6 +2404,11 @@
     <string name="update_interval_day_full">1 день</string>
     <string name="update_interval_week_full">1 тиждень</string>
     <string name="update_interval_month_full">1 місяць</string>
+    <string name="zcash_sapling_pause_title">Можлива пауза Sapling</string>
+    <string name="zcash_sapling_pause_text">З %1$s виведення із Sapling можуть призупинити. Краще заздалегідь переказати монети із ZEC Shielded (Sapling) на адресу ZEC Unified.</string>
+    <string name="zcash_sapling_pause_text_key_wallet">З %1$s виведення із Sapling можуть призупинити. Цей гаманець створено з ключа, без seed-фрази. Краще заздалегідь переказати монети на адресу ZEC Unified гаманця із seed-фразою: після паузи відновити доступ за ключем може бути довше або неможливо.</string>
+    <string name="zcash_sapling_paused_queued">Виведення із Sapling призупинено. Переказ чекає в черзі; якщо він не пройде, монети залишаться вашими.</string>
+    <string name="zcash_sapling_paused_raw">Виведення із Sapling призупинено. Якщо переказ не пройде, монети залишаться вашими.</string>
     <string name="balance_zcash_migration_required">Міграція обов\u0027язкова</string>
     <string name="balance_zcash_migration_title">Міграція на Ironwood</string>
     <string name="balance_zcash_migration_description">Оновлення мережі Zcash:\nПеремістіть свої ZEC із пулу Orchard до нового пулу Ironwood. Ваші кошти в безпеці.</string>

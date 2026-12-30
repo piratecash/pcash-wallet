@@ -94,6 +94,7 @@ import cash.p.terminal.modules.balance.ui.ExcludedFromTotalBadge
 import cash.p.terminal.modules.balance.ui.ExcludedFromTotalInfoSheet
 import cash.p.terminal.modules.balance.ui.FlipHiddenBalanceInfoHost
 import cash.p.terminal.modules.balance.ui.HideBalanceToggle
+import cash.p.terminal.modules.balance.ui.SaplingPauseNotice
 import cash.p.terminal.modules.blockchainstatus.BlockchainStatusButton
 import cash.p.terminal.modules.blockchainstatus.BlockchainStatusPage
 import cash.p.terminal.modules.coin.CoinPage
@@ -1302,6 +1303,10 @@ private fun TokenBalanceHeaderAlerts(
             )
         }
         LockedBalanceSection(balanceViewItem, uiState.moneroAwaiting)
+        uiState.saplingPauseWarning?.let {
+            VSpacer(height = 8.dp)
+            SaplingPauseNotice(it)
+        }
         balanceViewItem.warning?.let {
             VSpacer(height = 8.dp)
             TextImportantWarning(

@@ -10,6 +10,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import kotlin.time.Instant
 
 object DateHelper {
 
@@ -66,3 +67,6 @@ object DateHelper {
 internal expect fun is24HourFormat(): Boolean
 
 internal expect fun bestDateTimePattern(locale: Locale, skeleton: String): String
+
+/** A calendar date kept as midnight UTC: in the device's zone it could become the day before. */
+expect fun formatUtcDay(instant: Instant, skeleton: String): String

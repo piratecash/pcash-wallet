@@ -105,9 +105,11 @@ class ZcashAdapterBroadcastReservationTest : ZcashAdapterTestFixture() {
         coEvery { session.broadcastReserved(any()) } returns
             ZcashSessionResult.Success(BroadcastResult(errorCode = 0, message = TX_ID, status = BroadcastStatus.QUEUED))
 
-        val txId = registrar.broadcasting(draft) { adapter.send(AMOUNT, RECIPIENT, memo = "") }
+        val result = registrar.broadcasting(draft, BroadcastResult::message) {
+            adapter.send(AMOUNT, RECIPIENT, memo = "")
+        }
 
-        assertEquals(TX_ID, txId)
+        assertEquals(BroadcastStatus.QUEUED, result.status)
         coVerify(exactly = 1) { registrar.updateTxId(DRAFT_ID, TX_ID) }
     }
 
@@ -119,7 +121,7 @@ class ZcashAdapterBroadcastReservationTest : ZcashAdapterTestFixture() {
             NotBroadcastException(ZcashException("[tex:address-taken] index 3"))
 
         assertFailsWith<ZcashAdapter.ZcashError.TexNotReady> {
-            registrar.broadcasting(draft) { adapter.send(AMOUNT, RECIPIENT, memo = "") }
+            registrar.broadcasting(draft, BroadcastResult::message) { adapter.send(AMOUNT, RECIPIENT, memo = "") }
         }
         coVerify(exactly = 1) { registrar.deleteFailed(DRAFT_ID) }
     }

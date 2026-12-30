@@ -25,6 +25,8 @@ import cash.p.terminal.core.managers.OfflineModeManager
 import cash.p.terminal.core.managers.PendingTransactionRegistrar
 import cash.p.terminal.core.managers.PoisonAddressManager
 import cash.p.terminal.core.managers.PriceManager
+import cash.p.terminal.core.managers.SaplingPauseWarning
+import cash.p.terminal.core.managers.SaplingPauseWarningProvider
 import cash.p.terminal.core.managers.StackingManager
 import cash.p.terminal.core.managers.TransactionHiddenManager
 import cash.p.terminal.core.managers.broadcasting
@@ -59,6 +61,7 @@ import cash.p.terminal.modules.balance.token.TokenBalanceModule.TokenBalanceUiSt
 import cash.p.terminal.modules.contacts.ContactsRepository
 import cash.p.terminal.modules.displayoptions.DisplayDiffOptionType
 import cash.p.terminal.modules.displayoptions.DisplayPricePeriod
+import cash.p.terminal.modules.multiswap.providers.isZcashShielded
 import cash.p.terminal.modules.send.SendResult
 import cash.p.terminal.modules.send.fee.getWarningThreshold
 import cash.p.terminal.modules.send.hardwareWalletUserMessageRes
@@ -186,6 +189,7 @@ class TokenBalanceViewModel(
     private val addressLabelManager: AddressLabelManager = getKoinInstance()
     private val pendingRegistrar: PendingTransactionRegistrar = getKoinInstance()
     private val evmBlockchainManager: EvmBlockchainManager = getKoinInstance()
+    private val saplingPauseWarningProvider: SaplingPauseWarningProvider = getKoinInstance()
 
     private val title = wallet.token.coin.name
 
@@ -220,6 +224,7 @@ class TokenBalanceViewModel(
     private var moneroReadinessJob: Job? = null
     private var moneroKeyImageSyncJob: Job? = null
     private var moneroAwaiting: MoneroAwaitingInfo? = null
+    private var saplingPauseWarning: SaplingPauseWarning? = null
     private var observedMoneroAdapter: ISendMoneroAdapter? = null
     private var moneroHardwareWallet = false
     private var moneroSpendReadiness: MoneroSpendReadiness? = null
@@ -287,6 +292,7 @@ class TokenBalanceViewModel(
     init {
         observeMoneroAdapter()
         if (wallet.token.blockchainType == BlockchainType.Zcash) observePostQuantumShieldable()
+        if (wallet.token.isZcashShielded) observeSaplingPauseWarning()
         if (addressSearchSupported) observeAddressSearch()
         if (wallet.token.blockchainType.supportsHistoryRescan) observeHistoryRescan()
 
@@ -716,6 +722,7 @@ class TokenBalanceViewModel(
         historyRescan = historyRescan,
         excludedFromTotal = excludedFromTotal,
         isWalletActive = isWalletActive,
+        saplingPauseWarning = saplingPauseWarning,
     )
 
     private fun observeHistoryRescan() {
@@ -779,6 +786,15 @@ class TokenBalanceViewModel(
                 .distinctUntilChanged { old, new -> old === new }
                 .flatMapLatest { it?.postQuantumShieldableFlow ?: flowOf(false) }
                 .collect { emitState() }
+        }
+    }
+
+    private fun observeSaplingPauseWarning() {
+        viewModelScope.launch {
+            saplingPauseWarningProvider.warningFlow(balanceService.balanceItemFlow.map { listOf(wallet) }).collect {
+                saplingPauseWarning = it
+                emitState()
+            }
         }
     }
 

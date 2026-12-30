@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cash.p.terminal.core.rememberPremiumAction
 import cash.p.terminal.feature.wallet.FaqTopic
 import cash.p.terminal.feature.wallet.WalletPlatformPages
@@ -383,6 +384,17 @@ fun BalanceItems(
                                 }
                             )
                         }
+                    }
+                }
+
+                uiState.saplingPauseWarning?.let { warning ->
+                    item {
+                        val isLocked by platformActions.appLocked.collectAsStateWithLifecycle()
+                        if (!reordering) SaplingPauseBanner(
+                            warning = warning,
+                            isLocked = isLocked,
+                            modifier = Modifier.padding(vertical = 22.dp, horizontal = 16.dp),
+                        )
                     }
                 }
 

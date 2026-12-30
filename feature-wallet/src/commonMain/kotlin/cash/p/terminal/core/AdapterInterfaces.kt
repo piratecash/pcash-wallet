@@ -23,6 +23,7 @@ import io.horizontalsystems.core.entities.BlockchainType
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.entities.BalanceData
 import cash.p.terminal.wallet.entities.TokenQuery
+import cash.p.zcash.BroadcastResult
 import io.horizontalsystems.bitcoincore.storage.UtxoFilters
 import io.horizontalsystems.solanakit.models.FullTransaction
 import io.horizontalsystems.tonkit.FriendlyAddress
@@ -65,8 +66,8 @@ interface ISendZcashAdapter : IBalanceAdapter, OfflineTransactionAdapter<SignedO
     fun paysInTwoSteps(address: String): Boolean
     /** Post-quantum inputs weigh kilobytes each, so no generic fee quote covers a payment from them either. */
     val spendsPostQuantum: Boolean
-    /** Returns the txid of the broadcast transaction. */
-    suspend fun send(amount: BigDecimal, address: String, memo: String): String
+    /** Tells a payment a node accepted from one the SDK only keeps and resends; its message is the txid. */
+    suspend fun send(amount: BigDecimal, address: String, memo: String): BroadcastResult
     /** What [send] would charge. */
     suspend fun estimateFee(amount: BigDecimal, address: String, memo: String): ZcashFeeEstimate
     /** What [address] receives from the whole balance; null when it cannot be planned right now. */

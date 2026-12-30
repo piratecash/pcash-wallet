@@ -49,7 +49,7 @@ class ZcashEmergencySender(
             ?: return AssetState.NotSent(SkipReason.Syncing)
         val draft = adapterManager.zcashPendingDraft(quote.wallet, quote.amount, quote.fee, quote.address)
         val tracked = pendingRegistrar.trackedSend(draft, BroadcastResult::message) {
-            adapter.sendWithStatus(quote.amount, quote.address, memo = "")
+            adapter.send(quote.amount, quote.address, memo = "")
         }
         val result = tracked.result ?: return tracked.failureOutcome()
         val hashes = listOf(result.message)

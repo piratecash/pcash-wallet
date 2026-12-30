@@ -5,6 +5,8 @@ import cash.p.terminal.core.BalanceSettingsStorage
 import cash.p.terminal.core.ICoinManager
 import cash.p.terminal.core.managers.OfflineModeManager
 import cash.p.terminal.core.managers.PriceManager
+import cash.p.terminal.core.managers.SaplingPauseWarning
+import cash.p.terminal.core.managers.SaplingPauseWarningProvider
 import cash.p.terminal.core.managers.SeedPhraseQrCrypto
 import cash.p.terminal.core.storage.ExcludedFromTotalWalletStorage
 import cash.p.terminal.core.storage.PendingMultiSwapStorage
@@ -87,12 +89,14 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.CoroutineContext
+import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class BalanceViewModelTest : KoinTest {
 
     private val scheduler = TestCoroutineScheduler()
     private val transferBanner = MutableStateFlow<EmergencyTransferBanner?>(null)
+    private val saplingWarning = MutableStateFlow<SaplingPauseWarning?>(null)
     private val ioExecutor = Executors.newSingleThreadExecutor { Thread(it, IO_THREAD) }
     private var ioDispatcher: CoroutineDispatcher = ioExecutor.asCoroutineDispatcher()
     private var defaultDispatcher: CoroutineDispatcher = Dispatchers.Unconfined
@@ -132,6 +136,9 @@ class BalanceViewModelTest : KoinTest {
                 }
                 single<EmergencyTransferBannerProvider> {
                     mockk { every { observe() } returns transferBanner }
+                }
+                single<SaplingPauseWarningProvider> {
+                    mockk { every { warningFlow(any()) } returns saplingWarning }
                 }
                 single<ExcludedFromTotalWalletStorage> {
                     mockk(relaxed = true) {
@@ -249,6 +256,23 @@ class BalanceViewModelTest : KoinTest {
 
         transferBanner.value = null
         assertNull(viewModel.uiState.emergencyTransferBanner)
+    }
+
+    @Test
+    fun uiState_saplingPauseWarning_shownForItsAccountOnly() {
+        setActiveAccount(ACCOUNT_ID)
+        val viewModel = createViewModel()
+        val warning = SaplingPauseWarning(ACCOUNT_ID, Instant.parse("2027-01-12T00:00:00Z"), keyOnly = false)
+
+        saplingWarning.value = warning
+        assertEquals(warning, viewModel.uiState.saplingPauseWarning)
+
+        setActiveAccount("other")
+        assertNull(viewModel.uiState.saplingPauseWarning)
+
+        setActiveAccount(ACCOUNT_ID)
+        saplingWarning.value = null
+        assertNull(viewModel.uiState.saplingPauseWarning)
     }
 
     @Test

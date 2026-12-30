@@ -6,6 +6,7 @@ import cash.p.terminal.core.ILocalStorage
 import cash.p.terminal.core.IRateAppManager
 import cash.p.terminal.core.ITermsManager
 import cash.p.terminal.core.deeplink.DeeplinkParser
+import cash.p.terminal.core.managers.MarketsTabVisibility
 import cash.p.terminal.core.managers.ReleaseNotesManager
 import cash.p.terminal.feature.logging.domain.usecase.LogLoginAttemptUseCase
 import cash.p.terminal.modules.coin.CoinPage
@@ -15,6 +16,8 @@ import cash.p.terminal.modules.walletconnect.SupportState
 import cash.p.terminal.modules.walletconnect.WCManager
 import cash.p.terminal.modules.walletconnect.WCSessionManager
 import cash.p.terminal.modules.walletconnect.list.WCListPage
+import cash.p.terminal.network.pirate.data.entity.FeatureFlags
+import cash.p.terminal.network.pirate.data.entity.MarketsFlags
 import cash.p.terminal.premium.domain.usecase.CheckPremiumUseCase
 import cash.p.terminal.premium.domain.usecase.PremiumType
 import cash.p.terminal.resources.DeeplinkScheme
@@ -89,6 +92,7 @@ class MainViewModelTest {
     private var storedMainTab: MainDestination? = null
     private val premiumTypesFlow = MutableStateFlow<Map<String, PremiumType>>(emptyMap())
     private val marketsTabEnabledFlow = MutableStateFlow(true)
+    private val flags = MutableStateFlow(FeatureFlags())
     private val pendingRequestCountFlow = MutableStateFlow(0)
     private val activeAccountLockStateFlow = MutableStateFlow(HardwareCardLockState.UNLOCKED)
 
@@ -131,6 +135,12 @@ class MainViewModelTest {
                     single { appUpdateChecker }
                     single { checkPremiumUseCase }
                     single<HardwareCardVerificationManager> { hardwareCardVerificationManager }
+                    single {
+                        MarketsTabVisibility(
+                            localStorage,
+                            mockk { every { flags } returns this@MainViewModelTest.flags },
+                        )
+                    }
                 }
             )
         }
@@ -180,6 +190,41 @@ class MainViewModelTest {
             listOf(MainDestination.Balance, MainDestination.Transactions, MainDestination.Settings),
             viewModel.uiState.mainNavItems.map { it.mainNavItem },
         )
+    }
+
+    @Test
+    fun marketsFlag_switchedOffOnTheMarketsTab_opensBalanceAndKeepsTheUserSetting() = runTest(dispatcher) {
+        val viewModel = createViewModel()
+        viewModel.onSelect(MainDestination.Market)
+
+        setMarketsFlag(false)
+
+        assertTrue(viewModel.uiState.mainNavItems.none { it.mainNavItem == MainDestination.Market })
+        assertEquals(MainDestination.Balance, viewModel.openTab())
+        verify(exactly = 0) { localStorage.marketsTabEnabled = any() }
+    }
+
+    @Test
+    fun marketsFlag_switchedOnTheSettingsTab_staysOnSettings() = runTest(dispatcher) {
+        val viewModel = createViewModel()
+        viewModel.onSelect(MainDestination.Settings)
+
+        setMarketsFlag(false)
+        assertEquals(MainDestination.Settings, viewModel.openTab())
+
+        setMarketsFlag(true)
+        assertEquals(MainDestination.Settings, viewModel.openTab())
+    }
+
+    private fun setMarketsFlag(enabled: Boolean) {
+        flags.value = FeatureFlags(markets = MarketsFlags(enabled))
+    }
+
+    /** The page the pager shows; the highlighted item must be the same one. */
+    private fun MainViewModel.openTab(): MainDestination {
+        val shown = uiState.mainNavItems[uiState.selectedTabIndex]
+        assertEquals(listOf(shown), uiState.mainNavItems.filter { it.selected })
+        return shown.mainNavItem
     }
 
     @Test

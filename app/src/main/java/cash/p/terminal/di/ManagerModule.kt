@@ -48,8 +48,10 @@ import cash.p.terminal.modules.multiswap.providers.SwapProvidersStorage
 import cash.p.terminal.wallet.policy.PlatformOperationSupport
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.preference.PreferenceManager
+import cash.p.terminal.core.AndroidFeatureFlagsStorage
 import cash.p.terminal.core.AppearanceSettingsStore
 import cash.p.terminal.core.CrashlyticsNonFatalReporter
+import cash.p.terminal.core.FeatureFlagsStorage
 import cash.p.terminal.core.ILocalStorage
 import cash.p.terminal.core.IClipboardManager
 import cash.p.terminal.core.IMarketStorage
@@ -336,6 +338,7 @@ val managerModule = module {
     single<PlatformChainSupport> { AndroidPlatformChainSupport }
     single<PlatformOperationSupport> { AndroidPlatformOperationSupport }
     singleOf(::AndroidSwapProvidersStorage) bind SwapProvidersStorage::class
+    singleOf(::AndroidFeatureFlagsStorage) bind FeatureFlagsStorage::class
     singleOf(::AndroidPremiumPlatformSettings) bind PremiumPlatformSettings::class
     singleOf(::AndroidAppForegroundState) bind AppForegroundState::class
     singleOf(::AndroidMarketSettingsStore) bind MarketSettingsStore::class

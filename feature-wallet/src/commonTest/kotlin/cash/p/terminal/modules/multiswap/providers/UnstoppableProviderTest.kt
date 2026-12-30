@@ -14,8 +14,8 @@ class UnstoppableProviderTest {
 
     @Test
     fun registrable_idsDoNotCollideWithDirectlyRegisteredProviderIds() {
-        // Mirrors the directly-registered ids in SwapProvidersRegistry.providers (everything in
-        // that list outside the `+ unstoppableProviders` tail). Guards against a future Unstoppable
+        // Mirrors the directly-registered ids in SwapProvidersRegistry.staticProviders (everything in
+        // that list outside the Unstoppable tail). Guards against a future Unstoppable
         // sub-provider silently duplicating an already-integrated provider's quotes.
         // ChangeNowProvider/QuickexProvider/ExolixProvider/YiFiProvider/StonFiProvider take constructor
         // dependencies, so their ids are hardcoded here rather than constructed.
@@ -28,6 +28,7 @@ class UnstoppableProviderTest {
             UniswapV3Provider.id,
             "changenow",
             "quickex",
+            "baltex",
             "exolix",
             "yifi",
             ThorChainProvider.id,
