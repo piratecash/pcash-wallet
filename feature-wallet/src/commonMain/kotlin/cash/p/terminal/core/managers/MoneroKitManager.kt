@@ -4,6 +4,7 @@ import cash.p.terminal.core.onPollingStartedSuspend
 import cash.p.terminal.core.onPollingStoppedSuspend
 import cash.p.terminal.core.MoneroRescanException
 import cash.p.terminal.core.MoneroSpendReadiness
+import cash.p.terminal.core.TransactionMaybeSentException
 import cash.p.terminal.core.UnsupportedAccountException
 import cash.p.terminal.core.adapters.MoneroAdapter
 import cash.p.terminal.core.storage.StorageRouter
@@ -46,6 +47,7 @@ import com.m2049r.xmrwallet.offline.RawMoneroBroadcastResult
 import com.m2049r.xmrwallet.offline.SignedRawMoneroTransaction
 import com.m2049r.xmrwallet.service.DaemonConnectResult
 import com.m2049r.xmrwallet.service.LocalOpenResult
+import com.m2049r.xmrwallet.service.MoneroBroadcastUnconfirmedException
 import com.m2049r.xmrwallet.service.MoneroWalletService
 import com.m2049r.xmrwallet.service.WalletCorruptedException
 import com.piratecash.monero.net.MoneroHttpClient
@@ -2535,7 +2537,14 @@ class MoneroKitWrapper(
     internal open fun prepareAndSendTransaction(amount: BigDecimal, address: String, memo: String?): String {
         val wallet = moneroWalletService.wallet ?: throw IllegalStateException("Monero wallet not initialized")
         moneroWalletService.prepareTransaction(buildTxData(amount, address, memo, wallet))
-        return moneroWalletService.sendTransaction(memo)
+        return sendPrepared(memo)
+    }
+
+    // Of a split transfer the kit names only the part that failed.
+    private fun sendPrepared(memo: String?): String = try {
+        moneroWalletService.sendTransaction(memo)
+    } catch (e: MoneroBroadcastUnconfirmedException) {
+        throw TransactionMaybeSentException(e.txId, nodeAnswer = null, cause = e)
     }
 
     // The Ledger signs inside createTransaction, so its channel stays registered for the whole call.
@@ -2543,7 +2552,23 @@ class MoneroKitWrapper(
         check(isNetworkOnline && _spendReadiness.value == MoneroSpendReadiness.Ready) {
             "Monero Ledger wallet is not ready to send"
         }
-        return moneroHardwareGateway.execute(account) { prepareAndSendTransaction(amount, address, memo) }
+        var sentTxId: String? = null
+        var maybeSent: TransactionMaybeSentException? = null
+        try {
+            moneroHardwareGateway.execute(account) {
+                try {
+                    sentTxId = prepareAndSendTransaction(amount, address, memo)
+                } catch (e: TransactionMaybeSentException) {
+                    maybeSent = e
+                }
+            }
+        } catch (e: Throwable) {
+            // Losing the device after the broadcast does not change what happened to the payment.
+            if (sentTxId == null && maybeSent == null) throw e
+            moneroLogger.w(e) { "Ledger session failed after the broadcast" }
+        }
+        maybeSent?.let { throw it }
+        return checkNotNull(sentTxId)
     }
 
     private suspend fun sendHardware(
@@ -2560,7 +2585,7 @@ class MoneroKitWrapper(
                 prepared = true
             }
             requireHardwareSendReady(wallet)
-            moneroWalletService.sendTransaction(memo)
+            sendPrepared(memo)
         } catch (error: Throwable) {
             if (prepared) {
                 try {

@@ -2,6 +2,7 @@ package cash.p.terminal.modules.emergencytransfer
 
 import cash.p.terminal.core.ICoinManager
 import cash.p.terminal.core.ISendSolanaAdapter
+import cash.p.terminal.core.TransactionMaybeSentException
 import cash.p.terminal.core.adapters.SolanaAdapter
 import cash.p.terminal.core.adapters.SplAdapter
 import cash.p.terminal.core.managers.PendingTransactionRegistrar
@@ -126,6 +127,16 @@ class SolanaEmergencySenderTest {
         coEvery { solAdapter.send(any(), any()) } throws IOException("timeout")
 
         assertEquals(AssetState.Unacknowledged(emptyList()), sender.send(quote, mockk(relaxed = true)))
+        coVerify(exactly = 0) { pendingRegistrar.deleteFailed(any()) }
+    }
+
+    @Test
+    fun send_unknownOutcome_unacknowledgedWithHashAndPendingRowKept() = runTest {
+        val quote = sender.quote(usdcWallet, DESTINATION, FeeLevel.High) as Quote.Ready
+        coEvery { splAdapter.send(any(), any()) } throws TransactionMaybeSentException(HASH, null, null)
+
+        assertEquals(AssetState.Unacknowledged(listOf(HASH)), sender.send(quote, mockk(relaxed = true)))
+        coVerify { pendingRegistrar.updateTxId("draft", HASH) }
         coVerify(exactly = 0) { pendingRegistrar.deleteFailed(any()) }
     }
 

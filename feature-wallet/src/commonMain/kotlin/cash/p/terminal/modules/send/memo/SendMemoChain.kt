@@ -14,7 +14,6 @@ import java.math.BigDecimal
 sealed interface SendMemoChain {
     val memoMaxLength: Int
     val memoMaxBytes: Int?
-    val registersPendingDraft: Boolean
 
     /** Syntax only: runs on the main thread, so it must never reach the network. */
     fun validateAddress(address: String, adapter: ISendMemoAdapter)
@@ -26,7 +25,6 @@ sealed interface SendMemoChain {
     data object Stellar : SendMemoChain {
         override val memoMaxLength = 120
         override val memoMaxBytes: Int? = null
-        override val registersPendingDraft = false
 
         // The asset adapter's validate() also looks up the recipient's trustline over the network.
         override fun validateAddress(address: String, adapter: ISendMemoAdapter) =
@@ -49,7 +47,6 @@ sealed interface SendMemoChain {
     data object Thorchain : SendMemoChain {
         override val memoMaxLength = THORCHAIN_MEMO_MAX_BYTES
         override val memoMaxBytes: Int? = THORCHAIN_MEMO_MAX_BYTES
-        override val registersPendingDraft = true
 
         // ThorchainAdapter.validate is a pure bech32 + prefix check.
         override fun validateAddress(address: String, adapter: ISendMemoAdapter) = adapter.validate(address)

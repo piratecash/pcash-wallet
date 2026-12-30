@@ -1,5 +1,6 @@
 package cash.p.terminal.core.managers
 
+import cash.p.terminal.core.isEvm
 import cash.p.terminal.core.isNative
 import cash.p.terminal.core.tryOrNull
 import cash.p.terminal.entities.PendingTransactionEntity
@@ -165,9 +166,11 @@ class PendingBalanceCalculator(
                 return@forEach
             }
 
+            val hasHash = !entity.txHash.isNullOrBlank()
             when {
-                entity.blockchainTypeUid in HISTORY_BEHIND_BALANCE -> idsToMarkBalanceConfirmed.add(entity.id)
-                !entity.txHash.isNullOrBlank() -> idsToDelete.add(entity.id)
+                entity.blockchainTypeUid in HISTORY_BEHIND_BALANCE ||
+                    hasHash && entity.isUnknownToKitUntilListed() -> idsToMarkBalanceConfirmed.add(entity.id)
+                hasHash -> idsToDelete.add(entity.id)
             }
         }
 
@@ -181,6 +184,14 @@ class PendingBalanceCalculator(
                 tryOrNull { pendingRepository.markBalanceConfirmed(idsToMarkBalanceConfirmed) }
             }
         }
+    }
+
+    /** The kit stores nothing when the outcome is unknown: only this row shows the send until the network lists it. */
+    private fun PendingTransactionEntity.isUnknownToKitUntilListed(): Boolean {
+        val blockchainType = BlockchainType.fromUid(blockchainTypeUid)
+        return blockchainType.isEvm ||
+            blockchainType == BlockchainType.Solana ||
+            blockchainType == BlockchainType.Stellar
     }
 
     // MWEB replaces spent confirmed inputs with unconfirmed change right after broadcast.

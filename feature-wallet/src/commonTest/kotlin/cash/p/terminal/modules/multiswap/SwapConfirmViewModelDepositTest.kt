@@ -2,11 +2,13 @@ package cash.p.terminal.modules.multiswap
 
 import cash.p.terminal.core.EvmError
 import cash.p.terminal.core.TransactionMaybeSentException
+import cash.p.terminal.core.ethereum.CautionViewItem
 import cash.p.terminal.entities.PendingMultiSwap
 import cash.p.terminal.entities.SwapProviderTransaction
 import cash.p.terminal.modules.multiswap.providers.IMultiSwapProvider
 import cash.p.terminal.modules.multiswap.providers.OffChainSwapProvider
 import cash.p.terminal.modules.multiswap.providers.buildSwapProviderTransaction
+import cash.p.terminal.modules.multiswap.providers.nativeTestToken
 import cash.p.terminal.modules.multiswap.sendtransaction.ISendTransactionService
 import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionData
 import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionResult
@@ -17,6 +19,7 @@ import cash.p.terminal.network.swaprepository.SwapProvider
 import com.piratecash.monero.signer.HardwareWalletErrorCode
 import com.piratecash.monero.signer.HardwareWalletOperationException
 import io.horizontalsystems.core.Translator
+import io.horizontalsystems.core.entities.BlockchainType
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.coVerifyOrder
@@ -36,6 +39,7 @@ import org.junit.Before
 import org.junit.Test
 import java.math.BigDecimal
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -48,6 +52,7 @@ class SwapConfirmViewModelDepositTest : SwapConfirmViewModelTestBase() {
     private val savedOrders = mutableListOf<SwapProviderTransaction>()
     private val savedMultiSwaps = mutableListOf<PendingMultiSwap>()
     private var orders = 0
+    private var quoteDeadline: Long? = null
 
     /** Each request creates the next order: "order-1", "order-2"... */
     private val provider = mockk<OffChainSwapProvider>(relaxed = true) {
@@ -135,10 +140,51 @@ class SwapConfirmViewModelDepositTest : SwapConfirmViewModelTestBase() {
         verify(exactly = 1) {
             provider.onTransactionCompleted(
                 match { it.transactionId == "order-1" },
-                SendTransactionResult.Tron(SendResult.MaybeSent("hash")),
+                SendTransactionResult.Unconfirmed(uid = "hash", depositLinkUid = "hash"),
             )
         }
         verify(exactly = 0) { poisonAddressManager.saveKnownAddress(any(), any(), any()) }
+    }
+
+    @Test
+    fun executeSwap_maybeSentFromTon_messageHashIsOnlyTheDepositLink() = runTest(dispatcher) {
+        every { swapQuote.tokenIn } returns nativeTestToken(BlockchainType.Ton, "TON")
+
+        pay(sendServiceReturning { throw maybeSent })
+
+        verify(exactly = 1) {
+            provider.onTransactionCompleted(
+                match { it.transactionId == "order-1" },
+                SendTransactionResult.Unconfirmed(uid = null, depositLinkUid = "hash"),
+            )
+        }
+    }
+
+    @Test
+    fun executeSwap_maybeSentAndNewData_keepsTheWarningAndBlocksTheRepeat() = runTest(dispatcher) {
+        quoteDeadline = System.currentTimeMillis() + 1.minutes.inWholeMilliseconds
+        val service = sendServiceReturning { throw maybeSent }
+        val viewModel = pay(service)
+
+        mapOf<String, suspend () -> Unit>(
+            "nothing new" to {},
+            "re-quote" to { viewModel.refresh() },
+            "new service state" to {
+                transactionStates.emit(sendTransactionServiceState.copy(availableBalance = BigDecimal.TEN))
+            },
+            "new settings" to { sendTransactionSettings.value = SendTransactionSettings.Ton("receive-address") },
+            "expired quote" to { dispatcher.scheduler.advanceTimeBy(5.minutes) },
+        ).forEach { (change, apply) ->
+            apply()
+            runCurrent()
+            viewModel.tapSwap()
+
+            val warnings = viewModel.uiState.cautions.map { it.type }
+            assertEquals(change, listOf(CautionViewItem.Type.Warning), warnings)
+            assertEquals(change, SwapQuoteStatus.Sending, viewModel.uiState.quoteStatus)
+            coVerify(exactly = 1) { service.send(any()) }
+        }
+        assertEquals(1, orders)
     }
 
     @Test
@@ -172,8 +218,20 @@ class SwapConfirmViewModelDepositTest : SwapConfirmViewModelTestBase() {
         val viewModel = pay(service)
         viewModel.tapSwap()
 
+        assertEquals(SendResult.Sent(), viewModel.sendResult)
         coVerify(exactly = 1) { service.send(any()) }
         coVerify(exactly = 0) { swapProviderTransactionsStorage.delete(any()) }
+    }
+
+    @Test
+    fun executeSwap_firstLegOnDexNotRecorded_staysSent() = runTest(dispatcher) {
+        coEvery { pendingMultiSwapStorage.insert(any()) } throws IllegalStateException("disk")
+        val service = sendServiceReturning { sent }
+        val viewModel = pay(service, onChainProvider(transaction = null), leg1)
+        viewModel.tapSwap()
+
+        assertEquals(SendResult.Sent(), viewModel.sendResult)
+        coVerify(exactly = 1) { service.send(any()) }
     }
 
     @Test
@@ -282,11 +340,40 @@ class SwapConfirmViewModelDepositTest : SwapConfirmViewModelTestBase() {
     }
 
     @Test
+    fun executeSwap_firstLegMaybeSent_isTrackedFromBeforeTheSend() = runTest(dispatcher) {
+        mockkObject(Clock.System)
+        every { Clock.System.now() } returns Instant.fromEpochMilliseconds(1_000)
+        val lookup = CompletableDeferred<Unit>()
+        val service = sendServiceReturning {
+            lookup.await()
+            throw maybeSent
+        }
+        pay(service, onChainProvider(transaction = null), leg1)
+
+        every { Clock.System.now() } returns Instant.fromEpochMilliseconds(31_000)
+        lookup.complete(Unit)
+        runCurrent()
+
+        assertEquals("hash", savedMultiSwaps.single().leg1TransactionId)
+        assertEquals(1_000L, savedMultiSwaps.single().createdAt)
+    }
+
+    @Test
     fun executeSwap_secondLegMaybeSent_finishesTheMultiSwap() = runTest(dispatcher) {
         val viewModel = pay(sendServiceReturning { throw maybeSent }, legInfo = MultiSwapLegInfo.Leg2("multi-swap"))
 
         coVerify(exactly = 1) { pendingMultiSwapStorage.delete("multi-swap") }
         assertEquals(SendResult.MaybeSent("hash"), viewModel.sendResult)
+    }
+
+    @Test
+    fun executeSwap_secondLegRecipientNotSaved_finishesTheMultiSwap() = runTest(dispatcher) {
+        every { poisonAddressManager.saveKnownAddress(any(), any(), any()) } throws IllegalStateException("disk")
+
+        pay(sendServiceReturning { sent }, legInfo = MultiSwapLegInfo.Leg2("multi-swap"))
+
+        verify(exactly = 1) { poisonAddressManager.saveKnownAddress(any(), any(), any()) }
+        coVerify(exactly = 1) { pendingMultiSwapStorage.delete("multi-swap") }
     }
 
     @Test
@@ -324,6 +411,7 @@ class SwapConfirmViewModelDepositTest : SwapConfirmViewModelTestBase() {
     private fun quoteWith(transaction: SwapProviderTransaction?) = finalQuote(
         sendTransactionData = SendTransactionData.Ton(address = "deposit", amount = BigDecimal.ONE, memo = null),
         swapProviderTransaction = transaction,
+        validUntilMillis = quoteDeadline,
     )
 
     private val leg1 = MultiSwapLegInfo.Leg1(

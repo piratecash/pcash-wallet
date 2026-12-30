@@ -27,6 +27,7 @@ import cash.p.terminal.core.convertedError
 import cash.p.terminal.core.isNative
 import cash.p.terminal.core.managers.EvmKitWrapper
 import cash.p.terminal.core.managers.PendingTransactionRegistrar
+import cash.p.terminal.core.managers.settleFailed
 import cash.p.terminal.core.managers.PreparedEvmTransaction
 import cash.p.terminal.core.tryOrNull
 import cash.p.terminal.entities.PendingTransactionDraft
@@ -315,7 +316,7 @@ class SendTransactionServiceEvm(
                 signAndBroadcast(transaction.toSignRequest(), mevProtectionEnabled, pendingTxId)
             )
         } catch (e: Throwable) {
-            pendingTxId?.let { pendingRegistrar.deleteFailed(it) }
+            pendingRegistrar.settleFailed(pendingTxId, e)
             throw e
         }
     }

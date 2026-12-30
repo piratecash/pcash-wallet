@@ -17,11 +17,13 @@ import cash.p.terminal.core.ISendTonAdapter
 import cash.p.terminal.core.LocalizedException
 import cash.p.terminal.core.OfflineTransactionAdapter
 import cash.p.terminal.core.SignedOfflineTonTransaction
+import cash.p.terminal.core.TransactionMaybeSentException
 import cash.p.terminal.core.managers.OfflineSignedTransactionRepository
 import cash.p.terminal.core.managers.OfflineTransactionPayloadEncoder
 import cash.p.terminal.core.managers.PendingTransactionRegistrar
 import cash.p.terminal.wallet.IAdapterManager
 import cash.p.terminal.core.managers.RecentAddressManager
+import cash.p.terminal.core.managers.settleFailed
 import cash.p.terminal.core.providers.SharedAppConfig
 import cash.p.terminal.modules.send.BaseSendViewModel
 import cash.p.terminal.entities.Address
@@ -41,8 +43,8 @@ import cash.p.terminal.strings.helpers.TranslatableString
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.Wallet
 import io.horizontalsystems.core.DispatcherProvider
-import io.horizontalsystems.core.entities.BlockchainType
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.combine
@@ -277,11 +279,14 @@ class SendTonViewModel(
         )
     }
 
-    private suspend fun send() = withContext(dispatcherProvider.io) {
+    // The confirmed payment goes through, and its row is settled, even if the screen is left.
+    private suspend fun send() = withContext(NonCancellable + dispatcherProvider.io) {
         var pendingTxId: String? = null
         try {
             logger.info("sending tx")
             val quote = currentQuote ?: throw LocalizedException(Res.string.send_error_fee_rate_unavailable)
+            // The form stays editable while the payment is checked.
+            val recipient = destinationAddress
 
             val sdkBalance = adapterManager.getBalanceAdapterForWallet(wallet)
                 ?.balanceData?.available ?: amountState.availableBalance ?: error("Balance unavailable")
@@ -292,7 +297,7 @@ class SendTonViewModel(
                 fee = (feeState.feeStatus as? FeeStatus.Success)?.fee,
                 sdkBalanceAtCreation = sdkBalance,
                 fromAddress = "",  // TON doesn't require from address
-                toAddress = destinationAddress.hex,
+                toAddress = recipient.hex,
                 // An encrypted comment is never stored in plain text.
                 memo = quote.memo.takeIf { quote.encryptFor == null },
             )
@@ -302,16 +307,14 @@ class SendTonViewModel(
 
             adapter.send(message)
 
-            onSendSuccess(destinationAddress.hex)
+            rememberRecipient(recipient, recentAddressManager)
             sendResult = SendResult.Sent()
             logger.info("success")
-
-            recentAddressManager.setRecentAddress(destinationAddress, BlockchainType.Ton)
+        } catch (e: TransactionMaybeSentException) {
+            pendingRegistrar.settleFailed(pendingTxId, e)
+            onMaybeSent(e)
         } catch (e: Throwable) {
-            // Delete pending transaction on error
-            pendingTxId?.let {
-                pendingRegistrar.deleteFailed(it)
-            }
+            pendingRegistrar.settleFailed(pendingTxId, e)
             if (e.isHardwareWalletCancelled()) {
                 sendResult = null
                 logger.info("user cancelled")

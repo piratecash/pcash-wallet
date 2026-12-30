@@ -20,6 +20,9 @@ sealed class SendTransactionResult {
     data class Thorchain(val txHash: String, val uid: String) : SendTransactionResult()
     data class Beam(val result: SendResult, val transactionId: String) : SendTransactionResult()
 
+    /** The outcome of the send is unknown: only what the swap records are linked by. */
+    data class Unconfirmed(val uid: String?, val depositLinkUid: String) : SendTransactionResult()
+
     fun getRecordUid(): String? = when (this) {
         is Evm -> fullTransaction.transaction.hashString
         is Btc -> uid
@@ -31,6 +34,7 @@ sealed class SendTransactionResult {
         is Monero -> result.recordUid()
         is Beam -> result.recordUid()
         is Thorchain -> uid
+        is Unconfirmed -> uid
     }
 
     // For Stellar the record uid already IS the canonical hash; UTXO and THORChain carry their own field.
@@ -41,6 +45,7 @@ sealed class SendTransactionResult {
         is Evm -> fullTransaction.transaction.hashString.removePrefix("0x")
         is Thorchain -> txHash
         is Beam -> transactionId
+        is Unconfirmed -> uid?.removePrefix("0x")
         else -> getRecordUid()
     }
 
@@ -56,5 +61,6 @@ sealed class SendTransactionResult {
 /** What a provider order is linked by: the uid and the hash of a TON transaction are unknown until it finishes. */
 fun SendTransactionResult.getDepositLinkUid(): String? = when (this) {
     is SendTransactionResult.Ton -> messageHash
+    is SendTransactionResult.Unconfirmed -> depositLinkUid
     else -> getRecordUid()
 }

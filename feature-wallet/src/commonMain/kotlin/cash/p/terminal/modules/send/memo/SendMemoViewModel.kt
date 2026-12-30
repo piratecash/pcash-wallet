@@ -10,11 +10,13 @@ import cash.p.terminal.core.ISendMemoAdapter
 import cash.p.terminal.core.LocalizedException
 import cash.p.terminal.core.OfflineTransactionAdapter
 import cash.p.terminal.core.SignedOfflineMemoTransaction
+import cash.p.terminal.core.TransactionMaybeSentException
 import cash.p.terminal.core.getFeeTokenBalance
 import cash.p.terminal.core.managers.OfflineSignedTransactionRepository
 import cash.p.terminal.core.managers.OfflineTransactionPayloadEncoder
 import cash.p.terminal.core.managers.PendingTransactionRegistrar
 import cash.p.terminal.core.managers.RecentAddressManager
+import cash.p.terminal.core.managers.settleFailed
 import cash.p.terminal.core.providers.SharedAppConfig
 import cash.p.terminal.core.toResString
 import cash.p.terminal.entities.Address
@@ -47,6 +49,7 @@ import cash.p.terminal.wallet.getMaxSendableBalance
 import io.horizontalsystems.core.DispatcherProvider
 import io.horizontalsystems.core.logger.AppLogger
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
@@ -249,21 +252,22 @@ class SendMemoViewModel(
         )
     }
 
-    private suspend fun send() = withContext(dispatcherProvider.io) {
+    // The confirmed payment goes through, and its row is settled, even if the screen is left.
+    private suspend fun send() = withContext(NonCancellable + dispatcherProvider.io) {
         var pendingTxId: String? = null
         val (address, txHash) = try {
             logger.info("sending tx")
             val address = destinationAddress
             val amount = decimalAmount
-            if (chain.registersPendingDraft) {
-                pendingTxId = pendingRegistrar.register(pendingTransactionDraft(amount, address))
-            }
+            // The form stays editable while the draft is saved.
+            val memo = memo
+            pendingTxId = pendingRegistrar.register(pendingTransactionDraft(amount, address))
             address to adapter.send(amount, address.hex, memo)
         } catch (error: CancellationException) {
             // The broadcast may have happened: the draft stays for the pending matcher.
             throw error
         } catch (error: Throwable) {
-            pendingTxId?.let { pendingRegistrar.deleteFailed(it) }
+            pendingRegistrar.settleFailed(pendingTxId, error)
             onSendFailed(error)
             return@withContext
         }
@@ -272,7 +276,12 @@ class SendMemoViewModel(
         logger.info("success")
     }
 
-    private fun onSendFailed(error: Throwable) {
+    private suspend fun onSendFailed(error: Throwable) {
+        if (error is TransactionMaybeSentException) {
+            onMaybeSent(error)
+            logger.warning("may have been sent", error)
+            return
+        }
         if (error.isHardwareWalletCancelled()) {
             sendResult = null
             logger.info("user cancelled")

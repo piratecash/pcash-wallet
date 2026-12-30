@@ -30,6 +30,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.consumeEach
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -178,8 +180,19 @@ class TonConnectManager(
     /** False when the dApp's kit is closed: its session went with the account's level or the account. */
     suspend fun disconnect(dApp: DAppEntity): Boolean = onKit(scopeOfWallet(dApp.walletId)) { disconnect(dApp) } != null
 
-    suspend fun approve(request: SendRequestEntity, boc: String): Boolean =
-        onKit(scopeOf(request)) { approve(request, boc) } != null
+    /** False when the dApp did not get the answer: its bridge is down, or its kit is closed or closing. */
+    suspend fun approve(signTransaction: SignTransaction, boc: String): Boolean {
+        val request = signTransaction.request
+        val lease = lease(scopeOf(request), create = false) ?: return false
+        return lease.use {
+            try {
+                withContext(lease.approvals) { approve(request, signTransaction.dApp, boc) }
+            } catch (_: CancellationException) {
+                currentCoroutineContext().ensureActive()
+                false
+            }
+        }
+    }
 
     suspend fun reject(request: SendRequestEntity): Boolean =
         onKit(scopeOf(request)) { reject(request) } != null
@@ -252,7 +265,7 @@ class TonConnectManager(
     private suspend fun lease(scope: String, create: Boolean): Lease? = mutex.withLock {
         if (!create && !isLive(scope)) return null
         val entry = entries[scope] ?: if (create) openKit(scope) else return null
-        Lease(entry.kit, Job(entry.operations))
+        Lease(entry.kit, Job(entry.operations), entry.approvals)
     }
 
     // Caller-bound: cancelling the caller cancels the operation, and the lease still ends only after it has.
@@ -285,6 +298,8 @@ class TonConnectManager(
         val entry = entries[scope] ?: return@withContext
         openEntries.update { it - scope }
         entry.listeners.cancelAndJoin()
+        // An answer is repeated for a minute while the bridge is down, and erasing the keys waits for this close.
+        entry.approvals.cancel()
         entry.operations.children.toList().joinAll()
         logFailure("close TON Connect kit") { entry.kit.close() }
         _pendingSendRequest.update { pending -> pending?.takeUnless { scopeOfWallet(it.dApp.walletId) == scope } }
@@ -346,9 +361,10 @@ class TonConnectManager(
         val listeners: Job,
         val operations: CompletableJob,
         val dApps: StateFlow<List<DAppEntity>>,
+        val approvals: Job = SupervisorJob(),
     )
 
-    private class Lease(val kit: TonConnectKit, val job: CompletableJob)
+    private class Lease(val kit: TonConnectKit, val job: CompletableJob, val approvals: Job)
 
     private companion object {
         const val ARRIVALS_BUFFER = 16

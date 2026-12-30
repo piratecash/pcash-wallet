@@ -1,8 +1,10 @@
 package cash.p.terminal.modules.nft.transfer
 
 import androidx.lifecycle.ViewModelStore
+import cash.p.terminal.core.HSCaution
 import cash.p.terminal.core.ISendTonAdapter
 import cash.p.terminal.core.TestDispatcherProvider
+import cash.p.terminal.core.TransactionMaybeSentException
 import cash.p.terminal.core.managers.LocallyCreatedTransactionRepository
 import cash.p.terminal.core.managers.tonRawAddressOrNull
 import cash.p.terminal.core.managers.PoisonAddressManager
@@ -40,6 +42,7 @@ import cash.p.terminal.wallet.entities.BalanceData
 import cash.p.terminal.wallet.managers.IBalanceHiddenManager
 import cash.p.terminal.wallet.testCoinAmountFormatter
 import io.horizontalsystems.core.IAppNumberFormatter
+import io.horizontalsystems.core.Translator
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.tonkit.FriendlyAddress
 import io.horizontalsystems.tonkit.core.TonKit
@@ -48,6 +51,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
 import io.mockk.unmockkAll
 import io.mockk.verify
 import kotlinx.coroutines.CancellationException
@@ -338,6 +342,26 @@ class NftTransferViewModelTest {
 
         coVerify(exactly = 0) { adapter.sendNftTransfer(any(), any(), any()) }
         assertNull(viewModel.sendResult)
+    }
+
+    @Test
+    fun onClickSend_unknownOutcome_warnsMarksTransferAndNeverRepeats() = runTest(dispatcher) {
+        mockkObject(Translator)
+        every { Translator.getString(any(), *anyVararg()) } returns "translated"
+        coEvery { adapter.sendNftTransfer(any(), any(), any()) } throws
+            TransactionMaybeSentException("hash", nodeAnswer = null, cause = null)
+        val viewModel = readyViewModel()
+
+        viewModel.onClickSendWithWarningCheck()
+        advanceUntilIdle()
+        viewModel.onClickSendWithWarningCheck()
+        advanceUntilIdle()
+
+        assertEquals(SendResult.MaybeSent("hash"), viewModel.sendResult)
+        assertEquals(HSCaution.Type.Warning, viewModel.sendCaution?.type)
+        coVerify(exactly = 1) { adapter.sendNftTransfer(any(), any(), any()) }
+        coVerify(exactly = 1) { locallyCreated.markNftTransferCreated(wallet.account.id, item.address, any()) }
+        verify(exactly = 0) { recentAddressManager.setRecentAddress(any(), any()) }
     }
 
     @Test
@@ -759,7 +783,7 @@ class NftTransferViewModelTest {
     private fun routePoisonLookupToRealManager() {
         val manager = PoisonAddressManager(
             SingleDatabaseStorageRouter(StaticAppDatabaseProvider(mockk { every { poisonAddressDao() } returns poisonDao })),
-            mockk<ContactsRepository> { every { getContactsFiltered(any(), any(), any()) } returns emptyList() },
+            noContacts(),
             mockk(relaxed = true),
             TestDispatcherProvider(dispatcher, CoroutineScope(dispatcher)),
         )
@@ -791,18 +815,7 @@ class NftTransferViewModelTest {
         nftNotTransferred: Boolean = false,
         encryptFor: PublicKeyEd25519? = null,
     ) {
-        feeFlow.value = SendTonFeeService.State(
-            feeStatus = FeeStatus.Success(BigDecimal("0.01"), BigDecimal("0.06")),
-            inProgress = false,
-            quote = TonFeeQuote(
-                fee = BigDecimal("0.01"),
-                amount = NFT_TRANSFER_ATTACHED,
-                address = address,
-                memo = memo,
-                nftNotTransferred = nftNotTransferred,
-                encryptFor = encryptFor,
-            ),
-        )
+        feeFlow.value = quoteState(memo, address, nftNotTransferred, encryptFor)
     }
 
     private fun setBalance(value: String) {
@@ -815,13 +828,8 @@ class NftTransferViewModelTest {
             item = item,
             adapter = adapter,
             feeService = feeService,
-            xRateService = mockk<XRateService>(relaxed = true) {
-                every { getRate(any()) } returns null
-                every { getRateFlow(any()) } returns emptyFlow()
-            },
-            contactsRepository = mockk<ContactsRepository>(relaxed = true) {
-                every { getContactsFiltered(any(), any(), any()) } returns emptyList()
-            },
+            xRateService = noRates(),
+            contactsRepository = noContacts(),
             recentAddressManager = recentAddressManager,
             dispatcherProvider = TestDispatcherProvider(dispatcher, CoroutineScope(dispatcher)),
             adapterManager = adapterManager,
@@ -829,8 +837,33 @@ class NftTransferViewModelTest {
         viewModelStore.register(viewModel)
         return viewModel
     }
-
-    private companion object {
-        val RECIPIENT_KEY = PublicKeyEd25519(ByteString(ByteArray(32) { 5 }))
-    }
 }
+
+private val RECIPIENT_KEY = PublicKeyEd25519(ByteString(ByteArray(32) { 5 }))
+
+private fun noRates() = mockk<XRateService>(relaxed = true) {
+    every { getRate(any()) } returns null
+    every { getRateFlow(any()) } returns emptyFlow()
+}
+
+private fun noContacts() = mockk<ContactsRepository>(relaxed = true) {
+    every { getContactsFiltered(any(), any(), any()) } returns emptyList()
+}
+
+private fun quoteState(
+    memo: String?,
+    address: FriendlyAddress,
+    nftNotTransferred: Boolean,
+    encryptFor: PublicKeyEd25519?,
+) = SendTonFeeService.State(
+    feeStatus = FeeStatus.Success(BigDecimal("0.01"), BigDecimal("0.06")),
+    inProgress = false,
+    quote = TonFeeQuote(
+        fee = BigDecimal("0.01"),
+        amount = NFT_TRANSFER_ATTACHED,
+        address = address,
+        memo = memo,
+        nftNotTransferred = nftNotTransferred,
+        encryptFor = encryptFor,
+    ),
+)

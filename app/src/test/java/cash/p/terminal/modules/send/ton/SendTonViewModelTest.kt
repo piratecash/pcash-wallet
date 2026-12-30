@@ -1,11 +1,13 @@
 package cash.p.terminal.modules.send.ton
 
+import androidx.lifecycle.viewModelScope
 import cash.p.terminal.core.ISendTonAdapter
 import cash.p.terminal.core.OfflineTonSignRequest
 import cash.p.terminal.core.OfflineTransactionAdapter
 import cash.p.terminal.core.SignedOfflineTonTransaction
 import cash.p.terminal.core.TestDispatcherProvider
 import cash.p.terminal.core.TonOfflineAnchor
+import cash.p.terminal.core.TransactionMaybeSentException
 import cash.p.terminal.core.managers.LocallyCreatedTransactionRepository
 import cash.p.terminal.core.managers.OfflineSignedTransactionRepository
 import cash.p.terminal.core.managers.OfflineTransactionPayloadEncoder
@@ -16,6 +18,7 @@ import cash.p.terminal.entities.Address
 import cash.p.terminal.entities.OfflineSignedTransactionDraft
 import cash.p.terminal.modules.contacts.ContactsRepository
 import cash.p.terminal.modules.pin.core.UptimeProvider
+import cash.p.terminal.modules.send.SendResult
 import cash.p.terminal.modules.send.offline.OfflineSignState
 import cash.p.terminal.modules.send.offline.OfflineTransactionFormat
 import cash.p.terminal.modules.xrate.XRateService
@@ -50,12 +53,14 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.unmockkAll
+import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.withContext
@@ -434,6 +439,65 @@ class SendTonViewModelTest : KoinTest {
         advanceUntilIdle()
 
         coVerify { pendingRegistrar.deleteFailed("row") }
+    }
+
+    @Test
+    fun onClickSendWithWarningCheck_unknownOutcome_warnsKeepsTheRowAndBlocksResend() = runTest(dispatcher) {
+        coEvery { pendingRegistrar.register(any()) } returns "row"
+        coEvery { adapter.send(any()) } throws
+            TransactionMaybeSentException(signedMessage.messageHash, nodeAnswer = null, cause = null)
+        val viewModel = createViewModel()
+        viewModel.onEnterAddress(address)
+        viewModel.onEnterAmount(amount)
+        advanceUntilIdle()
+
+        repeat(2) {
+            viewModel.onClickSendWithWarningCheck()
+            advanceUntilIdle()
+        }
+
+        assertEquals(SendResult.MaybeSent(signedMessage.messageHash), viewModel.sendResult)
+        assertTrue(viewModel.sendCaution?.isWarning() == true)
+        coVerify { pendingRegistrar.updateTxId("row", signedMessage.messageHash) }
+        coVerify(exactly = 0) { pendingRegistrar.deleteFailed(any()) }
+        coVerify(exactly = 1) { adapter.send(any()) }
+    }
+
+    @Test
+    fun onClickSendWithWarningCheck_screenLeftWhileSending_finishesAndKeepsTheRow() = runTest(dispatcher) {
+        coEvery { pendingRegistrar.register(any()) } returns "row"
+        val broadcast = gateSend()
+        val viewModel = createViewModel()
+        viewModel.onEnterAddress(address)
+        viewModel.onEnterAmount(amount)
+        advanceUntilIdle()
+
+        viewModel.onClickSendWithWarningCheck()
+        viewModel.viewModelScope.cancel()
+        broadcast.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(SendResult.Sent(), viewModel.sendResult)
+        coVerify(exactly = 0) { pendingRegistrar.deleteFailed(any()) }
+    }
+
+    @Test
+    fun onClickSendWithWarningCheck_recipientClearedWhileSending_staysSentToThePaidOne() = runTest(dispatcher) {
+        coEvery { pendingRegistrar.register(any()) } returns "row"
+        val broadcast = gateSend()
+        val viewModel = createViewModel()
+        viewModel.onEnterAddress(address)
+        viewModel.onEnterAmount(amount)
+        advanceUntilIdle()
+
+        viewModel.onClickSendWithWarningCheck()
+        viewModel.onEnterAddress(null)
+        broadcast.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(SendResult.Sent(), viewModel.sendResult)
+        coVerify(exactly = 0) { pendingRegistrar.deleteFailed(any()) }
+        verify(exactly = 1) { poisonAddressManager.saveKnownAddress(address.hex, any(), any()) }
     }
 
     @Test

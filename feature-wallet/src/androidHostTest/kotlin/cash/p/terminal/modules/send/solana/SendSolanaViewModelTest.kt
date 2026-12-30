@@ -1,5 +1,6 @@
 package cash.p.terminal.modules.send.solana
 
+import androidx.lifecycle.viewModelScope
 import cash.p.terminal.core.IBalanceFetchState
 import cash.p.terminal.core.INativeBalanceProvider
 import cash.p.terminal.core.ISendSolanaAdapter
@@ -7,6 +8,7 @@ import cash.p.terminal.core.OfflineSolanaSignRequest
 import cash.p.terminal.core.OfflineTransactionAdapter
 import cash.p.terminal.core.SignedOfflineSolanaTransaction
 import cash.p.terminal.core.TestDispatcherProvider
+import cash.p.terminal.core.TransactionMaybeSentException
 import cash.p.terminal.core.adapters.SplAdapter
 import cash.p.terminal.core.managers.LocallyCreatedTransactionRepository
 import cash.p.terminal.core.managers.OfflineSignedTransactionRepository
@@ -58,9 +60,11 @@ import io.mockk.mockkObject
 import io.mockk.slot
 import io.mockk.unmockkAll
 import java.math.BigDecimal
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -469,6 +473,70 @@ class SendSolanaViewModelTest : KoinTest {
 
         coVerify(exactly = 1) { adapter.send(amount, any()) }
         assertEquals(BigDecimal.ONE, viewModel.feeCoinBalance)
+    }
+
+    @Test
+    fun onClickSend_unknownOutcome_warnsKeepsTheRowAndBlocksResend() = runTest(dispatcher) {
+        every { adapterManager.getAdjustedBalanceData(wallet) } returns BalanceData(BigDecimal.TEN)
+        coEvery { pendingRegistrar.register(any()) } returns "row"
+        coEvery { adapter.send(any(), any()) } throws
+            TransactionMaybeSentException(SOLANA_SIGNATURE, nodeAnswer = null, cause = null)
+
+        val viewModel = send(wallet, amount)
+        viewModel.onClickSend()
+        advanceUntilIdle()
+
+        assertEquals(SendResult.MaybeSent(SOLANA_SIGNATURE), viewModel.sendResult)
+        assertTrue(viewModel.sendCaution?.isWarning() == true)
+        coVerify { pendingRegistrar.updateTxId("row", SOLANA_SIGNATURE) }
+        coVerify(exactly = 0) { pendingRegistrar.deleteFailed(any()) }
+        coVerify { locallyCreatedTransactionRepository.markCreated(wallet, SOLANA_SIGNATURE) }
+        coVerify(exactly = 1) { adapter.send(any(), any()) }
+    }
+
+    @Test
+    fun onClickSend_screenLeftWhileSending_finishesAndStoresTheHash() = runTest(dispatcher) {
+        every { adapterManager.getAdjustedBalanceData(wallet) } returns BalanceData(BigDecimal.TEN)
+        coEvery { pendingRegistrar.register(any()) } returns "row"
+        val broadcast = CompletableDeferred<Unit>()
+        coEvery { adapter.send(any(), any()) } coAnswers {
+            broadcast.await()
+            mockk { every { transaction.hash } returns SOLANA_SIGNATURE }
+        }
+
+        val viewModel = send(wallet, amount)
+        viewModel.viewModelScope.cancel()
+        broadcast.complete(Unit)
+        advanceUntilIdle()
+
+        coVerify { pendingRegistrar.updateTxId("row", SOLANA_SIGNATURE) }
+    }
+
+    @Test
+    fun onClickSend_amountEditedWhileDraftIsSaved_sendsTheConfirmedAmount() = runTest(dispatcher) {
+        every { adapterManager.getAdjustedBalanceData(wallet) } returns BalanceData(BigDecimal.TEN)
+        val saving = CompletableDeferred<String>()
+        coEvery { pendingRegistrar.register(any()) } coAnswers { saving.await() }
+
+        val viewModel = send(wallet, amount)
+        viewModel.onEnterAmount(amount * BigDecimal(2))
+        advanceUntilIdle()
+        saving.complete("row")
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { adapter.send(amount, any()) }
+        coVerify(exactly = 1) { adapter.send(any(), any()) }
+    }
+
+    @Test
+    fun onClickSend_recipientNotSavedAfterSend_staysSentAndKeepsTheRow() = runTest(dispatcher) {
+        every { adapterManager.getAdjustedBalanceData(wallet) } returns BalanceData(BigDecimal.TEN)
+        every { recentAddressManager.setRecentAddress(any(), any()) } throws IllegalStateException("database")
+
+        val viewModel = send(wallet, amount)
+
+        assertEquals(SendResult.Sent(), viewModel.sendResult)
+        coVerify(exactly = 0) { pendingRegistrar.deleteFailed(any()) }
     }
 
     private fun TestScope.send(fromWallet: Wallet, value: BigDecimal, taps: Int = 1): SendSolanaViewModel {

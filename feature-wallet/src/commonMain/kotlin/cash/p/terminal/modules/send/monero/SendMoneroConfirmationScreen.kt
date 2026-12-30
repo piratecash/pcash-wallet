@@ -61,6 +61,7 @@ private fun MoneroOnlineConfirmation(
         rate = sendViewModel.coinRate,
         feeCoinRate = sendViewModel.feeCoinRate,
         sendResult = sendViewModel.sendResult,
+        sendCaution = sendViewModel.sendCaution,
         blockchainType = sendViewModel.blockchainType,
         coin = confirmationData.coin,
         feeCoin = confirmationData.feeCoin,

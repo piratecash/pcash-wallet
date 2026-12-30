@@ -107,7 +107,7 @@ class StellarAdapter(
     }
 
     override suspend fun send(amount: BigDecimal, address: String, memo: String?): String? =
-        stellarKit.sendNative(address, amount, memo).hash
+        translatingStellarUnconfirmed { stellarKit.sendNative(address, amount, memo) }.hash
 
     override suspend fun signedTransaction(
         amount: BigDecimal,

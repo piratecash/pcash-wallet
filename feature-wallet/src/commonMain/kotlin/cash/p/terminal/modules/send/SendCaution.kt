@@ -2,7 +2,10 @@ package cash.p.terminal.modules.send
 
 import cash.p.terminal.core.HSCaution
 import cash.p.terminal.core.LocalizedException
+import cash.p.terminal.core.TransactionMaybeSentException
 import cash.p.terminal.core.orUnexpectedError
+import cash.p.terminal.core.toCaution
+import cash.p.terminal.core.toResString
 import cash.p.terminal.core.unwrapIoCause
 import cash.p.terminal.core.userMessage
 import cash.p.terminal.ledger.ui.ledgerErrorMessageOrNull
@@ -15,7 +18,8 @@ import java.net.UnknownHostException
 
 fun Throwable.toSendCaution(): HSCaution = when (val failure = unwrapIoCause()) {
     is UnknownHostException -> HSCaution(TranslatableString.ResString(Res.string.Hud_Text_NoInternet))
-    is LocalizedException -> HSCaution(TranslatableString.ResString(failure.errorTextRes))
+    is TransactionMaybeSentException -> failure.toCaution()
+    is LocalizedException -> HSCaution(failure.toResString())
     is JsonRpc.ResponseError.RpcError ->
         HSCaution(TranslatableString.PlainString(failure.error.message.orUnexpectedError()))
     else -> HSCaution(TranslatableString.PlainString(ledgerErrorMessageOrNull(failure) ?: failure.userMessage))

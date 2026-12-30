@@ -3,6 +3,8 @@ package cash.p.terminal.modules.multiswap.sendtransaction.services
 import cash.p.terminal.core.EvmError
 import cash.p.terminal.core.INativeBalanceProvider
 import cash.p.terminal.core.ISendSolanaAdapter
+import cash.p.terminal.core.TransactionMaybeSentException
+import cash.p.terminal.core.managers.LocallyCreatedTransactionRepository
 import cash.p.terminal.core.managers.PendingTransactionRegistrar
 import cash.p.terminal.core.managers.SolanaKitManager
 import cash.p.terminal.core.managers.SolanaKitWrapper
@@ -35,6 +37,7 @@ import io.mockk.slot
 import io.mockk.unmockkAll
 import junit.framework.TestCase.assertEquals
 import kotlin.test.assertFails
+import kotlin.test.assertFailsWith
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -62,6 +65,7 @@ class SendTransactionServiceSolanaTest : KoinTest {
 
     // Mocks
     private lateinit var pendingRegistrar: PendingTransactionRegistrar
+    private val locallyCreatedTransactionRepository = mockk<LocallyCreatedTransactionRepository>(relaxed = true)
     private lateinit var adapter: ISendSolanaAdapter
     private lateinit var walletUseCase: WalletUseCase
     private lateinit var adapterManager: IAdapterManager
@@ -87,6 +91,7 @@ class SendTransactionServiceSolanaTest : KoinTest {
         modules(
             module {
                 single<PendingTransactionRegistrar> { pendingRegistrar }
+                single { locallyCreatedTransactionRepository }
                 single<WalletUseCase> { walletUseCase }
                 single<IAdapterManager> { adapterManager }
                 single<MarketKitWrapper> { marketKit }
@@ -165,6 +170,30 @@ class SendTransactionServiceSolanaTest : KoinTest {
         assertEquals(testBalance, capturedDraft.sdkBalanceAtCreation)
         assertEquals(testWallet, capturedDraft.wallet)
         assertEquals(testToken, capturedDraft.token)
+    }
+
+    @Test
+    fun send_unknownOutcome_keepsTheRowWithItsHashWithoutAnError() = runTest(dispatcher) {
+        every { adapter.estimateFee(any()) } returns BigDecimal("0.0005")
+        coEvery { pendingRegistrar.register(any()) } returns "pending-tx-id"
+        coEvery { adapter.send(any<ByteArray>()) } throws
+            TransactionMaybeSentException(testTransactionHash, nodeAnswer = null, cause = null)
+        val service = createService()
+        service.setSendTransactionData(
+            SendTransactionData.Solana.WithRawTransaction(
+                rawTransactionStr = "48656c6c6f",
+                rawTransactionAddress = "raw-tx-to-address",
+                rawTransactionAmount = BigDecimal("2.5"),
+            )
+        )
+        advanceUntilIdle()
+
+        assertFailsWith<TransactionMaybeSentException> { service.send() }
+
+        coVerify { pendingRegistrar.updateTxId("pending-tx-id", testTransactionHash) }
+        coVerify(exactly = 0) { pendingRegistrar.deleteFailed(any()) }
+        coVerify { locallyCreatedTransactionRepository.markCreated(testWallet, testTransactionHash) }
+        assertTrue(service.stateFlow.value.cautions.isEmpty())
     }
 
     @Test

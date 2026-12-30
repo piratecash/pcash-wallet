@@ -5,6 +5,7 @@ import cash.p.terminal.core.HardwareWalletSupport
 import cash.p.terminal.core.ISendTonAdapter
 import cash.p.terminal.core.TestDispatcherProvider
 import cash.p.terminal.core.TonFeeEstimate
+import cash.p.terminal.core.TransactionMaybeSentException
 import cash.p.terminal.core.nft.NftOwner
 import cash.p.terminal.entities.NftItemRecord
 import cash.p.terminal.entities.NftTrust
@@ -15,6 +16,7 @@ import cash.p.terminal.modules.send.register
 import cash.p.terminal.modules.xrate.XRateService
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.insufficient_balance_required_available
+import cash.p.terminal.resources.send_maybe_sent_title
 import cash.p.terminal.resources.nft_trap_burn_body
 import cash.p.terminal.resources.nft_trap_burn_title
 import cash.p.terminal.strings.helpers.TranslatableString
@@ -34,6 +36,7 @@ import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.core.entities.Currency
 import io.horizontalsystems.core.entities.CurrencyValue
 import io.horizontalsystems.tonkit.FriendlyAddress
+import io.horizontalsystems.core.Translator
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -278,6 +281,22 @@ class NftBurnViewModelTest {
         assertEquals(0, outcome.sent)
         assertEquals(1, outcome.total)
         assertEquals("boom", (outcome.caution.s as TranslatableString.PlainString).text)
+        assertFalse(viewModel.uiState.canBurn)
+    }
+
+    @Test
+    fun onBurn_unknownOutcome_endedWithMaybeSentTextAndBurnBlocked() = runTest(dispatcher) {
+        mockkObject(Translator)
+        every { Translator.getString(any(), *anyVararg()) } returns "translated"
+        coEvery { adapter.sendNftTransfer(any(), any(), any()) } throws
+            TransactionMaybeSentException("hash", nodeAnswer = null, cause = null)
+        val viewModel = createViewModel()
+
+        viewModel.onBurn()
+        advanceUntilIdle()
+
+        val outcome = viewModel.uiState.outcome as NftOperationOutcome.Ended
+        assertEquals(Res.string.send_maybe_sent_title, (outcome.caution.s as TranslatableString.ResString).id)
         assertFalse(viewModel.uiState.canBurn)
     }
 

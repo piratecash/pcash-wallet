@@ -20,12 +20,14 @@ import cash.p.terminal.core.LocalizedException
 import cash.p.terminal.core.OfflineSolanaSignRequest
 import cash.p.terminal.core.OfflineTransactionAdapter
 import cash.p.terminal.core.SignedOfflineSolanaTransaction
+import cash.p.terminal.core.TransactionMaybeSentException
 import cash.p.terminal.core.adapters.SplAdapter
 import cash.p.terminal.manager.IConnectivityManager
 import cash.p.terminal.core.managers.OfflineSignedTransactionRepository
 import cash.p.terminal.core.managers.OfflineTransactionPayloadEncoder
 import cash.p.terminal.core.managers.PendingTransactionRegistrar
 import cash.p.terminal.core.managers.RecentAddressManager
+import cash.p.terminal.core.managers.settleFailed
 import cash.p.terminal.core.providers.SharedAppConfig
 import cash.p.terminal.entities.Address
 import cash.p.terminal.entities.OfflineSignedTransactionDraft
@@ -49,8 +51,8 @@ import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.wallet.entities.TokenType
 import cash.p.terminal.modules.send.BaseSendViewModel
 import io.horizontalsystems.core.DispatcherProvider
-import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.solanakit.SolanaKit
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import co.touchlab.kermit.Logger
@@ -107,7 +109,6 @@ class SendSolanaViewModel(
 
     private var amountState = amountService.stateFlow.value
     private var addressState = addressService.stateFlow.value
-    private var pendingTxId: String? = null
 
     override var coinRate by mutableStateOf(xRateService.getRate(sendToken.coin.uid))
         private set
@@ -235,17 +236,22 @@ class SendSolanaViewModel(
         return connectivityManager.isConnected.value
     }
 
-    private suspend fun send() = withContext(dispatcherProvider.io) {
+    // The confirmed payment goes through, and its row is settled, even if the screen is left.
+    private suspend fun send() = withContext(NonCancellable + dispatcherProvider.io) {
         if (!hasConnection()) {
             sendResult = SendResult.Failed(createCaution(UnknownHostException()))
             return@withContext
         }
 
+        var pendingTxId: String? = null
         try {
             val address = addressState.address
                 ?: throw LocalizedException(Res.string.send_error_address_unavailable)
             val solanaAddress = addressState.solanaAddress
                 ?: throw LocalizedException(Res.string.send_error_address_unavailable)
+
+            // The form stays editable while the draft is saved.
+            val amount = decimalAmount
 
             checkBalancesAtSend()
 
@@ -255,7 +261,7 @@ class SendSolanaViewModel(
             val draft = PendingTransactionDraft(
                 wallet = wallet,
                 token = sendToken,
-                amount = decimalAmount,
+                amount = amount,
                 fee = SolanaKit.fee,
                 sdkBalanceAtCreation = sdkBalance,
                 fromAddress = "",
@@ -266,15 +272,16 @@ class SendSolanaViewModel(
             pendingTxId = pendingRegistrar.register(draft)
 
             // 3. Broadcast transaction
-            val transaction = adapter.send(decimalAmount, solanaAddress)
-            pendingTxId?.let { pendingRegistrar.updateTxId(it, transaction.transaction.hash) }
+            val transaction = adapter.send(amount, solanaAddress)
+            pendingRegistrar.updateTxId(pendingTxId, transaction.transaction.hash)
 
-            onSendSuccess(address.hex)
+            rememberRecipient(address, recentAddressManager)
             sendResult = SendResult.Sent()
-
-            recentAddressManager.setRecentAddress(address, BlockchainType.Solana)
+        } catch (e: TransactionMaybeSentException) {
+            pendingRegistrar.settleFailed(pendingTxId, e)
+            onMaybeSent(e)
         } catch (e: Throwable) {
-            pendingTxId?.let { pendingRegistrar.deleteFailed(it) }
+            pendingRegistrar.settleFailed(pendingTxId, e)
             if (e.isHardwareWalletCancelled()) {
                 sendResult = null
                 logger.i { "user cancelled" }

@@ -281,13 +281,13 @@ class SendTransactionServiceTronTest : KoinTest {
     }
 
     @Test
-    fun send_maybeSent_warningSurvivesNewData() = runOnServiceThread {
-        val service = serviceAfterFailedSend(TransactionMaybeSentException("hash", null, null))
+    fun send_maybeSent_isThrownWithoutACautionOfItsOwn() = runOnServiceThread {
+        val maybeSent = TransactionMaybeSentException("hash", null, null)
+        val service = serviceFailingToSend(maybeSent)
 
-        service.setSendTransactionData(SendTransactionData.Tron.WithContract(sentContract))
-        val state = service.awaitState { it.networkFee != null }
+        assertEquals(maybeSent, assertFails { service.send() })
 
-        assertEquals(CautionViewItem.Type.Warning, state.cautions.single().type)
+        assertEquals(emptyList<CautionViewItem>(), service.stateFlow.value.cautions)
     }
 
     @Test
@@ -302,13 +302,15 @@ class SendTransactionServiceTronTest : KoinTest {
 
     private val sentContract = mockk<TriggerSmartContract>(relaxed = true)
 
-    private suspend fun serviceAfterFailedSend(error: Throwable): SendTransactionServiceTron {
+    private suspend fun serviceAfterFailedSend(error: Throwable): SendTransactionServiceTron =
+        serviceFailingToSend(error).also { assertFails { it.send() } }
+
+    private suspend fun serviceFailingToSend(error: Throwable): SendTransactionServiceTron {
         coEvery { adapter.estimateFee(sentContract) } returns FREE_BANDWIDTH
         coEvery { adapter.send(sentContract, any()) } throws error
         val service = startService()
         service.setSendTransactionData(SendTransactionData.Tron.WithContract(sentContract))
         service.awaitState { it.networkFee != null }
-        assertFails { service.send() }
         return service
     }
 

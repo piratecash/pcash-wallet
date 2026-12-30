@@ -275,7 +275,7 @@ private fun rememberSwapConfirmActions(
 )
 
 @Composable
-private fun swapConfirmViewModel(
+internal fun swapConfirmViewModel(
     navigation: SwapConfirmNavigation,
     params: SwapConfirmQuoteParams,
 ): SwapConfirmViewModel {

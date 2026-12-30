@@ -12,6 +12,7 @@ import cash.p.terminal.core.LocalizedException
 import cash.p.terminal.core.OfflineMoneroSignRequest
 import cash.p.terminal.core.OfflineTransactionAdapter
 import cash.p.terminal.core.SignedOfflineMoneroTransaction
+import cash.p.terminal.core.TransactionMaybeSentException
 import cash.p.terminal.core.ethereum.CautionViewItem
 import cash.p.terminal.core.ethereum.toCautionViewItem
 import cash.p.terminal.core.orHide
@@ -19,9 +20,12 @@ import cash.p.terminal.ledger.ui.ledgerErrorMessageOrNull
 import cash.p.terminal.manager.IConnectivityManager
 import cash.p.terminal.core.managers.OfflineSignedTransactionRepository
 import cash.p.terminal.core.managers.OfflineTransactionPayloadEncoder
+import cash.p.terminal.core.managers.PendingTransactionRegistrar
+import cash.p.terminal.core.managers.settleFailed
 import cash.p.terminal.core.providers.SharedAppConfig
 import cash.p.terminal.entities.Address
 import cash.p.terminal.entities.OfflineSignedTransactionDraft
+import cash.p.terminal.entities.PendingTransactionDraft
 import cash.p.terminal.modules.amount.SendAmountService
 import cash.p.terminal.modules.balance.monero.MoneroAwaitingAmounts
 import cash.p.terminal.modules.balance.monero.MoneroAwaitingInfo
@@ -60,12 +64,15 @@ import io.horizontalsystems.core.IAppNumberFormatter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.koin.java.KoinJavaComponent.inject
 import java.math.BigDecimal
 import java.net.UnknownHostException
 
@@ -91,6 +98,8 @@ class SendMoneroViewModel(
         val signedTransaction: SignedOfflineMoneroTransaction,
         val confirmationData: SendConfirmationData,
     )
+
+    private val pendingRegistrar: PendingTransactionRegistrar by inject(PendingTransactionRegistrar::class.java)
 
     val blockchainType = wallet.token.blockchainType
     val feeTokenMaxAllowedDecimals = sendToken.decimals
@@ -262,19 +271,23 @@ class SendMoneroViewModel(
 
     fun onClickSend() {
         if (!startSending()) return
-        viewModelScope.launch(dispatcherProvider.io) { send() }
+        viewModelScope.launch { send() }
     }
 
-    private suspend fun send() {
+    // The confirmed payment goes through, and its row is settled, even if the screen is left.
+    private suspend fun send() = withContext(NonCancellable + dispatcherProvider.io) {
         if (!hasConnection()) {
             sendResult = SendResult.Failed(createCaution(UnknownHostException()))
-            return
+            return@withContext
         }
 
+        var pendingTxId: String? = null
         try {
-            val address = destinationAddress.hex
+            val address = destinationAddress
             val amount = decimalAmount
-            val fee = adapter.estimateFee(amount, address, memo)
+            // The form stays editable while the draft is saved.
+            val memo = memo
+            val fee = adapter.estimateFee(amount, address.hex, memo)
             val totalAmount =
                 (if (sendToken.type == TokenType.Native) amount else BigDecimal.ZERO) + fee
 
@@ -282,12 +295,18 @@ class SendMoneroViewModel(
             if (totalAmount > availableBalance)
                 throw EvmError.InsufficientBalanceWithFee
 
-            val txId = adapter.send(amount, address, memo)
+            pendingTxId = pendingRegistrar.register(pendingDraft(amount, fee, address, memo))
+            val txId = adapter.send(amount, address.hex, memo)
+            pendingRegistrar.updateTxId(pendingTxId, txId)
             locallyCreatedTransactionRepository.markCreated(wallet, txId)
 
-            onSendSuccess(address)
+            rememberRecipient(address)
             sendResult = SendResult.Sent(txId)
+        } catch (e: TransactionMaybeSentException) {
+            pendingRegistrar.settleFailed(pendingTxId, e)
+            onMaybeSent(e)
         } catch (e: Throwable) {
+            pendingRegistrar.settleFailed(pendingTxId, e)
             sendResult = if (e.isHardwareWalletCancelled()) {
                 null
             } else {
@@ -295,6 +314,22 @@ class SendMoneroViewModel(
             }
         }
     }
+
+    private fun pendingDraft(
+        amount: BigDecimal,
+        fee: BigDecimal,
+        address: Address,
+        memo: String?,
+    ) = PendingTransactionDraft(
+        wallet = wallet,
+        token = sendToken,
+        amount = amount,
+        fee = fee,
+        sdkBalanceAtCreation = adapter.balanceData.available,
+        fromAddress = "",
+        toAddress = address.hex,
+        memo = memo,
+    )
 
     private fun updateAvailableBalance() {
         amountService.updateAvailableBalance(availableBalanceToSend())

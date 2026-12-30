@@ -100,7 +100,7 @@ class StellarAssetAdapter(
     override suspend fun getMinimumSendAmount(address: String) = null
 
     override suspend fun send(amount: BigDecimal, address: String, memo: String?): String? {
-        return stellarKit.sendAsset(stellarAsset.id, address, amount, memo).hash
+        return translatingStellarUnconfirmed { stellarKit.sendAsset(stellarAsset.id, address, amount, memo) }.hash
     }
 
     override suspend fun signedTransaction(
@@ -122,7 +122,7 @@ class StellarAssetAdapter(
     }
 
     suspend fun activate() {
-        stellarKit.enableAsset(stellarAsset.id, null)
+        translatingStellarUnconfirmed { stellarKit.enableAsset(stellarAsset.id, null) }
     }
 
     suspend fun validateActivation() {
