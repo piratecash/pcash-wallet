@@ -22,9 +22,12 @@ shutil.copytree("input", app, dirs_exist_ok=True)
 shutil.copytree("win-runtime", runtime, dirs_exist_ok=True)
 for name in ["msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll"]:
     shutil.copy2(runtime / "bin" / name, image / name)
-with zipfile.ZipFile(next(app.glob("skiko-awt-runtime-windows-x64-*.jar"))) as jar:
+skiko_natives = next(app.glob("skiko-awt-runtime-all-*.jar"))
+with zipfile.ZipFile(skiko_natives) as jar:
     for name in ["skiko-windows-x64.dll", "skiko-windows-x64.dll.sha256", "icudtl.dat"]:
         (app / name).write_bytes(jar.read(name))
+# Holds the natives of every system; skiko.library.path makes Skiko load the extracted ones instead.
+skiko_natives.unlink()
 assert hashlib.sha256((app / "skiko-windows-x64.dll").read_bytes()).hexdigest() == (app / "skiko-windows-x64.dll.sha256").read_text().strip()
 # Keep in sync with packagedNativeLibraries in desktopApp/build.gradle.kts.
 expected_dlls = {

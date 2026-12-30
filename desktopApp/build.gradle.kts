@@ -327,7 +327,7 @@ tasks.withType<AbstractJPackageTask>().configureEach {
 // Compose copies the app resources into the app image without their mode; the installers are built from that image.
 if (hostTorDir != null) {
     afterEvaluate {
-        val createDistributable = tasks.named<AbstractJPackageTask>("createDistributable") {
+        tasks.named<AbstractJPackageTask>("createDistributableImpl") {
             doLast {
                 val tor = destinationDir.get().asFile.walkTopDown().singleOrNull { it.path.endsWith("resources/tor/tor") }
                 check(tor != null && tor.setExecutable(true, false) && tor.canExecute()) {
@@ -335,12 +335,7 @@ if (hostTorDir != null) {
                 }
             }
         }
-        // On Linux Compose would build the DEB from its own copy of the resources; package the image, like the DMG.
         tasks.named<AbstractJPackageTask>("packageDeb") {
-            dependsOn(createDistributable)
-            appImage.set(createDistributable.flatMap { it.destinationDir.dir(applicationName) })
-            // Compose passes --icon only when jpackage builds the image itself.
-            freeArgs.addAll("--icon", "\"${appIconFile.absolutePath}\"")
             // Emoji are drawn with a system font, and a minimal desktop has none.
             freeArgs.addAll("--linux-package-deps", "fonts-noto-color-emoji")
         }

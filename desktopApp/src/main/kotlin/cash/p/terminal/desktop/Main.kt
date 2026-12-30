@@ -4,10 +4,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ComposeUiFlags
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.decodeToImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.pollSystemTheme
 import androidx.compose.ui.window.DialogWindow
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
@@ -110,7 +113,7 @@ private val appIcon: Painter? by lazy {
 }
 
 fun main(args: Array<String>) {
-    configureSwingLook()
+    configurePlatformLook()
     val launchArguments = DesktopLaunchArguments.parse(args)
     useBundledNatives()
     launchArguments.awaitPreviousInstance()
@@ -216,11 +219,13 @@ private fun useBundledNatives() {
 }
 
 /** Before anything touches AWT: macOS reads the menu bar placement once, at toolkit start. */
-private fun configureSwingLook() {
+@OptIn(ExperimentalComposeUiApi::class)
+private fun configurePlatformLook() {
     when (DesktopOs.current) {
         DesktopOs.MacOs -> System.setProperty("apple.laf.useScreenMenuBar", "true")
         DesktopOs.Windows -> UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName())
-        DesktopOs.Linux -> Unit
+        // Off by default on Linux only: without it a system theme change is not seen until a restart.
+        DesktopOs.Linux -> ComposeUiFlags.pollSystemTheme = true
     }
 }
 
