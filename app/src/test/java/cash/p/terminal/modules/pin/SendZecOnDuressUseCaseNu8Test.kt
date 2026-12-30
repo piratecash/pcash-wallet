@@ -9,6 +9,8 @@ import cash.p.terminal.wallet.IAdapter
 import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.wallet.entities.BalanceData
 import cash.p.terminal.wallet.entities.TokenType
+import cash.p.zcash.BroadcastResult
+import cash.p.zcash.BroadcastStatus
 import cash.p.zcash.ZcashAddressKind
 import cash.p.zcash.ZcashSdk
 import cash.p.zcash.addressKind
@@ -112,6 +114,25 @@ class SendZecOnDuressUseCaseNu8Test : SendZecOnDuressUseCaseTestFixture() {
         assertEquals(SendZecResult.Success, result)
         coVerify { adapter.estimateFee(ISmsNotificationSettings.AMOUNT_TO_SEND_ZEC, SAPLING_RECIPIENT, "memo") }
         coVerify { adapter.send(ISmsNotificationSettings.AMOUNT_TO_SEND_ZEC, SAPLING_RECIPIENT, "memo") }
+    }
+
+    @Test
+    fun sendTestTransaction_nodePausesSapling_saysTheTransferIsQueued() = runTest {
+        val account = createTestAccount()
+        val wallet = createTestWallet(account)
+        val adapter = createMockAdapter(balance = BigDecimal("1.0"), synced = true)
+        coEvery { adapter.send(any(), any(), any()) } returns BroadcastResult(
+            errorCode = 0,
+            message = "txid",
+            status = BroadcastStatus.QUEUED,
+            saplingFrozen = true,
+        )
+        stubWalletLookupForTestTransaction(account, wallet)
+        stubExistingAdapter(wallet, adapter)
+
+        val result = useCase.sendTestTransaction(wallet, SAPLING_RECIPIENT, "memo")
+
+        assertEquals(SendZecResult.ValidationFailed("zcash_sapling_paused_queued"), result)
     }
 
     @Test
@@ -262,7 +283,7 @@ class SendZecOnDuressUseCaseNu8Test : SendZecOnDuressUseCaseTestFixture() {
             every { maxSpendableBalance } returns BigDecimal("1.0")
             every { fee } returns MutableStateFlow(BigDecimal("0.0001"))
             coEvery { validate(any()) } returns ZcashAdapter.ZCashAddressType.Unified
-            coEvery { send(any(), any(), any()) } returns "a".repeat(64)
+            coEvery { send(any(), any(), any()) } returns BroadcastResult(errorCode = 0, message = "a".repeat(64))
         }
         stubWalletLookupForTestTransaction(account, wallet)
         stubExistingAdapter(wallet, adapter)
@@ -353,7 +374,7 @@ class SendZecOnDuressUseCaseNu8Test : SendZecOnDuressUseCaseTestFixture() {
             every { maxSpendableBalance } returns BigDecimal("1.0")
             every { fee } returns MutableStateFlow(BigDecimal("0.0001"))
             coEvery { validate(any()) } returns ZcashAdapter.ZCashAddressType.Unified
-            coEvery { send(any(), any(), any()) } returns "a".repeat(64)
+            coEvery { send(any(), any(), any()) } returns BroadcastResult(errorCode = 0, message = "a".repeat(64))
         }
         stubWalletLookupForTestTransaction(account, wallet)
         stubExistingAdapter(wallet, adapter)

@@ -114,6 +114,27 @@ class ZcashAdapterFeeRecalculationTest : ZcashAdapterTestFixture() {
         assertBigDecimalEquals("1.5", adapter.balanceData.available)
     }
 
+    @Test
+    fun hasSaplingBalanceFlow_unifiedAdapter_countsCoinsWorthMoreThanTheFee() = runTest(dispatcher) {
+        adapter = createAdapter(AddressSpecType.Unified)
+        adapter.start()
+        advanceUntilIdle()
+
+        val cases = listOf(
+            "other pools only" to (listOf(Pool.ORCHARD to Balance(4_001), Pool.IRONWOOD to Balance(4_001)) to false),
+            "sapling and ironwood" to (listOf(Pool.SAPLING to Balance(4_001), Pool.IRONWOOD to Balance(1)) to true),
+            "only locked by a send" to (listOf(Pool.SAPLING to Balance(locked = 4_001)) to true),
+            "only the fee left" to (listOf(Pool.SAPLING to Balance(4_000)) to false),
+            "empty" to (listOf(Pool.SAPLING to Balance()) to false),
+        )
+        for ((name, case) in cases) {
+            val (pools, expected) = case
+            emitSessionBalance(poolBalance(*pools.toTypedArray()))
+            advanceUntilIdle()
+            assertEquals(name, expected, adapter.hasSaplingBalanceFlow.value)
+        }
+    }
+
     // endregion
 
     // region Fee recalculation

@@ -31,6 +31,7 @@ import cash.p.terminal.modules.send.offline.OfflineTransactionFormat
 import cash.p.terminal.modules.xrate.XRateService
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.Swap_ErrorInsufficientBalance
+import cash.p.terminal.resources.zcash_sapling_paused_queued
 import cash.p.terminal.strings.helpers.TranslatableString
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AdapterState
@@ -46,6 +47,8 @@ import cash.p.terminal.wallet.entities.Coin
 import cash.p.terminal.wallet.entities.TokenType
 import cash.p.terminal.wallet.managers.IBalanceHiddenManager
 import cash.p.terminal.wallet.policy.HardwareWalletTokenPolicy
+import cash.p.zcash.BroadcastResult
+import cash.p.zcash.BroadcastStatus
 import cash.p.zcash.ZcashAddressKind
 import cash.p.zcash.ZcashSdk
 import cash.p.zcash.addressKind
@@ -413,7 +416,7 @@ class SendZCashViewModelTest : KoinTest {
     @Test
     fun confirmationCaution_balanceSpentByTheSentTransaction_isHidden() = runTest(dispatcher) {
         every { adapter.maxSpendableBalance } returns BigDecimal.TEN
-        coEvery { adapter.send(any(), any(), any()) } returns ZCASH_TX_HASH
+        coEvery { adapter.send(any(), any(), any()) } returns ACCEPTED
         coEvery { pendingRegistrar.register(any()) } returns "draft"
         val viewModel = enteredViewModel()
         viewModel.onClickSend()
@@ -431,7 +434,7 @@ class SendZCashViewModelTest : KoinTest {
     fun onClickSend_estimatedFee_registersThePendingRowWithIt() = runTest(dispatcher) {
         every { adapter.maxSpendableBalance } returns BigDecimal.TEN
         coEvery { adapter.estimateFee(any(), any(), any()) } returns ZcashFeeEstimate.Planned(ESTIMATED_FEE)
-        coEvery { adapter.send(any(), any(), any()) } returns ZCASH_TX_HASH
+        coEvery { adapter.send(any(), any(), any()) } returns ACCEPTED
         val draftSlot = slot<PendingTransactionDraft>()
         coEvery { pendingRegistrar.register(capture(draftSlot)) } returns "draft"
         val viewModel = enteredViewModel()
@@ -445,17 +448,47 @@ class SendZCashViewModelTest : KoinTest {
     @Test
     fun onClickSend_tappedTwiceWhileSending_sendsOnce() = runTest(dispatcher) {
         every { adapter.maxSpendableBalance } returns BigDecimal.TEN
-        val broadcast = CompletableDeferred<String>()
+        val broadcast = CompletableDeferred<BroadcastResult>()
         coEvery { adapter.send(any(), any(), any()) } coAnswers { broadcast.await() }
         coEvery { pendingRegistrar.register(any()) } returns "draft"
         val viewModel = enteredViewModel()
 
         viewModel.onClickSend()
         viewModel.onClickSend()
-        broadcast.complete(ZCASH_TX_HASH)
+        broadcast.complete(ACCEPTED)
         advanceUntilIdle()
 
         coVerify(exactly = 1) { adapter.send(any(), any(), any()) }
+    }
+
+    @Test
+    fun onClickSend_nodePausesSapling_isQueuedWithTheReasonAndCannotBeRepeated() = runTest(dispatcher) {
+        val viewModel = sentViewModel(ACCEPTED.copy(status = BroadcastStatus.QUEUED, saplingFrozen = true))
+        viewModel.onClickSend()
+        advanceUntilIdle()
+
+        val queued = SendResult.SentButQueued(ZCASH_TX_HASH, Res.string.zcash_sapling_paused_queued)
+        assertEquals(queued, viewModel.sendResult)
+        coVerify(exactly = 1) { adapter.send(any(), any(), any()) }
+        coVerify(exactly = 1) { pendingRegistrar.updateTxId("draft", ZCASH_TX_HASH) }
+        coVerify(exactly = 0) { pendingRegistrar.deleteFailed(any()) }
+    }
+
+    @Test
+    fun onClickSend_queuedForAnotherReason_isSent() = runTest(dispatcher) {
+        val viewModel = sentViewModel(ACCEPTED.copy(status = BroadcastStatus.QUEUED))
+
+        assertEquals(SendResult.Sent(ZCASH_TX_HASH), viewModel.sendResult)
+    }
+
+    private fun TestScope.sentViewModel(result: BroadcastResult): SendZCashViewModel {
+        every { adapter.maxSpendableBalance } returns BigDecimal.TEN
+        coEvery { adapter.send(any(), any(), any()) } returns result
+        coEvery { pendingRegistrar.register(any()) } returns "draft"
+        return enteredViewModel().also {
+            it.onClickSend()
+            advanceUntilIdle()
+        }
     }
 
     @Test
@@ -634,7 +667,7 @@ class SendZCashViewModelTest : KoinTest {
         every { adapter.maxSpendableBalance } returns BigDecimal.TEN
         val drafts = mutableListOf<PendingTransactionDraft>()
         coEvery { pendingRegistrar.register(capture(drafts)) } returns "draft-id"
-        coEvery { adapter.send(any(), any(), any()) } returns ZCASH_TX_HASH
+        coEvery { adapter.send(any(), any(), any()) } returns ACCEPTED
         val viewModel = createViewModel()
 
         viewModel.onEnterAddress(Address("  $ZCASH_ADDRESS\n"))
@@ -733,6 +766,7 @@ class SendZCashViewModelTest : KoinTest {
         const val TRANSPARENT_ADDRESS = "t1recipient0000000000000000000000000"
         const val TEX_ADDRESS = "tex1recipient000000000000000000000000000"
         const val ZCASH_TX_HASH = "456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123"
+        val ACCEPTED = BroadcastResult(errorCode = 0, message = ZCASH_TX_HASH)
         val FEE: BigDecimal = BigDecimal("0.0001")
         val RECALCULATED_FEE: BigDecimal = BigDecimal("0.0003")
         val ESTIMATED_FEE: BigDecimal = BigDecimal("0.00015")

@@ -22,13 +22,14 @@ import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionServiceS
 import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionSettings
 import cash.p.terminal.modules.multiswap.ui.DataField
 import cash.p.terminal.modules.send.SendModule
-import cash.p.terminal.modules.send.SendResult
 import cash.p.terminal.modules.send.zcash.SendZCashAddressService
 import cash.p.terminal.modules.send.zcash.ZcashSendFeeQuote
+import cash.p.terminal.modules.send.zcash.toSendResult
 import cash.p.terminal.modules.send.zcash.updateAvailableBalance
 import cash.p.terminal.modules.send.zcash.zcashPendingDraft
 import cash.p.terminal.modules.xrate.XRateService
 import cash.p.terminal.wallet.Token
+import cash.p.zcash.BroadcastResult
 import io.horizontalsystems.core.collectWith
 import io.horizontalsystems.core.entities.CurrencyValue
 import kotlinx.coroutines.CoroutineScope
@@ -191,11 +192,11 @@ class SendTransactionServiceZCash(
                 memo = memo,
                 availableBalance = amountState.availableBalance,
             )
-            val txId = pendingRegistrar.broadcasting(draft) {
+            val result = pendingRegistrar.broadcasting(draft, BroadcastResult::message) {
                 adapter.send(amount = amount, address = address, memo = memo)
             }
 
-            return SendTransactionResult.ZCash(SendResult.Sent(txId))
+            return SendTransactionResult.ZCash(result.toSendResult())
         } catch (e: Throwable) {
             sendCaution = failureCautions(e).firstOrNull()
             emitState()

@@ -160,7 +160,7 @@ fun SendSmsNotificationScreen(
                 HudHelper.showErrorMessage(
                     contentView = view,
                     text = result.localizedMessage,
-                    duration = SnackbarDuration.SHORT
+                    duration = SnackbarDuration.LONG
                 )
             }
 

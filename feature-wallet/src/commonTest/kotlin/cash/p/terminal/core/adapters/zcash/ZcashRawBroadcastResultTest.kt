@@ -1,9 +1,12 @@
 package cash.p.terminal.core.adapters.zcash
 
 import cash.p.terminal.core.BroadcastRawTransactionStatus
+import cash.p.terminal.core.LocalizedException
 import cash.p.zcash.BroadcastResult
 import cash.p.zcash.ZcashException
 import cash.p.terminal.core.managers.NotBroadcastException
+import cash.p.terminal.resources.Res
+import cash.p.terminal.resources.zcash_sapling_paused_raw
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -45,6 +48,16 @@ class ZcashRawBroadcastResultTest {
 
         assertEquals(TX_HASH, result.txHash)
         assertEquals(BroadcastRawTransactionStatus.AlreadyKnown, result.status)
+    }
+
+    @Test
+    fun toBroadcastResult_nodePausesSapling_explainsItInTheUsersLanguage() {
+        val failure = assertFailsWith<LocalizedException> {
+            BroadcastResult(errorCode = -25, message = "sapling pool is frozen", saplingFrozen = true)
+                .toBroadcastResult(txHash = TX_HASH)
+        }
+
+        assertEquals(Res.string.zcash_sapling_paused_raw, failure.errorTextRes)
     }
 
     @Test

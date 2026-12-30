@@ -48,6 +48,7 @@ import cash.p.terminal.resources.offline_broadcast_error_nonce_used
 import cash.p.terminal.resources.offline_broadcast_error_rejected
 import cash.p.terminal.resources.offline_broadcast_error_send_failed
 import cash.p.terminal.resources.offline_broadcast_error_timeout
+import cash.p.terminal.resources.zcash_sapling_paused_raw
 import cash.p.terminal.resources.offline_broadcast_error_seqno_consumed
 import cash.p.terminal.resources.offline_broadcast_error_outcome_unknown
 import org.jetbrains.compose.resources.StringResource
@@ -642,7 +643,19 @@ class OfflineBroadcastViewModelTest {
         coVerify(exactly = 0) { pendingRegistrar.deleteFailed(any()) }
     }
 
-    private fun TestScope.broadcastZcashRejection(rejection: BroadcastResult) {
+    @Test
+    fun onBroadcast_nodePausesSapling_showsAndRecordsTheReason() = runTest(dispatcher) {
+        val message = CommonTranslator.getString(Res.string.zcash_sapling_paused_raw)
+
+        val viewModel = broadcastZcashRejection(
+            BroadcastResult(errorCode = -25, message = "sapling pool is frozen", saplingFrozen = true)
+        )
+
+        assertEquals(message, (viewModel.uiState.result as OfflineBroadcastResult.Error).message)
+        coVerify { repository.markBroadcastFailed(any(), ZCASH_TX_HASH, message) }
+    }
+
+    private fun TestScope.broadcastZcashRejection(rejection: BroadcastResult): OfflineBroadcastViewModel {
         setActiveWallets(listOf(zcashWallet))
         every { payloadEncoder.decode(any()) } returns decoded(blockchainUid = "zcash", txHash = ZCASH_TX_HASH)
         every { marketKit.blockchain("zcash") } returns zcash
@@ -658,6 +671,7 @@ class OfflineBroadcastViewModelTest {
         advanceUntilIdle()
 
         assertTrue(viewModel.uiState.result is OfflineBroadcastResult.Error)
+        return viewModel
     }
 
     @Test

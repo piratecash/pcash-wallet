@@ -14,6 +14,7 @@ import cash.p.terminal.core.managers.FeatureFlagsRepository
 import cash.p.terminal.core.managers.LitecoinBirthdayProvider
 import cash.p.terminal.core.managers.LitecoinKitPool
 import cash.p.terminal.core.managers.MarketsTabVisibility
+import cash.p.terminal.core.managers.SaplingPauseWarningProvider
 import cash.p.terminal.core.managers.RestoreSettingsManager
 import cash.p.terminal.wallet.IHardwarePublicKeyStorage
 import cash.p.terminal.core.storage.HardwarePublicKeyStorage
@@ -568,6 +569,7 @@ val featureWalletModule = module {
     singleOf(::AppVersionManager)
     singleOf(::FeatureFlagsRepository)
     singleOf(::MarketsTabVisibility)
+    singleOf(::SaplingPauseWarningProvider)
     singleOf(::BackupManager) bind IBackupManager::class
     factoryOf(::WalletActivator)
     factoryOf(::WordsManager)
