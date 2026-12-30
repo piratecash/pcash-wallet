@@ -14,8 +14,7 @@ class UserWalletIdPreflightReadFilter(
 
     override fun onCardRead(card: Card, environment: SessionEnvironment) = Unit
 
-    @OptIn(ExperimentalStdlibApi::class)
     override fun onFullCardRead(card: Card, environment: SessionEnvironment) {
-        if (card.wallets.any { it.publicKey == expectedPublicKey }) throw TangemSdkError.WalletNotFound()
+        if (card.wallets.none { it.publicKey.contentEquals(expectedPublicKey) }) throw TangemSdkError.WalletNotFound()
     }
 }
