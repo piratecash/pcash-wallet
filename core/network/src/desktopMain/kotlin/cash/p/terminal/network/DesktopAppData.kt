@@ -4,13 +4,33 @@ import java.io.File
 import java.nio.file.Files
 import java.nio.file.attribute.PosixFilePermission
 
+// Only initialized by the signed macOS launcher, before any services start.
+private object MacStorage {
+    external fun open(): Array<String>
+}
+
+@Volatile
+private var protectedPaths: Pair<File, File>? = null
+
+fun initializeProtectedMacStorage() {
+    check(protectedPaths == null)
+    System.loadLibrary("pcash_storage")
+    val (wallet, tor) = MacStorage.open()
+    protectedPaths = File(wallet) to File(tor)
+}
+
+// Tor is a separate executable. It gets access only to its own container.
+fun desktopTorDataDirectory(): File = protectedPaths?.second ?: desktopAppDataFile("tor")
+
 /** The per-OS private application data directory, created if needed. */
 fun desktopAppDataDirectory(): File {
+    protectedPaths?.let { return it.first }
     val userHome = checkNotNull(System.getProperty("user.home"))
     val osName = System.getProperty("os.name").orEmpty()
     val dataDirectory = when {
         osName.startsWith("Mac", ignoreCase = true) ->
-            File(userHome, "Library/Application Support/p.cash")
+            // Unpackaged and development builds must not follow the migrated wallet link.
+            File(userHome, "Library/Application Support/p.cash-development")
         osName.startsWith("Windows", ignoreCase = true) ->
             File(System.getenv("APPDATA") ?: userHome, "p.cash")
         else ->

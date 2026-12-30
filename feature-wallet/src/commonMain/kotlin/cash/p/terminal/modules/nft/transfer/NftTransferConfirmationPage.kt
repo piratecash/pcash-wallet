@@ -86,7 +86,7 @@ class NftTransferConfirmationPage(private val item: NftItemRecord) : HSPage() {
             insufficientFeeText = insufficientText,
             assetContent = { NftAssetRow(item, Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) },
             recipientDomain = data.address.domain,
-            sendCaution = data.trapCaution,
+            sendCaution = viewModel.sendCaution ?: data.trapCaution,
         )
 
         NetworkFeeWarningOverlay(

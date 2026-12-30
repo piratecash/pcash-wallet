@@ -18,7 +18,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -31,7 +30,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
-import java.math.BigDecimal
 import kotlin.time.Duration.Companion.minutes
 
 /** Every test restores its wallet from the current chain tip, so the wallets of one phrase never see each other's coins. */
@@ -279,24 +277,14 @@ class TrezorEmulatorMoneroRegtestTest {
             refreshing.cancel()
         }
 
-    private suspend fun MoneroKitWrapper.awaitTip() = withTimeout(WAIT) {
-        val tip = MoneroRegtest.height
-        refresh()
-        lastBlockInfoFlow.first { it?.height?.toLong() == tip }
-        syncState.first { it is AdapterState.Synced }
-    }
-
     private fun MoneroKitWrapper.noteOf(txId: String) = getTransactions().single { it.hash == txId }.notes
 
     /** The core gives a silent node minutes, so these run only on request and never on CI. */
     private fun assumeLongRun() =
         assumeTrue("MONERO_REGTEST_LONG is not set", System.getenv("MONERO_REGTEST_LONG") != null)
 
-    private fun Long.toXmr() = BigDecimal.valueOf(this, XMR_DECIMALS)
-
     private companion object {
         val phrase = Mnemonic().generate()
-        const val XMR_DECIMALS = 12
         const val XMR = 1_000_000_000_000L
         const val COINBASE_LOCK = 60
         const val OUTPUT_LOCK = 10

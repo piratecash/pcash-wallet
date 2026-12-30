@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import cash.p.terminal.core.HSCaution
 import cash.p.terminal.modules.send.SendConfirmationData
 import cash.p.terminal.modules.send.SendConfirmationScreen
 import cash.p.terminal.modules.send.SendResult
@@ -120,6 +121,7 @@ private fun TonConfirmationForm(
         rate = state.rate,
         feeCoinRate = state.feeCoinRate,
         sendResult = state.sendResult,
+        sendCaution = state.sendCaution,
         blockchainType = state.blockchainType,
         coin = state.confirmationData.coin,
         feeCoin = state.confirmationData.feeCoin,
@@ -178,6 +180,7 @@ private fun SendTonViewModel.confirmationState(
         rate = coinRate,
         feeCoinRate = feeCoinRate,
         sendResult = sendResult,
+        sendCaution = sendCaution,
         blockchainType = blockchainType,
         isSynced = isSynced,
         isEffectivelySynced = isEffectivelySynced,
@@ -201,6 +204,7 @@ private data class TonConfirmationState(
     val rate: CurrencyValue?,
     val feeCoinRate: CurrencyValue?,
     val sendResult: SendResult?,
+    val sendCaution: HSCaution?,
     val blockchainType: BlockchainType,
     val isSynced: Boolean,
     val isEffectivelySynced: Boolean,

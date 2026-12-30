@@ -1,3 +1,104 @@
+## 🚀 Version 2.6.271 Update
+_Release date: December 30, 2026_
+
+### 🔒 Security and Privacy
+
+- **Added private Zcash history lookup (PIR)**
+  Enable Private lookup in Zcash blockchain settings to look up history for transparent and post-quantum addresses without sending the addresses to the server in plain text. A compatible server is required. If lookup fails, the app won't switch to public requests without your approval. The transactions themselves remain public. The Zcash SDK was updated to 1.9.2.
+
+- **Added protection against accidental duplicate transfers after a connection loss**
+  On Solana, TON, Stellar, Monero, and EVM networks, the app checks whether a transfer reached the network. If the result is unclear, it warns that the transfer may have been sent and prevents a resend from the same screen.
+
+- **Fixed Tangem backup card verification before a reset**
+  On Android, the app only allows a backup card to be reset after verifying that it belongs to the selected wallet.
+
+### ⚙️ Improvements
+
+- **Added a warning about a possible pause in Sapling withdrawals**
+  Wallets holding funds in the Sapling pool can show a warning. It lists the proposed date and explains that you can move funds to your own ZEC Unified address in advance. The app doesn't move funds automatically.
+
+- **Minimum swap amounts now apply per centralized provider**
+  If an amount is below one provider's minimum, the app can still request quotes from others. This limit doesn't apply to DEX swaps.
+
+- **Swap provider and Markets availability can change without an app update**
+  The list of centralized providers and fixed-rate availability can update without reinstalling the app. Existing swaps remain in your history and their statuses continue to update.
+
+### 🖥️ Desktop
+
+- **Fixed theme consistency**
+  The send screen and other screens now follow the theme selected in the app. On Linux, System mode also follows system theme changes without restarting the app.
+
+## 🚀 Version 2.5.270 Update
+_Release date: December 29, 2026_
+
+### ✨ New Features
+
+- **Added fixed-rate swaps**
+  Choose a fixed rate for eligible pairs and amounts through ChangeNOW and Baltex. Before you confirm, the app shows the terms and how the quote compares with the floating rate. Fixed a quote error that could occur when entering an amount in fiat. Swap details for supported providers include support contacts and an option to copy the order ID.
+
+- **Added a satoshi display option for Bitcoin**
+  Choose BTC or sats in Display Options. The setting applies to amounts on the Bitcoin network, including balances, history, sending, receiving, and fees.
+
+- **Added system-level protection for wallet data on macOS**
+  The first time you open P.CASH after updating, it automatically moves your local wallet data to a protected container. macOS restricts other apps’ access to this data. P.CASH does not need Full Disk Access. Apple has notarized the Mac app, which requires macOS 15 or later.
+
+### ⚙️ Improvements
+
+- **New Zcash wallets sync faster the first time**
+  New software wallets start scanning near their creation date. Saved restore heights are unchanged. Re-enabling Monero also preserves the wallet's original creation height.
+
+- **Updated the Monero core to 0.18.5.5**
+  Fixed rare crashes when syncing restored wallets or opening a wallet on Windows. If a node stops responding, the app can open the wallet with saved data instead of waiting indefinitely. Also fixed Monero startup when the app language is Persian.
+
+- **Adjusted fee handling on Robinhood Chain**
+  The priority fee defaults to zero. You can still set it manually. Transaction confirmation is unavailable while the fee is recalculating.
+
+- **Improved Markets**
+  The calculator in Finance now links to the full staking screen for the selected coin. Staking labels are consistent, and the Markets settings button matches the other active controls.
+
+- **Improved memo handling for TRON transactions**
+  If a swap provider supplies a prepared transaction with a memo, the app preserves it and includes the extra charge in the total fee.
+
+### 🐛 Fixes
+
+- **Improved WalletConnect swap confirmations**
+  Requests with additional actions no longer look like ordinary swaps. Before you confirm, the app shows the contract call details, including the contract address and any native coin attached to the request.
+
+- **Fixed connection library compatibility issues**
+  Resolved a library conflict that could prevent WalletConnect from starting in installed desktop builds. Custom EVM nodes using WebSocket (`wss://`) work again on Android.
+
+- **Fixed missing history and balances for BTC, BCH, LTC, and DOGE, and missing TRC-20 balances**
+  The first sync after updating fills in missing transactions without restoring your wallet again. TRC-20 balances update even on addresses without TRX or when TronGrid history is unavailable.
+
+- **Fixed statuses and fees in TON history**
+  Transfer and swap statuses update even if confirmation data arrives late. Unspent TON returned by a contract no longer appears as a separate incoming transfer or inflates the fee. Contract call details show the amount sent and the destination address.
+
+- **Expired Solana transfers no longer stay pending**
+  If a transfer expires without reaching the network, the app marks it as failed.
+
+- **Swaps stay in history if the connection drops during payment**
+  If the result is unknown, the order ID and swap status stay in history. A new attempt creates a new order instead of reusing the previous one.
+
+- **Fixed pending THORChain and Maya swap history**
+  Swaps paid with RUNE or CACAO now appear in transaction history even if the network doesn't respond or you close the screen during sending.
+
+- **Fixed balance visibility in Markets and Staking**
+  On the In Wallet tab, tap the total or flip your phone to hide or show balances again. When enabled in security settings, the flip gesture also works on the PIRATE, COSA, and wDASH staking screens.
+
+### 🖥️ Desktop
+
+- **Added Ledger support over USB on macOS, Windows, and Linux**
+  Connect your Ledger, view balances and history, receive funds, and confirm outgoing transactions on the device for supported networks.
+
+- **Added WalletConnect**
+  Connect dApps on supported EVM networks and Stellar using a QR code or link, manage sessions, and approve signing or transaction requests.
+
+- **Added app update checks**
+  The app notifies you when a new version is available and shows the release notes and download link for your operating system. Installation is manual.
+
+- **Fixed emoji display in release notes on Linux**
+  The DEB package now depends on an emoji font so release notes don't show empty squares in place of emoji.
+
 ## 🚀 Version 2.4.269 Update
 _Release date: December 23, 2026_
 

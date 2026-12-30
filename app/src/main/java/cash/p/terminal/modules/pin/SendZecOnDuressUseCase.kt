@@ -22,6 +22,7 @@ import cash.p.terminal.core.userMessage
 import cash.p.terminal.modules.send.zcash.zcashPendingDraft
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.send_zcash_sapling_pool_closed
+import cash.p.terminal.resources.zcash_sapling_paused_queued
 import cash.p.terminal.wallet.AdapterState
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.IAccountsStorage
@@ -33,6 +34,7 @@ import cash.p.terminal.wallet.entities.TokenQuery
 import cash.p.terminal.wallet.entities.TokenType
 import cash.p.terminal.wallet.entities.TokenType.AddressSpecType
 import cash.p.terminal.wallet.isAdapterStopped
+import cash.p.zcash.BroadcastResult
 import io.horizontalsystems.core.DispatcherProvider
 import io.horizontalsystems.core.ISmsNotificationSettings
 import io.horizontalsystems.core.Translator
@@ -349,10 +351,14 @@ class SendZecOnDuressUseCase(
             memo = memo,
             availableBalance = adapterInfo.adapter.balanceData.available,
         )
-        getKoinInstance<PendingTransactionRegistrar>().broadcasting(draft) {
+        val result = getKoinInstance<PendingTransactionRegistrar>().broadcasting(draft, BroadcastResult::message) {
             adapterInfo.adapter.send(amountToSend, address, memo)
         }
-        SendZecResult.Success
+        if (result.saplingFrozen) {
+            SendZecResult.ValidationFailed(Translator.getString(Res.string.zcash_sapling_paused_queued))
+        } else {
+            SendZecResult.Success
+        }
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {

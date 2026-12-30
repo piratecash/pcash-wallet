@@ -6,6 +6,7 @@ import cash.p.terminal.core.ethereum.CautionViewItem
 import cash.p.terminal.core.TransactionSettingsStorage
 import cash.p.terminal.core.ServiceStateFlow
 import cash.p.terminal.core.TestDispatcherProvider
+import cash.p.terminal.core.managers.LocallyCreatedTransactionRepository
 import cash.p.terminal.core.managers.PoisonAddressManager
 import cash.p.terminal.core.storage.PendingMultiSwapStorage
 import cash.p.terminal.core.storage.SwapProviderTransactionsStorage
@@ -97,6 +98,7 @@ abstract class SwapConfirmViewModelTestBase {
                 single<PendingMultiSwapStorage> { pendingMultiSwapStorage }
                 single<SwapProviderTransactionsStorage> { swapProviderTransactionsStorage }
                 single<PoisonAddressManager> { poisonAddressManager }
+                single<LocallyCreatedTransactionRepository> { mockk(relaxed = true) }
                 single<MarketKitWrapper> { mockk(relaxed = true) }
                 single<IBalanceHiddenManager> {
                     mockk(relaxed = true) {

@@ -15,5 +15,9 @@ class SyncErrorViewModel(
         service.retry()
     }
 
+    fun lookUpInPublicOnce() {
+        service.lookUpInPublicOnce()
+    }
+
     fun buildReportBody(error: String): String = service.buildReportBody(error)
 }

@@ -1490,6 +1490,33 @@ Proceed only if you\u0027re sure.</string>
     <string name="zcash_network_auto_current">Now: %1$s</string>
     <string name="zcash_network_auto_hint">Picks the fastest working server</string>
     <string name="zcash_network_auto_short">Auto · %1$s</string>
+    <string name="zcash_private_lookup_title">Private lookup</string>
+    <string name="zcash_private_lookup_description">Hides from the server which transparent addresses and transactions are yours.</string>
+    <string name="zcash_private_lookup_off">Off</string>
+    <string name="zcash_private_lookup_on">On</string>
+    <string name="zcash_private_lookup_off_description">The server sees which addresses and transactions are yours.</string>
+    <string name="zcash_private_lookup_on_description">Addresses and transactions are looked up privately. If it fails, synchronisation stops and you decide whether to retry openly. Details of some payments are loaded manually.</string>
+    <string name="zcash_private_lookup_footer">One mode for all Zcash wallets. Synchronisation restarts after a change.</string>
+    <string name="zcash_private_lookup_server">Search server</string>
+    <string name="zcash_private_lookup_invalid_url">Enter an address like https://host:port — no login or parameters</string>
+    <string name="zcash_private_lookup_error">Could not check transparent addresses privately: %1$s. Synchronisation is stopped, nothing was requested openly.</string>
+    <string name="zcash_private_lookup_error_unreachable">the search server is not responding</string>
+    <string name="zcash_private_lookup_error_busy">the search server is overloaded</string>
+    <string name="zcash_private_lookup_error_behind">the search server has fallen behind the network</string>
+    <string name="zcash_private_lookup_error_update_needed">the app needs an update</string>
+    <string name="zcash_private_lookup_error_unreadable">the search server\u0027s answer failed verification</string>
+    <string name="zcash_private_lookup_error_wrong_chain">the search server works with another network</string>
+    <string name="zcash_private_lookup_error_retry_openly">You can retry openly. The server will see which transparent and post-quantum addresses are yours. The permission lasts for one synchronisation.</string>
+    <string name="zcash_private_lookup_retry_openly">Retry openly</string>
+    <string name="zcash_private_lookup_details_title">Details not loaded</string>
+    <string name="zcash_private_lookup_details_public_only">The recipient, memo and fee of this transaction are available only through an open request.</string>
+    <string name="zcash_private_lookup_details_recipient_public_only">The recipient of this transaction is available only through an open request.</string>
+    <string name="zcash_private_lookup_details_later">Could not load the details privately yet. We\u0027ll try again at the next synchronisation.</string>
+    <string name="zcash_private_lookup_details_load_openly">Load openly</string>
+    <string name="zcash_private_lookup_details_confirm_title">Load openly?</string>
+    <string name="zcash_private_lookup_details_confirm_text">We\u0027ll request the details of this transaction from %1$s. The server will see its ID and understand that it is yours.</string>
+    <string name="zcash_private_lookup_details_confirm_load">Load</string>
+    <string name="zcash_private_lookup_details_failed">Couldn\u0027t load the details. Try again</string>
 
     <!--Add RPC Source-->
     <string name="AddEvmSyncSource_RpcUrl">RPC Url</string>
@@ -2635,6 +2662,11 @@ Proceed only if you\u0027re sure.</string>
     <string name="update_source_fdroid">F-Droid</string>
     <string name="update_source_github">GitHub</string>
     <string name="file_size_megabytes">%1$d MB</string>
+    <string name="zcash_sapling_pause_title">Possible Sapling pause</string>
+    <string name="zcash_sapling_pause_text">Withdrawals from Sapling may be paused from %1$s. It is better to move your coins from ZEC Shielded (Sapling) to a ZEC Unified address in advance.</string>
+    <string name="zcash_sapling_pause_text_key_wallet">Withdrawals from Sapling may be paused from %1$s. This wallet was created from a key, without a seed phrase. It is better to move your coins in advance to the ZEC Unified address of a wallet that has a seed phrase: after a pause, regaining access with a key may take longer or be impossible.</string>
+    <string name="zcash_sapling_paused_queued">Sapling withdrawals are paused. The transfer is queued; if it does not go through, the coins remain yours.</string>
+    <string name="zcash_sapling_paused_raw">Sapling withdrawals are paused. If the transfer does not go through, the coins remain yours.</string>
     <string name="balance_zcash_migration_required">Migration Required</string>
     <string name="balance_zcash_migration_title">Migration to Ironwood</string>
     <string name="balance_zcash_migration_description">Zcash network upgrade:\nMove your ZEC from Orchard to the new Ironwood pool. Your funds are safe.</string>

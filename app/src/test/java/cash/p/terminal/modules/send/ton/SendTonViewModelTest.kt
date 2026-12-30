@@ -1,11 +1,13 @@
 package cash.p.terminal.modules.send.ton
 
+import androidx.lifecycle.viewModelScope
 import cash.p.terminal.core.ISendTonAdapter
 import cash.p.terminal.core.OfflineTonSignRequest
 import cash.p.terminal.core.OfflineTransactionAdapter
 import cash.p.terminal.core.SignedOfflineTonTransaction
 import cash.p.terminal.core.TestDispatcherProvider
 import cash.p.terminal.core.TonOfflineAnchor
+import cash.p.terminal.core.TransactionMaybeSentException
 import cash.p.terminal.core.managers.LocallyCreatedTransactionRepository
 import cash.p.terminal.core.managers.OfflineSignedTransactionRepository
 import cash.p.terminal.core.managers.OfflineTransactionPayloadEncoder
@@ -16,6 +18,7 @@ import cash.p.terminal.entities.Address
 import cash.p.terminal.entities.OfflineSignedTransactionDraft
 import cash.p.terminal.modules.contacts.ContactsRepository
 import cash.p.terminal.modules.pin.core.UptimeProvider
+import cash.p.terminal.modules.send.SendResult
 import cash.p.terminal.modules.send.offline.OfflineSignState
 import cash.p.terminal.modules.send.offline.OfflineTransactionFormat
 import cash.p.terminal.modules.xrate.XRateService
@@ -42,18 +45,22 @@ import io.horizontalsystems.core.entities.Blockchain
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.core.entities.CurrencyValue
 import io.horizontalsystems.tonkit.FriendlyAddress
+import io.horizontalsystems.tonkit.models.SignedTonMessage
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.unmockkAll
+import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.withContext
@@ -131,6 +138,7 @@ class SendTonViewModelTest : KoinTest {
     private val amount = BigDecimal("1.2")
     private val address = Address(VALID_TON_ADDRESS)
     private val friendlyAddress = FriendlyAddress.parse(VALID_TON_ADDRESS)
+    private val signedMessage = SignedTonMessage(boc = "boc", messageHash = "message-hash")
     private val signedTransaction = SignedOfflineTonTransaction(
         rawHex = "deadbeef",
         txHash = TON_MESSAGE_HASH,
@@ -174,6 +182,7 @@ class SendTonViewModelTest : KoinTest {
         every { payloadEncoder.encode(any()) } returns "payload"
         coEvery { offlineSignedTransactionRepository.save(any(), any()) } returns Unit
         coEvery { adapter.signOffline(any()) } returns signedTransaction
+        coEvery { adapter.sign(any(), any(), any()) } returns signedMessage
         coEvery { adapter.fetchOfflineAnchor() } returns TonOfflineAnchor(
             seqno = 7,
             unixTimeSeconds = ANCHOR_UNIX_TIME,
@@ -393,8 +402,102 @@ class SendTonViewModelTest : KoinTest {
         viewModel.onClickSendWithWarningCheck()
         advanceUntilIdle()
 
-        coVerify { adapter.send(amount, any(), null) }
+        coVerifyOrder {
+            adapter.sign(amount, any(), null)
+            pendingRegistrar.register(match { it.txHash == signedMessage.messageHash })
+            adapter.send(signedMessage)
+        }
         coVerify(exactly = 0) { adapter.signOffline(any()) }
+    }
+
+    @Test
+    fun onClickSendWithWarningCheck_signingCancelledOnDevice_registersNothing() = runTest(dispatcher) {
+        coEvery { adapter.sign(any(), any(), any()) } throws TangemSdkError.UserCancelled()
+        val viewModel = createViewModel()
+        viewModel.onEnterAddress(address)
+        viewModel.onEnterAmount(amount)
+        advanceUntilIdle()
+
+        viewModel.onClickSendWithWarningCheck()
+        advanceUntilIdle()
+
+        assertNull(viewModel.sendResult)
+        coVerify(exactly = 0) { pendingRegistrar.register(any()) }
+        coVerify(exactly = 0) { adapter.send(any()) }
+    }
+
+    @Test
+    fun onClickSendWithWarningCheck_sendFails_dropsTheRow() = runTest(dispatcher) {
+        coEvery { pendingRegistrar.register(any()) } returns "row"
+        coEvery { adapter.send(any()) } throws IllegalStateException("rejected")
+        val viewModel = createViewModel()
+        viewModel.onEnterAddress(address)
+        viewModel.onEnterAmount(amount)
+        advanceUntilIdle()
+
+        viewModel.onClickSendWithWarningCheck()
+        advanceUntilIdle()
+
+        coVerify { pendingRegistrar.deleteFailed("row") }
+    }
+
+    @Test
+    fun onClickSendWithWarningCheck_unknownOutcome_warnsKeepsTheRowAndBlocksResend() = runTest(dispatcher) {
+        coEvery { pendingRegistrar.register(any()) } returns "row"
+        coEvery { adapter.send(any()) } throws
+            TransactionMaybeSentException(signedMessage.messageHash, nodeAnswer = null, cause = null)
+        val viewModel = createViewModel()
+        viewModel.onEnterAddress(address)
+        viewModel.onEnterAmount(amount)
+        advanceUntilIdle()
+
+        repeat(2) {
+            viewModel.onClickSendWithWarningCheck()
+            advanceUntilIdle()
+        }
+
+        assertEquals(SendResult.MaybeSent(signedMessage.messageHash), viewModel.sendResult)
+        assertTrue(viewModel.sendCaution?.isWarning() == true)
+        coVerify { pendingRegistrar.updateTxId("row", signedMessage.messageHash) }
+        coVerify(exactly = 0) { pendingRegistrar.deleteFailed(any()) }
+        coVerify(exactly = 1) { adapter.send(any()) }
+    }
+
+    @Test
+    fun onClickSendWithWarningCheck_screenLeftWhileSending_finishesAndKeepsTheRow() = runTest(dispatcher) {
+        coEvery { pendingRegistrar.register(any()) } returns "row"
+        val broadcast = gateSend()
+        val viewModel = createViewModel()
+        viewModel.onEnterAddress(address)
+        viewModel.onEnterAmount(amount)
+        advanceUntilIdle()
+
+        viewModel.onClickSendWithWarningCheck()
+        viewModel.viewModelScope.cancel()
+        broadcast.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(SendResult.Sent(), viewModel.sendResult)
+        coVerify(exactly = 0) { pendingRegistrar.deleteFailed(any()) }
+    }
+
+    @Test
+    fun onClickSendWithWarningCheck_recipientClearedWhileSending_staysSentToThePaidOne() = runTest(dispatcher) {
+        coEvery { pendingRegistrar.register(any()) } returns "row"
+        val broadcast = gateSend()
+        val viewModel = createViewModel()
+        viewModel.onEnterAddress(address)
+        viewModel.onEnterAmount(amount)
+        advanceUntilIdle()
+
+        viewModel.onClickSendWithWarningCheck()
+        viewModel.onEnterAddress(null)
+        broadcast.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(SendResult.Sent(), viewModel.sendResult)
+        coVerify(exactly = 0) { pendingRegistrar.deleteFailed(any()) }
+        verify(exactly = 1) { poisonAddressManager.saveKnownAddress(address.hex, any(), any()) }
     }
 
     @Test
@@ -450,7 +553,7 @@ class SendTonViewModelTest : KoinTest {
         broadcast.complete(Unit)
         advanceUntilIdle()
 
-        coVerify(exactly = 1) { adapter.send(any(), any(), any()) }
+        coVerify(exactly = 1) { adapter.send(any()) }
     }
 
     @Test
@@ -465,12 +568,12 @@ class SendTonViewModelTest : KoinTest {
         broadcast.complete(Unit)
         advanceUntilIdle()
 
-        coVerify(exactly = 1) { adapter.send(any(), any(), any()) }
+        coVerify(exactly = 1) { adapter.send(any()) }
     }
 
     private fun gateSend(): CompletableDeferred<Unit> {
         val broadcast = CompletableDeferred<Unit>()
-        coEvery { adapter.send(any(), any(), any()) } coAnswers { broadcast.await() }
+        coEvery { adapter.send(any()) } coAnswers { broadcast.await() }
         return broadcast
     }
 

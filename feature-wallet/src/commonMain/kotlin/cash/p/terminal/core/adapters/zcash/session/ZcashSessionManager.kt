@@ -5,6 +5,7 @@ import cash.p.terminal.core.adapters.zcash.ZcashSessionDiagnostics
 import cash.p.terminal.core.adapters.zcash.zcashAppLogger
 import cash.p.terminal.core.managers.NetworkErrorTracker
 import cash.p.terminal.core.managers.OfflineModeManager
+import cash.p.terminal.core.managers.ZcashPrivateLookupManager
 import cash.p.terminal.core.managers.ZcashServerManager
 import cash.p.terminal.core.managers.isNetworkPaused
 import cash.p.terminal.core.tryOrNull
@@ -33,6 +34,7 @@ class ZcashSessionManager(
     private val dispatcherProvider: DispatcherProvider,
     private val networkErrorTracker: NetworkErrorTracker,
     private val serverManager: ZcashServerManager,
+    private val privateLookupManager: ZcashPrivateLookupManager,
     private val failureReporter: ZcashDatabaseFailureReporter,
     private val localStorage: NetworkSettingsStorage,
 ) {
@@ -59,8 +61,16 @@ class ZcashSessionManager(
     private var closing: Entry? = null
 
     init {
-        CoroutineScope(SupervisorJob() + dispatcherProvider.io).launch {
-            serverManager.serverSelectedFlow.collect { switchServer() }
+        val scope = CoroutineScope(SupervisorJob() + dispatcherProvider.io)
+        scope.launch {
+            serverManager.serverSelectedFlow.collect {
+                updateSessions { it.switchServer(serverManager.serverConfig(localStorage.torEnabled)) }
+            }
+        }
+        scope.launch {
+            privateLookupManager.changedFlow.collect {
+                updateSessions { it.setPrivateLookup(privateLookupManager.config) }
+            }
         }
     }
 
@@ -109,6 +119,15 @@ class ZcashSessionManager(
     /** The account's memo, with or without an open session: a Receive screen subscribes before one exists. */
     internal fun discoveryState(wallet: Wallet): ZcashDiscoveryState =
         discoveryStates.getOrPut(wallet.account.id) { ZcashDiscoveryState() }
+
+    /** Starts the next pass at once; with [publicLookup] that pass may look the addresses up in public. */
+    suspend fun syncNow(accountId: String, publicLookup: Boolean = false) {
+        // Under [closeGate]: a wallet still opening is waited for, one being closed is not asked.
+        if (publicLookup) {
+            closeGate.withLock { mutex.withLock { sessions[accountId] }?.session?.privateLookup?.allowPublicOnce() }
+        }
+        scheduler.wakeUp()
+    }
 
     /**
      * Takes the session the caller actually holds: an erase drops the entry while adapters still
@@ -159,13 +178,12 @@ class ZcashSessionManager(
     }
 
     /**
-     * Under [closeGate], so a session opened concurrently is either opened on the new server or
-     * already registered here and switched.
+     * Under [closeGate], so a session opened concurrently is either opened with the new setting or
+     * already registered here and updated.
      */
-    private suspend fun switchServer() {
+    private suspend fun updateSessions(update: suspend (ZcashSession) -> Unit) {
         closeGate.withLock {
-            val server = serverManager.serverConfig(localStorage.torEnabled)
-            mutex.withLock { sessions.values.map { it.session } }.forEach { it.switchServer(server) }
+            mutex.withLock { sessions.values.map { it.session } }.forEach { update(it) }
         }
         scheduler.wakeUp()
     }

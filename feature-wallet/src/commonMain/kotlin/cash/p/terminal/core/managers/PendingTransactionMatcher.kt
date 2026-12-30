@@ -51,7 +51,13 @@ class PendingTransactionMatcher {
             return MatchScore(isMatch = true, confidence = 1.0)
         }
 
-        if (real is PendingTransactionRecord || !real.isOutgoingForPendingMatch()) {
+        tonMessageHashMatchScore(pending, real)?.let {
+            return it
+        }
+
+        if (real is PendingTransactionRecord || !real.isOutgoingForPendingMatch() ||
+            isAnotherTransactionByHash(pending, real)
+        ) {
             return MatchScore(isMatch = false, confidence = 0.0)
         }
 
@@ -76,6 +82,29 @@ class PendingTransactionMatcher {
         pending: PendingTransactionRecord,
         real: TransactionRecord
     ): Boolean = matchScoreForRealRecord(pending, real).isMatch
+
+    /** Decides alone when both sides know the hash; null when one does not. */
+    private fun tonMessageHashMatchScore(
+        pending: PendingTransactionRecord,
+        real: TransactionRecord
+    ): MatchScore? {
+        val pendingHash = pending.transactionHash.takeIf { it.isNotEmpty() } ?: return null
+        val messageHash = (real as? TonTransactionRecord)?.externalMessageHash ?: return null
+        val isMatch = pendingHash == messageHash
+        return MatchScore(isMatch = isMatch, confidence = if (isMatch) 1.0 else 0.0)
+    }
+
+    /** Equal hashes have matched already. A failed payment must not take the row of the one that repeats it. */
+    private fun isAnotherTransactionByHash(
+        pending: PendingTransactionRecord,
+        real: TransactionRecord
+    ): Boolean = when (pending.blockchainType) {
+        BlockchainType.Stellar,
+        BlockchainType.Monero ->
+            if (pending.transactionHash.isEmpty()) real.failed else real.transactionHash.isNotEmpty()
+
+        else -> false
+    }
 
     private fun calculateFuzzyMatchScore(
         timestampPending: Long,

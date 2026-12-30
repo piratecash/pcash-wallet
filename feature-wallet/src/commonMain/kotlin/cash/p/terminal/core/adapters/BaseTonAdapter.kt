@@ -9,6 +9,7 @@ import cash.p.terminal.core.OfflineTransactionStatusAdapter
 import cash.p.terminal.core.SignedOfflineTonTransaction
 import cash.p.terminal.core.TonFeeEstimate
 import cash.p.terminal.core.TonOfflineAnchor
+import cash.p.terminal.core.TransactionMaybeSentException
 import cash.p.terminal.core.hexToByteArray
 import cash.p.terminal.core.managers.TonKitWrapper
 import cash.p.terminal.core.managers.statusInfo
@@ -19,11 +20,13 @@ import cash.p.terminal.wallet.IReceiveAdapter
 import com.tonapps.wallet.data.core.entity.SendRequestEntity
 import io.horizontalsystems.tonkit.Address
 import io.horizontalsystems.tonkit.FriendlyAddress
+import io.horizontalsystems.tonkit.core.TonKit
 import io.horizontalsystems.tonkit.core.TonWallet
 import io.horizontalsystems.tonkit.models.Network
 import io.horizontalsystems.tonkit.models.RawMessageBroadcastMetadata
 import io.horizontalsystems.tonkit.models.RawMessageBroadcastStatus
 import io.horizontalsystems.tonkit.models.RecipientCommentKey
+import io.horizontalsystems.tonkit.models.SignedTonMessage
 import io.horizontalsystems.tonkit.models.TonFeeEstimate as KitTonFeeEstimate
 import kotlinx.coroutines.CancellationException
 import org.json.JSONArray
@@ -51,8 +54,11 @@ abstract class BaseTonAdapter(
 
     // IReceiveAdapter
 
-    suspend fun sendWithPayloadBoc(amount: BigInteger, address: String, payload: String) {
-        signAndSend(singlePayloadRequest(amount, address, payload))
+    suspend fun signWithPayload(amount: BigInteger, address: String, payload: String): SignedTonMessage =
+        tonKit.signMessage(singlePayloadRequest(amount, address, payload), tonKitWrapper.tonWallet)
+
+    suspend fun send(message: SignedTonMessage) {
+        translatingTonUnconfirmed { tonKit.send(message.boc) }
     }
 
     suspend fun estimateFeeWithPayload(amount: BigInteger, address: String, payload: String): TonFeeEstimate =
@@ -99,7 +105,9 @@ abstract class BaseTonAdapter(
         comment: String?,
         encryptFor: PublicKeyEd25519?,
     ) {
-        tonKit.sendNftTransfer(Address.parse(nftAddress), address, comment, encryptFor)
+        translatingTonUnconfirmed {
+            tonKit.sendNftTransfer(Address.parse(nftAddress), address, comment, encryptFor)
+        }
     }
 
     suspend fun estimateNftTransferFee(
@@ -113,7 +121,8 @@ abstract class BaseTonAdapter(
     fun resolveDomain(domain: String): FriendlyAddress? = tonKit.resolveDomain(domain)
 
     private suspend fun signAndSend(request: SendRequestEntity, seqno: Int? = null) {
-        tonKit.send(tonKit.sign(request, tonKitWrapper.tonWallet, seqno))
+        val boc = tonKit.sign(request, tonKitWrapper.tonWallet, seqno)
+        translatingTonUnconfirmed { tonKit.send(boc) }
     }
 
     private fun renewalChunks(nftAddresses: List<String>): List<List<String>> =
@@ -197,6 +206,14 @@ abstract class BaseTonAdapter(
         )
     }
 }
+
+// No node answer: the cause may be a transport error, and its text may hold the API URL.
+internal inline fun translatingTonUnconfirmed(send: () -> Unit) =
+    try {
+        send()
+    } catch (e: TonKit.WalletError.BroadcastUnconfirmed) {
+        throw TransactionMaybeSentException(e.messageHash, nodeAnswer = null, cause = e)
+    }
 
 private const val TON_DECIMALS = 9
 

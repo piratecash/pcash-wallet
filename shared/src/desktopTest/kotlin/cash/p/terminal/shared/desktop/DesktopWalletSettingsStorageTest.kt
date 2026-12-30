@@ -88,15 +88,22 @@ class DesktopWalletSettingsStorageTest {
     }
 
     @Test
-    fun swapProviders_written_areReadBack() {
+    fun swapProvidersAndFeatureFlags_written_areReadBack() {
         assertEquals(emptySet(), storage.disabledProviderIds)
         assertNull(storage.backendProviders)
+        assertNull(storage.featureFlags)
+        assertEquals(0L, storage.featureFlagsUpdatedAt)
 
         storage.disabledProviderIds = setOf("oneinch", "changenow")
         storage.backendProviders = """[{"name":"changelly"}]"""
+        storage.featureFlags = """{"markets":{"enabled":false}}"""
+        storage.featureFlagsUpdatedAt = 1_700_000_000_000L
 
         assertEquals(setOf("oneinch", "changenow"), storage.disabledProviderIds)
         assertEquals("""[{"name":"changelly"}]""", storage.backendProviders)
+        val reopened = DesktopWalletSettingsStorage(settingsStore, mockk(relaxed = true), mockk(relaxed = true))
+        assertEquals("""{"markets":{"enabled":false}}""", reopened.featureFlags)
+        assertEquals(1_700_000_000_000L, reopened.featureFlagsUpdatedAt)
     }
 
     @Test

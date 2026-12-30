@@ -93,6 +93,7 @@ import cash.p.terminal.resources.send_confirmation_syncing_warning
 import cash.p.terminal.resources.send_failed_offline_prompt_message
 import cash.p.terminal.resources.send_failed_offline_prompt_title
 import cash.p.terminal.core.CautionErrorBlock
+import cash.p.terminal.core.CautionWarningBlock
 import cash.p.terminal.core.HSCaution
 import cash.p.terminal.core.getKoinInstance
 
@@ -310,7 +311,10 @@ fun SendConfirmationScreen(
                         )
                     }
                 }
-                sendCaution?.let { CautionErrorBlock(it, Modifier.padding(bottom = 12.dp)) }
+                sendCaution?.let {
+                    val modifier = Modifier.padding(bottom = 12.dp)
+                    if (it.isWarning()) CautionWarningBlock(it, modifier) else CautionErrorBlock(it, modifier)
+                }
                 SendButton(
                     modifier = Modifier.fillMaxWidth(),
                     sendResult = sendResult,

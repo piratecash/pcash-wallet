@@ -4,10 +4,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ComposeUiFlags
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.decodeToImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.pollSystemTheme
 import androidx.compose.ui.window.DialogWindow
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
@@ -17,6 +20,7 @@ import cash.p.terminal.network.data.AppHeadersProvider
 import cash.p.terminal.network.desktopAppDataFile
 import cash.p.terminal.network.di.networkModule
 import cash.p.terminal.network.pirate.di.PREMIUM_API_BASE_URL_QUALIFIER
+import cash.p.terminal.network.initializeProtectedMacStorage
 import cash.p.terminal.network.secureDesktopAppDataDirectory
 import cash.p.terminal.feature.market.di.marketFeatureModule
 import cash.p.terminal.resources.Res
@@ -27,6 +31,7 @@ import cash.p.terminal.shared.desktop.DesktopBalanceAutoHide
 import cash.p.terminal.shared.desktop.DesktopForegroundEffect
 import cash.p.terminal.shared.desktop.DesktopLaunchArguments
 import cash.p.terminal.shared.desktop.DesktopDAppAttentionEffect
+import cash.p.terminal.shared.desktop.DesktopFeatureFlagsRefresh
 import cash.p.terminal.shared.desktop.DesktopUpdateAutoCheck
 import cash.p.terminal.shared.desktop.DesktopWalletSession
 import cash.p.terminal.shared.desktop.DesktopWipeCoordinator
@@ -70,9 +75,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import org.jetbrains.compose.resources.stringResource
+import org.koin.core.Koin
 import org.koin.core.context.startKoin
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
+import javax.swing.JOptionPane
 import javax.swing.UIManager
 import kotlin.system.exitProcess
 
@@ -106,11 +113,11 @@ private val appIcon: Painter? by lazy {
 }
 
 fun main(args: Array<String>) {
-    configureSwingLook()
+    configurePlatformLook()
     val launchArguments = DesktopLaunchArguments.parse(args)
     useBundledNatives()
-    secureDesktopAppDataDirectory()
     launchArguments.awaitPreviousInstance()
+    openAppDataDirectory()
     instanceLock = SingleInstanceLock.acquire(desktopAppDataFile(INSTANCE_LOCK_FILE))
     if (instanceLock == null) {
         showAlreadyRunning()
@@ -130,11 +137,7 @@ fun main(args: Array<String>) {
     koin.get<ITorManager>()
     koin.get<TorSyncState>()
     SingletonImageLoader.setSafe(::buildImageLoader)
-    koin.get<MarketCatalogSyncer>().start(applicationScope)
-    koin.get<DesktopWalletSession>().start(applicationScope)
-    koin.get<DesktopBalanceAutoHide>().start(applicationScope)
-    koin.get<DesktopUpdateAutoCheck>().start(applicationScope)
-    koin.get<DesktopWipeCoordinator>().start(applicationScope)
+    startBackgroundWork(koin)
     val inactivityLock = koin.get<DesktopInactivityLock>()
     inactivityLock.start(applicationScope)
     inactivityLock.watchUserInput()
@@ -169,6 +172,39 @@ fun main(args: Array<String>) {
     closeAndExit(vault, koin.get())
 }
 
+private fun startBackgroundWork(koin: Koin) {
+    koin.get<MarketCatalogSyncer>().start(applicationScope)
+    koin.get<DesktopWalletSession>().start(applicationScope)
+    koin.get<DesktopBalanceAutoHide>().start(applicationScope)
+    koin.get<DesktopUpdateAutoCheck>().start(applicationScope)
+    koin.get<DesktopFeatureFlagsRefresh>().start(applicationScope)
+    koin.get<DesktopWipeCoordinator>().start(applicationScope)
+}
+
+private fun openAppDataDirectory() {
+    if (PROTECTED_MAC) {
+        try {
+            initializeProtectedMacStorage()
+        } catch (_: Exception) {
+            exitWithoutProtectedStorage()
+        } catch (_: LinkageError) {
+            exitWithoutProtectedStorage()
+        }
+    }
+    secureDesktopAppDataDirectory()
+}
+
+private fun exitWithoutProtectedStorage(): Nothing {
+    JOptionPane.showMessageDialog(
+        null,
+        "P.CASH could not open protected storage. Close other copies and retry on macOS 15 or later. " +
+            "If this continues, keep both data locations intact and contact support.",
+        APPLICATION_NAME,
+        JOptionPane.ERROR_MESSAGE,
+    )
+    exitProcess(1)
+}
+
 /** The packager re-signs natives inside jars, so every kit native and JNA load their copies from the app resources. */
 private fun useBundledNatives() {
     val resourcesDir = System.getProperty("compose.application.resources.dir") ?: return
@@ -183,11 +219,13 @@ private fun useBundledNatives() {
 }
 
 /** Before anything touches AWT: macOS reads the menu bar placement once, at toolkit start. */
-private fun configureSwingLook() {
+@OptIn(ExperimentalComposeUiApi::class)
+private fun configurePlatformLook() {
     when (DesktopOs.current) {
         DesktopOs.MacOs -> System.setProperty("apple.laf.useScreenMenuBar", "true")
         DesktopOs.Windows -> UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName())
-        DesktopOs.Linux -> Unit
+        // Off by default on Linux only: without it a system theme change is not seen until a restart.
+        DesktopOs.Linux -> ComposeUiFlags.pollSystemTheme = true
     }
 }
 

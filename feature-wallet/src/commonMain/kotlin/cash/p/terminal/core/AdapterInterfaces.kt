@@ -24,10 +24,12 @@ import io.horizontalsystems.core.entities.BlockchainType
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.entities.BalanceData
 import cash.p.terminal.wallet.entities.TokenQuery
+import cash.p.zcash.BroadcastResult
 import io.horizontalsystems.bitcoincore.storage.UtxoFilters
 import io.horizontalsystems.solanakit.models.FullTransaction
 import io.horizontalsystems.tonkit.FriendlyAddress
 import io.horizontalsystems.tonkit.models.RecipientCommentKey
+import io.horizontalsystems.tonkit.models.SignedTonMessage
 import io.horizontalsystems.tronkit.models.AccountResources
 import io.horizontalsystems.tronkit.models.Contract
 import io.horizontalsystems.tronkit.network.CreatedTransaction
@@ -65,8 +67,8 @@ interface ISendZcashAdapter : IBalanceAdapter, OfflineTransactionAdapter<SignedO
     fun paysInTwoSteps(address: String): Boolean
     /** Post-quantum inputs weigh kilobytes each, so no generic fee quote covers a payment from them either. */
     val spendsPostQuantum: Boolean
-    /** Returns the txid of the broadcast transaction. */
-    suspend fun send(amount: BigDecimal, address: String, memo: String): String
+    /** Tells a payment a node accepted from one the SDK only keeps and resends; its message is the txid. */
+    suspend fun send(amount: BigDecimal, address: String, memo: String): BroadcastResult
     /** What [send] would charge. */
     suspend fun estimateFee(amount: BigDecimal, address: String, memo: String): ZcashFeeEstimate
     /** What [address] receives from the whole balance; null when it cannot be planned right now. */
@@ -496,14 +498,19 @@ interface ISendTonAdapter : IBalanceAdapter {
     /** Transport errors are thrown. */
     suspend fun recipientCommentKey(address: FriendlyAddress): RecipientCommentKey
 
-    /** A non-null [encryptFor] sends [memo] as an encrypted comment readable only by that key's owner and us. */
-    suspend fun send(
+    /**
+     * Signs without sending. A non-null [encryptFor] makes [memo] an encrypted comment readable only by that key's
+     * owner and us; without a [seqno] the current one is requested.
+     */
+    suspend fun sign(
         amount: BigDecimal,
         address: FriendlyAddress,
         memo: String?,
         encryptFor: PublicKeyEd25519? = null,
-    )
-    suspend fun sendWithPayload(amount: BigInteger, address: String, payload: String)
+        seqno: Int? = null,
+    ): SignedTonMessage
+    suspend fun signWithPayload(amount: BigInteger, address: String, payload: String): SignedTonMessage
+    suspend fun send(message: SignedTonMessage)
     suspend fun estimateFee(
         amount: BigDecimal,
         address: FriendlyAddress,

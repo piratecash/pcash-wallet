@@ -772,6 +772,7 @@ class DesktopKoinGraphTest {
         val lookedUpByWalletScreens = listOf(
             AppUpdateLauncher::class,
             DesktopUpdateAutoCheck::class,
+            DesktopFeatureFlagsRefresh::class,
             WalletPlatformPages::class,
             WalletSendPages::class,
             IBalanceHiddenManager::class,

@@ -87,7 +87,7 @@ class ZcashEmergencySenderTest {
     @Test
     fun send_accepted_sentWithTxId() = runTest {
         val quote = sender.quote(wallet, DESTINATION, FeeLevel.High) as Quote.Ready
-        coEvery { adapter.sendWithStatus(any(), any(), any()) } returns
+        coEvery { adapter.send(any(), any(), any()) } returns
             BroadcastResult(errorCode = 0, message = TXID, status = BroadcastStatus.ACCEPTED)
 
         assertEquals(AssetState.Sent(listOf(TXID)), sender.send(quote, mockk(relaxed = true)))
@@ -96,7 +96,7 @@ class ZcashEmergencySenderTest {
     @Test
     fun send_queued_unacknowledgedWithTxIdAndPendingRow() = runTest {
         val quote = sender.quote(wallet, DESTINATION, FeeLevel.High) as Quote.Ready
-        coEvery { adapter.sendWithStatus(any(), any(), any()) } returns
+        coEvery { adapter.send(any(), any(), any()) } returns
             BroadcastResult(errorCode = 0, message = TXID, status = BroadcastStatus.QUEUED)
 
         assertEquals(AssetState.Unacknowledged(listOf(TXID)), sender.send(quote, mockk(relaxed = true)))
@@ -106,7 +106,7 @@ class ZcashEmergencySenderTest {
     @Test
     fun send_failsBeforeBroadcast_notSentAndPendingRowDropped() = runTest {
         val quote = sender.quote(wallet, DESTINATION, FeeLevel.High) as Quote.Ready
-        coEvery { adapter.sendWithStatus(any(), any(), any()) } throws
+        coEvery { adapter.send(any(), any(), any()) } throws
             NotBroadcastException(IllegalStateException("no session"))
 
         assertEquals(AssetState.NotSent(SkipReason.Error), sender.send(quote, mockk(relaxed = true)))
@@ -116,7 +116,7 @@ class ZcashEmergencySenderTest {
     @Test
     fun send_failsDuringBroadcast_unacknowledged() = runTest {
         val quote = sender.quote(wallet, DESTINATION, FeeLevel.High) as Quote.Ready
-        coEvery { adapter.sendWithStatus(any(), any(), any()) } throws IllegalStateException("lost")
+        coEvery { adapter.send(any(), any(), any()) } throws IllegalStateException("lost")
 
         assertEquals(AssetState.Unacknowledged(emptyList()), sender.send(quote, mockk(relaxed = true)))
     }

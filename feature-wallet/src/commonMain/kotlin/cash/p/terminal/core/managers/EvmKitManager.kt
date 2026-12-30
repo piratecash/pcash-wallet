@@ -2,7 +2,9 @@ package cash.p.terminal.core.managers
 
 import cash.p.terminal.core.onPollingStarted
 import cash.p.terminal.core.onPollingStopped
+import cash.p.terminal.core.TransactionMaybeSentException
 import cash.p.terminal.core.UnsupportedAccountException
+import cash.p.terminal.core.adapters.toNodeText
 import cash.p.terminal.core.evmExplorerTransactionHash
 import cash.p.terminal.core.toRawHexString
 import cash.p.terminal.core.providers.SharedAppConfig
@@ -12,6 +14,7 @@ import io.horizontalsystems.core.BackgroundManagerState
 import io.horizontalsystems.core.IBackgroundManager
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.erc20kit.core.Erc20Kit
+import io.horizontalsystems.ethereumkit.api.jsonrpc.JsonRpc
 import io.horizontalsystems.ethereumkit.core.EthereumKit
 import io.horizontalsystems.ethereumkit.core.signer.Signer
 import io.horizontalsystems.ethereumkit.models.Chain
@@ -346,10 +349,16 @@ class EvmKitWrapper(
 
     suspend fun broadcast(prepared: PreparedEvmTransaction): FullTransaction {
         val adapter = merkleTransactionAdapter
-        return if (prepared.mevProtected && adapter != null) {
-            adapter.send(prepared.rawTransaction, prepared.signature).await()
-        } else {
-            evmKit.send(prepared.rawTransaction, prepared.signature).await()
+        return try {
+            if (prepared.mevProtected && adapter != null) {
+                adapter.send(prepared.rawTransaction, prepared.signature).await()
+            } else {
+                evmKit.send(prepared.rawTransaction, prepared.signature).await()
+            }
+        } catch (e: EthereumKit.BroadcastUnconfirmed) {
+            // Only a node's own text is shown: a transport error may hold the RPC URL.
+            val answer = (e.cause as? JsonRpc.ResponseError.RpcError)?.error?.message?.toNodeText()
+            throw TransactionMaybeSentException(e.transactionHash.toHistoryHash(), answer, e)
         }
     }
 
@@ -385,7 +394,9 @@ class PreparedEvmTransaction(
     val signedRaw: SignedRawTransaction,
     val mevProtected: Boolean,
 ) {
-    val hash: String get() = signedRaw.hash.toRawHexString().evmExplorerTransactionHash()
+    val hash: String get() = signedRaw.hash.toHistoryHash()
 }
+
+private fun ByteArray.toHistoryHash(): String = toRawHexString().evmExplorerTransactionHash()
 
 internal class EvmSignerNotInitializedException : IllegalStateException("Signer is not initialized for this EVM kit")

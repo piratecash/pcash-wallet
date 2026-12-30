@@ -4,6 +4,7 @@ import cash.p.terminal.wallet.MnemonicScheme
 import com.m2049r.xmrwallet.service.WalletCorruptedException
 import cash.p.terminal.core.MoneroSpendReadiness
 import cash.p.terminal.core.TestDispatcherProvider
+import cash.p.terminal.core.TransactionMaybeSentException
 import cash.p.terminal.core.requiresTrezorPreparation
 import cash.p.terminal.manager.IConnectivityManager
 import cash.p.terminal.wallet.Account
@@ -22,6 +23,7 @@ import com.m2049r.xmrwallet.model.Wallet
 import com.m2049r.xmrwallet.model.Wallet.ConnectionStatus
 import com.m2049r.xmrwallet.service.DaemonConnectResult
 import com.m2049r.xmrwallet.service.LocalOpenResult
+import com.m2049r.xmrwallet.service.MoneroBroadcastUnconfirmedException
 import com.m2049r.xmrwallet.service.MoneroWalletService
 import com.piratecash.monero.signer.ExternalSignerRegistration
 import com.piratecash.monero.signer.HardwareKeyImageRefreshResult
@@ -95,6 +97,7 @@ import cash.p.terminal.wallet.useCases.IGetMoneroWalletFilesNameUseCase
 import cash.p.terminal.wallet.useCases.IRemoveMoneroWalletFilesUseCase
 import cash.p.terminal.core.usecase.MoneroWalletStorage
 import cash.p.terminal.core.usecase.MoneroWalletUseCase
+import cash.p.terminal.core.usecase.ValidateMoneroHeightUseCase
 import cash.p.terminal.wallet.entities.HardwarePublicKey
 import cash.p.terminal.wallet.entities.TokenType
 import cash.p.terminal.wallet.hardware.DesktopUsbSetupException
@@ -150,6 +153,9 @@ class MoneroKitWrapperRefreshTest {
     )
     private val ledgerAccount = account.copy(
         type = AccountType.LedgerDevice(deviceId = "device-id", model = "NanoSPlus", walletPublicKey = "wallet-key"),
+    )
+    private val phraseAccount = account.copy(
+        type = AccountType.Mnemonic(List(12) { "word" }, "", MnemonicScheme.Standard),
     )
 
     @Test
@@ -1888,6 +1894,21 @@ class MoneroKitWrapperRefreshTest {
     }
 
     @Test
+    fun send_hardwareSendUnconfirmed_throwsMaybeSentWithId() = runTest {
+        val trezor = TrezorWallet()
+        trezor.results += passResult(TREZOR_TIP)
+        trezor.wrapper.syncUnattended()
+        every { trezor.service.sendTransaction(null) } throws
+            MoneroBroadcastUnconfirmedException("tx-hash", IllegalStateException("lost"))
+
+        val error = assertFailsWith<TransactionMaybeSentException> {
+            trezor.wrapper.send(BigDecimal.ONE, "address", null)
+        }
+
+        assertEquals("tx-hash", error.transactionHash)
+    }
+
+    @Test
     fun syncUnattended_sessionNotConfirmedOnDevice_keepsWalletOpenAndNeedsPreparation() = runTest {
         val trezor = TrezorWallet()
         val failure = HardwareWalletOperationException(
@@ -2134,8 +2155,62 @@ class MoneroKitWrapperRefreshTest {
         }
     }
 
+    @Test
+    fun start_neverStartedWithFailedHeight_savesTheReleaseHeightAndStartsFromIt() = runTest {
+        val events = startPhraseWallet(savedHeight = -1)
+
+        assertEquals(listOf("saved $RELEASE_HEIGHT", "restored from $RELEASE_HEIGHT"), events)
+    }
+
+    @Test
+    fun start_neverStartedWithUserHeight_startsFromItUnchanged() = runTest {
+        for (height in listOf(0L, 3_600_000L)) {
+            assertEquals(listOf("restored from $height"), startPhraseWallet(savedHeight = height))
+        }
+    }
+
+    @Test
+    fun start_existingWalletWithFailedHeight_isNeitherRestoredNorMoved() = runTest {
+        assertEquals(emptyList<String>(), startPhraseWallet(savedHeight = -1, hasFiles = true))
+    }
+
+    /** Starts a wallet made from a phrase and returns what happened to its height. */
+    private suspend fun startPhraseWallet(savedHeight: Long, hasFiles: Boolean = false): List<String> {
+        val events = mutableListOf<String>()
+        every { restoreSettingsManager.settings(phraseAccount, BlockchainType.Monero) } returns
+            RestoreSettings().apply { birthdayHeight = savedHeight }
+        every { restoreSettingsManager.save(any(), phraseAccount, BlockchainType.Monero) } answers {
+            events += "saved ${firstArg<RestoreSettings>().birthdayHeight}"
+        }
+        val restore = mockk<MoneroWalletUseCase> {
+            coEvery { restoreFromSeedAccount(any(), any()) } answers {
+                events += "restored from ${secondArg<Long>()}"
+                account.type as AccountType.MnemonicMonero
+            }
+        }
+        val files = MoneroFileRecord(phraseAccount.id, SecretString("wallet"), SecretString("password"))
+        var record = files.takeIf { hasFiles }
+        val fileDao = mockk<MoneroFileDao>(relaxed = true) {
+            coEvery { getAssociatedRecord(phraseAccount.id) } answers { record }
+            coEvery { insert(any()) } answers { record = firstArg() }
+        }
+        val service = openedWalletService()
+        every { service.start("wallet", "password") } returns okStatus()
+        startKoinWithMoneroFiles(phraseAccount, fileDao) {
+            single { restore }
+            single { ValidateMoneroHeightUseCase() }
+        }
+        try {
+            val wrapper = createWrapper(service, phraseAccount)
+            wrapper.start()
+            assertTrue(privateField(wrapper, "isStarted").getBoolean(wrapper))
+        } finally {
+            stopKoin()
+        }
+        return events
+    }
+
     private fun phraseWrapper(savedHeight: Long?, failure: MoneroWalletService.() -> Unit): MoneroKitWrapper {
-        val phraseAccount = account.copy(type = AccountType.Mnemonic(List(12) { "word" }, "", MnemonicScheme.Standard))
         every { restoreSettingsManager.settings(phraseAccount, BlockchainType.Monero) } returns
             RestoreSettings().apply { birthdayHeight = savedHeight }
         val wrapper = spyk(createWrapper(mockService().apply(failure), phraseAccount), recordPrivateCalls = true)
@@ -2162,6 +2237,36 @@ class MoneroKitWrapperRefreshTest {
         wrapper.withNativeWalletClosed { record("create") }
 
         assertEquals(listOf("prepare", "send", "fee", "close", "create").map { it to true }, locked)
+    }
+
+    @Test
+    fun send_kitCannotConfirm_throwsMaybeSentWithIdAndCause() = runTest {
+        val unconfirmed = MoneroBroadcastUnconfirmedException("tx-hash", IllegalStateException("http://node/?key=1"))
+        val wallet = nativeWallet()
+        val service = mockService().also { every { it.wallet } returns wallet }
+        every { service.sendTransaction(null) } throws unconfirmed
+        val wrapper = createWrapper(service)
+        setStarted(wrapper)
+
+        val error = assertFailsWith<TransactionMaybeSentException> { wrapper.send(BigDecimal.ONE, "address", null) }
+
+        assertEquals("tx-hash", error.transactionHash)
+        assertSame(unconfirmed, error.cause)
+        assertNull(error.nodeAnswer)
+    }
+
+    @Test
+    fun send_daemonRefuses_keepsTheKitError() = runTest {
+        val refusal = IllegalStateException("Transaction commit failed: transaction was rejected by daemon")
+        val wallet = nativeWallet()
+        val service = mockService().also { every { it.wallet } returns wallet }
+        every { service.sendTransaction(null) } throws refusal
+        val wrapper = createWrapper(service)
+        setStarted(wrapper)
+
+        val error = assertFailsWith<IllegalStateException> { wrapper.send(BigDecimal.ONE, "address", null) }
+
+        assertEquals(refusal.message, error.message)
     }
 
     @Test
@@ -3336,6 +3441,46 @@ class MoneroKitWrapperRefreshTest {
     }
 
     @Test
+    fun send_ledgerLostAfterTheBroadcast_isSent() = runTest {
+        val wrapper = wrapperLosingLedgerAfter { "tx-id" }
+
+        assertEquals("tx-id", wrapper.send(BigDecimal.ONE, "address", null))
+    }
+
+    @Test
+    fun send_ledgerLostAfterUnknownOutcome_staysUnknown() = runTest {
+        val wrapper = wrapperLosingLedgerAfter {
+            throw TransactionMaybeSentException("tx-id", nodeAnswer = null, cause = null)
+        }
+
+        val error = runCatching { wrapper.send(BigDecimal.ONE, "address", null) }.exceptionOrNull()
+
+        assertEquals("tx-id", (error as? TransactionMaybeSentException)?.transactionHash)
+    }
+
+    @Test
+    fun send_ledgerLostBeforeTheBroadcast_isDeviceFailure() = runTest {
+        val wrapper = wrapperLosingLedgerAfter { throw IllegalStateException("not signed") }
+
+        val error = runCatching { wrapper.send(BigDecimal.ONE, "address", null) }.exceptionOrNull()
+
+        assertTrue(error is HardwareWalletOperationException)
+    }
+
+    private fun wrapperLosingLedgerAfter(send: () -> String): MoneroKitWrapper {
+        val gateway = mockk<MoneroHardwareGateway>()
+        coEvery { gateway.execute<Any?>(ledgerAccount, any()) } coAnswers {
+            runCatching { secondArg<(String) -> Any?>()("wallet-key") }
+            throw HardwareWalletOperationException(HardwareWalletErrorCode.Disconnected, "Ledger is lost")
+        }
+        val wrapper = spyk(createWrapper(mockService(), ledgerAccount, gateway = gateway))
+        every { wrapper.prepareAndSendTransaction(BigDecimal.ONE, "address", null) } answers { send() }
+        setStarted(wrapper)
+        setSpendReadiness(wrapper, MoneroSpendReadiness.Ready)
+        return wrapper
+    }
+
+    @Test
     fun send_ledgerWalletNotSynced_neverOpensDeviceSession() = runTest {
         val gateway = mockk<MoneroHardwareGateway>(relaxed = true)
         val wrapper = createWrapper(mockService(), ledgerAccount, gateway = gateway)
@@ -4282,6 +4427,7 @@ class MoneroKitWrapperRefreshTest {
     }
 
     private companion object {
+        const val RELEASE_HEIGHT = 3_474_292L
         const val TREZOR_TIP = 1_000L
         const val TREZOR_RESTORE = 100L
         val CONTINUE = HardwareKeyImageRefreshResult.Mode.Continue

@@ -12,6 +12,8 @@ plugins {
 }
 
 compose.resources {
+    // The default generates Res only when the library version equals the plugin's.
+    generateResClass = always
     packageOfResClass = "cash.p.terminal.feature.wallet.resources"
 }
 
@@ -155,10 +157,7 @@ kotlin {
                 implementation(libs.bouncycastle.bcprov)
                 implementation(libs.bitcoinj)
                 implementation(libs.web3j.crypto)
-                implementation(libs.resolution.java.get().toString()) {
-                    // BouncyCastle 1.66 under another artifact name: it shadows the current one, and WalletConnect fails.
-                    exclude(group = "org.bouncycastle", module = "bcprov-jdk15on")
-                }
+                implementation(libs.resolution.java)
 
                 implementation(libs.bitcoin.core)
                 api(libs.bitcoin.kit.database.naming)
@@ -268,6 +267,7 @@ extra["trezorEmulatorScenarios"] = listOf(
     "TrezorEmulatorMoneroRegtestTest.send_everyDestination_confirmsAndMarksInputsSpent",
     "TrezorEmulatorMoneroRegtestTest.rescan_afterSending_restoresSameSpentAccounting",
     "TrezorEmulatorMoneroRegtestTest.getTransactions_firstPaymentWhileHistoryIsRead_keepsProcessAndNotes",
+    "MoneroLostAnswerRegtestTest.send_answerLost_isSentAndDeductedOnce",
 )
 apply(from = rootProject.file("gradle/trezor-emulator-test.gradle.kts"))
 // Both suites wipe the same emulator, so they must never overlap under --parallel.

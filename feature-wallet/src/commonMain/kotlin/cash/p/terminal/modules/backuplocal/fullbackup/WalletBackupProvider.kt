@@ -356,6 +356,7 @@ open class WalletBackupProvider(
         val curatedWallets = curateWalletBackups(fullBackup.wallets, approved)
         reviewOutcomeOrNull(curatedWallets, approved)?.let { return it }
 
+        fullBackup.settings?.let(appSettingsBackup::restorePrivateLookup)
         writeCuratedWallets(curatedWallets)
 
         if (fullBackup.watchlist.isNotEmpty()) {
@@ -1105,6 +1106,12 @@ data class SolanaSyncSource(
 )
 
 @Keep
+data class ZcashPrivateLookupBackup(
+    val mode: String?,
+    val url: String?,
+)
+
+@Keep
 data class RsiBackup(
     val period: Int,
     val enabled: Boolean
@@ -1165,7 +1172,9 @@ data class Settings(
     @SerializedName("evm_sync_sources")
     val evmSyncSources: EvmSyncSources,
     @SerializedName("solana_sync_source")
-    val solanaSyncSource: SolanaSyncSource?
+    val solanaSyncSource: SolanaSyncSource?,
+    @SerializedName("zcash_private_lookup")
+    val zcashPrivateLookup: ZcashPrivateLookupBackup? = null,
 )
 
 sealed class RestoreException(message: String) : Exception(message) {

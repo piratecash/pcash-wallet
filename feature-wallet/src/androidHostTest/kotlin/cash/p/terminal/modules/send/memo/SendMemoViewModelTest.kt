@@ -1,5 +1,6 @@
 package cash.p.terminal.modules.send.memo
 
+import androidx.lifecycle.viewModelScope
 import cash.p.terminal.core.INativeBalanceProvider
 import cash.p.terminal.core.ISendMemoAdapter
 import cash.p.terminal.core.OfflineStellarSignRequest
@@ -8,6 +9,7 @@ import cash.p.terminal.core.OfflineTransactionAdapter
 import cash.p.terminal.core.SignedOfflineStellarTransaction
 import cash.p.terminal.core.SignedOfflineThorchainTransaction
 import cash.p.terminal.core.TestDispatcherProvider
+import cash.p.terminal.core.TransactionMaybeSentException
 import cash.p.terminal.core.managers.LocallyCreatedTransactionRepository
 import cash.p.terminal.core.managers.OfflineSignedTransactionRepository
 import cash.p.terminal.core.managers.OfflineTransactionPayloadEncoder
@@ -58,6 +60,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -66,6 +69,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -402,19 +406,76 @@ class SendMemoViewModelTest : KoinTest {
     }
 
     @Test
-    fun onClickSend_stellar_sendsWithoutPendingDraft() = runTest(dispatcher) {
+    fun onClickSend_stellar_registersDraftBeforeBroadcastAndStoresHash() = runTest(dispatcher) {
         coEvery { adapter.send(any(), any(), any()) } returns STELLAR_TX_HASH
-        val viewModel = createViewModel()
-        viewModel.onEnterAddress(address)
-        viewModel.onEnterAmount(amount)
-        advanceUntilIdle()
+        val viewModel = createStellarViewModelWithInput()
 
         viewModel.onClickSend()
         advanceUntilIdle()
 
         assertEquals(SendResult.Sent(STELLAR_TX_HASH), viewModel.sendResult)
         coVerify { locallyCreatedTransactionRepository.markCreated(any<Wallet>(), STELLAR_TX_HASH) }
-        coVerify(exactly = 0) { pendingRegistrar.register(any()) }
+        coVerifyOrder {
+            pendingRegistrar.register(match { it.amount == amount && it.toAddress == address.hex })
+            adapter.send(amount, address.hex, any())
+            pendingRegistrar.updateTxId(DRAFT_ID, STELLAR_TX_HASH)
+        }
+    }
+
+    @Test
+    fun onClickSend_unknownOutcome_warnsKeepsTheRowAndBlocksResend() = runTest(dispatcher) {
+        coEvery { adapter.send(any(), any(), any()) } throws
+            TransactionMaybeSentException(STELLAR_TX_HASH, nodeAnswer = null, cause = null)
+        val viewModel = createStellarViewModelWithInput()
+
+        repeat(2) {
+            viewModel.onClickSend()
+            advanceUntilIdle()
+        }
+
+        assertEquals(SendResult.MaybeSent(STELLAR_TX_HASH), viewModel.sendResult)
+        assertTrue(viewModel.sendCaution?.isWarning() == true)
+        coVerify { pendingRegistrar.updateTxId(DRAFT_ID, STELLAR_TX_HASH) }
+        coVerify(exactly = 0) { pendingRegistrar.deleteFailed(any()) }
+        coVerify(exactly = 1) { adapter.send(any(), any(), any()) }
+    }
+
+    @Test
+    fun onClickSend_screenLeftWhileSending_finishesAndStoresTheHash() = runTest(dispatcher) {
+        val broadcast = CompletableDeferred<String>()
+        coEvery { adapter.send(any(), any(), any()) } coAnswers { broadcast.await() }
+        val viewModel = createStellarViewModelWithInput()
+
+        viewModel.onClickSend()
+        viewModel.viewModelScope.cancel()
+        broadcast.complete(STELLAR_TX_HASH)
+        advanceUntilIdle()
+
+        coVerify { pendingRegistrar.updateTxId(DRAFT_ID, STELLAR_TX_HASH) }
+    }
+
+    @Test
+    fun onClickSend_memoEditedWhileDraftIsSaved_sendsTheConfirmedMemo() = runTest(dispatcher) {
+        val saving = CompletableDeferred<String>()
+        coEvery { pendingRegistrar.register(any()) } coAnswers { saving.await() }
+        val viewModel = createStellarViewModelWithInput()
+        viewModel.onEnterMemo("confirmed")
+
+        viewModel.onClickSend()
+        runCurrent()
+        viewModel.onEnterMemo("edited")
+        saving.complete(DRAFT_ID)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { adapter.send(amount, address.hex, "confirmed") }
+    }
+
+    private fun TestScope.createStellarViewModelWithInput(): SendMemoViewModel {
+        val viewModel = createViewModel()
+        viewModel.onEnterAddress(address)
+        viewModel.onEnterAmount(amount)
+        advanceUntilIdle()
+        return viewModel
     }
 
     @Test

@@ -2,6 +2,7 @@ package cash.p.terminal.modules.emergencytransfer
 
 import cash.p.terminal.core.ICoinManager
 import cash.p.terminal.core.TestDispatcherProvider
+import cash.p.terminal.core.TransactionMaybeSentException
 import cash.p.terminal.core.adapters.stellar.BaseStellarAdapter
 import cash.p.terminal.core.adapters.stellar.StellarAdapter
 import cash.p.terminal.core.adapters.stellar.StellarAssetAdapter
@@ -131,6 +132,16 @@ class StellarEmergencySenderTest {
         coEvery { xlmAdapter.send(any(), any(), any()) } throws rejected("tx_bad_seq", emptyList())
 
         assertEquals(AssetState.Unacknowledged(emptyList()), sender.send(quote, mockk(relaxed = true)))
+    }
+
+    @Test
+    fun send_unknownOutcome_unacknowledgedWithHashInHistory() = scope.runTest {
+        val quote = sender.quote(xlmWallet, DESTINATION, FeeLevel.High) as Quote.Ready
+        coEvery { xlmAdapter.send(any(), any(), any()) } throws
+            TransactionMaybeSentException(HASH, null, rejected("tx_failed", listOf("op_underfunded")))
+
+        assertEquals(AssetState.Unacknowledged(listOf(HASH)), sender.send(quote, mockk(relaxed = true)))
+        coVerify { locallyCreated.markCreated(xlmWallet, HASH) }
     }
 
     private fun rejected(transactionCode: String, operationCodes: List<String>): BadRequestException {

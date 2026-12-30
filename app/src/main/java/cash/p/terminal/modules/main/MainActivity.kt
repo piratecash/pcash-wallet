@@ -21,6 +21,7 @@ import cash.p.terminal.R
 import cash.p.terminal.core.App
 import cash.p.terminal.core.BaseActivity
 import cash.p.terminal.core.ILocalStorage
+import cash.p.terminal.core.managers.FeatureFlagsRepository
 import cash.p.terminal.core.notifications.TransactionNotificationManager
 import cash.p.terminal.core.rememberTermsAcceptedAction
 import cash.p.terminal.ledger.domain.LedgerUserOperations
@@ -88,6 +89,7 @@ open class MainActivity : BaseActivity() {
     private val pinComponent: IPinComponent by inject()
     private val backgroundManager: BackgroundManager by inject()
     private val appUpdateChecker: AppUpdateChecker by inject()
+    private val featureFlagsRepository: FeatureFlagsRepository by inject()
     private val ledgerUserOperations: LedgerUserOperations by inject()
     private val ledgerSession: LedgerSession by inject()
     private val hardwareCardVerificationManager: HardwareCardVerificationManager by inject()
@@ -128,6 +130,7 @@ open class MainActivity : BaseActivity() {
         }
         validate()
         appUpdateChecker.checkIfNeeded()
+        featureFlagsRepository.refreshIfNeeded()
     }
 
     override fun onPause() {

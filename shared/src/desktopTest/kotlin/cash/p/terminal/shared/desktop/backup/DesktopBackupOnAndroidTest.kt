@@ -22,6 +22,7 @@ class DesktopBackupOnAndroidTest {
     fun currentSettings_restoredAndroidBackup_reExportsItWithoutTheAppIcon() = runTest {
         val androidSettings = androidSettings()
 
+        fixture.backup.restorePrivateLookup(androidSettings)
         fixture.backup.restore(androidSettings, PASSPHRASE)
         val reExported = fixture.export()
 

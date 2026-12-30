@@ -12,6 +12,7 @@ import io.horizontalsystems.core.logger.AppLogger
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import org.junit.Assert.assertFalse
 import org.junit.Test
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.ExperimentalTime
@@ -33,6 +34,13 @@ class ZcashSessionDiagnosticsTest {
 
     private fun verifyWrites(count: Int) =
         verify(exactly = count) { logger.warning(match { it.startsWith("sync failed") }) }
+
+    @Test
+    fun isZcashNetworkFailure_privateLookupFailure_isNotTheNodesFault() {
+        val failure = failure("[private-lookup:unreachable] connection timed out", SyncStage.SCAN)
+
+        assertFalse(failure.isZcashNetworkFailure())
+    }
 
     @Test
     fun syncFailed_sameFailureRepeatedWithinWindow_writesAppLogOnce() {

@@ -31,6 +31,7 @@ import cash.p.terminal.network.data.AppHeadersProvider
 import cash.p.terminal.network.di.networkModule
 import cash.p.terminal.network.evmlabel.api.EvmLabelApi
 import cash.p.terminal.network.github.domain.repository.AppUpdateRepository
+import cash.p.terminal.network.pirate.api.FeatureFlagsApi
 import cash.p.terminal.network.pirate.domain.market.CoinCard
 import cash.p.terminal.network.pirate.domain.market.CoinsPage
 import cash.p.terminal.network.pirate.domain.market.MarketCoin
@@ -160,6 +161,7 @@ internal object DesktopTestGraph {
         single<GetZcashHeightUseCase> { mockk(relaxed = true) }
         single<AppHeadersProvider> { mockk(relaxed = true) }
         single { DesktopAppVersion("1.0.0") }
+        single<FeatureFlagsApi> { mockk { coEvery { getFeatureFlags() } throws IOException("No network in tests") } }
         single<EvmLabelApi> { mockk { coEvery { updatesStatus() } throws IOException("No network in tests") } }
         single<AppUpdateRepository> {
             mockk {

@@ -168,25 +168,27 @@ private fun MarketsTabSection(
 ) {
     HeaderText(text = stringResource(Res.string.Appearance_MarketsTab))
     CellUniversalLawrenceSection(
-        listOf(
-            {
-                SwitchRow(
-                    title = Res.string.Appearance_HideMarketsTab,
-                    checked = uiState.marketsTabHidden,
-                    onCheckedChange = onHiddenChange
-                )
-            },
-            {
+        buildList<@Composable () -> Unit> {
+            if (uiState.marketsTabAvailable) {
+                add {
+                    SwitchRow(
+                        title = Res.string.Appearance_HideMarketsTab,
+                        checked = uiState.marketsTabHidden,
+                        onCheckedChange = onHiddenChange
+                    )
+                }
+            }
+            add {
                 MenuItemWithDialog(
                     Res.string.Appearance_PriceChangeInterval,
                     value = uiState.priceChangeInterval.title.getString(),
                     onClick = onPriceChangeIntervalClick
                 )
             }
-        )
+        }
     )
 
-    AnimatedVisibility(visible = !uiState.marketsTabHidden) {
+    AnimatedVisibility(visible = uiState.marketsTabAvailable && !uiState.marketsTabHidden) {
         Column {
             VSpacer(32.dp)
             CellUniversalLawrenceSection(

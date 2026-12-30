@@ -431,7 +431,11 @@ object AllBridgeProvider : IMultiSwapProvider {
             }
 
             tokenIn.blockchainType == BlockchainType.Stellar -> {
-                SendTransactionData.Stellar.WithTransactionEnvelope(rawTransactionStr)
+                SendTransactionData.Stellar.WithTransactionEnvelope(
+                    transactionEnvelope = rawTransactionStr,
+                    amount = amountIn,
+                    recipient = recipientStr,
+                )
             }
 
             tokenIn.blockchainType == BlockchainType.Solana -> {

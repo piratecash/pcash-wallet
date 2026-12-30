@@ -1,8 +1,11 @@
 package cash.p.terminal.modules.send
 
 import cash.p.terminal.core.LocalizedException
+import cash.p.terminal.core.TransactionMaybeSentException
 import cash.p.terminal.resources.Hud_Text_NoInternet
 import cash.p.terminal.resources.Res
+import cash.p.terminal.resources.send_maybe_sent_title
+import cash.p.terminal.resources.send_rejected_by_network
 import cash.p.terminal.resources.unexpected_error
 import com.piratecash.monero.signer.HardwareWalletErrorCode
 import com.piratecash.monero.signer.HardwareWalletOperationException
@@ -12,6 +15,8 @@ import io.horizontalsystems.ethereumkit.api.jsonrpc.JsonRpc
 import io.mockk.every
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
+import io.mockk.verify
+import kotlin.test.assertTrue
 import org.jetbrains.compose.resources.StringResource
 import org.junit.After
 import org.junit.Before
@@ -51,6 +56,30 @@ class SendCautionTest {
             Res.string.Hud_Text_NoInternet.key,
             LocalizedException(Res.string.Hud_Text_NoInternet).sendFailureText(),
         )
+    }
+
+    @Test
+    fun toSendCaution_unknownOutcome_warnsInsteadOfReportingFailure() {
+        val error = TransactionMaybeSentException("hash", nodeAnswer = null, cause = IOException("io"))
+
+        val caution = error.toSendCaution()
+
+        assertTrue(caution.isWarning())
+        assertEquals(Res.string.send_maybe_sent_title.key, caution.s.toString())
+    }
+
+    @Test
+    fun sendFailureText_unknownOutcome_doesNotLookLikeFailure() {
+        val error = TransactionMaybeSentException("hash", nodeAnswer = null, cause = IOException("io"))
+
+        assertEquals(Res.string.send_maybe_sent_title.key, error.sendFailureText())
+    }
+
+    @Test
+    fun toSendCaution_localizedExceptionWithArgs_passesThemToTheText() {
+        LocalizedException(Res.string.send_rejected_by_network, "no energy").sendFailureText()
+
+        verify { Translator.getString(Res.string.send_rejected_by_network, "no energy") }
     }
 
     @Test

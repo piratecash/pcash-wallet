@@ -8,6 +8,7 @@ import cash.p.terminal.core.managers.StellarKitWrapper
 import cash.p.terminal.core.managers.TonKitWrapper
 import cash.p.terminal.data.repository.EvmTransactionRepository
 import cash.p.terminal.entities.transactionrecords.PendingTransactionRecord
+import cash.p.terminal.entities.transactionrecords.ton.TonTransactionRecord
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountOrigin
 import cash.p.terminal.wallet.AccountType
@@ -31,14 +32,18 @@ import io.horizontalsystems.stellarkit.room.Operation
 import io.horizontalsystems.stellarkit.room.RescannedOperation
 import io.horizontalsystems.tonkit.Address
 import io.horizontalsystems.tonkit.models.Event
+import io.horizontalsystems.tonkit.models.EventInfo
 import io.horizontalsystems.tonkit.models.RescannedEvent
+import io.horizontalsystems.tonkit.models.TagQuery
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.reactivex.BackpressureStrategy
 import io.reactivex.subjects.PublishSubject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -209,6 +214,33 @@ class TransactionRescanAdaptersTest {
         runCurrent()
 
         assertEquals(listOf(false, true), ready)
+    }
+
+    @Test
+    fun getTransactionsReloadSignalFlow_ton_emitsForEventsOfAnyTagAndFirstLoad() = runTest {
+        val events = MutableSharedFlow<EventInfo>()
+        every { tonKit.eventFlow(any()) } returns emptyFlow()
+        every { tonKit.eventFlow(TagQuery(null, null, null, null)) } returns events
+        var signals = 0
+        backgroundScope.launch { ton.getTransactionsReloadSignalFlow().collect { signals++ } }
+        runCurrent()
+
+        events.emit(EventInfo(listOf(event()), initial = true))
+        events.emit(EventInfo(listOf(event()), initial = false))
+        runCurrent()
+
+        assertEquals(2, signals)
+    }
+
+    @Test
+    fun getTransactionsByMessageHash_ton_keepsTheHashOnTheRecord() = runTest {
+        coEvery { tonKit.eventsByMessageHash(listOf("message-hash")) } returns
+            listOf(event().copy(extMsgHash = "message-hash"))
+
+        val record = ton.getTransactionsByMessageHash(listOf("message-hash")).single() as TonTransactionRecord
+
+        assertEquals("event-1", record.transactionHash)
+        assertEquals("message-hash", record.externalMessageHash)
     }
 
     // --- Stellar ---

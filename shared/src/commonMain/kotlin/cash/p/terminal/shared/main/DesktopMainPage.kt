@@ -25,6 +25,7 @@ import cash.p.terminal.core.IClipboardManager
 import cash.p.terminal.core.ITermsManager
 import cash.p.terminal.core.getKoinInstance
 import cash.p.terminal.core.managers.AppVersionManager
+import cash.p.terminal.core.managers.MarketsTabVisibility
 import cash.p.terminal.core.managers.ReleaseNotesManager
 import cash.p.terminal.core.providers.SharedAppConfig
 import cash.p.terminal.feature.wallet.SecretActionAuthorizer
@@ -104,7 +105,7 @@ class DesktopMainPage : HSPage(showConnectionPanel = false) {
         val appearanceStore = getKoinInstance<AppearanceSettingsStore>()
         launchDestination(
             launchPage = appearanceStore.launchPage ?: LaunchPage.Auto,
-            marketsTabEnabled = appearanceStore.marketsTabEnabledFlow.value,
+            marketsTabEnabled = getKoinInstance<MarketsTabVisibility>().isVisible,
             lastTab = getKoinInstance<MainTabStorage>().mainTab ?: MainDestination.Balance,
         )
     }
@@ -130,8 +131,9 @@ class DesktopMainPage : HSPage(showConnectionPanel = false) {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {
-        val appearanceStore = koinInject<AppearanceSettingsStore>()
-        val marketsTabEnabled by appearanceStore.marketsTabEnabledFlow.collectAsStateWithLifecycle()
+        val marketsTabVisibility = koinInject<MarketsTabVisibility>()
+        val marketsTabEnabled by marketsTabVisibility.isVisibleFlow
+            .collectAsStateWithLifecycle(marketsTabVisibility.isVisible)
         val destinations = remember(marketsTabEnabled) {
             MainDestination.entries.filter { it != MainDestination.Market || marketsTabEnabled }
         }

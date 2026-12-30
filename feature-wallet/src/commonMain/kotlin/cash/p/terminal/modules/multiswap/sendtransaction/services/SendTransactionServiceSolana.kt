@@ -13,6 +13,7 @@ import cash.p.terminal.core.ethereum.toCautionViewItem
 import cash.p.terminal.core.isNative
 import cash.p.terminal.core.providers.SharedAppConfig
 import cash.p.terminal.core.managers.PendingTransactionRegistrar
+import cash.p.terminal.core.managers.settleFailed
 import cash.p.terminal.entities.Address
 import cash.p.terminal.entities.CoinValue
 import cash.p.terminal.entities.PendingTransactionDraft
@@ -260,10 +261,7 @@ class SendTransactionServiceSolana(
 
             return SendTransactionResult.Solana(SendResult.Sent(transaction.transaction.hash))
         } catch (e: Throwable) {
-            pendingTxId?.let {
-                pendingRegistrar.deleteFailed(it)
-            }
-
+            pendingRegistrar.settleFailed(pendingTxId, e)
             sendCautions = failureCautions(e)
             emitState()
             throw e

@@ -19,6 +19,7 @@ import cash.p.terminal.entities.transactionrecords.solana.SolanaTransactionRecor
 import cash.p.terminal.entities.transactionrecords.stellar.StellarTransactionRecord
 import cash.p.terminal.entities.transactionrecords.thorchain.ThorchainTransactionRecord
 import cash.p.terminal.entities.transactionrecords.ton.TonTransactionRecord
+import cash.p.terminal.entities.transactionrecords.ton.isUnfinishedTonEvent
 import cash.p.terminal.entities.transactionrecords.tron.TronTransactionRecord
 import cash.p.terminal.wallet.Token
 import org.koin.java.KoinJavaComponent.inject
@@ -183,7 +184,7 @@ class SwapProviderRecordResolver(
     private fun findOutgoing(record: TransactionRecord, token: Token, link: Boolean): SwapProviderTransaction? {
         val outgoingRecordUid = record.outgoingRecordUidForSwapMatching()
         outgoingRecordUid?.let(storage::getByOutgoingRecordUid)?.let { return it }
-        val swap = findStellarDeposit(record) ?: storage.getByTokenIn(
+        val swap = findDepositByHash(record) ?: storage.getByTokenIn(
             token = (record.mainValue as? TransactionValue.CoinValue)?.token ?: token,
             amountIn = record.mainValue?.decimalValue?.abs(),
             timestamp = record.timestamp * 1000
@@ -194,12 +195,18 @@ class SwapProviderRecordResolver(
         return swap
     }
 
-    /** The swap row keeps the sent tx hash until relinked, while the record uid is the operation id. */
-    fun findStellarDeposit(record: TransactionRecord): SwapProviderTransaction? =
-        (record as? StellarTransactionRecord)
-            ?.takeIf { it.type is StellarTransactionRecord.Type.Send && it.mainCoinToken != null }
-            ?.transactionHash?.takeIf(String::isNotBlank)
-            ?.let(storage::getByOutgoingRecordUid)
+    /** The swap row keeps the sent tx hash until relinked, while the record uid is the operation or event id. */
+    fun findDepositByHash(record: TransactionRecord): SwapProviderTransaction? =
+        record.sentHash()?.takeIf(String::isNotBlank)?.let(storage::getByOutgoingRecordUid)
+
+    private fun TransactionRecord.sentHash(): String? = when (this) {
+        is StellarTransactionRecord ->
+            transactionHash.takeIf { type is StellarTransactionRecord.Type.Send && mainCoinToken != null }
+
+        // An event still in the mempool has the message hash for its id.
+        is TonTransactionRecord -> (externalMessageHash ?: transactionHash).takeUnless { isNftOnly }
+        else -> null
+    }
 
     private fun TransactionRecord.outgoingRecordUidForSwapMatching(): String? = when (this) {
         is PendingTransactionRecord -> transactionHash.takeIf { it.isNotBlank() }?.let { hash ->
@@ -217,8 +224,9 @@ class SwapProviderRecordResolver(
     }
 
     // Other chains may add a suffix to the hash too: a pending row fills a missing link, never replaces one.
+    // The uid of an unfinished TON event is temporary, so it must not replace the message hash.
     private fun TransactionRecord.shouldRelink(swap: SwapProviderTransaction, outgoingRecordUid: String) =
-        swap.outgoingRecordUid != outgoingRecordUid &&
+        swap.outgoingRecordUid != outgoingRecordUid && !isUnfinishedTonEvent &&
             (this !is PendingTransactionRecord || swap.outgoingRecordUid == null)
 }
 

@@ -10,9 +10,13 @@ import cash.p.terminal.core.factories.AccountFactory
 import cash.p.terminal.core.managers.BackupManager
 import cash.p.terminal.core.managers.ChainAccountManagersStarter
 import cash.p.terminal.core.managers.DefaultUserManager
+import cash.p.terminal.core.managers.FeatureFlagsRepository
 import cash.p.terminal.core.managers.LitecoinBirthdayProvider
 import cash.p.terminal.core.managers.LitecoinKitPool
+import cash.p.terminal.core.managers.MarketsTabVisibility
+import cash.p.terminal.core.managers.SaplingPauseWarningProvider
 import cash.p.terminal.core.managers.RestoreSettingsManager
+import cash.p.terminal.modules.zcashnetwork.privatelookup.PrivateLookupServerViewModel
 import cash.p.terminal.wallet.IHardwarePublicKeyStorage
 import cash.p.terminal.core.storage.HardwarePublicKeyStorage
 import cash.p.terminal.core.managers.SeedPhraseQrCrypto
@@ -358,6 +362,7 @@ import cash.p.terminal.core.adapters.zcash.session.ZcashWalletOpener
 import cash.p.terminal.core.adapters.zcash.session.ZcashWalletOpenerImpl
 import cash.p.terminal.core.managers.MoneroKitManager
 import cash.p.terminal.core.managers.OfflineNetworkController
+import cash.p.terminal.core.managers.ZcashPrivateLookupManager
 import cash.p.terminal.core.managers.ZcashServerManager
 import cash.p.terminal.core.storage.ZcashSingleUseAddressStorage
 import cash.p.terminal.domain.usecase.ClearZCashWalletDataUseCase
@@ -441,6 +446,7 @@ val featureWalletModule = module {
     single { ZcashDatabaseFailureReporter(get(), get()) }
     singleOf(::ZcashWalletOpenerImpl) bind ZcashWalletOpener::class
     singleOf(::ZcashServerManager)
+    singleOf(::ZcashPrivateLookupManager)
     singleOf(::ZcashServerProberImpl) bind ZcashServerProber::class
     singleOf(::ZcashServerSelector)
     singleOf(::ZcashSyncScheduler)
@@ -565,6 +571,9 @@ val featureWalletModule = module {
     singleOf(::TermsManager) bind ITermsManager::class
     singleOf(::ReleaseNotesManager)
     singleOf(::AppVersionManager)
+    singleOf(::FeatureFlagsRepository)
+    singleOf(::MarketsTabVisibility)
+    singleOf(::SaplingPauseWarningProvider)
     singleOf(::BackupManager) bind IBackupManager::class
     factoryOf(::WalletActivator)
     factoryOf(::WordsManager)
@@ -604,6 +613,7 @@ val featureWalletModule = module {
     viewModelOf(::SolanaNetworkViewModel)
     viewModelOf(::ZcashNetworkViewModel)
     viewModelOf(::AddZcashServerViewModel)
+    viewModelOf(::PrivateLookupServerViewModel)
     viewModel { (blockchain: Blockchain) ->
         BtcBlockchainSettingsViewModel(BtcBlockchainSettingsService(blockchain, get()), get())
     }
@@ -731,7 +741,7 @@ val featureWalletModule = module {
     viewModel { (provider: BlockchainStatusProvider) -> BlockchainStatusViewModel(provider, get(), get(), get()) }
     viewModel { (wallet: Wallet) ->
         SyncErrorViewModel(
-            SyncErrorService(wallet, get(), SharedAppConfig.reportEmail, get(), get(), get(), get(), get(), get())
+            SyncErrorService(wallet, get(), get(), get(), get(), get(), get(), get(), get())
         )
     }
     singleOf(::CheckAmlIncomingTransactionUseCase)

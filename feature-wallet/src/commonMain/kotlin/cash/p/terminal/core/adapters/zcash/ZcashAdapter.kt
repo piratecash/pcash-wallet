@@ -55,6 +55,7 @@ import cash.p.terminal.resources.send_trezor_zcash_transparent_only
 import cash.p.terminal.resources.send_trezor_zcash_unified_no_transparent_receiver
 import cash.p.terminal.resources.send_zcash_sapling_pool_closed
 import cash.p.terminal.resources.zcash_migration_error_nothing_to_migrate
+import cash.p.terminal.resources.zcash_sapling_paused_raw
 import cash.p.terminal.resources.send_ledger_zcash_sapling_not_supported
 import cash.p.terminal.resources.send_ledger_zcash_transaction_too_large
 import cash.p.terminal.resources.send_ledger_zcash_tex_from_shielded
@@ -123,6 +124,7 @@ import io.reactivex.subjects.PublishSubject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
@@ -138,6 +140,7 @@ import kotlinx.coroutines.reactive.asFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import org.koin.java.KoinJavaComponent.inject
 import java.math.BigDecimal
 import java.util.concurrent.atomic.AtomicInteger
@@ -297,6 +300,11 @@ class ZcashAdapter(
 
     private val _saplingPoolClosedFlow = MutableStateFlow(false)
     override val saplingPoolClosedFlow: StateFlow<Boolean> = _saplingPoolClosedFlow.asStateFlow()
+
+    private val _hasSaplingBalanceFlow = MutableStateFlow(false)
+
+    /** Whether the account has coins in Sapling worth moving out, whichever ZEC token this adapter serves. */
+    val hasSaplingBalanceFlow: StateFlow<Boolean> = _hasSaplingBalanceFlow.asStateFlow()
 
     @Volatile
     private var accountBirthday: Int? = null
@@ -581,6 +589,7 @@ class ZcashAdapter(
 
     private fun onLocalState(state: ZcashSessionState) {
         poolBalance = state.balance
+        _hasSaplingBalanceFlow.value = state.balance[Pool.SAPLING].total > SAPLING_EXIT_FEE_ZATOSHI
         maxSpendableZatoshi = state.maxSpendable[sourcePools] ?: 0L
         balanceUpdatedSubject.onNext(Unit)
         startOneTimeAddressBalanceCheck()
@@ -883,14 +892,7 @@ class ZcashAdapter(
         return if (supported) null else ZcashError.TrezorFirmwareRequired(trezorDevice?.model)
     }
 
-    override suspend fun send(
-        amount: BigDecimal,
-        address: String,
-        memo: String,
-    ): String = sendWithStatus(amount, address, memo).message
-
-    /** Like [send]; the result tells a node-accepted payment from one the SDK only queued for resending. */
-    suspend fun sendWithStatus(amount: BigDecimal, address: String, memo: String): BroadcastResult {
+    override suspend fun send(amount: BigDecimal, address: String, memo: String): BroadcastResult {
         val trimmedAddress = address.trim()
         zcashLogger.d { "Send started" }
         val summary = beforeBroadcast { SendSummary(listOf(trimmedAddress), amount.convertZecToZatoshi()) }
@@ -1430,7 +1432,23 @@ class ZcashAdapter(
                 TransactionRecordType.BITCOIN_OUTGOING
             },
             isIronwoodMigration = isIronwoodMigration,
-        )
+        ).also { it.missingDetails = transaction.missingDetails }
+    }
+
+    /** The server that learns from [fetchDetailsPublicly] whose transaction it is. */
+    val detailsServer: String
+        get() = (session?.serverUrl ?: serverManager.current.url).substringAfter("://").substringBeforeLast(":")
+
+    /**
+     * Asks [server], the one the user agreed to, and fails when the wallet has moved to another. The SDK
+     * writes the answer even for a page that is gone, so the history is reread then too.
+     */
+    suspend fun fetchDetailsPublicly(txid: String, server: String) = withContext(NonCancellable) {
+        requireWallet { wallet, accountId ->
+            check(server == detailsServer) { "The server has changed" }
+            wallet.fetchDetailsPublicly(accountId, txid)
+        }
+        refresh()
     }
 
     /** The SDK's value counts the fee when funds leave; a transaction that only pays the fee keeps it. */
@@ -1582,6 +1600,9 @@ class ZcashAdapter(
 
         private const val MINERS_FEE_ZATOSHI = 10_000L
         val MINERS_FEE: BigDecimal = MINERS_FEE_ZATOSHI.convertZatoshiToZec()
+
+        /** The least a transfer from Sapling to a Unified address costs: a remainder up to it cannot be moved there. */
+        private const val SAPLING_EXIT_FEE_ZATOSHI = 4_000L
     }
 }
 
@@ -1648,6 +1669,8 @@ internal fun BroadcastResult.toBroadcastResult(txHash: String): BroadcastRawTran
         txHash = txHash.canonicalTransactionHash(),
         status = BroadcastRawTransactionStatus.AlreadyKnown,
     )
+
+    saplingFrozen -> throw rejection(LocalizedException(Res.string.zcash_sapling_paused_raw))
 
     else -> throw rejection(ZcashException("Zcash raw transaction broadcast failed ($errorCode): $message"))
 }

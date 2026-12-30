@@ -19,6 +19,7 @@ import cash.p.terminal.wallet.entities.BalanceData
 import cash.p.terminal.wallet.entities.nativeTokenQuery
 import io.horizontalsystems.tonkit.Address
 import io.horizontalsystems.tonkit.FriendlyAddress
+import io.horizontalsystems.tonkit.models.SignedTonMessage
 import io.reactivex.BackpressureStrategy
 import io.reactivex.subjects.PublishSubject
 import kotlinx.coroutines.CoroutineScope
@@ -33,7 +34,6 @@ import kotlinx.coroutines.reactive.asFlow
 import org.ton.block.AddrStd
 import org.ton.kotlin.crypto.PublicKeyEd25519
 import java.math.BigDecimal
-import java.math.BigInteger
 import kotlin.random.Random
 
 class JettonAdapter(
@@ -116,20 +116,20 @@ class JettonAdapter(
         return TokenTransferCost(fee = estimate.fee, requiredBalance = estimate.requiredTon)
     }
 
-    override suspend fun send(
+    override suspend fun sign(
         amount: BigDecimal,
         address: FriendlyAddress,
         memo: String?,
         encryptFor: PublicKeyEd25519?,
-    ) {
-        tonKit.send(
-            requireJettonWalletAddress(),
-            address,
-            amount.movePointRight(decimals).toBigInteger(),
-            memo,
-            encryptFor,
-        )
-    }
+        seqno: Int?,
+    ): SignedTonMessage = tonKit.signJettonTransfer(
+        requireJettonWalletAddress(),
+        address,
+        amount.movePointRight(decimals).toBigInteger(),
+        memo,
+        encryptFor,
+        seqno,
+    )
 
     override suspend fun signOffline(request: OfflineSignRequest): SignedOfflineTonTransaction {
         val tonRequest = requireNotNull(request as? OfflineTonSignRequest) {
@@ -153,10 +153,6 @@ class JettonAdapter(
             senderAddress = signed.senderAddress,
             seqno = signed.seqno,
         )
-    }
-
-    override suspend fun sendWithPayload(amount: BigInteger, address: String, payload: String) {
-        sendWithPayloadBoc(amount, address, payload)
     }
 
     override suspend fun estimateFee(

@@ -65,3 +65,13 @@ with_release_lock() (
         for path in "${files[@]}"; do echo "$release/$path"; done
     ) 9>&-
 )
+
+# Both build and PGP signing verify the actual contents of the final distribution.
+verify_apple_zip() {
+    local archive=$1 check=$2
+    ditto -x -k "$archive" "$check"
+    local app="$check/P.CASH.app"
+    codesign --verify --deep --strict --verbose=2 "$app"
+    xcrun stapler validate "$app"
+    spctl --assess --type execute --verbose=4 "$app"
+}

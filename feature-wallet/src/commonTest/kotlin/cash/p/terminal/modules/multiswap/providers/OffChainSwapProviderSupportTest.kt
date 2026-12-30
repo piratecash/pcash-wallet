@@ -1,9 +1,15 @@
 package cash.p.terminal.modules.multiswap.providers
 
+import cash.p.terminal.core.storage.SwapProviderTransactionsStorage
 import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionData
+import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionResult
+import cash.p.terminal.modules.send.SendResult
+import cash.p.terminal.modules.transactions.testProviderSwap
+import cash.p.terminal.network.changenow.domain.entity.TransactionStatusEnum
 import cash.p.terminal.wallet.entities.TokenType
 import io.horizontalsystems.core.entities.BlockchainType
 import io.mockk.mockk
+import io.mockk.verify
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -11,12 +17,22 @@ import java.math.BigDecimal
 
 class OffChainSwapProviderSupportTest {
 
+    private val storage = mockk<SwapProviderTransactionsStorage>(relaxed = true)
     private val support = buildOffChainSwapProviderSupport(
         walletUseCase = mockk(relaxed = true),
         accountManager = mockk(relaxed = true),
-        storage = mockk(relaxed = true),
+        storage = storage,
         marketKit = mockk(relaxed = true),
     )
+
+    @Test
+    fun onTransactionCompleted_tonDeposit_linksTheOrderByMessageHash() {
+        val order = testProviderSwap(TransactionStatusEnum.WAITING, outgoingRecordUid = null)
+
+        support.onTransactionCompleted(order, SendTransactionResult.Ton(SendResult.Sent(), "message-hash"))
+
+        verify { storage.recordDeposit(order.date, match { it.outgoingRecordUid == "message-hash" }) }
+    }
 
     @Test
     fun buildTransactionData_thorchainAndMayaInputs_returnsThorchainSendWithMemo() {

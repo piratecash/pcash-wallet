@@ -4,7 +4,9 @@ import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.balance_sync_error_changeable_source
 import cash.p.terminal.resources.balance_sync_error_fixed_source
 import cash.p.terminal.resources.source_blocked_by_provider_error
+import cash.p.zcash.PrivateLookupFailure
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class SyncErrorDescriptionTest {
@@ -72,5 +74,19 @@ class SyncErrorDescriptionTest {
                 sourceChangeable = true,
             )
         )
+    }
+
+    @Test
+    fun syncErrorAction_privateLookup_offersToRetryOpenly() {
+        PrivateLookupFailure.entries.forEach { failure ->
+            assertEquals(SyncErrorAction.RetryOpenly, syncErrorAction(failure, sourceChangeable = false))
+            assertEquals(SyncErrorAction.RetryOpenly, syncErrorAction(failure, sourceChangeable = true))
+        }
+    }
+
+    @Test
+    fun syncErrorAction_otherFailure_offersAnotherSourceOnlyWhereThereIsOne() {
+        assertEquals(SyncErrorAction.ChangeSource, syncErrorAction(privateLookup = null, sourceChangeable = true))
+        assertNull(syncErrorAction(privateLookup = null, sourceChangeable = false))
     }
 }

@@ -3,8 +3,12 @@ package cash.p.terminal.modules.multiswap.sendtransaction.services
 import androidx.compose.runtime.Composable
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.core.ISendMemoAdapter
+import cash.p.terminal.core.adapters.stellar.translatingStellarUnconfirmed
+import cash.p.terminal.core.managers.PendingTransactionRegistrar
 import cash.p.terminal.core.managers.StellarKitManager
+import cash.p.terminal.core.managers.settleFailed
 import cash.p.terminal.entities.CoinValue
+import cash.p.terminal.entities.PendingTransactionDraft
 import cash.p.terminal.modules.multiswap.sendtransaction.ISendTransactionService
 import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionData
 import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionResult
@@ -28,6 +32,8 @@ class SendTransactionServiceStellar(account: Account, token: Token) :
     ISendTransactionService<ISendMemoAdapter>(token) {
     private val stellarKitManager: StellarKitManager by inject(StellarKitManager::class.java)
     private val stellarKit: StellarKit = runBlocking { stellarKitManager.getStellarKitWrapper(account) }.stellarKit
+
+    private val pendingRegistrar: PendingTransactionRegistrar by inject(PendingTransactionRegistrar::class.java)
 
     private var fee: BigDecimal? = stellarKit.sendFee
 
@@ -57,6 +63,8 @@ class SendTransactionServiceStellar(account: Account, token: Token) :
 
             is SendTransactionData.Stellar.WithTransactionEnvelope -> {
                 transactionEnvelope = data.transactionEnvelope
+                recipient = data.recipient
+                amount = data.amount
                 fee = StellarKit.estimateFee(data.transactionEnvelope)
             }
         }
@@ -70,7 +78,34 @@ class SendTransactionServiceStellar(account: Account, token: Token) :
     override fun GetSettingsContent(navigation: HSNavigation) = Unit
 
     override suspend fun sendTransaction(mevProtectionEnabled: Boolean): SendTransactionResult {
-        val response = if (transactionEnvelope != null) {
+        var pendingTxId: String? = null
+        try {
+            pendingTxId = pendingDraft()?.let { pendingRegistrar.register(it) }
+            val response = translatingStellarUnconfirmed { submit() }
+            pendingTxId?.let { pendingRegistrar.updateTxId(it, response.hash) }
+            markTransactionCreated(response.hash)
+            return SendTransactionResult.Stellar(response)
+        } catch (e: Throwable) {
+            pendingRegistrar.settleFailed(pendingTxId, e)
+            throw e
+        }
+    }
+
+    private fun pendingDraft(): PendingTransactionDraft? {
+        return PendingTransactionDraft(
+            wallet = wallet,
+            token = token,
+            amount = amount ?: return null,
+            fee = fee,
+            sdkBalanceAtCreation = adapter.balanceData.available,
+            fromAddress = "",
+            toAddress = recipient ?: return null,
+            memo = memo?.ifBlank { null },
+        )
+    }
+
+    private suspend fun submit(): TransactionResponse =
+        if (transactionEnvelope != null) {
             val transactionEnvelope = requireNotNull(transactionEnvelope)
             stellarKit.sendTransaction(transactionEnvelope)
         } else if (recipient != null && amount != null && memo != null) {
@@ -80,9 +115,6 @@ class SendTransactionServiceStellar(account: Account, token: Token) :
         } else {
             throw IllegalStateException("Transaction data not set")
         }
-        markTransactionCreated(response.hash)
-        return SendTransactionResult.Stellar(response)
-    }
 
     private suspend fun sendPayment(recipient: String, amount: BigDecimal, memo: String?): TransactionResponse =
         when (val type = token.type) {

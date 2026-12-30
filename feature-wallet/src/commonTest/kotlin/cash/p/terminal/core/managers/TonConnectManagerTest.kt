@@ -38,7 +38,9 @@ import io.reactivex.BackpressureStrategy
 import io.reactivex.subjects.PublishSubject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -49,6 +51,8 @@ import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.yield
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -58,6 +62,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 
 class TonConnectManagerTest {
 
@@ -381,12 +386,59 @@ class TonConnectManagerTest {
         val manager = createManager()
         manager.start()
         runCurrent()
-        val request = sendRequest(ACCOUNT_B)
+        val transaction = SignTransaction(sendRequest(ACCOUNT_B), dApp(ACCOUNT_B))
+        coEvery { kitB.approve(any(), any(), any()) } returns true
 
-        assertTrue(manager.approve(request, BOC))
+        assertTrue(manager.approve(transaction, BOC))
 
-        coVerify(exactly = 1) { kitB.approve(request, BOC) }
-        coVerify(exactly = 0) { kitA.approve(any(), any()) }
+        coVerify(exactly = 1) { kitB.approve(transaction.request, transaction.dApp, BOC) }
+        coVerify(exactly = 0) { kitA.approve(any(), any(), any()) }
+    }
+
+    @Test
+    fun approve_bridgeTakesNoAnswer_returnsFalse() = runTest(dispatcher) {
+        val kitA = kitMock()
+        coEvery { kitA.approve(any(), any(), any()) } returns false
+        useAccountScopes(ACCOUNT_A to kitA)
+        val manager = createManager()
+        manager.start()
+        runCurrent()
+
+        assertFalse(manager.approve(SignTransaction(sendRequest(ACCOUNT_A), dApp(ACCOUNT_A)), BOC))
+    }
+
+    @Test
+    fun retainAccounts_approveRepeatsWhileBridgeIsDown_stopsItAndClosesKitAfterwards() = runTest(dispatcher) {
+        val events = mutableListOf<String>()
+        val kitA = kitMock()
+        coEvery { kitA.approve(any(), any(), any()) } coAnswers {
+            try {
+                delay(62.seconds)
+                false
+            } finally {
+                withContext(NonCancellable) { yield() }
+                events += "approve ended"
+            }
+        }
+        coEvery { kitA.close() } coAnswers { events += "kit closed" }
+        useAccountScopes(ACCOUNT_A to kitA)
+        val manager = createManager()
+        manager.start()
+        runCurrent()
+        // The caller has sent the transfer and cannot be cancelled any more.
+        val approved = async {
+            withContext(NonCancellable) {
+                manager.approve(SignTransaction(sendRequest(ACCOUNT_A), dApp(ACCOUNT_A)), BOC)
+            }
+        }
+        runCurrent()
+
+        val closing = launch { manager.retainAccounts(emptySet()) }
+        runCurrent()
+
+        assertTrue(closing.isCompleted)
+        assertEquals(listOf("approve ended", "kit closed"), events)
+        assertFalse(approved.await())
     }
 
     @Test

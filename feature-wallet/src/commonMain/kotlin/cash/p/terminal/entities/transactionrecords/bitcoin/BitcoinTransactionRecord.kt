@@ -7,6 +7,7 @@ import cash.p.terminal.entities.transactionrecords.TransactionRecordType
 import cash.p.terminal.modules.transactions.TransactionLockInfo
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.transaction.TransactionSource
+import cash.p.zcash.MissingDetails
 import io.horizontalsystems.bitcoincore.models.FeeRate
 import java.math.BigDecimal
 import java.util.*
@@ -71,6 +72,10 @@ class BitcoinTransactionRecord(
     var inputAddresses: List<String?> = emptyList()
         internal set
 
+    /** Zcash: why a private lookup left the details out. */
+    var missingDetails: MissingDetails? = null
+        internal set
+
     fun withMainAmount(amount: BigDecimal): BitcoinTransactionRecord {
         return BitcoinTransactionRecord(
             token = token,
@@ -104,7 +109,10 @@ class BitcoinTransactionRecord(
             canRebroadcast = canRebroadcast,
             hasDeliveryStatus = hasDeliveryStatus,
             feeRate = feeRate,
-        ).also { it.inputAddresses = inputAddresses }
+        ).also {
+            it.inputAddresses = inputAddresses
+            it.missingDetails = missingDetails
+        }
     }
 
     override fun changedBy(oldBlockInfo: LastBlockInfo?, newBlockInfo: LastBlockInfo?): Boolean {

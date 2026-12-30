@@ -24,7 +24,7 @@ internal fun TransactionError.BroadcastFailed.nodeText(): String? =
 private fun rejected(nodeText: String?) = LocalizedException(Res.string.send_rejected_by_network, nodeText.orEmpty())
 
 /** Untrusted network data shown in the UI. */
-private fun String.toNodeText(): String? = normalizedTokenLabel().take(200).ifBlank { null }
+internal fun String.toNodeText(): String? = normalizedTokenLabel().take(200).ifBlank { null }
 
 // "createTransaction error: " from the kit, then "class org.tron...ContractValidateException : " from java-tron
 private val TECHNICAL_PREFIX = Regex("^\\w+ error: (class \\S+ : )?")

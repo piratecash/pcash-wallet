@@ -2,6 +2,7 @@ package cash.p.terminal.core.managers
 
 import cash.p.terminal.entities.TransactionValue
 import cash.p.terminal.entities.transactionrecords.PendingTransactionRecord
+import cash.p.terminal.entities.transactionrecords.TransactionRecord
 import cash.p.terminal.entities.transactionrecords.TransactionRecordType
 import cash.p.terminal.entities.transactionrecords.bitcoin.BitcoinTransactionRecord
 import cash.p.terminal.entities.transactionrecords.ton.TonTransactionRecord
@@ -308,6 +309,105 @@ class PendingTransactionMatcherTest {
         assertEquals(0.8, score.confidence)
     }
 
+    @Test
+    fun matchScoreForRealRecord_tonSwapReturningUnspentTon_matchesOnlyByMessageHash() {
+        val token = tonToken()
+        val swapWithRefund = { hash: String? -> tonRefundedCallRecord(token, extMsgHash = hash) }
+        val pending = pendingTonSwap(token, TON_ROUTER_RAW, BigDecimal("0.5747"), transactionHash = MESSAGE_HASH)
+
+        val score = matcher.matchScoreForRealRecord(pending, swapWithRefund(MESSAGE_HASH))
+
+        assertTrue(score.isMatch)
+        assertEquals(1.0, score.confidence)
+        assertFalse(matcher.isMatchingRealRecord(pending, swapWithRefund(null)))
+    }
+
+    @Test
+    fun matchScoreForRealRecord_tonSwapOfSameAmountFromAnotherMessage_doesNotMatch() {
+        val token = tonToken()
+        val pending = pendingTonSwap(token, TON_ROUTER_RAW, BigDecimal("0.5747"), transactionHash = MESSAGE_HASH)
+        val real = tonSwapRecord(token, TON_ROUTER_RAW, BigDecimal("-0.5747"), extMsgHash = "another-message")
+
+        assertFalse(matcher.isMatchingRealRecord(pending, real))
+    }
+
+    @Test
+    fun matchScoreForRealRecord_tonHashKnownToOneSideOnly_matchesByAmountAndTime() {
+        val token = tonToken()
+        val amount = BigDecimal("0.5747")
+        val hashless = tonSwapRecord(token, TON_ROUTER_RAW, amount.negate())
+        val withHash = tonSwapRecord(token, TON_ROUTER_RAW, amount.negate(), extMsgHash = MESSAGE_HASH)
+
+        assertTrue(
+            matcher.isMatchingRealRecord(pendingTonSwap(token, TON_ROUTER_RAW, amount, MESSAGE_HASH), hashless)
+        )
+        assertTrue(matcher.isMatchingRealRecord(pendingTonSwap(token, TON_ROUTER_RAW, amount), withHash))
+    }
+
+    @Test
+    fun matchScoreForRealRecord_failedStellarPaymentThenItsRepeat_doesNotTakeTheRowOfTheRepeat() {
+        val failedPayment = realPayment(BlockchainType.Stellar, "failed-hash", failed = true)
+
+        assertFalse(matcher.isMatchingRealRecord(pendingPayment(BlockchainType.Stellar, "repeat-hash"), failedPayment))
+        assertFalse(matcher.isMatchingRealRecord(pendingPayment(BlockchainType.Stellar, ""), failedPayment))
+    }
+
+    @Test
+    fun matchScoreForRealRecord_twoIdenticalPaymentsWithKnownHashes_matchesOnlyItsOwn() {
+        listOf(BlockchainType.Stellar, BlockchainType.Monero).forEach { type ->
+            val pending = pendingPayment(type, "own-hash")
+
+            assertEquals(1.0, matcher.matchScoreForRealRecord(pending, realPayment(type, "own-hash")).confidence)
+            assertFalse(matcher.isMatchingRealRecord(pending, realPayment(type, "other-hash")))
+        }
+    }
+
+    @Test
+    fun matchScoreForRealRecord_rowWithoutHash_matchesTheSentPayment() {
+        listOf(BlockchainType.Stellar, BlockchainType.Monero).forEach { type ->
+            assertTrue(matcher.isMatchingRealRecord(pendingPayment(type, ""), realPayment(type, "real-hash")))
+        }
+    }
+
+    private fun paymentToken(type: BlockchainType) = Token(
+        coin = Coin(uid = "coin", name = "Coin", code = "COIN"),
+        blockchain = Blockchain(type = type, name = "Chain", eip3091url = null),
+        type = TokenType.Native,
+        decimals = 7,
+    )
+
+    private fun pendingPayment(type: BlockchainType, hash: String) = PendingTransactionRecord(
+        uid = "pending",
+        transactionHash = hash,
+        timestamp = 1_000L,
+        source = transactionSource(paymentToken(type)),
+        token = paymentToken(type),
+        amount = BigDecimal.ONE,
+        toAddress = "recipient",
+        fromAddress = "",
+        expiresAt = 2_000L,
+        memo = null,
+    )
+
+    private fun realPayment(type: BlockchainType, hash: String, failed: Boolean = false) = object : TransactionRecord(
+        uid = hash,
+        transactionHash = hash,
+        transactionIndex = 0,
+        blockHeight = 1,
+        confirmationsThreshold = 1,
+        timestamp = 1_005L,
+        failed = failed,
+        source = transactionSource(paymentToken(type)),
+        transactionRecordType = when (type) {
+            BlockchainType.Stellar -> TransactionRecordType.STELLAR_OUTGOING
+            else -> TransactionRecordType.MONERO_OUTGOING
+        },
+        token = paymentToken(type),
+        to = listOf("recipient"),
+    ) {
+        override val mainValue = TransactionValue.CoinValue(paymentToken(type), BigDecimal.ONE.negate())
+    }
+
     private fun pendingMwebPegIn(amount: BigDecimal) = PendingTransactionRecord(
         uid = "pending-mweb",
         transactionHash = "mweb-hash",
@@ -341,9 +441,10 @@ class PendingTransactionMatcherTest {
         token: Token,
         routerAddress: String,
         amount: BigDecimal,
+        transactionHash: String = "",
     ) = PendingTransactionRecord(
         uid = "pending-ton-swap",
-        transactionHash = "",
+        transactionHash = transactionHash,
         timestamp = TIMESTAMP,
         source = transactionSource(token),
         token = token,
@@ -435,6 +536,35 @@ class PendingTransactionMatcherTest {
         }
     )
 
+    private fun tonRefundedCallRecord(token: Token, extMsgHash: String?) = TonTransactionRecord(
+        source = transactionSource(token),
+        event = Event(
+            id = "ton-refunded-tx",
+            lt = 1L,
+            timestamp = TIMESTAMP,
+            scam = false,
+            inProgress = false,
+            extra = 0L,
+            actions = emptyList(),
+            extMsgHash = extMsgHash,
+        ),
+        token = token,
+        actions = listOf(
+            TonTransactionRecord.Action.Type.Send(
+                value = TransactionValue.CoinValue(token, BigDecimal("-0.5747")),
+                to = TON_ROUTER_RAW,
+                sentToSelf = false,
+                memo = null,
+            ),
+            TonTransactionRecord.Action.Type.Receive(
+                value = TransactionValue.CoinValue(token, BigDecimal("0.2")),
+                from = TON_ROUTER_RAW,
+                to = null,
+                memo = null,
+            ),
+        ).map { TonTransactionRecord.Action(type = it, status = TransactionStatus.Completed) },
+    )
+
     private fun nftValue() = TransactionValue.NftValue(
         mintAddress = "nft-address",
         value = BigDecimal("-1"),
@@ -446,6 +576,7 @@ class PendingTransactionMatcherTest {
         token: Token,
         routerAddress: String,
         amountIn: BigDecimal,
+        extMsgHash: String? = null,
     ) = TonTransactionRecord(
         source = transactionSource(token),
         event = Event(
@@ -455,7 +586,8 @@ class PendingTransactionMatcherTest {
             scam = false,
             inProgress = false,
             extra = 0L,
-            actions = emptyList()
+            actions = emptyList(),
+            extMsgHash = extMsgHash,
         ),
         token = token,
         actions = listOf(
@@ -512,6 +644,7 @@ class PendingTransactionMatcherTest {
 
     private companion object {
         const val TIMESTAMP = 1_715_000_000L
+        const val MESSAGE_HASH = "message-hash"
         const val TON_ROUTER_RAW =
             "0:1111111111111111111111111111111111111111111111111111111111111111"
         const val PUBLIC_ADDRESS = "ltc1qpublicdestination"

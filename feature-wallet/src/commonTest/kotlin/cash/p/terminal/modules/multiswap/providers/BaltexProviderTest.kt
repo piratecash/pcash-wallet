@@ -40,6 +40,8 @@ class BaltexProviderTest {
 
     private val dispatcher = UnconfinedTestDispatcher()
     private var now = 1_000_000L
+    private val longAmount = BigDecimal("0.011912309")
+    private val truncatedAmount = BigDecimal("0.01191230")
     private val walletUseCase = mockk<WalletUseCase>(relaxed = true)
     private val repository = mockk<BaltexRepository>()
     private val accountManager = mockk<IAccountManager>(relaxed = true) {
@@ -227,6 +229,16 @@ class BaltexProviderTest {
     }
 
     @Test
+    fun fetchFixedRateQuote_longAmount_quotesTruncatedAmount() = runTest(dispatcher) {
+        startWithFixedOrders()
+
+        val quote = fixedQuote(btc.copy(decimals = 18), longAmount)
+
+        assertEquals(truncatedAmount, quote.amountIn)
+        coVerify { repository.getRate("btc", "btc", "gram", "ton", truncatedAmount, "fixed-rate") }
+    }
+
+    @Test
     fun fetchFixedRateQuote_limitCrossed_throwsThatLimit() = runTest(dispatcher) {
         provider.start()
 
@@ -273,6 +285,24 @@ class BaltexProviderTest {
         now += 1
         fixedFinalQuote()
         coVerify(exactly = 2) { repository.createExchange(any()) }
+    }
+
+    @Test
+    fun fetchFixedRateFinalQuote_longAmount_paysOrderAmountAndReusesOrder() = runTest(dispatcher) {
+        startWithFixedOrders()
+        coEvery { repository.createExchange(any()) } returns
+            exchange().copy(amountFrom = BigDecimal("0.0119123"), flow = "fixed-rate")
+
+        val btc18Decimals = btc.copy(decimals = 18)
+        val quote = fixedFinalQuote(btc18Decimals, longAmount)
+        fixedFinalQuote(btc18Decimals, quote.amountIn)
+
+        assertEquals(truncatedAmount, quote.amountIn)
+        assertEquals(truncatedAmount, (quote.sendTransactionData as SendTransactionData.Btc).amount)
+        assertEquals(truncatedAmount, quote.swapProviderTransaction?.amountIn)
+        coVerify { repository.getRate("btc", "btc", "gram", "ton", truncatedAmount, "fixed-rate") }
+        coVerify(exactly = 1) { repository.createExchange(any()) }
+        coVerify { repository.createExchange(match { it.fromAmount == "0.01191230" }) }
     }
 
     @Test
@@ -336,11 +366,11 @@ class BaltexProviderTest {
         coEvery { repository.getRate(any(), any(), any(), any(), any(), "fixed-rate") } returns rate
     }
 
-    private suspend fun fixedQuote() =
-        provider.fetchFixedRateQuote(btc, ton, BigDecimal.ONE, SwapExecutionMode.ExactIn)
+    private suspend fun fixedQuote(tokenIn: Token = btc, amount: BigDecimal = BigDecimal.ONE) =
+        provider.fetchFixedRateQuote(tokenIn, ton, amount, SwapExecutionMode.ExactIn)
 
-    private suspend fun fixedFinalQuote() =
-        provider.fetchFixedRateFinalQuote(btc, ton, BigDecimal.ONE, SwapExecutionMode.ExactIn)
+    private suspend fun fixedFinalQuote(tokenIn: Token = btc, amount: BigDecimal = BigDecimal.ONE) =
+        provider.fetchFixedRateFinalQuote(tokenIn, ton, amount, SwapExecutionMode.ExactIn)
 
     private suspend fun BaltexProvider.fetchFinalQuote(from: Token, to: Token) =
         fetchFinalQuote(from, to, BigDecimal.ONE, emptyMap(), null, mockk(relaxed = true))

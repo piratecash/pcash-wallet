@@ -19,6 +19,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -302,24 +303,58 @@ class PendingBalanceCalculatorTest {
         val calculator = PendingBalanceCalculator(pendingRepository, dispatcherProvider)
         calculator.onPendingInserted(
             createPendingEntity(
-                id = "ton-pending-with-hash",
-                txHash = "ton-transaction-hash",
+                id = "pending-with-hash",
+                blockchainTypeUid = BlockchainType.BitcoinCash.uid,
+                txHash = "transaction-hash",
+                coinUid = "native-coin",
             )
         )
 
-        val wallet = createMockWallet()
+        val wallet = createNativeWallet(BlockchainType.BitcoinCash, coinUid = "native-coin", decimals = 9)
         val rawBalance = BalanceData(available = BigDecimal("7.2657"))
 
         calculator.adjustBalance(wallet, rawBalance)
         advanceUntilIdle()
 
-        coVerify(exactly = 1) { pendingRepository.deleteByIds(listOf("ton-pending-with-hash")) }
+        coVerify(exactly = 1) { pendingRepository.deleteByIds(listOf("pending-with-hash")) }
         coVerify(exactly = 0) { pendingRepository.markBalanceConfirmed(any()) }
     }
 
     @Test
-    fun adjustBalance_thorchainPendingWithTxHashBalanceMoved_keepsPendingForHistory() = runTest(dispatcher) {
-        listOf(BlockchainType.Thorchain, BlockchainType.Mayachain).forEach { blockchainType ->
+    fun adjustBalance_kitMayNotKnowTheSendBalanceMoved_keepsRowWithHashForHistory() = runTest(dispatcher) {
+        listOf(BlockchainType.Ethereum, BlockchainType.Solana, BlockchainType.Stellar).forEach { blockchainType ->
+            settleByBalance(blockchainType, txHash = "HASH")
+
+            coVerify(exactly = 1) { pendingRepository.markBalanceConfirmed(listOf(blockchainType.uid)) }
+        }
+        coVerify(exactly = 0) { pendingRepository.deleteByIds(any()) }
+    }
+
+    @Test
+    fun adjustBalance_kitMayNotKnowTheSendRowWithoutHash_leavesItAlone() = runTest(dispatcher) {
+        listOf(BlockchainType.Ethereum, BlockchainType.Solana, BlockchainType.Stellar).forEach { blockchainType ->
+            settleByBalance(blockchainType, txHash = null)
+        }
+
+        coVerify(exactly = 0) { pendingRepository.markBalanceConfirmed(any()) }
+        coVerify(exactly = 0) { pendingRepository.deleteByIds(any()) }
+    }
+
+    private fun TestScope.settleByBalance(blockchainType: BlockchainType, txHash: String?) {
+        val calculator = PendingBalanceCalculator(pendingRepository, dispatcherProvider)
+        calculator.onPendingInserted(
+            createPendingEntity(blockchainType.uid, blockchainType.uid, txHash, coinUid = "native-coin")
+        )
+        calculator.adjustBalance(
+            createNativeWallet(blockchainType, coinUid = "native-coin", decimals = 9),
+            BalanceData(available = BigDecimal("7.2657")),
+        )
+        advanceUntilIdle()
+    }
+
+    @Test
+    fun adjustBalance_historyBehindBalanceWithTxHashBalanceMoved_keepsPendingForHistory() = runTest(dispatcher) {
+        listOf(BlockchainType.Thorchain, BlockchainType.Mayachain, BlockchainType.Ton).forEach { blockchainType ->
             val calculator = PendingBalanceCalculator(pendingRepository, dispatcherProvider)
             val wallet = createNativeWallet(blockchainType, coinUid = "native-coin", decimals = 9)
             calculator.onPendingInserted(

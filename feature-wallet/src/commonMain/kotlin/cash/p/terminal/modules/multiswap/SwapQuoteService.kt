@@ -8,6 +8,7 @@ import cash.p.terminal.core.usecase.SwapQuoteFetchers
 import cash.p.terminal.modules.multiswap.action.ISwapProviderAction
 import cash.p.terminal.modules.multiswap.providers.IFixedRateSwapProvider
 import cash.p.terminal.modules.multiswap.providers.IMultiSwapProvider
+import cash.p.terminal.modules.multiswap.providers.SwapProvidersOffer
 import cash.p.terminal.modules.multiswap.providers.SwapProvidersRegistry
 import cash.p.terminal.modules.multiswap.providers.SwapProvidersRepository
 import cash.p.terminal.modules.multiswap.providers.backendswap.BackendSwapProvidersRepository
@@ -72,8 +73,10 @@ class SwapQuoteService(
 
     private var runQuotationJob: Job? = null
 
+    private val providersOffer = swapProvidersRegistry.offer()
+
     private val allProviders: List<IMultiSwapProvider>
-        get() = swapProvidersRegistry.providers
+        get() = providersOffer.providers
 
     val providers: List<IMultiSwapProvider> get() = allProviders
 
@@ -103,6 +106,10 @@ class SwapQuoteService(
     private var addressHint: SwapAddressHint? = null
     private var addressLookup = false
     private var quotedInput: QuoteInput? = null
+
+    private var lastCexCheck: CexAmountCheck? = null
+    private val limitedByAmount: Boolean
+        get() = error.isAmountLimit || enabledProviders.any { lastCexCheck?.unmetMinimum(it) != null }
 
     private val currentInput: QuoteInput?
         get() = quoteInput(tokenIn, tokenOut, amount, direction, fixedRateProvider)
@@ -152,7 +159,7 @@ class SwapQuoteService(
     val searchingOtherOptions = _searchingOtherOptions.asStateFlow()
 
     private val coroutineScope = CoroutineScope(dispatcherProvider.io + SupervisorJob())
-    private val fixedRateQuotes = FixedRateQuotes(quoteFetchers.fixedRate, coroutineScope)
+    private val fixedRateQuotes = FixedRateQuotes(quoteFetchers.fixedRate, providersOffer, coroutineScope)
 
     /** Not in [State]: each of those restarts the quote timer. */
     val fixedRateOffer = fixedRateQuotes.offer
@@ -220,7 +227,7 @@ class SwapQuoteService(
             currentStillEnabled -> emitState()
             enabledQuotes.isNotEmpty() -> publishCachedQuote(enabledQuotes.first())
             // The limit does not say which provider set it, so it is asked again from the enabled ones
-            direction == SwapAmountDirection.Out && error.isAmountLimit -> recalculate()
+            direction == SwapAmountDirection.Out && limitedByAmount -> recalculate(clearQuotes = true)
             direction == SwapAmountDirection.Out -> dropExactOutQuote()
             else -> recalculate()
         }
@@ -283,9 +290,9 @@ class SwapQuoteService(
     }
 
     /** A new quotation whose result must not be mistaken for a refresh of the shown quote. */
-    private fun recalculate() {
+    private fun recalculate(clearQuotes: Boolean = false) {
         quotedInput = null
-        runQuotation()
+        runQuotation(clearQuotes)
     }
 
     private fun emitState() {
@@ -372,14 +379,13 @@ class SwapQuoteService(
 
                     val fixedProvider = fixedRateProvider
                     val input = QuoteInput(tokenIn, tokenOut, amount, direction, fixedProvider?.id)
-                    val cexMinimum = cexMinimumAmount.belowMinimum(tokenIn, tokenOut, amount, direction)
-                    val fixedRateRequest = fixedProvider?.let { async { fetchFixedRate(it, input, cexMinimum) } }
+                    val cexCheck = checkCexMinimums(tokenIn, tokenOut, amount, direction)
+                    lastCexCheck = cexCheck
+                    val fixedRateRequest = fixedProvider?.let { async { fetchFixedRate(it, input, cexCheck) } }
                     val newQuotes = quoteFetchers.floating(
-                        providers = if (direction == SwapAmountDirection.Out) {
-                            enabledProviders
-                        } else {
-                            allProviders
-                        }.exceptCexWhen(cexMinimum != null),
+                        providers = cexCheck.quotable(
+                            if (direction == SwapAmountDirection.Out) enabledProviders else allProviders
+                        ),
                         tokenIn = tokenIn,
                         tokenOut = tokenOut,
                         amount = amount,
@@ -406,7 +412,7 @@ class SwapQuoteService(
                                 tokenOut,
                                 amount,
                                 noDirectProviders = true,
-                                cexMinimum = cexMinimum,
+                                cexCheck = cexCheck,
                             )
                             multiSwapRoute?.let { route ->
                                 // The picker switches the first leg of the route, so it must list leg 1 quotes
@@ -415,8 +421,7 @@ class SwapQuoteService(
                             multiSwapRoute?.selectedLeg1Quote
                         } else {
                             multiSwapRoute = null
-                            val cexError = cexMinimumError(cexMinimum, tokenIn, tokenOut, direction)
-                            error = error.withCexMinimum(cexError) ?: NoExactOutSwapProvider()
+                            error = exactOutLimit(cexCheck, tokenIn, tokenOut) ?: NoExactOutSwapProvider()
                             null
                         }
                     } else {
@@ -457,11 +462,12 @@ class SwapQuoteService(
     private suspend fun fetchFixedRate(
         provider: IFixedRateSwapProvider,
         input: QuoteInput,
-        cexMinimum: BigDecimal?,
+        cexCheck: CexAmountCheck,
     ): Result<SwapProviderQuote> {
-        if (cexMinimum == null || !provider.isCex) return fixedRateQuotes.fetch(provider, input)
-        val cexError = cexMinimumError(cexMinimum, input.tokenIn, input.tokenOut, input.direction)
-        return Result.failure(cexError ?: SwapRouteNotFound())
+        if (cexCheck.unmetMinimum(provider) == null) return fixedRateQuotes.fetch(provider, input)
+        // Another CEX may have a smaller minimum, but only this one is asked for the fixed rate
+        val cex = cheapestSkippedCex(listOf(provider), cexCheck, input.tokenIn, input.tokenOut, input.direction)
+        return Result.failure(cexCheck.minimumError(cex) ?: SwapRouteNotFound())
     }
 
     private fun selectFixedRate(
@@ -493,8 +499,7 @@ class SwapQuoteService(
         val tokenIn = tokenIn ?: return null
         val tokenOut = tokenOut ?: return null
         val amount = amount?.takeIf { it > BigDecimal.ZERO } ?: return null
-        val cexMinimum = cexMinimumAmount.belowMinimum(tokenIn, tokenOut, amount, direction)
-        val providers = enabledProviders.exceptCexWhen(cexMinimum != null)
+        val providers = checkCexMinimums(tokenIn, tokenOut, amount, direction).quotable(enabledProviders)
 
         return addressHintResolver.resolve(providers, tokenIn, tokenOut, amount, direction, settings)
     }
@@ -504,11 +509,11 @@ class SwapQuoteService(
         tokenOut: Token,
         amountIn: BigDecimal,
         noDirectProviders: Boolean,
-        cexMinimum: BigDecimal?,
+        cexCheck: CexAmountCheck,
     ) {
         _searchingOtherOptions.value = true
         val route = routeResolver.findRoute(
-            enabledProviders.exceptCexWhen(cexMinimum != null),
+            cexCheck.quotable(enabledProviders),
             tokenIn,
             tokenOut,
             amountIn,
@@ -519,8 +524,8 @@ class SwapQuoteService(
             multiSwapRoute = route
             error = null
         } else {
-            val cexError = cexMinimumError(cexMinimum, tokenIn, tokenOut, SwapAmountDirection.In)
-            val emptyResultError = error.withCexMinimum(cexError)
+            val cex = cheapestSkippedCex(enabledProviders, cexCheck, tokenIn, tokenOut, SwapAmountDirection.In)
+            val emptyResultError = error.withCexMinimum(cexCheck.minimumError(cex))
                 ?: resolveEmptyResultError(tokenIn, tokenOut, noDirectProviders)
             // Not before the lookup: the shown leg 1 quote is only readable together with its route
             multiSwapRoute = null
@@ -539,19 +544,45 @@ class SwapQuoteService(
         error = mergeAmountLimits(error, e)
     }
 
-    /** Shown when nothing else serves the input but an enabled CEX would at [cexMinimum]. */
-    private suspend fun cexMinimumError(
-        cexMinimum: BigDecimal?,
+    /** Measured in the token of the field the user types into. */
+    private suspend fun checkCexMinimums(
+        tokenIn: Token,
+        tokenOut: Token,
+        amount: BigDecimal,
+        direction: SwapAmountDirection,
+    ): CexAmountCheck = when (direction) {
+        SwapAmountDirection.In -> cexMinimumAmount.check(tokenIn, amount, providersOffer)
+        SwapAmountDirection.Out -> cexMinimumAmount.check(tokenOut, amount, providersOffer)
+    }
+
+    /** The one of [candidates] with the smallest minimum among those that serve the pair but were not asked. */
+    private suspend fun cheapestSkippedCex(
+        candidates: List<IMultiSwapProvider>,
+        cexCheck: CexAmountCheck,
         tokenIn: Token,
         tokenOut: Token,
         direction: SwapAmountDirection,
-    ): SwapDepositTooSmall? {
-        cexMinimum ?: return null
-        val skippedCex = enabledProviders.filter { it.isCex }
-        if (quoteFetchers.floating.findSupportedProviders(skippedCex, tokenIn, tokenOut, direction).isEmpty()) {
-            return null
-        }
-        return SwapDepositTooSmall(cexMinimum, belowCexThreshold = true)
+    ): IMultiSwapProvider? {
+        val skippedCex = candidates.filter { cexCheck.unmetMinimum(it) != null }
+        if (skippedCex.isEmpty()) return null
+        return quoteFetchers.floating.findSupportedProviders(skippedCex, tokenIn, tokenOut, direction)
+            .map { it.provider }
+            // May be turned off during the lookup
+            .filterNot { swapProvidersRepository.isDisabled(it.id) }
+            .minByOrNull { cexCheck.unmetMinimum(it) ?: BigDecimal.ZERO }
+    }
+
+    private fun CexAmountCheck.minimumError(provider: IMultiSwapProvider?): SwapDepositTooSmall? =
+        provider?.let(::unmetMinimum)?.let { SwapDepositTooSmall(it, belowCexThreshold = true) }
+
+    private suspend fun exactOutLimit(cexCheck: CexAmountCheck, tokenIn: Token, tokenOut: Token): Throwable? {
+        val cex = cheapestSkippedCex(enabledProviders, cexCheck, tokenIn, tokenOut, SwapAmountDirection.Out)
+        val cexError = cexCheck.minimumError(cex)
+        val providerLimit = error as? SwapDepositTooSmall
+        if (cex == null || providerLimit == null) return error.withCexMinimum(cexError)
+        // The provider limit is in the pay coin and cexError in the receive coin: only their worth is comparable
+        val limitCheck = cexMinimumAmount.check(tokenIn, providerLimit.minValue, providersOffer)
+        return if (limitCheck.unmetMinimum(cex) != null) providerLimit else cexError
     }
 
     private suspend fun resolveEmptyResultError(
@@ -710,7 +741,7 @@ class SwapQuoteService(
     fun setFixedRateEnabled(enabled: Boolean) {
         if (enabled == (fixedRateProvider != null)) return
         val provider = if (enabled) {
-            (quote?.provider as? IFixedRateSwapProvider)?.takeIf { multiSwapRoute == null } ?: return
+            quote?.provider?.let(providersOffer::fixedRateProvider)?.takeIf { multiSwapRoute == null } ?: return
         } else {
             null
         }
@@ -808,6 +839,7 @@ private fun quoteInput(
 /** Fixed-rate quotes, and the check whether the shown floating quote has a fixed-rate counterpart. */
 private class FixedRateQuotes(
     private val fetchFixedRateQuoteUseCase: FetchFixedRateQuoteUseCase,
+    private val providersOffer: SwapProvidersOffer,
     private val coroutineScope: CoroutineScope,
 ) {
     private val _offer = MutableStateFlow<FixedRateOffer>(FixedRateOffer.None)
@@ -836,12 +868,13 @@ private class FixedRateQuotes(
     /** Null [input]: the quote answers an older one. A refresh of the same input keeps the offer until the new answer. */
     fun updateOffer(floatingQuote: SwapProviderQuote?, input: QuoteInput?, twoStepRoute: Boolean) {
         val provider = floatingQuote?.provider
+        val fixedRateProvider = provider?.let(providersOffer::fixedRateProvider)
         when {
             provider == null -> reset(FixedRateOffer.None)
             twoStepRoute -> reset(FixedRateOffer.NotForPair)
-            provider !is IFixedRateSwapProvider -> reset(FixedRateOffer.NotInProvider(provider.title))
+            fixedRateProvider == null -> reset(FixedRateOffer.NotInProvider(provider.title))
             input == null -> reset(FixedRateOffer.Checking)
-            floatingQuote !== checkedQuote -> check(floatingQuote, input, provider)
+            floatingQuote !== checkedQuote -> check(floatingQuote, input, fixedRateProvider)
             input != checkedInput -> checkJob?.cancel()
         }
     }
@@ -915,17 +948,3 @@ private val Throwable?.meansNoProviders: Boolean
     get() = this is NoSupportedSwapProvider || this is NoEnabledSwapProvider ||
         this is NoExactOutSwapProvider || this is SwapAmountOutOfRange ||
         this is SwapDepositTooSmall && belowCexThreshold
-
-private fun List<IMultiSwapProvider>.exceptCexWhen(belowCexMinimum: Boolean): List<IMultiSwapProvider> =
-    if (belowCexMinimum) filterNot { it.isCex } else this
-
-/** In the token of the field the user types into. */
-private suspend fun CexMinimumAmount.belowMinimum(
-    tokenIn: Token,
-    tokenOut: Token,
-    amount: BigDecimal,
-    direction: SwapAmountDirection,
-): BigDecimal? = when (direction) {
-    SwapAmountDirection.In -> belowMinimum(tokenIn, amount)
-    SwapAmountDirection.Out -> belowMinimum(tokenOut, amount)
-}

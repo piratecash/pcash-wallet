@@ -62,6 +62,76 @@ class CoinStorageTest {
         assertNull(fullCoin.coin.image)
     }
 
+    private fun applyRankOrder(vararg uids: String) {
+        storage.applyRanks(uids.mapIndexed { index, uid -> uid to (index + 1) }.toMap())
+    }
+
+    @Test
+    fun fullCoins_exactTickerFirst_beforeLimit_evenWithoutRanks() {
+        val coins = listOf(
+            CoinRecord("usdt0", "USDT0", "USDT0"),
+            CoinRecord("tether", "Tether", "USDT"),
+        )
+        storage.replaceAll(CoinsData(coins, emptyList(), emptyList()))
+
+        assertEquals("tether", storage.fullCoins("usDt", limit = 1).single().coin.uid)
+    }
+
+    @Test
+    fun fullCoins_singleLetter_ranksExactAndLongerTickersTogether() {
+        val coins = listOf(
+            CoinRecord("single", "Z", "Z"),
+            CoinRecord("zcash", "Zcash", "ZEC"),
+            CoinRecord("layerzero", "LayerZero", "ZRO"),
+        )
+        storage.replaceAll(CoinsData(coins, emptyList(), emptyList()))
+
+        fun search() = storage.fullCoins("z", limit = coins.size).map { it.coin.uid }
+
+        applyRankOrder("zcash", "layerzero", "single")
+        assertEquals(listOf("zcash", "layerzero", "single"), search())
+
+        applyRankOrder("layerzero", "single", "zcash")
+        assertEquals(listOf("layerzero", "single", "zcash"), search())
+    }
+
+    @Test
+    fun fullCoins_rankUpdate_reordersSameTickerWithoutPromotingPrefix() {
+        val coins = listOf(
+            CoinRecord("prefix", "ABC0", "ABC0"),
+            CoinRecord("original", "Original", "ABC"),
+            CoinRecord("bridged", "Bridged", "ABC"),
+            CoinRecord("unranked", "Another", "ABC"),
+        )
+        storage.replaceAll(CoinsData(coins, emptyList(), emptyList()))
+
+        fun search() = storage.fullCoins("ABC", limit = coins.size).map { it.coin.uid }
+
+        applyRankOrder("original", "bridged", "prefix")
+        assertEquals(listOf("original", "bridged", "unranked", "prefix"), search())
+
+        applyRankOrder("prefix", "bridged", "original")
+        assertEquals(listOf("bridged", "original", "unranked", "prefix"), search())
+    }
+
+    @Test
+    fun getTokens_prefersTickerOverName_andKeepsDefaultOrderWithoutFilter() {
+        val coins = listOf(
+            CoinRecord("name", "Ether Fund", "FUND", priority = 1),
+            CoinRecord("prefix", "Wrapped Ether", "ETHX", priority = 100),
+            CoinRecord("exact", "Ethereum", "ETH", priority = 100),
+        )
+        val tokens = coins.map { TokenRecord(it.uid, blockchain.uid, "eip20", 18, it.uid) }
+        storage.replaceAll(CoinsData(coins, listOf(blockchain), tokens))
+        applyRankOrder("prefix", "exact", "name")
+
+        fun search(filter: String) =
+            storage.getTokens(BlockchainType.Ethereum, filter, limit = 3).map { it.coin.uid }
+
+        assertEquals(listOf("exact", "prefix", "name"), search("eth"))
+        assertEquals(listOf("name", "prefix", "exact"), search(""))
+    }
+
     @Test
     fun applyRanks_mixedKnownAndUnknownIds_setsKnownAndClearsAbsent() {
         val bitcoin = CoinRecord(uid = "bitcoin", name = "Bitcoin", code = "BTC", marketCapRank = 5)

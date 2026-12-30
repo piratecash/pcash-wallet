@@ -4,6 +4,7 @@ import cash.p.terminal.core.onPollingStartedSuspend
 import cash.p.terminal.core.onPollingStoppedSuspend
 import cash.p.terminal.core.MoneroRescanException
 import cash.p.terminal.core.MoneroSpendReadiness
+import cash.p.terminal.core.TransactionMaybeSentException
 import cash.p.terminal.core.UnsupportedAccountException
 import cash.p.terminal.core.adapters.MoneroAdapter
 import cash.p.terminal.core.storage.StorageRouter
@@ -46,6 +47,7 @@ import com.m2049r.xmrwallet.offline.RawMoneroBroadcastResult
 import com.m2049r.xmrwallet.offline.SignedRawMoneroTransaction
 import com.m2049r.xmrwallet.service.DaemonConnectResult
 import com.m2049r.xmrwallet.service.LocalOpenResult
+import com.m2049r.xmrwallet.service.MoneroBroadcastUnconfirmedException
 import com.m2049r.xmrwallet.service.MoneroWalletService
 import com.m2049r.xmrwallet.service.WalletCorruptedException
 import com.piratecash.monero.net.MoneroHttpClient
@@ -1114,9 +1116,7 @@ class MoneroKitWrapper(
         logger.info("start: using seed account")
         if (moneroFileDao?.getAssociatedRecord(account.id) == null) {
             logger.info("start: no associated wallet files, restoring from mnemonic")
-            val restoreSettings = restoreSettingsManager.settings(account, BlockchainType.Monero)
-            val height = restoreSettings.birthdayHeight
-                ?: validateMoneroHeightUseCase.getTodayHeight()
+            val height = seedRestoreHeight()
             check(height != -1L) { "Monero restore height can't be -1" }
             restoreFromSeedAccount(account = account, height = height)
         }
@@ -1124,6 +1124,18 @@ class MoneroKitWrapper(
             "Account does not have a valid Monero file association"
         }
         return MoneroWalletCredentials(record.fileName.value, record.password.value)
+    }
+
+    private fun seedRestoreHeight(): Long {
+        val savedHeight = restoreSettingsManager.settings(account, BlockchainType.Monero).birthdayHeight
+            ?: return validateMoneroHeightUseCase.getTodayHeight()
+        if (savedHeight >= 0) return savedHeight
+
+        // The lookup of the creation day failed and its error value was saved, so the day is unknown.
+        val height = ValidateMoneroHeightUseCase.HEIGHT_FOR_UNKNOWN_CREATION_DATE
+        logger.info("start: saved height is invalid, using $height")
+        restoreSettingsManager.saveMoneroRestoreHeight(account, height)
+        return height
     }
 
     private suspend fun deviceCredentials(): MoneroWalletCredentials {
@@ -1760,9 +1772,7 @@ class MoneroKitWrapper(
         ) return
 
         logger.info("fixWalletHeight: restoreHeight missing, resetting to validated height")
-        // Use day of publishing this changes on google play as height
-        // to fix possible first day of using this feature by users
-        resetWalletAndRestart(validateMoneroHeightUseCase("2025-08-13"))
+        resetWalletAndRestart(ValidateMoneroHeightUseCase.HEIGHT_FOR_UNKNOWN_CREATION_DATE)
     }
 
     /**
@@ -2527,7 +2537,14 @@ class MoneroKitWrapper(
     internal open fun prepareAndSendTransaction(amount: BigDecimal, address: String, memo: String?): String {
         val wallet = moneroWalletService.wallet ?: throw IllegalStateException("Monero wallet not initialized")
         moneroWalletService.prepareTransaction(buildTxData(amount, address, memo, wallet))
-        return moneroWalletService.sendTransaction(memo)
+        return sendPrepared(memo)
+    }
+
+    // Of a split transfer the kit names only the part that failed.
+    private fun sendPrepared(memo: String?): String = try {
+        moneroWalletService.sendTransaction(memo)
+    } catch (e: MoneroBroadcastUnconfirmedException) {
+        throw TransactionMaybeSentException(e.txId, nodeAnswer = null, cause = e)
     }
 
     // The Ledger signs inside createTransaction, so its channel stays registered for the whole call.
@@ -2535,7 +2552,23 @@ class MoneroKitWrapper(
         check(isNetworkOnline && _spendReadiness.value == MoneroSpendReadiness.Ready) {
             "Monero Ledger wallet is not ready to send"
         }
-        return moneroHardwareGateway.execute(account) { prepareAndSendTransaction(amount, address, memo) }
+        var sentTxId: String? = null
+        var maybeSent: TransactionMaybeSentException? = null
+        try {
+            moneroHardwareGateway.execute(account) {
+                try {
+                    sentTxId = prepareAndSendTransaction(amount, address, memo)
+                } catch (e: TransactionMaybeSentException) {
+                    maybeSent = e
+                }
+            }
+        } catch (e: Throwable) {
+            // Losing the device after the broadcast does not change what happened to the payment.
+            if (sentTxId == null && maybeSent == null) throw e
+            moneroLogger.w(e) { "Ledger session failed after the broadcast" }
+        }
+        maybeSent?.let { throw it }
+        return checkNotNull(sentTxId)
     }
 
     private suspend fun sendHardware(
@@ -2552,7 +2585,7 @@ class MoneroKitWrapper(
                 prepared = true
             }
             requireHardwareSendReady(wallet)
-            moneroWalletService.sendTransaction(memo)
+            sendPrepared(memo)
         } catch (error: Throwable) {
             if (prepared) {
                 try {

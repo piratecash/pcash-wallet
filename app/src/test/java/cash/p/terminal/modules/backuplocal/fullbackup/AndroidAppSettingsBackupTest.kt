@@ -14,6 +14,7 @@ import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.balance.BalanceViewType
 import cash.p.terminal.wallet.entities.Coin
 import cash.p.terminal.wallet.entities.TokenType
+import cash.p.zcash.PrivateLookupMode
 import io.horizontalsystems.core.entities.Blockchain
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.core.entities.Currency
@@ -125,6 +126,24 @@ internal class AndroidAppSettingsBackupTest : BackupProviderRestoreTestFixture()
         verify { appIconService.setAppIcon(AppIcon.Pirate, any()) }
     }
 
+    @Test
+    fun restorePrivateLookup_everySavedMode_isHandedToTheManager() {
+        mapOf("off" to PrivateLookupMode.OFF, "on" to PrivateLookupMode.ON).forEach { (saved, mode) ->
+            val lookup = ZcashPrivateLookupBackup(saved, "https://search.example.com")
+
+            appSettingsBackup.restorePrivateLookup(androidSettings().copy(zcashPrivateLookup = lookup))
+
+            verify { zcashPrivateLookupManager.restore(mode, "https://search.example.com") }
+        }
+    }
+
+    @Test
+    fun restorePrivateLookup_backupMadeBeforeTheSetting_changesNothing() {
+        appSettingsBackup.restorePrivateLookup(androidSettings().copy(zcashPrivateLookup = null))
+
+        verify(exactly = 0) { zcashPrivateLookupManager.restore(any(), any()) }
+    }
+
     private fun givenGoldenAndroidState() {
         val bitcoin = Blockchain(BlockchainType.Bitcoin, "Bitcoin", null)
         val ethereum = Blockchain(BlockchainType.Ethereum, "Ethereum", null)
@@ -184,6 +203,7 @@ internal class AndroidAppSettingsBackupTest : BackupProviderRestoreTestFixture()
             custom = listOf(EvmSyncSourceBackup(BlockchainType.Ethereum.uid, CUSTOM_RPC, null)),
         ),
         solanaSyncSource = SolanaSyncSource(BlockchainType.Solana.uid, "Solana RPC"),
+        zcashPrivateLookup = ZcashPrivateLookupBackup("on", "https://search.example.com"),
     )
 
     private fun desktopSettings() = androidSettings().copy(

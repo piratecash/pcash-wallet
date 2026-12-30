@@ -10,6 +10,7 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import kotlin.time.Instant
 
 class DateHelperTest {
 
@@ -31,6 +32,17 @@ class DateHelperTest {
     fun tearDown() {
         Locale.setDefault(defaultLocale)
         TimeZone.setDefault(defaultTimeZone)
+    }
+
+    @Test
+    fun formatUtcDay_anyDeviceTimeZone_keepsTheDayInTheLocalesOrder() {
+        for (zone in listOf("America/Los_Angeles", "UTC", "Pacific/Auckland")) {
+            TimeZone.setDefault(TimeZone.getTimeZone(zone))
+            for ((language, expected) in listOf("en" to "January 12", "ru" to "12 января")) {
+                Locale.setDefault(Locale.forLanguageTag(language))
+                assertEquals(zone, expected, formatUtcDay(Instant.parse("2027-01-12T00:00:00Z"), "MMMMd"))
+            }
+        }
     }
 
     @Test

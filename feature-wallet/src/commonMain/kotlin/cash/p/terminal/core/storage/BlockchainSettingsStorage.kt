@@ -15,6 +15,7 @@ class BlockchainSettingsStorage(private val router: StorageRouter) {
         const val keyZcashCustomServers: String = "zcash-custom-servers"
         const val keyZcashServerAuto: String = "zcash-server-auto"
         const val keyZcashAutoServerUrl: String = "zcash-auto-server-url"
+        const val keyZcashPrivateLookup: String = "zcash-private-lookup"
     }
 
     private val dao: BlockchainSettingDao
@@ -84,6 +85,11 @@ class BlockchainSettingsStorage(private val router: StorageRouter) {
 
     fun saveZcashCustomServers(urls: List<String>) =
         saveZcashSetting(keyZcashCustomServers, urls.joinToString("\n"))
+
+    /** The mode and the server share a row: a failed write must not store one without the other. */
+    var zcashPrivateLookup: List<String>
+        get() = zcashSetting(keyZcashPrivateLookup)?.lines().orEmpty()
+        set(value) = saveZcashSetting(keyZcashPrivateLookup, value.joinToString("\n"))
 
     private fun zcashSetting(key: String): String? =
         dao.getBlockchainSetting(BlockchainType.Zcash.uid, key)?.value

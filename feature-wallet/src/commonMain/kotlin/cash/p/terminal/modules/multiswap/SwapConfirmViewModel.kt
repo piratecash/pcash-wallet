@@ -88,6 +88,7 @@ import io.horizontalsystems.bitcoincore.managers.SendValueErrors
 import io.horizontalsystems.core.CurrencyManager
 import io.horizontalsystems.core.DispatcherProvider
 import io.horizontalsystems.core.Translator
+import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.core.entities.Currency
 import io.horizontalsystems.ethereumkit.api.jsonrpc.JsonRpc.ResponseError
 import kotlinx.coroutines.CoroutineScope
@@ -386,8 +387,9 @@ class SwapConfirmViewModel(
             emptyList()
         }
         val criticalErrorCaution = listOfNotNull(criticalError?.let(::criticalErrorCaution))
+        val maybeSentCaution = listOfNotNull(sendCaution?.toCautionViewItem())
         return transactionCautions + quoteCautions + priceImpactCaution + balanceCaution +
-            criticalErrorCaution
+            criticalErrorCaution + maybeSentCaution
     }
 
     private fun isSendable(cautions: List<CautionViewItem> = buildCautions()): Boolean {
@@ -725,18 +727,26 @@ class SwapConfirmViewModel(
         val sent = try {
             swap()
         } catch (e: TransactionMaybeSentException) {
-            sendResult = SendResult.MaybeSent(e.transactionHash)
+            onMaybeSent(e)
             emitState()
-            SendTransactionResult.Tron(SendResult.MaybeSent(e.transactionHash))
+            // The history knows a TON transaction by another uid, so its message hash links only the deposit.
+            val recordUid = e.transactionHash.takeUnless { tokenIn.blockchainType == BlockchainType.Ton }
+            SendTransactionResult.Unconfirmed(recordUid, depositLinkUid = e.transactionHash)
         } catch (t: Throwable) {
             if (order != null && t.isBeforeBroadcast()) restoreOrder(order, multiSwap)
             throw t
         }
-        // An unconfirmed deposit does not prove the address.
-        if (sendResult !is SendResult.MaybeSent) onSendSuccess(recipientAddress)
-        completeMultiSwap(multiSwap, sent)
-        onTransactionCompleted(transaction, sent)
-        return if (sent.queued) SendResult.SentButQueued() else SendResult.Sent()
+        try {
+            // First: a route left behind would offer its paid leg again.
+            completeMultiSwap(multiSwap, sent)
+            onTransactionCompleted(transaction, sent)
+            // An unconfirmed deposit does not prove the address.
+            if (sendResult !is SendResult.MaybeSent) onSendSuccess(recipientAddress)
+        } catch (e: Exception) {
+            // The payment is out: a record that was not saved must not make it repeatable.
+            logger.w(e) { "A sent swap is not recorded" }
+        }
+        return sent.queuedResult ?: SendResult.Sent()
     }
 
     private suspend fun restoreOrder(order: SwapProviderTransaction, multiSwap: PendingMultiSwap?) {
@@ -783,7 +793,12 @@ class SwapConfirmViewModel(
                     it.copy(
                         leg1TransactionId = result.getRecordUid(),
                         // The search for the payout starts here: a slow confirmation must not let older receipts in.
-                        createdAt = Clock.System.now().toEpochMilliseconds(),
+                        // An unknown outcome is known only after a lookup, when the payout may be there already.
+                        createdAt = if (result is SendTransactionResult.Unconfirmed) {
+                            it.createdAt
+                        } else {
+                            Clock.System.now().toEpochMilliseconds()
+                        },
                     )
                 )
                 completedMultiSwapId = it.id
@@ -941,9 +956,13 @@ private fun criticalErrorCaution(error: String): CautionViewItem = HSCaution(
     description = TranslatableString.PlainString(error),
 ).toCautionViewItem()
 
-private val SendTransactionResult.queued: Boolean
-    get() = this is SendTransactionResult.Btc && isQueued ||
-        this is SendTransactionResult.Beam && result is SendResult.SentButQueued
+private val SendTransactionResult.queuedResult: SendResult.SentButQueued?
+    get() = when (this) {
+        is SendTransactionResult.Btc -> if (isQueued) SendResult.SentButQueued() else null
+        is SendTransactionResult.Beam -> result as? SendResult.SentButQueued
+        is SendTransactionResult.ZCash -> result as? SendResult.SentButQueued
+        else -> null
+    }
 
 private val BackendChangeNowResponseError.changeNowCriticalError: String
     get() = when (error) {

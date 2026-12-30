@@ -1,6 +1,7 @@
 package cash.p.terminal.modules.emergencytransfer
 
 import cash.p.terminal.core.ICoinManager
+import cash.p.terminal.core.TransactionMaybeSentException
 import cash.p.terminal.core.adapters.stellar.BaseStellarAdapter
 import cash.p.terminal.core.adapters.stellar.StellarAdapter
 import cash.p.terminal.core.adapters.stellar.StellarAssetAdapter
@@ -36,18 +37,20 @@ class StellarEmergencySender(
         }
     }
 
-    // Like the send screen: no pending row, the hash goes to history once the kit returns it.
+    // Like the send screen: no pending row, the hash goes to history once it is known.
     override suspend fun send(quote: Quote.Ready, recorder: SignedTransactionRecorder): SendOutcome {
         val adapter = adapterManager.getAdapterForWallet<BaseStellarAdapter>(quote.wallet)
             ?: return AssetState.NotSent(SkipReason.Syncing)
         val result = outcomeOf { adapter.send(quote.amount, quote.address, memo = null) }
-        val hash = result.getOrNull() ?: return if (result.exceptionOrNull().isUnderfunded()) {
-            AssetState.NotSent(SkipReason.InsufficientFunds)
-        } else {
-            AssetState.Unacknowledged(emptyList())
-        }
+        val failure = result.exceptionOrNull()
+        val hash = result.getOrNull() ?: (failure as? TransactionMaybeSentException)?.transactionHash
+            ?: return if (failure.isUnderfunded()) {
+                AssetState.NotSent(SkipReason.InsufficientFunds)
+            } else {
+                AssetState.Unacknowledged(emptyList())
+            }
         locallyCreatedTransactionRepository.markSent(quote.wallet, hash)
-        return AssetState.Sent(listOf(hash))
+        return if (failure == null) AssetState.Sent(listOf(hash)) else AssetState.Unacknowledged(listOf(hash))
     }
 
     // Horizon's verdict: the payment did not happen (a failed one in a ledger costs only the base fee).

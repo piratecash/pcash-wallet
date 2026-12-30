@@ -20,6 +20,7 @@ import cash.p.terminal.network.backendswap.data.entity.BackendSwapError
 import cash.p.terminal.network.swaprepository.SwapProvider
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.unexpected_error
+import cash.p.terminal.resources.zcash_sapling_paused_queued
 import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.WalletFactory
@@ -211,6 +212,24 @@ class SwapConfirmViewModelSaveTest : SwapConfirmViewModelTestBase() {
         advanceUntilIdle()
 
         assertTrue(viewModel.sendResult is SendResult.SentButQueued)
+    }
+
+    @Test
+    fun zcashQueuedResult_surfacesWithItsReasonAndKeepsTheRecord() = runTest(dispatcher) {
+        val provider = mockk<IMultiSwapProvider>(relaxed = true).stubFetchFinalQuote(testTransaction)
+        val queued = SendResult.SentButQueued("txid", Res.string.zcash_sapling_paused_queued)
+        val service = createSuccessfulSendService().also {
+            coEvery { it.send(any()) } returns SendTransactionResult.ZCash(queued)
+        }
+
+        val viewModel = createViewModel(provider, serviceOverride = service)
+        advanceUntilIdle()
+        viewModel.onClickSendWithWarningCheck()
+        advanceUntilIdle()
+
+        assertEquals(queued, viewModel.sendResult)
+        verify(exactly = 1) { swapProviderTransactionsStorage.save(match { it.outgoingRecordUid == "txid" }) }
+        coVerify(exactly = 0) { swapProviderTransactionsStorage.delete(any()) }
     }
 
     @Test

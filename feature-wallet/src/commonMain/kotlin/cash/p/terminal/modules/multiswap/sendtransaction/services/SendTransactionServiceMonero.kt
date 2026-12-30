@@ -9,6 +9,7 @@ import cash.p.terminal.core.ISendMoneroAdapter
 import cash.p.terminal.core.LocalizedException
 import cash.p.terminal.core.ethereum.CautionViewItem
 import cash.p.terminal.core.managers.PendingTransactionRegistrar
+import cash.p.terminal.core.managers.settleFailed
 import cash.p.terminal.entities.CoinValue
 import cash.p.terminal.entities.PendingTransactionDraft
 import cash.p.terminal.modules.address.AddressHandlerMonero
@@ -75,7 +76,6 @@ class SendTransactionServiceMonero(
     private var memo: String? = null
 
     private val pendingRegistrar: PendingTransactionRegistrar by inject(PendingTransactionRegistrar::class.java)
-    private var pendingTxId: String? = null
 
     var coinRate by mutableStateOf(xRateService.getRate(token.coin.uid))
         private set
@@ -196,6 +196,7 @@ class SendTransactionServiceMonero(
     }
 
     override suspend fun sendTransaction(mevProtectionEnabled: Boolean): SendTransactionResult {
+        var pendingTxId: String? = null
         try {
             val sdkBalance = adapterManager.getBalanceAdapterForWallet(wallet)
                 ?.balanceData?.available ?: amountState.availableBalance
@@ -217,11 +218,11 @@ class SendTransactionServiceMonero(
 
             val txid = adapter.send(amountState.amount!!, addressState.address!!.hex, memo)
 
-            pendingTxId?.let { pendingRegistrar.updateTxId(it, txid) }
+            pendingRegistrar.updateTxId(pendingTxId, txid)
 
             return SendTransactionResult.Monero(SendResult.Sent(recordUid = txid))
         } catch (e: Throwable) {
-            pendingTxId?.let { pendingRegistrar.deleteFailed(it) }
+            pendingRegistrar.settleFailed(pendingTxId, e)
             updateCautions(e)
             throw e
         }

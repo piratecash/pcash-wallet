@@ -1,8 +1,10 @@
 package cash.p.terminal.modules.walletconnect.request
 
 import androidx.lifecycle.ViewModelStore
+import cash.p.terminal.core.HSCaution
 import cash.p.terminal.core.ServiceStateFlow
 import cash.p.terminal.core.TestDispatcherProvider
+import cash.p.terminal.core.TransactionMaybeSentException
 import cash.p.terminal.ledger.domain.LedgerBlindSigningRequiredException
 import cash.p.terminal.ledger.domain.LedgerRejectedException
 import cash.p.terminal.modules.send.register
@@ -23,6 +25,7 @@ import io.mockk.mockkObject
 import io.mockk.runs
 import io.mockk.unmockkObject
 import io.mockk.verify
+import io.mockk.verifyOrder
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
@@ -176,6 +179,22 @@ class WCRequestViewModelTest {
         assertTrue(viewModel.uiState.finish)
         assertFalse(viewModel.uiState.runnable)
         assertNull(viewModel.uiState.errorText)
+    }
+
+    @Test
+    fun approve_unknownOutcome_warnsWithoutAnsweringAndOffersNoRepeat() = runTest {
+        val viewModel = approveFailingWith(TransactionMaybeSentException("hash", nodeAnswer = null, cause = null))
+
+        assertEquals(HSCaution.Type.Warning, viewModel.uiState.caution?.type)
+        assertFalse(viewModel.uiState.runnable)
+        assertFalse(viewModel.uiState.rejectEnabled)
+        assertFalse(viewModel.uiState.finish)
+        assertNull(viewModel.uiState.errorText)
+        verifyOrder {
+            sessionManager.onSubmitted(any())
+            sessionManager.finishHandling(any())
+        }
+        verify(exactly = 0) { WCDelegate.respondPendingRequest(any(), any(), any(), any(), any()) }
     }
 
     @Test

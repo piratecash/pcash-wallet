@@ -10,6 +10,8 @@ import cash.p.terminal.modules.transactions.TransactionStatus
 import cash.p.terminal.modules.offline.OperationAvailability
 import androidx.navigation3.runtime.NavBackStack
 import androidx.compose.ui.tooling.preview.Preview
+import cash.p.terminal.navigation.rememberResultLauncher
+import cash.p.terminal.navigation.slideFromBottom
 import io.horizontalsystems.core.Translator
 import org.koin.core.parameter.parametersOf
 import cash.p.terminal.ui_compose.components.showNotSupportedOnPlatform
@@ -154,6 +156,7 @@ class TransactionInfoPage : HSPage(requiresUnlockedWallet = true) {
             }
         }
         TransactionRescanResultEffect(viewModel.rescanResult, viewModel::onRescanResultShown)
+        LoadDetailsFailedEffect(viewModel.detailsFailed, viewModel::onDetailsFailedShown)
         LaunchedEffect(viewModel.deliveryMessage) {
             viewModel.deliveryMessage?.let {
                 hud.show(it)
@@ -172,6 +175,7 @@ class TransactionInfoPage : HSPage(requiresUnlockedWallet = true) {
                 rebroadcastInProgress = viewModel.rebroadcastInProgress,
                 lastRebroadcast = viewModel.lastRebroadcast(),
                 smartMiddleEnabled = smartMiddleEnabled,
+                detailsLoading = viewModel.detailsLoading,
             ),
             actions = TransactionInfoScreenActions(
                 onClose = navigation::navigateUpSafely,
@@ -181,6 +185,8 @@ class TransactionInfoPage : HSPage(requiresUnlockedWallet = true) {
                 onBeamCancel = viewModel::cancelBeamTransaction,
                 onRescan = viewModel::rescan,
                 onRebroadcast = viewModel::rebroadcast,
+                getDetailsServer = viewModel::detailsServer,
+                onLoadDetails = viewModel::loadDetailsPublicly,
                 onDeliverySheetShow = viewModel::onDeliverySheetShown,
                 onDeliverySheetHide = viewModel::onDeliverySheetHidden,
             ),
@@ -240,9 +246,10 @@ private data class TransactionInfoScreenState(
     val rebroadcastInProgress: Boolean,
     val lastRebroadcast: LastRebroadcast?,
     val smartMiddleEnabled: Boolean = false,
+    val detailsLoading: Boolean = false,
 )
 
-private class TransactionInfoScreenActions(
+private data class TransactionInfoScreenActions(
     val onClose: () -> Unit,
     val onDeletePendingTransaction: () -> Unit,
     val onToggleBalanceVisibility: () -> Unit,
@@ -250,6 +257,8 @@ private class TransactionInfoScreenActions(
     val onBeamCancel: (String) -> Unit,
     val onRescan: () -> Unit,
     val onRebroadcast: () -> Unit,
+    val getDetailsServer: () -> String,
+    val onLoadDetails: (server: String) -> Unit,
     val onDeliverySheetShow: () -> Unit,
     val onDeliverySheetHide: () -> Unit,
 )
@@ -449,6 +458,9 @@ private fun TransactionInfo(
         navigation = navigation,
         onConfirm = actions.onRescan,
     )
+    val loadDetailsLauncher = navigation.rememberResultLauncher<LoadDetailsPubliclySheet.Confirmed> {
+        actions.onLoadDetails(it.server)
+    }
     val rebroadcast = remember(state.rebroadcastInProgress, actions.onRebroadcast) {
         RebroadcastActions(state.rebroadcastInProgress, actions.onRebroadcast)
     }
@@ -465,12 +477,18 @@ private fun TransactionInfo(
             contentPadding = PaddingValues(top = 12.dp, bottom = 32.dp)
         ) {
             items(state.viewItems) { section ->
-                // The cancel row is the only one that acts on the ViewModel, so it is rendered here,
-                // where the screen actions are in scope.
+                // These two act on the ViewModel, so they are rendered here, where the screen actions are in scope.
                 val beamCancel = section.firstNotNullOfOrNull { it as? TransactionInfoViewItem.BeamCancel }
                 if (beamCancel != null) {
                     CellUniversalLawrenceSection {
                         BeamCancelCell(beamCancel, navigation, actions.onBeamCancel)
+                    }
+                    return@items
+                }
+                val missing = section.firstNotNullOfOrNull { it as? TransactionInfoViewItem.PrivateDetailsMissing }
+                if (missing != null) {
+                    PrivateDetailsMissingCard(missing, loading = state.detailsLoading) {
+                        loadDetailsLauncher.slideFromBottom(LoadDetailsPubliclySheet(actions.getDetailsServer()))
                     }
                     return@items
                 }

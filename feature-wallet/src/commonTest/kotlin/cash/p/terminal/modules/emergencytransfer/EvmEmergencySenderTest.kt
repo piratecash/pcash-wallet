@@ -1,6 +1,7 @@
 package cash.p.terminal.modules.emergencytransfer
 
 import cash.p.terminal.core.ICoinManager
+import cash.p.terminal.core.TransactionMaybeSentException
 import cash.p.terminal.core.INativeBalanceProvider
 import cash.p.terminal.core.ISendEthereumAdapter
 import cash.p.terminal.core.managers.EvmKitWrapper
@@ -202,6 +203,16 @@ class EvmEmergencySenderTest {
 
         assertEquals(AssetState.NotSent(SkipReason.InsufficientFunds), sender.send(quote, recorder))
         coVerify { pendingRegistrar.deleteFailed("draft") }
+    }
+
+    @Test
+    fun send_unknownOutcomeWithInsufficientFundsAnswer_unacknowledged() = runTest {
+        val refusal = JsonRpc.ResponseError.RpcError(RpcResponse.Error(-32000, "insufficient funds for gas"))
+        coEvery { wrapper.broadcast(any()) } throws TransactionMaybeSentException(HASH, "insufficient funds", refusal)
+        val quote = sender.quote(ethWallet, RECIPIENT, FeeLevel.Normal) as Quote.Ready
+
+        assertEquals(AssetState.Unacknowledged(listOf(HASH)), sender.send(quote, recorder))
+        coVerify(exactly = 0) { pendingRegistrar.deleteFailed(any()) }
     }
 
     @Test

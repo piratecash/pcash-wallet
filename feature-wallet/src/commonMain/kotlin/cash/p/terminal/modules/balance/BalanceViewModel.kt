@@ -11,6 +11,8 @@ import cash.p.terminal.core.adapters.zcash.ZcashAdapter
 import cash.p.terminal.core.adapters.zcash.isValidZcashAddress
 import cash.p.terminal.core.factories.uriScheme
 import cash.p.terminal.core.getKoinInstance
+import cash.p.terminal.core.managers.SaplingPauseWarning
+import cash.p.terminal.core.managers.SaplingPauseWarningProvider
 import cash.p.terminal.core.managers.OfflineModeManager
 import cash.p.terminal.core.managers.OfflineTransactionPayloadEncoder
 import cash.p.terminal.core.managers.PriceManager
@@ -60,6 +62,7 @@ import cash.p.terminal.wallet.managers.IBalanceHiddenManager
 import cash.p.terminal.wallet.requiresBackupForActions
 import cash.p.terminal.wallet.tokenQueryId
 import cash.p.terminal.wallet.useCases.WalletUseCase
+import cash.p.zcash.PrivateLookupFailure
 import io.horizontalsystems.core.DispatcherProvider
 import io.horizontalsystems.core.Translator
 import co.touchlab.kermit.Logger
@@ -121,10 +124,12 @@ class BalanceViewModel(
     private val dispatcherProvider: DispatcherProvider by inject(DispatcherProvider::class.java)
     private val emergencyTransferBannerProvider: EmergencyTransferBannerProvider
         by inject(EmergencyTransferBannerProvider::class.java)
+    private val saplingPauseWarningProvider: SaplingPauseWarningProvider = getKoinInstance()
 
     private var pendingSwapCount = 0
     private var singlePendingSwapId: String? = null
     private var emergencyTransferBanner: EmergencyTransferBanner? = null
+    private var saplingPauseWarning: SaplingPauseWarning? = null
 
     private val sortTypes = listOf(
         BalanceSortType.Value,
@@ -262,6 +267,15 @@ class BalanceViewModel(
             }
         }
 
+        viewModelScope.launch(dispatcherProvider.default) {
+            saplingPauseWarningProvider
+                .warningFlow(service.balanceItemsFlow.map { items -> items.orEmpty().map(BalanceItem::wallet) })
+                .collect {
+                    saplingPauseWarning = it
+                    emitState()
+                }
+        }
+
         viewModelScope.launch {
             hardwareCardVerificationManager.activeAccountLockStateFlow.collect { lockState ->
                 if (lockState != HardwareCardLockState.UNLOCKED) {
@@ -310,6 +324,7 @@ class BalanceViewModel(
         zcashMigrationAlertWallet = zcashMigrationAlertWallet
             ?.takeIf { it.account.id == accountManager.activeAccount?.id },
         showExcludedInfoSheet = showExcludedInfoSheet,
+        saplingPauseWarning = saplingPauseWarning?.takeIf { it.accountId == accountManager.activeAccount?.id },
     )
 
     private fun shownRows(): List<BalanceViewItem2> {
@@ -598,7 +613,8 @@ class BalanceViewModel(
             viewItem.wallet,
             viewItem.errorMessage,
             viewItem.syncErrorBlockedByProvider,
-            viewItem.syncErrorFromDevice
+            viewItem.syncErrorFromDevice,
+            viewItem.syncErrorPrivateLookup,
         )
         else -> SyncError.NetworkNotAvailable()
     }
@@ -765,7 +781,8 @@ class BalanceViewModel(
             val wallet: Wallet,
             val errorMessage: String?,
             val isBlockedByProvider: Boolean,
-            val isDeviceError: Boolean
+            val isDeviceError: Boolean,
+            val privateLookup: PrivateLookupFailure?,
         ) : SyncError()
     }
 
@@ -858,6 +875,7 @@ data class BalanceUiState(
     val showExcludedInfoSheet: Boolean = false,
     val manualSortAvailable: Boolean = false,
     val reordering: Boolean = false,
+    val saplingPauseWarning: SaplingPauseWarning? = null,
 )
 
 data class OpenSendTokenSelect(

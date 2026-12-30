@@ -47,6 +47,11 @@ class ChangeNowProviderFixedRateTest {
     }
     private var now = 1_000_000L
     private var orders = 0
+    private val btc18Decimals = btc.copy(decimals = 18)
+    private val xlm18Decimals = xlm.copy(decimals = 18)
+    private val longAmount = BigDecimal("0.011912309")
+    private val truncatedAmount = BigDecimal("0.01191230")
+    private val amountInResponse = BigDecimal("0.0119123")
 
     private val provider = ChangeNowProvider(
         walletUseCase = walletUseCase,
@@ -91,6 +96,24 @@ class ChangeNowProviderFixedRateTest {
         assertEquals(BigDecimal("0.12345679"), quote.amountIn)
         assertEquals(BigDecimal.TEN, quote.amountOut)
         coVerify { repository.getFixedRateQuote("btc", "xlm", BigDecimal.TEN, true) }
+    }
+
+    @Test
+    fun fetchFixedRateQuote_longAmount_quotesTruncatedAmount() = runTest {
+        val quote = provider.fetchFixedRateQuote(btc18Decimals, xlm18Decimals, longAmount, SwapExecutionMode.ExactIn)
+
+        assertEquals(truncatedAmount, quote.amountIn)
+        coVerify { repository.getFixedRateQuote("btc", "xlm", truncatedAmount, false) }
+    }
+
+    @Test
+    fun fetchFixedRateQuote_longRequestedOutput_quotesTruncatedOutput() = runTest {
+        val quote = provider.fetchFixedRateQuote(
+            btc18Decimals, xlm18Decimals, longAmount, SwapExecutionMode.NativeExactOut,
+        )
+
+        assertEquals(truncatedAmount, quote.amountOut)
+        coVerify { repository.getFixedRateQuote("btc", "xlm", truncatedAmount, true) }
     }
 
     @Test
@@ -149,6 +172,35 @@ class ChangeNowProviderFixedRateTest {
         assertEquals(BigDecimal("0.12345679"), (quote.sendTransactionData as SendTransactionData.Btc).amount)
         assertEquals(BigDecimal.TEN, quote.amountOutMin)
         coVerify { repository.createFixedRateTransaction(match { it.reverse && it.amount == BigDecimal.TEN }, "rate") }
+    }
+
+    @Test
+    fun fetchFixedRateFinalQuote_longAmount_paysOrderAmountAndReusesOrder() = runTest {
+        orderIs { order(amountInResponse, BigDecimal("2.5")) }
+
+        val quote = longFinalQuote(longAmount, SwapExecutionMode.ExactIn)
+        longFinalQuote(quote.amountIn, SwapExecutionMode.ExactIn)
+
+        assertEquals(truncatedAmount, quote.amountIn)
+        assertEquals(truncatedAmount, (quote.sendTransactionData as SendTransactionData.Btc).amount)
+        assertEquals(truncatedAmount, quote.swapProviderTransaction?.amountIn)
+        assertEquals(1, orders)
+        coVerify { repository.getFixedRateQuote("btc", "xlm", truncatedAmount, false) }
+        coVerify { repository.createFixedRateTransaction(match { it.amount == truncatedAmount }, "rate") }
+    }
+
+    @Test
+    fun fetchFixedRateFinalQuote_longRequestedOutput_guaranteesOrderOutput() = runTest {
+        orderIs { order(BigDecimal("2.5"), amountInResponse) }
+
+        val quote = longFinalQuote(longAmount, SwapExecutionMode.NativeExactOut)
+
+        assertEquals(0, quote.amountOut.compareTo(truncatedAmount))
+        assertEquals(0, quote.amountOutMin?.compareTo(truncatedAmount))
+        coVerify { repository.getFixedRateQuote("btc", "xlm", truncatedAmount, true) }
+        coVerify {
+            repository.createFixedRateTransaction(match { it.reverse && it.amount == truncatedAmount }, "rate")
+        }
     }
 
     @Test
@@ -273,6 +325,9 @@ class ChangeNowProviderFixedRateTest {
         amount: BigDecimal = BigDecimal.ONE,
         mode: SwapExecutionMode = SwapExecutionMode.ExactIn,
     ): ISwapFinalQuote = provider.fetchFixedRateFinalQuote(btc, xlm, amount, mode)
+
+    private suspend fun longFinalQuote(amount: BigDecimal, mode: SwapExecutionMode) =
+        provider.fetchFixedRateFinalQuote(btc18Decimals, xlm18Decimals, amount, mode)
 
     private fun rateIs(amount: String) {
         coEvery { repository.getFixedRateQuote(any(), any(), any(), any()) } returns

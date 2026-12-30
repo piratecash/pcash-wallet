@@ -692,6 +692,12 @@ class TransactionInfoViewItemFactory(
                     else -> {}
 
                 }
+                transaction.missingDetails?.let { missing ->
+                    val availability = offlineOperationGate.availabilityFor(wallet, true)
+                    itemSections.add(
+                        listOf(TransactionInfoViewItem.PrivateDetailsMissing(missing, availability, wallet))
+                    )
+                }
             }
 
             is SolanaTransactionRecord -> {

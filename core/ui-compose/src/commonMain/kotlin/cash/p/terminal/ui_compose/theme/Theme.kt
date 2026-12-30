@@ -156,7 +156,7 @@ val darkPalette = Colors(
 
 @Composable
 fun ComposeAppTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    darkTheme: Boolean = isAppInDarkTheme(),
     content: @Composable() () -> Unit
 ) {
 
@@ -166,10 +166,18 @@ fun ComposeAppTheme(
         lightPalette
     }
 
-    ProvideLocalAssets(colors = colors, typography = Typography()) {
-        PlatformMaterialTheme(content)
+    CompositionLocalProvider(LocalDarkTheme provides darkTheme) {
+        ProvideLocalAssets(colors = colors, typography = Typography()) {
+            PlatformMaterialTheme(content)
+        }
     }
 }
+
+private val LocalDarkTheme = staticCompositionLocalOf<Boolean?> { null }
+
+/** The theme of the enclosing [ComposeAppTheme]; the OS theme only when there is none. */
+@Composable
+internal fun isAppInDarkTheme(): Boolean = LocalDarkTheme.current ?: isSystemInDarkTheme()
 
 object ComposeAppTheme {
     val colors: Colors

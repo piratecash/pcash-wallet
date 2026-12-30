@@ -15,6 +15,7 @@ import cash.p.terminal.wallet.entities.BalanceData
 import io.horizontalsystems.tonkit.FriendlyAddress
 import io.horizontalsystems.tonkit.core.TonKit.SendAmount
 import io.horizontalsystems.tonkit.models.Account
+import io.horizontalsystems.tonkit.models.SignedTonMessage
 import io.horizontalsystems.tonkit.models.SyncState
 import io.reactivex.BackpressureStrategy
 import io.reactivex.subjects.PublishSubject
@@ -32,7 +33,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.reactive.asFlow
 import org.ton.kotlin.crypto.PublicKeyEd25519
 import java.math.BigDecimal
-import java.math.BigInteger
 import kotlin.concurrent.Volatile
 
 class TonAdapter(tonKitWrapper: TonKitWrapper) : BaseTonAdapter(tonKitWrapper, 9), ISendTonAdapter, IBalanceFetchState {
@@ -149,14 +149,13 @@ class TonAdapter(tonKitWrapper: TonKitWrapper) : BaseTonAdapter(tonKitWrapper, 9
         else -> SendAmount.Amount(amount.movePointRight(decimals).toBigInteger())
     }
 
-    override suspend fun send(
+    override suspend fun sign(
         amount: BigDecimal,
         address: FriendlyAddress,
         memo: String?,
         encryptFor: PublicKeyEd25519?,
-    ) {
-        tonKit.send(address, getSendAmount(amount), memo, encryptFor)
-    }
+        seqno: Int?,
+    ): SignedTonMessage = tonKit.signTonTransfer(address, getSendAmount(amount), memo, encryptFor, seqno)
 
     override suspend fun signOffline(request: OfflineSignRequest): SignedOfflineTonTransaction {
         val tonRequest = requireNotNull(request as? OfflineTonSignRequest) {
@@ -179,10 +178,6 @@ class TonAdapter(tonKitWrapper: TonKitWrapper) : BaseTonAdapter(tonKitWrapper, 9
             senderAddress = signed.senderAddress,
             seqno = signed.seqno,
         )
-    }
-
-    override suspend fun sendWithPayload(amount: BigInteger, address: String, payload: String) {
-        sendWithPayloadBoc(amount, address, payload)
     }
 
     override suspend fun estimateFee(

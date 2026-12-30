@@ -26,6 +26,8 @@ androidComponents {
 }
 
 compose.resources {
+    // The default generates Res only when the library version equals the plugin's.
+    generateResClass = always
     packageOfResClass = "cash.p.terminal.resources"
     publicResClass = true
 }
