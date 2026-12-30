@@ -12,12 +12,10 @@ import cash.p.terminal.resources.offline_transaction_anchor_required
 import cash.p.terminal.resources.send_error_address_unavailable
 import cash.p.terminal.resources.send_error_amount_unavailable
 import cash.p.terminal.resources.send_error_fee_rate_unavailable
-import co.touchlab.kermit.Logger
 import io.horizontalsystems.core.logger.AppLogger
 import cash.p.terminal.core.HSCaution
 import cash.p.terminal.core.TransactionMaybeSentException
 import cash.p.terminal.core.adapters.toTronFailure
-import cash.p.terminal.core.toCaution
 import cash.p.terminal.core.toResString
 import cash.p.terminal.core.ISendTronAdapter
 import cash.p.terminal.core.LocalizedException
@@ -49,7 +47,6 @@ import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.wallet.entities.TokenType
 import io.horizontalsystems.core.DispatcherProvider
-import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.tronkit.models.AccountResources
 import io.horizontalsystems.tronkit.network.NowBlock
 import kotlinx.coroutines.CancellationException
@@ -200,14 +197,15 @@ class SendTronViewModel(
     override fun createState(): SendUiState {
         val hasSendData = amountState.amount?.let { it.signum() != 0 } == true && addressState.address != null
         val poison = isAddressSuspicious(addressState.address?.hex)
+        val shownCautions = cautions + listOfNotNull(sendCaution)
         return SendUiState(
             availableBalance = amountState.availableBalance,
             amountCaution = amountState.amountCaution,
             addressError = addressState.addressError,
             proceedEnabled = amountState.canBeSend && addressState.canBeSend && (!poison || riskAccepted),
-            sendEnabled = feeState is FeeState.Success && hasEnoughFeeBalance && cautions.isEmpty(),
+            sendEnabled = feeState is FeeState.Success && hasEnoughFeeBalance && shownCautions.isEmpty(),
             feeViewState = feeState.viewState,
-            cautions = cautions,
+            cautions = shownCautions,
             showAddressInput = showAddressInput,
             address = addressState.address,
             fee = currentFee,
@@ -322,11 +320,9 @@ class SendTronViewModel(
             sendResult = SendResult.Sent(txId)
             logger.info("success")
 
-            rememberRecipient(address)
+            rememberRecipient(address, recentAddressManager)
         } catch (e: TransactionMaybeSentException) {
-            locallyCreatedTransactionRepository.markCreated(wallet, e.transactionHash)
-            cautions = listOf(e.toCaution())
-            sendResult = SendResult.MaybeSent(e.transactionHash)
+            onMaybeSent(e)
             emitState()
             logger.warning("may have been sent", e)
         } catch (e: Throwable) {
@@ -337,16 +333,6 @@ class SendTronViewModel(
             }
             sendResult = SendResult.Failed(createCaution(e))
             logger.warning("failed", e)
-        }
-    }
-
-    // The transfer is already out: a storage failure here must not show it as failed and allow a second one.
-    private fun rememberRecipient(address: Address) {
-        try {
-            onSendSuccess(address.hex)
-            recentAddressManager.setRecentAddress(address, BlockchainType.Tron)
-        } catch (e: Exception) {
-            Logger.withTag("SendTronViewModel").w(e) { "Recipient of a sent transfer is not saved" }
         }
     }
 

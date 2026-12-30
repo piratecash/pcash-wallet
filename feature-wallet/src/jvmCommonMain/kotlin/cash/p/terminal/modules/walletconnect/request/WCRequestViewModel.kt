@@ -1,6 +1,9 @@
 package cash.p.terminal.modules.walletconnect.request
 
 import androidx.lifecycle.viewModelScope
+import cash.p.terminal.core.HSCaution
+import cash.p.terminal.core.TransactionMaybeSentException
+import cash.p.terminal.core.toCaution
 import cash.p.terminal.core.userMessage
 import cash.p.terminal.modules.send.signingErrorText
 import cash.p.terminal.modules.sendevmtransaction.SectionViewItem
@@ -26,6 +29,7 @@ class WCRequestViewModel(
     private var approveInProgress = false
     private var finish: Boolean = false
     private var errorText: String? = null
+    private var caution: HSCaution? = null
     private var verifyAlert: WCVerifyAlert? = null
     private var verifyChecked = false
 
@@ -53,11 +57,13 @@ class WCRequestViewModel(
         title = wcAction.getTitle(),
         finish = finish,
         // Approve waits for the Verify result so a fast tap cannot beat a phishing alert.
-        runnable = verifyChecked && !approveInProgress && !finish && actionState.runnable,
+        runnable = verifyChecked && !approveInProgress && !finish && caution == null && actionState.runnable,
+        rejectEnabled = caution == null,
         approveButtonTitle = wcAction.getApproveButtonTitle(),
         contentItems = actionState.items,
         errorText = errorText,
         verifyAlert = verifyAlert,
+        caution = caution,
     )
 
     fun errorShown() {
@@ -80,7 +86,12 @@ class WCRequestViewModel(
     }
 
     private suspend fun performAndRespond() {
-        val actionResult = wcAction.performAction()
+        val actionResult = try {
+            wcAction.performAction()
+        } catch (e: TransactionMaybeSentException) {
+            onMaybeSent(e)
+            return
+        }
         val submitted = wcAction.submitsTransaction
         if (submitted) sessionManager.onSubmitted(request) else sessionManager.ensureRequestValid(request)
 
@@ -92,6 +103,14 @@ class WCRequestViewModel(
             // The sent transaction is the result the user asked for, whether or not the dApp hears of it.
             onErrorResult = { if (submitted) finishApproved() else onApproveFailed(it) }
         )
+    }
+
+    // The dApp gets no answer: neither success nor an error would be true.
+    private fun onMaybeSent(e: TransactionMaybeSentException) {
+        sessionManager.onSubmitted(request)
+        approveInProgress = false
+        caution = e.toCaution()
+        emitState()
     }
 
     private fun finishApproved() {
@@ -140,8 +159,10 @@ data class WCRequestUiState(
     val title: TranslatableString,
     val finish: Boolean,
     val runnable: Boolean,
+    val rejectEnabled: Boolean,
     val approveButtonTitle: TranslatableString,
     val contentItems: List<SectionViewItem>,
     val errorText: String? = null,
     val verifyAlert: WCVerifyAlert? = null,
+    val caution: HSCaution? = null,
 )

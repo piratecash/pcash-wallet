@@ -3,9 +3,12 @@ package cash.p.terminal.modules.multiswap.sendtransaction.services
 import cash.p.terminal.core.ISendMoneroAdapter
 import cash.p.terminal.core.MoneroSpendReadiness
 import cash.p.terminal.core.TestDispatcherProvider
+import cash.p.terminal.core.TransactionMaybeSentException
 import cash.p.terminal.core.ethereum.CautionViewItem
+import cash.p.terminal.core.managers.LocallyCreatedTransactionRepository
 import cash.p.terminal.core.managers.PendingTransactionRegistrar
 import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionData
+import cash.p.terminal.modules.offline.OfflineOperationGate
 import cash.p.terminal.modules.send.monero.SendMoneroAddressService
 import cash.p.terminal.modules.send.monero.SendMoneroFeeService
 import cash.p.terminal.modules.send.ton.FeeStatus
@@ -32,6 +35,7 @@ import io.mockk.mockk
 import io.mockk.mockkConstructor
 import io.mockk.mockkObject
 import io.mockk.unmockkAll
+import kotlin.test.assertFailsWith
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -53,6 +57,8 @@ import com.piratecash.monero.signer.HardwareWalletErrorCode
 import com.piratecash.monero.signer.HardwareWalletOperationException
 
 class SendTransactionServiceMoneroTest : KoinTest {
+    private val pendingRegistrar = mockk<PendingTransactionRegistrar>(relaxed = true)
+    private val locallyCreatedTransactionRepository = mockk<LocallyCreatedTransactionRepository>(relaxed = true)
     private lateinit var walletUseCase: WalletUseCase
     private lateinit var adapterManager: IAdapterManager
     private lateinit var marketKit: MarketKitWrapper
@@ -67,7 +73,9 @@ class SendTransactionServiceMoneroTest : KoinTest {
     val koinRule = KoinTestRule.create {
         modules(
             module {
-                single<PendingTransactionRegistrar> { mockk(relaxed = true) }
+                single<PendingTransactionRegistrar> { pendingRegistrar }
+                single { locallyCreatedTransactionRepository }
+                single<OfflineOperationGate> { mockk(relaxed = true) }
                 single<WalletUseCase> { walletUseCase }
                 single<IAdapterManager> { adapterManager }
                 single<MarketKitWrapper> { marketKit }
@@ -147,15 +155,25 @@ class SendTransactionServiceMoneroTest : KoinTest {
     }
 
     @Test
+    fun send_unknownOutcome_keepsTheRowWithItsHashWithoutAnError() = runTest(dispatcher) {
+        acceptAnyAddress()
+        coEvery { pendingRegistrar.register(any()) } returns "pending-tx-id"
+        coEvery { adapter.send(any(), any(), any()) } throws
+            TransactionMaybeSentException("tx-hash", nodeAnswer = null, cause = null)
+        val service = SendTransactionServiceMonero(token)
+        service.setSendTransactionData(SendTransactionData.Monero(address = "address", amount = FEE))
+
+        assertFailsWith<TransactionMaybeSentException> { service.send() }
+
+        coVerify { pendingRegistrar.updateTxId("pending-tx-id", "tx-hash") }
+        coVerify(exactly = 0) { pendingRegistrar.deleteFailed(any()) }
+        coVerify { locallyCreatedTransactionRepository.markCreated(wallet, "tx-hash") }
+        assertTrue(service.stateFlow.value.cautions.isEmpty())
+    }
+
+    @Test
     fun setSendTransactionData_afterFailedSend_dropsTheOldErrorAndInstallsTheOrder() = runTest(dispatcher) {
-        // The address check needs the native library.
-        mockkConstructor(SendMoneroAddressService::class)
-        every { adapter.sendAllowed() } returns true
-        val address = MutableStateFlow(SendMoneroAddressService.State(null, null, canBeSend = false))
-        every { anyConstructed<SendMoneroAddressService>().stateFlow } returns address
-        every { anyConstructed<SendMoneroAddressService>().setAddress(any()) } answers {
-            address.value = SendMoneroAddressService.State(firstArg(), null, canBeSend = true)
-        }
+        acceptAnyAddress()
         val service = SendTransactionServiceMonero(token)
         service.updateCautions(IOException("timeout"))
         assertEquals(CautionViewItem.Type.Error, service.stateFlow.value.cautions.single().type)
@@ -184,6 +202,17 @@ class SendTransactionServiceMoneroTest : KoinTest {
         service.updateWithTrezor()
 
         coVerify(exactly = 1) { adapter.refreshHardwareKeyImages() }
+    }
+
+    private fun acceptAnyAddress() {
+        // The address check needs the native library.
+        mockkConstructor(SendMoneroAddressService::class)
+        every { adapter.sendAllowed() } returns true
+        val address = MutableStateFlow(SendMoneroAddressService.State(null, null, canBeSend = false))
+        every { anyConstructed<SendMoneroAddressService>().stateFlow } returns address
+        every { anyConstructed<SendMoneroAddressService>().setAddress(any()) } answers {
+            address.value = SendMoneroAddressService.State(firstArg(), null, canBeSend = true)
+        }
     }
 
     private fun SendTransactionServiceMonero.checkFeeBalance(fee: BigDecimal) {

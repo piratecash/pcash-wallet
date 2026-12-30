@@ -1,18 +1,24 @@
 package cash.p.terminal.modules.tonconnect
 
 import androidx.lifecycle.viewModelScope
+import cash.p.terminal.core.HSCaution
 import cash.p.terminal.core.ICoinManager
+import cash.p.terminal.core.TransactionMaybeSentException
+import cash.p.terminal.core.adapters.translatingTonUnconfirmed
 import cash.p.terminal.core.managers.TonConnectManager
 import cash.p.terminal.core.managers.TonConnectWalletId
 import cash.p.terminal.core.managers.TonKitManager
 import cash.p.terminal.core.managers.TonKitWrapper
 import cash.p.terminal.core.managers.toTonWalletFullAccess
 import cash.p.terminal.core.storage.NftItemStorage
+import cash.p.terminal.core.toCaution
 import cash.p.terminal.entities.NftItemRecord
 import cash.p.terminal.entities.TransactionValue
 import cash.p.terminal.wallet.IHardwarePublicKeyStorage
 import cash.p.terminal.entities.transactionrecords.ton.TonTransactionRecord
 import cash.p.terminal.modules.offline.OfflineOperationGate
+import cash.p.terminal.modules.send.SendResult
+import cash.p.terminal.modules.send.toSendCaution
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.offline_mode_operation_blocked
 import cash.p.terminal.resources.ton_connect_request_expired
@@ -31,12 +37,14 @@ import io.horizontalsystems.core.Translator
 import io.horizontalsystems.core.ViewModelUiState
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.tonkit.Address
+import io.horizontalsystems.tonkit.core.TonKit
 import io.horizontalsystems.tonkit.core.TonWallet
 import io.horizontalsystems.tonkit.models.Event
 import io.horizontalsystems.tonkit.models.SignTransaction
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -65,12 +73,15 @@ class TonConnectSendRequestViewModel(
     private var tonWallet: TonWallet.FullAccess? = null
     private var tonKitWrapper: TonKitWrapper? = null
     private var tonEvent: Event? = null
-    private var success: Boolean = false
+    private var sendResult: SendResult? = null
+    private var caution: HSCaution? = null
     private var clockOffsetSeconds = 0L
 
     // Main-confined with confirm() and reject(): the deadline decision and the user's answer cannot interleave.
     private var deadlinePassed = false
-    private var answersInProgress = 0
+
+    // Set by the user's answer and cleared only when nothing left the wallet: one request gets one answer.
+    private var answering = false
 
     override fun createState() = TonConnectSendRequestUiState(
         tonTransactionRecord = tonTransactionRecord,
@@ -78,9 +89,11 @@ class TonConnectSendRequestViewModel(
         requestMessages = requestMessages,
         error = error,
         // The record is set last: a state taken mid-preparation must not offer Confirm before the details show.
-        confirmEnabled = tonTransactionRecord != null && error == null && !deadlinePassed && requestScopeOpen(),
-        rejectEnabled = requestScopeOpen(),
-        success = success
+        confirmEnabled = tonTransactionRecord != null && error == null && !deadlinePassed && !answering &&
+            requestScopeOpen(),
+        rejectEnabled = !answering && requestScopeOpen(),
+        sendResult = sendResult,
+        caution = caution,
     )
 
     init {
@@ -108,8 +121,8 @@ class TonConnectSendRequestViewModel(
 
     private suspend fun expire(request: SendRequestEntity) = withContext(dispatcherProvider.main) {
         deadlinePassed = true
-        // After the user answered, only the button is switched off: one request gets one answer.
-        if (answersInProgress > 0 || error is TonConnectSendRequestError.Expired) {
+        // After the user answered, only the button is switched off.
+        if (answering || error is TonConnectSendRequestError.Expired) {
             emitState()
             return@withContext
         }
@@ -119,9 +132,11 @@ class TonConnectSendRequestViewModel(
     }
 
     // Nothing left the wallet, so the request counts as unanswered again.
-    private suspend fun releaseFailedSigning(request: SendRequestEntity) = withContext(dispatcherProvider.main) {
-        answersInProgress--
-        if (deadlinePassed) expire(request)
+    private suspend fun releaseFailedAttempt(result: SendResult?) = withContext(dispatcherProvider.main) {
+        answering = false
+        sendResult = result
+        emitState()
+        if (deadlinePassed) expire(sendRequestEntity)
     }
 
     private suspend fun prepareEnv() {
@@ -338,7 +353,9 @@ class TonConnectSendRequestViewModel(
         request.validUntil != NO_DEADLINE && request.validUntil < networkNowSeconds()
 
     fun confirm() {
+        if (answering) return
         val tonWallet = tonWallet ?: return
+        val tonKit = tonKitWrapper?.tonKit ?: return
 
         if (!tonConnectManager.isOpen(sendRequestEntity)) {
             error = TonConnectSendRequestError.KitUnavailable()
@@ -347,34 +364,49 @@ class TonConnectSendRequestViewModel(
         }
 
         if (deadlinePassed || requestExpired(sendRequestEntity)) {
-            if (answersInProgress > 0) return // an earlier attempt may still be sending
             viewModelScope.launch { expire(sendRequestEntity) }
             throw TonConnectSendRequestError.Expired()
         }
-        answersInProgress++
+        answering = true
+        sendResult = SendResult.Sending
+        emitState()
 
         viewModelScope.launch(dispatcherProvider.default + CoroutineExceptionHandler { _, ex ->
-            logger.d(ex) { "Signing cancelled" }
+            logger.w(ex) { "Signing failed, or the approval was not sent" }
         }) {
             val boc = try {
                 transactionSigner.sign(sendRequestEntity, tonWallet)
-            } catch (e: Exception) {
-                releaseFailedSigning(sendRequestEntity)
+            } catch (e: Throwable) {
+                releaseFailedAttempt(result = null)
                 throw e
             }
+            // Closing the screen after the outcome must not stop the answer.
+            withContext(NonCancellable) { sendAndAnswer(tonKit, boc) }
+        }
+    }
 
-            tonKitWrapper?.tonKit?.send(boc)
-            if (!tonConnectManager.approve(sendRequestEntity, boc)) {
-                logger.w { "TON Connect kit is closed, approval not sent" }
-            }
-
-            success = true
-            emitState()
+    private suspend fun sendAndAnswer(tonKit: TonKit, boc: String) {
+        try {
+            translatingTonUnconfirmed { tonKit.send(boc) }
+            sendResult = SendResult.Sent()
+        } catch (e: TransactionMaybeSentException) {
+            caution = e.toCaution()
+            sendResult = SendResult.MaybeSent(e.transactionHash)
+        } catch (e: Throwable) {
+            logger.w(e) { "The transfer was not sent" }
+            releaseFailedAttempt(SendResult.Failed(e.toSendCaution()))
+            return
+        }
+        emitState()
+        if (!tonConnectManager.approve(signTransaction, boc)) {
+            logger.w { "The dApp did not get the approval" }
         }
     }
 
     fun reject() {
-        answersInProgress++
+        if (answering) return
+        answering = true
+        emitState()
 
         viewModelScope.launch(dispatcherProvider.default + CoroutineExceptionHandler { _, ex ->
             logger.w(ex) { "Failed to reject TON Connect request" }
@@ -414,7 +446,10 @@ data class TonConnectSendRequestUiState(
     val error: TonConnectSendRequestError?,
     val confirmEnabled: Boolean,
     val rejectEnabled: Boolean,
-    val success: Boolean = false,
     val riskValues: List<TransactionValue> = emptyList(),
     val requestMessages: List<TonConnectRequestMessage> = emptyList(),
-)
+    val sendResult: SendResult? = null,
+    val caution: HSCaution? = null,
+) {
+    val success: Boolean get() = sendResult is SendResult.Sent
+}

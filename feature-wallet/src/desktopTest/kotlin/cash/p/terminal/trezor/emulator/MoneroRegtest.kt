@@ -24,6 +24,7 @@ import cash.p.terminal.modules.send.mockConnectivityManager
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountOrigin
 import cash.p.terminal.wallet.AccountType
+import cash.p.terminal.wallet.AdapterState
 import com.m2049r.xmrwallet.data.Node
 import com.m2049r.xmrwallet.model.TransactionInfo
 import com.m2049r.xmrwallet.model.Wallet
@@ -36,6 +37,8 @@ import io.mockk.mockk
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
@@ -51,6 +54,7 @@ import kotlinx.serialization.json.putJsonArray
 import org.koin.core.context.loadKoinModules
 import org.koin.dsl.module
 import java.io.File
+import java.math.BigDecimal
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
@@ -62,7 +66,9 @@ import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.security.MessageDigest
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
+import kotlin.time.Duration.Companion.minutes
 
 /** A private `monerod --regtest --offline --fixed-difficulty 1 --rpc-ssl disabled` at `MONERO_REGTEST_URL`; only [mine] adds blocks. */
 internal object MoneroRegtest {
@@ -149,7 +155,19 @@ internal object MoneroRegtest {
         "43Mdu3DMh2nCq7RSNkYnyrQzCfNXFHFC751S8pywC6Ko5q3yxBVyP8xRh6u62c26chjPpzLkiiWSwDvovyk3UmNtCSwJNrq"
 }
 
-/** A TCP relay in front of the node that can stop passing data while its connections stay open. */
+/** Asks for a refresh and waits until the wallet has read the whole chain. */
+internal suspend fun MoneroKitWrapper.awaitTip() = withTimeout(2.minutes) {
+    val tip = MoneroRegtest.height
+    refresh()
+    lastBlockInfoFlow.first { it?.height?.toLong() == tip }
+    syncState.first { it is AdapterState.Synced }
+}
+
+internal fun Long.toXmr(): BigDecimal = BigDecimal.valueOf(this, XMR_DECIMALS)
+
+private const val XMR_DECIMALS = 12
+
+/** A TCP relay in front of the node that can go silent or lose one answer. */
 internal class SilentRelay(private val target: InetSocketAddress = MoneroRegtest.address) : AutoCloseable {
     private val server = ServerSocket(0, BACKLOG, InetAddress.getLoopbackAddress())
     private val sockets = CopyOnWriteArrayList<Socket>()
@@ -164,6 +182,13 @@ internal class SilentRelay(private val target: InetSocketAddress = MoneroRegtest
     var isSilent = false
         private set
 
+    @Volatile
+    private var answerToLose: String? = null
+
+    @Volatile
+    var isAnswerLost = false
+        private set
+
     val address = InetSocketAddress(server.inetAddress.hostAddress, server.localPort)
 
     init {
@@ -173,8 +198,9 @@ internal class SilentRelay(private val target: InetSocketAddress = MoneroRegtest
                     val client = server.accept()
                     val node = Socket(target.address, target.port)
                     sockets += listOf(client, node)
-                    thread(isDaemon = true) { pump(client, node, fromClient = true) }
-                    thread(isDaemon = true) { pump(node, client, fromClient = false) }
+                    val losesAnswer = AtomicBoolean()
+                    thread(isDaemon = true) { pump(client, node, losesAnswer, fromClient = true) }
+                    thread(isDaemon = true) { pump(node, client, losesAnswer, fromClient = false) }
                 }
             }
         }
@@ -184,6 +210,11 @@ internal class SilentRelay(private val target: InetSocketAddress = MoneroRegtest
     fun goSilentOn(request: String, passFirst: Int) {
         this.passFirst = passFirst
         silentAfter = request
+    }
+
+    /** The node gets the next [request] and answers it, but the connection breaks before the answer is passed on. */
+    fun loseAnswerTo(request: String) {
+        answerToLose = request
     }
 
     fun restore() {
@@ -198,18 +229,32 @@ internal class SilentRelay(private val target: InetSocketAddress = MoneroRegtest
         restore()
     }
 
-    private fun pump(from: Socket, to: Socket, fromClient: Boolean) = untilClosed {
+    private fun pump(from: Socket, to: Socket, losesAnswer: AtomicBoolean, fromClient: Boolean) = untilClosed {
         val buffer = ByteArray(BUFFER_SIZE)
-        while (true) {
-            val read = from.getInputStream().read(buffer)
-            if (read < 0) break
-            if (fromClient && startsSilence(buffer.decodeToString(0, read))) isSilent = true
+        var read = from.getInputStream().read(buffer)
+        while (read >= 0) {
+            if (fromClient) {
+                val request = buffer.decodeToString(0, read)
+                if (startsSilence(request)) isSilent = true
+                if (takesLostAnswer(request)) losesAnswer.set(true)
+            } else if (losesAnswer.get()) {
+                isAnswerLost = true
+                from.close()
+                break
+            }
             if (!isSilent) to.getOutputStream().write(buffer, 0, read)
+            read = from.getInputStream().read(buffer)
         }
         to.close()
     }
 
     private fun startsSilence(request: String) = silentAfter?.let { it in request } == true && passFirst-- <= 0
+
+    private fun takesLostAnswer(request: String): Boolean {
+        if (answerToLose?.let { it in request } != true) return false
+        answerToLose = null
+        return true
+    }
 
     private fun untilClosed(block: () -> Unit) = try {
         block()

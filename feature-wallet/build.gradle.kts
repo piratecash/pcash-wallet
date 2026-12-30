@@ -265,6 +265,7 @@ extra["trezorEmulatorScenarios"] = listOf(
     "TrezorEmulatorMoneroRegtestTest.send_everyDestination_confirmsAndMarksInputsSpent",
     "TrezorEmulatorMoneroRegtestTest.rescan_afterSending_restoresSameSpentAccounting",
     "TrezorEmulatorMoneroRegtestTest.getTransactions_firstPaymentWhileHistoryIsRead_keepsProcessAndNotes",
+    "MoneroLostAnswerRegtestTest.send_answerLost_isSentAndDeductedOnce",
 )
 apply(from = rootProject.file("gradle/trezor-emulator-test.gradle.kts"))
 // Both suites wipe the same emulator, so they must never overlap under --parallel.

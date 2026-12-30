@@ -3,7 +3,9 @@ package cash.p.terminal.modules.multiswap.sendtransaction.services
 import cash.p.terminal.core.ISendTonAdapter
 import cash.p.terminal.core.TestDispatcherProvider
 import cash.p.terminal.core.TonFeeEstimate
+import cash.p.terminal.core.TransactionMaybeSentException
 import cash.p.terminal.core.ethereum.CautionViewItem
+import cash.p.terminal.core.managers.LocallyCreatedTransactionRepository
 import cash.p.terminal.core.managers.PendingTransactionRegistrar
 import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionData
 import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionServiceState
@@ -44,6 +46,7 @@ import io.mockk.unmockkAll
 import io.mockk.verify
 import io.tonapi.infrastructure.ClientException
 import kotlin.test.assertFails
+import kotlin.test.assertFailsWith
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -72,6 +75,7 @@ class SendTransactionServiceTonTest : KoinTest {
     private val adapter = mockk<ISendTonAdapter>(relaxed = true)
     private val adapterManager = mockk<IAdapterManager>(relaxed = true)
     private val pendingRegistrar = mockk<PendingTransactionRegistrar>(relaxed = true)
+    private val locallyCreatedTransactionRepository = mockk<LocallyCreatedTransactionRepository>(relaxed = true)
     private val walletUseCase = mockk<WalletUseCase>(relaxed = true)
     private val marketKit = mockk<MarketKitWrapper>(relaxed = true)
     private val currencyManager = mockk<CurrencyManager>(relaxed = true)
@@ -97,6 +101,7 @@ class SendTransactionServiceTonTest : KoinTest {
         modules(
             module {
                 single<PendingTransactionRegistrar> { pendingRegistrar }
+                single { locallyCreatedTransactionRepository }
                 single<WalletUseCase> { walletUseCase }
                 single<IAdapterManager> { adapterManager }
                 single<MarketKitWrapper> { marketKit }
@@ -308,6 +313,23 @@ class SendTransactionServiceTonTest : KoinTest {
 
         service.setSendTransactionData(tonData(BigDecimal.ONE))
 
+        assertTrue(service.stateFlow.value.cautions.isEmpty())
+    }
+
+    @Test
+    fun send_unknownOutcome_keepsTheRowWithItsHashWithoutAnError() = runTest(dispatcher) {
+        setTonBalance(BigDecimal.ONE)
+        coEvery { pendingRegistrar.register(any()) } returns "pending-tx-id"
+        coEvery { adapter.send(any()) } throws
+            TransactionMaybeSentException(SIGNED.messageHash, nodeAnswer = null, cause = null)
+        val service = SendTransactionServiceTon(jettonToken)
+        service.setSendTransactionData(tonData(BigDecimal.ONE))
+
+        assertFailsWith<TransactionMaybeSentException> { service.send() }
+
+        coVerify { pendingRegistrar.updateTxId("pending-tx-id", SIGNED.messageHash) }
+        coVerify(exactly = 0) { pendingRegistrar.deleteFailed(any()) }
+        coVerify { locallyCreatedTransactionRepository.markCreated(any<Wallet>(), SIGNED.messageHash) }
         assertTrue(service.stateFlow.value.cautions.isEmpty())
     }
 

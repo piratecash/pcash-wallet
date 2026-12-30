@@ -2,6 +2,7 @@ package cash.p.terminal.modules.multiswap.sendtransaction.services
 
 import cash.p.terminal.core.ICoinManager
 import cash.p.terminal.core.OfflineEvmSignRequest
+import cash.p.terminal.core.TransactionMaybeSentException
 import cash.p.terminal.core.adapters.BaseEvmAdapter
 import cash.p.terminal.core.managers.EvmBlockchainManager
 import cash.p.terminal.core.managers.EvmKitManager
@@ -239,6 +240,21 @@ class SendTransactionServiceEvmTest : KoinTest {
     }
 
     @Test
+    fun send_unknownOutcome_keepsTheRowWithItsHashWithoutAnError() = runTest(dispatcher) {
+        val maybeSent = TransactionMaybeSentException(signedHashString, nodeAnswer = null, cause = null)
+        every { evmKit.send(rawTransaction, signature) } returns Single.error(maybeSent)
+        val service = createService()
+
+        val thrown = assertFailsWith<TransactionMaybeSentException> { service.send() }
+
+        assertEquals(signedHashString, thrown.transactionHash)
+        coVerify { pendingRegistrar.updateTxId(PENDING_TX_ID, signedHashString) }
+        coVerify(exactly = 0) { pendingRegistrar.deleteFailed(any()) }
+        coVerify { locallyCreatedTransactionRepository.markCreated(testWallet, signedHashString) }
+        assertTrue(service.stateFlow.value.cautions.isEmpty())
+    }
+
+    @Test
     fun send_guardRefusesAfterSigning_broadcastsNothing() = runTest(dispatcher) {
         val service = createService(
             SendTransactionServiceEvm(bnbToken, broadcastGuard = { throw IllegalStateException("expired") })
@@ -285,21 +301,29 @@ class SendTransactionServiceEvmTest : KoinTest {
     }
 
     @Test
+    fun sendTransaction_unknownOutcome_pinsSignedNonce() = runTest(dispatcher) {
+        val maybeSent = TransactionMaybeSentException(signedHashString, nodeAnswer = null, cause = null)
+
+        assertEquals(rawTransaction.nonce, nonceAfterFailedSendAndReset(maybeSent))
+    }
+
+    @Test
     fun sendTransaction_broadcastAndCleanupFail_pinsSignedNonce() = runTest(dispatcher) {
         coEvery { pendingRegistrar.deleteFailed(any()) } throws IOException("database busy")
 
         assertEquals(rawTransaction.nonce, nonceAfterFailedSendAndReset())
     }
 
-    private suspend fun nonceAfterFailedSendAndReset(): Long? {
-        every { evmKit.send(rawTransaction, signature) } returns Single.error(IOException("timeout"))
+    private suspend fun nonceAfterFailedSendAndReset(error: Exception = IOException("timeout")): Long? {
+        every { evmKit.send(rawTransaction, signature) } returns Single.error(error)
         every { evmKit.getNonce(any()) } returns Single.just(rawTransaction.nonce + 1)
         val service = createService()
 
         try {
             service.send()
             fail("Broadcast must fail")
-        } catch (expected: IOException) {
+        } catch (expected: Exception) {
+            assertEquals(error.javaClass, expected.javaClass)
         }
         val nonceService = (service.getPrivateField("nonceService\$delegate") as Lazy<*>).value
             as SendEvmNonceService

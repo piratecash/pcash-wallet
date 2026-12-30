@@ -1,12 +1,15 @@
 package cash.p.terminal.modules.send.monero
 
+import androidx.lifecycle.viewModelScope
 import cash.p.terminal.core.ISendMoneroAdapter
 import cash.p.terminal.core.OfflineMoneroSignRequest
 import cash.p.terminal.core.SignedOfflineMoneroTransaction
 import cash.p.terminal.core.TestDispatcherProvider
+import cash.p.terminal.core.TransactionMaybeSentException
 import cash.p.terminal.core.managers.LocallyCreatedTransactionRepository
 import cash.p.terminal.core.managers.OfflineSignedTransactionRepository
 import cash.p.terminal.core.managers.OfflineTransactionPayloadEncoder
+import cash.p.terminal.core.managers.PendingTransactionRegistrar
 import cash.p.terminal.core.managers.PoisonAddressManager
 import cash.p.terminal.entities.Address
 import cash.p.terminal.entities.OfflineSignedTransactionDraft
@@ -51,6 +54,7 @@ import io.horizontalsystems.core.entities.CurrencyValue
 import io.mockk.clearMocks
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
@@ -62,6 +66,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -101,6 +106,7 @@ class SendMoneroViewModelTest : KoinTest {
     private val balanceHiddenManager = mockk<IBalanceHiddenManager>(relaxed = true)
     private val marketKit = mockk<MarketKitWrapper>(relaxed = true)
     private val numberFormatter = mockk<IAppNumberFormatter>()
+    private val pendingRegistrar = mockk<PendingTransactionRegistrar>(relaxed = true)
     private val poisonAddressManager = mockk<PoisonAddressManager>(relaxed = true)
     private val locallyCreatedTransactionRepository = mockk<LocallyCreatedTransactionRepository>(relaxed = true)
 
@@ -143,6 +149,7 @@ class SendMoneroViewModelTest : KoinTest {
                 single<MarketKitWrapper> { marketKit }
                 single { poisonAddressManager }
                 single { locallyCreatedTransactionRepository }
+                single { pendingRegistrar }
             }
         )
     }
@@ -178,6 +185,7 @@ class SendMoneroViewModelTest : KoinTest {
         coEvery { offlineSignedTransactionRepository.save(any(), any()) } returns Unit
         coEvery { adapter.estimateFee(any(), any(), any()) } returns FEE
         coEvery { adapter.send(any(), any(), any()) } returns MONERO_TX_HASH
+        coEvery { pendingRegistrar.register(any()) } returns "row"
         coEvery { locallyCreatedTransactionRepository.markCreated(any<Wallet>(), any()) } returns Unit
         coEvery { adapter.signOffline(any()) } returns signedTransaction()
         every { amountService.setAmount(any()) } answers {
@@ -388,6 +396,96 @@ class SendMoneroViewModelTest : KoinTest {
         advanceUntilIdle()
 
         coVerify(exactly = 1) { adapter.send(any(), any(), any()) }
+    }
+
+    @Test
+    fun onClickSend_accepted_registersDraftBeforeBroadcastAndStoresHash() = runTest(dispatcher) {
+        val viewModel = createViewModelWithInput()
+
+        viewModel.onClickSend()
+        advanceUntilIdle()
+
+        assertEquals(SendResult.Sent(MONERO_TX_HASH), viewModel.sendResult)
+        coVerifyOrder {
+            pendingRegistrar.register(
+                match {
+                    it.amount == amount && it.fee == FEE && it.toAddress == MONERO_ADDRESS &&
+                        it.sdkBalanceAtCreation == BigDecimal.TEN
+                }
+            )
+            adapter.send(amount, MONERO_ADDRESS, any())
+            pendingRegistrar.updateTxId("row", MONERO_TX_HASH)
+        }
+    }
+
+    @Test
+    fun onClickSend_refused_deletesTheRow() = runTest(dispatcher) {
+        coEvery { adapter.send(any(), any(), any()) } throws IllegalStateException("rejected")
+        val viewModel = createViewModelWithInput()
+
+        viewModel.onClickSend()
+        advanceUntilIdle()
+
+        assertTrue(viewModel.sendResult is SendResult.Failed)
+        coVerify { pendingRegistrar.deleteFailed("row") }
+    }
+
+    @Test
+    fun onClickSend_unknownOutcome_warnsKeepsTheRowAndBlocksResend() = runTest(dispatcher) {
+        coEvery { adapter.send(any(), any(), any()) } throws
+            TransactionMaybeSentException(MONERO_TX_HASH, nodeAnswer = null, cause = null)
+        val viewModel = createViewModelWithInput()
+
+        repeat(2) {
+            viewModel.onClickSend()
+            advanceUntilIdle()
+        }
+
+        assertEquals(SendResult.MaybeSent(MONERO_TX_HASH), viewModel.sendResult)
+        assertTrue(viewModel.sendCaution?.isWarning() == true)
+        coVerify { pendingRegistrar.updateTxId("row", MONERO_TX_HASH) }
+        coVerify(exactly = 0) { pendingRegistrar.deleteFailed(any()) }
+        coVerify(exactly = 1) { adapter.send(any(), any(), any()) }
+    }
+
+    @Test
+    fun onClickSend_screenLeftWhileSending_finishesAndStoresTheHash() = runTest(dispatcher) {
+        val broadcast = CompletableDeferred<String>()
+        coEvery { adapter.send(any(), any(), any()) } coAnswers { broadcast.await() }
+        val viewModel = createViewModelWithInput()
+
+        viewModel.onClickSend()
+        viewModel.viewModelScope.cancel()
+        broadcast.complete(MONERO_TX_HASH)
+        advanceUntilIdle()
+
+        coVerify { pendingRegistrar.updateTxId("row", MONERO_TX_HASH) }
+    }
+
+    @Test
+    fun onClickSend_memoEditedDuringFeeEstimate_usesTheConfirmedMemo() = runTest(dispatcher) {
+        val viewModel = createViewModelWithInput()
+        viewModel.onEnterMemo("confirmed")
+        advanceUntilIdle()
+        val estimating = CompletableDeferred<BigDecimal>()
+        coEvery { adapter.estimateFee(any(), any(), any()) } coAnswers { estimating.await() }
+
+        viewModel.onClickSend()
+        advanceUntilIdle()
+        viewModel.onEnterMemo("edited")
+        estimating.complete(FEE)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { pendingRegistrar.register(match { it.memo == "confirmed" }) }
+        coVerify(exactly = 1) { adapter.send(amount, MONERO_ADDRESS, "confirmed") }
+    }
+
+    private fun TestScope.createViewModelWithInput(): SendMoneroViewModel {
+        val viewModel = createViewModel()
+        viewModel.onEnterAddress(address)
+        viewModel.onEnterAmount(amount)
+        advanceUntilIdle()
+        return viewModel
     }
 
     @Test

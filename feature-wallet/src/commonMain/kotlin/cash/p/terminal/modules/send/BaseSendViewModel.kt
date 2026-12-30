@@ -4,9 +4,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewModelScope
+import cash.p.terminal.core.HSCaution
 import cash.p.terminal.core.INativeBalanceProvider
+import cash.p.terminal.core.TransactionMaybeSentException
 import cash.p.terminal.core.feeTokenBalance
 import cash.p.terminal.core.isNative
+import cash.p.terminal.core.toCaution
+import cash.p.terminal.entities.Address
 import io.horizontalsystems.core.entities.CurrencyValue
 import cash.p.terminal.modules.send.fee.NetworkFeeWarningData
 import cash.p.terminal.modules.send.fee.buildNetworkFeeWarningData
@@ -23,11 +27,13 @@ import cash.p.terminal.wallet.tokenQueryId
 import cash.p.terminal.wallet.entities.nativeTokenQuery
 import cash.p.terminal.core.managers.PoisonAddressManager
 import cash.p.terminal.core.managers.LocallyCreatedTransactionRepository
+import cash.p.terminal.core.managers.RecentAddressManager
 import cash.p.terminal.wallet.managers.IBalanceHiddenManager
 import cash.p.terminal.manager.IConnectivityManager
 import cash.p.terminal.modules.offline.OfflineOperationGate
 import cash.p.terminal.modules.pin.core.UptimeProvider
 import cash.p.terminal.modules.send.offline.isWithinSyncGrace
+import co.touchlab.kermit.Logger
 import io.horizontalsystems.core.ViewModelUiState
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -170,6 +176,16 @@ abstract class BaseSendViewModel<T>(
         }
     }
 
+    /** The transfer is already out: a storage failure here must not show it as failed and allow a second one. */
+    protected fun rememberRecipient(address: Address, recentAddressManager: RecentAddressManager? = null) {
+        try {
+            onSendSuccess(address.hex)
+            recentAddressManager?.setRecentAddress(address, wallet.token.blockchainType)
+        } catch (e: Exception) {
+            Logger.withTag("BaseSendViewModel").w(e) { "Recipient of a sent transfer is not saved" }
+        }
+    }
+
     val displayBalance: BigDecimal?
         get() = _adapterManager.getAdjustedBalanceDataForToken(wallet.token)?.available
 
@@ -178,7 +194,17 @@ abstract class BaseSendViewModel<T>(
     var sendResult by mutableStateOf<SendResult?>(null)
         protected set
 
-    /** False while a send runs or after it succeeded: a tap handled before recomposition must not send again. */
+    /** Explains [sendResult] next to the send button. */
+    var sendCaution by mutableStateOf<HSCaution?>(null)
+        private set
+
+    protected suspend fun onMaybeSent(e: TransactionMaybeSentException) {
+        locallyCreatedTransactionRepository.markCreated(wallet, e.transactionHash)
+        sendCaution = e.toCaution()
+        sendResult = SendResult.MaybeSent(e.transactionHash)
+    }
+
+    /** False while a send runs or once the transfer is, or may be, out: a tap handled before recomposition must not send again. */
     protected fun startSending(): Boolean {
         if (sendResult.isInFlightOrSent) return false
         sendResult = SendResult.Sending

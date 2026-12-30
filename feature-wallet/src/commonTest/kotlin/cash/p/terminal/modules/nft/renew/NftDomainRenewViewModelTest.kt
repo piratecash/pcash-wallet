@@ -6,6 +6,7 @@ import cash.p.terminal.core.ISendTonAdapter
 import cash.p.terminal.core.NftBroadcastResult
 import cash.p.terminal.core.TestDispatcherProvider
 import cash.p.terminal.core.TonFeeEstimate
+import cash.p.terminal.core.TransactionMaybeSentException
 import cash.p.terminal.core.adapters.DomainRenewalTimeoutException
 import cash.p.terminal.core.nft.NftDomainExpiry
 import cash.p.terminal.core.nft.NftOwner
@@ -17,6 +18,7 @@ import cash.p.terminal.modules.send.register
 import cash.p.terminal.modules.xrate.XRateService
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.insufficient_balance_required_available
+import cash.p.terminal.resources.send_maybe_sent_title
 import cash.p.terminal.resources.swap_insufficient_fee_balance
 import cash.p.terminal.strings.helpers.TranslatableString
 import cash.p.terminal.wallet.AdapterState
@@ -34,6 +36,7 @@ import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.core.entities.Currency
 import io.horizontalsystems.core.entities.CurrencyValue
 import io.horizontalsystems.core.helpers.DateHelper
+import io.horizontalsystems.core.Translator
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -343,6 +346,25 @@ class NftDomainRenewViewModelTest {
         assertEquals(2, outcome.sent)
         assertEquals(3, outcome.total)
         assertEquals("boom", (outcome.caution.s as TranslatableString.PlainString).text)
+    }
+
+    @Test
+    fun onRenew_unknownOutcomeAfterFirstChunk_endedWithSentCountAndMaybeSentText() = runTest(dispatcher) {
+        mockkObject(Translator)
+        every { Translator.getString(any(), *anyVararg()) } returns "translated"
+        coEvery { adapterA.renewDomains(any()) } returns NftBroadcastResult(
+            listOf("a1"),
+            TransactionMaybeSentException("hash", nodeAnswer = null, cause = null),
+        )
+        val viewModel = createViewModel(twoOwnerDomains)
+
+        viewModel.onRenew()
+        advanceUntilIdle()
+
+        val outcome = viewModel.uiState.outcome as NftOperationOutcome.Ended
+        assertEquals(1, outcome.sent)
+        assertEquals(Res.string.send_maybe_sent_title, (outcome.caution.s as TranslatableString.ResString).id)
+        coVerify(exactly = 0) { adapterB.renewDomains(any()) }
     }
 
     @Test

@@ -1,10 +1,13 @@
 package cash.p.terminal.modules.send.evm
 
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.lifecycle.viewModelScope
+import cash.p.terminal.core.TransactionMaybeSentException
 import cash.p.terminal.modules.premium.PremiumLossOperation
 import cash.p.terminal.modules.premium.PremiumLossSheetState
 import cash.p.terminal.modules.premium.PremiumReserve
 import cash.p.terminal.modules.premium.PremiumSpendGuard
+import cash.p.terminal.modules.send.SendResult
 import cash.p.terminal.premium.domain.reserve.PremiumLossKind
 import cash.p.terminal.premium.domain.reserve.PremiumReserveCheck
 import cash.p.terminal.premium.domain.rule.Holdings
@@ -71,6 +74,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -110,6 +114,7 @@ abstract class SendEvmViewModelTestBase : KoinTest {
     protected val locallyCreatedTransactionRepository =
         mockk<LocallyCreatedTransactionRepository>(relaxed = true)
     private val marketKit = mockk<MarketKitWrapper>(relaxed = true)
+    protected val poisonAddressManager = mockk<PoisonAddressManager>(relaxed = true)
     protected val premiumSpendGuard = mockk<PremiumSpendGuard>()
     protected val walletFactory = WalletFactory(object : HardwareWalletTokenPolicy {
         override fun isSupported(blockchainType: BlockchainType, tokenType: TokenType) = true
@@ -162,7 +167,7 @@ abstract class SendEvmViewModelTestBase : KoinTest {
                 single { mockk<ContactsRepository>(relaxed = true) }
                 single<IBalanceHiddenManager> { balanceHiddenManager }
                 single<MarketKitWrapper> { marketKit }
-                single { mockk<PoisonAddressManager>(relaxed = true) }
+                single { poisonAddressManager }
                 single { locallyCreatedTransactionRepository }
                 single { premiumSpendGuard }
             }
@@ -340,6 +345,58 @@ class SendEvmViewModelTest : SendEvmViewModelTestBase() {
         advanceUntilIdle()
 
         coVerify(exactly = 1) { sendTransactionService.send(any()) }
+    }
+
+    @Test
+    fun onClickSend_unknownOutcome_warnsAndBlocksResend() = runTest(dispatcher) {
+        coEvery { sendTransactionService.send(any()) } throws
+            TransactionMaybeSentException("0xhash", nodeAnswer = null, cause = null)
+        val viewModel = createViewModel()
+
+        repeat(2) {
+            viewModel.onClickSend()
+            advanceUntilIdle()
+        }
+
+        assertEquals(SendResult.MaybeSent("0xhash"), viewModel.sendResult)
+        assertEquals(true, viewModel.sendCaution?.isWarning())
+        coVerify(exactly = 1) { sendTransactionService.send(any()) }
+    }
+
+    @Test
+    fun onClickSend_screenLeftWhileSending_finishesTheSend() = runTest(dispatcher) {
+        val broadcast = CompletableDeferred<Unit>()
+        coEvery { sendTransactionService.send(any()) } coAnswers {
+            broadcast.await()
+            mockk { every { getRecordUid() } returns "0xhash" }
+        }
+        val viewModel = createViewModel()
+
+        viewModel.onClickSend()
+        viewModel.viewModelScope.cancel()
+        broadcast.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(SendResult.Sent("0xhash"), viewModel.sendResult)
+    }
+
+    @Test
+    fun onClickSend_recipientChangedWhileSending_remembersThePaidOne() = runTest(dispatcher) {
+        val broadcast = CompletableDeferred<Unit>()
+        coEvery { sendTransactionService.send(any()) } coAnswers {
+            broadcast.await()
+            mockk(relaxed = true)
+        }
+        val viewModel = createViewModel()
+        viewModel.onEnterAddress(testAddress)
+
+        viewModel.onClickSend()
+        viewModel.onEnterAddress(Address("0x0000000000000000000000000000000000000001"))
+        broadcast.complete(Unit)
+        advanceUntilIdle()
+
+        verify(exactly = 1) { poisonAddressManager.saveKnownAddress(any(), any(), any()) }
+        verify(exactly = 1) { poisonAddressManager.saveKnownAddress(testAddress.hex, any(), any()) }
     }
 
     @Test

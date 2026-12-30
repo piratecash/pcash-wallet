@@ -16,6 +16,7 @@ import cash.p.terminal.core.ISendEthereumAdapter
 import cash.p.terminal.core.LocalizedException
 import cash.p.terminal.core.OfflineTransactionAdapter
 import cash.p.terminal.core.SignedOfflineEvmTransaction
+import cash.p.terminal.core.TransactionMaybeSentException
 import cash.p.terminal.core.evmExplorerTransactionHash
 import cash.p.terminal.core.getKoinInstance
 import cash.p.terminal.core.managers.EvmBlockchainManager
@@ -55,11 +56,13 @@ import cash.p.terminal.modules.send.BaseSendViewModel
 import io.horizontalsystems.core.DispatcherProvider
 import io.horizontalsystems.ethereumkit.api.jsonrpc.JsonRpc
 import io.horizontalsystems.ethereumkit.models.Address as EvmAddress
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.koin.java.KoinJavaComponent.inject
 import co.touchlab.kermit.Logger
 import java.math.BigDecimal
@@ -271,18 +274,25 @@ internal class SendEvmViewModel(
         // confirmation - and a second tap can't enqueue a duplicate send.
         if (!startSending()) return
 
-        viewModelScope.launch(dispatcherProvider.default) {
-            sendResult = try {
-                val sendResult = sendTransactionService.send()
-                onSendSuccess(addressState.address?.hex)
-                SendResult.Sent(sendResult.getRecordUid())
-            } catch (e: Throwable) {
-                if (e.isHardwareWalletCancelled()) {
-                    logger.i { "user cancelled" }
-                    null
-                } else {
-                    SendResult.Failed(createCaution(e))
-                }
+        viewModelScope.launch { send() }
+    }
+
+    // The confirmed payment goes through, and its row is settled, even if the screen is left.
+    private suspend fun send() = withContext(NonCancellable + dispatcherProvider.default) {
+        try {
+            // The form stays editable while the payment is checked.
+            val recipient = addressState.address
+            val result = sendTransactionService.send()
+            recipient?.let { rememberRecipient(it) }
+            sendResult = SendResult.Sent(result.getRecordUid())
+        } catch (e: TransactionMaybeSentException) {
+            onMaybeSent(e)
+        } catch (e: Throwable) {
+            sendResult = if (e.isHardwareWalletCancelled()) {
+                logger.i { "user cancelled" }
+                null
+            } else {
+                SendResult.Failed(createCaution(e))
             }
         }
     }

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModelStore
 import cash.p.terminal.core.ICoinManager
 import cash.p.terminal.core.ServiceStateFlow
 import cash.p.terminal.core.TestDispatcherProvider
+import cash.p.terminal.core.TransactionMaybeSentException
 import cash.p.terminal.core.managers.EvmBlockchainManager
 import cash.p.terminal.core.managers.EvmKitWrapper
 import cash.p.terminal.core.managers.EvmSyncSourceManager
@@ -282,6 +283,19 @@ class WCSendEthereumTransactionRequestViewModelTest : WCSendEthereumTransactionT
         assertEquals(WCSendStage.StatusUnknown, viewModel.uiState.stage)
         assertNull(viewModel.uiState.errorText)
         assertFalse(viewModel.uiState.inProgress)
+        assertEquals(recorded, stored)
+        assertTrue(answers.isEmpty())
+    }
+
+    @Test
+    fun submit_broadcastUnconfirmed_reportsUnknownStatusInsteadOfAnError() {
+        broadcastError = TransactionMaybeSentException(recorded.txHash, nodeAnswer = null, cause = null)
+        val viewModel = createViewModel()
+
+        viewModel.submit()
+
+        assertEquals(WCSendStage.StatusUnknown, viewModel.uiState.stage)
+        assertNull(viewModel.uiState.errorText)
         assertEquals(recorded, stored)
         assertTrue(answers.isEmpty())
     }

@@ -1,6 +1,7 @@
 package cash.p.terminal.modules.emergencytransfer
 
 import cash.p.terminal.core.ICoinManager
+import cash.p.terminal.core.TransactionMaybeSentException
 import cash.p.terminal.core.managers.LocallyCreatedTransactionRepository
 import cash.p.terminal.core.managers.NotBroadcastException
 import cash.p.terminal.core.managers.PendingTransactionRegistrar
@@ -99,7 +100,7 @@ internal class TrackedSend<T : Any>(val result: T?, val failure: Throwable?, pri
     fun failureOutcome(insufficientFunds: Boolean = false): SendOutcome = if (notBroadcast) {
         refusalOutcome(insufficientFunds)
     } else {
-        AssetState.Unacknowledged(emptyList())
+        AssetState.Unacknowledged(listOfNotNull((failure as? TransactionMaybeSentException)?.transactionHash))
     }
 }
 

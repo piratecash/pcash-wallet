@@ -11,6 +11,7 @@ import androidx.lifecycle.viewmodel.CreationExtras
 import cash.p.terminal.core.HSCaution
 import cash.p.terminal.core.HardwareWalletSupport
 import cash.p.terminal.core.ISendTonAdapter
+import cash.p.terminal.core.TransactionMaybeSentException
 import cash.p.terminal.core.getKoinInstance
 import cash.p.terminal.core.managers.RecentAddressManager
 import cash.p.terminal.core.orHide
@@ -203,20 +204,23 @@ class NftTransferViewModel(
     private suspend fun transfer(recipient: Address, quote: TonFeeQuote) = withContext(dispatcherProvider.io) {
         try {
             adapter.sendNftTransfer(item.address, quote.address, quote.memo, quote.encryptFor)
+            sendResult = SendResult.Sent()
         } catch (e: CancellationException) {
             // The broadcast outcome is unknown, so this must not become a retryable failure.
             throw e
+        } catch (e: TransactionMaybeSentException) {
+            onMaybeSent(e)
         } catch (e: Throwable) {
             sendResult = if (HardwareWalletSupport.isUserCancellation(e)) null else SendResult.Failed(e.toSendCaution())
             return@withContext
         }
-        sendResult = SendResult.Sent()
         locallyCreatedTransactionRepository.markNftTransferCreated(
             accountId = wallet.account.id,
             nftAddress = item.address,
             recipient = quote.address.addrStd.toString(userFriendly = false),
         )
-        rememberRecipient(recipient)
+        // An unconfirmed transfer does not prove the address.
+        if (sendResult is SendResult.Sent) rememberRecipient(recipient)
     }
 
     private fun rememberRecipient(recipient: Address) {

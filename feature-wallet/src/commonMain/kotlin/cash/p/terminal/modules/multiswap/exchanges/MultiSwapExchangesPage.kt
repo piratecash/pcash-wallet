@@ -19,13 +19,16 @@ import cash.p.terminal.modules.multiswap.SwapConfirmBalanceParams
 import cash.p.terminal.modules.multiswap.SwapConfirmNavigation
 import cash.p.terminal.modules.multiswap.SwapConfirmQuoteParams
 import cash.p.terminal.modules.multiswap.SwapConfirmScreen
+import cash.p.terminal.modules.multiswap.SwapProviderQuote
 import cash.p.terminal.modules.multiswap.SwapSelectProviderScreen
 import cash.p.terminal.modules.multiswap.SwapSelectProviderViewModel
 import cash.p.terminal.modules.multiswap.SwapTransactionSettingsPage
+import cash.p.terminal.modules.multiswap.swapConfirmViewModel
 import cash.p.terminal.modules.multiswap.providers.SwapProvidersRepository
 import cash.p.terminal.modules.multiswap.exchange.MultiSwapExchangeScreen
 import cash.p.terminal.modules.multiswap.exchange.MultiSwapExchangeViewModel
 import cash.p.terminal.modules.multiswap.providersettings.SwapProvidersSettingsPage
+import cash.p.terminal.modules.send.SendResult
 import cash.p.terminal.modules.transactionInfo.TransactionInfoPage
 import cash.p.terminal.modules.transactions.TransactionsViewModel
 import cash.p.terminal.navigation.DesktopPresentation
@@ -126,30 +129,29 @@ private class MultiSwapLeg2SelectProviderPage(
     }
 }
 
-private class MultiSwapLeg2ConfirmPage(
+internal class MultiSwapLeg2ConfirmPage(
     private val swapId: String,
     private val detailOwner: KClass<out HSPage>,
 ) : HSPage() {
     @Composable
     override fun GetContent(navigation: HSNavigation) {
         val viewModel = navigation.exchangeViewModel(swapId, detailOwner)
-        CloseDetailEffect(viewModel, navigation, this, detailOwner)
         val quote = viewModel.selectedLeg2Quote ?: run {
             LaunchedEffect(Unit) { navigation.navigateUpFrom(this@MultiSwapLeg2ConfirmPage) }
             return
+        }
+        val confirmNavigation = SwapConfirmNavigation(navigation, MultiSwapExchangesPage::class)
+        val quoteParams = leg2QuoteParams(quote)
+        // The route is deleted after an unknown outcome too, but its warning has to stay until the user leaves.
+        if (swapConfirmViewModel(confirmNavigation, quoteParams).sendResult !is SendResult.MaybeSent) {
+            CloseDetailEffect(viewModel, navigation, this, detailOwner)
         }
         val balanceState by viewModel.leg2BalanceStateFlow.collectAsStateWithLifecycle(
             viewModel.leg2BalanceStateFlow.value
         )
         SwapConfirmScreen(
-            navigation = SwapConfirmNavigation(navigation, MultiSwapExchangesPage::class),
-            quoteParams = SwapConfirmQuoteParams(
-                quote = quote,
-                settings = emptyMap(),
-                direction = SwapAmountDirection.In,
-                requestedAmountOut = null,
-                multiSwapLegInfo = MultiSwapLegInfo.Leg2(swapId),
-            ),
+            navigation = confirmNavigation,
+            quoteParams = quoteParams,
             balanceParams = SwapConfirmBalanceParams(
                 provider = quote.provider,
                 displayBalance = balanceState.displayBalance,
@@ -165,6 +167,14 @@ private class MultiSwapLeg2ConfirmPage(
             },
         )
     }
+
+    private fun leg2QuoteParams(quote: SwapProviderQuote) = SwapConfirmQuoteParams(
+        quote = quote,
+        settings = emptyMap(),
+        direction = SwapAmountDirection.In,
+        requestedAmountOut = null,
+        multiSwapLegInfo = MultiSwapLegInfo.Leg2(swapId),
+    )
 }
 
 @Composable

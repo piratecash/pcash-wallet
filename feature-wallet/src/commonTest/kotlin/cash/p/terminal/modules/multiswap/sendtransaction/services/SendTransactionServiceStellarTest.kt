@@ -1,7 +1,9 @@
 package cash.p.terminal.modules.multiswap.sendtransaction.services
 
 import cash.p.terminal.core.ISendMemoAdapter
+import cash.p.terminal.core.TransactionMaybeSentException
 import cash.p.terminal.core.managers.LocallyCreatedTransactionRepository
+import cash.p.terminal.core.managers.PendingTransactionRegistrar
 import cash.p.terminal.core.managers.StellarKitManager
 import cash.p.terminal.core.managers.StellarKitWrapper
 import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionData
@@ -13,6 +15,7 @@ import cash.p.terminal.wallet.IAdapterManager
 import cash.p.terminal.wallet.MarketKitWrapper
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.Wallet
+import cash.p.terminal.wallet.entities.BalanceData
 import cash.p.terminal.wallet.entities.Coin
 import cash.p.terminal.wallet.entities.TokenType
 import cash.p.terminal.wallet.useCases.WalletUseCase
@@ -22,13 +25,19 @@ import io.horizontalsystems.core.entities.Blockchain
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.core.entities.Currency
 import io.horizontalsystems.stellarkit.StellarKit
+import io.horizontalsystems.stellarkit.TransactionError
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
 import io.mockk.unmockkAll
+import kotlin.test.assertFailsWith
 import kotlinx.coroutines.test.runTest
 import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -38,6 +47,7 @@ import org.koin.dsl.module
 import org.koin.test.KoinTest
 import org.koin.test.KoinTestRule
 import org.stellar.sdk.responses.TransactionResponse
+import java.io.IOException
 import java.math.BigDecimal
 
 class SendTransactionServiceStellarTest : KoinTest {
@@ -51,6 +61,8 @@ class SendTransactionServiceStellarTest : KoinTest {
     private val currencyManager = mockk<CurrencyManager>(relaxed = true)
     private val stellarKitManager = mockk<StellarKitManager>(relaxed = true)
     private val accountManager = mockk<IAccountManager>(relaxed = true)
+    private val pendingRegistrar = mockk<PendingTransactionRegistrar>(relaxed = true)
+    private val locallyCreatedTransactionRepository = mockk<LocallyCreatedTransactionRepository>(relaxed = true)
 
     private val recipient = "GBRECIPIENT"
     private val amount = BigDecimal("12.5")
@@ -70,7 +82,8 @@ class SendTransactionServiceStellarTest : KoinTest {
                 single<MarketKitWrapper> { marketKit }
                 single<CurrencyManager> { currencyManager }
                 single<IAppNumberFormatter> { mockk(relaxed = true) }
-                single<LocallyCreatedTransactionRepository> { mockk(relaxed = true) }
+                single { pendingRegistrar }
+                single { locallyCreatedTransactionRepository }
                 single<OfflineOperationGate> { mockk(relaxed = true) }
             }
         )
@@ -89,6 +102,8 @@ class SendTransactionServiceStellarTest : KoinTest {
         coEvery { adapterManager.awaitAdapterForWallet<ISendMemoAdapter>(any(), any()) } returns adapter
         every { adapterManager.getAdjustedBalanceData(any()) } returns null
         every { adapter.maxSpendableBalance } returns BigDecimal("100")
+        every { adapter.balanceData } returns BalanceData(BigDecimal("101"))
+        coEvery { pendingRegistrar.register(any()) } returns "row"
         every { currencyManager.baseCurrency } returns Currency("USD", "$", 2)
         every { marketKit.token(any()) } returns nativeToken
         every { marketKit.coinPrice(any(), any()) } returns null
@@ -125,6 +140,83 @@ class SendTransactionServiceStellarTest : KoinTest {
     }
 
     @Test
+    fun send_payment_registersDraftBeforeBroadcastAndStoresHash() = runTest {
+        send(nativeToken, memo = "123456")
+
+        coVerifyOrder {
+            pendingRegistrar.register(
+                match {
+                    it.amount == amount && it.toAddress == recipient && it.memo == "123456" &&
+                        it.sdkBalanceAtCreation == BigDecimal("101")
+                }
+            )
+            stellarKit.sendNative(any(), any(), any())
+            pendingRegistrar.updateTxId("row", "tx-hash")
+        }
+    }
+
+    @Test
+    fun send_refused_deletesTheRow() = runTest {
+        coEvery { stellarKit.sendNative(any(), any(), any()) } throws IllegalStateException("rejected")
+
+        assertFailsWith<IllegalStateException> { send(nativeToken, memo = "") }
+
+        coVerify { pendingRegistrar.deleteFailed("row") }
+    }
+
+    @Test
+    fun send_unknownOutcome_keepsTheRowWithItsHash() = runTest {
+        coEvery { stellarKit.sendNative(any(), any(), any()) } throws
+            TransactionMaybeSentException("tx-hash", nodeAnswer = null, cause = null)
+
+        assertFailsWith<TransactionMaybeSentException> { send(nativeToken, memo = "") }
+
+        coVerify { pendingRegistrar.updateTxId("row", "tx-hash") }
+        coVerify(exactly = 0) { pendingRegistrar.deleteFailed(any()) }
+        coVerify { locallyCreatedTransactionRepository.markCreated(any<Wallet>(), "tx-hash") }
+    }
+
+    @Test
+    fun send_kitCannotConfirmEnvelope_throwsMaybeSentWithHashAndCause() = runTest {
+        val unconfirmed = TransactionError.BroadcastUnconfirmed("tx-hash", IOException("lost"))
+
+        val error = assertFailsWith<TransactionMaybeSentException> {
+            sendEnvelope(
+                SendTransactionData.Stellar.WithTransactionEnvelope("envelope", amount, recipient),
+                failure = unconfirmed,
+            )
+        }
+
+        assertEquals("tx-hash", error.transactionHash)
+        assertSame(unconfirmed, error.cause)
+        coVerify { pendingRegistrar.updateTxId("row", "tx-hash") }
+    }
+
+    @Test
+    fun send_kitCannotConfirmPayment_throwsMaybeSent() = runTest {
+        coEvery { stellarKit.sendAsset(any(), any(), any(), any()) } throws
+            TransactionError.BroadcastUnconfirmed("tx-hash", IOException("lost"))
+
+        assertFailsWith<TransactionMaybeSentException> { send(assetToken, memo = "") }
+    }
+
+    @Test
+    fun send_envelopeWithPayment_registersDraft() = runTest {
+        sendEnvelope(SendTransactionData.Stellar.WithTransactionEnvelope("envelope", amount, recipient))
+
+        coVerify { pendingRegistrar.register(match { it.amount == amount && it.toAddress == recipient }) }
+        coVerify { pendingRegistrar.updateTxId("row", "tx-hash") }
+    }
+
+    @Test
+    fun send_envelopeOfUnknownContent_keepsNoRow() = runTest {
+        sendEnvelope(SendTransactionData.Stellar.WithTransactionEnvelope("envelope"))
+
+        coVerify { stellarKit.sendTransaction("envelope") }
+        coVerify(exactly = 0) { pendingRegistrar.register(any()) }
+    }
+
+    @Test
     fun create_stellarAssetToken_returnsStellarService() {
         val service = SendTransactionServiceFactory.create(assetToken)
 
@@ -134,6 +226,21 @@ class SendTransactionServiceStellarTest : KoinTest {
     private suspend fun send(token: Token, memo: String) {
         val service = SendTransactionServiceStellar(account, token)
         service.setSendTransactionData(SendTransactionData.Stellar.Regular(recipient, memo, amount))
+        service.send()
+    }
+
+    private suspend fun sendEnvelope(
+        data: SendTransactionData.Stellar.WithTransactionEnvelope,
+        failure: Throwable? = null,
+    ) {
+        mockkObject(StellarKit.Companion)
+        every { StellarKit.estimateFee(any()) } returns BigDecimal("0.00001")
+        coEvery { stellarKit.sendTransaction(any()) } answers {
+            failure?.let { throw it }
+            mockk { every { hash } returns "tx-hash" }
+        }
+        val service = SendTransactionServiceStellar(account, nativeToken)
+        service.setSendTransactionData(data)
         service.send()
     }
 

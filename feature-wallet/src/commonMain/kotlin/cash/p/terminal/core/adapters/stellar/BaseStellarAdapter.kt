@@ -9,6 +9,7 @@ import cash.p.terminal.core.OfflineStellarSignRequest
 import cash.p.terminal.core.OfflineTransactionAdapter
 import cash.p.terminal.core.OfflineTransactionStatusAdapter
 import cash.p.terminal.core.SignedOfflineStellarTransaction
+import cash.p.terminal.core.TransactionMaybeSentException
 import cash.p.terminal.core.canonicalTransactionHash
 import cash.p.terminal.core.hexToByteArray
 import cash.p.terminal.core.managers.StellarKitWrapper
@@ -17,6 +18,7 @@ import cash.p.terminal.core.toRawHexString
 import cash.p.terminal.wallet.IAdapter
 import cash.p.terminal.wallet.IBalanceAdapter
 import cash.p.terminal.wallet.IReceiveAdapter
+import io.horizontalsystems.stellarkit.TransactionError
 import io.horizontalsystems.stellarkit.models.RawTransactionBroadcastStatus
 import io.horizontalsystems.stellarkit.models.RawTransactionRetryMetadata
 import io.horizontalsystems.stellarkit.models.SignedRawStellarTransaction
@@ -85,6 +87,13 @@ abstract class BaseStellarAdapter(
         memo: String?,
     ): SignedRawStellarTransaction
 }
+
+internal inline fun <T> translatingStellarUnconfirmed(send: () -> T): T =
+    try {
+        send()
+    } catch (e: TransactionError.BroadcastUnconfirmed) {
+        throw TransactionMaybeSentException(e.txHash, nodeAnswer = null, cause = e)
+    }
 
 private fun OfflineBroadcastMetadata.Stellar.toStellarRetryMetadata() = RawTransactionRetryMetadata(
     sourceAccountId = sourceAccountId,

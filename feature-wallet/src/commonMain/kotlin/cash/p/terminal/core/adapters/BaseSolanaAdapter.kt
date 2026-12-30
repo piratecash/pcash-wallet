@@ -6,6 +6,7 @@ import cash.p.terminal.core.ISendSolanaAdapter
 import cash.p.terminal.core.OfflineBroadcastMetadata
 import cash.p.terminal.core.OfflineTransactionAdapter
 import cash.p.terminal.core.SignedOfflineSolanaTransaction
+import cash.p.terminal.core.TransactionMaybeSentException
 import cash.p.terminal.core.hexToByteArray
 import cash.p.terminal.entities.transactionrecords.solana.SolanaTransactionRecord
 import cash.p.terminal.wallet.IAdapter
@@ -14,6 +15,7 @@ import cash.p.terminal.wallet.IReceiveAdapter
 import cash.p.terminal.core.managers.SolanaKitWrapper
 import cash.p.terminal.core.managers.RawTransactionHex
 import io.horizontalsystems.solanakit.Signer
+import io.horizontalsystems.solanakit.SolanaKit
 import io.horizontalsystems.solanakit.models.FullTransaction
 import io.horizontalsystems.solanakit.models.RawTransactionBroadcastStatus
 import io.horizontalsystems.solanakit.models.RawTransactionRetryMetadata
@@ -53,8 +55,16 @@ abstract class BaseSolanaAdapter(
     override suspend fun send(rawTransaction: ByteArray): FullTransaction {
         val signer = signer ?: throw SolanaSignerNotInitializedException()
 
-        return solanaKit.sendRawTransaction(rawTransaction, signer)
+        return translatingUnconfirmed { solanaKit.sendRawTransaction(rawTransaction, signer) }
     }
+
+    // No node answer: the cause may be a transport error, and its text may hold the RPC URL with the key.
+    protected inline fun translatingUnconfirmed(send: () -> FullTransaction): FullTransaction =
+        try {
+            send()
+        } catch (e: SolanaKit.BroadcastUnconfirmed) {
+            throw TransactionMaybeSentException(e.signature, nodeAnswer = null, cause = e)
+        }
 
     override suspend fun broadcastRawTransaction(
         rawTransactionHex: String,

@@ -87,8 +87,10 @@ class SplAdapter(
     override suspend fun send(amount: BigDecimal, to: Address): FullTransaction {
         val signer = signer ?: throw SolanaSignerNotInitializedException()
 
-        return SafeSuspendedCall.executeSuspendable {
-            solanaKit.sendSpl(mintAddress, to, amount.movePointRight(decimal).toLong(), signer)
+        return translatingUnconfirmed {
+            SafeSuspendedCall.executeSuspendable {
+                solanaKit.sendSpl(mintAddress, to, amount.movePointRight(decimal).toLong(), signer)
+            }
         }
     }
 

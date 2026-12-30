@@ -15,6 +15,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.tooling.preview.Preview
+import cash.p.terminal.core.CautionWarningBlock
+import cash.p.terminal.core.HSCaution
 import cash.p.terminal.modules.evmfee.ButtonsGroupWithShade
 import cash.p.terminal.modules.sendevmtransaction.SectionView
 import cash.p.terminal.modules.walletconnect.WCVerifyAlertCard
@@ -24,6 +27,8 @@ import cash.p.terminal.resources.Button_Close
 import cash.p.terminal.resources.Button_Reject
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.ic_close_24
+import cash.p.terminal.resources.send_maybe_sent_description
+import cash.p.terminal.resources.send_maybe_sent_title
 import cash.p.terminal.strings.helpers.TranslatableString
 import cash.p.terminal.ui_compose.components.AppBar
 import cash.p.terminal.ui_compose.components.ButtonPrimaryDefault
@@ -79,6 +84,8 @@ internal fun WcRequestScreen(
             RequestButtons(
                 approveTitle = uiState.approveButtonTitle.getString(),
                 approveEnabled = uiState.runnable,
+                rejectEnabled = uiState.rejectEnabled,
+                caution = uiState.caution,
                 onApprove = viewModel::approve,
                 onReject = viewModel::reject,
             )
@@ -109,11 +116,14 @@ internal fun WcRequestScreen(
 private fun RequestButtons(
     approveTitle: String,
     approveEnabled: Boolean,
+    rejectEnabled: Boolean,
+    caution: HSCaution?,
     onApprove: () -> Unit,
     onReject: () -> Unit,
 ) {
     ButtonsGroupWithShade(modifier = Modifier.navigationBarsPadding()) {
         Column(Modifier.padding(horizontal = 24.dp)) {
+            caution?.let { CautionWarningBlock(it, Modifier.padding(bottom = 12.dp)) }
             ButtonPrimaryYellow(
                 modifier = Modifier.fillMaxWidth(),
                 title = approveTitle,
@@ -124,8 +134,28 @@ private fun RequestButtons(
             ButtonPrimaryDefault(
                 modifier = Modifier.fillMaxWidth(),
                 title = stringResource(Res.string.Button_Reject),
-                onClick = onReject
+                onClick = onReject,
+                enabled = rejectEnabled
             )
         }
+    }
+}
+
+@Preview
+@Composable
+private fun RequestButtonsMaybeSentPreview() {
+    ComposeAppTheme {
+        RequestButtons(
+            approveTitle = "Send",
+            approveEnabled = false,
+            rejectEnabled = false,
+            caution = HSCaution(
+                s = TranslatableString.ResString(Res.string.send_maybe_sent_title),
+                type = HSCaution.Type.Warning,
+                description = TranslatableString.ResString(Res.string.send_maybe_sent_description),
+            ),
+            onApprove = {},
+            onReject = {},
+        )
     }
 }

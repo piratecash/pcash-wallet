@@ -1,6 +1,8 @@
 package cash.p.terminal.modules.tonconnect
 
 import androidx.compose.animation.Crossfade
+import cash.p.terminal.core.CautionWarningBlock
+import cash.p.terminal.core.HSCaution
 import cash.p.terminal.core.userMessage
 import cash.p.terminal.resources.unknown_error
 import cash.p.terminal.resources.Send_Sending
@@ -12,18 +14,18 @@ import cash.p.terminal.resources.Button_Close
 import cash.p.terminal.resources.Send_Confirmation_YouSend
 import cash.p.terminal.resources.ton_connect_unknown_action_warning
 import cash.p.terminal.resources.ton_connect_action_unknown
+import cash.p.terminal.resources.send_maybe_sent_description
+import cash.p.terminal.resources.send_maybe_sent_title
 import cash.p.terminal.resources.Res
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import androidx.compose.ui.unit.dp
@@ -31,6 +33,9 @@ import cash.p.terminal.feature.wallet.rememberSecretAction
 import cash.p.terminal.entities.transactionrecords.ton.TonTransactionRecord
 import cash.p.terminal.entities.TransactionValue
 import cash.p.terminal.modules.confirm.ConfirmTransactionScreen
+import cash.p.terminal.modules.moneroconfigure.ScreenBackHandler
+import cash.p.terminal.modules.send.SendResult
+import cash.p.terminal.modules.send.SendResultHud
 import cash.p.terminal.modules.xtransaction.cells.AmountCellTV
 import cash.p.terminal.modules.xtransaction.cells.AmountColor
 import cash.p.terminal.modules.xtransaction.cells.AmountSign
@@ -46,19 +51,18 @@ import cash.p.terminal.modules.xtransaction.sections.ton.ContractCallSection
 import cash.p.terminal.modules.xtransaction.sections.ton.ContractDeploySection
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.navigateUpSafely
+import cash.p.terminal.strings.helpers.TranslatableString
 import cash.p.terminal.ui_compose.components.ButtonPrimaryDefault
 import cash.p.terminal.ui_compose.components.ButtonPrimaryYellow
-import cash.p.terminal.ui_compose.components.LocalHudMessenger
 import cash.p.terminal.ui_compose.components.SectionUniversalLawrence
-import cash.p.terminal.ui_compose.components.SnackbarDuration
 import cash.p.terminal.ui_compose.components.TextImportantError
 import cash.p.terminal.ui_compose.components.TextImportantWarning
 import cash.p.terminal.ui_compose.components.VSpacer
+import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.core.logger.AppLogger
 import io.horizontalsystems.tonkit.models.Action
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 @Composable
 fun TonConnectSendRequestScreen(
@@ -67,74 +71,44 @@ fun TonConnectSendRequestScreen(
 ) {
     val logger = remember { AppLogger("ton-connect request") }
     val uiState = viewModel.uiState
-    val hud = LocalHudMessenger.current
-    val sendingText = stringResource(Res.string.Send_Sending)
-    val doneText = stringResource(Res.string.Hud_Text_Done)
-    val coroutineScope = rememberCoroutineScope()
-    var buttonEnabled by remember { mutableStateOf(true) }
+    val sending = uiState.sendResult is SendResult.Sending
     val confirm = navigation.rememberSecretAction {
-        coroutineScope.launch {
-            buttonEnabled = false
-            hud.showInProgress(sendingText, SnackbarDuration.INDEFINITE)
-
-            try {
-                logger.info("click confirm button")
-                viewModel.confirm()
-            } catch (t: Throwable) {
-                logger.warning("failed", t)
-                hud.showError(t.userMessage)
-            }
-
-            buttonEnabled = true
+        try {
+            logger.info("click confirm button")
+            viewModel.confirm()
+        } catch (t: TonConnectSendRequestError) {
+            // The screen shows it as uiState.error.
+            logger.warning("failed", t)
         }
     }
 
-    // The indefinite Sending HUD would cover the Close button.
-    LaunchedEffect(uiState.error) {
-        if (uiState.error != null) hud.dismiss()
-    }
+    SendResultHud(uiState.sendResult, Res.string.Send_Sending, Res.string.Hud_Text_Done)
+
+    // The outcome must be seen, so the screen stays until it is known.
+    ScreenBackHandler(onBack = {}, isBackEnabled = sending)
 
     LaunchedEffect(uiState.success) {
         if (uiState.success) {
             logger.info("success")
-            hud.showSuccess(doneText)
             delay(1200)
             navigation.navigateUp()
         }
     }
 
     ConfirmTransactionScreen(
-        onClickBack = navigation::navigateUpSafely,
+        onClickBack = { if (!sending) navigation.navigateUpSafely() },
         onClickSettings = null,
         onClickClose = null,
         buttonsSlot = {
-            if (uiState.error != null) {
-                ButtonPrimaryDefault(
-                    modifier = Modifier.fillMaxWidth(),
-                    title = stringResource(Res.string.Button_Close),
-                    enabled = true,
-                    onClick = {
-                        navigation.navigateUpSafely()
-                    }
-                )
-            } else {
-                ButtonPrimaryYellow(
-                    modifier = Modifier.fillMaxWidth(),
-                    title = stringResource(Res.string.Button_Confirm),
-                    enabled = uiState.confirmEnabled && buttonEnabled,
-                    onClick = confirm
-                )
-                VSpacer(16.dp)
-                ButtonPrimaryDefault(
-                    modifier = Modifier.fillMaxWidth(),
-                    title = stringResource(Res.string.Button_Reject),
-                    enabled = uiState.rejectEnabled,
-                    onClick = {
-                        viewModel.reject()
-                        navigation.navigateUpSafely()
-                    }
-                )
-            }
+            TonConnectRequestButtons(
+                uiState = uiState,
+                onConfirm = confirm,
+                onReject = {
+                    viewModel.reject()
+                    navigation.navigateUpSafely()
+                },
+                onClose = navigation::navigateUpSafely,
+            )
         }
     ) {
         uiState.error?.let { error ->
@@ -160,6 +134,37 @@ fun TonConnectSendRequestScreen(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun ColumnScope.TonConnectRequestButtons(
+    uiState: TonConnectSendRequestUiState,
+    onConfirm: () -> Unit,
+    onReject: () -> Unit,
+    onClose: () -> Unit,
+) {
+    uiState.caution?.let { CautionWarningBlock(it, Modifier.padding(bottom = 12.dp)) }
+    if (uiState.error != null || uiState.caution != null) {
+        ButtonPrimaryDefault(
+            modifier = Modifier.fillMaxWidth(),
+            title = stringResource(Res.string.Button_Close),
+            onClick = onClose
+        )
+    } else {
+        ButtonPrimaryYellow(
+            modifier = Modifier.fillMaxWidth(),
+            title = stringResource(Res.string.Button_Confirm),
+            enabled = uiState.confirmEnabled,
+            onClick = onConfirm
+        )
+        VSpacer(16.dp)
+        ButtonPrimaryDefault(
+            modifier = Modifier.fillMaxWidth(),
+            title = stringResource(Res.string.Button_Reject),
+            enabled = uiState.rejectEnabled,
+            onClick = onReject
+        )
     }
 }
 
@@ -344,6 +349,32 @@ fun TonConnectRequestActionSection(
                     painter = null
                 )
             }
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun TonConnectRequestButtonsMaybeSentPreview() {
+    ComposeAppTheme {
+        Column {
+            TonConnectRequestButtons(
+                uiState = TonConnectSendRequestUiState(
+                    tonTransactionRecord = null,
+                    error = null,
+                    confirmEnabled = false,
+                    rejectEnabled = false,
+                    sendResult = SendResult.MaybeSent("hash"),
+                    caution = HSCaution(
+                        s = TranslatableString.ResString(Res.string.send_maybe_sent_title),
+                        type = HSCaution.Type.Warning,
+                        description = TranslatableString.ResString(Res.string.send_maybe_sent_description),
+                    ),
+                ),
+                onConfirm = {},
+                onReject = {},
+                onClose = {},
+            )
         }
     }
 }

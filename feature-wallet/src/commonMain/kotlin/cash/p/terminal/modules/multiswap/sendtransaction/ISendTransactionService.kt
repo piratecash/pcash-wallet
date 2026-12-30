@@ -6,6 +6,7 @@ import cash.p.terminal.core.EvmError
 import cash.p.terminal.core.LocalizedException
 import cash.p.terminal.core.MoneroSpendReadiness
 import cash.p.terminal.core.ServiceState
+import cash.p.terminal.core.TransactionMaybeSentException
 import cash.p.terminal.core.toResString
 import cash.p.terminal.core.unwrapIoCause
 import cash.p.terminal.core.userMessage
@@ -89,10 +90,17 @@ abstract class ISendTransactionService<T>(protected val token: Token) :
     /**
      * The last cancellable point before an irreversible signature or broadcast: a flow opened online
      * must not reach the network if the chain was switched to offline meanwhile.
+     *
+     * @throws TransactionMaybeSentException when the outcome is unknown; a normal return means "sent"
      */
     suspend fun send(mevProtectionEnabled: Boolean = false): SendTransactionResult {
         offlineOperationGate.requireOnline(wallet)
-        return sendTransaction(mevProtectionEnabled)
+        return try {
+            sendTransaction(mevProtectionEnabled)
+        } catch (e: TransactionMaybeSentException) {
+            markTransactionCreated(e.transactionHash)
+            throw e
+        }
     }
 
     protected abstract suspend fun sendTransaction(mevProtectionEnabled: Boolean = false): SendTransactionResult
@@ -128,9 +136,16 @@ abstract class ISendTransactionService<T>(protected val token: Token) :
         locallyCreatedTransactionRepository.markCreated(wallet, transactionHash)
     }
 
-    /** After a failure before the broadcast the same transaction can be sent again, so nothing may block it. */
+    /**
+     * After a failure before the broadcast the same transaction can be sent again, so nothing may block it.
+     * An unknown outcome is not a failure: the screen shows its own warning.
+     */
     protected fun failureCautions(error: Throwable): List<CautionViewItem> =
-        if (error.isBeforeBroadcast()) emptyList() else listOf(sendFailureCaution(error))
+        if (error.isBeforeBroadcast() || error is TransactionMaybeSentException) {
+            emptyList()
+        } else {
+            listOf(sendFailureCaution(error))
+        }
 
     /** What a failed [send] shows to the user. */
     open fun sendFailureCaution(error: Throwable): CautionViewItem = createCaution(error)

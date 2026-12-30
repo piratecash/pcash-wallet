@@ -72,7 +72,12 @@ sealed class SendTransactionData {
             override val recipientAddress: String = address
         }
 
-        data class WithTransactionEnvelope(val transactionEnvelope: String) : Stellar()
+        /** [amount] and [recipient] describe a payment for the pending row; without them no row is kept. */
+        data class WithTransactionEnvelope(
+            val transactionEnvelope: String,
+            val amount: BigDecimal? = null,
+            val recipient: String? = null,
+        ) : Stellar()
     }
 
     class Ton(

@@ -53,6 +53,24 @@ class SendTransactionResultTest {
     }
 
     @Test
+    fun unconfirmedResult_evmHash_canonicalHashIsBare() {
+        val result = SendTransactionResult.Unconfirmed(uid = "0xabc", depositLinkUid = "0xabc")
+
+        assertEquals("0xabc", result.getRecordUid())
+        assertEquals("abc", result.getCanonicalTxHash())
+        assertEquals("0xabc", result.getDepositLinkUid())
+    }
+
+    @Test
+    fun unconfirmedResult_withoutRecordUid_isOnlyLinkedByTheDeposit() {
+        val result = SendTransactionResult.Unconfirmed(uid = null, depositLinkUid = "message-hash")
+
+        assertEquals("message-hash", result.getDepositLinkUid())
+        assertNull(result.getRecordUid())
+        assertNull(result.getCanonicalTxHash())
+    }
+
+    @Test
     fun getDepositLinkUid_otherChain_isTheRecordUid() {
         val result = SendTransactionResult.Btc(uid = "u", canonicalHashReversedHex = "h")
 

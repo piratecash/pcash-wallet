@@ -3,12 +3,16 @@ package cash.p.terminal.core
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import cash.p.terminal.resources.Alert_TitleWarning
 import cash.p.terminal.resources.Res
+import cash.p.terminal.resources.ic_attention_20
 import cash.p.terminal.resources.ic_attention_24
 import cash.p.terminal.strings.helpers.TranslatableString
 import cash.p.terminal.ui_compose.components.TextImportantError
+import cash.p.terminal.ui_compose.components.TextImportantWarning
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.stringResource
 
 open class HSCaution(
     val s: TranslatableString,
@@ -40,6 +44,34 @@ fun CautionErrorBlock(caution: HSCaution, modifier: Modifier = Modifier) {
         title = caution.getString().takeIf { description != null },
         icon = caution.icon,
     )
+}
+
+@Composable
+fun CautionWarningBlock(caution: HSCaution, modifier: Modifier = Modifier) {
+    val description = caution.getDescription()
+    TextImportantWarning(
+        modifier = modifier,
+        text = description ?: caution.getString(),
+        title = if (description != null) caution.getString() else stringResource(Res.string.Alert_TitleWarning),
+        icon = Res.drawable.ic_attention_20,
+    )
+}
+
+@Preview
+@Composable
+private fun CautionWarningBlockPreview() {
+    ComposeAppTheme {
+        CautionWarningBlock(
+            HSCaution(
+                s = TranslatableString.PlainString("Transfer may have been sent"),
+                type = HSCaution.Type.Warning,
+                description = TranslatableString.PlainString(
+                    "The network did not confirm the transfer, but it may have gone out. " +
+                        "Check the transaction history before sending again.\nNetwork response: SERVER_BUSY"
+                ),
+            )
+        )
+    }
 }
 
 @Preview

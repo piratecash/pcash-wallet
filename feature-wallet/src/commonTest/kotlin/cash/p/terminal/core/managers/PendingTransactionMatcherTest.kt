@@ -2,6 +2,7 @@ package cash.p.terminal.core.managers
 
 import cash.p.terminal.entities.TransactionValue
 import cash.p.terminal.entities.transactionrecords.PendingTransactionRecord
+import cash.p.terminal.entities.transactionrecords.TransactionRecord
 import cash.p.terminal.entities.transactionrecords.TransactionRecordType
 import cash.p.terminal.entities.transactionrecords.bitcoin.BitcoinTransactionRecord
 import cash.p.terminal.entities.transactionrecords.ton.TonTransactionRecord
@@ -341,6 +342,70 @@ class PendingTransactionMatcherTest {
             matcher.isMatchingRealRecord(pendingTonSwap(token, TON_ROUTER_RAW, amount, MESSAGE_HASH), hashless)
         )
         assertTrue(matcher.isMatchingRealRecord(pendingTonSwap(token, TON_ROUTER_RAW, amount), withHash))
+    }
+
+    @Test
+    fun matchScoreForRealRecord_failedStellarPaymentThenItsRepeat_doesNotTakeTheRowOfTheRepeat() {
+        val failedPayment = realPayment(BlockchainType.Stellar, "failed-hash", failed = true)
+
+        assertFalse(matcher.isMatchingRealRecord(pendingPayment(BlockchainType.Stellar, "repeat-hash"), failedPayment))
+        assertFalse(matcher.isMatchingRealRecord(pendingPayment(BlockchainType.Stellar, ""), failedPayment))
+    }
+
+    @Test
+    fun matchScoreForRealRecord_twoIdenticalPaymentsWithKnownHashes_matchesOnlyItsOwn() {
+        listOf(BlockchainType.Stellar, BlockchainType.Monero).forEach { type ->
+            val pending = pendingPayment(type, "own-hash")
+
+            assertEquals(1.0, matcher.matchScoreForRealRecord(pending, realPayment(type, "own-hash")).confidence)
+            assertFalse(matcher.isMatchingRealRecord(pending, realPayment(type, "other-hash")))
+        }
+    }
+
+    @Test
+    fun matchScoreForRealRecord_rowWithoutHash_matchesTheSentPayment() {
+        listOf(BlockchainType.Stellar, BlockchainType.Monero).forEach { type ->
+            assertTrue(matcher.isMatchingRealRecord(pendingPayment(type, ""), realPayment(type, "real-hash")))
+        }
+    }
+
+    private fun paymentToken(type: BlockchainType) = Token(
+        coin = Coin(uid = "coin", name = "Coin", code = "COIN"),
+        blockchain = Blockchain(type = type, name = "Chain", eip3091url = null),
+        type = TokenType.Native,
+        decimals = 7,
+    )
+
+    private fun pendingPayment(type: BlockchainType, hash: String) = PendingTransactionRecord(
+        uid = "pending",
+        transactionHash = hash,
+        timestamp = 1_000L,
+        source = transactionSource(paymentToken(type)),
+        token = paymentToken(type),
+        amount = BigDecimal.ONE,
+        toAddress = "recipient",
+        fromAddress = "",
+        expiresAt = 2_000L,
+        memo = null,
+    )
+
+    private fun realPayment(type: BlockchainType, hash: String, failed: Boolean = false) = object : TransactionRecord(
+        uid = hash,
+        transactionHash = hash,
+        transactionIndex = 0,
+        blockHeight = 1,
+        confirmationsThreshold = 1,
+        timestamp = 1_005L,
+        failed = failed,
+        source = transactionSource(paymentToken(type)),
+        transactionRecordType = when (type) {
+            BlockchainType.Stellar -> TransactionRecordType.STELLAR_OUTGOING
+            else -> TransactionRecordType.MONERO_OUTGOING
+        },
+        token = paymentToken(type),
+        to = listOf("recipient"),
+    ) {
+        override val mainValue = TransactionValue.CoinValue(paymentToken(type), BigDecimal.ONE.negate())
     }
 
     private fun pendingMwebPegIn(amount: BigDecimal) = PendingTransactionRecord(

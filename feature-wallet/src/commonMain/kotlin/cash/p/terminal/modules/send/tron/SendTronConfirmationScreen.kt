@@ -20,6 +20,7 @@ import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import cash.p.terminal.core.CautionWarningBlock
 import cash.p.terminal.core.HSCaution
 import cash.p.terminal.modules.amount.AmountInputModeViewModel
 
@@ -48,13 +49,10 @@ import cash.p.terminal.ui_compose.components.TextImportantError
 import cash.p.terminal.ui_compose.components.TextImportantWarning
 import cash.p.terminal.ui_compose.components.VSpacer
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
-import cash.p.terminal.strings.helpers.TranslatableString
-import androidx.compose.ui.tooling.preview.Preview
 import kotlinx.coroutines.delay
 import kotlin.reflect.KClass
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.ic_attention_20
-import cash.p.terminal.resources.Alert_TitleWarning
 import cash.p.terminal.resources.Button_Retry
 import cash.p.terminal.resources.Error
 import cash.p.terminal.resources.FeeInfo_TronActivationFee_Description
@@ -338,40 +336,8 @@ private fun Cautions(cautions: List<HSCaution>) {
                     )
                 }
 
-                HSCaution.Type.Warning -> {
-                    val description = caution.getDescription()
-                    val title = if (description != null) {
-                        caution.getString()
-                    } else {
-                        stringResource(Res.string.Alert_TitleWarning)
-                    }
-                    TextImportantWarning(
-                        modifier = modifier,
-                        text = description ?: caution.getString(),
-                        title = title,
-                        icon = Res.drawable.ic_attention_20
-                    )
-                }
+                HSCaution.Type.Warning -> CautionWarningBlock(caution, modifier)
             }
         }
-    }
-}
-
-@Preview
-@Composable
-private fun CautionsMaybeSentPreview() {
-    ComposeAppTheme {
-        Cautions(
-            listOf(
-                HSCaution(
-                    s = TranslatableString.PlainString("Transfer may have been sent"),
-                    type = HSCaution.Type.Warning,
-                    description = TranslatableString.PlainString(
-                        "The network did not confirm the transfer, but it may have gone out. " +
-                            "Check the transaction history before sending again.\nNetwork response: SERVER_BUSY"
-                    ),
-                )
-            )
-        )
     }
 }

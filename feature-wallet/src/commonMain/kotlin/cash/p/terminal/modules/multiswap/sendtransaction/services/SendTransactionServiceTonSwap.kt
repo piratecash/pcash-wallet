@@ -10,6 +10,7 @@ import cash.p.terminal.core.getFeeTokenBalance
 import cash.p.terminal.core.ethereum.CautionViewItem
 import cash.p.terminal.core.isNative
 import cash.p.terminal.core.managers.PendingTransactionRegistrar
+import cash.p.terminal.core.managers.settleFailed
 import cash.p.terminal.core.moreThanZero
 import cash.p.terminal.core.providers.SharedAppConfig
 import cash.p.terminal.entities.CoinValue
@@ -287,9 +288,7 @@ class SendTransactionServiceTonSwap(
 
             return SendTransactionResult.Ton(SendResult.Sent(), message.messageHash)
         } catch (e: Throwable) {
-            pendingTxId?.let {
-                pendingRegistrar.deleteFailed(it)
-            }
+            pendingRegistrar.settleFailed(pendingTxId, e)
             cautions = failureCautions(e)
             emitState()
             throw e
