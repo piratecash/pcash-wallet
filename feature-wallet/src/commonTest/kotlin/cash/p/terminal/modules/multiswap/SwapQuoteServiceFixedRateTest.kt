@@ -3,6 +3,8 @@ package cash.p.terminal.modules.multiswap
 import cash.p.terminal.core.usecase.FetchSwapQuotesUseCase
 import cash.p.terminal.modules.multiswap.providers.IFixedRateSwapProvider
 import cash.p.terminal.modules.multiswap.providers.IMultiSwapProvider
+import cash.p.terminal.network.pirate.data.entity.CexProviderFlags
+import cash.p.terminal.network.pirate.data.entity.FeatureFlags
 import cash.p.terminal.wallet.entities.TokenType
 import io.horizontalsystems.core.entities.BlockchainType
 import io.mockk.coEvery
@@ -37,6 +39,7 @@ abstract class SwapQuoteServiceFixedRateFixture : SwapQuoteServiceTestFixture() 
     }
     protected val other = mockProvider("other").also { every { it.title } returns "Other" }
     protected val disabledIds = MutableStateFlow(emptySet<String>())
+    protected val flags = MutableStateFlow(FeatureFlags())
 
     /** The best floating quote belongs to [fixedProvider]. */
     protected val fetch = mockk<FetchSwapQuotesUseCase>(relaxed = true) {
@@ -71,7 +74,7 @@ abstract class SwapQuoteServiceFixedRateFixture : SwapQuoteServiceTestFixture() 
         direction: SwapAmountDirection = SwapAmountDirection.In,
         routeResolver: MultiSwapRouteResolver? = null,
     ): SwapQuoteService =
-        createService(listOf(fixedProvider, other), testScheduler, disabledIds, fetch, routeResolver).also {
+        createService(listOf(fixedProvider, other), testScheduler, disabledIds, fetch, routeResolver, flags).also {
             it.enter(BigDecimal("2"), direction)
             advanceUntilIdle()
         }
@@ -133,6 +136,20 @@ class SwapQuoteServiceFixedRateTest : SwapQuoteServiceFixedRateFixture() {
 
         assertFalse(service.state.fixedRateEnabled)
         assertEquals("other", service.state.quote?.provider?.id)
+    }
+
+    @Test
+    fun setFixedRateEnabled_switchedOffByServer_staysFloatingAndOfferSaysWhy() = runTest {
+        flags.value = FeatureFlags(cexProviders = mapOf("fixed" to CexProviderFlags(fixedRateEnabled = false)))
+        val service = floatingService()
+
+        service.setFixedRateEnabled(true)
+        advanceUntilIdle()
+
+        assertFalse(service.state.fixedRateEnabled)
+        assertEquals("fixed", service.state.quote?.provider?.id)
+        assertEquals(FixedRateOffer.NotInProvider("Fixed"), service.fixedRateOffer.value)
+        coVerify(exactly = 0) { fetchFixedRateQuoteUseCase(any(), any(), any(), any(), any()) }
     }
 
     @Test

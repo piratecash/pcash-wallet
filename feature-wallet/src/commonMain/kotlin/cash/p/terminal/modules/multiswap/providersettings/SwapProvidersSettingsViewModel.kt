@@ -8,9 +8,10 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
 
 class SwapProvidersSettingsViewModel(
-    private val registry: SwapProvidersRegistry,
+    registry: SwapProvidersRegistry,
     private val repository: SwapProvidersRepository,
 ) : ViewModelUiState<SwapProvidersSettingsUiState>() {
+    private val offer = registry.offer()
 
     init {
         viewModelScope.launch {
@@ -20,7 +21,7 @@ class SwapProvidersSettingsViewModel(
 
     override fun createState(): SwapProvidersSettingsUiState =
         SwapProvidersSettingsUiState(
-            items = registry.providers
+            items = offer.providers
                 .sortedBy { it.title.lowercase() }
                 .map { provider ->
                     SwapProviderItem(

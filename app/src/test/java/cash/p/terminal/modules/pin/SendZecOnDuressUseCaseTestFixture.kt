@@ -27,6 +27,7 @@ import cash.p.terminal.wallet.entities.TokenQuery
 import cash.p.terminal.wallet.entities.TokenType
 import cash.p.zcash.AddressReceivers
 import cash.p.zcash.Addresses
+import cash.p.zcash.BroadcastResult
 import cash.p.zcash.ZcashAddressKind
 import cash.p.zcash.ZcashException
 import cash.p.zcash.ZcashSdk
@@ -227,7 +228,7 @@ abstract class SendZecOnDuressUseCaseTestFixture {
             every { stop() } just runs
             coEvery { validate(any()) } returns ZcashAdapter.ZCashAddressType.Unified
             coEvery { estimateFee(any(), any(), any()) } returns ZcashFeeEstimate.Planned(BigDecimal("0.0001"))
-            coEvery { send(any(), any(), any()) } returns "a".repeat(64)
+            coEvery { send(any(), any(), any()) } returns BroadcastResult(errorCode = 0, message = "a".repeat(64))
         }.also {
             if (synced) syncFlow.tryEmit(Unit)
         }

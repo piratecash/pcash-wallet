@@ -12,6 +12,7 @@ import cash.p.terminal.modules.contacts.DeleteContactsPinSettings
 import cash.p.terminal.core.AppUpdateStorage
 import cash.p.terminal.core.AppVersionStorage
 import cash.p.terminal.core.BalanceSettingsStorage
+import cash.p.terminal.core.FeatureFlagsStorage
 import cash.p.terminal.core.IRestoreSettingsStorage
 import cash.p.terminal.core.NetworkSettingsStorage
 import cash.p.terminal.core.ReleaseNotesStorage
@@ -309,11 +310,13 @@ internal val desktopWalletModule = module {
         BalanceSettingsStorage::class, BitcoinUnitProvider::class, TransactionSettingsStorage::class,
         NetworkSettingsStorage::class,
         ReleaseNotesStorage::class, AppVersionStorage::class, SwapProvidersStorage::class, AppUpdateStorage::class,
+        FeatureFlagsStorage::class,
     )
     single<InstallSourceProvider> { DesktopInstallSourceProvider(DesktopOs.current) }
     single { GooglePlayUpdateAvailabilityProvider { GooglePlayUpdateAvailability.NotAvailable } }
     singleOf(::DesktopAppUpdateLauncher) bind AppUpdateLauncher::class
     singleOf(::DesktopUpdateAutoCheck)
+    singleOf(::DesktopFeatureFlagsRefresh)
     single<PlatformChainSupport> { DesktopPlatformChainSupport }
     single<PlatformOperationSupport> { DesktopPlatformOperationSupport }
     single<BalanceHideOnFlipHandler> { DesktopBalanceHideOnFlipHandler }

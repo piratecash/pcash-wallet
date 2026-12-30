@@ -9,6 +9,7 @@ import cash.p.terminal.core.encodeManualAssetOrder
 import cash.p.terminal.core.IMarketStorage
 import cash.p.terminal.core.tryOrNull
 import cash.p.terminal.core.utils.delegate
+import cash.p.terminal.core.utils.nullableString
 import cash.p.terminal.core.valueOrDefault
 import cash.p.terminal.entities.AppVersion
 import cash.p.terminal.entities.LaunchPage
@@ -47,8 +48,6 @@ import kotlinx.coroutines.flow.update
 import java.util.UUID
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
-import kotlin.properties.ReadWriteProperty
-import kotlin.reflect.KProperty
 
 @Suppress("VariableNaming") // SharedPreferences keys use UPPER_SNAKE_CASE by convention
 class LocalStorageManager(
@@ -627,25 +626,17 @@ class LocalStorageManager(
 
     override var marketPageSize by preferences.delegate("market_page_size", 10)
 
-    override var marketMetricsPreset by nullableString("market_metrics_preset")
+    override var marketMetricsPreset by preferences.nullableString("market_metrics_preset")
 
-    override var marketPeriod by nullableString("market_period")
+    override var marketPeriod by preferences.nullableString("market_period")
 
-    override var marketCoinsSorting by nullableString("market_coins_sorting")
+    override var marketCoinsSorting by preferences.nullableString("market_coins_sorting")
 
     override var marketCustomMetrics: List<String>
         get() = preferences.getString(MARKET_CUSTOM_METRICS, null)?.split(",")?.filter { it.isNotEmpty() }.orEmpty()
         set(value) {
             preferences.edit { putString(MARKET_CUSTOM_METRICS, value.joinToString(",")) }
         }
-
-    private fun nullableString(key: String) = object : ReadWriteProperty<Any, String?> {
-        override fun getValue(thisRef: Any, property: KProperty<*>) = preferences.getString(key, null)
-
-        override fun setValue(thisRef: Any, property: KProperty<*>, value: String?) {
-            preferences.edit { putString(key, value) }
-        }
-    }
 
     override var relaunchBySettingChange: Boolean
         get() = preferences.getBoolean(RELAUNCH_BY_SETTING_CHANGE, false)

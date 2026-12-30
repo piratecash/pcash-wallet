@@ -28,7 +28,10 @@ import androidx.navigation3.runtime.NavBackStack
 import cash.p.terminal.core.AppearanceSettingsStore
 import cash.p.terminal.core.IClipboardManager
 import cash.p.terminal.core.managers.AppVersionManager
+import cash.p.terminal.core.managers.FeatureFlagsRepository
 import cash.p.terminal.core.managers.ReleaseNotesManager
+import cash.p.terminal.network.pirate.data.entity.FeatureFlags
+import cash.p.terminal.network.pirate.data.entity.MarketsFlags
 import cash.p.terminal.entities.LaunchPage
 import cash.p.terminal.modules.backuplocal.fullbackup.BackupManagerPage
 import cash.p.terminal.modules.blockchainsettings.BlockchainSettingsPage
@@ -82,6 +85,7 @@ class DesktopMainPageDesktopTest {
     private val systemLocale: Locale = Locale.getDefault()
     private val activeAccountState = MutableStateFlow<ActiveAccountState>(ActiveAccountState.NotLoaded)
     private val accountList = MutableStateFlow<List<Account>>(emptyList())
+    private val flags = MutableStateFlow(FeatureFlags())
     private var statusError = Color.Unspecified
     private var navigation = HSNavigation(NavBackStack<HSPage>(DesktopMainPage()))
 
@@ -91,6 +95,9 @@ class DesktopMainPageDesktopTest {
         DesktopTestGraph.startUnlocked()
         loadKoinModules(
             module {
+                single<FeatureFlagsRepository> {
+                    mockk { every { flags } returns this@DesktopMainPageDesktopTest.flags }
+                }
                 single<IAccountManager> {
                     mockk(relaxed = true) {
                         every { activeAccountStateFlow } returns activeAccountState
@@ -334,6 +341,21 @@ class DesktopMainPageDesktopTest {
 
         runOnIdle { appearanceStore().marketsTabEnabled = true }
         onNodeWithContentDescription(MARKETS).assertExists()
+    }
+
+    @Test
+    fun marketsTab_switchedOffByServer_opensBalanceAndComesBack() = runDesktopComposeUiTest {
+        appearanceStore().launchPage = LaunchPage.Market
+        showApp()
+        onNodeWithContentDescription(MARKETS).assertIsSelected()
+
+        runOnIdle { flags.value = FeatureFlags(markets = MarketsFlags(enabled = false)) }
+        onNodeWithContentDescription(MARKETS).assertDoesNotExist()
+        onNodeWithContentDescription(BALANCE).assertIsSelected()
+
+        runOnIdle { flags.value = FeatureFlags() }
+        onNodeWithContentDescription(MARKETS).assertExists()
+        assertTrue(appearanceStore().marketsTabEnabled)
     }
 
     @Test

@@ -2620,6 +2620,11 @@ Proceed only if you\u0027re sure.</string>
     <string name="update_source_fdroid">F-Droid</string>
     <string name="update_source_github">GitHub</string>
     <string name="file_size_megabytes">%1$d MB</string>
+    <string name="zcash_sapling_pause_title">Possible Sapling pause</string>
+    <string name="zcash_sapling_pause_text">Withdrawals from Sapling may be paused from %1$s. It is better to move your coins from ZEC Shielded (Sapling) to a ZEC Unified address in advance.</string>
+    <string name="zcash_sapling_pause_text_key_wallet">Withdrawals from Sapling may be paused from %1$s. This wallet was created from a key, without a seed phrase. It is better to move your coins in advance to the ZEC Unified address of a wallet that has a seed phrase: after a pause, regaining access with a key may take longer or be impossible.</string>
+    <string name="zcash_sapling_paused_queued">Sapling withdrawals are paused. The transfer is queued; if it does not go through, the coins remain yours.</string>
+    <string name="zcash_sapling_paused_raw">Sapling withdrawals are paused. If the transfer does not go through, the coins remain yours.</string>
     <string name="balance_zcash_migration_required">Migration Required</string>
     <string name="balance_zcash_migration_title">Migration to Ironwood</string>
     <string name="balance_zcash_migration_description">Zcash network upgrade:\nMove your ZEC from Orchard to the new Ironwood pool. Your funds are safe.</string>

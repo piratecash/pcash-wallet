@@ -2,6 +2,7 @@ package cash.p.terminal.modules.balance.token
 
 import cash.p.terminal.core.MoneroSpendReadiness
 import cash.p.terminal.core.managers.HistoryRescanState
+import cash.p.terminal.core.managers.SaplingPauseWarning
 import cash.p.terminal.wallet.StackingType
 import cash.p.terminal.modules.balance.BalanceViewItem
 import cash.p.terminal.modules.balance.DefaultBalanceXRateRepository
@@ -161,6 +162,7 @@ class TokenBalanceModule {
         val historyRescan: HistoryRescanUiState? = null,
         val excludedFromTotal: Boolean = false,
         val isWalletActive: Boolean = true,
+        val saplingPauseWarning: SaplingPauseWarning? = null,
     ) {
         val moneroKeyImageSyncRequired: Boolean
             get() =

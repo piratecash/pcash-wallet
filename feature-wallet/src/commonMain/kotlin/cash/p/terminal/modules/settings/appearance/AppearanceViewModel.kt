@@ -2,6 +2,7 @@ package cash.p.terminal.modules.settings.appearance
 
 import androidx.lifecycle.viewModelScope
 import cash.p.terminal.core.AppearanceSettingsStore
+import cash.p.terminal.core.managers.FeatureFlagsRepository
 import io.horizontalsystems.core.ViewModelUiState
 
 import cash.p.terminal.entities.LaunchPage
@@ -17,6 +18,7 @@ class AppearanceViewModel(
     private val themeService: ThemeService,
     private val balanceViewTypeManager: BalanceViewTypeManager,
     private val localStorage: AppearanceSettingsStore,
+    private val featureFlagsRepository: FeatureFlagsRepository,
 ) : ViewModelUiState<AppearanceUIState>() {
     private var launchScreenOptions = launchScreenService.optionsFlow.value
     private var themeOptions = themeService.optionsFlow.value
@@ -45,12 +47,16 @@ class AppearanceViewModel(
                     handleUpdatedBalanceViewType(buildBalanceViewTypeSelect(it))
                 }
         }
+        viewModelScope.launch {
+            featureFlagsRepository.flags.collect { emitState() }
+        }
     }
 
     override fun createState() = AppearanceUIState(
         launchScreenOptions = launchScreenOptions,
         themeOptions = themeOptions,
         balanceViewTypeOptions = balanceViewTypeOptions,
+        marketsTabAvailable = featureFlagsRepository.flags.value.markets.enabled,
         marketsTabHidden = marketsTabHidden,
         balanceTabButtonsHidden = balanceTabButtonsHidden,
         selectedTheme = themeService.selectedTheme,
@@ -127,6 +133,7 @@ data class AppearanceUIState(
     val launchScreenOptions: Select<LaunchPage>,
     val themeOptions: Select<ThemeType>,
     val balanceViewTypeOptions: Select<BalanceViewType>,
+    val marketsTabAvailable: Boolean,
     val marketsTabHidden: Boolean,
     val balanceTabButtonsHidden: Boolean,
     val selectedTheme: ThemeType,

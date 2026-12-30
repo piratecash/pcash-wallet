@@ -17,6 +17,7 @@ private fun AppearanceScreenPreview() {
                 launchScreenOptions = Select(LaunchPage.Auto, LaunchPage.entries),
                 themeOptions = Select(ThemeType.Dark, ThemeType.entries),
                 balanceViewTypeOptions = Select(BalanceViewType.CoinThenFiat, BalanceViewType.entries),
+                marketsTabAvailable = true,
                 marketsTabHidden = false,
                 balanceTabButtonsHidden = false,
                 selectedTheme = ThemeType.Dark,

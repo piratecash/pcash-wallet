@@ -2221,6 +2221,11 @@ La aplicación le permite crear una copia de seguridad con una contraseña senci
     <string name="update_interval_day_full">1 día</string>
     <string name="update_interval_week_full">1 semana</string>
     <string name="update_interval_month_full">1 mes</string>
+    <string name="zcash_sapling_pause_title">Posible pausa de Sapling</string>
+    <string name="zcash_sapling_pause_text">A partir del %1$s podrían pausarse los retiros desde Sapling. Es mejor transferir con antelación las monedas de ZEC Shielded (Sapling) a una dirección ZEC Unified.</string>
+    <string name="zcash_sapling_pause_text_key_wallet">A partir del %1$s podrían pausarse los retiros desde Sapling. Esta billetera se creó a partir de una clave, sin frase semilla. Es mejor transferir con antelación las monedas a la dirección ZEC Unified de una billetera con frase semilla: tras una pausa, recuperar el acceso con la clave puede tardar más o ser imposible.</string>
+    <string name="zcash_sapling_paused_queued">Los retiros de Sapling están en pausa. La transferencia espera en cola; si no se completa, las monedas seguirán siendo suyas.</string>
+    <string name="zcash_sapling_paused_raw">Los retiros de Sapling están en pausa. Si la transferencia no se completa, las monedas seguirán siendo suyas.</string>
     <string name="balance_zcash_migration_required">Migración requerida</string>
     <string name="balance_zcash_migration_title">Migración a Ironwood</string>
     <string name="balance_zcash_migration_description">Actualización de la red Zcash:\nMueva su ZEC del pool Orchard al nuevo pool Ironwood. Sus fondos están seguros.</string>

@@ -9,11 +9,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.navigation3.runtime.NavBackStack
+import cash.p.terminal.core.managers.FeatureFlagsRepository
 import cash.p.terminal.modules.manageaccount.ManageAccountPage
 import cash.p.terminal.modules.managewallets.ManageWalletsPage
 import cash.p.terminal.modules.settings.about.AboutPage
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
+import cash.p.terminal.network.pirate.data.entity.FeatureFlags
+import cash.p.terminal.network.pirate.data.entity.MarketsFlags
 import cash.p.terminal.shared.DesktopTestGraph
 import cash.p.terminal.shared.desktop.session.mnemonicAccount
 import cash.p.terminal.shared.desktop.vault.DesktopVault
@@ -28,8 +31,11 @@ import cash.p.terminal.wallet.IAccountManager
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.koin.core.context.GlobalContext
+import org.koin.core.context.loadKoinModules
+import org.koin.dsl.module
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -43,10 +49,18 @@ class DesktopMenuDispatchDesktopTest {
     private val mainPage = DesktopMainPage()
     private val navigation = HSNavigation(NavBackStack<HSPage>(mainPage))
     private val account: Account = mnemonicAccount(isBackedUp = true)
+    private val flags = MutableStateFlow(FeatureFlags())
 
     @BeforeTest
     fun setUp() {
         DesktopTestGraph.startUnlocked()
+        loadKoinModules(
+            module {
+                single<FeatureFlagsRepository> {
+                    mockk { every { flags } returns this@DesktopMenuDispatchDesktopTest.flags }
+                }
+            }
+        )
     }
 
     @AfterTest
@@ -103,6 +117,18 @@ class DesktopMenuDispatchDesktopTest {
     }
 
     @Test
+    fun execute_showMarketsSwitchedOffByServer_ignored() {
+        actions().execute(DesktopMenuCommand.ShowBalance)
+        flags.value = FeatureFlags(markets = MarketsFlags(enabled = false))
+        actions().execute(DesktopMenuCommand.ShowMarket)
+        assertEquals(MainDestination.Balance, mainPage.selectedTab)
+
+        flags.value = FeatureFlags()
+        actions().execute(DesktopMenuCommand.ShowMarket)
+        assertEquals(MainDestination.Market, mainPage.selectedTab)
+    }
+
+    @Test
     fun execute_walletSettings_opensTheActiveAccount() {
         actions().execute(DesktopMenuCommand.WalletSettings)
 
@@ -136,7 +162,7 @@ class DesktopMenuDispatchDesktopTest {
             navigation = navigation,
             vault = vault(),
             accountManager = mockk<IAccountManager>(relaxed = true) { every { activeAccount } returns account },
-            appearanceStore = GlobalContext.get().get(),
+            marketsTabVisibility = GlobalContext.get().get(),
             balanceHiddenManager = mockk(relaxed = true),
             appExit = mockk(relaxed = true),
             urlOpener = mockk(relaxed = true),

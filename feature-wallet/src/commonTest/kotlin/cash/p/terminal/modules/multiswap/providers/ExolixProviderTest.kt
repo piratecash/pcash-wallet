@@ -29,6 +29,7 @@ import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -120,14 +121,7 @@ class ExolixProviderTest {
     fun fetchQuote_twoPairsAtOnce_secondDoesNotWaitForFirst() = runTest(dispatcher) {
         coEvery { exolixRepository.getRate(any(), any(), any(), any(), any(), any()) } coAnswers {
             delay(1_000)
-            ExolixRate(
-                fromAmount = BigDecimal.ONE,
-                toAmount = BigDecimal.TEN,
-                rate = BigDecimal.TEN,
-                minAmount = BigDecimal.ZERO,
-                withdrawMin = BigDecimal.ZERO,
-                maxAmount = null,
-            )
+            exolixRate()
         }
         val provider = createProvider()
 
@@ -136,6 +130,19 @@ class ExolixProviderTest {
             .awaitAll()
 
         assertEquals(1_000, currentTime)
+    }
+
+    @Test
+    fun fetchQuoteAndFinalQuote_anyPair_useFloatingRateWithoutGuaranteedMinimum() = runTest(dispatcher) {
+        coEvery { exolixRepository.getRate(any(), any(), any(), any(), any(), any()) } returns exolixRate()
+        val provider = createProvider()
+
+        provider.fetchQuote(tokenIn, tokenOut, BigDecimal.ONE, emptyMap())
+        val finalQuote = provider.fetchFinalQuote()
+
+        coVerify { exolixRepository.getRate(any(), any(), any(), any(), any(), rateType = "float") }
+        coVerify { exolixRepository.createTransaction(match { it.rateType == "float" }) }
+        assertNull(finalQuote.amountOutMin)
     }
 
     private suspend fun ExolixProvider.fetchFinalQuote(
@@ -158,6 +165,15 @@ class ExolixProviderTest {
         memoNeeded = memoNeeded,
         memoName = null,
         contract = null,
+    )
+
+    private fun exolixRate() = ExolixRate(
+        fromAmount = BigDecimal.ONE,
+        toAmount = BigDecimal.TEN,
+        rate = BigDecimal.TEN,
+        minAmount = BigDecimal.ZERO,
+        withdrawMin = BigDecimal.ZERO,
+        maxAmount = null,
     )
 
     private fun exolixTransaction(memo: String? = null) = ExolixTransaction(

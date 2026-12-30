@@ -5,7 +5,11 @@ import cash.p.terminal.entities.LaunchPage
 import cash.p.terminal.modules.balance.BalanceViewTypeManager
 import cash.p.terminal.modules.theme.ThemeService
 import cash.p.terminal.modules.theme.ThemeType
+import cash.p.terminal.network.pirate.data.entity.FeatureFlags
+import cash.p.terminal.network.pirate.data.entity.MarketsFlags
 import cash.p.terminal.wallet.balance.BalanceViewType
+import io.mockk.every
+import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,6 +28,7 @@ import kotlin.test.assertTrue
 class AppearanceViewModelTest {
 
     private val store = FakeAppearanceSettingsStore()
+    private val flags = MutableStateFlow(FeatureFlags())
 
     @Before
     fun setUp() {
@@ -40,6 +45,7 @@ class AppearanceViewModelTest {
         themeService = ThemeService(store),
         balanceViewTypeManager = BalanceViewTypeManager(store),
         localStorage = store,
+        featureFlagsRepository = mockk { every { flags } returns this@AppearanceViewModelTest.flags },
     )
 
     @Test
@@ -84,6 +90,21 @@ class AppearanceViewModelTest {
 
         assertEquals(LaunchPage.Market, store.launchPage)
         assertTrue(store.marketsTabEnabled)
+    }
+
+    @Test
+    fun marketsTabAvailable_switchedByServer_followsTheFlagAndKeepsTheUserSetting() {
+        store.launchPage = LaunchPage.Market
+        val viewModel = createViewModel()
+        assertTrue(viewModel.uiState.marketsTabAvailable)
+
+        flags.value = FeatureFlags(markets = MarketsFlags(enabled = false))
+        assertFalse(viewModel.uiState.marketsTabAvailable)
+
+        flags.value = FeatureFlags()
+        assertTrue(viewModel.uiState.marketsTabAvailable)
+        assertTrue(store.marketsTabEnabled)
+        assertEquals(LaunchPage.Market, store.launchPage)
     }
 
     @Test

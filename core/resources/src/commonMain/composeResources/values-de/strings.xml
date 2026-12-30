@@ -2221,6 +2221,11 @@ Die App ermöglicht es Ihnen, aus Bequemlichkeit ein Backup mit einem einfachen 
     <string name="update_interval_day_full">1 Tag</string>
     <string name="update_interval_week_full">1 Woche</string>
     <string name="update_interval_month_full">1 Monat</string>
+    <string name="zcash_sapling_pause_title">Mögliche Sapling-Pause</string>
+    <string name="zcash_sapling_pause_text">Ab dem %1$s könnten Auszahlungen aus Sapling pausiert werden. Übertragen Sie Ihre Coins besser im Voraus von ZEC Shielded (Sapling) an eine ZEC-Unified-Adresse.</string>
+    <string name="zcash_sapling_pause_text_key_wallet">Ab dem %1$s könnten Auszahlungen aus Sapling pausiert werden. Diese Wallet wurde aus einem Schlüssel ohne Seed-Phrase erstellt. Übertragen Sie Ihre Coins besser im Voraus an die ZEC-Unified-Adresse einer Wallet mit Seed-Phrase: Nach einer Pause kann es länger dauern oder unmöglich sein, den Zugriff per Schlüssel wiederherzustellen.</string>
+    <string name="zcash_sapling_paused_queued">Auszahlungen aus Sapling sind pausiert. Die Überweisung wartet; gelingt sie nicht, bleiben die Coins Ihre.</string>
+    <string name="zcash_sapling_paused_raw">Auszahlungen aus Sapling sind pausiert. Gelingt die Überweisung nicht, bleiben die Coins Ihre.</string>
     <string name="balance_zcash_migration_required">Migration erforderlich</string>
     <string name="balance_zcash_migration_title">Migration zu Ironwood</string>
     <string name="balance_zcash_migration_description">Zcash-Netzwerk-Upgrade:\nVerschieben Sie Ihre ZEC vom Orchard-Pool zum neuen Ironwood-Pool. Ihre Gelder sind sicher.</string>

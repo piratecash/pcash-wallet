@@ -2221,6 +2221,11 @@
     <string name="update_interval_day_full">1일</string>
     <string name="update_interval_week_full">1주일</string>
     <string name="update_interval_month_full">1개월</string>
+    <string name="zcash_sapling_pause_title">Sapling 일시 중단 가능성</string>
+    <string name="zcash_sapling_pause_text">%1$s부터 Sapling 출금이 일시 중단될 수 있습니다. ZEC Shielded(Sapling)의 코인을 미리 ZEC Unified 주소로 옮기는 것이 좋습니다.</string>
+    <string name="zcash_sapling_pause_text_key_wallet">%1$s부터 Sapling 출금이 일시 중단될 수 있습니다. 이 지갑은 시드 문구 없이 키로 만들어졌습니다. 시드 문구가 있는 지갑의 ZEC Unified 주소로 코인을 미리 옮기는 것이 좋습니다. 중단된 뒤에는 키로 접근 권한을 복구하는 데 더 오래 걸리거나 불가능할 수 있습니다.</string>
+    <string name="zcash_sapling_paused_queued">Sapling 출금이 일시 중단되었습니다. 송금은 대기 중이며, 완료되지 않으면 코인은 그대로 남습니다.</string>
+    <string name="zcash_sapling_paused_raw">Sapling 출금이 일시 중단되었습니다. 송금이 완료되지 않으면 코인은 그대로 남습니다.</string>
     <string name="balance_zcash_migration_required">마이그레이션 필요</string>
     <string name="balance_zcash_migration_title">Ironwood로 마이그레이션</string>
     <string name="balance_zcash_migration_description">Zcash 네트워크 업그레이드:\nZEC를 Orchard 풀에서 새로운 Ironwood 풀로 이동하세요. 자금은 안전합니다.</string>

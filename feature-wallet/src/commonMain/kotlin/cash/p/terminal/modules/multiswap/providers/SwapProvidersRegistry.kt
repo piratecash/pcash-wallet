@@ -1,20 +1,18 @@
 package cash.p.terminal.modules.multiswap.providers
 
+import cash.p.terminal.core.managers.FeatureFlagsRepository
 import cash.p.terminal.modules.multiswap.providers.backendswap.BackendSwapProvidersFactory
-import cash.p.terminal.modules.multiswap.providers.backendswap.BackendSwapProvidersRepository
 
 class SwapProvidersRegistry(
     changeNowProvider: ChangeNowProvider,
     quickexProvider: QuickexProvider,
-    // Temporarily hidden; restore together with the list entry below.
-    // exolixProvider: ExolixProvider,
+    exolixProvider: ExolixProvider,
     baltexProvider: BaltexProvider,
-    // Hidden until YiFi gets a feature flag; restore together with the list entry below.
-    // yiFiProvider: YiFiProvider,
+    yiFiProvider: YiFiProvider,
     stonFiProvider: StonFiProvider,
     unstoppableProvidersFactory: UnstoppableProvidersFactory,
-    private val backendSwapProvidersRepository: BackendSwapProvidersRepository,
     private val backendSwapProvidersFactory: BackendSwapProvidersFactory,
+    private val featureFlagsRepository: FeatureFlagsRepository,
 ) {
     private val staticProviders: List<IMultiSwapProvider> = listOf(
         OneInchProvider,
@@ -25,18 +23,21 @@ class SwapProvidersRegistry(
         UniswapV3Provider,
         changeNowProvider,
         quickexProvider,
-        // exolixProvider,
+        exolixProvider,
         baltexProvider,
-        // yiFiProvider,
+        yiFiProvider,
         ThorChainProvider,
         MayaProvider,
         AllBridgeProvider,
         stonFiProvider
     ) + unstoppableProvidersFactory.create()
 
-    val providers: List<IMultiSwapProvider>
-        get() = staticProviders + backendSwapProvidersFactory.providers(backendSwapProvidersRepository.providers.value)
+    /** Includes the ones the server has switched off: a started swap still needs its name and icon. */
+    internal val allProviders: List<IMultiSwapProvider>
+        get() = staticProviders + backendSwapProvidersFactory.providers
 
     fun findById(id: String): IMultiSwapProvider? =
-        providers.firstOrNull { it.id == id }
+        allProviders.firstOrNull { it.id == id }
+
+    fun offer() = SwapProvidersOffer(this, featureFlagsRepository.flags.value)
 }
