@@ -1,3 +1,33 @@
+## 🚀 Version 2.6.271 Update
+_Release date: December 30, 2026_
+
+### 🔒 Security and Privacy
+
+- **Added private Zcash history lookup (PIR)**
+  Enable Private lookup in Zcash blockchain settings to look up history for transparent and post-quantum addresses without sending the addresses to the server in plain text. A compatible server is required. If lookup fails, the app won't switch to public requests without your approval. The transactions themselves remain public. The Zcash SDK was updated to 1.9.2.
+
+- **Added protection against accidental duplicate transfers after a connection loss**
+  On Solana, TON, Stellar, Monero, and EVM networks, the app checks whether a transfer reached the network. If the result is unclear, it warns that the transfer may have been sent and prevents a resend from the same screen.
+
+- **Fixed Tangem backup card verification before a reset**
+  On Android, the app only allows a backup card to be reset after verifying that it belongs to the selected wallet.
+
+### ⚙️ Improvements
+
+- **Added a warning about a possible pause in Sapling withdrawals**
+  Wallets holding funds in the Sapling pool can show a warning. It lists the proposed date and explains that you can move funds to your own ZEC Unified address in advance. The app doesn't move funds automatically.
+
+- **Minimum swap amounts now apply per centralized provider**
+  If an amount is below one provider's minimum, the app can still request quotes from others. This limit doesn't apply to DEX swaps.
+
+- **Swap provider and Markets availability can change without an app update**
+  The list of centralized providers and fixed-rate availability can update without reinstalling the app. Existing swaps remain in your history and their statuses continue to update.
+
+### 🖥️ Desktop
+
+- **Fixed theme consistency**
+  The send screen and other screens now follow the theme selected in the app. On Linux, System mode also follows system theme changes without restarting the app.
+
 ## 🚀 Version 2.5.270 Update
 _Release date: December 29, 2026_
 
