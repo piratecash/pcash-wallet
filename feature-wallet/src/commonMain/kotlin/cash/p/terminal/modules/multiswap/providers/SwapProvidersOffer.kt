@@ -1,6 +1,7 @@
 package cash.p.terminal.modules.multiswap.providers
 
 import cash.p.terminal.network.pirate.data.entity.FeatureFlags
+import java.math.BigDecimal
 
 /** Taken once per screen, so new flags never change the providers under open quotes or a confirmation. */
 class SwapProvidersOffer(
@@ -16,6 +17,10 @@ class SwapProvidersOffer(
         (provider as? IFixedRateSwapProvider)?.takeIf {
             isOffered(it) && flags.cexProviders[it.id]?.fixedRateEnabled != false
         }
+
+    /** Null for a DEX: it quotes any amount. */
+    fun cexMinimumUsd(provider: IMultiSwapProvider): BigDecimal? =
+        if (provider.isCex) flags.cexMinAmountUsd(provider.id) else null
 
     private fun isOffered(provider: IMultiSwapProvider): Boolean =
         flags.cexProviders[provider.id]?.enabled != false

@@ -1,5 +1,7 @@
 package cash.p.terminal.modules.multiswap
 
+import cash.p.terminal.modules.multiswap.providers.IMultiSwapProvider
+import cash.p.terminal.modules.multiswap.providers.SwapProvidersOffer
 import cash.p.terminal.network.pirate.domain.useCase.FiatCurrencyRateService
 import cash.p.terminal.wallet.Token
 import io.horizontalsystems.core.CurrencyManager
@@ -12,7 +14,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
-/** Swaps worth less than $1 are not quoted by CEX providers. */
+/** Checks a typed amount against the minimums of the CEX providers, which the server sets in dollars. */
 class CexMinimumAmount(
     private val assetFiatRateService: AssetFiatRateService,
     private val currencyManager: CurrencyManager,
@@ -21,19 +23,14 @@ class CexMinimumAmount(
     @Volatile
     private var failedRateLookup: Pair<String, Instant>? = null
 
-    /**
-     * Token amount worth $1, rounded up for display, when [amount] is below it;
-     * null when CEX may be quoted (enough, or price unknown).
-     */
-    suspend fun belowMinimum(token: Token, amount: BigDecimal): BigDecimal? =
-        minimum(token)?.takeIf { amount < it }?.roundUpToSignificantDigits(4)
+    suspend fun check(token: Token, amount: BigDecimal, providersOffer: SwapProvidersOffer) =
+        CexAmountCheck(amount, token.decimals, price(token), providersOffer)
 
-    private suspend fun minimum(token: Token): BigDecimal? {
+    private suspend fun price(token: Token): TokenPrice? {
         val currency = currencyManager.baseCurrency
         val price = assetFiatRateService.rate(token, currency)?.takeIf { it > BigDecimal.ZERO } ?: return null
         val oneUsd = oneUsdIn(currency.code) ?: return null
-        // FiatService's arithmetic: a typed "$1" turns into exactly this amount.
-        return oneUsd.divide(price, token.decimals, RoundingMode.DOWN)
+        return TokenPrice(price, oneUsd)
     }
 
     /** A failed lookup is not retried for a minute, so an outage does not delay every DEX search. */
@@ -43,6 +40,29 @@ class CexMinimumAmount(
         val rate = withTimeoutOrNull(2.seconds) { fiatCurrencyRateService.usdtToCurrencyRate(currencyCode) }
         if (rate == null) failedRateLookup = currencyCode to Clock.System.now()
         return rate
+    }
+}
+
+/** Both in the base currency. */
+class TokenPrice(val oneToken: BigDecimal, val oneUsd: BigDecimal)
+
+/** Null [price] limits no CEX: an unknown price must not cost the user a swap. */
+class CexAmountCheck(
+    private val amount: BigDecimal,
+    private val decimals: Int,
+    private val price: TokenPrice?,
+    private val providersOffer: SwapProvidersOffer,
+) {
+    fun quotable(providers: List<IMultiSwapProvider>): List<IMultiSwapProvider> =
+        providers.filter { unmetMinimum(it) == null }
+
+    /** The minimum of [provider], rounded up for display, when the amount is below it. */
+    fun unmetMinimum(provider: IMultiSwapProvider): BigDecimal? {
+        val price = price ?: return null
+        val minimumUsd = providersOffer.cexMinimumUsd(provider) ?: return null
+        // FiatService's arithmetic: a typed "$1" turns into exactly the $1 minimum.
+        val minimum = (minimumUsd * price.oneUsd).divide(price.oneToken, decimals, RoundingMode.DOWN)
+        return minimum.takeIf { amount < it }?.roundUpToSignificantDigits(4)
     }
 }
 

@@ -2,6 +2,7 @@ package cash.p.terminal.modules.multiswap.providers
 
 import cash.p.terminal.modules.multiswap.providers.backendswap.BackendSwapProvider
 import cash.p.terminal.modules.multiswap.providers.backendswap.BackendSwapProvidersFactory
+import cash.p.terminal.network.pirate.data.entity.CexFlags
 import cash.p.terminal.network.pirate.data.entity.CexProviderFlags
 import cash.p.terminal.network.pirate.data.entity.FeatureFlags
 import io.mockk.every
@@ -12,6 +13,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.math.BigDecimal
 
 class SwapProvidersRegistryTest {
 
@@ -94,6 +96,24 @@ class SwapProvidersRegistryTest {
 
         setFlags("changenow" to CexProviderFlags(enabled = false, fixedRateEnabled = true))
         assertNull(registry.offer().fixedRateProvider(changeNow))
+    }
+
+    @Test
+    fun cexMinimumUsd_ownMinimumElseCommon_nullForDex() {
+        every { changeNow.isCex } returns true
+        every { exolix.isCex } returns true
+        flags.value = FeatureFlags(
+            cex = CexFlags(BigDecimal.TEN),
+            cexProviders = mapOf("changenow" to CexProviderFlags(minAmountUsd = BigDecimal("2.5"))),
+        )
+        val offer = registry.offer()
+
+        flags.value = FeatureFlags()
+
+        assertEquals(BigDecimal("2.5"), offer.cexMinimumUsd(changeNow))
+        assertEquals(BigDecimal.TEN, offer.cexMinimumUsd(exolix))
+        assertNull(offer.cexMinimumUsd(stonFi))
+        assertEquals(BigDecimal.ONE, registry.offer().cexMinimumUsd(changeNow))
     }
 
     private fun setFlags(vararg providers: Pair<String, CexProviderFlags>) {

@@ -7,6 +7,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.math.BigDecimal
 import kotlin.test.assertFailsWith
 
 class FeatureFlagsTest {
@@ -69,6 +70,40 @@ class FeatureFlagsTest {
     }
 
     @Test
+    fun cexMinAmountUsd_ownMinimumWinsOverTheCommonOne() {
+        val flags = FeatureFlags.parse(
+            """{
+              "cex": {"min_amount_usd": "10"},
+              "cex_providers": {
+                "changenow": {"enabled": true, "fixed_rate_enabled": true},
+                "quickex": {"enabled": true, "min_amount_usd": "25"},
+                "baltex": {"min_amount_usd": "0.5"}
+              }
+            }"""
+        )
+
+        assertEquals(BigDecimal("25"), flags.cexMinAmountUsd("quickex"))
+        assertEquals(BigDecimal("0.5"), flags.cexMinAmountUsd("baltex"))
+        assertEquals(BigDecimal("10"), flags.cexMinAmountUsd("changenow"))
+        assertEquals(BigDecimal("10"), flags.cexMinAmountUsd("p_changelly"))
+        assertEquals(BigDecimal("10"), flags.cexMinAmountUsd("not_listed"))
+    }
+
+    @Test
+    fun cexMinAmountUsd_notSet_fallsBack() {
+        listOf("null", "\"\"").forEach { notSet ->
+            val providers = """"cex_providers": {"quickex": {"min_amount_usd": $notSet}}"""
+
+            val common = FeatureFlags.parse("""{"cex": {"min_amount_usd": "10"}, $providers}""")
+            val none = FeatureFlags.parse("""{"cex": {"min_amount_usd": $notSet}, $providers}""")
+
+            assertEquals(BigDecimal("10"), common.cexMinAmountUsd("quickex"))
+            assertEquals(BigDecimal.ONE, none.cexMinAmountUsd("quickex"))
+        }
+        assertEquals(BigDecimal.ONE, FeatureFlags.parse("{}").cexMinAmountUsd("quickex"))
+    }
+
+    @Test
     fun parse_unknownFields_areIgnored() {
         val flags = FeatureFlags.parse(
             """{"dex": {"enabled": false}, "markets": {"enabled": false, "mode": 2}, "sdk": {"ton": {}}}"""
@@ -86,6 +121,8 @@ class FeatureFlagsTest {
             """{"markets": []}""",
             """{"markets": {"enabled": 42}}""",
             """{"cex_providers": null}""",
+            """{"cex": {"min_amount_usd": "ten"}}""",
+            """{"cex_providers": {"quickex": {"min_amount_usd": "25$"}}}""",
         ).forEach { text ->
             assertFailsWith<IllegalArgumentException>(text) { FeatureFlags.parse(text) }
         }
