@@ -29,9 +29,17 @@ with zipfile.ZipFile(skiko_natives) as jar:
 # Holds the natives of every system; skiko.library.path makes Skiko load the extracted ones instead.
 skiko_natives.unlink()
 assert hashlib.sha256((app / "skiko-windows-x64.dll").read_bytes()).hexdigest() == (app / "skiko-windows-x64.dll.sha256").read_text().strip()
-assert {f.stem for f in (app / "resources").glob("*.dll")} == {
-    "sqlcipher_jni", "beam_sdk_kmp", "openpnp-capture", "jnidispatch", "monerujo", "zcash_sdk_kmp", "dashjbls", "usb4java", "hidapi"
+# Keep in sync with packagedNativeLibraries in desktopApp/build.gradle.kts.
+expected_dlls = {
+    "sqlcipher_jni.dll", "beam_sdk_kmp.dll", "openpnp-capture.dll", "jnidispatch.dll",
+    "monerujo.dll", "zcash_sdk_kmp.dll", "dashjbls.dll", "usb4java.dll", "hidapi.dll",
 }
+actual_dlls = {f.name for f in (app / "resources").glob("*.dll") if f.is_file()}
+if actual_dlls != expected_dlls:
+    raise RuntimeError(
+        f"Windows DLL mismatch: missing={sorted(expected_dlls - actual_dlls)}, "
+        f"unexpected={sorted(actual_dlls - expected_dlls)}"
+    )
 with zipfile.ZipFile(app / "pcash-desktop.jar") as jar:
     assert "cash/p/terminal/desktop/MainKt.class" in jar.namelist()
 jars = [app / "pcash-desktop.jar"] + sorted(p for p in app.glob("*.jar") if p.name != "pcash-desktop.jar")
