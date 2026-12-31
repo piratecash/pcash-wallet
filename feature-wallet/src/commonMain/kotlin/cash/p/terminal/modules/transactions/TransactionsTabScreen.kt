@@ -3,6 +3,8 @@ package cash.p.terminal.modules.transactions
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -544,10 +546,12 @@ private fun TransactionListContent(
                 item { TransactionPeriodEndFooter() }
             }
         }
-        HideBalanceOverlay(
-            currentStickyDate, uiState.balanceHidden,
-            onToggleBalanceVisibility, Modifier.align(Alignment.TopStart)
-        )
+        Box(Modifier.align(Alignment.TopStart)) {
+            // Stops taps to the list behind but still drags it. Not a parent of the toggle:
+            // it would take the first tap while the list is moving.
+            Spacer(Modifier.matchParentSize().scrollable(listState, Orientation.Vertical, reverseDirection = true))
+            HideBalanceOverlay(currentStickyDate, uiState.balanceHidden, onToggleBalanceVisibility)
+        }
     }
 }
 
@@ -557,10 +561,9 @@ private fun HideBalanceOverlay(
     dateHeader: String?,
     balanceHidden: Boolean,
     onToggle: () -> Unit,
-    modifier: Modifier = Modifier
 ) {
     Column(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .background(ComposeAppTheme.colors.backgroundBase)
     ) {

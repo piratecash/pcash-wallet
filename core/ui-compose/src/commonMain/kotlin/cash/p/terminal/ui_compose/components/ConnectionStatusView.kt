@@ -1,15 +1,16 @@
 package cash.p.terminal.ui_compose.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import cash.p.terminal.manager.IConnectivityManager
@@ -28,7 +29,8 @@ fun ConnectionStatusView(
         initial = true
     )
     if (connectionManager.torEnabled) {
-        TorStatusView(modifier = modifier)
+        // Taps on the strip must not reach the content behind it.
+        TorStatusView(modifier = modifier.pointerInput(Unit) {})
     } else if (!isConnected) {
         NoConnectionView(modifier = modifier)
     }
@@ -36,15 +38,18 @@ fun ConnectionStatusView(
 
 @Composable
 internal fun NoConnectionView(modifier: Modifier = Modifier) {
-    Text(
-        text = stringResource(Res.string.Hud_Text_NoInternet),
-        style = ComposeAppTheme.typography.micro,
-        textAlign = TextAlign.Center,
-        color = ComposeAppTheme.colors.surfacePrimary,
+    Surface(
         modifier = modifier
             .fillMaxWidth()
-            .height(20.dp)
-            .background(ComposeAppTheme.colors.statusError)
-            .wrapContentHeight(Alignment.CenterVertically)
-    )
+            .height(20.dp),
+        color = ComposeAppTheme.colors.statusError,
+    ) {
+        Text(
+            text = stringResource(Res.string.Hud_Text_NoInternet),
+            style = ComposeAppTheme.typography.micro,
+            textAlign = TextAlign.Center,
+            color = ComposeAppTheme.colors.surfacePrimary,
+            modifier = Modifier.wrapContentHeight(Alignment.CenterVertically)
+        )
+    }
 }

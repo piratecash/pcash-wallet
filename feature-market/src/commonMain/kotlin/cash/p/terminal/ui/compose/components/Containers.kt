@@ -1,10 +1,10 @@
 package cash.p.terminal.ui.compose.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,35 +30,33 @@ fun BoxTyler44(
 fun Box44(
     borderTop: Boolean = false,
     borderBottom: Boolean = false,
-    color: Color? = null,
+    color: Color = ComposeAppTheme.colors.transparent,
     content: @Composable () -> Unit
 ) {
-    val colorModifier = when {
-        color != null -> Modifier.background(color)
-        else -> Modifier
-    }
-    Box(
+    Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .height(44.dp)
-            .then(colorModifier)
+            .height(44.dp),
+        color = color,
     ) {
-        if (borderTop) {
-            HorizontalDivider(
-                thickness = 1.dp,
-                color = ComposeAppTheme.colors.borderDivider,
-                modifier = Modifier.align(Alignment.TopCenter)
-            )
-        }
+        Box {
+            if (borderTop) {
+                HorizontalDivider(
+                    thickness = 1.dp,
+                    color = ComposeAppTheme.colors.borderDivider,
+                    modifier = Modifier.align(Alignment.TopCenter)
+                )
+            }
 
-        if (borderBottom) {
-            HorizontalDivider(
-                thickness = 1.dp,
-                color = ComposeAppTheme.colors.borderDivider,
-                modifier = Modifier.align(Alignment.BottomCenter)
-            )
-        }
+            if (borderBottom) {
+                HorizontalDivider(
+                    thickness = 1.dp,
+                    color = ComposeAppTheme.colors.borderDivider,
+                    modifier = Modifier.align(Alignment.BottomCenter)
+                )
+            }
 
-        content.invoke()
+            content.invoke()
+        }
     }
 }
