@@ -816,11 +816,9 @@ fun TransactionInfoSection(
                     is TransactionInfoViewItem.SpeedUpCancel -> {
                         add {
                             TransactionInfoSpeedUpCell(
-                                transactionHash = viewItem.transactionHash,
-                                blockchainType = viewItem.blockchainType,
+                                record = viewItem.record,
                                 availability = viewItem.availability,
                                 wallet = viewItem.wallet,
-                                evmKitWrapper = viewItem.evmKitWrapper,
                                 navigation = navigation
                             )
                         }

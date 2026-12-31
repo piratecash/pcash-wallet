@@ -424,8 +424,17 @@
     <string name="FeeSettings_RiskOfGettingStuck">Для обеспечения быстрого выполнения транзакции максимальная ставка вознаграждения (вычитаются максимальные чаевые для майнера) должна быть выше текущей базовой ставки вознаграждения. В противном случае транзакция может оставаться на рассмотрении до тех пор, пока не будет выполнено условие.</string>
     <string name="FeeSettings_Overpricing_Title">Слишком высокая комиссия</string>
     <string name="FeeSettings_Overpricing">Установленная комиссия за транзакцию больше чем требуется для обработки этой транзакции.</string>
-    <string name="FeeSettings_FeeRate">Ставка комиссии (SAT/BYTE)</string>
+    <string name="FeeSettings_FeeRate">Ставка комиссии (sat/vB)</string>
     <string name="FeeSettings_FeeRate_RecommendedInfo">Это рекомендуемое значение для попадания в следующие 2 блока</string>
+    <string name="fee_speed_slow">Медленно</string>
+    <string name="fee_speed_standard">Стандартно</string>
+    <string name="fee_speed_fast">Быстро</string>
+    <string name="fee_speed_slow_time">~1 час</string>
+    <string name="fee_speed_standard_time">~30 мин</string>
+    <string name="fee_speed_fast_time">~10 мин</string>
+    <string name="fee_speed_manual">Вручную</string>
+    <string name="fee_set_manually">Задать вручную</string>
+    <string name="fee_rate">Ставка комиссии</string>
     <string name="FeeSettings_FeeRate_Info">Блокчейн требует от пользователей оплаты сетевых сборов при отправке транзакций. Комиссия выше, когда в сети проходит много транзакций.\n\nКошелек P.CASH оценивает комиссию на основе текущей активности блокчейна и рекомендует оптимальное значение для того, чтобы транзакция была обработана в разумные сроки.\n\nРекомендованная ставка комиссии показана как количество сатоши, которое пользователь должен заплатить за один байт транзакции. Таким образом, общая сумма комиссии зависит от общего размера транзакции, который измеряется в байтах.\n\n\nПользователи могут использовать предусмотренные элементы управления, чтобы увеличить или уменьшить значение ставки комиссии. Изменение ставки комиссии изменяет общую плату за транзакцию, которую заплатит пользователь.\n\n\nУстановка комиссии ниже рекомендуемого значения может привести к тому, что транзакция будет находиться в ожидании в течение нескольких часов или будет отклонена. Чем ниже значение, тем больше времени потребуется для подтверждения транзакции. Для транзакций, где важен приоритет, мы рекомендуем установить более высокую ставку комиссии.</string>
     <string name="warning_inaccurate_commission">Не удалось точно рассчитать комиссию сети. Мы подставили примерное значение, но транзакция может не пройти или комиссия может быть выше нормы.</string>
     <!--Fee Info -->
@@ -907,7 +916,7 @@
     <string name="TransactionInfo_Sent">Отправлено</string>
     <string name="TransactionInfo_Approved">Разрешено</string>
     <string name="TransactionInfo_Resend">Отправить повторно</string>
-    <string name="TransactionInfo_SpeedUp">Ускорение</string>
+    <string name="TransactionInfo_SpeedUp">Ускорить</string>
     <string name="TransactionInfo_SpamWarning">Эта транзакция подозрительна и может быть мошенничеством. \nПожалуйста, не копируйте никакие адреса из этой транзакции.</string>
     <string name="TransactionInfo_SpeedUpDescription">Это действие попытается аннулировать предыдущую транзакцию, переотправив ее с более высокой комиссией.</string>
 
@@ -996,7 +1005,12 @@
     <string name="TransactionInfoOptions_Cancel_Button">Отменить транзакцию</string>
     <string name="TransactionInfoOptions_Warning_TransactionInBlock">Транзакция уже в блоке</string>
     <string name="TransactionInfoOptions_Rbf_ReplacedTransactions">Замененные транзакции</string>
-    <string name="TransactionInfoOptions_Rbf_FeeTitle">Комиссия (Sat)</string>
+    <string name="speed_up_current_fee">Текущая комиссия</string>
+    <string name="speed_up_surcharge">Доплата</string>
+    <string name="speed_up_description">Транзакция будет заменена новой с более высокой комиссией. Сумма и получатель не изменятся.</string>
+    <string name="speed_up_description_reduced">Транзакция будет заменена новой с более высокой комиссией. Получатель тот же.</string>
+    <string name="speed_up_reduced_title">Сумма уменьшится</string>
+    <string name="speed_up_reduced_text">На балансе не хватает на доплату. Разницу возьмём из суммы перевода: получатель получит %1$s вместо %2$s.</string>
     <string name="TransactionInfoOptions_Rbf_FeeTooLow">Комиссия слишком низкая</string>
     <string name="TransactionInfoOptions_Rbf_NotEnabled">RBF (Replace-By-Fee) не активирован</string>
     <string name="TransactionInfoOptions_Rbf_UnableToReplace">Не удается заменить</string>

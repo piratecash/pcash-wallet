@@ -3,14 +3,11 @@ package cash.p.terminal.modules.transactionInfo
 import cash.p.terminal.entities.SwapProviderTransaction.Companion.FINISHED_STATUSES
 import cash.p.terminal.entities.UnstoppableProviderTitles
 import cash.p.terminal.modules.multiswap.support.swapProviderSupport
-import cash.p.terminal.wallet.policy.PlatformOperation
-import cash.p.terminal.wallet.policy.PlatformOperationSupport
 import cash.p.beam.BeamTransactionDirection
 import cash.p.beam.BeamTransactionStatus
 import cash.p.terminal.resources.monero_confirmations
 import cash.p.terminal.resources.monero_confirmations_of
 import com.m2049r.xmrwallet.model.TransactionInfo
-import cash.p.terminal.core.managers.EvmKitWrapper
 import cash.p.terminal.entities.transactionrecords.TransactionRecord
 import cash.p.terminal.entities.transactionrecords.beam.BeamTransactionRecord
 import cash.p.terminal.core.managers.TonHelper
@@ -78,8 +75,7 @@ class TransactionInfoViewItemFactory(
     private val offlineOperationGate: OfflineOperationGate,
     private val wallet: Wallet?,
     private val blockchainType: BlockchainType,
-    private val evmKitWrapper: EvmKitWrapper?,
-    private val platformOperationSupport: PlatformOperationSupport,
+    private val speedUpAvailability: SpeedUpAvailability,
     private val unstoppableProviderTitles: UnstoppableProviderTitles,
     private val walletUid: String? = null,
 ) {
@@ -932,45 +928,7 @@ class TransactionInfoViewItemFactory(
         }
         inputsItem(transaction, blockchainType, isSuspicious)?.let { itemSections.add(listOf(it)) }
 
-        val canResend = (
-            transaction is EvmTransactionRecord && evmKitWrapper != null && !transaction.foreignTransaction &&
-                !transaction.protected && status == TransactionStatus.Pending
-            ) || (
-            transaction is BitcoinTransactionRecord &&
-                transaction.transactionRecordType == TransactionRecordType.BITCOIN_OUTGOING &&
-                transaction.replaceable
-            )
-        if (canResend) {
-            val operation =
-                if (transaction is EvmTransactionRecord) PlatformOperation.SpeedUpCancel else PlatformOperation.Resend
-            val resendAvailability = offlineOperationGate.availabilityFor(
-                wallet = wallet,
-                enabled = blockchainType.resendable,
-                supported = platformOperationSupport.supports(operation),
-            )
-            if (resendAvailability.clickable) {
-                itemSections.add(
-                    listOf(
-                        SpeedUpCancel(
-                            transactionHash = transaction.transactionHash,
-                            blockchainType = transaction.blockchainType,
-                            availability = resendAvailability,
-                            wallet = wallet,
-                            evmKitWrapper = evmKitWrapper,
-                        )
-                    )
-                )
-                itemSections.add(
-                    listOf(
-                        TransactionInfoViewItem.Description(
-                            Translator.getString(
-                                Res.string.TransactionInfo_SpeedUpDescription
-                            )
-                        )
-                    )
-                )
-            }
-        }
+        itemSections.addAll(speedUpSections(transaction, transactionItem.lastBlockInfo?.height))
         itemSections.addAll(beamCancelSections(transaction))
         val explorerItems = if (transactionItem.record.transactionHash.isNotEmpty()) {
             TransactionViewItemFactoryHelper.getExplorerSectionItems(transactionItem.explorerData)
@@ -998,6 +956,20 @@ class TransactionInfoViewItemFactory(
         fixedRateDelaySection(transactionItem)?.let { itemSections.add(it) }
 
         return itemSections
+    }
+
+    private fun speedUpSections(
+        transaction: TransactionRecord,
+        lastBlockHeight: Int?,
+    ): List<List<TransactionInfoViewItem>> {
+        val wallet = speedUpAvailability.walletFor(transaction, lastBlockHeight) ?: return emptyList()
+        val action = SpeedUpCancel(transaction, offlineOperationGate.availability(wallet, enabled = true), wallet)
+        // The Bitcoin screen explains the replacement itself.
+        if (transaction is BitcoinTransactionRecord) return listOf(listOf(action))
+        val description = TransactionInfoViewItem.Description(
+            Translator.getString(Res.string.TransactionInfo_SpeedUpDescription)
+        )
+        return listOf(listOf(action), listOf(description))
     }
 
     private fun deliveryActionItems(transactionItem: TransactionInfoItem): List<TransactionInfoViewItem> =

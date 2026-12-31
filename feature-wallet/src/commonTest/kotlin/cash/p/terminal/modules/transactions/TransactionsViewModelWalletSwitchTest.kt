@@ -19,6 +19,7 @@ import cash.p.terminal.entities.transactionrecords.TransactionRecord
 import cash.p.terminal.modules.balance.token.addresspoisoning.AddressPoisoningViewMode
 import cash.p.terminal.modules.contacts.ContactsRepository
 import cash.p.terminal.modules.multiswap.providers.AndroidUnstoppableProviderTitles
+import cash.p.terminal.modules.transactionInfo.noSpeedUp
 import cash.p.terminal.modules.transactions.poison_status.PoisonStatus
 import cash.p.terminal.premium.domain.PremiumSettings
 import cash.p.terminal.ui_compose.entities.ViewState
@@ -705,13 +706,15 @@ class TransactionsViewModelWalletSwitchTest : KoinTest {
                 addressLabelManager = mockk(relaxed = true) { every { label(any(), any()) } returns null },
             ),
             balanceHiddenManager = balanceHiddenManager,
-            swapProviderTransactionsStorage = mockk(relaxed = true) {
-                every { getByOutgoingRecordUid(any()) } returns null
-                every { getByTokenIn(any(), any(), any()) } returns null
-            },
-            swapTransactionMatcher = mockk<SwapTransactionMatcher>(relaxed = true) {
-                every { findMatchingSwap(any()) } returns null
-            },
+            swapProviderRecordResolver = SwapProviderRecordResolver(
+                mockk(relaxed = true) {
+                    every { getByOutgoingRecordUid(any()) } returns null
+                    every { getByTokenIn(any(), any(), any()) } returns null
+                },
+                mockk<SwapTransactionMatcher>(relaxed = true) {
+                    every { findMatchingSwap(any()) } returns null
+                },
+            ),
             coinAmountFormatter = testCoinAmountFormatter(numberFormatter),
             marketKit = mockk<MarketKitWrapper>(relaxed = true),
             localStorage = settingsStorage,
@@ -719,6 +722,7 @@ class TransactionsViewModelWalletSwitchTest : KoinTest {
                 coEvery { getPoisonStatus(any<TransactionRecord>()) } returns PoisonStatus.BLOCKCHAIN
             },
             unstoppableProviderTitles = AndroidUnstoppableProviderTitles(),
+            speedUpAvailability = noSpeedUp(),
         )
     }
 

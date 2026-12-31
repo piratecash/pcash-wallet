@@ -5,7 +5,6 @@ import cash.p.terminal.core.TransactionDeliveryInfo.Stage
 import cash.p.terminal.core.managers.TransactionAdapterManager
 import org.jetbrains.compose.resources.StringResource
 import org.koin.core.scope.Scope
-import cash.p.terminal.core.adapters.EvmTransactionsAdapter
 import io.horizontalsystems.core.entities.CurrencyValue
 import cash.p.terminal.entities.LastBlockInfo
 import cash.p.terminal.entities.SwapDuration
@@ -113,17 +112,6 @@ enum class TransactionRescanState { Available, Running, AwaitingConfirmation, Of
 
 enum class TransactionRescanResult { Updated, Unchanged, Failed }
 
-val BlockchainType.resendable: Boolean
-    get() =
-        when (this) {
-            BlockchainType.Optimism,
-            BlockchainType.Base,
-            BlockchainType.ZkSync,
-            BlockchainType.RobinhoodChain,
-            BlockchainType.ArbitrumOne -> false
-            else -> true
-        }
-
 fun Scope.transactionInfoViewModel(transactionItem: TransactionItem): TransactionInfoViewModel {
     val transactionSource = transactionItem.record.source
     val adapter = get<TransactionAdapterManager>().getAdapter(transactionSource)
@@ -146,8 +134,7 @@ fun Scope.transactionInfoViewModel(transactionItem: TransactionItem): Transactio
         offlineOperationGate = get(),
         wallet = wallet,
         blockchainType = transactionSource.blockchain.type,
-        evmKitWrapper = (adapter as? EvmTransactionsAdapter)?.evmKitWrapper,
-        platformOperationSupport = get(),
+        speedUpAvailability = get(),
         unstoppableProviderTitles = get(),
         walletUid = transactionItem.walletUid,
     )

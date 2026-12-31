@@ -1,126 +1,114 @@
 package cash.p.terminal.modules.transactionInfo.resendbitcoin
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewModelScope
 import cash.p.terminal.core.HSCaution
-import cash.p.terminal.core.IFeeRateProvider
-import cash.p.terminal.core.adapters.BitcoinBaseAdapter
-import cash.p.terminal.core.providers.SharedAppConfig
-import cash.p.terminal.core.usecase.RecordBitcoinReplacementUseCase
-import cash.p.terminal.entities.Address
+import cash.p.terminal.core.providers.FeeRates
+import cash.p.terminal.core.providers.FeeSpeed
+import cash.p.terminal.core.providers.FeeSpeedRates
+import cash.p.terminal.core.providers.formatFeeRate
+import cash.p.terminal.core.providers.formatPaidFeeRate
+import cash.p.terminal.core.tryOrNull
+import cash.p.terminal.entities.TransactionValue
 import cash.p.terminal.entities.transactionrecords.bitcoin.BitcoinTransactionRecord
 import cash.p.terminal.modules.contacts.ContactsRepository
 import cash.p.terminal.modules.contacts.model.Contact
-import cash.p.terminal.modules.offline.OfflineOperationGate
+import cash.p.terminal.modules.fee.FeeSpeedOption
+import cash.p.terminal.modules.fee.FeeSpeedUiState
+import cash.p.terminal.modules.fee.UNKNOWN_FEE
+import cash.p.terminal.modules.send.SendErrorFetchFeeRateFailed
 import cash.p.terminal.modules.send.SendResult
-import cash.p.terminal.modules.send.SendWarningRiskOfGettingStuck
+import cash.p.terminal.modules.send.bitcoin.cautionFor
 import cash.p.terminal.modules.send.bitcoin.ledgerTaprootCaution
 import cash.p.terminal.modules.send.isInFlightOrSent
 import cash.p.terminal.modules.send.toSendCaution
 import cash.p.terminal.modules.transactionInfo.options.SpeedUpCancelType
 import cash.p.terminal.modules.xrate.XRateService
 import cash.p.terminal.resources.Res
-import cash.p.terminal.resources.Send_Confirmation_To
-import cash.p.terminal.resources.TransactionInfoOptions_SpeedUp_Button
-import cash.p.terminal.resources.TransactionInfoOptions_SpeedUp_Title
 import cash.p.terminal.resources.TransactionInfoOptions_Rbf_FeeTooLow
 import cash.p.terminal.resources.TransactionInfoOptions_Rbf_NotEnabled
 import cash.p.terminal.resources.TransactionInfoOptions_Rbf_UnableToReplace
+import cash.p.terminal.resources.TransactionInfoOptions_SpeedUp_Button
+import cash.p.terminal.resources.TransactionInfoOptions_SpeedUp_Title
 import cash.p.terminal.resources.transaction_error_invalid_derivation_path
 import cash.p.terminal.strings.helpers.TranslatableString
-import cash.p.terminal.wallet.entities.Coin
-import io.horizontalsystems.bitcoincore.extensions.toReversedHex
+import cash.p.terminal.wallet.amount.CoinAmountFormatter
 import io.horizontalsystems.bitcoincore.managers.AccountPublicKeyManager
+import io.horizontalsystems.bitcoincore.models.FeeRate
 import io.horizontalsystems.bitcoincore.rbf.ReplacementTransaction
 import io.horizontalsystems.bitcoincore.rbf.ReplacementTransactionBuilder.BuildError
-import io.horizontalsystems.bitcoincore.rbf.ReplacementTransactionInfo
-import io.horizontalsystems.core.collectWith
-import io.horizontalsystems.core.DispatcherProvider
+import io.horizontalsystems.core.IAppNumberFormatter
 import io.horizontalsystems.core.ViewModelUiState
+import io.horizontalsystems.core.collectWith
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.core.entities.CurrencyValue
 import io.horizontalsystems.core.logger.AppLogger
 import io.horizontalsystems.hodler.LockTimeInterval
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
-import java.math.BigDecimal
 import org.jetbrains.compose.resources.StringResource
-import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
+import java.math.BigDecimal
 
 class ResendBitcoinViewModel(
-    private val type: SpeedUpCancelType,
+    type: SpeedUpCancelType,
     private val transactionRecord: BitcoinTransactionRecord,
-
-    private val replacementInfo: ReplacementTransactionInfo?,
-
-    private val adapter: BitcoinBaseAdapter,
-    private val feeRateProvider: IFeeRateProvider,
-    private val xRateService: XRateService,
+    private val service: ResendBitcoinService,
     private val contactsRepo: ContactsRepository,
-    private val offlineOperationGate: OfflineOperationGate,
-    private val recordBitcoinReplacement: RecordBitcoinReplacementUseCase,
-) : ViewModelUiState<ResendBitcoinUiState>(), KoinComponent {
+    private val amountFormatter: CoinAmountFormatter,
+    private val numberFormatter: IAppNumberFormatter,
+    xRateService: XRateService,
+) : ViewModelUiState<ResendBitcoinUiState>() {
 
-    private val dispatcherProvider: DispatcherProvider by inject()
+    /** Exactly what is sent when the user confirms the screen showing it. */
+    private class Quote(
+        val feeRate: FeeRate,
+        val replacement: ReplacementTransaction,
+        val record: BitcoinTransactionRecord,
+    )
 
     private val titleResId: StringResource
     private val sendButtonTitleResId: StringResource
-    private val addressTitleResId: StringResource
 
-    private val token = adapter.wallet.token
-    private val transactionHash = transactionRecord.transactionHash
-
+    private val token = service.wallet.token
+    private val blockchainType: BlockchainType = token.blockchainType
+    private val unit = amountFormatter.unit(token)
+    private val coinRate: CurrencyValue? = xRateService.getRate(token.coin.uid)
     private val logger = AppLogger("Resend-${token.coin.code}")
 
-    private val coinMaxAllowedDecimals: Int = token.decimals
-    private val fiatMaxAllowedDecimals: Int = SharedAppConfig.fiatDecimal
-    private val blockchainType: BlockchainType = token.blockchainType
-    private val coinRate: CurrencyValue? = xRateService.getRate(token.coin.uid)
+    private var loading = true
+    /** Compose state: the open manual rate page judges its text by it. */
+    private var feeRates by mutableStateOf<FeeRates?>(null)
+    private var reduceRecipient = false
+
+    private var speedQuotes: Map<FeeSpeed, Quote> = emptyMap()
+    private var selectedSpeed: FeeSpeed? = null
+    private var typedFeeRate: FeeRate? = null
+    private var quote: Quote? = null
+    private val sendableQuote: Quote?
+        get() = quote.takeIf { feeCaution?.type != HSCaution.Type.Error }
+    private var buildJob: Job? = null
+    private var feeSpeedExpanded = false
 
     private var sendResult: SendResult? = null
     private var feeCaution: HSCaution? = null
     private var ledgerTaprootCaution: HSCaution? = null
 
-    private var minFee: Long = 0
-    private var recommendedFee: Long = 0
-
-    private var replacementTransaction: ReplacementTransaction? = null
-    private var record = transactionRecord
-
     init {
         when (type) {
             SpeedUpCancelType.SpeedUp -> {
                 titleResId = Res.string.TransactionInfoOptions_SpeedUp_Title
-                addressTitleResId = Res.string.Send_Confirmation_To
                 sendButtonTitleResId = Res.string.TransactionInfoOptions_SpeedUp_Button
             }
-
-            // Cancel transaction is temporarily disabled.
-            /*SpeedUpCancelType.Cancel -> {
-                titleResId = Res.string.TransactionInfoOptions_Cancel_Title
-                addressTitleResId = Res.string.Send_Confirmation_Own
-                sendButtonTitleResId = Res.string.TransactionInfoOptions_Cancel_Button
-            }*/
         }
 
-        viewModelScope.launch(dispatcherProvider.io) {
-            try {
-                if (replacementInfo != null) {
-                    val feeRates = feeRateProvider.getFeeRates()
-                    val feeRange = replacementInfo.feeRange
-                    recommendedFee = replacementInfo.replacementTxMinSize * feeRates.recommended
-                    val minFee =
-                        recommendedFee.coerceAtLeast(feeRange.first).coerceAtMost(feeRange.last)
-
-                    updateReplacementTransaction(minFee)
-                } else {
-                    feeCaution = createCaution(BuildError.UnableToReplace)
-                    emitState()
-                }
-            } catch (e: Throwable) {
-                feeCaution = createCaution(e)
-                emitState()
-            }
-        }
+        viewModelScope.launch { loadQuotes() }
 
         viewModelScope.launch {
             contactsRepo.contactsFlow.collect {
@@ -128,29 +116,118 @@ class ResendBitcoinViewModel(
             }
         }
 
-        adapter.wallet.ledgerTaprootCaution().collectWith(viewModelScope) {
+        service.wallet.ledgerTaprootCaution().collectWith(viewModelScope) {
             ledgerTaprootCaution = it
             emitState()
         }
     }
 
-    private fun updateReplacementTransaction(minFee: Long) {
+    private suspend fun loadQuotes() {
         try {
-            this.minFee = minFee
-
-            val (replacementTransaction, bitcoinTransactionRecord) = when (type) {
-                SpeedUpCancelType.SpeedUp -> adapter.speedUpTransaction(transactionHash, minFee)
-                // SpeedUpCancelType.Cancel -> adapter.cancelTransaction(transactionHash, minFee)
-            }
-
-            this.replacementTransaction = replacementTransaction
-            this.record = bitcoinTransactionRecord
-
-            feeCaution = if (minFee < recommendedFee) SendWarningRiskOfGettingStuck else null
-        } catch (error: Throwable) {
-            feeCaution = createCaution(error)
+            reduceRecipient = service.canReduceRecipient()
+            val minimum = service.minFeeRate()
+            // Lets the user type a rate while the network ones are being loaded.
+            feeRates = FeeRates(recommended = minimum, minimum = minimum)
+            emitState()
+            val loaded = service.networkFeeRates()
+                .onEach { if (it == null) onNetworkFeeRatesFailed() }
+                .filterNotNull()
+                .first()
+                .let { it.copy(minimum = maxOf(minimum, it.minimum)) }
+            feeRates = loaded
+            // Only a typed rate has a quote by now: the loaded minimum may be above it.
+            quote?.let(::show)
+            emitState()
+            selectDefault(loaded)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            if (typedFeeRate == null) feeCaution = createCaution(e)
         }
+        loading = false
+        emitState()
+    }
 
+    private fun onNetworkFeeRatesFailed() {
+        if (typedFeeRate != null) return
+        feeCaution = SendErrorFetchFeeRateFailed
+        emitState()
+    }
+
+    private suspend fun selectDefault(feeRates: FeeRates) {
+        val minimum = feeRates.minimum
+        speedQuotes = feeRates.speeds?.let { speedQuotes(it, minimum) }.orEmpty()
+        val speed = speedQuotes.keys.firstOrNull { it >= FeeSpeed.Standard } ?: speedQuotes.keys.lastOrNull()
+        val default = speedQuotes[speed]
+            ?: tryOrNull { build(maxOf(feeRates.recommended, minimum)) }
+            ?: build(minimum)
+        if (typedFeeRate != null) return
+        selectedSpeed = speed
+        show(default)
+    }
+
+    private suspend fun speedQuotes(speeds: FeeSpeedRates, minimum: FeeRate) = fastestPerFee(
+        FeeSpeed.entries.mapNotNull { speed ->
+            tryOrNull { build(maxOf(speeds[speed], minimum)) }?.let { speed to it }
+        }
+    )
+
+    /** Speeds lifted to the same minimum cost the same, so only the fastest of them is worth offering. */
+    private fun fastestPerFee(quotes: List<Pair<FeeSpeed, Quote>>): Map<FeeSpeed, Quote> = quotes
+        .groupBy { (_, quote) -> quote.record.fee?.decimalValue }
+        .values
+        .associate { it.last() }
+
+    private suspend fun build(feeRate: FeeRate): Quote {
+        val (replacement, record) = service.build(feeRate, reduceRecipient)
+        return Quote(feeRate, replacement, record)
+    }
+
+    private fun show(quote: Quote) {
+        this.quote = quote
+        feeCaution = feeRateCaution(quote.feeRate)
+    }
+
+    fun toggleFeeSpeed() {
+        if (sendResult.isInFlightOrSent) return
+        feeSpeedExpanded = !feeSpeedExpanded
+        emitState()
+    }
+
+    fun selectFeeSpeed(speed: FeeSpeed) {
+        val quote = speedQuotes[speed] ?: return
+        if (sendResult.isInFlightOrSent) return
+        buildJob?.cancel()
+        sendResult = null
+        selectedSpeed = speed
+        show(quote)
+        emitState()
+    }
+
+    fun feeRateCaution(feeRate: FeeRate): HSCaution? = feeRates?.cautionFor(feeRate)
+
+    fun setFeeRate(feeRate: FeeRate) {
+        val minimum = feeRates?.minimum ?: return
+        // The kit would silently lift a rate below the minimum.
+        if (feeRate < minimum || sendResult.isInFlightOrSent) return
+        buildJob?.cancel()
+        sendResult = null
+        typedFeeRate = feeRate
+        selectedSpeed = null
+        quote = null
+        feeCaution = null
+        buildJob = viewModelScope.launch {
+            try {
+                show(build(feeRate))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                // A build that fails after it was cancelled must not touch the newer choice.
+                ensureActive()
+                feeCaution = createCaution(e)
+            }
+            emitState()
+        }
         emitState()
     }
 
@@ -174,122 +251,125 @@ class ResendBitcoinViewModel(
     }
 
     override fun createState(): ResendBitcoinUiState {
-        val address = Address(hex = record.to?.firstOrNull()!!)
-        val contact = contactsRepo.getContactsFiltered(
-            blockchainType = blockchainType,
-            addressQuery = address.hex
-        ).firstOrNull()
+        val amount = transactionRecord.mainValue.absoluteAmount
+        val address = transactionRecord.to?.firstOrNull()
 
         return ResendBitcoinUiState(
             titleResId = titleResId,
             sendButtonTitleResId = sendButtonTitleResId,
-            type = type,
-
-            coin = token.coin,
-            feeCoin = token.coin,
-            amount = record.mainValue.decimalValue!!.abs(),
-            fee = record.fee!!.decimalValue!!,
-            address = address,
-            addressTitleResId = addressTitleResId,
-            contact = contact,
-            lockTimeInterval = record.lockInfo?.lockTimeInterval,
-
-            coinMaxAllowedDecimals = coinMaxAllowedDecimals,
-            fiatMaxAllowedDecimals = fiatMaxAllowedDecimals,
             blockchainType = blockchainType,
-            coinRate = coinRate,
-            sendResult = sendResult,
+            coinValue = transactionRecord.mainValue,
+            amount = amount?.let(::formatAmount),
+            fiatAmount = amount?.let(::formatFiat),
+            address = address,
+            contact = address?.let(::findContact),
+            lockTimeInterval = transactionRecord.lockInfo?.lockTimeInterval,
+            replacedTransactionsCount = quote?.replacement?.replacedTransactionHashes?.size ?: 1,
+            currentFee = formatAmountOrUnknown(transactionRecord.fee?.decimalValue),
+            currentFeeRate = transactionRecord.feeRate?.let(numberFormatter::formatPaidFeeRate),
+            feeSpeed = feeSpeedUiState(),
+            surcharge = surcharge()?.let { "+" + formatAmount(it) } ?: UNKNOWN_FEE,
+            reducedAmount = reducedAmount(),
+            feeRate = quote?.feeRate ?: typedFeeRate ?: feeRates?.minimum,
             feeCaution = feeCaution,
             ledgerTaprootCaution = ledgerTaprootCaution,
-
-            minFee = minFee,
-            replacedTransactionHashes = replacementTransaction?.replacedTransactionHashes ?: listOf(
-                transactionRecord.transactionHash
-            )
+            canResend = sendableQuote != null,
+            sendResult = sendResult,
         )
     }
 
-    fun setMinFee(minFee: Long) {
-        viewModelScope.launch(dispatcherProvider.io) {
-            updateReplacementTransaction(minFee)
-        }
+    private fun feeSpeedUiState() = FeeSpeedUiState(
+        selectedSpeed = selectedSpeed,
+        feeRate = quote?.feeRate?.let(numberFormatter::formatFeeRate),
+        fee = formatAmountOrUnknown(quote?.record?.fee?.decimalValue),
+        options = speedQuotes.map { (speed, quote) ->
+            FeeSpeedOption(
+                speed = speed,
+                feeRate = numberFormatter.formatFeeRate(quote.feeRate),
+                fee = formatAmountOrUnknown(quote.record.fee?.decimalValue),
+            )
+        },
+        choiceEnabled = service.feeRateChangeable && feeRates != null,
+        expanded = feeSpeedExpanded,
+        loading = loading && typedFeeRate == null,
+    )
+
+    private fun surcharge(): BigDecimal? {
+        val newFee = quote?.record?.fee?.decimalValue ?: return null
+        val currentFee = transactionRecord.fee?.decimalValue ?: return null
+        return newFee - currentFee
     }
 
-    fun incrementMinFee() {
-        viewModelScope.launch(dispatcherProvider.io) {
-            updateReplacementTransaction(minFee + 1)
-        }
+    private fun reducedAmount(): ReducedAmount? {
+        val original = transactionRecord.mainValue.absoluteAmount ?: return null
+        val reduced = quote?.record?.mainValue?.absoluteAmount ?: return null
+        return if (reduced < original) ReducedAmount(formatAmount(reduced), formatAmount(original)) else null
     }
 
-    fun decrementMinFee() {
-        viewModelScope.launch(dispatcherProvider.io) {
-            updateReplacementTransaction(minFee - 1)
-        }
-    }
+    private fun findContact(address: String): Contact? =
+        contactsRepo.getContactsFiltered(blockchainType = blockchainType, addressQuery = address).firstOrNull()
+
+    private fun formatAmountOrUnknown(amount: BigDecimal?) = amount?.let(::formatAmount) ?: UNKNOWN_FEE
+
+    /** Not rounded: the amounts shown together may differ by a few satoshis. */
+    private fun formatAmount(amount: BigDecimal) = amountFormatter.exact(amount, unit)
+
+    private fun formatFiat(amount: BigDecimal): String? =
+        coinRate?.let { it.copy(value = amount * it.value).getFormattedFull() }
+
+    private val TransactionValue.absoluteAmount: BigDecimal?
+        get() = decimalValue?.abs()
 
     fun onClickSend() {
-        if (replacementTransaction == null || sendResult.isInFlightOrSent) return
+        val quote = sendableQuote ?: return
+        if (sendResult.isInFlightOrSent) return
         sendResult = SendResult.Sending
+        feeSpeedExpanded = false
         emitState()
 
-        viewModelScope.launch(dispatcherProvider.io) {
-            send()
+        viewModelScope.launch {
+            sendResult = send(quote.replacement)
+            emitState()
         }
     }
 
-    private suspend fun send() {
+    private suspend fun send(replacement: ReplacementTransaction): SendResult {
         val logger = logger.getScopedUnique()
         logger.info("click")
 
-        try {
-            offlineOperationGate.requireOnline(adapter.wallet)
-
-            // Read at send time: a fee edit may have rebuilt the replacement after the tap.
-            val replacementTransaction = checkNotNull(replacementTransaction)
-            val fullTransaction = adapter.send(replacementTransaction)
-            recordBitcoinReplacement(adapter.wallet.account.id, blockchainType.uid, transactionRecord, fullTransaction)
-            val txHash = fullTransaction.header.uid
-
-            val isQueued = adapter.isTransactionInSendQueue(fullTransaction.header.hash.toReversedHex())
-            logger.info("success, queued=$isQueued")
-
-            sendResult = if (isQueued) {
-                SendResult.SentButQueued(txHash)
-            } else {
-                SendResult.Sent(txHash)
-            }
-            emitState()
+        return try {
+            service.send(replacement).also { logger.info("success, queued=${it is SendResult.SentButQueued}") }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Throwable) {
             logger.warning("failed", e)
-            sendResult = SendResult.Failed(createCaution(e))
-            emitState()
+            SendResult.Failed(createCaution(e))
         }
     }
-
 }
+
+/** [amount] is what the recipient gets instead of [original]. */
+data class ReducedAmount(val amount: String, val original: String)
 
 data class ResendBitcoinUiState(
     val titleResId: StringResource,
     val sendButtonTitleResId: StringResource,
-    val type: SpeedUpCancelType,
-
-    val coin: Coin,
-    val feeCoin: Coin,
-    val amount: BigDecimal,
-    val fee: BigDecimal,
-    val address: Address,
-    val addressTitleResId: StringResource,
-    val contact: Contact?,
-    val ledgerTaprootCaution: HSCaution?,
-    val lockTimeInterval: LockTimeInterval? = null,
-
-    val coinMaxAllowedDecimals: Int,
-    val fiatMaxAllowedDecimals: Int,
     val blockchainType: BlockchainType,
-    val coinRate: CurrencyValue?,
+    val coinValue: TransactionValue,
+    val amount: String?,
+    val fiatAmount: String?,
+    val address: String?,
+    val contact: Contact?,
+    val lockTimeInterval: LockTimeInterval?,
+    val replacedTransactionsCount: Int,
+    val currentFee: String,
+    val currentFeeRate: String?,
+    val feeSpeed: FeeSpeedUiState,
+    val surcharge: String,
+    val reducedAmount: ReducedAmount?,
+    val feeRate: FeeRate?,
     val feeCaution: HSCaution?,
+    val ledgerTaprootCaution: HSCaution?,
+    val canResend: Boolean,
     val sendResult: SendResult?,
-
-    val minFee: Long,
-    val replacedTransactionHashes: List<String>
 )

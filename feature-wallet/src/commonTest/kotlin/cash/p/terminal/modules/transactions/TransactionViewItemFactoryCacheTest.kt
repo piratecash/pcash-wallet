@@ -25,9 +25,11 @@ import cash.p.terminal.entities.transactionrecords.solana.SolanaTransactionRecor
 import cash.p.terminal.modules.balance.token.addresspoisoning.AddressPoisoningViewMode
 import cash.p.terminal.modules.contacts.ContactsRepository
 import cash.p.terminal.modules.contacts.model.Contact
+import cash.p.terminal.modules.transactionInfo.noSpeedUp
 import cash.p.terminal.modules.transactions.poison_status.PoisonStatus
 import cash.p.terminal.network.swaprepository.SwapProvider
 import cash.p.terminal.wallet.TestBitcoinUnitProvider
+import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.wallet.amount.BitcoinUnit
 import cash.p.terminal.wallet.amount.CoinAmountFormatter
 import io.horizontalsystems.core.Translator
@@ -116,6 +118,7 @@ class TransactionViewItemFactoryCacheTest {
     private val appNumberFormatter = mockk<IAppNumberFormatter>()
     private val bitcoinUnitProvider = TestBitcoinUnitProvider()
 
+    private val speedUpAvailability = noSpeedUp()
     private lateinit var factory: TransactionViewItemFactory
 
     @Before
@@ -149,13 +152,16 @@ class TransactionViewItemFactoryCacheTest {
                 addressLabelManager = addressLabelManager,
             ),
             balanceHiddenManager = balanceHiddenManager,
-            swapProviderTransactionsStorage = swapProviderTransactionsStorage,
-            swapTransactionMatcher = swapTransactionMatcher,
+            swapProviderRecordResolver = SwapProviderRecordResolver(
+                swapProviderTransactionsStorage,
+                swapTransactionMatcher,
+            ),
             coinAmountFormatter = CoinAmountFormatter(appNumberFormatter, bitcoinUnitProvider),
             marketKit = marketKit,
             localStorage = localStorage,
             poisonAddressManager = poisonAddressManager,
             unstoppableProviderTitles = AndroidUnstoppableProviderTitles(),
+            speedUpAvailability = speedUpAvailability,
         )
     }
 
@@ -229,6 +235,20 @@ class TransactionViewItemFactoryCacheTest {
         bitcoinUnitProvider.bitcoinUnitFlow.value = BitcoinUnit.Sats
 
         assertEquals("-384304 sats", factory.convertToViewItemCached(item).primaryValue?.value)
+    }
+
+    @Test
+    fun convertToViewItemCached_newBlockConfirmsRecord_dropsSpeedUp() = runTest {
+        stubNoSwapMatch()
+        stubFullFormatter()
+        val wallet = mockk<Wallet>()
+        val item = createTransactionItem(createCoinRecord(BlockchainType.Bitcoin))
+        every { speedUpAvailability.walletFor(item.record, null) } returns wallet
+
+        assertSame(wallet, factory.convertToViewItemCached(item).speedUpWallet)
+        assertNull(
+            factory.convertToViewItemCached(item.withUpdatedListData(lastBlockInfo = LastBlockInfo(100))).speedUpWallet
+        )
     }
 
     @Test

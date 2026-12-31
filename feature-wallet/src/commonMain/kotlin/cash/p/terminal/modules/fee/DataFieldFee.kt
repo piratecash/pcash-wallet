@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import cash.p.terminal.core.orHide
 import cash.p.terminal.ui_compose.components.InfoBottomSheet
@@ -38,34 +39,15 @@ fun DataFieldFee(
     balanceHidden: Boolean = false,
     onInfoClick: (() -> Unit)? = null,
 ) {
-    val infoText = stringResource(Res.string.FeeSettings_NetworkFee_Info)
-    var showInfoDialog by remember { mutableStateOf(false) }
-
     QuoteInfoRow(
         borderTop = borderTop,
         title = {
             subhead2_grey(text = title)
-
-            Image(
-                modifier = Modifier
-                    .padding(horizontal = 8.dp)
-                    .clickable(
-                        onClick = onInfoClick ?: { showInfoDialog = true },
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null
-                    ),
-                painter = painterResource(Res.drawable.ic_info_20),
-                contentDescription = ""
-            )
-
+            FeeInfoIcon(title, onInfoClick)
         },
         value = {
             if (loading) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(16.dp),
-                    color = ComposeAppTheme.colors.textSecondary,
-                    strokeWidth = 2.dp
-                )
+                FeeProgressIndicator()
             } else {
                 Column(horizontalAlignment = Alignment.End) {
                     subhead2_leah(text = primary.orHide(balanceHidden))
@@ -77,12 +59,46 @@ fun DataFieldFee(
             }
         }
     )
+}
+
+@Composable
+internal fun FeeProgressIndicator() {
+    CircularProgressIndicator(
+        modifier = Modifier.size(16.dp),
+        color = ComposeAppTheme.colors.textSecondary,
+        strokeWidth = 2.dp
+    )
+}
+
+@Composable
+internal fun FeeInfoIcon(title: String, onClick: (() -> Unit)? = null) {
+    var showInfoDialog by remember { mutableStateOf(false) }
+
+    Image(
+        modifier = Modifier
+            .padding(horizontal = 8.dp)
+            .clickable(
+                onClick = onClick ?: { showInfoDialog = true },
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null
+            ),
+        painter = painterResource(Res.drawable.ic_info_20),
+        contentDescription = ""
+    )
 
     if (showInfoDialog) {
         InfoBottomSheet(
             title = title,
-            text = infoText,
+            text = stringResource(Res.string.FeeSettings_NetworkFee_Info),
             onDismiss = { showInfoDialog = false }
         )
+    }
+}
+
+@Preview
+@Composable
+private fun FeeProgressIndicatorPreview() {
+    ComposeAppTheme {
+        FeeProgressIndicator()
     }
 }

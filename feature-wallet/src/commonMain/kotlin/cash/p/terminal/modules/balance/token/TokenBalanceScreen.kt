@@ -129,6 +129,7 @@ import cash.p.terminal.modules.transactions.TransactionsViewModel
 import cash.p.terminal.modules.transactions.transactionList
 import cash.p.terminal.modules.transactions.transactionsHiddenBlock
 import cash.p.terminal.modules.moneroconfigure.ScreenBackHandler
+import cash.p.terminal.modules.transactionInfo.rememberSpeedUpOpener
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.navigateUpSafely
@@ -318,6 +319,7 @@ fun TokenBalanceScreen(
         }
     }
 
+    val openSpeedUp = rememberSpeedUpOpener(navigation)
     TokenBalanceScreenContent(
         uiState = viewModel.uiState,
         secondaryValue = viewModel.secondaryValue,
@@ -335,6 +337,7 @@ fun TokenBalanceScreen(
             onTransactionClick = {
                 onTransactionClick(it, viewModel, transactionsViewModel, navigation)
             },
+            onSpeedUpClick = { openSpeedUp(viewModel.getTransactionItem(it)?.record) },
             onSensitiveTransactionClick = {
                 hud.vibrate()
                 transactionsViewModel.toggleTransactionInfoHidden(it.uid)
@@ -419,6 +422,7 @@ internal data class TokenBalanceActions(
     val onSetTransactionType: (FilterTransactionType) -> Unit = {},
     val onWillShow: (TransactionViewItem) -> Unit = {},
     val onTransactionClick: (TransactionViewItem) -> Unit = {},
+    val onSpeedUpClick: (TransactionViewItem) -> Unit = {},
     val onSensitiveTransactionClick: (TransactionViewItem) -> Unit = {},
     val onBottomReached: () -> Unit = {},
     val onSetAmlCheckEnabled: (Boolean) -> Unit = {},
@@ -938,6 +942,7 @@ private fun LazyListScope.tokenBalanceTransactionsContent(
         onSensitiveValueClick = actions.onSensitiveTransactionClick,
         onBottomReached = actions.onBottomReached,
         stickyDateHeaders = false,
+        onSpeedUpClick = actions.onSpeedUpClick,
     )
     if (uiState.hasHiddenTransactions) {
         transactionsHiddenBlock(

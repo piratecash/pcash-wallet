@@ -1,5 +1,6 @@
 package cash.p.terminal.modules.transactions
 
+import cash.p.terminal.modules.transactionInfo.SpeedUpAvailability
 import cash.p.terminal.entities.unit
 import cash.p.terminal.wallet.amount.AmountUnit
 import cash.p.terminal.wallet.amount.BitcoinUnit
@@ -11,9 +12,7 @@ import cash.p.terminal.core.TransactionSettingsStorage
 import cash.p.terminal.core.managers.BalanceHiddenManager
 import cash.p.terminal.core.managers.AddressMetadataManager
 import cash.p.terminal.core.managers.PoisonAddressManager
-import cash.p.terminal.core.storage.SwapProviderTransactionsStorage
 import cash.p.terminal.core.usecase.RelinkSwapToReplacementUseCase
-import cash.p.terminal.core.utils.SwapTransactionMatcher
 import cash.p.terminal.entities.SwapProviderTransaction
 import cash.p.terminal.entities.TransactionValue
 import cash.p.terminal.entities.transactionrecords.PendingTransactionRecord
@@ -71,13 +70,13 @@ import cash.p.terminal.resources.transactions_to_self
 class TransactionViewItemFactory(
     private val addressMetadataManager: AddressMetadataManager,
     private val balanceHiddenManager: BalanceHiddenManager,
-    private val swapProviderTransactionsStorage: SwapProviderTransactionsStorage,
-    private val swapTransactionMatcher: SwapTransactionMatcher,
+    private val swapProviderRecordResolver: SwapProviderRecordResolver,
     private val coinAmountFormatter: CoinAmountFormatter,
     private val marketKit: MarketKitWrapper,
     private val localStorage: TransactionSettingsStorage,
     private val poisonAddressManager: PoisonAddressManager,
     private val unstoppableProviderTitles: UnstoppableProviderTitles,
+    private val speedUpAvailability: SpeedUpAvailability,
 ) {
     private data class CacheKey(
         val transactionItemVersion: Long,
@@ -90,10 +89,6 @@ class TransactionViewItemFactory(
         val addressSubtitle: TransactionAddressSubtitle? = null,
     )
 
-    private val swapProviderRecordResolver = SwapProviderRecordResolver(
-        swapProviderTransactionsStorage,
-        swapTransactionMatcher
-    )
     private val relinkSwapToReplacement: RelinkSwapToReplacementUseCase
             by inject(RelinkSwapToReplacementUseCase::class.java)
 
@@ -208,6 +203,10 @@ class TransactionViewItemFactory(
             subtitleAddress = if (isSwap) null else convertedViewItem.subtitleAddress,
             poisonStatus = poisonStatus,
             isSwap = isSwap,
+            speedUpWallet = speedUpAvailability.walletFor(
+                transactionItem.record,
+                transactionItem.lastBlockInfo?.height,
+            ),
         )
         cache[transactionItem.record.uid] = mapOf(cacheKey to transactionViewItem)
 
@@ -1640,13 +1639,6 @@ class TransactionViewItemFactory(
         )
     }
 
-    private fun syncReceivedAt(swap: SwapProviderTransaction, recordUid: String, timestampSeconds: Long) {
-        val receivedAt = timestampSeconds * 1000
-        if (swap.receivedAt != receivedAt) {
-            swapProviderTransactionsStorage.syncReceivedAt(swap.date, recordUid, receivedAt)
-        }
-    }
-
     private fun createViewItemFromUserSwapProviderRecord(
         transaction: SwapProviderTransaction,
         recordUid: String,
@@ -1654,7 +1646,7 @@ class TransactionViewItemFactory(
         direct: Boolean,
         onChainProgress: Float?,
     ): TransactionViewItem {
-        if (!direct) syncReceivedAt(transaction, recordUid, timestamp)
+        if (!direct) swapProviderRecordResolver.syncReceivedAt(transaction, recordUid, timestamp)
         val iconIn = getIconForToken(
             coinUid = transaction.coinUidIn
         )

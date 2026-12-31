@@ -1,7 +1,5 @@
 package cash.p.terminal.shared.desktop
 
-import cash.p.terminal.core.IFeeRateProvider
-import cash.p.terminal.core.adapters.BitcoinBaseAdapter
 import cash.p.terminal.core.managers.EvmKitWrapper
 import cash.p.terminal.entities.transactionrecords.bitcoin.BitcoinTransactionRecord
 import cash.p.terminal.modules.coin.page.CoinPageKey
@@ -14,13 +12,13 @@ import cash.p.terminal.modules.market.home.RankLimit
 import cash.p.terminal.modules.market.picker.CoinPickerViewModel
 import cash.p.terminal.modules.market.picker.PickerPurpose
 import cash.p.terminal.modules.transactionInfo.options.SpeedUpCancelType
+import cash.p.terminal.modules.transactionInfo.resendbitcoin.ResendBitcoinService
 import cash.p.terminal.modules.transactionInfo.resendbitcoin.ResendBitcoinViewModel
 import cash.p.terminal.modules.zcashmigration.ZcashMigrationViewModel
 import cash.p.terminal.modules.emergencytransfer.ui.EmergencyReportInput
 import cash.p.terminal.modules.emergencytransfer.ui.EmergencyReportViewModel
 import cash.p.terminal.modules.emergencytransfer.ui.EmergencyTransferInput
 import cash.p.terminal.modules.emergencytransfer.ui.EmergencyTransferViewModel
-import io.horizontalsystems.bitcoincore.rbf.ReplacementTransactionInfo
 import androidx.lifecycle.viewmodel.CreationExtras
 import cash.p.terminal.core.AppearanceSettingsStore
 import cash.p.terminal.core.ICoinManager
@@ -705,8 +703,7 @@ class DesktopKoinGraphTest {
         definition<EmergencyTransferViewModel>(EmergencyTransferInput::class),
         definition<EmergencyReportViewModel>(EmergencyReportInput::class),
         definition<ResendBitcoinViewModel>(
-            SpeedUpCancelType::class, BitcoinTransactionRecord::class, ReplacementTransactionInfo::class,
-            BitcoinBaseAdapter::class, IFeeRateProvider::class,
+            SpeedUpCancelType::class, BitcoinTransactionRecord::class, ResendBitcoinService::class,
         ),
         ParameterTypeInjection(
             internalClass("transactionInfo.options.TransactionSpeedUpCancelViewModel"),

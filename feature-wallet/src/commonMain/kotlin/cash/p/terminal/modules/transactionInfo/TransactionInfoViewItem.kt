@@ -1,8 +1,8 @@
 package cash.p.terminal.modules.transactionInfo
 
 
+import cash.p.terminal.entities.transactionrecords.TransactionRecord
 import cash.p.terminal.core.TransactionDeliveryInfo
-import cash.p.terminal.core.managers.EvmKitWrapper
 import cash.p.terminal.entities.TransactionMemo
 import cash.p.terminal.modules.contacts.model.Contact
 import cash.p.terminal.modules.offline.OperationAvailability
@@ -139,11 +139,9 @@ sealed class TransactionInfoViewItem {
     object SentToSelf : TransactionInfoViewItem()
 
     class SpeedUpCancel(
-        val transactionHash: String,
-        val blockchainType: BlockchainType,
+        val record: TransactionRecord,
         val availability: OperationAvailability,
-        val wallet: Wallet?,
-        val evmKitWrapper: EvmKitWrapper?,
+        val wallet: Wallet,
     ) : TransactionInfoViewItem()
 
     class BeamCancel(
@@ -176,5 +174,5 @@ sealed class TransactionInfoViewItem {
 }
 
 enum class AmountType {
-    YouSent, YouGot, Received, Sent, Approved;
+    YouSend, YouSent, YouGot, Received, Sent, Approved;
 }

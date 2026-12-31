@@ -57,6 +57,7 @@ import cash.p.terminal.ui_compose.components.subhead1_leah
 import cash.p.terminal.ui_compose.components.subhead2_grey
 import cash.p.terminal.ui_compose.theme.ColoredTextStyle
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
+import io.horizontalsystems.core.toBigDecimalOrNullExt
 import java.math.BigDecimal
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.ic_attention_20
@@ -257,13 +258,16 @@ private fun NumberInputWithButtons(
     onClickDecrement: () -> Unit
 ) {
     var textState by rememberSaveable(stateSaver = TextFieldValue.Saver) {
-        val text = value.toString()
-        mutableStateOf(TextFieldValue(text))
+        mutableStateOf(TextFieldValue(value.toPlainString()))
     }
     var playShakeAnimation by remember { mutableStateOf(false) }
 
     LaunchedEffect(value) {
-        textState = textState.copy(text = value.toString(), selection = TextRange("$value".length))
+        // "1.0" on the way to "1.05" is the same number: leave the typed text alone.
+        if (textState.text.toInputNumber()?.compareTo(value) != 0) {
+            val text = value.toPlainString()
+            textState = textState.copy(text = text, selection = TextRange(text.length))
+        }
     }
 
     Row(
@@ -287,8 +291,8 @@ private fun NumberInputWithButtons(
                 ),
             value = textState,
             onValueChange = { textFieldValue ->
-                val newValue = textFieldValue.text.toBigDecimalOrNull() ?: BigDecimal.ZERO
-                if (newValue.scale() <= decimals) {
+                val newValue = textFieldValue.text.toInputNumber()
+                if (newValue != null && newValue.scale() <= decimals) {
                     val currentText = textState.text
                     textState = textFieldValue
                     if (currentText != textFieldValue.text) {
@@ -304,7 +308,9 @@ private fun NumberInputWithButtons(
             ),
             singleLine = true,
             cursorBrush = SolidColor(ComposeAppTheme.colors.brandDefault),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            keyboardOptions = KeyboardOptions(
+                keyboardType = if (decimals > 0) KeyboardType.Decimal else KeyboardType.Number
+            ),
         )
 
         ButtonSecondaryCircle(
@@ -320,6 +326,9 @@ private fun NumberInputWithButtons(
         )
     }
 }
+
+/** Null for text that is not an amount. The zero in front makes an empty field and a leading point valid. */
+private fun String.toInputNumber(): BigDecimal? = "0$this".toBigDecimalOrNullExt()
 
 @Composable
 fun ButtonsGroupWithShade(

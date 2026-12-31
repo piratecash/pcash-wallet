@@ -2,6 +2,7 @@ package cash.p.terminal.feature.wallet
 
 import androidx.compose.runtime.Composable
 import cash.p.terminal.core.managers.EvmKitWrapper
+import cash.p.terminal.entities.transactionrecords.bitcoin.BitcoinTransactionRecord
 import cash.p.terminal.modules.balance.OpenSendTokenSelect
 import cash.p.terminal.modules.send.offline.OfflineBroadcastPage
 import cash.p.terminal.modules.send.SendPage
@@ -29,7 +30,9 @@ interface WalletSendPages {
         evmKitWrapper
     )
 
-    fun resendBitcoin(type: SpeedUpCancelType): HSPage? = ResendBitcoinPage(ResendBitcoinPage.Input(type))
+    fun resendBitcoin(type: SpeedUpCancelType, record: BitcoinTransactionRecord): HSPage? =
+        ResendBitcoinPage(ResendBitcoinPage.Input(type, record))
+
     fun sendTokenSelect(openSend: OpenSendTokenSelect?): HSPage? = SendTokenSelectPage(
         openSend?.let { SendTokenSelectPage.Input(it.blockchainTypes, it.tokenTypes, it.prefilledData) }
     )

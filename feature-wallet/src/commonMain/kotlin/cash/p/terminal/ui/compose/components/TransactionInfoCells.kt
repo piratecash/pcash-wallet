@@ -1,15 +1,10 @@
 package cash.p.terminal.ui.compose.components
 
-import cash.p.terminal.feature.wallet.WalletSendPages
 import cash.p.terminal.modules.manageaccount.ui.rememberCopyWithHud
-import cash.p.terminal.ui_compose.components.HudMessenger
 import cash.p.terminal.ui_compose.components.LocalUrlOpener
-import cash.p.terminal.ui_compose.components.openOrNotifyUnsupported
-import cash.p.terminal.ui_compose.components.rememberHudMessenger
 import cash.p.terminal.ui_compose.components.rememberTextShare
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
-import org.koin.compose.koinInject
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -51,7 +46,6 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import cash.p.terminal.core.managers.EvmKitWrapper
 import cash.p.terminal.core.orHide
 import cash.p.terminal.modules.contacts.ContactsModule
 import cash.p.terminal.modules.contacts.ContactsPage
@@ -63,7 +57,8 @@ import cash.p.terminal.modules.offline.OperationAvailability
 import cash.p.terminal.modules.offline.rememberOfflineGatedAction
 import cash.p.terminal.modules.transactionInfo.AmountType
 import cash.p.terminal.modules.transactionInfo.TransactionInfoViewItem
-import cash.p.terminal.modules.transactionInfo.options.SpeedUpCancelType
+import cash.p.terminal.entities.transactionrecords.TransactionRecord
+import cash.p.terminal.modules.transactionInfo.rememberSpeedUpOpener
 import cash.p.terminal.modules.transactions.AmlStatus
 import cash.p.terminal.modules.transactions.TransactionStatus
 import cash.p.terminal.modules.transactions.riskColor
@@ -134,6 +129,7 @@ import cash.p.terminal.resources.TransactionInfo_SentToSelfNote
 import cash.p.terminal.resources.TransactionInfo_SpeedUp
 import cash.p.terminal.resources.TransactionInfo_Status
 import cash.p.terminal.resources.TransactionInfo_YouGot
+import cash.p.terminal.resources.Send_Confirmation_YouSend
 import cash.p.terminal.resources.TransactionInfo_YouSent
 import cash.p.terminal.resources.Transactions_Completed
 import cash.p.terminal.resources.Transactions_Failed
@@ -368,6 +364,7 @@ fun TransactionAmountCell(
     onClick: (() -> Unit)? = null
 ) {
     val title = when (amountType) {
+        AmountType.YouSend -> stringResource(Res.string.Send_Confirmation_YouSend)
         AmountType.YouSent -> stringResource(Res.string.TransactionInfo_YouSent)
         AmountType.YouGot -> stringResource(Res.string.TransactionInfo_YouGot)
         AmountType.Received -> stringResource(Res.string.TransactionInfo_Received)
@@ -1065,30 +1062,18 @@ fun TransactionInfoOfflineStatusCell(
 
 @Composable
 fun TransactionInfoSpeedUpCell(
-    transactionHash: String,
-    blockchainType: BlockchainType,
+    record: TransactionRecord,
     availability: OperationAvailability,
-    wallet: Wallet?,
-    evmKitWrapper: EvmKitWrapper?,
+    wallet: Wallet,
     navigation: HSNavigation
 ) {
     val offlineGatedAction = rememberOfflineGatedAction(wallet)
-    val sendPages = koinInject<WalletSendPages>()
-    val hud = rememberHudMessenger()
+    val openSpeedUp = rememberSpeedUpOpener(navigation)
 
     RowUniversal(
         modifier = Modifier.padding(horizontal = 16.dp),
         onClick = {
-            offlineGatedAction.onClick(availability) {
-                navigation.openTransactionOptions(
-                    SpeedUpCancelType.SpeedUp,
-                    transactionHash,
-                    blockchainType,
-                    evmKitWrapper,
-                    sendPages,
-                    hud,
-                )
-            }
+            offlineGatedAction.onClick(availability) { openSpeedUp(record) }
         }
     ) {
         Icon(
@@ -1450,55 +1435,6 @@ fun TransactionInfoAmlCheckCell(
                 )
             }
         }
-    }
-}
-
-private fun HSNavigation.openTransactionOptions(
-    type: SpeedUpCancelType,
-    transactionHash: String,
-    blockchainType: BlockchainType,
-    evmKitWrapper: EvmKitWrapper?,
-    sendPages: WalletSendPages,
-    hud: HudMessenger,
-) {
-    when (blockchainType) {
-        BlockchainType.Bitcoin,
-        BlockchainType.BitcoinCash,
-        BlockchainType.ECash,
-        BlockchainType.Litecoin,
-        BlockchainType.Dogecoin,
-        BlockchainType.Cosanta,
-        BlockchainType.PirateCash,
-        BlockchainType.Dash -> {
-            openOrNotifyUnsupported(sendPages.resendBitcoin(type), hud)
-        }
-
-        BlockchainType.Ethereum,
-        BlockchainType.BinanceSmartChain,
-        BlockchainType.Polygon,
-        BlockchainType.Avalanche,
-        BlockchainType.Optimism,
-        BlockchainType.Base,
-        BlockchainType.ZkSync,
-        BlockchainType.ArbitrumOne -> {
-            evmKitWrapper?.let {
-                openOrNotifyUnsupported(sendPages.speedUpCancel(blockchainType, type, transactionHash, it), hud)
-            }
-        }
-
-        BlockchainType.Zcash,
-        BlockchainType.Solana,
-        BlockchainType.Gnosis,
-        BlockchainType.Fantom,
-        BlockchainType.RobinhoodChain,
-        BlockchainType.Monero,
-        BlockchainType.Tron,
-        BlockchainType.Ton,
-        BlockchainType.Stellar,
-        BlockchainType.Thorchain,
-        BlockchainType.Mayachain,
-        BlockchainType.Beam,
-        is BlockchainType.Unsupported -> Unit
     }
 }
 

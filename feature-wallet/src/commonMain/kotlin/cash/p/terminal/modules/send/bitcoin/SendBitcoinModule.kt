@@ -21,7 +21,7 @@ internal fun Scope.sendBitcoinViewModel(
     val adapterManager: IAdapterManager = get()
     val provider = requireNotNull(FeeRateProviderFactory.provider(wallet.token.blockchainType))
     val feeService = SendBitcoinFeeService(adapter)
-    val feeRateService = SendBitcoinFeeRateService(provider)
+    val feeRateService = SendBitcoinFeeRateService(provider, get(), speedsEnabled = true)
     val amountService =
         SendBitcoinAmountService(
             adapter,
@@ -48,7 +48,8 @@ internal fun Scope.sendBitcoinViewModel(
         address = address,
         pendingRegistrar = get(),
         adapterManager = adapterManager,
-        dispatcherProvider = get()
+        dispatcherProvider = get(),
+        numberFormatter = get(),
     )
 }
 

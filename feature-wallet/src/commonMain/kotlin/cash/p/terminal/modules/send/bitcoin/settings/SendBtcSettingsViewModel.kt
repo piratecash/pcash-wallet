@@ -7,6 +7,7 @@ import cash.p.terminal.core.providers.SharedAppConfig
 import cash.p.terminal.modules.send.bitcoin.SendBitcoinFeeRateService
 import cash.p.terminal.modules.send.bitcoin.SendBitcoinFeeService
 import cash.p.terminal.wallet.Token
+import io.horizontalsystems.bitcoincore.models.FeeRate
 import io.horizontalsystems.core.ViewModelUiState
 import io.horizontalsystems.core.entities.CurrencyValue
 import kotlinx.coroutines.launch
@@ -72,27 +73,14 @@ class SendBtcSettingsViewModel(
         feeRateService.reset()
     }
 
-    fun updateFeeRate(v: Int) {
+    fun updateFeeRate(v: FeeRate) {
         feeRateService.setFeeRate(v)
-    }
-
-    fun incrementFeeRate() {
-        val incremented = (feeRateState.feeRate ?: 0) + 1
-        updateFeeRate(incremented)
-    }
-
-    fun decrementFeeRate() {
-        var incremented = (feeRateState.feeRate ?: 0) - 1
-        if (incremented < 0) {
-            incremented = 0
-        }
-        updateFeeRate(incremented)
     }
 }
 
 data class SendBtcSettingsUiState(
     val resetEnabled: Boolean,
-    val feeRate: Int?,
+    val feeRate: FeeRate?,
     val feeRateCaution: HSCaution?,
     val fee: BigDecimal?,
     val rate: CurrencyValue?,

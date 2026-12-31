@@ -216,6 +216,13 @@ class SwapProviderRecordResolver(
         else -> uid
     }
 
+    fun syncReceivedAt(swap: SwapProviderTransaction, recordUid: String, timestampSeconds: Long) {
+        val receivedAt = timestampSeconds * 1000
+        if (swap.receivedAt != receivedAt) {
+            storage.syncReceivedAt(swap.date, recordUid, receivedAt)
+        }
+    }
+
     // Other chains may add a suffix to the hash too: a pending row fills a missing link, never replaces one.
     // The uid of an unfinished TON event is temporary, so it must not replace the message hash.
     private fun TransactionRecord.shouldRelink(swap: SwapProviderTransaction, outgoingRecordUid: String) =

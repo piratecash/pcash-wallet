@@ -64,6 +64,7 @@ import cash.p.terminal.modules.send.offline.OfflineSignedTransactionViewItem
 import cash.p.terminal.modules.send.offline.OfflineSignedTransactionsUiState
 import cash.p.terminal.modules.send.offline.OfflineSignedTransactionsViewModel
 import cash.p.terminal.modules.transactionInfo.TransactionInfoPage
+import cash.p.terminal.modules.transactionInfo.rememberSpeedUpOpener
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.strings.helpers.TranslatableString
 import cash.p.terminal.ui.compose.components.ListEmptyView
@@ -126,6 +127,7 @@ fun TransactionsScreen(
 
     var offlineSignedSelected by rememberSaveable { mutableStateOf(false) }
     var showAmlInfoSheet by remember { mutableStateOf(false) }
+    val openSpeedUp = rememberSpeedUpOpener(navigation)
     val hud = LocalHudMessenger.current
     val amlDismissedMessage = stringResource(Res.string.aml_promo_dismiss_hud)
     val setAmlCheckEnabled = navigation.rememberPremiumToggle(viewModel::setAmlCheckEnabled)
@@ -210,6 +212,7 @@ fun TransactionsScreen(
                                         uiState = uiState,
                                         accountViewItemId = accountViewItemId,
                                         onClickTransaction = { onTransactionClick(it, viewModel, navigation) },
+                                        onSpeedUpClick = { openSpeedUp(viewModel.getTransactionItem(it)?.record) },
                                         onClickSensitiveValue = {
                                             hud.vibrate()
                                             viewModel.toggleTransactionInfoHidden(it.uid)
@@ -494,6 +497,7 @@ private fun TransactionListContent(
     accountViewItemId: String? = null,
     onClickShowAll: () -> Unit = {},
     onSearchFurther: () -> Unit = {},
+    onSpeedUpClick: ((TransactionViewItem) -> Unit)? = null,
     amlPromoContent: @Composable () -> Unit = {}
 ) {
     val transactionItems = uiState.transactions ?: return
@@ -525,7 +529,8 @@ private fun TransactionListContent(
                 transactionsMap = transactionItems, willShow = willShow,
                 isItemBalanceHidden = { !it.showAmount },
                 onSensitiveValueClick = onClickSensitiveValue,
-                onClick = onClickTransaction, onBottomReached = onReachBottom
+                onClick = onClickTransaction, onBottomReached = onReachBottom,
+                onSpeedUpClick = onSpeedUpClick,
             )
             if (uiState.hasHiddenTransactions) {
                 transactionsHiddenBlock(transactionItems.isNotEmpty(), onClickShowAll)

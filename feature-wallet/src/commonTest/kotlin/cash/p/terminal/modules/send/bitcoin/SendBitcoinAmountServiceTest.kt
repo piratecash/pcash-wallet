@@ -10,6 +10,7 @@ import cash.p.terminal.wallet.amount.AmountUnit
 import cash.p.terminal.wallet.entities.BalanceData
 import cash.p.terminal.wallet.entities.Coin
 import cash.p.terminal.wallet.entities.TokenType
+import io.horizontalsystems.bitcoincore.models.FeeRate
 import io.horizontalsystems.bitcoincore.storage.UtxoFilters
 import io.horizontalsystems.core.entities.BlockchainType
 import io.mockk.every
@@ -27,10 +28,12 @@ class SendBitcoinAmountServiceTest {
     fun refreshAvailableBalance_litecoinMwebDynamicZeroAndAdjustedPositive_keepsAdjustedBalance() {
         val wallet = wallet(TokenType.Mweb)
         val service = service(wallet)
-        every { adapter.availableBalance(1, null, null, null, null, false, any<UtxoFilters>()) } returns BigDecimal.ZERO
+        every {
+            adapter.availableBalance(FeeRate.perVByte(1), null, null, null, null, false, any<UtxoFilters>())
+        } returns BigDecimal.ZERO
         every { adapterManager.getAdjustedBalanceData(wallet) } returns BalanceData(BigDecimal("0.02600000"))
 
-        service.setFeeRate(1)
+        service.setFeeRate(FeeRate.perVByte(1))
 
         assertEquals(BigDecimal("0.02600000"), service.stateFlow.value.availableBalance)
     }
@@ -39,10 +42,12 @@ class SendBitcoinAmountServiceTest {
     fun refreshAvailableBalance_publicDynamicZeroAndAdjustedPositive_keepsDynamicZero() {
         val wallet = wallet(TokenType.Derived(TokenType.Derivation.Bip84))
         val service = service(wallet)
-        every { adapter.availableBalance(1, null, null, null, null, false, any<UtxoFilters>()) } returns BigDecimal.ZERO
+        every {
+            adapter.availableBalance(FeeRate.perVByte(1), null, null, null, null, false, any<UtxoFilters>())
+        } returns BigDecimal.ZERO
         every { adapterManager.getAdjustedBalanceData(wallet) } returns BalanceData(BigDecimal("0.02600000"))
 
-        service.setFeeRate(1)
+        service.setFeeRate(FeeRate.perVByte(1))
 
         assertEquals(BigDecimal.ZERO, service.stateFlow.value.availableBalance)
     }
