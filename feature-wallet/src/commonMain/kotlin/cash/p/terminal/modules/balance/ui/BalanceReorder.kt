@@ -34,6 +34,7 @@ import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -431,25 +432,26 @@ private fun BalanceViewItem2.withoutAmounts() = copy(
 @Composable
 internal fun BalanceReorderHint(dropping: Boolean, modifier: Modifier = Modifier) {
     val colors = ComposeAppTheme.colors
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(52.dp)
-            .background(colors.backgroundBase)
-            .padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            modifier = Modifier.size(16.dp),
-            painter = painterResource(Res.drawable.star_filled_yellow_16),
-            contentDescription = null,
-            tint = colors.statusWarning,
-        )
-        if (dropping) {
-            HintText(stringResource(Res.string.balance_reorder_drop_hint))
-        } else {
-            HintTextWithHandle(stringResource(Res.string.balance_reorder_hint, HANDLE_MARKER))
+    Surface(modifier = modifier, color = colors.backgroundBase) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp)
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                modifier = Modifier.size(16.dp),
+                painter = painterResource(Res.drawable.star_filled_yellow_16),
+                contentDescription = null,
+                tint = colors.statusWarning,
+            )
+            if (dropping) {
+                HintText(stringResource(Res.string.balance_reorder_drop_hint))
+            } else {
+                HintTextWithHandle(stringResource(Res.string.balance_reorder_hint, HANDLE_MARKER))
+            }
         }
     }
 }

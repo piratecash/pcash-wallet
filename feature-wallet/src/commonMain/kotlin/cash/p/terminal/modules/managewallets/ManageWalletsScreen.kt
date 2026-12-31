@@ -282,22 +282,23 @@ internal fun ManageWalletsScreen(
 
 @Composable
 private fun TotalItemsPanel(count: Int, modifier: Modifier) {
-    Box(
-        contentAlignment = Alignment.Center,
+    Surface(
         modifier = modifier
             .fillMaxWidth()
-            .height(14.dp)
-            .background(ComposeAppTheme.colors.surfacePrimary)
+            .height(14.dp),
+        color = ComposeAppTheme.colors.surfacePrimary,
     ) {
-        Text(
-            text = pluralStringResource(
-                Res.plurals.entries_count,
-                count,
-                count
-            ),
-            style = ComposeAppTheme.typography.caption,
-            color = ComposeAppTheme.colors.textSecondary,
-        )
+        Box(contentAlignment = Alignment.Center) {
+            Text(
+                text = pluralStringResource(
+                    Res.plurals.entries_count,
+                    count,
+                    count
+                ),
+                style = ComposeAppTheme.typography.caption,
+                color = ComposeAppTheme.colors.textSecondary,
+            )
+        }
     }
 }
 

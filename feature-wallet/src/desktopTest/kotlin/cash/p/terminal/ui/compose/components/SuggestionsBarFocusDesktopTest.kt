@@ -1,5 +1,7 @@
 package cash.p.terminal.ui.compose.components
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
@@ -9,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -28,6 +31,7 @@ import cash.p.terminal.modules.restoreaccount.restoremnemonic.SuggestionsBar
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
@@ -72,6 +76,33 @@ class SuggestionsBarFocusDesktopTest {
     }
 
     @Test
+    fun swapSuggestionsBar_mouseClickBetweenButtons_doesNotReachContentBehind() = runDesktopComposeUiTest {
+        var clickedBehind = false
+        setContent {
+            ComposeAppTheme {
+                Box {
+                    Box(Modifier.matchParentSize().clickable { clickedBehind = true })
+                    Box(Modifier.testTag(BAR)) {
+                        SwapSuggestionsBar(
+                            percentagesEnabled = true,
+                            hasBalance = true,
+                            deleteEnabled = true,
+                            onSelect = {},
+                            onDelete = {},
+                        )
+                    }
+                }
+            }
+        }
+
+        val gapStart = onNodeWithText("25%").fetchSemanticsNode().boundsInRoot.right
+        val gapEnd = onNodeWithText("50%").fetchSemanticsNode().boundsInRoot.left
+        onNodeWithTag(BAR).performMouseInput { click(Offset((gapStart + gapEnd) / 2, centerY)) }
+
+        assertFalse(clickedBehind)
+    }
+
+    @Test
     fun wordSuggestionsBar_mouseClickOnWord_selectsWordAndKeepsFieldFocus() = runDesktopComposeUiTest {
         var picked: String? = null
         val wordItem = RestoreMnemonicModule.WordItem("oce", 0..2)
@@ -109,5 +140,6 @@ class SuggestionsBarFocusDesktopTest {
 
     private companion object {
         const val FIELD = "field"
+        const val BAR = "bar"
     }
 }

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -69,41 +70,42 @@ internal fun BalanceFilters(
     onDisplayPricePeriod: (DisplayPricePeriod) -> Unit,
     onSettingsClick: () -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(ComposeAppTheme.colors.backgroundBase)
-            .padding(start = 16.dp, top = 2.dp, bottom = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        BalanceSortingSelector(
-            sortMenu = sortMenu,
-            onSelectSortType = onSelectSortType,
-        )
-        Spacer(Modifier.weight(1f))
+    Surface(color = ComposeAppTheme.colors.backgroundBase) {
         Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, top = 2.dp, bottom = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (isWatchAccount) {
-                Image(
-                    modifier = Modifier.size(24.dp),
-                    painter = painterResource(Res.drawable.icon_binocule_24),
-                    contentDescription = null,
-                )
-                Spacer(
-                    Modifier.size(
-                        if (displayDiffOptionType == DisplayDiffOptionType.NONE) 4.dp else 8.dp
+            BalanceSortingSelector(
+                sortMenu = sortMenu,
+                onSelectSortType = onSelectSortType,
+            )
+            Spacer(Modifier.weight(1f))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (isWatchAccount) {
+                    Image(
+                        modifier = Modifier.size(24.dp),
+                        painter = painterResource(Res.drawable.icon_binocule_24),
+                        contentDescription = null,
                     )
-                )
+                    Spacer(
+                        Modifier.size(
+                            if (displayDiffOptionType == DisplayDiffOptionType.NONE) 4.dp else 8.dp
+                        )
+                    )
+                }
+                if (displayDiffOptionType != DisplayDiffOptionType.NONE) {
+                    PricePeriodSelector(
+                        displayPricePeriod = displayPricePeriod,
+                        onDisplayPricePeriod = onDisplayPricePeriod,
+                    )
+                    Spacer(Modifier.size(4.dp))
+                }
+                FilterSettingsButton(onClick = onSettingsClick)
             }
-            if (displayDiffOptionType != DisplayDiffOptionType.NONE) {
-                PricePeriodSelector(
-                    displayPricePeriod = displayPricePeriod,
-                    onDisplayPricePeriod = onDisplayPricePeriod,
-                )
-                Spacer(Modifier.size(4.dp))
-            }
-            FilterSettingsButton(onClick = onSettingsClick)
         }
     }
 }

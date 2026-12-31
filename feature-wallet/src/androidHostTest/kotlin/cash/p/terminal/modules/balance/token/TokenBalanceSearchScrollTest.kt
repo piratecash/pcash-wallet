@@ -6,20 +6,27 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.navigation3.runtime.NavBackStack
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso
@@ -42,6 +49,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -56,6 +65,8 @@ import java.util.Date
 @Config(application = Application::class)
 class TokenBalanceSearchScrollTest {
     @get:Rule val composeTestRule = createComposeRule()
+
+    private var openedTransaction: String? = null
 
     @Before
     fun setUp() {
@@ -148,6 +159,41 @@ class TokenBalanceSearchScrollTest {
         composeTestRule.onNodeWithText(DEEP_TRANSACTION).assertIsDisplayed()
     }
 
+    @Test
+    fun pinnedDateTap_transactionScrolledUnder_doesNotOpenTransaction() {
+        setContent()
+        composeTestRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(DEEP_TRANSACTION))
+
+        pinnedDate().performTouchInput { click() }
+
+        assertNull(openedTransaction)
+    }
+
+    @Test
+    fun pinnedPanelTap_betweenButtons_doesNotOpenTransaction() {
+        setContent()
+        composeTestRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(DEEP_TRANSACTION))
+        val buttonsY = composeTestRule.onNodeWithContentDescription("Search").fetchSemanticsNode().boundsInRoot.center.y
+
+        composeTestRule.onRoot().performTouchInput { click(Offset(centerX, buttonsY)) }
+
+        assertNull(openedTransaction)
+    }
+
+    // The panel unpins on the way down and takes the date with it, the finger must keep the list.
+    @Test
+    fun pinnedDateDragDown_dateDisappearsOnTheWay_scrollsToTheTop() {
+        setContent()
+        val balanceAtTheTop = composeTestRule.onNodeWithText(BALANCE).fetchSemanticsNode().positionInRoot
+        composeTestRule.onNodeWithContentDescription("Search").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText(BALANCE).assertDoesNotExist()
+
+        pinnedDate().performTouchInput { swipeDown(endY = bottom + 1_000f, durationMillis = 1_000) }
+
+        assertEquals(balanceAtTheTop, composeTestRule.onNodeWithText(BALANCE).fetchSemanticsNode().positionInRoot)
+    }
+
     // The card pushes the search button below the default Robolectric screen.
     @Test
     @Config(qualifiers = "h900dp")
@@ -179,6 +225,9 @@ class TokenBalanceSearchScrollTest {
         composeTestRule.onNodeWithText("Go online").assertExists()
         composeTestRule.onNodeWithText(RESCAN_CARD).assertDoesNotExist()
     }
+
+    // Drawn after the list, so it follows the inline date headers.
+    private fun pinnedDate() = composeTestRule.onAllNodesWithText("Day", substring = true).onLast()
 
     private val runningRescan = TokenBalanceModule.HistoryRescanUiState(
         row = TokenBalanceModule.HistoryRescanRowState.Running,
@@ -213,6 +262,7 @@ class TokenBalanceSearchScrollTest {
                         query = ""
                     },
                     onSearchQueryChange = { query = it },
+                    onTransactionClick = { openedTransaction = it.uid },
                 ),
             )
         }

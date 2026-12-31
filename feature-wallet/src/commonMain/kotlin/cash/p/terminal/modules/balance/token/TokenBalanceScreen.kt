@@ -12,6 +12,8 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,6 +41,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -658,7 +661,11 @@ private fun TokenBalanceBody(
                 onOpenInfoModal = onOpenInfoModal,
                 nftSection = nftSection,
             )
-            PinnedDateOverlay(offsetY = { listViewState.headerHeightPx }, date = { currentStickyDate })
+            PinnedDateOverlay(
+                listState = listViewState.listState,
+                offsetY = { listViewState.headerHeightPx },
+                date = { currentStickyDate },
+            )
         }
     }
 }
@@ -872,37 +879,37 @@ private fun TokenBalanceStickySearchHeader(
     onHeaderHeightChange: (Int) -> Unit,
     onSearchQueryChange: (String) -> Unit,
 ) {
-    Column(
+    // Opaque and closed to taps: once pinned, transactions scroll UNDER this header. FilterTypeTabs paints
+    // its own background, but the search row / HideBalanceSearchRow do not, so without this the list would
+    // bleed through the pinned header.
+    Surface(
         modifier = Modifier
-            .fillMaxWidth()
-            // Opaque background: once pinned, transactions scroll UNDER this
-            // header. FilterTypeTabs paints its own background, but the search
-            // row / HideBalanceSearchRow do not, so without this the list would
-            // bleed through the pinned header.
-            .background(ComposeAppTheme.colors.backgroundBase)
             .onSizeChanged { onHeaderHeightChange(it.height) }
-            .ignoreBringIntoViewRequests()
+            .ignoreBringIntoViewRequests(),
+        color = ComposeAppTheme.colors.backgroundBase,
     ) {
-        // Tabs follow the user's filter setting only, never the transient load state. During a tab
-        // switch transactions briefly goes null (loading window); coupling tab visibility to it
-        // would make the tabs vanish mid-switch.
-        if (uiState.transactionFiltersEnabled) {
-            FilterTypeTabs(
-                filterTypes = uiState.transactionFilterTypes,
-                offlineSignedSelected = false,
-                onTransactionTypeClick = actions.onSetTransactionType,
+        Column(modifier = Modifier.fillMaxWidth()) {
+            // Tabs follow the user's filter setting only, never the transient load state. During a tab
+            // switch transactions briefly goes null (loading window); coupling tab visibility to it
+            // would make the tabs vanish mid-switch.
+            if (uiState.transactionFiltersEnabled) {
+                FilterTypeTabs(
+                    filterTypes = uiState.transactionFilterTypes,
+                    offlineSignedSelected = false,
+                    onTransactionTypeClick = actions.onSetTransactionType,
+                )
+            }
+            HistoryControls(
+                uiState = uiState,
+                onToggleBalanceVisibility = actions.onToggleBalanceVisibility,
+                onCalendarClick = actions.onCalendarClick,
+                onBackToLatest = actions.onBackToLatest,
+                onSearchClick = actions.onSearchClick,
+                onSearchClose = actions.onSearchClose,
+                onSearchQueryChange = onSearchQueryChange,
             )
+            HorizontalDivider(thickness = 1.dp, color = ComposeAppTheme.colors.borderDivider)
         }
-        HistoryControls(
-            uiState = uiState,
-            onToggleBalanceVisibility = actions.onToggleBalanceVisibility,
-            onCalendarClick = actions.onCalendarClick,
-            onBackToLatest = actions.onBackToLatest,
-            onSearchClick = actions.onSearchClick,
-            onSearchClose = actions.onSearchClose,
-            onSearchQueryChange = onSearchQueryChange,
-        )
-        HorizontalDivider(thickness = 1.dp, color = ComposeAppTheme.colors.borderDivider)
     }
 }
 
@@ -1090,10 +1097,15 @@ private fun stickyTransactionDate(
 }
 
 @Composable
-private fun PinnedDateOverlay(offsetY: () -> Int, date: () -> String?) {
-    val text = date() ?: return
-    Box(modifier = Modifier.offset { IntOffset(0, offsetY()) }) {
-        HeaderStick(text = text)
+private fun PinnedDateOverlay(listState: LazyListState, offsetY: () -> Int, date: () -> String?) {
+    Box(
+        modifier = Modifier
+            .offset { IntOffset(0, offsetY()) }
+            // Stops taps to the list behind but still drags it. The Box outlives the date: a drag down
+            // hides the date half way, and removing the Box then would drop the drag.
+            .scrollable(listState, Orientation.Vertical, reverseDirection = true)
+    ) {
+        date()?.let { HeaderStick(text = it) }
     }
 }
 
