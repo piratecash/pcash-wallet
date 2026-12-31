@@ -1,6 +1,7 @@
 package cash.p.terminal.core.managers
 
 import cash.p.terminal.core.ILocalStorage
+import cash.p.terminal.core.crash.CrashSharing
 import cash.p.terminal.wallet.AccountDeletionPreflight
 import cash.p.terminal.wallet.AccountDeletionBlockedException
 import cash.p.terminal.wallet.IAccountCleaner
@@ -17,6 +18,7 @@ class KeyStoreCleaner(
     private val deletionPreflight: AccountDeletionPreflight,
     private val accountCleaner: Lazy<IAccountCleaner>,
     private val tonConnectManager: Lazy<TonConnectManager>,
+    private val crashSharing: CrashSharing,
 )
     : IKeyStoreCleaner {
 
@@ -54,5 +56,6 @@ class KeyStoreCleaner(
         accountManager.clear()
         walletManager.clear()
         localStorage.clear()
+        crashSharing.reset()
     }
 }

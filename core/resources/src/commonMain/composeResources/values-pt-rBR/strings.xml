@@ -111,7 +111,7 @@
     <string name="activate_insufficient_balance_description">Você não tem saldo de XLM suficiente para ativar este token.</string>
     <string name="Button_Sign">Assinar</string>
     <string name="Button_TryAgain">Tentar novamente</string>
-    <string name="Button_Share">Partilhar</string>
+    <string name="Button_Share">Compartilhar</string>
     <string name="Button_Apply">Aplicar</string>
     <string name="Button_SetAmount">Definir Quantidade</string>
     <string name="button_info">Informações</string>
@@ -1140,11 +1140,14 @@
     <string name="BackupManager_AppSettingsTitle">Configurações do Aplicativo</string>
     <string name="BackupManager_AppSettingsDescription">Linguagem, Moeda, Aparência …</string>
     <!-- Privacy  -->
-    <string name="Privacy_Information">P.CASH não coleta dados pessoais que exponham suas informações privadas, como saldos de moedas ou endereços. Embora coletemos algumas estatísticas de uso da interface do usuário, é exclusivamente para entender nossa base de usuários e tendências de uso do aplicativo. Isso pode ser desativado se você desejar.</string>
-    <string name="Privacy_BulletedText1">The wallet does not gather any personal data.</string>
+    <string name="Privacy_Information">Com o compartilhamento de dados de falhas ativado, a carteira envia um relatório à equipe da P.CASH quando trava ou ocorre um erro. Isso nos ajuda a corrigir problemas. Você pode mudar sua escolha a qualquer momento nas configurações de privacidade.</string>
+    <string name="Privacy_BulletedText1">A carteira não coleta estatísticas de uso do aplicativo.</string>
     <string name="Privacy_BulletedText2">Não há contas de usuário ou bancos de dados armazenando dados do usuário.</string>
-    <string name="Privacy_BulletedText3">Se permitido, a carteira compartilhará os hábitos de uso do aplicativo com a equipe do P.CASH. Isso é para entender quais recursos estão sendo usados (ou não) pelos nossos usuários. Sendo um aplicativo focado em privacidade, precisamos de alguma maneira de avaliar nossos esforços e sem isso não temos ideia se os recursos que construímos estão sendo utilizados ou não.</string>
-    <string name="ShareCrashData">Compartir datos de fallos</string>
+    <string name="Privacy_BulletedText3">O relatório contém o texto do erro, as versões do aplicativo e do sistema, o modelo e o estado do dispositivo (memória, armazenamento, bateria, tela, idioma, fuso horário, tipo de rede), o que o aplicativo fazia logo antes (aberto, minimizado) e um número de instalação aleatório. O texto do erro pode incluir um ID de transação, um valor ou o endereço de um servidor.</string>
+    <string name="ShareCrashData">Compartilhar dados de falhas</string>
+    <string name="crash_consent_title">Compartilhar dados de falhas?</string>
+    <string name="crash_consent_decline">Não compartilhar</string>
+    <string name="crash_sharing_not_saved">Sua escolha não foi salva. Os relatórios de falhas não serão enviados até você reiniciar o aplicativo.</string>
     <!--Evm Network-->
     <string name="EvmNetwork_AddNew">Adicionar novo</string>
     <string name="EvmNetwork_Added">Adicionado</string>

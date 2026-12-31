@@ -1134,11 +1134,14 @@
     <string name="BackupManager_AppSettingsTitle">App-Einstellungen</string>
     <string name="BackupManager_AppSettingsDescription">Sprache, Währung, Erscheinung ...</string>
     <!-- Privacy  -->
-    <string name="Privacy_Information">Unstoppable sammelt keine persönlichen Daten, die Ihre privaten Informationen offen legen, z.B. Münzsalden oder Adressen. Während wir einige UI-Nutzungsstatistiken sammeln, dient es allein dazu, unsere Benutzer- und App-Nutzungstrends zu verstehen. Dies kann deaktiviert werden, wenn Sie es wünschen.</string>
-    <string name="Privacy_BulletedText1">The wallet does not gather any personal data.</string>
+    <string name="Privacy_Information">Wenn das Teilen von Absturzdaten aktiviert ist, sendet die Wallet bei einem Absturz oder Fehler einen Bericht an das P.CASH-Team. So können wir Probleme beheben. Sie können Ihre Auswahl jederzeit in den Datenschutzeinstellungen ändern.</string>
+    <string name="Privacy_BulletedText1">Die Wallet erfasst keine Statistiken zur App-Nutzung.</string>
     <string name="Privacy_BulletedText2">Es gibt keine Benutzerkonten oder Datenbanken, die Benutzerdaten speichern.</string>
-    <string name="Privacy_BulletedText3">Wenn erlaubt, teilt die Brieftasche App-Nutzungsgewohnheiten mit dem unaufhaltsamen Team. Dies ist zu verstehen, welche Funktionen von unseren Benutzern verwendet werden (oder nicht). Als datenschutzorientierte App brauchen wir eine Möglichkeit, unsere Bemühungen zu bewerten, und ohne dies haben wir keine Ahnung, ob die von uns erstellten Funktionen genutzt werden oder nicht.</string>
+    <string name="Privacy_BulletedText3">Ein Bericht enthält den Fehlertext, die App- und Systemversion, Modell und Zustand des Geräts (Arbeitsspeicher, Speicherplatz, Akku, Bildschirm, Sprache, Zeitzone, Netzwerktyp), was kurz zuvor mit der App geschah (geöffnet, minimiert), und eine zufällige Installationsnummer. Der Fehlertext kann eine Transaktions-ID, einen Betrag oder eine Serveradresse enthalten.</string>
     <string name="ShareCrashData">Absturzdaten teilen</string>
+    <string name="crash_consent_title">Absturzdaten teilen?</string>
+    <string name="crash_consent_decline">Nicht teilen</string>
+    <string name="crash_sharing_not_saved">Ihre Auswahl wurde nicht gespeichert. Bis zum Neustart der App werden keine Absturzberichte gesendet.</string>
     <!--Evm Network-->
     <string name="EvmNetwork_AddNew">Neu hinzufügen</string>
     <string name="EvmNetwork_Added">Hinzugefügt</string>

@@ -68,6 +68,11 @@ import cash.p.terminal.modules.managewallets.TrezorHardwareWalletKeyProvisioner
 import cash.p.terminal.trezor.domain.policy.TrezorHardwareWalletTokenPolicy
 import cash.p.terminal.core.providers.AddressResolutionConfig
 import cash.p.terminal.core.NonFatalReporter
+import cash.p.terminal.core.crash.CrashReporters
+import cash.p.terminal.core.crash.CrashSharing
+import cash.p.terminal.core.crash.CrashSharingStorage
+import cash.p.terminal.modules.settings.privacy.PrivacyViewModel
+import cash.p.terminal.shared.desktop.crash.DesktopCrashSharingStorage
 import cash.p.terminal.core.adapters.zcash.session.DesktopZcashBlockDownloadPolicy
 import cash.p.terminal.core.adapters.zcash.session.ZcashBlockDownloadPolicy
 import cash.p.terminal.core.adapters.zcash.session.ZcashDbKeyProvider
@@ -169,6 +174,7 @@ import io.horizontalsystems.core.IThirdKeyboard
 import io.horizontalsystems.hdwalletkit.Mnemonic
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
+import org.koin.core.module.dsl.viewModelOf
 import org.koin.core.qualifier.named
 import cash.p.terminal.wallet.IAdapterManager
 import cash.p.terminal.core.managers.TransactionAdapterManager
@@ -360,7 +366,11 @@ internal val desktopWalletModule = module {
     singleOf(::DesktopZcashDbKeyProvider) bind ZcashDbKeyProvider::class
     singleOf(::DesktopZcashBlockDownloadPolicy) bind ZcashBlockDownloadPolicy::class
     singleOf(::DesktopBeamKitDatabaseKeyProvider) bind BeamKitDatabaseKeyProvider::class
-    single<NonFatalReporter> { DesktopNonFatalReporter }
+    // Replaced by the running services in the packaged app: tests and development runs report nowhere.
+    single { CrashReporters(emptyList()) } bind NonFatalReporter::class
+    singleOf(::DesktopCrashSharingStorage) bind CrashSharingStorage::class
+    singleOf(::CrashSharing)
+    viewModelOf(::PrivacyViewModel)
     single {
         // Lazy: the wallet stack opens the storage, which exists only after the first unlock.
         TorSyncCoordinator(get(), lazy { get() }, lazy { get() }, lazy { get() }, get())

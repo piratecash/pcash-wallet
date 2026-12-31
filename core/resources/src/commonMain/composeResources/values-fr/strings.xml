@@ -1137,11 +1137,14 @@
     <string name="BackupManager_AppSettingsTitle">Paramètres de l\u0027application</string>
     <string name="BackupManager_AppSettingsDescription">Langue, Devise, Apparence ...</string>
     <!-- Privacy  -->
-    <string name="Privacy_Information">P.CASH ne collecte pas de données personnelles exposant vos informations privées, telles que les soldes de coins ou les adresses. Bien que nous recueillions certaines statistiques d\u0027utilisation de l\u0027interface utilisateur, cela sert uniquement à comprendre notre base d\u0027utilisateurs et les tendances d\u0027utilisation de l\u0027application. Cela peut être désactivé si vous le souhaitez.</string>
-    <string name="Privacy_BulletedText1">The wallet does not gather any personal data.</string>
+    <string name="Privacy_Information">Si le partage des données de plantage est activé, le portefeuille envoie un rapport à l\u0027équipe P.CASH en cas de plantage ou d\u0027erreur. Cela nous aide à corriger les problèmes. Vous pouvez modifier votre choix à tout moment dans les paramètres de confidentialité.</string>
+    <string name="Privacy_BulletedText1">Le portefeuille ne collecte pas de statistiques d\u0027utilisation de l\u0027application.</string>
     <string name="Privacy_BulletedText2">Il n\u0027y a pas de comptes utilisateurs ni de bases de données stockant les données des utilisateurs.</string>
-    <string name="Privacy_BulletedText3">Si autorisé, le portefeuille partagera les habitudes d\u0027utilisation de l\u0027application avec l\u0027équipe d\u0027P.CASH. Cela permet de comprendre quelles fonctionnalités sont utilisées (ou non) par nos utilisateurs. Étant une application axée sur la confidentialité, nous avons besoin d\u0027une manière d\u0027évaluer nos efforts, et sans cela, nous n\u0027avons aucune idée si les fonctionnalités que nous avons développées sont utilisées ou non.</string>
+    <string name="Privacy_BulletedText3">Un rapport contient le texte de l\u0027erreur, les versions de l\u0027application et du système, le modèle et l\u0027état de l\u0027appareil (mémoire, stockage, batterie, écran, langue, fuseau horaire, type de réseau), ce que faisait l\u0027application juste avant (ouverte, réduite) et un numéro d\u0027installation aléatoire. Le texte de l\u0027erreur peut contenir un identifiant de transaction, un montant ou une adresse de serveur.</string>
     <string name="ShareCrashData">Partager les données de plantage</string>
+    <string name="crash_consent_title">Partager les données de plantage ?</string>
+    <string name="crash_consent_decline">Ne pas partager</string>
+    <string name="crash_sharing_not_saved">Votre choix n\u0027a pas été enregistré. Aucun rapport de plantage ne sera envoyé avant le redémarrage de l\u0027application.</string>
 
     <!--Evm Network-->
     <string name="EvmNetwork_AddNew">Ajouter un Nouveau</string>

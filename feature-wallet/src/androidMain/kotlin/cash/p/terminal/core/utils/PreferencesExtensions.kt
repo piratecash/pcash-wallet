@@ -56,6 +56,17 @@ inline fun <reified T : Any> SharedPreferences.delegate(
     }
 }
 
+/** `null` means that nothing is stored. */
+fun SharedPreferences.nullableBoolean(key: String): ReadWriteProperty<Any, Boolean?> =
+    object : ReadWriteProperty<Any, Boolean?> {
+        override fun getValue(thisRef: Any, property: KProperty<*>) =
+            if (contains(key)) getBoolean(key, false) else null
+
+        override fun setValue(thisRef: Any, property: KProperty<*>, value: Boolean?) {
+            edit { if (value == null) remove(key) else putBoolean(key, value) }
+        }
+    }
+
 fun SharedPreferences.nullableString(key: String): ReadWriteProperty<Any, String?> =
     object : ReadWriteProperty<Any, String?> {
         override fun getValue(thisRef: Any, property: KProperty<*>) = getString(key, null)

@@ -352,6 +352,8 @@ val desktopBuildInfoDir = layout.buildDirectory.dir("generated/desktopBuildInfo"
 
 // The desktop shows and reports the version of the Android app it is built from.
 val generateDesktopBuildInfo = tasks.register("generateDesktopBuildInfo") {
+    val buildNumber = desktopBuildNumber ?: "local"
+    inputs.property("buildNumber", buildNumber)
     inputs.property("versionName", androidVersionName)
     inputs.property("protectedMac", protectedMac)
     outputs.dir(desktopBuildInfoDir)
@@ -359,6 +361,7 @@ val generateDesktopBuildInfo = tasks.register("generateDesktopBuildInfo") {
         val packageDir = desktopBuildInfoDir.get().dir("cash/p/terminal/desktop").asFile.apply { mkdirs() }
         File(packageDir, "DesktopBuildInfo.kt").writeText(
             "package cash.p.terminal.desktop\n\ninternal const val APP_VERSION_NAME = \"$androidVersionName\"\n" +
+                "internal const val APP_BUILD_NUMBER = \"$buildNumber\"\n" +
                 "internal const val PROTECTED_MAC = $protectedMac\n"
         )
     }

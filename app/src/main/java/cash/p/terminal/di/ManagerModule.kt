@@ -50,13 +50,16 @@ import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.preference.PreferenceManager
 import cash.p.terminal.core.AndroidFeatureFlagsStorage
 import cash.p.terminal.core.AppearanceSettingsStore
-import cash.p.terminal.core.CrashlyticsNonFatalReporter
 import cash.p.terminal.core.FeatureFlagsStorage
 import cash.p.terminal.core.ILocalStorage
 import cash.p.terminal.core.IClipboardManager
 import cash.p.terminal.core.IMarketStorage
 import cash.p.terminal.core.IRateAppManager
 import cash.p.terminal.core.NonFatalReporter
+import cash.p.terminal.core.crash.CrashSharing
+import cash.p.terminal.core.crash.CrashSharingStorage
+import cash.p.terminal.core.crash.appCrashReporters
+import cash.p.terminal.core.crash.appCrashSharingStorage
 import cash.p.terminal.core.ITorManager
 import cash.p.terminal.core.WalletOnboardingStorage
 import cash.p.terminal.core.adapters.zcash.session.AndroidZcashBlockDownloadPolicy
@@ -289,7 +292,9 @@ val managerModule = module {
     singleOf(::DefaultCurrencyManager) bind CurrencyManager::class
     singleOf(::SolanaRpcSourceManager)
     single<AddressResolutionConfig> { AppConfigProvider }
-    singleOf(::CrashlyticsNonFatalReporter) bind NonFatalReporter::class
+    single { appCrashReporters } bind NonFatalReporter::class
+    single<CrashSharingStorage> { appCrashSharingStorage }
+    singleOf(::CrashSharing)
     singleOf(::ZcashDbKeyProviderImpl) bind ZcashDbKeyProvider::class
     singleOf(::AndroidZcashBlockDownloadPolicy) bind ZcashBlockDownloadPolicy::class
     singleOf(::EffectiveMonitoredChains)
@@ -466,7 +471,9 @@ val managerModule = module {
         TorSyncCoordinator(get(), lazy { get() }, lazy { get() }, lazy { get() }, get())
     } bind TorSyncState::class
     single {
-        KeyStoreCleaner(get(), get(), get(), get(), lazy { get<IAccountCleaner>() }, lazy { get<TonConnectManager>() })
+        KeyStoreCleaner(
+            get(), get(), get(), get(), lazy { get<IAccountCleaner>() }, lazy { get<TonConnectManager>() }, get()
+        )
     } bind IKeyStoreCleaner::class
     single {
         KeyStoreManager(

@@ -339,6 +339,8 @@ dependencies {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.crashlytics)
     implementation(libs.firebase.crashlytics.ndk)
+    implementation(libs.sentry.android.core)
+    implementation(libs.sentry.android.ndk)
     implementation(libs.kotlinx.serialization.json)
 
     implementation libs.lifecycle.viewmodel.ktx

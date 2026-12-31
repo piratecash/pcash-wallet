@@ -61,14 +61,9 @@ import cash.p.terminal.wallet.favorites.MarketFavoritesManager
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
-import io.horizontalsystems.core.BaseCurrencyStorage
 import io.horizontalsystems.core.DefaultDispatcherProvider
 import io.horizontalsystems.core.DesktopSettingsStore
-import io.horizontalsystems.core.ILockoutStorage
-import io.horizontalsystems.core.MarketSettingsStore
-import io.horizontalsystems.core.PasswordlessMarkStorage
 import org.koin.dsl.bind
-import org.koin.dsl.binds
 import org.koin.dsl.koinApplication
 import cash.p.terminal.wallet.useCases.ScanToAddUseCase
 import cash.p.terminal.core.managers.TrezorMoneroHeightStore
@@ -544,18 +539,13 @@ class DesktopKoinGraphTest {
                 marketModule,
                 marketFeatureModule,
                 desktopFeatureModule,
+                desktopSettingsModule { DesktopSettingsStore(File(tempDir, "settings.preferences_pb")) },
                 DesktopTestGraph.networkStandIns,
                 module {
                     single { DesktopTestGraph.marketKitMock() }
                     single { DesktopVaultFiles(tempDir) }
                     single { PasswordVault(get<DesktopVaultFiles>().vaultFile, TEST_ARGON2) }
                     single { TEST_NOISE }
-                    single { DesktopSettingsStore(File(tempDir, "settings.preferences_pb")) } binds arrayOf(
-                        MarketSettingsStore::class,
-                        BaseCurrencyStorage::class,
-                        ILockoutStorage::class,
-                        PasswordlessMarkStorage::class,
-                    )
                     single {
                         MarketFavoritesManager(
                             PreferenceDataStoreFactory.create { File(tempDir, "favorites.preferences_pb") },

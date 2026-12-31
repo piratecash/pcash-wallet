@@ -47,6 +47,7 @@ import cash.p.terminal.shared.desktop.DesktopAppearanceSettingsStore
 import cash.p.terminal.shared.desktop.DesktopChartIndicatorStorage
 import cash.p.terminal.shared.desktop.DesktopWalletSettingsStorage
 import cash.p.terminal.shared.desktop.vault.DesktopStorageRouter
+import cash.p.terminal.shared.desktop.vault.DesktopAppearanceReset
 import cash.p.terminal.shared.desktop.vault.DesktopPreferencesReset
 import cash.p.terminal.shared.desktop.vault.DesktopVaultFixture
 import cash.p.terminal.shared.desktop.vault.password
@@ -111,10 +112,9 @@ internal class DesktopSettingsBackupFixture {
             currencyManager = currencyManager,
             chartIndicatorManager = chartIndicatorManager,
             languageManager = languageManager,
-            themeService = themeService,
-            launchScreenService = launchScreenService,
-            balanceViewTypeManager = balanceViewTypeManager,
+            appearanceReset = DesktopAppearanceReset(themeService, launchScreenService, balanceViewTypeManager),
             ledgerTokenDescriptors = mockk(relaxed = true),
+            crashSharing = mockk(relaxed = true),
         ),
     )
     var vault = vaultFixture.vault()

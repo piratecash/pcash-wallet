@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import cash.p.terminal.core.TestDispatcherProvider
+import cash.p.terminal.core.crash.CrashSharing
 import cash.p.terminal.core.managers.DefaultCurrencyManager
 import cash.p.terminal.entities.SyncerState
 import cash.p.terminal.entities.LaunchPage
@@ -31,6 +32,7 @@ import io.mockk.Runs
 import io.mockk.andThenJust
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verifyOrder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -294,6 +296,21 @@ class DesktopVaultWipeTest {
     }
 
     @Test
+    fun wipe_unlockedVault_resetsCrashSharingAfterItsStoredChoiceIsErased() = runTest {
+        val settingsStore = mockk<DesktopSettingsStore>(relaxed = true)
+        val crashSharing = mockk<CrashSharing>(relaxed = true)
+        val vault = vault(settingsStore = settingsStore, crashSharing = crashSharing)
+        vault.create(password())
+
+        assertEquals(WipeOutcome.SUCCESS, vault.wipe())
+
+        verifyOrder {
+            settingsStore.clearAll()
+            crashSharing.reset()
+        }
+    }
+
+    @Test
     fun close_unlockedVault_closesWalletLayerOnce() = runTest {
         val vault = vault()
         vault.create(password())
@@ -323,6 +340,7 @@ class DesktopVaultWipeTest {
         launchScreenService: LaunchScreenService = mockk(relaxed = true),
         balanceViewTypeManager: BalanceViewTypeManager = mockk(relaxed = true),
         ledgerTokenDescriptors: DataStore<Preferences> = mockk(relaxed = true),
+        crashSharing: CrashSharing = mockk(relaxed = true),
     ) = DesktopVault(
         files = fixture.files,
         passwordVault = PasswordVault(fixture.files.vaultFile, TEST_ARGON2),
@@ -334,10 +352,9 @@ class DesktopVaultWipeTest {
             currencyManager = currencyManager,
             chartIndicatorManager = chartIndicatorManager,
             languageManager = languageManager,
-            themeService = themeService,
-            launchScreenService = launchScreenService,
-            balanceViewTypeManager = balanceViewTypeManager,
+            appearanceReset = DesktopAppearanceReset(themeService, launchScreenService, balanceViewTypeManager),
             ledgerTokenDescriptors = ledgerTokenDescriptors,
+            crashSharing = crashSharing,
         ),
         dispatcherProvider = dispatcherProvider,
         driverFactory = DefaultSqlCipherDriverFactory(),

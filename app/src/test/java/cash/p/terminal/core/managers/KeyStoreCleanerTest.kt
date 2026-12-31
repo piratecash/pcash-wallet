@@ -1,6 +1,7 @@
 package cash.p.terminal.core.managers
 
 import cash.p.terminal.core.ILocalStorage
+import cash.p.terminal.core.crash.CrashSharing
 import cash.p.terminal.wallet.AccountDeletionBlockedException
 import cash.p.terminal.wallet.AccountDeletionPreflight
 import cash.p.terminal.wallet.IAccountManager
@@ -25,8 +26,9 @@ class KeyStoreCleanerTest {
     private val preflight = mockk<AccountDeletionPreflight>()
     private val artifacts = mockk<IAccountCleaner>(relaxed = true)
     private val tonConnect = mockk<TonConnectManager>(relaxed = true)
+    private val crashSharing = mockk<CrashSharing>(relaxed = true)
     private val cleaner =
-        KeyStoreCleaner(storage, accounts, wallets, preflight, lazy { artifacts }, lazy { tonConnect })
+        KeyStoreCleaner(storage, accounts, wallets, preflight, lazy { artifacts }, lazy { tonConnect }, crashSharing)
 
     @Test
     fun cleanExplicitReset_beamArtifactFailure_preservesGlobalData() = runTest {
@@ -38,14 +40,14 @@ class KeyStoreCleanerTest {
         assertFailsWith<AccountDeletionBlockedException> { cleaner.cleanExplicitReset() }
 
         verify(exactly = 0) { accounts.clear() }
-        verify { listOf(wallets, storage, tonConnect) wasNot Called }
+        verify { listOf(wallets, storage, tonConnect, crashSharing) wasNot Called }
     }
 
     @Test
     fun cleanExplicitReset_cleanupIncomplete_preservesGlobalData() = runTest {
         coEvery { preflight.ensureExplicitResetCleaned() } throws AccountDeletionBlockedException()
         assertFailsWith<AccountDeletionBlockedException> { cleaner.cleanExplicitReset() }
-        verify { listOf(accounts, wallets, storage, tonConnect) wasNot Called }
+        verify { listOf(accounts, wallets, storage, tonConnect, crashSharing) wasNot Called }
     }
 
     @Test
@@ -58,6 +60,7 @@ class KeyStoreCleanerTest {
             accounts.clear()
             wallets.clear()
             storage.clear()
+            crashSharing.reset()
         }
     }
 
@@ -67,13 +70,13 @@ class KeyStoreCleanerTest {
 
         assertFailsWith<AccountDeletionBlockedException> { cleaner.cleanApp() }
 
-        verify { listOf(accounts, wallets, storage, tonConnect) wasNot Called }
+        verify { listOf(accounts, wallets, storage, tonConnect, crashSharing) wasNot Called }
     }
 
     @Test
     fun cleanApp_preflightAllows_clearsOnlyAfterPreflightCompletes() {
         every { preflight.ensureCanReset() } answers {
-            verify { listOf(accounts, wallets, storage, tonConnect) wasNot Called }
+            verify { listOf(accounts, wallets, storage, tonConnect, crashSharing) wasNot Called }
         }
 
         cleaner.cleanApp()
@@ -84,6 +87,7 @@ class KeyStoreCleanerTest {
             accounts.clear()
             wallets.clear()
             storage.clear()
+            crashSharing.reset()
         }
     }
 }

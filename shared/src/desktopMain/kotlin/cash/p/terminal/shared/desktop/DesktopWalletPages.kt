@@ -21,6 +21,7 @@ import cash.p.terminal.modules.markdown.isMarkdownLink
 import cash.p.terminal.modules.multiswap.SwapPage
 import cash.p.terminal.modules.multiswap.exchanges.MultiSwapExchangesPage
 import cash.p.terminal.modules.restoreaccount.RestoreAccountPage
+import cash.p.terminal.modules.settings.privacy.PrivacyPage
 import cash.p.terminal.navigation.AppPages
 import cash.p.terminal.navigation.BackupKeyInput
 import cash.p.terminal.navigation.HSNavigation
@@ -66,7 +67,7 @@ class DesktopWalletPages(private val urlOpener: UrlOpener) :
     override fun resetToFactory(account: Account): HSPage? = null
     override fun faq(topic: FaqTopic): HSPage = DesktopMarkdownAssetPage(topic.assetPrefix)
     override fun appIcon(): HSPage? = null
-    override fun privacy(): HSPage = DesktopPrivacyPage()
+    override fun privacy(): HSPage = PrivacyPage()
     override val isBlockchainStatusAvailable = true
     override fun blockchainStatus(blockchain: Blockchain): HSPage = BlockchainStatusPage(blockchain)
 

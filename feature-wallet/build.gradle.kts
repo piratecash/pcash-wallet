@@ -206,6 +206,8 @@ kotlin {
                 // api: each platform initializes the WalletConnect SDK itself.
                 api(libs.reown.walletkit)
                 api(libs.reown.core)
+                // api: each platform starts the crash reporting SDK itself.
+                api(libs.sentry)
             }
         }
 

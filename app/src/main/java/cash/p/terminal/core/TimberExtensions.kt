@@ -1,16 +1,5 @@
 package cash.p.terminal.core
 
-import com.google.firebase.crashlytics.FirebaseCrashlytics
-import timber.log.Timber
+import cash.p.terminal.core.crash.appCrashReporters
 
-fun logError(t: Throwable, message: String) {
-    try {
-        FirebaseCrashlytics.getInstance().apply {
-            log(message)
-            recordException(t)
-        }
-    } catch (_: Throwable) {
-
-    }
-    Timber.e(t, message)
-}
+fun logError(t: Throwable, message: String) = appCrashReporters.report(t, message)

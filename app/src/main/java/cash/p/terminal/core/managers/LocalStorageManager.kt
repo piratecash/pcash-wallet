@@ -122,7 +122,6 @@ class LocalStorageManager(
     private val RBF_ENABLED = "rbf_enabled"
     private val STATS_SYNC_TIME = "stats_sync_time"
     private val PRICE_CHANGE_INTERVAL = "price_change_interval"
-    private val SHARE_CRASH_DATA_ENABLED = "share_crash_data_enabled"
     private val DASH_PEERS = "dash_peers"
     private val MONERO_SKIP_NEW_ADDRESS_CONFIRM = "monero_skip_new_address_confirm"
     private val CALCULATOR_MODE_ENABLED = "calculator_mode_enabled"
@@ -749,12 +748,6 @@ class LocalStorageManager(
         key = "transaction_filter_enabled",
         default = false
     )
-
-    override var shareCrashDataEnabled: Boolean
-        get() = preferences.getBoolean(SHARE_CRASH_DATA_ENABLED, true)
-        set(value) {
-            preferences.edit { putBoolean(SHARE_CRASH_DATA_ENABLED, value) }
-        }
 
     override var moneroSkipNewAddressConfirm: Boolean
         get() = preferences.getBoolean(MONERO_SKIP_NEW_ADDRESS_CONFIRM, false)
