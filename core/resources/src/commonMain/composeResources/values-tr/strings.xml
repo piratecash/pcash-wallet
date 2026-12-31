@@ -1155,11 +1155,14 @@
     <string name="BackupManager_AppSettingsTitle">Uygulama Ayarları</string>
     <string name="BackupManager_AppSettingsDescription">Dil, Para Birimi, Görünüm...</string>
     <!-- Privacy  -->
-    <string name="Privacy_Information">P.CASH doesn\u0027t collect personal data that expose your private information i.e. coin balances or addresses. While we gather some UI usage statistics, it\u0027s solely for understanding our user base and app usage trends. That can be disabled if you wish.</string>
-    <string name="Privacy_BulletedText1">The wallet does not gather any personal data.</string>
-    <string name="Privacy_BulletedText2">There are no user accounts or databases storing user data.</string>
-    <string name="Privacy_BulletedText3">If allowed the wallet will share app usage habits with P.CASH team. This is to understand which features are being used (or not) by our users. Being a privacy focused app we need some way to evaluate our efforts and without this we have no idea whether the features we built are being used or not.</string>
-    <string name="ShareCrashData">Share crash data</string>
+    <string name="Privacy_Information">Çökme verilerini paylaşma açıkken, cüzdan çöktüğünde veya bir hata oluştuğunda P.CASH ekibine bir rapor gönderir. Bu, sorunları gidermemize yardımcı olur. Seçiminizi gizlilik ayarlarından istediğiniz zaman değiştirebilirsiniz.</string>
+    <string name="Privacy_BulletedText1">Cüzdan, uygulama kullanım istatistiklerini toplamaz.</string>
+    <string name="Privacy_BulletedText2">Kullanıcı hesapları veya kullanıcı verilerini saklayan veritabanları yoktur.</string>
+    <string name="Privacy_BulletedText3">Raporda hata metni, uygulama ve sistem sürümleri, cihazın modeli ve durumu (bellek, depolama, pil, ekran, dil, saat dilimi, ağ türü), uygulamanın hemen öncesindeki durumu (açıldı, küçültüldü) ve rastgele bir kurulum numarası bulunur. Hata metninde işlem kimliği, tutar veya sunucu adresi yer alabilir.</string>
+    <string name="ShareCrashData">Çökme verilerini paylaş</string>
+    <string name="crash_consent_title">Çökme verileri paylaşılsın mı?</string>
+    <string name="crash_consent_decline">Paylaşma</string>
+    <string name="crash_sharing_not_saved">Seçiminiz kaydedilmedi. Uygulama yeniden başlatılana kadar çökme raporları gönderilmez.</string>
 
     <!--Evm Network-->
     <string name="EvmNetwork_AddNew">Yeni ekle</string>

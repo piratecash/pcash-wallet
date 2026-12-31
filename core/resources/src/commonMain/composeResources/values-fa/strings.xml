@@ -111,7 +111,7 @@
     <string name="activate_insufficient_balance_description">موجودی XLM شما برای فعال‌سازی این توکن کافی نیست.</string>
     <string name="Button_Sign">نشانه</string>
     <string name="Button_TryAgain">Try Again</string>
-    <string name="Button_Share">Share</string>
+    <string name="Button_Share">اشتراک‌گذاری</string>
     <string name="Button_Apply">درخواست دادن</string>
     <string name="Button_SetAmount">Set Amount</string>
     <string name="button_info">اطلاعات</string>
@@ -1155,11 +1155,14 @@
     <string name="BackupManager_AppSettingsTitle">App Settings</string>
     <string name="BackupManager_AppSettingsDescription">Language, Currency, Appearance …</string>
     <!-- Privacy  -->
-    <string name="Privacy_Information">P.CASH doesn\u0027t collect personal data that expose your private information i.e. coin balances or addresses. While we gather some UI usage statistics, it\u0027s solely for understanding our user base and app usage trends. That can be disabled if you wish.</string>
-    <string name="Privacy_BulletedText1">The wallet does not gather any personal data.</string>
-    <string name="Privacy_BulletedText2">There are no user accounts or databases storing user data.</string>
-    <string name="Privacy_BulletedText3">If allowed the wallet will share app usage habits with P.CASH team. This is to understand which features are being used (or not) by our users. Being a privacy focused app we need some way to evaluate our efforts and without this we have no idea whether the features we built are being used or not.</string>
+    <string name="Privacy_Information">اگر اشتراک‌گذاری داده‌های خرابی روشن باشد، کیف پول هنگام خرابی یا بروز خطا گزارشی برای تیم P.CASH می‌فرستد. این کار به ما کمک می‌کند مشکلات را برطرف کنیم. می‌توانید هر زمان انتخاب خود را در تنظیمات حریم خصوصی تغییر دهید.</string>
+    <string name="Privacy_BulletedText1">کیف پول آمار استفاده از برنامه را جمع‌آوری نمی‌کند.</string>
+    <string name="Privacy_BulletedText2">هیچ حساب کاربری یا پایگاه داده‌ای که داده‌های کاربران را نگه دارد وجود ندارد.</string>
+    <string name="Privacy_BulletedText3">گزارش شامل متن خطا، نسخهٔ برنامه و سیستم، مدل و وضعیت دستگاه (حافظه، فضای ذخیره‌سازی، باتری، صفحه‌نمایش، زبان، منطقهٔ زمانی، نوع شبکه)، وضعیت برنامه درست پیش از آن (باز شده، کوچک شده) و یک شمارهٔ نصب تصادفی است. متن خطا ممکن است شناسهٔ تراکنش، مبلغ یا نشانی سرور را در بر داشته باشد.</string>
     <string name="ShareCrashData">اشتراک‌گذاری داده‌های خرابی</string>
+    <string name="crash_consent_title">داده‌های خرابی به اشتراک گذاشته شود؟</string>
+    <string name="crash_consent_decline">به اشتراک نگذار</string>
+    <string name="crash_sharing_not_saved">انتخاب شما ذخیره نشد. تا راه‌اندازی دوبارهٔ برنامه، گزارش خرابی ارسال نمی‌شود.</string>
     <!--Evm Network-->
     <string name="EvmNetwork_AddNew">Add New</string>
     <string name="EvmNetwork_Added">Added</string>

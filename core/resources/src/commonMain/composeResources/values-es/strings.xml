@@ -1150,11 +1150,14 @@
     <string name="BackupManager_AppSettingsTitle">Ajustes de app</string>
     <string name="BackupManager_AppSettingsDescription">Idioma, moneda, Apariencia …</string>
     <!-- Privacy  -->
-    <string name="Privacy_Information">P.CASH doesn\u0027t collect personal data that expose your private information i.e. coin balances or addresses. While we gather some UI usage statistics, it\u0027s solely for understanding our user base and app usage trends. That can be disabled if you wish.</string>
-    <string name="Privacy_BulletedText1">The wallet does not gather any personal data.</string>
-    <string name="Privacy_BulletedText2">There are no user accounts or databases storing user data.</string>
-    <string name="Privacy_BulletedText3">If allowed the wallet will share app usage habits with P.CASH team. This is to understand which features are being used (or not) by our users. Being a privacy focused app we need some way to evaluate our efforts and without this we have no idea whether the features we built are being used or not.</string>
-    <string name="ShareCrashData">Çökme verilerini paylaş</string>
+    <string name="Privacy_Information">Si activa el envío de datos de fallos, la billetera envía un informe al equipo de P.CASH cuando se cierra inesperadamente o se produce un error. Así podemos corregir los problemas. Puede cambiar su elección en cualquier momento en los ajustes de privacidad.</string>
+    <string name="Privacy_BulletedText1">La billetera no recopila estadísticas de uso de la aplicación.</string>
+    <string name="Privacy_BulletedText2">No hay cuentas de usuario ni bases de datos que almacenen datos de los usuarios.</string>
+    <string name="Privacy_BulletedText3">El informe contiene el texto del error, las versiones de la aplicación y del sistema, el modelo y el estado del dispositivo (memoria, almacenamiento, batería, pantalla, idioma, zona horaria, tipo de red), lo que hacía la aplicación justo antes (abierta, minimizada) y un número de instalación aleatorio. El texto del error puede incluir un ID de transacción, un importe o la dirección de un servidor.</string>
+    <string name="ShareCrashData">Compartir datos de fallos</string>
+    <string name="crash_consent_title">¿Compartir datos de fallos?</string>
+    <string name="crash_consent_decline">No compartir</string>
+    <string name="crash_sharing_not_saved">No se guardó su elección. Los informes de fallos no se enviarán hasta que reinicie la aplicación.</string>
 
     <!--Evm Network-->
     <string name="EvmNetwork_AddNew">Añadir Nuevo</string>

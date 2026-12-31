@@ -15,6 +15,9 @@ import androidx.compose.ui.window.DialogWindow
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
+import cash.p.terminal.core.NonFatalReporter
+import cash.p.terminal.core.crash.CrashReportSource
+import cash.p.terminal.core.crash.CrashReporters
 import cash.p.terminal.core.installRxErrorHandler
 import cash.p.terminal.network.data.AppHeadersProvider
 import cash.p.terminal.network.desktopAppDataFile
@@ -36,11 +39,18 @@ import cash.p.terminal.shared.desktop.DesktopUpdateAutoCheck
 import cash.p.terminal.shared.desktop.DesktopWalletSession
 import cash.p.terminal.shared.desktop.DesktopWipeCoordinator
 import cash.p.terminal.shared.desktop.WindowCaptureProtectionEffect
+import cash.p.terminal.shared.desktop.crash.DesktopCrashSharingStorage
+import cash.p.terminal.shared.desktop.crash.SentryDesktopCrashReporter
+import cash.p.terminal.shared.desktop.crash.TorConnectionStatusProvider
 import cash.p.terminal.shared.desktop.desktopFeatureModule
+import cash.p.terminal.shared.desktop.desktopSettingsModule
+import cash.p.terminal.shared.desktop.openDesktopSettings
 import cash.p.terminal.shared.desktop.rememberDesktopDarkTheme
 import cash.p.terminal.shared.desktop.lock.DesktopInactivityLock
 import cash.p.terminal.shared.desktop.menu.DesktopRootWithMenu
 import cash.p.terminal.shared.desktop.qrscanner.DesktopOs
+import cash.p.terminal.shared.desktop.tor.DesktopTorPlatform
+import cash.p.terminal.shared.desktop.tor.DesktopTorSettings
 import cash.p.terminal.shared.desktop.vault.DesktopVault
 import cash.p.terminal.shared.desktop.vault.SingleInstanceLock
 import cash.p.terminal.shared.market.MarketCatalogSyncer
@@ -60,6 +70,7 @@ import coil3.svg.SvgDecoder
 import com.piratecash.monero.MoneroNative
 import io.horizontalsystems.core.DesktopClipboardManager
 import io.horizontalsystems.core.DesktopLanguageManager
+import io.horizontalsystems.core.DesktopSettingsStore
 import io.horizontalsystems.dashlibnative.DashjBlsLibrary
 import io.horizontalsystems.ethereumkit.core.EthereumKit
 import io.horizontalsystems.sqlcipher.SqlCipherDriver
@@ -78,6 +89,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.core.Koin
 import org.koin.core.context.startKoin
 import org.koin.core.qualifier.named
+import org.koin.dsl.bind
 import org.koin.dsl.module
 import javax.swing.JOptionPane
 import javax.swing.UIManager
@@ -123,27 +135,22 @@ fun main(args: Array<String>) {
         showAlreadyRunning()
         return
     }
-    // Registers the crypto provider the kits sign and derive keys with, before anything touches a key.
-    EthereumKit.init()
-    // Without the native, Dash InstantSend lock votes are rejected silently.
-    if (!DashjBlsLibrary.available) Logger.withTag("Main").w { "Dash BLS native is unavailable on this platform" }
-    val koin = startKoin {
-        modules(networkModule, marketModule, marketFeatureModule, desktopFeatureModule, desktopModule)
-    }.koin
-    installRxErrorHandler(koin.get())
-    // Applies the stored language before the first request reads Locale.getDefault() for its headers.
-    koin.get<DesktopLanguageManager>()
-    // Sets the SOCKS proxy before the first request, as createdAtStart does on Android.
-    koin.get<ITorManager>()
-    koin.get<TorSyncState>()
-    SingletonImageLoader.setSafe(::buildImageLoader)
-    startBackgroundWork(koin)
-    val inactivityLock = koin.get<DesktopInactivityLock>()
-    inactivityLock.start(applicationScope)
-    inactivityLock.watchUserInput()
+    val settings = openDesktopSettings()
+    val torConnection = TorConnectionStatusProvider(DesktopTorSettings(settings, DesktopTorPlatform(DesktopOs.current)))
+    val sentry = packagedAppCrashReporter(settings, torConnection)
+    val crashReporters = CrashReporters(listOfNotNull(sentry))
+    crashReporters.setEnabled(DesktopCrashSharingStorage(settings).isSharing)
+    val koin = try {
+        startServices(settings, crashReporters, torConnection)
+    } catch (e: Throwable) {
+        if (sentry?.sendStartFailure(e) == true) {
+            Logger.withTag("Main").e(e) { "The wallet could not start" }
+            exitProcess(1)
+        }
+        throw e
+    }
     val vault = koin.get<DesktopVault>()
     val appExit = koin.get<DesktopAppExit>()
-    routeSystemQuit(appExit)
     application(exitProcessOnExit = false) {
         val quit: () -> Unit = {
             applicationScope.launch {
@@ -170,6 +177,63 @@ fun main(args: Array<String>) {
         }
     }
     closeAndExit(vault, koin.get())
+}
+
+/** `null` in a run from Gradle: a developer's crashes would mix with those of the users. */
+private fun packagedAppCrashReporter(
+    settings: DesktopSettingsStore,
+    torConnection: TorConnectionStatusProvider,
+): SentryDesktopCrashReporter? {
+    // Set by the jpackage launcher.
+    System.getProperty("jpackage.app-path") ?: return null
+    return SentryDesktopCrashReporter(
+        source = CrashReportSource(
+            versionName = APP_VERSION_NAME,
+            buildNumber = APP_BUILD_NUMBER,
+            environment = "release",
+            distribution = "desktop",
+        ),
+        storage = DesktopCrashSharingStorage(settings),
+        reportsDirectory = desktopAppDataFile("crash-reports"),
+        connectionStatus = torConnection,
+    )
+}
+
+/** Everything between the first moment a crash can be reported and the window. */
+private fun startServices(
+    settings: DesktopSettingsStore,
+    crashReporters: CrashReporters,
+    torConnection: TorConnectionStatusProvider,
+): Koin {
+    // Registers the crypto provider the kits sign and derive keys with, before anything touches a key.
+    EthereumKit.init()
+    // Without the native, Dash InstantSend lock votes are rejected silently.
+    if (!DashjBlsLibrary.available) Logger.withTag("Main").w { "Dash BLS native is unavailable on this platform" }
+    val koin = startKoin {
+        modules(
+            networkModule,
+            marketModule,
+            marketFeatureModule,
+            desktopFeatureModule,
+            desktopModule,
+            desktopSettingsModule { settings },
+            module { single { crashReporters } bind NonFatalReporter::class },
+        )
+    }.koin
+    installRxErrorHandler(crashReporters)
+    // Applies the stored language before the first request reads Locale.getDefault() for its headers.
+    koin.get<DesktopLanguageManager>()
+    // Sets the SOCKS proxy before the first request, as createdAtStart does on Android.
+    torConnection.follow(koin.get<ITorManager>(), applicationScope)
+    koin.get<TorSyncState>()
+    SingletonImageLoader.setSafe(::buildImageLoader)
+    startBackgroundWork(koin)
+    koin.get<DesktopInactivityLock>().run {
+        start(applicationScope)
+        watchUserInput()
+    }
+    routeSystemQuit(koin.get())
+    return koin
 }
 
 private fun startBackgroundWork(koin: Koin) {

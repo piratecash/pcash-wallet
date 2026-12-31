@@ -1,7 +1,6 @@
 package cash.p.terminal.shared.desktop
 
 import cash.p.terminal.core.managers.TonConnectManager
-import cash.p.terminal.core.NonFatalReporter
 import cash.p.terminal.core.StorageLockedException
 import cash.p.terminal.core.UnsupportedAccountException
 import cash.p.terminal.core.WalletOnboardingStorage
@@ -28,7 +27,6 @@ import cash.p.terminal.wallet.entities.HardwarePublicKey
 import cash.p.terminal.wallet.useCases.IGetMoneroWalletFilesNameUseCase
 import cash.p.terminal.wallet.useCases.IRemoveMoneroWalletFilesUseCase
 import cash.p.terminal.wallet.useCases.MoneroWalletFiles
-import co.touchlab.kermit.Logger
 import com.tonapps.blockchain.ton.contract.HashSigner
 import io.horizontalsystems.core.DesktopSettingsStore
 import io.horizontalsystems.core.DispatcherProvider
@@ -123,13 +121,6 @@ class DesktopMoneroWalletStorage(
         const val MONERO_DIRECTORY = "monero"
         const val PASSWORD_BYTES = 32
     }
-}
-
-/** No crash reporting service on desktop: the report goes to the log. */
-object DesktopNonFatalReporter : NonFatalReporter {
-    private val logger = Logger.withTag("NonFatal")
-
-    override fun report(error: Throwable, message: String) = logger.w(error) { message }
 }
 
 /** Desktop has no build types: the release endpoint, as the Android release build. */

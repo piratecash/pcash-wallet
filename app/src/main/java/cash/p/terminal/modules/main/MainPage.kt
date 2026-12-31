@@ -44,6 +44,7 @@ import cash.p.terminal.modules.rooteddevice.RootedDeviceScreen
 import cash.p.terminal.modules.rooteddevice.RootedDeviceViewModel
 import cash.p.terminal.modules.sendtokenselect.SendTokenSelectPage
 import cash.p.terminal.modules.settings.main.SettingsScreen
+import cash.p.terminal.modules.settings.privacy.AskCrashConsentOnce
 import cash.p.terminal.modules.transactionInfo.TransactionInfoPage
 import cash.p.terminal.modules.transactions.TransactionsFilterPage
 import cash.p.terminal.modules.transactions.TransactionsViewModel
@@ -301,6 +302,7 @@ private fun MainScreen(
     val hideForRecents =
         !windowInfo.isWindowFocused && !ModalOverlayTracker.hasForegroundModal
     HideContentBox(uiState.contentHidden || hideForRecents)
+    AskCrashConsentOnce(navigation, mainPageOpen = !uiState.contentHidden && navigation.lastOrNull() is MainPage)
 
     // Wallet Selection Bottom Sheet
     if (showWalletSheet) {

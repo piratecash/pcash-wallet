@@ -3,6 +3,7 @@ package cash.p.terminal.shared.desktop.vault
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import cash.p.terminal.core.crash.CrashSharing
 import cash.p.terminal.core.managers.DefaultCurrencyManager
 import cash.p.terminal.modules.balance.BalanceViewTypeManager
 import cash.p.terminal.modules.chart.ChartIndicatorManager
@@ -14,6 +15,18 @@ import io.horizontalsystems.core.CurrencyManager
 import io.horizontalsystems.core.DesktopLanguageManager
 import io.horizontalsystems.core.DesktopSettingsStore
 
+class DesktopAppearanceReset(
+    private val themeService: ThemeService,
+    private val launchScreenService: LaunchScreenService,
+    private val balanceViewTypeManager: BalanceViewTypeManager,
+) {
+    fun reset() {
+        themeService.setThemeType(ThemeService.DEFAULT_THEME)
+        launchScreenService.setLaunchScreen(LaunchScreenService.DEFAULT_LAUNCH_PAGE)
+        balanceViewTypeManager.setViewType(BalanceViewTypeManager.DEFAULT_VIEW_TYPE)
+    }
+}
+
 /** The stores that live outside the encrypted database and a wipe has to put back to defaults. */
 class DesktopPreferencesReset(
     private val settingsStore: DesktopSettingsStore,
@@ -21,10 +34,9 @@ class DesktopPreferencesReset(
     private val currencyManager: CurrencyManager,
     private val chartIndicatorManager: ChartIndicatorManager,
     private val languageManager: DesktopLanguageManager,
-    private val themeService: ThemeService,
-    private val launchScreenService: LaunchScreenService,
-    private val balanceViewTypeManager: BalanceViewTypeManager,
+    private val appearanceReset: DesktopAppearanceReset,
     private val ledgerTokenDescriptors: DataStore<Preferences>,
+    private val crashSharing: CrashSharing,
 ) {
     /**
      * Also drops the stored language; the screen switches only in [applySystemLanguage].
@@ -33,10 +45,9 @@ class DesktopPreferencesReset(
     suspend fun resetStored(secureReset: Boolean = false) {
         val keep = settingsStore.lockoutKeys + DesktopTorSettings.TOR_ENABLED
         settingsStore.clearAll(keep = if (secureReset) keep else emptySet())
+        crashSharing.reset().join()
         currencyManager.setBaseCurrencyCode(DefaultCurrencyManager.DEFAULT_CURRENCY_CODE)
-        themeService.setThemeType(ThemeService.DEFAULT_THEME)
-        launchScreenService.setLaunchScreen(LaunchScreenService.DEFAULT_LAUNCH_PAGE)
-        balanceViewTypeManager.setViewType(BalanceViewTypeManager.DEFAULT_VIEW_TYPE)
+        appearanceReset.reset()
         // Last: their own stores can refuse, and the cached values above must follow the cleared settings anyway.
         chartIndicatorManager.resetToDefaults()
         favoritesManager.clear()

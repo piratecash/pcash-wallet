@@ -376,10 +376,9 @@ class DesktopVaultSecureResetTest {
         currencyManager = currencyManager,
         chartIndicatorManager = mockk(relaxed = true),
         languageManager = mockk(relaxed = true),
-        themeService = mockk(relaxed = true),
-        launchScreenService = mockk(relaxed = true),
-        balanceViewTypeManager = mockk(relaxed = true),
+        appearanceReset = mockk(relaxed = true),
         ledgerTokenDescriptors = mockk(relaxed = true),
+        crashSharing = mockk(relaxed = true),
     )
 
     private fun transactionHiddenManager() = TransactionHiddenManager(

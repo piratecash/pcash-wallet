@@ -44,7 +44,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-/** [shareCrashData] is `null` on a platform that collects no crash data: the intro, bullet 3 and the toggle are hidden. */
+/** [shareCrashData] is `null` in a build that collects no crash data: the intro, bullet 3 and the toggle are hidden. */
 @Composable
 fun PrivacyScreen(
     shareCrashData: Boolean?,

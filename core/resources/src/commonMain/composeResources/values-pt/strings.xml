@@ -111,7 +111,7 @@
     <string name="activate_insufficient_balance_description">Não tem saldo de XLM suficiente para ativar este token.</string>
     <string name="Button_Sign">Sign</string>
     <string name="Button_TryAgain">Try Again</string>
-    <string name="Button_Share">Share</string>
+    <string name="Button_Share">Partilhar</string>
     <string name="Button_Apply">Apply</string>
     <string name="Button_SetAmount">Set Amount</string>
     <string name="button_info">Informações</string>
@@ -1155,11 +1155,14 @@
     <string name="BackupManager_AppSettingsTitle">App Settings</string>
     <string name="BackupManager_AppSettingsDescription">Language, Currency, Appearance …</string>
     <!-- Privacy  -->
-    <string name="Privacy_Information">A P.CASH não coleta dados nem usa ferramentas analíticas que possam expor dados sobre seus usuários. A carteira foi projetada para garantir um alto nível de privacidade para seus usuários.</string>
-    <string name="Privacy_BulletedText1">Os dados do usuário sempre permanecem em seu dispositivo.</string>
-    <string name="Privacy_BulletedText2">A carteira não coleta nenhum dado sobre os usuários.</string>
-    <string name="Privacy_BulletedText3">A carteira não coleta nenhum dado sobre os usuários.</string>
-    <string name="ShareCrashData">Compartilhar dados de falha</string>
+    <string name="Privacy_Information">Com a partilha de dados de falhas ativada, a carteira envia um relatório à equipa da P.CASH quando falha ou ocorre um erro. Isto ajuda-nos a corrigir problemas. Pode alterar a sua escolha a qualquer momento nas definições de privacidade.</string>
+    <string name="Privacy_BulletedText1">A carteira não recolhe estatísticas de utilização da aplicação.</string>
+    <string name="Privacy_BulletedText2">Não existem contas de utilizador nem bases de dados com dados dos utilizadores.</string>
+    <string name="Privacy_BulletedText3">O relatório contém o texto do erro, as versões da aplicação e do sistema, o modelo e o estado do dispositivo (memória, armazenamento, bateria, ecrã, idioma, fuso horário, tipo de rede), o que a aplicação fazia imediatamente antes (aberta, minimizada) e um número de instalação aleatório. O texto do erro pode incluir um ID de transação, um montante ou o endereço de um servidor.</string>
+    <string name="ShareCrashData">Partilhar dados de falhas</string>
+    <string name="crash_consent_title">Partilhar dados de falhas?</string>
+    <string name="crash_consent_decline">Não partilhar</string>
+    <string name="crash_sharing_not_saved">A sua escolha não foi guardada. Os relatórios de falhas não serão enviados até reiniciar a aplicação.</string>
 
     <!--Evm Network-->
     <string name="EvmNetwork_AddNew">Adicionar novo</string>

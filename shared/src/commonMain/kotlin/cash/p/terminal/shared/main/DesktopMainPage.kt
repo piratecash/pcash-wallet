@@ -48,6 +48,7 @@ import cash.p.terminal.modules.send.offline.rememberImportTransactionFile
 import cash.p.terminal.modules.settings.addresschecker.AddressCheckerPage
 import cash.p.terminal.modules.settings.appearance.AppearancePage
 import cash.p.terminal.modules.settings.donate.DonateTokenSelectPage
+import cash.p.terminal.modules.settings.privacy.AskCrashConsentOnce
 import cash.p.terminal.modules.softwareupdate.AppUpdateChecker
 import cash.p.terminal.modules.softwareupdate.SoftwareUpdatePage
 import cash.p.terminal.modules.tonconnect.TonConnectMainPage
@@ -150,6 +151,7 @@ class DesktopMainPage : HSPage(showConnectionPanel = false) {
         }
         val settingsAlert = rememberSettingsAlert()
         ShowReleaseNotesAfterUpdate(navigation)
+        AskCrashConsentOnce(navigation, mainPageOpen = navigation.lastOrNull() === this)
         MainNavigation(
             destinations = destinations,
             selectedDestination = selectedDestination,

@@ -47,6 +47,7 @@ import cash.p.terminal.shared.desktop.settings.DesktopAdvancedSecurityViewModel
 import cash.p.terminal.shared.desktop.settings.DesktopSecurityViewModel
 import cash.p.terminal.shared.desktop.settings.DesktopSettingsPages
 import cash.p.terminal.shared.desktop.vault.DefaultSqlCipherDriverFactory
+import cash.p.terminal.shared.desktop.vault.DesktopAppearanceReset
 import cash.p.terminal.shared.desktop.vault.DesktopPreferencesReset
 import cash.p.terminal.shared.desktop.vault.DesktopSecretFieldsEncryption
 import cash.p.terminal.shared.desktop.vault.DesktopUptimeProvider
@@ -119,6 +120,19 @@ import org.koin.dsl.bind
 import org.koin.dsl.binds
 import org.koin.dsl.module
 
+/** DataStore allows one instance per file and process: whoever opens it before Koin hands it to [desktopSettingsModule]. */
+fun openDesktopSettings() = DesktopSettingsStore(desktopAppDataFile("settings.preferences_pb"))
+
+fun desktopSettingsModule(openSettings: () -> DesktopSettingsStore) = module {
+    single { openSettings() } binds
+        arrayOf(
+            MarketSettingsStore::class,
+            BaseCurrencyStorage::class,
+            ILockoutStorage::class,
+            PasswordlessMarkStorage::class,
+        )
+}
+
 /** Desktop implementations of the seams the shared features resolve from the host Koin graph. */
 val desktopFeatureModule = module {
     includes(
@@ -134,15 +148,9 @@ val desktopFeatureModule = module {
         featurePremiumModule,
         desktopWalletModule,
         desktopMarkdownModule,
+        desktopSettingsModule(::openDesktopSettings),
     )
 
-    single { DesktopSettingsStore(desktopAppDataFile("settings.preferences_pb")) } binds
-        arrayOf(
-            MarketSettingsStore::class,
-            BaseCurrencyStorage::class,
-            ILockoutStorage::class,
-            PasswordlessMarkStorage::class,
-        )
     singleOf(::DesktopAppearanceSettingsStore) binds arrayOf(AppearanceSettingsStore::class, MainTabStorage::class)
     single {
         DesktopChartIndicatorStorage(desktopAppDataFile("chart_indicators.preferences_pb"), Gson(), get())
@@ -181,11 +189,9 @@ val desktopFeatureModule = module {
         )
     }
     single {
-        DesktopPreferencesReset(
-            get(), get(), get(), get(), get(), get(), get(), get(),
-            get(LEDGER_TOKEN_DESCRIPTORS),
-        )
+        DesktopPreferencesReset(get(), get(), get(), get(), get(), get(), get(LEDGER_TOKEN_DESCRIPTORS), get())
     }
+    singleOf(::DesktopAppearanceReset)
     single<StorageCheckpoints> { NoStorageCheckpoints }
     single { VaultNoise() }
     single {

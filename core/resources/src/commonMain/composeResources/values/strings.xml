@@ -1480,11 +1480,14 @@ Proceed only if you\u0027re sure.</string>
 
 
     <!-- Privacy  -->
-    <string name="Privacy_Information">P.CASH doesn\u0027t collect personal data that expose your private information i.e. coin balances or addresses. While we gather some UI usage statistics, it\u0027s solely for understanding our user base and app usage trends. That can be disabled if you wish.</string>
-    <string name="Privacy_BulletedText1">The wallet does not gather any personal data.</string>
+    <string name="Privacy_Information">With crash data sharing on, the wallet sends a report to the P.CASH team when it crashes or runs into an error. This helps us fix problems. You can change your choice in the privacy settings at any time.</string>
+    <string name="Privacy_BulletedText1">The wallet does not collect app usage statistics.</string>
     <string name="Privacy_BulletedText2">There are no user accounts or databases storing user data.</string>
-    <string name="Privacy_BulletedText3">If allowed the wallet will share app usage habits with P.CASH team. This is to understand which features are being used (or not) by our users. Being a privacy focused app we need some way to evaluate our efforts and without this we have no idea whether the features we built are being used or not.</string>
+    <string name="Privacy_BulletedText3">A report contains the error text, app and system versions, device model and state (memory, storage, battery, screen, language, time zone, network type), what the app was doing just before (opened, minimized) and a random installation number. The error text may include a transaction ID, an amount or a server address.</string>
     <string name="ShareCrashData">Share crash data</string>
+    <string name="crash_consent_title">Share crash data?</string>
+    <string name="crash_consent_decline">Don\u0027t share</string>
+    <string name="crash_sharing_not_saved">Your choice was not saved. Crash reports are off until you restart the app.</string>
 
     <!--Evm Network-->
     <string name="EvmNetwork_AddNew">Add New</string>

@@ -70,7 +70,6 @@ interface ILocalStorage : ILoggingSettings, ISmsNotificationSettings, BaseCurren
     var relaunchBySettingChange: Boolean
     var pinRandomized: Boolean
     var statsLastSyncTime: Long
-    var shareCrashDataEnabled: Boolean
     override var showChangelogAfterUpdate: Boolean
     var selectBalanceTabOnNextLaunch: Boolean
 
