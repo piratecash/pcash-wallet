@@ -3252,6 +3252,16 @@
     </plurals>
     <string name="common_origin_card">主卡</string>
     <string name="common_backup_card">备份卡</string>
+    <string name="reset_backup_card">重置备份卡</string>
+    <string name="skip_and_finish">跳过并结束</string>
+    <string name="reset_cards_primary_done_title">主卡已重置</string>
+    <string name="reset_cards_backup_done_title">备份卡已重置</string>
+    <string name="reset_cards_continue_message">是否要重置此钱包的备份卡？</string>
+    <string name="reset_cards_continue_next_message">是否要重置此钱包的下一张备份卡？</string>
+    <string name="reset_cards_interrupted_title">尚未重置所有卡片</string>
+    <string name="reset_cards_interrupted_message">主卡已重置，但备份卡尚未重置。如果现在结束，钱包将从应用中删除，但可能仍保留在备份卡上。</string>
+    <string name="reset_cards_interrupted_message_two_left">主卡已重置，但两张备份卡尚未重置。如果现在结束，钱包将从应用中删除，但可能仍保留在备份卡上。</string>
+    <string name="reset_cards_interrupted_message_last_left">主卡和一张备份卡已重置，但第二张备份卡尚未重置。如果现在结束，钱包将从应用中删除，但可能仍保留在该卡上。</string>
     <string name="add_backup_card">添加备份</string>
     <string name="more_backup_devices">添加更多备份设备</string>
     <string name="onboarding_subtitle_more_backup_cards">您可以添加更多备份卡以提高安全性和灵活性。</string>

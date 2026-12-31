@@ -1946,6 +1946,14 @@
     <string name="onboarding_linking_error_card_with_wallets">На карте, которую вы пытаетесь добавить, уже создан другой кошелёк. Если в этом кошельке есть средства, пожалуйста, выведите их, затем сбросьте карту и добавьте её как резервную.</string>
     <string name="initial_message_reset_backup_card_header">Приложите карту №%1$s от кошелька</string>
     <string name="skip_and_finish">Пропустить и завершить</string>
+    <string name="reset_cards_primary_done_title">Основная карта сброшена</string>
+    <string name="reset_cards_backup_done_title">Резервная карта сброшена</string>
+    <string name="reset_cards_continue_message">Хотите сбросить резервную карту этого кошелька?</string>
+    <string name="reset_cards_continue_next_message">Хотите сбросить следующую резервную карту этого кошелька?</string>
+    <string name="reset_cards_interrupted_title">Сброшены не все карты</string>
+    <string name="reset_cards_interrupted_message">Основная карта уже сброшена, а резервная ещё нет. Если завершить сейчас, кошелёк удалится из приложения, но может остаться на резервной карте.</string>
+    <string name="reset_cards_interrupted_message_two_left">Основная карта уже сброшена, а резервные ещё нет. Если завершить сейчас, кошелёк удалится из приложения, но может остаться на резервных картах.</string>
+    <string name="reset_cards_interrupted_message_last_left">Основная и одна резервная карта уже сброшены, а вторая резервная ещё нет. Если завершить сейчас, кошелёк удалится из приложения, но может остаться на ней.</string>
     <string name="initial_message_change_access_code_body">Чтобы изменить код доступа, приложите карту или кольцо, как показано выше, и не убирайте до завершения операции.</string>
     <string name="card_settings_access_code_recovery_title">Восстановление кода доступа</string>
     <string name="card_settings_access_code_recovery_disabled_description">Отключите эту опцию, если не хотите, чтобы эта карта использовалась для сброса кодов доступа на других картах или кольцах в этом кошельке. Обратите внимание, что это также помешает вам сбросить код доступа на этой карте.</string>

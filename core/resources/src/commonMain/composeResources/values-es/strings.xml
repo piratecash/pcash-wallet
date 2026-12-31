@@ -3296,6 +3296,16 @@ La aplicación le permite crear una copia de seguridad con una contraseña senci
     </plurals>
     <string name="common_origin_card">Tarjeta principal</string>
     <string name="common_backup_card">Tarjeta de respaldo</string>
+    <string name="reset_backup_card">Restablecer tarjeta de respaldo</string>
+    <string name="skip_and_finish">Omitir y finalizar</string>
+    <string name="reset_cards_primary_done_title">Tarjeta principal restablecida</string>
+    <string name="reset_cards_backup_done_title">Respaldo restablecido</string>
+    <string name="reset_cards_continue_message">¿Desea restablecer la tarjeta de respaldo de esta cartera?</string>
+    <string name="reset_cards_continue_next_message">¿Desea restablecer la siguiente tarjeta de respaldo de esta cartera?</string>
+    <string name="reset_cards_interrupted_title">Restablecimiento incompleto</string>
+    <string name="reset_cards_interrupted_message">La tarjeta principal ya se ha restablecido, pero la de respaldo aún no. Si finaliza ahora, la cartera se eliminará de la aplicación, pero puede permanecer en la tarjeta de respaldo.</string>
+    <string name="reset_cards_interrupted_message_two_left">La tarjeta principal ya se ha restablecido, pero las de respaldo aún no. Si finaliza ahora, la cartera se eliminará de la aplicación, pero puede permanecer en las tarjetas de respaldo.</string>
+    <string name="reset_cards_interrupted_message_last_left">La tarjeta principal y una de respaldo ya se han restablecido, pero la segunda de respaldo aún no. Si finaliza ahora, la cartera se eliminará de la aplicación, pero puede permanecer en esa tarjeta.</string>
     <string name="add_backup_card">Añadir respaldo</string>
     <string name="more_backup_devices">Añadir más dispositivos de respaldo</string>
     <string name="onboarding_subtitle_more_backup_cards">Puedes añadir más tarjetas de respaldo para aumentar la seguridad y flexibilidad.</string>

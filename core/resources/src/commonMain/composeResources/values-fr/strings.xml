@@ -3298,6 +3298,16 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     </plurals>
     <string name="common_origin_card">Carte principale</string>
     <string name="common_backup_card">Carte de secours</string>
+    <string name="reset_backup_card">Réinitialiser la carte de secours</string>
+    <string name="skip_and_finish">Ignorer et terminer</string>
+    <string name="reset_cards_primary_done_title">Carte principale réinitialisée</string>
+    <string name="reset_cards_backup_done_title">Carte de secours réinitialisée</string>
+    <string name="reset_cards_continue_message">Voulez-vous réinitialiser la carte de secours de ce portefeuille ?</string>
+    <string name="reset_cards_continue_next_message">Voulez-vous réinitialiser la carte de secours suivante de ce portefeuille ?</string>
+    <string name="reset_cards_interrupted_title">Réinitialisation incomplète</string>
+    <string name="reset_cards_interrupted_message">La carte principale est déjà réinitialisée, mais pas encore la carte de secours. Si vous terminez maintenant, le portefeuille sera supprimé de l’application, mais pourrait rester sur la carte de secours.</string>
+    <string name="reset_cards_interrupted_message_two_left">La carte principale est déjà réinitialisée, mais pas encore les cartes de secours. Si vous terminez maintenant, le portefeuille sera supprimé de l’application, mais pourrait rester sur les cartes de secours.</string>
+    <string name="reset_cards_interrupted_message_last_left">La carte principale et une carte de secours sont déjà réinitialisées, mais pas encore la deuxième carte de secours. Si vous terminez maintenant, le portefeuille sera supprimé de l’application, mais pourrait rester sur cette carte.</string>
     <string name="add_backup_card">Ajouter une sauvegarde</string>
     <string name="more_backup_devices">Ajouter d’autres appareils de secours</string>
     <string name="onboarding_subtitle_more_backup_cards">Vous pouvez ajouter d’autres cartes de secours pour renforcer la sécurité et la flexibilité.</string>

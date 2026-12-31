@@ -3286,6 +3286,16 @@
     </plurals>
     <string name="common_origin_card">کارت اصلی</string>
     <string name="common_backup_card">کارت پشتیبان</string>
+    <string name="reset_backup_card">بازنشانی کارت پشتیبان</string>
+    <string name="skip_and_finish">رد کردن و پایان</string>
+    <string name="reset_cards_primary_done_title">کارت اصلی بازنشانی شد</string>
+    <string name="reset_cards_backup_done_title">کارت پشتیبان بازنشانی شد</string>
+    <string name="reset_cards_continue_message">آیا می‌خواهید کارت پشتیبان این کیف پول را بازنشانی کنید؟</string>
+    <string name="reset_cards_continue_next_message">آیا می‌خواهید کارت پشتیبان بعدی این کیف پول را بازنشانی کنید؟</string>
+    <string name="reset_cards_interrupted_title">همهٔ کارت‌ها بازنشانی نشده‌اند</string>
+    <string name="reset_cards_interrupted_message">کارت اصلی بازنشانی شده است، اما کارت پشتیبان هنوز نه. اگر اکنون پایان دهید، کیف پول از برنامه حذف می‌شود، اما ممکن است روی کارت پشتیبان باقی بماند.</string>
+    <string name="reset_cards_interrupted_message_two_left">کارت اصلی بازنشانی شده است، اما کارت‌های پشتیبان هنوز نه. اگر اکنون پایان دهید، کیف پول از برنامه حذف می‌شود، اما ممکن است روی کارت‌های پشتیبان باقی بماند.</string>
+    <string name="reset_cards_interrupted_message_last_left">کارت اصلی و یک کارت پشتیبان بازنشانی شده‌اند، اما کارت پشتیبان دوم هنوز نه. اگر اکنون پایان دهید، کیف پول از برنامه حذف می‌شود، اما ممکن است روی آن کارت باقی بماند.</string>
     <string name="add_backup_card">افزودن پشتیبان</string>
     <string name="more_backup_devices">افزودن دستگاه‌های پشتیبان بیشتر</string>
     <string name="onboarding_subtitle_more_backup_cards">برای افزایش امنیت و انعطاف‌پذیری می‌توانید کارت‌های پشتیبان بیشتری اضافه کنید.</string>

@@ -3300,6 +3300,16 @@ O aplicativo permite que você crie um backup com uma senha simples para sua con
     </plurals>
     <string name="common_origin_card">Cartão principal</string>
     <string name="common_backup_card">Cartão de backup</string>
+    <string name="reset_backup_card">Redefinir cartão de backup</string>
+    <string name="skip_and_finish">Pular e finalizar</string>
+    <string name="reset_cards_primary_done_title">Cartão principal redefinido</string>
+    <string name="reset_cards_backup_done_title">Cartão de backup redefinido</string>
+    <string name="reset_cards_continue_message">Deseja redefinir o cartão de backup desta carteira?</string>
+    <string name="reset_cards_continue_next_message">Deseja redefinir o próximo cartão de backup desta carteira?</string>
+    <string name="reset_cards_interrupted_title">Redefinição incompleta</string>
+    <string name="reset_cards_interrupted_message">O cartão principal já foi redefinido, mas o cartão de backup ainda não. Se você finalizar agora, a carteira será removida do aplicativo, mas poderá permanecer no cartão de backup.</string>
+    <string name="reset_cards_interrupted_message_two_left">O cartão principal já foi redefinido, mas os cartões de backup ainda não. Se você finalizar agora, a carteira será removida do aplicativo, mas poderá permanecer nos cartões de backup.</string>
+    <string name="reset_cards_interrupted_message_last_left">O cartão principal e um cartão de backup já foram redefinidos, mas o segundo cartão de backup ainda não. Se você finalizar agora, a carteira será removida do aplicativo, mas poderá permanecer nesse cartão.</string>
     <string name="add_backup_card">Adicionar backup</string>
     <string name="more_backup_devices">Adicionar mais dispositivos de backup</string>
     <string name="onboarding_subtitle_more_backup_cards">Você pode adicionar mais cartões de backup para aumentar a segurança e a flexibilidade.</string>

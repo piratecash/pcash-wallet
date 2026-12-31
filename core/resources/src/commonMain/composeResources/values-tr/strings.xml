@@ -3282,6 +3282,16 @@ Uygulama, kolaylık sağlaması için basit bir şifreyle yedek oluşturmanıza 
     </plurals>
     <string name="common_origin_card">Ana kart</string>
     <string name="common_backup_card">Yedek kart</string>
+    <string name="reset_backup_card">Yedek kartı sıfırla</string>
+    <string name="skip_and_finish">Atla ve bitir</string>
+    <string name="reset_cards_primary_done_title">Ana kart sıfırlandı</string>
+    <string name="reset_cards_backup_done_title">Yedek kart sıfırlandı</string>
+    <string name="reset_cards_continue_message">Bu cüzdanın yedek kartını sıfırlamak istiyor musunuz?</string>
+    <string name="reset_cards_continue_next_message">Bu cüzdanın sonraki yedek kartını sıfırlamak istiyor musunuz?</string>
+    <string name="reset_cards_interrupted_title">Tüm kartlar sıfırlanmadı</string>
+    <string name="reset_cards_interrupted_message">Ana kart sıfırlandı, ancak yedek kart henüz sıfırlanmadı. Şimdi bitirirseniz cüzdan uygulamadan silinir, ancak yedek kartta kalabilir.</string>
+    <string name="reset_cards_interrupted_message_two_left">Ana kart sıfırlandı, ancak yedek kartlar henüz sıfırlanmadı. Şimdi bitirirseniz cüzdan uygulamadan silinir, ancak yedek kartlarda kalabilir.</string>
+    <string name="reset_cards_interrupted_message_last_left">Ana kart ve bir yedek kart sıfırlandı, ancak ikinci yedek kart henüz sıfırlanmadı. Şimdi bitirirseniz cüzdan uygulamadan silinir, ancak o kartta kalabilir.</string>
     <string name="add_backup_card">Yedek ekle</string>
     <string name="more_backup_devices">Daha fazla yedek cihaz ekle</string>
     <string name="onboarding_subtitle_more_backup_cards">Güvenliği ve esnekliği artırmak için daha fazla yedek kart ekleyebilirsiniz.</string>

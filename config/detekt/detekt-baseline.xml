@@ -2098,7 +2098,6 @@
     <ID>NestedViewModelScopeLaunch:OfflineBroadcastViewModel.kt$OfflineBroadcastViewModel$showUnsupportedBlockchainError(wallet.token.blockchain.name)</ID>
     <ID>NestedViewModelScopeLaunch:OfflineSignedTransactionsViewModel.kt$OfflineSignedTransactionsViewModel$reconcileBroadcastedStatuses(snapshot)</ID>
     <ID>NestedViewModelScopeLaunch:ReceiveAddressViewModel.kt$ReceiveAddressViewModel$requestBeamAddress(checkNotNull(beamReceiveType), beamAddressProvider)</ID>
-    <ID>NestedViewModelScopeLaunch:ResetToFactorySettingsViewModel.kt$ResetToFactorySettingsViewModel$resetCards()</ID>
     <ID>NestedViewModelScopeLaunch:SendMoneroViewModel.kt$SendMoneroViewModel$prepareOfflineSignedTransaction()</ID>
     <ID>NestedViewModelScopeLaunch:SendMoneroViewModel.kt$SendMoneroViewModel$recalculateFee()</ID>
     <ID>NestedViewModelScopeLaunch:SolanaNetworkViewModel.kt$SolanaNetworkViewModel$sync(it)</ID>

@@ -3283,6 +3283,16 @@ Die App ermöglicht es Ihnen, aus Bequemlichkeit ein Backup mit einem einfachen 
     </plurals>
     <string name="common_origin_card">Hauptkarte</string>
     <string name="common_backup_card">Backup-Karte</string>
+    <string name="reset_backup_card">Backup-Karte zurücksetzen</string>
+    <string name="skip_and_finish">Überspringen und beenden</string>
+    <string name="reset_cards_primary_done_title">Hauptkarte zurückgesetzt</string>
+    <string name="reset_cards_backup_done_title">Backup-Karte zurückgesetzt</string>
+    <string name="reset_cards_continue_message">Möchten Sie die Backup-Karte dieser Wallet zurücksetzen?</string>
+    <string name="reset_cards_continue_next_message">Möchten Sie die nächste Backup-Karte dieser Wallet zurücksetzen?</string>
+    <string name="reset_cards_interrupted_title">Zurücksetzen unvollständig</string>
+    <string name="reset_cards_interrupted_message">Die Hauptkarte wurde bereits zurückgesetzt, die Backup-Karte jedoch noch nicht. Wenn Sie jetzt beenden, wird die Wallet aus der App entfernt, kann aber auf der Backup-Karte verbleiben.</string>
+    <string name="reset_cards_interrupted_message_two_left">Die Hauptkarte wurde bereits zurückgesetzt, die Backup-Karten jedoch noch nicht. Wenn Sie jetzt beenden, wird die Wallet aus der App entfernt, kann aber auf den Backup-Karten verbleiben.</string>
+    <string name="reset_cards_interrupted_message_last_left">Die Hauptkarte und eine Backup-Karte wurden bereits zurückgesetzt, die zweite Backup-Karte jedoch noch nicht. Wenn Sie jetzt beenden, wird die Wallet aus der App entfernt, kann aber auf dieser Karte verbleiben.</string>
     <string name="add_backup_card">Backup hinzufügen</string>
     <string name="more_backup_devices">Weitere Backup-Geräte hinzufügen</string>
     <string name="onboarding_subtitle_more_backup_cards">Du kannst weitere Backup-Karten hinzufügen, um Sicherheit und Flexibilität zu erhöhen.</string>

@@ -741,6 +741,14 @@ Proceed only if you\u0027re sure.</string>
     <string name="onboarding_linking_error_card_with_wallets">Another wallet has already been created on the card you\u0027re trying to add. If you have funds in this wallet, please withdraw it and then reset this card and add it as a backup.</string>
     <string name="initial_message_reset_backup_card_header">Tap the card #%1$s of the wallet</string>
     <string name="skip_and_finish">Skip and Finish</string>
+    <string name="reset_cards_primary_done_title">Primary card reset</string>
+    <string name="reset_cards_backup_done_title">Backup card reset</string>
+    <string name="reset_cards_continue_message">Do you want to reset the backup card of this wallet?</string>
+    <string name="reset_cards_continue_next_message">Do you want to reset the next backup card of this wallet?</string>
+    <string name="reset_cards_interrupted_title">Not all cards have been reset</string>
+    <string name="reset_cards_interrupted_message">The primary card has already been reset, but the backup card has not. If you finish now, the wallet will be removed from the app but may remain on the backup card.</string>
+    <string name="reset_cards_interrupted_message_two_left">The primary card has already been reset, but the backup cards have not. If you finish now, the wallet will be removed from the app but may remain on the backup cards.</string>
+    <string name="reset_cards_interrupted_message_last_left">The primary card and one backup card have already been reset, but the second backup card has not. If you finish now, the wallet will be removed from the app but may remain on that card.</string>
     <string name="initial_message_change_access_code_body">To change the access code tap the card or ring as shown above and do not remove until the end of the operation</string>
     <string name="card_settings_access_code_recovery_title">Access code recovery</string>
     <string name="card_settings_access_code_recovery_disabled_description">Disable this option if you don\u0027t want this card to be used to reset access codes on other cards or rings in this wallet. Please note that this will also prevent you from resetting the access code on this card.</string>

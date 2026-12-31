@@ -3261,6 +3261,16 @@
     </plurals>
     <string name="common_origin_card">기본 카드</string>
     <string name="common_backup_card">백업 카드</string>
+    <string name="reset_backup_card">백업 카드 초기화</string>
+    <string name="skip_and_finish">건너뛰고 종료</string>
+    <string name="reset_cards_primary_done_title">메인 카드가 초기화되었습니다</string>
+    <string name="reset_cards_backup_done_title">백업 카드가 초기화되었습니다</string>
+    <string name="reset_cards_continue_message">이 지갑의 백업 카드를 초기화하시겠습니까?</string>
+    <string name="reset_cards_continue_next_message">이 지갑의 다음 백업 카드를 초기화하시겠습니까?</string>
+    <string name="reset_cards_interrupted_title">초기화되지 않은 카드 있음</string>
+    <string name="reset_cards_interrupted_message">메인 카드는 이미 초기화되었지만 백업 카드는 아직 초기화되지 않았습니다. 지금 종료하면 지갑이 앱에서 삭제되지만 백업 카드에는 남아 있을 수 있습니다.</string>
+    <string name="reset_cards_interrupted_message_two_left">메인 카드는 이미 초기화되었지만 백업 카드 2장은 아직 초기화되지 않았습니다. 지금 종료하면 지갑이 앱에서 삭제되지만 백업 카드에는 남아 있을 수 있습니다.</string>
+    <string name="reset_cards_interrupted_message_last_left">메인 카드와 백업 카드 1장은 이미 초기화되었지만 두 번째 백업 카드는 아직 초기화되지 않았습니다. 지금 종료하면 지갑이 앱에서 삭제되지만 해당 카드에는 남아 있을 수 있습니다.</string>
     <string name="add_backup_card">백업 추가</string>
     <string name="more_backup_devices">백업 기기 추가</string>
     <string name="onboarding_subtitle_more_backup_cards">보안과 유연성을 높이기 위해 백업 카드를 더 추가할 수 있습니다.</string>

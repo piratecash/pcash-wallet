@@ -1923,6 +1923,14 @@
     <string name="onboarding_linking_error_card_with_wallets">На карті, яку ви намагаєтеся додати, вже створено інший гаманець. Якщо в цьому гаманці є кошти, будь ласка, виведіть їх, потім скиньте карту та додайте її як резервну.</string>
     <string name="initial_message_reset_backup_card_header">Прикладіть карту №%1$s від гаманця</string>
     <string name="skip_and_finish">Пропустити та завершити</string>
+    <string name="reset_cards_primary_done_title">Основну карту скинуто</string>
+    <string name="reset_cards_backup_done_title">Резервну карту скинуто</string>
+    <string name="reset_cards_continue_message">Бажаєте скинути резервну карту цього гаманця?</string>
+    <string name="reset_cards_continue_next_message">Бажаєте скинути наступну резервну карту цього гаманця?</string>
+    <string name="reset_cards_interrupted_title">Скинуто не всі карти</string>
+    <string name="reset_cards_interrupted_message">Основну карту вже скинуто, а резервну ще ні. Якщо завершити зараз, гаманець буде видалено із застосунку, але він може залишитися на резервній карті.</string>
+    <string name="reset_cards_interrupted_message_two_left">Основну карту вже скинуто, а резервні ще ні. Якщо завершити зараз, гаманець буде видалено із застосунку, але він може залишитися на резервних картах.</string>
+    <string name="reset_cards_interrupted_message_last_left">Основну й одну резервну карту вже скинуто, а другу резервну ще ні. Якщо завершити зараз, гаманець буде видалено із застосунку, але він може залишитися на ній.</string>
     <string name="initial_message_change_access_code_body">Щоб змінити код доступу, прикладіть карту або кільце, як показано вище, і не прибирайте до завершення операції.</string>
     <string name="card_settings_access_code_recovery_title">Відновлення коду доступу</string>
     <string name="card_settings_access_code_recovery_disabled_description">Вимкніть цю опцію, якщо не хочете, щоб ця карта використовувалася для скидання кодів доступу на інших картах або кільцях у цьому гаманці. Зверніть увагу, що це також завадить вам скинути код доступу на цій карті.</string>
