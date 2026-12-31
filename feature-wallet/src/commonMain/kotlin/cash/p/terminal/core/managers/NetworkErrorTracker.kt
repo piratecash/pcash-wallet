@@ -175,8 +175,15 @@ internal fun Throwable.boundedStackTraceToString(): String {
 
 private const val REDACTED = "redacted"
 private val URL_USERINFO = Regex("://[^/@\\s]*@")
-private val SECRET_QUERY_PARAM =
-    Regex("([?&](?:apikey|api_key|apiKey|key|token|secret|access_token)=)[^&#\\s]*", RegexOption.IGNORE_CASE)
+
+// Providers name the key freely (`auth`, `dkey`, `api-key`), so a part of the name is enough; `tokenId` is no secret.
+private val SECRET_QUERY_PARAM = Regex(
+    "([?&][^=&#?\\s]*(?:key|token|secret|jwt|signature|auth[^=&#?\\s]*|pass[^=&#?\\s]*)=)[^&#\\s]*",
+    RegexOption.IGNORE_CASE
+)
+
+// A long value with a digit is a key under any name or without one; RPC method names have no digits.
+private val OPAQUE_QUERY_VALUE = Regex("([?&](?:[^=&#?\\s]*+=(?=[^=&#\\s]))?+)(?=[^&#\\s]*\\d)[^&#\\s]{20,}")
 
 // A long opaque path segment (e.g. Infura/Alchemy key in the path) — redact it, together with the rest of a
 // comma-separated batch: transaction hashes or addresses, which may carry a scheme (`bitcoincash:`).
@@ -204,7 +211,7 @@ fun AppLogger.warningSanitized(message: String, error: Throwable, separator: Str
 
 /**
  * Redacts credentials that can appear in network URLs before they are stored/logged/reported:
- * userinfo (`user:pass@`), secret query params (apikey/token/…), long opaque path segments, and the
+ * userinfo (`user:pass@`), secret query params (apikey/token/…), long opaque query values and path segments, and the
  * segment after a version prefix (Infura `/v3/<key>`, Alchemy `/v2/<key>`, including short keys), and
  * raw TON account addresses (`0:<hex>`).
  * String-based (no parse) so a malformed URL never leaks.
@@ -213,6 +220,7 @@ fun sanitizeNetworkUrl(url: String): String =
     url
         .replace(URL_USERINFO, "://")
         .replace(TON_RAW_ADDRESS, REDACTED)
+        .replace(OPAQUE_QUERY_VALUE) { "${it.groupValues[1]}$REDACTED" }
         .replace(SECRET_QUERY_PARAM) { "${it.groupValues[1]}$REDACTED" }
         .replace(SECRET_PATH_SEGMENT, "/$REDACTED")
         .replace(VERSION_PREFIXED_SEGMENT) { "/${it.groupValues[1]}/$REDACTED" }

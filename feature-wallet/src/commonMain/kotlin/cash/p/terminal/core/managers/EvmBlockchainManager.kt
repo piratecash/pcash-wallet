@@ -19,10 +19,11 @@ class EvmBlockchainManager(
     private val databaseKeys: EvmKitDatabaseKeyProvider,
     private val platformContexts: KitPlatformContexts,
 ) : EvmBlockchains by EvmBlockchainCatalog(marketKit) {
-    private val evmKitManagersMap = mutableMapOf<BlockchainType, Pair<EvmKitManager, EvmAccountManager>>()
+    /** Adapters of one chain start in parallel: lazy makes them share a single manager, hence a single kit. */
+    private val evmKitManagersMap = blockchainTypes.associateWith { lazy { createEvmKitManagers(it) } }
 
     private fun getEvmKitManagerOrNull(blockchainType: BlockchainType): EvmKitManager? =
-        evmKitManagersMap[blockchainType]?.first
+        evmKitManagersMap[blockchainType]?.takeIf { it.isInitialized() }?.value?.first
 
     fun syncTransactionHistory(blockchainType: BlockchainType) {
         getEvmKitManagerOrNull(blockchainType)?.evmKitWrapper?.evmKit?.syncTransactions()
@@ -32,13 +33,7 @@ class EvmBlockchainManager(
         blockchainTypes.forEach(::syncTransactionHistory)
     }
 
-    private fun getEvmKitManagers(blockchainType: BlockchainType): Pair<EvmKitManager, EvmAccountManager> {
-        val evmKitManagers = evmKitManagersMap[blockchainType]
-
-        evmKitManagers?.let {
-            return it
-        }
-
+    private fun createEvmKitManagers(blockchainType: BlockchainType): Pair<EvmKitManager, EvmAccountManager> {
         val evmKitManager = EvmKitManager(
             getChain(blockchainType),
             backgroundManager,
@@ -49,14 +44,11 @@ class EvmBlockchainManager(
             databaseKeys,
             platformContexts,
         )
-        val evmAccountManager = accountManagerFactory.evmAccountManager(blockchainType, evmKitManager)
-
-        val pair = Pair(evmKitManager, evmAccountManager)
-
-        evmKitManagersMap[blockchainType] = pair
-
-        return pair
+        return evmKitManager to accountManagerFactory.evmAccountManager(blockchainType, evmKitManager)
     }
+
+    private fun getEvmKitManagers(blockchainType: BlockchainType): Pair<EvmKitManager, EvmAccountManager> =
+        evmKitManagersMap.getValue(blockchainType).value
 
     fun getEvmKitManager(blockchainType: BlockchainType): EvmKitManager =
         getEvmKitManagers(blockchainType).first

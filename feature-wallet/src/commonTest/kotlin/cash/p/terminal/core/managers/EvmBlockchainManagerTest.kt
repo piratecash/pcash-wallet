@@ -25,13 +25,19 @@ import io.mockk.unmockkAll
 import io.mockk.verify
 import io.reactivex.subjects.PublishSubject
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlin.test.assertFailsWith
 import io.horizontalsystems.ethereumkit.PlatformContext as EthereumPlatformContext
 
@@ -83,6 +89,21 @@ class EvmBlockchainManagerTest {
 
         verify(exactly = 1) { mockEvmKit.syncTransactions() }
         verify(exactly = 0) { accountManagerFactory.evmAccountManager(any(), any()) }
+    }
+
+    @Test
+    fun getEvmKitManager_parallelCallers_shareOneManager() = runTest {
+        val allReady = CountDownLatch(CALLERS)
+        val managers = List(CALLERS) {
+            async(Dispatchers.IO) {
+                allReady.countDown()
+                assertTrue(allReady.await(10, TimeUnit.SECONDS))
+                manager.getEvmKitManager(BlockchainType.BinanceSmartChain)
+            }
+        }.awaitAll().distinct()
+        createdManager = managers.first()
+
+        assertEquals(1, managers.size)
     }
 
     @Test
@@ -168,5 +189,6 @@ class EvmBlockchainManagerTest {
 
     private companion object {
         const val ACCOUNT_ID = "account-id"
+        const val CALLERS = 16
     }
 }

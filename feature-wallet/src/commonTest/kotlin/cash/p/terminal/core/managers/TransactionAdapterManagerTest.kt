@@ -40,6 +40,8 @@ class TransactionAdapterManagerTest {
     private val testDispatcher = StandardTestDispatcher()
     private val testScope = TestScope(testDispatcher)
 
+    private var activeAdapters: Map<Wallet, IAdapter> = emptyMap()
+
     private lateinit var adapterFactory: AdapterFactory
     private lateinit var transactionAdapterManager: TransactionAdapterManager
 
@@ -49,6 +51,7 @@ class TransactionAdapterManagerTest {
 
         val adapterManager = mockk<IAdapterManager>(relaxed = true) {
             every { adaptersReadyObservable } returns adaptersReadyProcessor
+            every { getAdapterForWallet<IAdapter>(any()) } answers { activeAdapters[firstArg()] }
             every { initializationInProgressFlow } returns this@TransactionAdapterManagerTest
                 .initializationInProgressFlow
         }
@@ -180,6 +183,23 @@ class TransactionAdapterManagerTest {
     }
 
     @Test
+    fun initAdapters_lateSnapshotOfClosedWallet_doesNotLinkItsKit() = testScope.runTest {
+        val closedSource = transactionSource(BlockchainType.Ethereum)
+        val openSource = transactionSource(BlockchainType.Ethereum)
+        val openAdapters = mapOf(wallet(openSource) to walletAdapter())
+        val openTransactionsAdapter = transactionsAdapter()
+        coEvery {
+            adapterFactory.evmTransactionsAdapter(openSource, BlockchainType.Ethereum)
+        } returns openTransactionsAdapter
+
+        emitAdapters(mapOf(wallet(closedSource) to walletAdapter()), active = openAdapters)
+        emitAdapters(openAdapters)
+
+        coVerify(exactly = 0) { adapterFactory.evmTransactionsAdapter(closedSource, any()) }
+        assertSame(openTransactionsAdapter, transactionAdapterManager.getAdapter(openSource))
+    }
+
+    @Test
     fun initAdapters_adapterCreationThrows_keepsHandlingLaterEmissions() = testScope.runTest {
         val failingSource = transactionSource(BlockchainType.Ethereum)
         coEvery {
@@ -231,7 +251,8 @@ class TransactionAdapterManagerTest {
         assertNull(transactionAdapterManager.getAdapter(source))
     }
 
-    private fun emitAdapters(adapters: Map<Wallet, IAdapter>) {
+    private fun emitAdapters(adapters: Map<Wallet, IAdapter>, active: Map<Wallet, IAdapter> = adapters) {
+        activeAdapters = active
         adaptersReadyProcessor.onNext(adapters)
         testScope.advanceUntilIdle()
     }
