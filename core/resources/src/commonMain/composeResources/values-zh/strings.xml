@@ -1371,7 +1371,6 @@
     <string name="token_guide_badge_private">隐私</string>
     <string name="token_guide_badge_standard">标准</string>
     <string name="token_guide_badge_old">旧版</string>
-    <string name="token_guide_badge_universal">通用</string>
     <string name="token_guide_badge_open">公开</string>
     <string name="token_guide_badge_new">新版</string>
     <string name="token_guide_badge_new_address">新</string>
@@ -1394,8 +1393,8 @@
     <string name="token_guide_bip84">现代的 %1$s 格式。手续费通常最低，几乎所有钱包和交易所都支持。</string>
     <string name="token_guide_bch_type145">现代类型。适合新钱包。</string>
     <string name="token_guide_bch_type0">如果您的 BCH 存放在旧钱包中，则需要它。</string>
-    <string name="token_guide_zcash_unified">一个地址同时用于隐私转账和普通转账。适合大多数人。</string>
-    <string name="token_guide_zcash_shielded">Sapling 地址。在隐私地址之间转账时隐藏金额和地址。NU8 网络升级后，只能接收来自其他 Sapling 地址的转账。</string>
+    <string name="token_guide_zcash_unified">新型隐私地址。其余额和历史记录在区块链上不可见。适合大多数人。</string>
+    <string name="token_guide_zcash_shielded">Sapling 地址。其余额和历史记录在区块链上不可见。NU8 网络升级后，只能接收来自其他 Sapling 地址的转账。</string>
     <string name="token_guide_zcash_transparent">和 Bitcoin 一样，所有信息都在区块链上可见。适用于不支持隐私地址的交易所。</string>
     <string name="token_guide_zcash_post_quantum">可抵御量子计算机的后量子地址。所有转账都在区块链上可见。目前并非所有服务都支持。</string>
     <string name="token_guide_ton_v4r2">经典的 TON 钱包版本。默认使用，其地址所有交易所和钱包都支持。</string>
@@ -1406,7 +1405,7 @@
     <string name="token_guide_hint_title">不知道选哪个？</string>
     <string name="token_guide_hint_formats">请选择 %1$s：这是普通 %2$s 转账的推荐格式。</string>
     <string name="token_guide_hint_bch">请选择 %1$s。如果您恢复了旧钱包却看不到余额，请开启 Type 0。</string>
-    <string name="token_guide_hint_zcash">请把您的 %1$s 地址给付款方：它同时适用于隐私转账和普通转账。如果服务不支持，请提供 Transparent (t1…) 地址。</string>
+    <string name="token_guide_hint_zcash">请把您的 %1$s 地址给付款方。如果对方的服务或钱包不支持该地址，请提供 Transparent (t1…) 地址。</string>
     <string name="token_guide_hint_ton">请选择 %1$s：此版本为默认版本，其地址所有交易所和钱包都支持。</string>
     <string name="token_guide_hint_networks">想获得质押收益，请把币放在 %1$s 网络上。只在收款方期望的网络上发送。</string>
     <string name="token_guide_birthday_description">创建您的 %1$s 钱包时的区块高度。</string>
@@ -1610,7 +1609,7 @@
     <string name="CoinSettings_BitcoinCashCoinType_Type145_Description">2018年之后常用</string>
     <string name="zcash_transparent_description">Fully traceable transactions</string>
     <string name="zcash_shielded_description">Private protected transactions</string>
-    <string name="zcash_unified_description">Combined transparent and private transactions</string>
+    <string name="zcash_unified_description">新型隐私交易</string>
     <string name="zcash_post_quantum_description">可抵御量子计算机、完全可追踪的交易</string>
     <string name="token_type_litecoin_mweb">隐私莱特币</string>
     <!-- Tor -->

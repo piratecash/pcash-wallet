@@ -1379,7 +1379,6 @@
     <string name="token_guide_badge_private">خصوصی</string>
     <string name="token_guide_badge_standard">استاندارد</string>
     <string name="token_guide_badge_old">قدیمی</string>
-    <string name="token_guide_badge_universal">همه‌منظوره</string>
     <string name="token_guide_badge_open">عمومی</string>
     <string name="token_guide_badge_new">جدید</string>
     <string name="token_guide_badge_new_address">جدید</string>
@@ -1402,8 +1401,8 @@
     <string name="token_guide_bip84">قالب مدرن %1$s. معمولاً کمترین کارمزد را دارد و تقریباً همه کیف پول‌ها و صرافی‌ها آن را می‌پذیرند.</string>
     <string name="token_guide_bch_type145">نوع مدرن. مناسب کیف پول‌های جدید.</string>
     <string name="token_guide_bch_type0">اگر BCH شما در یک کیف پول قدیمی است، لازم است.</string>
-    <string name="token_guide_zcash_unified">یک آدرس برای انتقال‌های خصوصی و معمولی. مناسب بیشتر کاربران.</string>
-    <string name="token_guide_zcash_shielded">آدرس Sapling. در انتقال بین آدرس‌های خصوصی، مبلغ‌ها و آدرس‌ها را پنهان می‌کند. پس از ارتقای شبکه NU8، فقط انتقال‌ها از آدرس‌های Sapling دیگر را دریافت می‌کند.</string>
+    <string name="token_guide_zcash_unified">یک آدرس خصوصی مدرن. موجودی و تاریخچه آن روی بلاکچین دیده نمی‌شود. مناسب بیشتر کاربران.</string>
+    <string name="token_guide_zcash_shielded">آدرس Sapling. موجودی و تاریخچه آن روی بلاکچین دیده نمی‌شود. پس از ارتقای شبکه NU8، فقط انتقال‌ها از آدرس‌های Sapling دیگر را دریافت می‌کند.</string>
     <string name="token_guide_zcash_transparent">همه‌چیز روی بلاکچین دیده می‌شود، مانند Bitcoin. برای صرافی‌هایی که با آدرس‌های خصوصی کار نمی‌کنند.</string>
     <string name="token_guide_zcash_post_quantum">آدرس پساکوانتومی: در برابر رایانه‌های کوانتومی محافظت‌شده است. همه انتقال‌ها روی بلاکچین دیده می‌شوند. هنوز همه سرویس‌ها از آن پشتیبانی نمی‌کنند.</string>
     <string name="token_guide_ton_v4r2">نسخه کلاسیک کیف پول TON. به‌طور پیش‌فرض استفاده می‌شود و آدرسش را همه صرافی‌ها و کیف پول‌ها می‌پذیرند.</string>
@@ -1414,7 +1413,7 @@
     <string name="token_guide_hint_title">نمی‌دانید کدام را انتخاب کنید؟</string>
     <string name="token_guide_hint_formats">%1$s را انتخاب کنید: این قالب پیشنهادی برای انتقال‌های معمولی %2$s است.</string>
     <string name="token_guide_hint_bch">%1$s را انتخاب کنید. اگر کیف پول قدیمی را بازیابی کرده‌اید و بالانس‌تان دیده نمی‌شود، Type 0 را روشن کنید.</string>
-    <string name="token_guide_hint_zcash">آدرس %1$s خود را به فرستنده بدهید: هم برای انتقال خصوصی و هم معمولی کار می‌کند. اگر سرویس نپذیرفت، آدرس Transparent (t1…) بدهید.</string>
+    <string name="token_guide_hint_zcash">آدرس %1$s خود را به فرستنده بدهید. اگر سرویس یا کیف پول او آن را نپذیرفت، آدرس Transparent (t1…) بدهید.</string>
     <string name="token_guide_hint_ton">%1$s را انتخاب کنید: این نسخه به‌طور پیش‌فرض استفاده می‌شود و آدرسش را همه صرافی‌ها و کیف پول‌ها می‌پذیرند.</string>
     <string name="token_guide_hint_networks">برای کسب درآمد از استیکینگ، سکه‌های خود را در شبکه %1$s نگه دارید. فقط در شبکه‌ای ارسال کنید که گیرنده انتظارش را دارد.</string>
     <string name="token_guide_birthday_description">ارتفاع بلوکی که کیف پول %1$s شما در آن ساخته شد.</string>
@@ -1620,7 +1619,7 @@
     <string name="CoinSettings_BitcoinCashCoinType_Type145_Description">رایج بعد از ۲۰۱۸</string>
     <string name="zcash_transparent_description">Fully traceable transactions</string>
     <string name="zcash_shielded_description">Private protected transactions</string>
-    <string name="zcash_unified_description">Combined transparent and private transactions</string>
+    <string name="zcash_unified_description">تراکنش‌های خصوصی مدرن</string>
     <string name="zcash_post_quantum_description">تراکنش‌های محافظت‌شده در برابر رایانه‌های کوانتومی و کاملاً قابل ردیابی</string>
     <string name="token_type_litecoin_mweb">لایت‌کوین خصوصی</string>
     <!-- Tor -->

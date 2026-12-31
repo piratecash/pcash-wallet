@@ -1372,7 +1372,6 @@
     <string name="token_guide_badge_private">Privat</string>
     <string name="token_guide_badge_standard">Standard</string>
     <string name="token_guide_badge_old">Alt</string>
-    <string name="token_guide_badge_universal">Universell</string>
     <string name="token_guide_badge_open">Öffentlich</string>
     <string name="token_guide_badge_new">Neu</string>
     <string name="token_guide_badge_new_address">Neu</string>
@@ -1395,8 +1394,8 @@
     <string name="token_guide_bip84">Das moderne %1$s-Format. Meist die niedrigsten Gebühren, wird von fast allen Wallets und Börsen akzeptiert.</string>
     <string name="token_guide_bch_type145">Der moderne Typ. Passt zu neuen Wallets.</string>
     <string name="token_guide_bch_type0">Nötig, wenn Ihre BCH in einer alten Wallet liegen.</string>
-    <string name="token_guide_zcash_unified">Eine Adresse für private und normale Überweisungen. Passt für die meisten.</string>
-    <string name="token_guide_zcash_shielded">Eine Sapling-Adresse. Verbirgt Beträge und Adressen bei Überweisungen zwischen privaten Adressen. Nach dem Netzwerk-Upgrade NU8 empfängt sie nur Überweisungen von anderen Sapling-Adressen.</string>
+    <string name="token_guide_zcash_unified">Eine moderne private Adresse. Ihr Guthaben und ihr Verlauf sind in der Blockchain nicht sichtbar. Passt für die meisten.</string>
+    <string name="token_guide_zcash_shielded">Eine Sapling-Adresse. Ihr Guthaben und ihr Verlauf sind in der Blockchain nicht sichtbar. Nach dem Netzwerk-Upgrade NU8 empfängt sie nur Überweisungen von anderen Sapling-Adressen.</string>
     <string name="token_guide_zcash_transparent">Alles ist in der Blockchain sichtbar, wie bei Bitcoin. Für Börsen, die nicht mit privaten Adressen arbeiten.</string>
     <string name="token_guide_zcash_post_quantum">Eine Post-Quanten-Adresse: vor Quantencomputern geschützt. Alle Überweisungen sind in der Blockchain sichtbar. Noch nicht alle Dienste unterstützen sie.</string>
     <string name="token_guide_ton_v4r2">Die klassische TON-Wallet-Version. Wird standardmäßig verwendet, ihre Adresse akzeptieren alle Börsen und Wallets.</string>
@@ -1407,7 +1406,7 @@
     <string name="token_guide_hint_title">Unsicher, was Sie wählen sollen?</string>
     <string name="token_guide_hint_formats">Wählen Sie %1$s: Das ist das empfohlene Format für normale %2$s-Überweisungen.</string>
     <string name="token_guide_hint_bch">Wählen Sie %1$s. Wenn Sie eine alte Wallet wiederhergestellt haben und Ihr Guthaben nicht sehen, aktivieren Sie Type 0.</string>
-    <string name="token_guide_hint_zcash">Geben Sie dem Absender Ihre %1$s-Adresse: Sie funktioniert für private und normale Überweisungen. Wenn der Dienst sie nicht akzeptiert, geben Sie eine Transparent-Adresse (t1…) an.</string>
+    <string name="token_guide_hint_zcash">Geben Sie dem Absender Ihre %1$s-Adresse. Wenn sein Dienst oder seine Wallet sie nicht akzeptiert, geben Sie eine Transparent-Adresse (t1…) an.</string>
     <string name="token_guide_hint_ton">Wählen Sie %1$s: Diese Version wird standardmäßig verwendet, und ihre Adresse wird von allen Börsen und Wallets akzeptiert.</string>
     <string name="token_guide_hint_networks">Für Staking-Erträge halten Sie Ihre Münzen im %1$s-Netzwerk. Senden Sie nur in dem Netzwerk, in dem der Empfänger sie erwartet.</string>
     <string name="token_guide_birthday_description">Die Blockhöhe, bei der Ihre %1$s-Wallet erstellt wurde.</string>
@@ -1612,7 +1611,7 @@ Die App ermöglicht es Ihnen, aus Bequemlichkeit ein Backup mit einem einfachen 
     <string name="CoinSettings_BitcoinCashCoinType_Type145_Description">Üblich nach 2018</string>
     <string name="zcash_transparent_description">Fully traceable transactions</string>
     <string name="zcash_shielded_description">Private protected transactions</string>
-    <string name="zcash_unified_description">Combined transparent and private transactions</string>
+    <string name="zcash_unified_description">Moderne private Transaktionen</string>
     <string name="zcash_post_quantum_description">Quantensichere, vollständig nachverfolgbare Transaktionen</string>
     <string name="token_type_litecoin_mweb">Privates Litecoin</string>
     <!-- Tor -->

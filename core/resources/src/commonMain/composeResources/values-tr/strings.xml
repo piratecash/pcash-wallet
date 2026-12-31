@@ -1377,7 +1377,6 @@
     <string name="token_guide_badge_private">Gizli</string>
     <string name="token_guide_badge_standard">Standart</string>
     <string name="token_guide_badge_old">Eski</string>
-    <string name="token_guide_badge_universal">Evrensel</string>
     <string name="token_guide_badge_open">Açık</string>
     <string name="token_guide_badge_new">Yeni</string>
     <string name="token_guide_badge_new_address">Yeni</string>
@@ -1400,8 +1399,8 @@
     <string name="token_guide_bip84">Modern %1$s biçimi. Genellikle en düşük ücretlere sahiptir ve neredeyse tüm cüzdanlar ile borsalar tarafından kabul edilir.</string>
     <string name="token_guide_bch_type145">Modern tür. Yeni cüzdanlara uygundur.</string>
     <string name="token_guide_bch_type0">BCH bakiyeniz eski bir cüzdandaysa gerekir.</string>
-    <string name="token_guide_zcash_unified">Gizli ve normal transferler için tek adres. Çoğu kişiye uygundur.</string>
-    <string name="token_guide_zcash_shielded">Bir Sapling adresi. Gizli adresler arasındaki transferlerde tutarları ve adresleri gizler. NU8 ağ yükseltmesinden sonra yalnızca diğer Sapling adreslerinden gelen transferleri alır.</string>
+    <string name="token_guide_zcash_unified">Modern bir gizli adres. Bakiyesi ve geçmişi blokzincirde görünmez. Çoğu kişiye uygundur.</string>
+    <string name="token_guide_zcash_shielded">Bir Sapling adresi. Bakiyesi ve geçmişi blokzincirde görünmez. NU8 ağ yükseltmesinden sonra yalnızca diğer Sapling adreslerinden gelen transferleri alır.</string>
     <string name="token_guide_zcash_transparent">Her şey Bitcoin’deki gibi blokzincirde görünür. Gizli adreslerle çalışmayan borsalar için.</string>
     <string name="token_guide_zcash_post_quantum">Kuantum bilgisayarlara karşı korunan, kuantum sonrası bir adres. Tüm transferler blokzincirde görünür. Henüz tüm hizmetler desteklemiyor.</string>
     <string name="token_guide_ton_v4r2">Klasik TON cüzdan sürümü. Varsayılan olarak kullanılır, adresi tüm borsalar ve cüzdanlar tarafından kabul edilir.</string>
@@ -1412,7 +1411,7 @@
     <string name="token_guide_hint_title">Hangisini seçeceğinizi bilmiyor musunuz?</string>
     <string name="token_guide_hint_formats">%1$s seçin: Bu, normal %2$s transferleri için önerilen biçimdir.</string>
     <string name="token_guide_hint_bch">%1$s seçin. Eski bir cüzdanı geri yüklediyseniz ve bakiyenizi görmüyorsanız Type 0’ı açın.</string>
-    <string name="token_guide_hint_zcash">Gönderene %1$s adresinizi verin: Hem gizli hem normal transferlerde çalışır. Hizmet kabul etmezse Transparent (t1…) adres verin.</string>
+    <string name="token_guide_hint_zcash">Gönderene %1$s adresinizi verin. Kullandığı hizmet veya cüzdan bu adresi kabul etmezse Transparent (t1…) adres verin.</string>
     <string name="token_guide_hint_ton">%1$s seçin: Bu sürüm varsayılan olarak kullanılır ve adresi tüm borsalar ve cüzdanlar tarafından kabul edilir.</string>
     <string name="token_guide_hint_networks">Staking geliri elde etmek için coinlerinizi %1$s ağında tutun. Yalnızca alıcının beklediği ağdan gönderin.</string>
     <string name="token_guide_birthday_description">%1$s cüzdanınızın oluşturulduğu blok yüksekliği.</string>
@@ -1618,7 +1617,7 @@ Uygulama, kolaylık sağlaması için basit bir şifreyle yedek oluşturmanıza 
     <string name="CoinSettings_BitcoinCashCoinType_Type145_Description">2018 sonrasında yaygın</string>
     <string name="zcash_transparent_description">Fully traceable transactions</string>
     <string name="zcash_shielded_description">Private protected transactions</string>
-    <string name="zcash_unified_description">Combined transparent and private transactions</string>
+    <string name="zcash_unified_description">Modern gizli işlemler</string>
     <string name="zcash_post_quantum_description">Kuantum bilgisayarlara karşı korunan, tamamen izlenebilir işlemler</string>
     <string name="token_type_litecoin_mweb">Gizli Litecoin</string>
     <!-- Tor -->

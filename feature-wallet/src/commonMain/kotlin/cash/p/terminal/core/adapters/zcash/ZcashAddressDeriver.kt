@@ -36,14 +36,17 @@ private fun Addresses.matchesDirectAddress(trimmed: String): Boolean =
         transparent == trimmed
 
 private fun Addresses.matchesCanonicalReceiver(trimmed: String): Boolean {
-    val matchesOrchard = orchard != null &&
-        ZcashSdk.orchardOnlyAddress(trimmed, ZcashNetwork.MAIN)
-            ?.equals(orchard, ignoreCase = true) == true
     val matchesSapling = sapling != null &&
         ZcashSdk.saplingOnlyAddress(trimmed, ZcashNetwork.MAIN)
             ?.equals(sapling, ignoreCase = true) == true
-    return matchesOrchard || matchesSapling
+    return matchesOrchardReceiver(trimmed) || matchesSapling
 }
+
+/** Whether the unified [address] pays this account's Orchard receiver, whatever else it carries. */
+internal fun Addresses.matchesOrchardReceiver(address: String): Boolean =
+    orchard != null &&
+        ZcashSdk.orchardOnlyAddress(address, ZcashNetwork.MAIN)
+            ?.equals(orchard, ignoreCase = true) == true
 
 /**
  * Every address of an account without opening its database, so a receive address is available

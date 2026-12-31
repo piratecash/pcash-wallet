@@ -1759,7 +1759,6 @@ Proceed only if you\u0027re sure.</string>
     <string name="token_guide_badge_private">Private</string>
     <string name="token_guide_badge_standard">Standard</string>
     <string name="token_guide_badge_old">Old</string>
-    <string name="token_guide_badge_universal">Universal</string>
     <string name="token_guide_badge_open">Public</string>
     <string name="token_guide_badge_new">New</string>
     <string name="token_guide_badge_new_address">New</string>
@@ -1782,8 +1781,8 @@ Proceed only if you\u0027re sure.</string>
     <string name="token_guide_bip84">The modern %1$s format. Usually has the lowest fees and is accepted by almost all wallets and exchanges.</string>
     <string name="token_guide_bch_type145">The modern type. Suits new wallets.</string>
     <string name="token_guide_bch_type0">Needed if your BCH are in an old wallet.</string>
-    <string name="token_guide_zcash_unified">One address for both private and regular transfers. Suits most people.</string>
-    <string name="token_guide_zcash_shielded">A Sapling address. Hides amounts and addresses in transfers between private addresses. After the NU8 network upgrade, it only receives transfers from other Sapling addresses.</string>
+    <string name="token_guide_zcash_unified">A modern private address. Its balance and history are not visible on the blockchain. Suits most people.</string>
+    <string name="token_guide_zcash_shielded">A Sapling address. Its balance and history are not visible on the blockchain. After the NU8 network upgrade, it only receives transfers from other Sapling addresses.</string>
     <string name="token_guide_zcash_transparent">Everything is visible on the blockchain, as with Bitcoin. For exchanges that do not work with private addresses.</string>
     <string name="token_guide_zcash_post_quantum">A post-quantum address: protected from quantum computers. All transfers are visible on the blockchain. Not all services support it yet.</string>
     <string name="token_guide_ton_v4r2">The classic TON wallet version. Used by default, its address is accepted by all exchanges and wallets.</string>
@@ -1794,7 +1793,7 @@ Proceed only if you\u0027re sure.</string>
     <string name="token_guide_hint_title">Not sure which to choose?</string>
     <string name="token_guide_hint_formats">Choose %1$s: it is the recommended format for regular %2$s transfers.</string>
     <string name="token_guide_hint_bch">Choose %1$s. If you restored an old wallet and do not see your balance, enable Type 0.</string>
-    <string name="token_guide_hint_zcash">Give the sender your %1$s address: it works for both private and regular transfers. If the service does not accept it, give a Transparent (t1…) one.</string>
+    <string name="token_guide_hint_zcash">Give the sender your %1$s address. If their service or wallet does not accept it, give a Transparent (t1…) one.</string>
     <string name="token_guide_hint_ton">Choose %1$s: this version is used by default, and its address is accepted by all exchanges and wallets.</string>
     <string name="token_guide_hint_networks">To earn staking income, keep your coins on the %1$s network. Send only on the network where the recipient expects them.</string>
     <string name="token_guide_birthday_description">The block height at which your %1$s wallet was created.</string>
@@ -2047,7 +2046,7 @@ Proceed only if you\u0027re sure.</string>
     <string name="CoinSettings_BitcoinCashCoinType_Type145_Description">Common after 2018</string>
     <string name="zcash_transparent_description">Fully traceable transactions</string>
     <string name="zcash_shielded_description">Private protected transactions</string>
-    <string name="zcash_unified_description">Combined transparent and private transactions</string>
+    <string name="zcash_unified_description">Modern private transactions</string>
     <string name="zcash_post_quantum_description">Quantum-safe, fully traceable transactions</string>
     <string name="token_type_litecoin_mweb">Private Litecoin</string>
 

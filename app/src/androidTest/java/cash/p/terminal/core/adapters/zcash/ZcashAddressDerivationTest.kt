@@ -42,9 +42,9 @@ class ZcashAddressDerivationTest {
             "deputy visa gentle among clean scout farm drive comfort patch skin salt ranch cool ramp" +
                 " warrior drink narrow normal lunch behind salt deal person"
 
-        @Suppress("MaxLineLength")
+        /** The Orchard receiver of the address the ECC SDK derived. */
         const val EXPECTED_UA =
-            "u1t23erzgkn7c6c2jn66rspl4m45lg8rn3f7mn7le4yxk7693wr7sgx472jn95s00x8kx3hct5ej4tf76k59dfhsd809t7mzt9ldzw8f5083fw4xqvxfshl9u7ed2wyv6ypmzny0px0nvszslr5kr7fgk2zgfnlycddzqak4adsqjdzp76y7fl0k4ygamjr43t6rpxsf6xql8g20rdk0h"
+            "u183wc6cmkakk03cden5ja9f8wyypkm8dxlxn0vf2e7lhwm3a0d0c3tjk35wmtzhqymnm2r8g8sw2da2c7u8fr6r3cfyewf6g0hgq7lsvy"
 
         const val EXPECTED_SAPLING_RECEIVER =
             "zs1yc4sgtfwwzz6xfsy2xsradzr6m4aypgxhfw2vcn3hatrh5ryqsr08sgpemlg39vdh9kfupx20py"

@@ -1377,7 +1377,6 @@
     <string name="token_guide_badge_private">비공개</string>
     <string name="token_guide_badge_standard">표준</string>
     <string name="token_guide_badge_old">구형</string>
-    <string name="token_guide_badge_universal">범용</string>
     <string name="token_guide_badge_open">공개</string>
     <string name="token_guide_badge_new">신규</string>
     <string name="token_guide_badge_new_address">신규</string>
@@ -1400,8 +1399,8 @@
     <string name="token_guide_bip84">현대적인 %1$s 형식입니다. 보통 수수료가 가장 낮고 거의 모든 지갑과 거래소에서 지원합니다.</string>
     <string name="token_guide_bch_type145">최신 유형입니다. 새 지갑에 적합합니다.</string>
     <string name="token_guide_bch_type0">예전 지갑에 BCH가 있다면 필요합니다.</string>
-    <string name="token_guide_zcash_unified">비공개 전송과 일반 전송에 모두 쓰는 주소 하나입니다. 대부분에게 적합합니다.</string>
-    <string name="token_guide_zcash_shielded">Sapling 주소입니다. 비공개 주소 간 전송에서 금액과 주소를 숨깁니다. NU8 네트워크 업그레이드 이후에는 다른 Sapling 주소에서 보낸 전송만 받습니다.</string>
+    <string name="token_guide_zcash_unified">최신 비공개 주소입니다. 주소의 잔액과 내역이 블록체인에 보이지 않습니다. 대부분에게 적합합니다.</string>
+    <string name="token_guide_zcash_shielded">Sapling 주소입니다. 주소의 잔액과 내역이 블록체인에 보이지 않습니다. NU8 네트워크 업그레이드 이후에는 다른 Sapling 주소에서 보낸 전송만 받습니다.</string>
     <string name="token_guide_zcash_transparent">Bitcoin처럼 모든 내용이 블록체인에 보입니다. 비공개 주소를 쓰지 않는 거래소용입니다.</string>
     <string name="token_guide_zcash_post_quantum">양자 컴퓨터로부터 보호되는 양자 내성 주소입니다. 모든 전송이 블록체인에 보입니다. 아직 모든 서비스가 지원하지는 않습니다.</string>
     <string name="token_guide_ton_v4r2">클래식 TON 지갑 버전입니다. 기본으로 사용되며, 주소를 모든 거래소와 지갑에서 지원합니다.</string>
@@ -1412,7 +1411,7 @@
     <string name="token_guide_hint_title">무엇을 골라야 할지 모르겠나요?</string>
     <string name="token_guide_hint_formats">%1$s을(를) 선택하세요. 일반 %2$s 전송에 권장되는 형식입니다.</string>
     <string name="token_guide_hint_bch">%1$s을(를) 선택하세요. 예전 지갑을 복원했는데 잔액이 보이지 않으면 Type 0을 켜세요.</string>
-    <string name="token_guide_hint_zcash">보내는 사람에게 %1$s 주소를 알려 주세요. 비공개 전송과 일반 전송 모두 가능합니다. 서비스가 지원하지 않으면 Transparent(t1…) 주소를 알려 주세요.</string>
+    <string name="token_guide_hint_zcash">보내는 사람에게 %1$s 주소를 알려 주세요. 상대방의 서비스나 지갑이 이 주소를 지원하지 않으면 Transparent(t1…) 주소를 알려 주세요.</string>
     <string name="token_guide_hint_ton">%1$s을(를) 선택하세요. 이 버전이 기본이며, 주소를 모든 거래소와 지갑에서 지원합니다.</string>
     <string name="token_guide_hint_networks">스테이킹 수익을 받으려면 코인을 %1$s 네트워크에 두세요. 받는 사람이 기다리는 네트워크로만 보내세요.</string>
     <string name="token_guide_birthday_description">%1$s 지갑이 생성된 블록 높이입니다.</string>
@@ -1619,7 +1618,7 @@
     <string name="CoinSettings_BitcoinCashCoinType_Type145_Description">2018년 이후 공통</string>
     <string name="zcash_transparent_description">Fully traceable transactions</string>
     <string name="zcash_shielded_description">Private protected transactions</string>
-    <string name="zcash_unified_description">Combined transparent and private transactions</string>
+    <string name="zcash_unified_description">최신 비공개 거래</string>
     <string name="zcash_post_quantum_description">양자 컴퓨터로부터 보호되며 완전히 추적 가능한 거래</string>
     <string name="token_type_litecoin_mweb">비공개 라이트코인</string>
     <!-- Tor -->
