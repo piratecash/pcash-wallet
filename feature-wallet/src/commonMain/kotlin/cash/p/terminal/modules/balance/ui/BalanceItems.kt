@@ -38,6 +38,7 @@ import cash.p.terminal.feature.wallet.openFaq
 import cash.p.terminal.featureStacking.ui.staking.StackingPage
 import cash.p.terminal.modules.balance.AccountViewItem
 import cash.p.terminal.modules.balance.BackupRequirementState
+import cash.p.terminal.modules.balance.BalancePlatformActions
 import cash.p.terminal.modules.balance.BalanceUiState
 import cash.p.terminal.modules.balance.BalanceViewItem2
 import cash.p.terminal.modules.balance.BalanceViewModel
@@ -127,6 +128,7 @@ fun BalanceItems(
     uiState: BalanceUiState,
     totalState: TotalUIState,
 ) {
+    val platformActions: BalancePlatformActions = koinInject()
     val pages: WalletSendPages = koinInject()
     val mainPage = koinInject<WalletPlatformPages>().mainPage
     val operationSupport = koinInject<PlatformOperationSupport>()
