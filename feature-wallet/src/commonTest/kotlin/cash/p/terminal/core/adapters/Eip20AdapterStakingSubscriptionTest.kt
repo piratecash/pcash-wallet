@@ -8,6 +8,7 @@ import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.wallet.WalletFactory
 import io.horizontalsystems.erc20kit.core.Erc20Kit
 import io.horizontalsystems.ethereumkit.models.Address
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -117,6 +118,17 @@ class Eip20AdapterStakingSubscriptionTest {
         verify(exactly = 0) {
             stackingManager.loadInvestmentData(any(), any(), any(), any())
         }
+    }
+
+    @Test
+    fun stop_chainKitSharedWithOtherTokens_stopsOnlyTokenKit() = runTest {
+        stubCommon(PublishProcessor.create())
+        val adapter = createAdapter(UnconfinedTestDispatcher(testScheduler), nonStakingWallet)
+
+        adapter.stop()
+
+        verify(exactly = 1) { eip20Kit.stop() }
+        coVerify(exactly = 0) { evmTransactionRepository.release() }
     }
 
     @Test

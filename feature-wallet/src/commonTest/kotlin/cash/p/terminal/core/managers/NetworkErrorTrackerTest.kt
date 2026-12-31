@@ -179,6 +179,42 @@ class NetworkErrorTrackerTest {
     }
 
     @Test
+    fun sanitizeNetworkUrl_secretQueryParam_redactsShortValueKeepsName() {
+        val names = listOf("auth", "Authorization", "api-key", "dkey", "x-api-key", "authToken", "password", "apikey")
+        names.forEach { name ->
+            assertEquals(
+                "wss://rpc.example/bsc?$name=redacted&block=850001",
+                sanitizeNetworkUrl("wss://rpc.example/bsc?$name=abc12&block=850001"),
+            )
+        }
+    }
+
+    @Test
+    fun sanitizeNetworkUrl_longKeyUnderAnyParamName_redactsValue() {
+        listOf(OPAQUE_KEY, "ab1dEFGH/IjklMNop+Q=").forEach { key ->
+            assertEquals(
+                "https://rpc.example/?project=redacted&block=850001",
+                sanitizeNetworkUrl("https://rpc.example/?project=$key&block=850001"),
+            )
+        }
+    }
+
+    @Test
+    fun sanitizeNetworkUrl_keyWithoutParamName_redactsKey() {
+        listOf(OPAQUE_KEY, "ab1dEFGH/IjklMNop+QrStUv==", "H2xR9mPaSs8cN4vL0kuwJgQ=").forEach { key ->
+            assertEquals("https://rpc.example/?redacted", sanitizeNetworkUrl("https://rpc.example/?$key"))
+        }
+    }
+
+    @Test
+    fun sanitizeNetworkUrl_explorerQuery_keepsDiagnosticParams() {
+        val url = "https://api.example/api?module=proxy&action=eth_getTransactionReceipt" +
+            "&startblock=142329539&tokenId=42&sort=desc"
+
+        assertEquals(url, sanitizeNetworkUrl(url))
+    }
+
+    @Test
     fun sanitizeNetworkUrl_shortBatch_keepsSegment() {
         val url = "https://example.com/blocks/850001,850002,850003"
 
@@ -256,6 +292,7 @@ class NetworkErrorTrackerTest {
 
     private companion object {
         const val SENTINEL_KEY = "SENTINEL_ALCHEMY_KEY"
+        const val OPAQUE_KEY = "a1b2c3d4e5f6a7b8c9d0e1f2"
         const val TON_HEX = "83dfd552e63729b472fcbcc8c45ebcc6691702558b68ec7527e1ba403a0f31a8"
     }
 }

@@ -100,7 +100,8 @@ class TransactionAdapterManager(
                 val entry = currentEntries[source]
                     ?.takeIf { it.walletAdapterRefs == walletAdapterRefs }
                     ?.also { reusedSources += source }
-                    ?: skipOnFailure(source) { createTransactionAdapter(adapter, source) }
+                    ?: entries.takeIf(::isActive)
+                        ?.let { skipOnFailure(source) { createTransactionAdapter(adapter, source) } }
                         ?.let { txAdapter -> AdapterEntry(walletAdapterRefs, txAdapter) }
 
                 entry?.let {
@@ -115,6 +116,10 @@ class TransactionAdapterManager(
             adapterEntries = newEntries
             _adaptersState.value = newEntries.mapValues { it.value.transactionsAdapter }
         }
+
+    /** Linking a kit for a late snapshot of a closed wallet would stop the kit the open wallet uses. */
+    private fun isActive(entries: List<Map.Entry<Wallet, IAdapter>>): Boolean =
+        entries.any { (wallet, adapter) -> adapterManager.getAdapterForWallet<IAdapter>(wallet) === adapter }
 
     /** A throw here would kill the only collector and freeze the adapter map for the whole process. */
     private suspend fun <T> skipOnFailure(source: TransactionSource, block: suspend () -> T): T? =

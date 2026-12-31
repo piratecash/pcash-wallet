@@ -86,7 +86,8 @@ class Eip20Adapter(
 
     override fun stop() {
         pauseNetwork()
-        // stopped via EthereumKitManager
+        // The chain kit may keep running for other tokens, so this token has to unsubscribe from it.
+        eip20Kit.stop()
     }
 
     override suspend fun refresh() {
