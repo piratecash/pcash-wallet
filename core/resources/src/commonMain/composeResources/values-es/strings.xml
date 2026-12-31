@@ -1372,7 +1372,6 @@
     <string name="token_guide_badge_private">Privada</string>
     <string name="token_guide_badge_standard">Estándar</string>
     <string name="token_guide_badge_old">Antiguo</string>
-    <string name="token_guide_badge_universal">Universal</string>
     <string name="token_guide_badge_open">Pública</string>
     <string name="token_guide_badge_new">Nueva</string>
     <string name="token_guide_badge_new_address">Nueva</string>
@@ -1395,8 +1394,8 @@
     <string name="token_guide_bip84">El formato moderno de %1$s. Suele tener las comisiones más bajas y lo aceptan casi todas las billeteras y exchanges.</string>
     <string name="token_guide_bch_type145">El tipo moderno. Sirve para billeteras nuevas.</string>
     <string name="token_guide_bch_type0">Es necesario si sus BCH están en una billetera antigua.</string>
-    <string name="token_guide_zcash_unified">Una sola dirección para transferencias privadas y normales. Sirve para la mayoría.</string>
-    <string name="token_guide_zcash_shielded">Una dirección Sapling. Oculta importes y direcciones en las transferencias entre direcciones privadas. Tras la actualización de red NU8, solo recibe transferencias de otras direcciones Sapling.</string>
+    <string name="token_guide_zcash_unified">Una dirección privada moderna. Su saldo y su historial no son visibles en la blockchain. Sirve para la mayoría.</string>
+    <string name="token_guide_zcash_shielded">Una dirección Sapling. Su saldo y su historial no son visibles en la blockchain. Tras la actualización de red NU8, solo recibe transferencias de otras direcciones Sapling.</string>
     <string name="token_guide_zcash_transparent">Todo es visible en la blockchain, como en Bitcoin. Para exchanges que no trabajan con direcciones privadas.</string>
     <string name="token_guide_zcash_post_quantum">Una dirección poscuántica: protegida contra ordenadores cuánticos. Todas las transferencias son visibles en la blockchain. Aún no todos los servicios la admiten.</string>
     <string name="token_guide_ton_v4r2">La versión clásica de la billetera de TON. Se usa por defecto y su dirección la aceptan todos los exchanges y billeteras.</string>
@@ -1407,7 +1406,7 @@
     <string name="token_guide_hint_title">¿No sabe cuál elegir?</string>
     <string name="token_guide_hint_formats">Elija %1$s: es el formato recomendado para las transferencias normales de %2$s.</string>
     <string name="token_guide_hint_bch">Elija %1$s. Si restauró una billetera antigua y no ve su saldo, active Type 0.</string>
-    <string name="token_guide_hint_zcash">Dé al remitente su dirección %1$s: sirve para transferencias privadas y normales. Si el servicio no la acepta, dé una dirección Transparent (t1…).</string>
+    <string name="token_guide_hint_zcash">Dé al remitente su dirección %1$s. Si su servicio o monedero no la acepta, dé una dirección Transparent (t1…).</string>
     <string name="token_guide_hint_ton">Elija %1$s: esta versión se usa por defecto y su dirección la aceptan todos los exchanges y billeteras.</string>
     <string name="token_guide_hint_networks">Para ganar con el staking, mantenga sus monedas en la red %1$s. Envíe solo por la red en la que el destinatario las espera.</string>
     <string name="token_guide_birthday_description">La altura del bloque en el que se creó su billetera de %1$s.</string>
@@ -1613,7 +1612,7 @@ La aplicación le permite crear una copia de seguridad con una contraseña senci
     <string name="CoinSettings_BitcoinCashCoinType_Type145_Description">Común después de 2018</string>
     <string name="zcash_transparent_description">Fully traceable transactions</string>
     <string name="zcash_shielded_description">Private protected transactions</string>
-    <string name="zcash_unified_description">Combined transparent and private transactions</string>
+    <string name="zcash_unified_description">Transacciones privadas modernas</string>
     <string name="zcash_post_quantum_description">Transacciones protegidas contra ordenadores cuánticos y totalmente rastreables</string>
     <string name="token_type_litecoin_mweb">Litecoin privado</string>
     <!-- Tor -->

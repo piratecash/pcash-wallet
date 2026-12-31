@@ -1377,7 +1377,6 @@
     <string name="token_guide_badge_private">Privado</string>
     <string name="token_guide_badge_standard">Padrão</string>
     <string name="token_guide_badge_old">Antigo</string>
-    <string name="token_guide_badge_universal">Universal</string>
     <string name="token_guide_badge_open">Público</string>
     <string name="token_guide_badge_new">Nova</string>
     <string name="token_guide_badge_new_address">Novo</string>
@@ -1400,8 +1399,8 @@
     <string name="token_guide_bip84">O formato moderno de %1$s. Normalmente tem as taxas mais baixas e é aceite por quase todas as carteiras e exchanges.</string>
     <string name="token_guide_bch_type145">O tipo moderno. Serve para carteiras novas.</string>
     <string name="token_guide_bch_type0">É necessário se os seus BCH estiverem numa carteira antiga.</string>
-    <string name="token_guide_zcash_unified">Um só endereço para transferências privadas e normais. Serve à maioria.</string>
-    <string name="token_guide_zcash_shielded">Um endereço Sapling. Oculta valores e endereços nas transferências entre endereços privados. Após a atualização de rede NU8, só recebe transferências de outros endereços Sapling.</string>
+    <string name="token_guide_zcash_unified">Um endereço privado moderno. O seu saldo e histórico não são visíveis na blockchain. Serve à maioria.</string>
+    <string name="token_guide_zcash_shielded">Um endereço Sapling. O seu saldo e histórico não são visíveis na blockchain. Após a atualização de rede NU8, só recebe transferências de outros endereços Sapling.</string>
     <string name="token_guide_zcash_transparent">Tudo é visível na blockchain, como no Bitcoin. Para exchanges que não trabalham com endereços privados.</string>
     <string name="token_guide_zcash_post_quantum">Um endereço pós-quântico: protegido contra computadores quânticos. Todas as transferências são visíveis na blockchain. Ainda nem todos os serviços o suportam.</string>
     <string name="token_guide_ton_v4r2">A versão clássica da carteira TON. Usada por predefinição, o seu endereço é aceite por todas as exchanges e carteiras.</string>
@@ -1412,7 +1411,7 @@
     <string name="token_guide_hint_title">Não sabe qual escolher?</string>
     <string name="token_guide_hint_formats">Escolha %1$s: é o formato recomendado para transferências %2$s normais.</string>
     <string name="token_guide_hint_bch">Escolha %1$s. Se restaurou uma carteira antiga e não vê o saldo, ative o Type 0.</string>
-    <string name="token_guide_hint_zcash">Dê ao remetente o seu endereço %1$s: funciona para transferências privadas e normais. Se o serviço não o aceitar, dê um endereço Transparent (t1…).</string>
+    <string name="token_guide_hint_zcash">Dê ao remetente o seu endereço %1$s. Se o serviço ou a carteira dele não o aceitar, dê um endereço Transparent (t1…).</string>
     <string name="token_guide_hint_ton">Escolha %1$s: esta versão é usada por predefinição e o seu endereço é aceite por todas as exchanges e carteiras.</string>
     <string name="token_guide_hint_networks">Para obter rendimentos de staking, mantenha as moedas na rede %1$s. Envie apenas na rede em que o destinatário as espera.</string>
     <string name="token_guide_birthday_description">A altura do bloco em que a sua carteira %1$s foi criada.</string>
@@ -1616,7 +1615,7 @@
     <string name="CoinSettings_BitcoinCashCoinType_Type145_Description">Comum depois de 2018</string>
     <string name="zcash_transparent_description">Fully traceable transactions</string>
     <string name="zcash_shielded_description">Private protected transactions</string>
-    <string name="zcash_unified_description">Combined transparent and private transactions</string>
+    <string name="zcash_unified_description">Transações privadas modernas</string>
     <string name="zcash_post_quantum_description">Transações protegidas contra computadores quânticos e totalmente rastreáveis</string>
     <string name="token_type_litecoin_mweb">Litecoin privado</string>
     <!-- Tor -->

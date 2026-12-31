@@ -1380,7 +1380,6 @@
     <string name="token_guide_badge_private">Приватный</string>
     <string name="token_guide_badge_standard">Стандартный</string>
     <string name="token_guide_badge_old">Старый</string>
-    <string name="token_guide_badge_universal">Универсальный</string>
     <string name="token_guide_badge_open">Открытый</string>
     <string name="token_guide_badge_new">Новый</string>
     <string name="token_guide_badge_new_address">Новый</string>
@@ -1403,8 +1402,8 @@
     <string name="token_guide_bip84">Современный формат %1$s. Обычно самые низкие комиссии, его принимают почти все кошельки и биржи.</string>
     <string name="token_guide_bch_type145">Современный вариант. Подходит для новых кошельков.</string>
     <string name="token_guide_bch_type0">Нужен, если BCH лежат в старом кошельке.</string>
-    <string name="token_guide_zcash_unified">Один адрес и для приватных, и для обычных переводов. Подходит большинству.</string>
-    <string name="token_guide_zcash_shielded">Адрес Sapling. Скрывает суммы и адреса в переводах между приватными адресами. После обновления сети NU8 принимает переводы только с других Sapling-адресов.</string>
+    <string name="token_guide_zcash_unified">Современный приватный адрес. Его баланс и историю не видно в блокчейне. Подходит большинству.</string>
+    <string name="token_guide_zcash_shielded">Адрес Sapling. Его баланс и историю не видно в блокчейне. После обновления сети NU8 принимает переводы только с других Sapling-адресов.</string>
     <string name="token_guide_zcash_transparent">Всё видно в блокчейне, как у Bitcoin. Для бирж, которые не работают с приватными адресами.</string>
     <string name="token_guide_zcash_post_quantum">Постквантовый адрес: защищён от квантовых компьютеров. Все переводы видны в блокчейне. Пока поддерживают не все сервисы.</string>
     <string name="token_guide_ton_v4r2">Классическая версия кошелька TON. Используется по умолчанию, адрес принимают все биржи и кошельки.</string>
@@ -1415,7 +1414,7 @@
     <string name="token_guide_hint_title">Не знаете, что выбрать?</string>
     <string name="token_guide_hint_formats">Выберите %1$s — это рекомендуемый формат для обычных переводов %2$s.</string>
     <string name="token_guide_hint_bch">Выберите %1$s. Если восстановили старый кошелёк и не видите баланс, включите Type 0.</string>
-    <string name="token_guide_hint_zcash">Давайте отправителю адрес %1$s: он работает и для приватных, и для обычных переводов. Если сервис его не принимает, дайте Transparent (t1…).</string>
+    <string name="token_guide_hint_zcash">Давайте отправителю адрес %1$s. Если его сервис или кошелёк не принимает такой адрес, дайте Transparent (t1…).</string>
     <string name="token_guide_hint_ton">Выберите %1$s — эта версия используется по умолчанию, и её адрес принимают все биржи и кошельки.</string>
     <string name="token_guide_hint_networks">Чтобы получать доход от стейкинга, держите монеты в сети %1$s. Отправляйте только в той сети, в которой их ждёт получатель.</string>
     <string name="token_guide_birthday_description">Высота блока, на которой был создан ваш %1$s кошелёк.</string>
@@ -1631,7 +1630,7 @@
     <string name="CoinSettings_BitcoinCashCoinType_Type145_Description">после 2018 года</string>
     <string name="zcash_transparent_description">Полностью отслеживаемые транзакции</string>
     <string name="zcash_shielded_description">Частные защищённые транзакции</string>
-    <string name="zcash_unified_description">Комбинированные прозрачные и приватные транзакции</string>
+    <string name="zcash_unified_description">Современные приватные транзакции</string>
     <string name="zcash_post_quantum_description">Защищённые от квантовых компьютеров, полностью отслеживаемые транзакции</string>
     <string name="token_type_litecoin_mweb">Приватный Litecoin</string>
     <!-- Tor -->

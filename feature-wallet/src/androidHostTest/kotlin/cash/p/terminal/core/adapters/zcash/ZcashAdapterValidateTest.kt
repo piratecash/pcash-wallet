@@ -13,6 +13,7 @@ import cash.p.zcash.ZcashSdk
 import cash.p.zcash.addressKind
 import cash.p.zcash.addressReceivers
 import cash.p.zcash.orchardOnlyAddress
+import cash.p.zcash.saplingOnlyAddress
 import cash.p.zcash.transparentAddressOfTex
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -400,6 +401,39 @@ class ZcashAdapterValidateTest : ZcashAdapterTestFixture() {
     }
 
     @Test
+    fun validate_unifiedWalletOwnOrchardReceiverInOldUnifiedAddress_throwsSendToSelfNotAllowed() =
+        runTest(dispatcher) {
+            stubOldOwnUnifiedAddress()
+            adapter = createAdapter(AddressSpecType.Unified)
+
+            assertFailsWith<ZcashAdapter.ZcashError.SendToSelfNotAllowed> {
+                adapter.validate(OLD_OWN_UNIFIED_ADDRESS)
+            }
+        }
+
+    @Test
+    fun validate_otherZcashWalletsOldOwnUnifiedAddress_isAllowed() = runTest(dispatcher) {
+        stubOldOwnUnifiedAddress()
+
+        listOf(AddressSpecType.Transparent, AddressSpecType.Shielded).forEach { spec ->
+            assertEquals(
+                ZcashAdapter.ZCashAddressType.Unified,
+                createAdapter(spec).validate(OLD_OWN_UNIFIED_ADDRESS),
+            )
+        }
+    }
+
+    @Test
+    fun validate_unifiedWalletForeignUnifiedAddress_isAllowed() = runTest(dispatcher) {
+        stubOwnOrchardOnlyAddresses()
+        every { ZcashSdk.addressKind(UNIFIED_ADDRESS, any()) } returns ZcashAddressKind.UNIFIED
+        every { ZcashSdk.orchardOnlyAddress(UNIFIED_ADDRESS, any()) } returns ORCHARD_ONLY_ADDRESS
+        adapter = createAdapter(AddressSpecType.Unified)
+
+        assertEquals(ZcashAdapter.ZCashAddressType.Unified, adapter.validate(UNIFIED_ADDRESS))
+    }
+
+    @Test
     fun validate_mnemonicAccount_postQuantumAddress_returnsPostQuantum() = runTest(dispatcher) {
         every { ZcashSdk.addressKind(PQ_ADDRESS, any()) } returns ZcashAddressKind.POST_QUANTUM
         adapter = createAdapter(AddressSpecType.Unified)
@@ -627,8 +661,27 @@ class ZcashAdapterValidateTest : ZcashAdapterTestFixture() {
 
     // endregion
 
+    private fun stubOwnOrchardOnlyAddresses() {
+        coEvery { addressDeriver.addresses(any()) } returns Addresses(
+            unified = OWN_ORCHARD_ADDRESS,
+            sapling = "zs1test",
+            orchard = OWN_ORCHARD_ADDRESS,
+            transparent = "t1test",
+            diversifierIndex = 0,
+        )
+    }
+
+    private fun stubOldOwnUnifiedAddress() {
+        stubOwnOrchardOnlyAddresses()
+        every { ZcashSdk.addressKind(OLD_OWN_UNIFIED_ADDRESS, any()) } returns ZcashAddressKind.UNIFIED
+        every { ZcashSdk.orchardOnlyAddress(OLD_OWN_UNIFIED_ADDRESS, any()) } returns OWN_ORCHARD_ADDRESS
+        every { ZcashSdk.saplingOnlyAddress(OLD_OWN_UNIFIED_ADDRESS, any()) } returns "zs1test"
+    }
+
     private companion object {
         const val TRANSPARENT_ADDRESS = "t1RecipientAddress"
+        const val OWN_ORCHARD_ADDRESS = "u1OwnOrchardOnly"
+        const val OLD_OWN_UNIFIED_ADDRESS = "u1OwnOrchardAndSapling"
         const val SAPLING_ADDRESS = "zs1RecipientAddress"
         const val UNIFIED_ADDRESS = "u1RecipientAddress"
         const val ORCHARD_ONLY_ADDRESS = "u1OrchardOnlyAddress"

@@ -827,7 +827,12 @@ class ZcashAdapter(
 
     private fun isOwnReceiveAddress(trimmed: String, kind: ZcashAddressKind): Boolean =
         if (kind == ZcashAddressKind.TRANSPARENT) trimmed == receiveAddress
-        else trimmed.equals(receiveAddress, ignoreCase = true)
+        else trimmed.equals(receiveAddress, ignoreCase = true) || isOwnOldUnifiedAddress(trimmed, kind)
+
+    /** Unified addresses handed out before carried a Sapling receiver too, so their text differs. */
+    private fun isOwnOldUnifiedAddress(trimmed: String, kind: ZcashAddressKind): Boolean =
+        addressSpecTyped == AddressSpecType.Unified && kind == ZcashAddressKind.UNIFIED &&
+            ownAddresses?.matchesOrchardReceiver(trimmed) == true
 
     private fun isClosedSaplingRecipient(trimmed: String, kind: ZcashAddressKind): Boolean {
         if (!saplingPoolClosedFlow.value || sourcePools.contains(Pool.SAPLING)) return false

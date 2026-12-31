@@ -13,7 +13,6 @@ import cash.p.terminal.resources.token_guide_badge_open
 import cash.p.terminal.resources.token_guide_badge_own_network
 import cash.p.terminal.resources.token_guide_badge_private
 import cash.p.terminal.resources.token_guide_badge_standard
-import cash.p.terminal.resources.token_guide_badge_universal
 import cash.p.terminal.resources.token_guide_bch_type0
 import cash.p.terminal.resources.token_guide_bch_type145
 import cash.p.terminal.resources.token_guide_bip84
@@ -225,7 +224,7 @@ private val zcashGuide = TokenGuide(
     variants = listOf(
         TokenVariant(
             name = "Unified",
-            badge = ResString(Res.string.token_guide_badge_universal),
+            badge = ResString(Res.string.token_guide_badge_private),
             description = ResString(Res.string.token_guide_zcash_unified),
             details = AddressFormat("u1", "u1x8…k2d9"),
             recommendation = Res.string.token_guide_recommended_for_most,
