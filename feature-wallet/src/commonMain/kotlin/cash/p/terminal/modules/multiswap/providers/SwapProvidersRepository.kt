@@ -1,5 +1,6 @@
 package cash.p.terminal.modules.multiswap.providers
 
+import cash.p.terminal.core.PreferencesReloadable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -7,7 +8,7 @@ import kotlinx.coroutines.flow.update
 
 class SwapProvidersRepository(
     private val storage: SwapProvidersStorage,
-) {
+) : PreferencesReloadable {
     private val _disabledIds = MutableStateFlow(loadDisabledIds())
     val disabledIds: StateFlow<Set<String>> = _disabledIds.asStateFlow()
 
@@ -36,6 +37,10 @@ class SwapProvidersRepository(
         if (after == before) return
         _disabledIds.update { after }
         storage.disabledProviderIds = after
+    }
+
+    override fun reload() {
+        _disabledIds.value = loadDisabledIds()
     }
 
     private fun loadDisabledIds(): Set<String> = storage.disabledProviderIds

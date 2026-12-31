@@ -15,6 +15,7 @@ import cash.p.terminal.entities.transactionrecords.evm.EvmTransactionRecord
 import cash.p.terminal.modules.balance.token.addresspoisoning.AddressPoisoningViewMode
 import cash.p.terminal.modules.contacts.ContactsRepository
 import cash.p.terminal.modules.offline.OfflineOperationGate
+import cash.p.terminal.modules.transactions.SwapProviderRecordResolver
 import cash.p.terminal.modules.transactions.TransactionItem
 import cash.p.terminal.modules.transactions.TransactionViewItemFactory
 import cash.p.terminal.modules.transactions.poison_status.PoisonStatus
@@ -119,13 +120,16 @@ class SwapAmountColorInvariantTest {
                 addressLabelManager = addressLabelManager,
             ),
             balanceHiddenManager = balanceHiddenManager,
-            swapProviderTransactionsStorage = swapProviderTransactionsStorage,
-            swapTransactionMatcher = swapTransactionMatcher,
+            swapProviderRecordResolver = SwapProviderRecordResolver(
+                swapProviderTransactionsStorage,
+                swapTransactionMatcher,
+            ),
             coinAmountFormatter = testCoinAmountFormatter(numberFormatter),
             marketKit = marketKit,
             localStorage = localStorage,
             poisonAddressManager = poisonAddressManager,
             unstoppableProviderTitles = AndroidUnstoppableProviderTitles(),
+            speedUpAvailability = noSpeedUp(),
         )
     }
 
@@ -165,8 +169,7 @@ class SwapAmountColorInvariantTest {
             offlineOperationGate = mockk<OfflineOperationGate>(relaxed = true),
             wallet = null,
             blockchainType = BlockchainType.BinanceSmartChain,
-            evmKitWrapper = null,
-            platformOperationSupport = mockk(relaxed = true),
+            speedUpAvailability = noSpeedUp(),
             unstoppableProviderTitles = mockk(relaxed = true),
         ).getViewItemSections(
             TransactionInfoItem(

@@ -71,6 +71,7 @@ fun FeeInfoSection(
     showBalanceToggleIcon: Boolean = false,
     awaitingBalance: AwaitingBalanceRow? = null,
     feeDetails: @Composable () -> Unit = {},
+    feeContent: @Composable (() -> Unit)? = null,
 ) {
     val isNativeCoinSwap = feeCoinBalance == null
     val feeWarningText = warningText ?: feeWarningData?.let {
@@ -97,7 +98,7 @@ fun FeeInfoSection(
         modifier = Modifier.padding(horizontal = 32.dp, vertical = 4.dp)
     )
 
-    CardsSwapInfo(isError = insufficientFeeBalance, isWarning = showWarning) {
+    if (feeContent != null) feeContent() else CardsSwapInfo(isError = insufficientFeeBalance, isWarning = showWarning) {
         FeeCoinBalanceField(
             feeToken = feeToken,
             feeCoinBalance = feeCoinBalance,

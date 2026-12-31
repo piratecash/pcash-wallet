@@ -8,6 +8,7 @@ import cash.p.terminal.modules.transactions.TransactionLockInfo
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.transaction.TransactionSource
 import cash.p.zcash.MissingDetails
+import io.horizontalsystems.bitcoincore.models.FeeRate
 import java.math.BigDecimal
 import java.util.*
 
@@ -48,6 +49,8 @@ class BitcoinTransactionRecord(
     val canRebroadcast: Boolean = false,
     /** The kit reports this transaction's delivery state (bitcoin-kit records, not MWEB or Zcash). */
     val hasDeliveryStatus: Boolean = false,
+    /** Null when the fee or a spent output is unknown. */
+    val feeRate: FeeRate? = null,
 ) : TransactionRecord(
     uid = uid,
     transactionHash = transactionHash,
@@ -105,6 +108,7 @@ class BitcoinTransactionRecord(
             ownReplacementConflict = ownReplacementConflict,
             canRebroadcast = canRebroadcast,
             hasDeliveryStatus = hasDeliveryStatus,
+            feeRate = feeRate,
         ).also {
             it.inputAddresses = inputAddresses
             it.missingDetails = missingDetails

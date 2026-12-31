@@ -22,6 +22,7 @@ import cash.p.terminal.entities.transactionrecords.ton.TonTransactionRecord
 import cash.p.terminal.entities.transactionrecords.tron.TronTransactionRecord
 import cash.p.terminal.modules.balance.token.addresspoisoning.AddressPoisoningViewMode
 import cash.p.terminal.modules.multiswap.providers.AndroidUnstoppableProviderTitles
+import cash.p.terminal.modules.transactionInfo.noSpeedUp
 import cash.p.terminal.modules.transactions.poison_status.PoisonStatus
 import cash.p.terminal.wallet.Token
 import cash.p.terminal.wallet.entities.Coin
@@ -92,8 +93,7 @@ class TransactionListTitlesTest {
             balanceHiddenManager = mockk<BalanceHiddenManager>(relaxed = true) {
                 every { balanceHidden } returns false
             },
-            swapProviderTransactionsStorage = swapStorage,
-            swapTransactionMatcher = swapTransactionMatcher,
+            swapProviderRecordResolver = SwapProviderRecordResolver(swapStorage, swapTransactionMatcher),
             coinAmountFormatter = testCoinAmountFormatter(mockk<IAppNumberFormatter>(relaxed = true)),
             marketKit = mockk(relaxed = true),
             localStorage = localStorage,
@@ -101,6 +101,7 @@ class TransactionListTitlesTest {
                 coEvery { getPoisonStatus(any<TransactionRecord>()) } returns PoisonStatus.BLOCKCHAIN
             },
             unstoppableProviderTitles = AndroidUnstoppableProviderTitles(),
+            speedUpAvailability = noSpeedUp(),
         )
     }
 

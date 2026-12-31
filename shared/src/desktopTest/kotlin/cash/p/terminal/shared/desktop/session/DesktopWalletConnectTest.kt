@@ -3,6 +3,7 @@ package cash.p.terminal.shared.desktop.session
 import cash.p.terminal.core.managers.TonConnectManager
 import cash.p.terminal.modules.walletconnect.ConnectionLinkResult
 import cash.p.terminal.modules.walletconnect.SupportState
+import cash.p.terminal.modules.walletconnect.WCDelegate
 import cash.p.terminal.modules.walletconnect.WalletConnectAvailability
 import cash.p.terminal.modules.walletconnect.WalletConnectEntry
 import cash.p.terminal.shared.desktop.DesktopBalancePlatformActions
@@ -11,11 +12,16 @@ import cash.p.terminal.shared.desktop.WalletConnectSdk
 import cash.p.terminal.shared.desktop.vault.CreateOutcome
 import cash.p.terminal.shared.desktop.vault.DURESS_PASSWORD
 import cash.p.terminal.shared.desktop.vault.DesktopVaultFiles
+import cash.p.terminal.shared.desktop.vault.DesktopVaultState
 import cash.p.terminal.shared.desktop.vault.MAIN_PASSWORD
 import cash.p.terminal.shared.desktop.vault.UnlockOutcome
 import cash.p.terminal.shared.desktop.vault.WipeOutcome
 import cash.p.terminal.shared.desktop.vault.password
 import cash.p.terminal.modules.pin.LevelOutcome
+import cash.p.terminal.shared.desktop.journal.DesktopLoginJournalSecrets
+import cash.p.terminal.shared.desktop.journal.JournalSecretOutcome
+import cash.p.terminal.shared.desktop.vault.RESET_PASSWORD
+import com.reown.android.CoreClient
 import com.reown.walletkit.client.WalletKit
 import io.mockk.coEvery
 import io.mockk.every
@@ -41,14 +47,13 @@ class DesktopWalletConnectTest {
     @AfterTest
     fun tearDown() = runBlocking<Unit> {
         graph?.stop()
+        CoreClient.shutdown()
         dataDirectory.deleteRecursively()
     }
 
-    /** One test, because the SDK initializes once per process. */
     @Test
     fun start_realSdk_keepsItsEncryptedFilesUnderOpaqueNamesUntilTheWipe() = runBlocking<Unit> {
-        val sdk = ReownWalletConnectSdk("ws://127.0.0.1:1?projectId=project", telemetryEnabled = false)
-        val graph = startGraph(sdk)
+        val graph = startGraph(offlineRealSdk())
         assertTrue(kitFiles(graph).isEmpty(), "something was created before the first unlock")
 
         assertEquals(CreateOutcome.SUCCESS, graph.vault.create(password(MAIN_PASSWORD)))
@@ -134,6 +139,109 @@ class DesktopWalletConnectTest {
     }
 
     @Test
+    fun secureReset_openSdk_closesItBeforeTheEraseAndOpensItForTheNewVault() = runBlocking<Unit> {
+        val sdk = TestWalletConnectSdk()
+        val graph = startGraph(sdk)
+        assertEquals(CreateOutcome.SUCCESS, graph.vault.create(password(MAIN_PASSWORD)))
+        val erased = sdk.connections.toList()
+
+        secureReset(graph)
+
+        assertEquals(SDK_DATABASES, erased.count { it.closedBeforeTheErase }, "closed before the files were deleted")
+        assertEquals(2, sdk.directories.distinct().size, "each vault has a directory of its own")
+        assertTrue(isAvailable(graph))
+    }
+
+    @Test
+    fun secureReset_twice_startsTheSdkForEachVault() = runBlocking<Unit> {
+        val sdk = TestWalletConnectSdk()
+        val graph = startGraph(sdk)
+        assertEquals(CreateOutcome.SUCCESS, graph.vault.create(password(MAIN_PASSWORD)))
+
+        secureReset(graph)
+        secureReset(graph, DURESS_PASSWORD)
+
+        assertEquals(3, sdk.directories.distinct().size)
+        assertEquals(2 * SDK_DATABASES, sdk.connections.count { it.closedBeforeTheErase })
+        assertEquals(SDK_DATABASES, sdk.connections.count { !it.isClosed })
+        assertTrue(isAvailable(graph))
+    }
+
+    @Test
+    fun secureReset_startFailedHalfWay_closesWhatWasOpened() = runBlocking<Unit> {
+        val sdk = TestWalletConnectSdk(IOException("corrupted"))
+        val graph = startGraph(sdk)
+        assertEquals(CreateOutcome.SUCCESS, graph.vault.create(password(MAIN_PASSWORD)))
+
+        secureReset(graph)
+
+        assertEquals(SDK_DATABASES, sdk.connections.count { it.closedBeforeTheErase })
+        assertEquals(2, sdk.directories.distinct().size)
+        assertFalse(isAvailable(graph))
+    }
+
+    @Test
+    fun secureReset_sdkDidNotStop_restartsWithoutDeletingItsFiles() =
+        assertRestartedWithoutDeletingTheFiles(IllegalStateException("still working"))
+
+    @Test
+    fun secureReset_nativeLibraryDoesNotLoad_restartsWithoutDeletingItsFiles() =
+        assertRestartedWithoutDeletingTheFiles(UnsatisfiedLinkError("no native"))
+
+    private fun assertRestartedWithoutDeletingTheFiles(shutdownFailure: Throwable) = runBlocking<Unit> {
+        val sdk = TestWalletConnectSdk(onShutdown = { throw shutdownFailure })
+        val graph = startGraph(sdk)
+        assertEquals(CreateOutcome.SUCCESS, graph.vault.create(password(MAIN_PASSWORD)))
+
+        setResetPassword(graph, RESET_PASSWORD)
+        graph.vault.lock()
+        assertEquals(UnlockOutcome.Failed, graph.vault.unlock(password(RESET_PASSWORD)))
+
+        assertEquals(SDK_DATABASES, durableFiles(sdk.directories.single()).size)
+        assertEquals(DesktopVaultState.NoVault, graph.vault.state.value)
+        assertFalse(graph.koin.get<DesktopVaultFiles>().vaultFile.exists())
+        assertFalse(isAvailable(graph))
+        verify(exactly = 1) { graph.relauncher.relaunch(any()) }
+    }
+
+    /** The SDK of this test is not running, so a rejection through it would fail. */
+    @Test
+    fun close_proposalArrivedAfterTheSessionClosed_isForgottenWithoutTheSdk() = runBlocking<Unit> {
+        val sdk = TestWalletConnectSdk(onShutdown = { WCDelegate.sessionProposalEvent = Pair(mockk(), mockk()) })
+        val graph = startGraph(sdk)
+        assertEquals(CreateOutcome.SUCCESS, graph.vault.create(password(MAIN_PASSWORD)))
+
+        secureReset(graph)
+
+        assertNull(WCDelegate.sessionProposalEvent)
+        assertTrue(isAvailable(graph))
+    }
+
+    @Test
+    fun secureReset_realSdk_keepsOnlyTheFilesOfTheNewVault() = runBlocking<Unit> {
+        val graph = startGraph(offlineRealSdk())
+        assertEquals(CreateOutcome.SUCCESS, graph.vault.create(password(MAIN_PASSWORD)))
+        val erasedPairing = checkNotNull(CoreClient.Pairing.create())
+        val erased = kitFiles(graph).toSet()
+
+        secureReset(graph)
+
+        assertTrue(isAvailable(graph))
+        assertTrue(WalletKit.getListOfActiveSessions().isEmpty())
+        assertTrue(erased.none(File::exists))
+        val pairing = checkNotNull(CoreClient.Pairing.create())
+
+        // The next process finds in the files what the new vault has put there, and nothing of the erased one.
+        CoreClient.shutdown()
+        graph.restart()
+        assertEquals(UnlockOutcome.Success, graph.vault.unlock(password(RESET_PASSWORD)))
+        assertTrue(isAvailable(graph))
+        val pairings = CoreClient.Pairing.getPairings().map { it.topic }
+        assertTrue(pairing.topic in pairings)
+        assertFalse(erasedPairing.topic in pairings)
+    }
+
+    @Test
     fun openConnectionLink_notAWalletConnectLink_isOfferedToTonConnect() = runBlocking<Unit> {
         val ton = mockk<TonConnectManager> {
             every { openConnectionLink(any(), any()) } answers { firstArg<String>() == "tc://link" }
@@ -154,6 +262,18 @@ class DesktopWalletConnectTest {
         graph.vault.lock()
         assertEquals(UnlockOutcome.Success, graph.vault.unlock(password(password)))
     }
+
+    private suspend fun secureReset(graph: DesktopWalletGraph, password: String = RESET_PASSWORD) {
+        setResetPassword(graph, password)
+        relogin(graph, password)
+    }
+
+    private suspend fun setResetPassword(graph: DesktopWalletGraph, password: String) {
+        val secrets = graph.koin.get<DesktopLoginJournalSecrets>()
+        assertEquals(JournalSecretOutcome.SUCCESS, secrets.setSecureResetPassword(password(password)))
+    }
+
+    private fun offlineRealSdk() = ReownWalletConnectSdk("ws://127.0.0.1:1?projectId=project", telemetryEnabled = false)
 
     private fun startGraph(sdk: WalletConnectSdk) =
         DesktopWalletGraph(dataDirectory, walletConnectSdk = sdk).start().also { graph = it }

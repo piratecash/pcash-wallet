@@ -455,8 +455,17 @@
     <string name="FeeSettings_RiskOfGettingStuck">To ensure speedy execution of the transaction the max fee rate (subtracted max. miner tip) should be higher than current base fee rate. If not transaction may remain pending until condition is met.</string>
     <string name="FeeSettings_Overpricing_Title">هزینه خیلی بالا</string>
     <string name="FeeSettings_Overpricing">کارمزد تراکنش تعیین‌شده در حال حاضر بیشتر از نیاز برای پردازش این تراکنش است.</string>
-    <string name="FeeSettings_FeeRate">Fee Rate (SAT/BYTE)</string>
+    <string name="FeeSettings_FeeRate">نرخ کارمزد (sat/vB)</string>
     <string name="FeeSettings_FeeRate_RecommendedInfo">Here is the recommended value for hitting the next 2 blocks</string>
+    <string name="fee_speed_slow">کند</string>
+    <string name="fee_speed_standard">استاندارد</string>
+    <string name="fee_speed_fast">سریع</string>
+    <string name="fee_speed_slow_time">~۱ ساعت</string>
+    <string name="fee_speed_standard_time">~۳۰ دقیقه</string>
+    <string name="fee_speed_fast_time">~۱۰ دقیقه</string>
+    <string name="fee_speed_manual">دستی</string>
+    <string name="fee_set_manually">تنظیم دستی</string>
+    <string name="fee_rate">نرخ کارمزد</string>
     <string name="FeeSettings_FeeRate_Info">Blockchains require users to pay network fees when sending transactions. The fees are higher when a lot of transactions are taking place on the network.
         \n\nThe P.CASH wallet estimates fee based on the current blockchain activity and recommends the optimal value in order for the transaction to be processed within reasonable amount of time.
         \n\nThe recommended fee rate shown as the amount of satoshi user needs to pay for a single byte of the transaction. Thus, the total fee depends on the total size of the transaction which is measured in bytes.
@@ -1007,7 +1016,12 @@
     <string name="TransactionInfoOptions_Cancel_Button">لغو تراکنش</string>
     <string name="TransactionInfoOptions_Warning_TransactionInBlock">تراکنش در حال حاضر در بلاک است</string>
     <string name="TransactionInfoOptions_Rbf_ReplacedTransactions">Replaced Transactions</string>
-    <string name="TransactionInfoOptions_Rbf_FeeTitle">Fee (Sat)</string>
+    <string name="speed_up_current_fee">کارمزد فعلی</string>
+    <string name="speed_up_surcharge">مبلغ اضافی</string>
+    <string name="speed_up_description">این تراکنش با تراکنش جدیدی با کارمزد بالاتر جایگزین می‌شود. مبلغ و گیرنده تغییر نمی‌کنند.</string>
+    <string name="speed_up_description_reduced">این تراکنش با تراکنش جدیدی با کارمزد بالاتر جایگزین می‌شود. گیرنده همان است.</string>
+    <string name="speed_up_reduced_title">مبلغ کاهش می‌یابد</string>
+    <string name="speed_up_reduced_text">موجودی برای پرداخت مبلغ اضافی کافی نیست. تفاوت از مبلغ انتقال کسر می‌شود: گیرنده به‌جای %2$s مبلغ %1$s دریافت می‌کند.</string>
     <string name="TransactionInfoOptions_Rbf_FeeTooLow">Fee Too Low</string>
     <string name="TransactionInfoOptions_Rbf_NotEnabled">RBF not enabled</string>
     <string name="TransactionInfoOptions_Rbf_UnableToReplace">Unable to replace</string>
@@ -1289,7 +1303,7 @@
     <string name="SettingsSecurity_Biometric_Authentication">احراز هویت بیومتریک</string>
     <string name="set_separate_passcode">Set a Separate Passcode</string>
     <string name="SettingsSecurity_EnablePin">رمز عبور</string>
-    <string name="SettingsSecurity_DisablePin">Disable Passcode</string>
+    <string name="SettingsSecurity_DisablePin">غیرفعال کردن رمز عبور</string>
     <string name="SettingsSecurity_DeleteSeparatePasscode">Delete a Separate Passcode</string>
     <string name="SettingsSecurity_EditPin">تغییر رمزعبور</string>
     <string name="SettingsSecurity_SetDuressPin">Set Duress Mode</string>
@@ -1683,21 +1697,21 @@
     <string name="calculator_auto_lock_title">قفل خودکار</string>
     <string name="calculator_error_divide_by_zero">نمی‌توان بر ۰ تقسیم کرد</string>
     <string name="appearance_app_icon_premium">پرمیوم</string>
-    <string name="SecureReset_Pin_Title">پین بازنشانی امن</string>
-    <string name="SecureReset_Pin_Description">ایجاد پین برای بازنشانی امن</string>
+    <string name="SecureReset_Pin_Title">رمز عبور بازنشانی امن</string>
+    <string name="SecureReset_Pin_Description">یک رمز عبور برای بازنشانی امن ایجاد کنید</string>
     <string name="SecureReset_Terms_Title">شرایط</string>
     <string name="SecureReset_Terms_Warning">شرایط و ضوابط را با دقت بخوانید.</string>
     <string name="SecureReset_Terms_Warning_NoBackup">برای استفاده از این ویژگی، لطفاً از تمام کیف پول‌ها پشتیبان تهیه کنید.</string>
     <string-array name="SecureReset_Terms_Checkboxes">
-        <item>وارد کردن پین مشخص شده در هنگام احراز هویت منجر به حذف تمام اطلاعات از جمله کیف پول‌ها خواهد شد.</item>
+        <item>وارد کردن این رمز عبور در صفحه قفل‌گشایی همه اطلاعات، از جمله کیف پول‌ها، را حذف می‌کند.</item>
         <item>اگر از کلیدهای خصوصی تمام کیف پول‌ها نسخه پشتیبان تهیه نکرده‌اید، دسترسی به تمام وجوه خود را از دست خواهید داد.</item>
         <item>کاربر از خطرات آگاه است و می‌داند که این اقدام برگشت‌ناپذیر خواهد بود.</item>
-        <item>پس از بازنشانی، پین اصلی شما به پین بازنشانی شما تبدیل می‌شود و پین بازنشانی غیرفعال خواهد شد.</item>
+        <item>پس از بازنشانی، این رمز عبور به رمز عبور اصلی شما تبدیل می‌شود و بازنشانی امن غیرفعال خواهد شد.</item>
     </string-array>
-    <string name="delete_all_contacts_terms_agreement"><![CDATA[توافق‌نامه کاربر برای تنظیم رمز PIN جهت حذف دفترچه آدرس رمزارز<br/><br/>با تنظیم رمز PIN، شما تأیید می‌کنید که هدف آن را به‌عنوان سازوکاری برای محافظت از حریم خصوصی خود درک می‌کنید.<br/><b>1. کارکرد حفاظتی رمز PIN</b><br/>این رمز PIN برای حذف اضطراری دفترچه آدرس رمزارز از دستگاه در نظر گرفته شده است تا از افشای احتمالی ارتباطات مالی و آدرس‌های ذخیره‌شده شما به اشخاص ثالث جلوگیری شود.<br/><b>2. سازوکار عملکرد</b><br/>وارد کردن رمز PIN تنظیم‌شده باعث حذف فوری دفترچه آدرس رمزارز ذخیره‌شده در این دستگاه می‌شود.<br/><b>3. غیرقابل‌برگشت بودن حذف</b><br/>حذف دفترچه آدرس پس از وارد کردن رمز PIN نهایی و غیرقابل بازگشت است.<br/><b>4. نبود امکان بازیابی</b><br/>در صورت حذف دفترچه آدرس، داده‌ها قابل بازیابی نخواهند بود مگر اینکه از قبل نسخه پشتیبان ایجاد شده باشد.<br/><b>5. ذخیره‌سازی محلی</b><br/>دفترچه آدرس فقط به‌صورت محلی در دستگاه شما ذخیره می‌شود و به توسعه‌دهندگان یا سرورهای خارجی منتقل نمی‌شود.]]></string>
+    <string name="delete_all_contacts_terms_agreement"><![CDATA[توافق‌نامه کاربر برای تنظیم رمز عبور جهت حذف دفترچه آدرس رمزارز<br/><br/>با تنظیم رمز عبور، شما تأیید می‌کنید که هدف آن را به‌عنوان سازوکاری برای محافظت از حریم خصوصی خود درک می‌کنید.<br/><b>1. کارکرد حفاظتی رمز عبور</b><br/>این رمز عبور برای حذف اضطراری دفترچه آدرس رمزارز از دستگاه در نظر گرفته شده است تا از افشای احتمالی ارتباطات مالی و آدرس‌های ذخیره‌شده شما به اشخاص ثالث جلوگیری شود.<br/><b>2. سازوکار عملکرد</b><br/>وارد کردن رمز عبور تنظیم‌شده در صفحه قفل‌گشایی باعث حذف فوری دفترچه آدرس رمزارز ذخیره‌شده در این دستگاه می‌شود.<br/><b>3. غیرقابل‌برگشت بودن حذف</b><br/>حذف دفترچه آدرس پس از وارد کردن رمز عبور نهایی و غیرقابل بازگشت است.<br/><b>4. نبود امکان بازیابی</b><br/>در صورت حذف دفترچه آدرس، داده‌ها قابل بازیابی نخواهند بود مگر اینکه از قبل نسخه پشتیبان ایجاد شده باشد.<br/><b>5. ذخیره‌سازی محلی</b><br/>دفترچه آدرس فقط به‌صورت محلی در دستگاه شما ذخیره می‌شود و به توسعه‌دهندگان یا سرورهای خارجی منتقل نمی‌شود.]]></string>
     <string-array name="delete_all_contacts_terms_checkboxes">
-        <item>می‌دانم که رمز PIN برای حذف فوری دفترچه آدرس رمزارز استفاده می‌شود.</item>
-        <item>می‌دانم که پس از وارد کردن رمز PIN، دفترچه آدرس بدون امکان بازیابی و بدون نسخه پشتیبان حذف خواهد شد.</item>
+        <item>می‌دانم که رمز عبور برای حذف فوری دفترچه آدرس رمزارز استفاده می‌شود.</item>
+        <item>می‌دانم که پس از وارد کردن رمز عبور در صفحه قفل‌گشایی، دفترچه آدرس بدون امکان بازیابی و بدون نسخه پشتیبان حذف خواهد شد.</item>
     </string-array>
     
     <!--Premium Screens-->
@@ -1832,8 +1846,8 @@
     <string name="pin_set_for_login_logging_passcode">رمز عبور برای محافظت از ثبت ورود تعیین کنید</string>
     <string name="confirm_pin_to_disable_login_logging_passcode">رمز عبور را برای غیرفعال کردن ثبت ورود وارد کنید</string>
     <string name="pin_set_for_delete_all_contacts">برای حذف همه مخاطبین یک رمز عبور تنظیم کنید</string>
-    <string name="confirm_pin_to_disable_delete_all_contacts_passcode">برای غیرفعال کردن «حذف همه مخاطبین» رمز عبور را وارد کنید</string>
-    <string name="disable_delete_contacts_passcode_warning">به عنوان یک اقدام امنیتی، توصیه می‌کنیم از عملکرد کپی برای این مقدار استفاده نکنید.</string>
+    <string name="confirm_pin_to_disable_delete_all_contacts_passcode">رمز عبور حذف مخاطبین را وارد کنید</string>
+    <string name="disable_delete_contacts_passcode_warning">وارد کردن این رمز عبور در صفحه قفل‌گشایی دیگر دفترچه آدرس شما را حذف نخواهد کرد.</string>
     <string name="confirm_pin_to_access_login_logging">رمز عبور را برای دسترسی به ثبت ورود وارد کنید</string>
     <string name="PinSet_ErrorPinInUse">This passcode is already being used.</string>
     <!--Edit Pin-->
@@ -2683,14 +2697,6 @@
     <string name="desktop_journal_password_set_description">گذرواژه‌ای تعیین کنید که از گزارش ورودها محافظت می‌کند. این گذرواژه باید با گذرواژه‌هایی که کیف‌پول‌های شما را باز می‌کنند متفاوت باشد</string>
     <string name="desktop_journal_password_access_description">برای باز کردن گزارش ورودها، گذرواژه گزارش را وارد کنید</string>
     <string name="desktop_journal_password_disable_description">برای خاموش کردن آن، گذرواژه گزارش را وارد کنید</string>
-    <string name="desktop_delete_contacts_password_title">گذرواژه حذف مخاطبین</string>
-    <string name="desktop_delete_contacts_password_set_description">وارد کردن این گذرواژه در صفحه قفل‌گشایی، دفترچه آدرس شما را فوراً از این رایانه حذف می‌کند. این گذرواژه باید با گذرواژه‌های دیگر شما متفاوت باشد</string>
-    <string name="desktop_delete_contacts_password_disable_description">برای خاموش کردن آن، گذرواژه حذف مخاطبین را وارد کنید</string>
-    <string name="desktop_delete_contacts_terms_warning">با تعیین این گذرواژه تأیید می‌کنید که هدف آن را می‌دانید: محافظت از حریم خصوصی شما. وارد کردن آن در صفحه قفل‌گشایی، دفترچه آدرس رمزارز ذخیره‌شده در این رایانه را فوراً و بازگشت‌ناپذیر حذف می‌کند. دفترچه آدرس فقط به‌صورت محلی ذخیره می‌شود و بدون نسخه پشتیبان قابل بازیابی نیست.</string>
-    <string-array name="desktop_delete_contacts_terms">
-        <item>می‌دانم که این گذرواژه برای حذف فوری دفترچه آدرس رمزارز استفاده می‌شود.</item>
-        <item>می‌دانم که پس از وارد کردن این گذرواژه، دفترچه آدرس حذف می‌شود و بدون نسخه پشتیبان قابل بازیابی نیست.</item>
-    </string-array>
     <string name="sign_message_title">امضای پیام</string>
     <string name="sign_message_intro">امضا ثابت می‌کند که آدرس متعلق به شماست. صرافی‌ها هنگام افزودن آدرس برداشت آن را درخواست می‌کنند. امضا هیچ دسترسی به دارایی‌های شما نمی‌دهد.</string>
     <string name="sign_message_message">پیام</string>

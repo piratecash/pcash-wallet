@@ -1,5 +1,6 @@
 package cash.p.terminal.core.managers
 
+import cash.p.terminal.core.PreferencesReloadable
 import cash.p.terminal.core.TransactionSettingsStorage
 import cash.p.terminal.feature.wallet.PinStateInfo
 import cash.p.terminal.wallet.entities.EncryptedString
@@ -22,15 +23,8 @@ class TransactionHiddenManager(
     private val encryptionManager: IEncryptionManager,
     private val pinStateInfo: PinStateInfo,
     backgroundManager: IBackgroundManager,
-) : ITransactionHiddenManager {
-    private val _transactionHiddenFlow = MutableStateFlow(
-        TransactionHiddenState(
-            transactionHidden = localStorage.transactionHideEnabled,
-            transactionHideEnabled = localStorage.transactionHideEnabled,
-            transactionDisplayLevel = localStorage.transactionDisplayLevel,
-            transactionAutoHidePinExists = localStorage.transactionHideSecretPin != null
-        )
-    )
+) : ITransactionHiddenManager, PreferencesReloadable {
+    private val _transactionHiddenFlow = MutableStateFlow(storedState())
     override val transactionHiddenFlow: StateFlow<TransactionHiddenState> =
         _transactionHiddenFlow.asStateFlow()
 
@@ -86,6 +80,17 @@ class TransactionHiddenManager(
             )
         }
     }
+
+    override fun reload() {
+        _transactionHiddenFlow.value = storedState()
+    }
+
+    private fun storedState() = TransactionHiddenState(
+        transactionHidden = localStorage.transactionHideEnabled,
+        transactionHideEnabled = localStorage.transactionHideEnabled,
+        transactionDisplayLevel = localStorage.transactionDisplayLevel,
+        transactionAutoHidePinExists = localStorage.transactionHideSecretPin != null
+    )
 
     override fun isPinMatches(pin: String): Boolean = localStorage.transactionHideSecretPin?.let {
         encryptionManager.decrypt(it.value) == pin

@@ -883,6 +883,8 @@ data class TransactionViewItem(
     val subtitleAddress: TransactionAddressSubtitle? = null,
     val smartMiddleEnabled: Boolean = true,
     val subtitleHidden: Boolean = false,
+    /** Set when the transaction can be sped up from this wallet. */
+    val speedUpWallet: Wallet? = null,
 ) {
 
     sealed class Icon {

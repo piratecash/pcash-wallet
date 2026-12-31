@@ -1,7 +1,5 @@
 package cash.p.terminal.core.di
 
-import cash.p.terminal.core.IFeeRateProvider
-import cash.p.terminal.core.adapters.BitcoinBaseAdapter
 import cash.p.terminal.core.ethereum.EvmCoinService
 import cash.p.terminal.core.managers.DeletedAccountsCleanup
 import cash.p.terminal.core.managers.EvmKitWrapper
@@ -16,8 +14,8 @@ import cash.p.terminal.modules.market.home.RankLimit
 import cash.p.terminal.modules.market.picker.CoinPickerViewModel
 import cash.p.terminal.modules.market.picker.PickerPurpose
 import cash.p.terminal.modules.transactionInfo.options.SpeedUpCancelType
+import cash.p.terminal.modules.transactionInfo.resendbitcoin.ResendBitcoinService
 import cash.p.terminal.modules.transactionInfo.resendbitcoin.ResendBitcoinViewModel
-import io.horizontalsystems.bitcoincore.rbf.ReplacementTransactionInfo
 import cash.p.terminal.core.storage.EnabledWalletsCacheDao
 import cash.p.terminal.modules.balance.DefaultBalanceService
 import cash.p.terminal.modules.balance.token.TokenBalanceService
@@ -391,8 +389,7 @@ class KoinGraphTest : KoinTest {
         definition<UtxoExpertModeViewModel>(ISendBitcoinAdapter::class, Token::class, List::class),
         definition<SecurityCheckViewModel>(Token::class, String::class, Boolean::class),
         definition<ResendBitcoinViewModel>(
-            SpeedUpCancelType::class, BitcoinTransactionRecord::class, ReplacementTransactionInfo::class,
-            BitcoinBaseAdapter::class, IFeeRateProvider::class,
+            SpeedUpCancelType::class, BitcoinTransactionRecord::class, ResendBitcoinService::class,
         ),
         ParameterTypeInjection(
             internalClass("transactionInfo.options.TransactionSpeedUpCancelViewModel"),

@@ -3,9 +3,11 @@ package cash.p.terminal.shared.desktop.journal
 import cash.p.terminal.feature.logging.journal.JournalRecordKind
 import cash.p.terminal.shared.desktop.vault.DURESS_PASSWORD
 import cash.p.terminal.shared.desktop.vault.MAIN_PASSWORD
+import cash.p.terminal.shared.desktop.vault.RESET_PASSWORD
 import cash.p.terminal.shared.desktop.vault.VaultSlots
 import cash.p.terminal.shared.desktop.vault.WipeOutcome
 import cash.p.terminal.vault.PasswordVault
+import cash.p.terminal.vault.UnlockResult
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -61,23 +63,24 @@ class JournalFilesTest {
     }
 
     @Test
-    fun collapseLevelsAbove_duressLevel_resetsItsJournalEraseTagAndInboxKey() = journalScenario { fixture ->
+    fun collapseLevelsAbove_duressLevel_resetsItsJournalActionTagsAndInboxKey() = journalScenario { fixture ->
         fixture.levels.mainWithDuress()
         fixture.reloginOk(DURESS_PASSWORD)
         val child = fixture.safe(0)
         val slot = child.link.slot
         val journalKey = checkNotNull(child.dao.bytes(JournalSetting.JOURNAL_KEY))
-        assertEquals(
-            JournalSecretOutcome.SUCCESS,
-            fixture.parts.secrets.setDeleteContactsPassword(password(ERASE_PASSWORD)),
-        )
+        val secrets = fixture.parts.secrets
+        assertEquals(JournalSecretOutcome.SUCCESS, secrets.setDeleteContactsPassword(password(ERASE_PASSWORD)))
+        assertEquals(JournalSecretOutcome.SUCCESS, secrets.setSecureResetPassword(password(RESET_PASSWORD)))
         val inboxKey = fixture.vault.mailbox.publicKey(slot)
         fixture.reloginOk(MAIN_PASSWORD)
 
         fixture.levels.router.collapseLevelsAbove(0)
 
         assertFalse(fixture.vault.mailbox.publicKey(slot).contentEquals(inboxKey))
-        assertFalse(fixture.levels.passwordVault.matchesEraseTag(password(ERASE_PASSWORD), slot))
+        listOf(ERASE_PASSWORD, RESET_PASSWORD).forEach {
+            assertEquals(UnlockResult.WrongPassword, fixture.levels.passwordVault.unlock(password(it)), it)
+        }
         fixture.vault.close()
         assertFalse(fixture.levels.opensWith(fixture.levels.files.journalFile(slot), journalKey))
         assertInDecoyRange(fixture.levels.files.journalFile(slot))

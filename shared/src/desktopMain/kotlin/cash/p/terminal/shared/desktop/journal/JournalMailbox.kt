@@ -65,8 +65,16 @@ internal class JournalMailbox(private val file: File) {
     }
 
     /** Every entry of both rings becomes a decoy; the header stays, so nothing shows that a wipe happened. */
-    suspend fun overwriteEntries() = locked { access ->
-        wipeGeneration++
+    suspend fun overwriteEntries() {
+        // Before the file check: a queued entry must not survive into a new mailbox when this one is unusable.
+        dropQueued()
+        locked { access -> overwriteRings(access) }
+    }
+
+    /** Entries queued until now are not written; enough when the file itself is about to go. */
+    suspend fun dropQueued() = mutex.withLock { wipeGeneration++ }
+
+    private fun overwriteRings(access: RandomAccessFile) {
         MailboxRing.entries.forEach { ring ->
             repeat(RING_SIZE) { access.writeAt(entryOffset(ring, it), decoyEntry(ring)) }
         }

@@ -9,6 +9,7 @@ import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.wallet.amount.AmountUnit
 import cash.p.terminal.wallet.isLitecoinMweb
 import io.horizontalsystems.bitcoincore.core.IPluginData
+import io.horizontalsystems.bitcoincore.models.FeeRate
 import io.horizontalsystems.bitcoincore.storage.UnspentOutputInfo
 import io.horizontalsystems.bitcoincore.storage.UtxoFilters
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,7 +33,7 @@ class SendBitcoinAmountService(
     private var availableBalance: BigDecimal? = null
     private var validAddress: Address? = null
     private var memo: String? = null
-    private var feeRate: Int? = null
+    private var feeRate: FeeRate? = null
     private var pluginData: Map<Byte, IPluginData>? = null
 
     private var changeToFirstInput = false
@@ -149,7 +150,7 @@ class SendBitcoinAmountService(
         }
     }
 
-    fun setFeeRate(feeRate: Int?) {
+    fun setFeeRate(feeRate: FeeRate?) {
         this.feeRate = feeRate
 
         refreshAmountState()

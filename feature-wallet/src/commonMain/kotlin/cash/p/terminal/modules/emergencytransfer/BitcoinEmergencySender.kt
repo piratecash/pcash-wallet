@@ -15,6 +15,7 @@ import cash.p.terminal.wallet.IAdapterManager
 import cash.p.terminal.wallet.SeedAccountType
 import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.wallet.isLitecoinMweb
+import io.horizontalsystems.bitcoincore.models.FeeRate
 import io.horizontalsystems.bitcoincore.storage.UtxoFilters
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.litecoinkit.LitecoinKit
@@ -36,7 +37,7 @@ class BitcoinEmergencySender(
     private val transactionSettings: TransactionSettingsStorage,
 ) : EmergencyAssetSender {
 
-    internal class Params(val feeRate: Int) : SendParams
+    internal class Params(val feeRate: FeeRate) : SendParams
 
     override fun supports(wallet: Wallet): Boolean = wallet.token.blockchainType in BITCOIN_FAMILY
 
@@ -66,12 +67,12 @@ class BitcoinEmergencySender(
         return tracked.failureOutcome()
     }
 
-    private suspend fun feeRate(blockchainType: BlockchainType, feeLevel: FeeLevel): Int {
+    private suspend fun feeRate(blockchainType: BlockchainType, feeLevel: FeeLevel): FeeRate {
         val recommended = requireNotNull(FeeRateProviderFactory.provider(blockchainType)).getFeeRates().recommended
         return if (feeLevel == FeeLevel.High) recommended * HIGH_FEE_MULTIPLIER else recommended
     }
 
-    private fun publicQuote(wallet: Wallet, adapter: BitcoinBaseAdapter, address: String, feeRate: Int): Quote {
+    private fun publicQuote(wallet: Wallet, adapter: BitcoinBaseAdapter, address: String, feeRate: FeeRate): Quote {
         val balance = adapter.balanceData
         val amount = adapter.availableBalance(feeRate, address, null, null, null, false, UtxoFilters())
         if (amount.signum() <= 0) return nothingToSend(balance.available, balance.lockedAmount)
@@ -83,7 +84,12 @@ class BitcoinEmergencySender(
         return Quote.Ready(wallet, address, amount, fee, wallet.token, locked, Params(feeRate))
     }
 
-    private suspend fun mwebQuote(wallet: Wallet, adapter: BitcoinBaseAdapter, address: String, feeRate: Int): Quote {
+    private suspend fun mwebQuote(
+        wallet: Wallet,
+        adapter: BitcoinBaseAdapter,
+        address: String,
+        feeRate: FeeRate,
+    ): Quote {
         val litecoin = adapter as? LitecoinAdapter ?: return AssetState.Skipped(SkipReason.Unsupported)
         if (!mwebAddressDerivationMatches(wallet, litecoin)) return AssetState.Skipped(SkipReason.AddressCheckFailed)
         val balance = litecoin.balanceData.available

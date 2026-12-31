@@ -57,6 +57,8 @@ import cash.p.terminal.modules.settings.appcache.AppCacheViewModel
 import cash.p.terminal.modules.settings.appstatus.AppStatusViewModel
 import cash.p.terminal.modules.pin.SetDuressPinIntroViewModel
 import cash.p.terminal.modules.pin.SetDuressPinSelectAccountsViewModel
+import cash.p.terminal.modules.settings.advancedsecurity.securereset.SecureResetTermsViewModel
+import cash.p.terminal.modules.settings.advancedsecurity.terms.DeleteContactsTermsViewModel
 import cash.p.terminal.modules.settings.advancedsecurity.terms.HiddenWalletTermsViewModel
 import cash.p.terminal.modules.settings.appearance.AppearanceViewModel
 import cash.p.terminal.modules.settings.terms.TermsViewModel
@@ -330,6 +332,7 @@ import io.horizontalsystems.core.storage.LogsDao
 import cash.p.terminal.core.usecase.GetRestoreHeightForWalletUseCase
 import cash.p.terminal.core.usecase.RescanMoneroUseCase
 import cash.p.terminal.core.usecase.RescanZcashUseCase
+import cash.p.terminal.core.usecase.IsSwapPaymentUseCase
 import cash.p.terminal.core.usecase.RecordBitcoinReplacementUseCase
 import cash.p.terminal.core.usecase.RelinkSwapToReplacementUseCase
 import cash.p.terminal.core.usecase.ResolveTransactionItemUseCase
@@ -406,6 +409,7 @@ import cash.p.terminal.modules.send.offline.BeamOfflineTransactionRelay
 import cash.p.terminal.modules.send.offline.OfflineBroadcastTokenResolver
 import cash.p.terminal.modules.send.offline.OfflineBroadcastViewModel
 import cash.p.terminal.modules.send.offline.OfflineTransactionFileTransfer
+import cash.p.terminal.modules.transactionInfo.SpeedUpAvailability
 import cash.p.terminal.modules.transactionInfo.options.SpeedUpCancelType
 import cash.p.terminal.modules.transactionInfo.options.transactionSpeedUpCancelViewModel
 import cash.p.terminal.modules.transactionInfo.resendbitcoin.resendBitcoinViewModel
@@ -413,7 +417,6 @@ import cash.p.terminal.modules.zcashmigration.ZcashMigrationViewModel
 import cash.p.terminal.modules.xrate.XRateService
 import io.horizontalsystems.core.CurrencyManager
 import cash.p.terminal.entities.transactionrecords.bitcoin.BitcoinTransactionRecord
-import cash.p.terminal.wallet.transaction.TransactionSource
 import cash.p.terminal.modules.send.securitycheck.securityCheckViewModel
 import cash.p.terminal.modules.send.solana.sendSolanaViewModel
 import cash.p.terminal.modules.send.ton.sendTonViewModel
@@ -599,6 +602,8 @@ val featureWalletModule = module {
     viewModelOf(::SetDuressPinIntroViewModel)
     viewModelOf(::SetDuressPinSelectAccountsViewModel)
     viewModelOf(::HiddenWalletTermsViewModel)
+    viewModelOf(::SecureResetTermsViewModel)
+    viewModelOf(::DeleteContactsTermsViewModel)
     viewModelOf(::AppearanceViewModel)
     viewModelOf(::AboutViewModel)
     viewModelOf(::AppStatusViewModel)
@@ -771,6 +776,7 @@ val featureWalletModule = module {
     factoryOf(::TransactionRecordSearchMatcher)
     factoryOf(::TransactionSearchVisibility)
     factoryOf(::TransactionRecordRepository) bind ITransactionRecordRepository::class
+    singleOf(::SpeedUpAvailability)
     factoryOf(::TransactionViewItemFactory)
     factoryOf(::TransactionsRateRepository)
     // Per-screen: the token screen owns its repository and clear()s it, so a shared instance
@@ -807,6 +813,7 @@ val featureWalletModule = module {
     factoryOf(::ResolveTransactionItemUseCase)
     factoryOf(::RelinkSwapToReplacementUseCase)
     factoryOf(::RecordBitcoinReplacementUseCase)
+    factoryOf(::IsSwapPaymentUseCase)
     factoryOf(::GetRestoreHeightForWalletUseCase)
     factoryOf(::RescanMoneroUseCase)
     factoryOf(::RescanZcashUseCase)
@@ -877,9 +884,8 @@ val featureWalletModule = module {
         securityCheckViewModel(token, address, addressCheckerSkippable)
     }
     viewModel { params -> transactionSpeedUpCancelViewModel(params[0], params[1], params[2], params[3]) }
-    viewModel { (optionType: SpeedUpCancelType, transactionRecord: BitcoinTransactionRecord,
-            source: TransactionSource) ->
-        resendBitcoinViewModel(optionType, transactionRecord, source)
+    viewModel { (optionType: SpeedUpCancelType, transactionRecord: BitcoinTransactionRecord) ->
+        resendBitcoinViewModel(optionType, transactionRecord)
     }
     viewModel { (wallet: Wallet) ->
         ZcashMigrationViewModel(

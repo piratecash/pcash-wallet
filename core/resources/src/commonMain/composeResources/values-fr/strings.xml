@@ -455,8 +455,17 @@
     <string name="FeeSettings_RiskOfGettingStuck">Pour assurer une exécution rapide de la transaction le taux de frais max (soustrait max. Astuce de mineur) devrait être plus élevé que le taux actuel des frais de base. Si ce n\u0027est pas le cas, la transaction peut rester en attente jusqu\u0027à ce que la condition soit remplie.</string>
     <string name="FeeSettings_Overpricing_Title">Frais trop élevés</string>
     <string name="FeeSettings_Overpricing">Les frais de transaction fixés sont plus élevés que ce qui est nécessaire pour traiter cette transaction immédiatement.</string>
-    <string name="FeeSettings_FeeRate">Taux de frais (SAT/BYTE)</string>
+    <string name="FeeSettings_FeeRate">Taux de frais (sat/vB)</string>
     <string name="FeeSettings_FeeRate_RecommendedInfo">Voici la valeur recommandée pour les 2 blocs suivants</string>
+    <string name="fee_speed_slow">Lent</string>
+    <string name="fee_speed_standard">Standard</string>
+    <string name="fee_speed_fast">Rapide</string>
+    <string name="fee_speed_slow_time">~1 h</string>
+    <string name="fee_speed_standard_time">~30 min</string>
+    <string name="fee_speed_fast_time">~10 min</string>
+    <string name="fee_speed_manual">Manuel</string>
+    <string name="fee_set_manually">Définir manuellement</string>
+    <string name="fee_rate">Taux de frais</string>
     <string name="FeeSettings_FeeRate_Info">Blockchains require users to pay network fees when sending transactions. The fees are higher when a lot of transactions are taking place on the network.\n\nThe P.CASH wallet estimates fee based on the current blockchain activity and recommends the optimal value in order for the transaction to be processed within a reasonable amount of time.\n\nThe recommended fee rate is shown as the amount of satoshi the user needs to pay for a single byte of the transaction. Thus, the total fee depends on the total size of the transaction which is measured in bytes.\n\nUsers may use provided controls to increase or decrease the fee rate value. The change in fee rate changes the total fee for the transaction the user will pay.\n\nSetting fee rate below recommended value may result in a transaction being held as pending for hours, or being rejected. The lower the value, the longer it will take for the transaction to confirm. For transactions where priority is important, we recommend setting higher fee rate.</string>
     <string name="warning_inaccurate_commission">Impossible de calculer précisément les frais du réseau. Nous avons utilisé une valeur approximative, mais la transaction peut échouer ou les frais peuvent être supérieurs à la normale.</string>
     <!--Fee Info -->
@@ -1003,7 +1012,12 @@
     <string name="TransactionInfoOptions_Cancel_Button">Annuler la transaction</string>
     <string name="TransactionInfoOptions_Warning_TransactionInBlock">Transaction déjà dans le block</string>
     <string name="TransactionInfoOptions_Rbf_ReplacedTransactions">Transactions remplacées</string>
-    <string name="TransactionInfoOptions_Rbf_FeeTitle">Frais (Sat)</string>
+    <string name="speed_up_current_fee">Frais actuels</string>
+    <string name="speed_up_surcharge">Supplément</string>
+    <string name="speed_up_description">La transaction sera remplacée par une nouvelle avec des frais plus élevés. Le montant et le destinataire ne changeront pas.</string>
+    <string name="speed_up_description_reduced">La transaction sera remplacée par une nouvelle avec des frais plus élevés. Le destinataire reste le même.</string>
+    <string name="speed_up_reduced_title">Le montant sera réduit</string>
+    <string name="speed_up_reduced_text">Le solde ne suffit pas pour le supplément. La différence sera prélevée sur le montant du transfert : le destinataire recevra %1$s au lieu de %2$s.</string>
     <string name="TransactionInfoOptions_Rbf_FeeTooLow">Frais trop bas</string>
     <string name="TransactionInfoOptions_Rbf_NotEnabled">RBF(Remplacer par frais) non activé</string>
     <string name="TransactionInfoOptions_Rbf_UnableToReplace">Impossible de remplacer</string>
@@ -1677,21 +1691,21 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <string name="calculator_auto_lock_title">Verrouillage auto.</string>
     <string name="calculator_error_divide_by_zero">Impossible de diviser par 0</string>
     <string name="appearance_app_icon_premium">PREMIUM</string>
-    <string name="SecureReset_Pin_Title">PIN de Réinitialisation Sécurisée</string>
-    <string name="SecureReset_Pin_Description">Créer un code PIN pour la réinitialisation sécurisée</string>
+    <string name="SecureReset_Pin_Title">Code de réinitialisation sécurisée</string>
+    <string name="SecureReset_Pin_Description">Créer un code pour la réinitialisation sécurisée</string>
     <string name="SecureReset_Terms_Title">Conditions</string>
     <string name="SecureReset_Terms_Warning">Lisez attentivement les termes et conditions.</string>
     <string name="SecureReset_Terms_Warning_NoBackup">Pour utiliser cette fonctionnalité, veuillez sauvegarder tous les portefeuilles.</string>
     <string-array name="SecureReset_Terms_Checkboxes">
-        <item>La saisie du code PIN spécifié lors de l\u0027autorisation entraînera la suppression de toutes les informations, y compris les portefeuilles.</item>
+        <item>Saisir ce code sur l’écran de déverrouillage supprimera toutes les informations, y compris les portefeuilles.</item>
         <item>Si vous n\u0027avez pas effectué de copies de sauvegarde des clés privées de tous les portefeuilles, vous perdrez l\u0027accès à tous vos fonds.</item>
         <item>L\u0027utilisateur est conscient des risques et comprend que cette action sera irréversible.</item>
-        <item>Après la réinitialisation, votre PIN principal deviendra votre PIN de réinitialisation, et le PIN de réinitialisation sera désactivé.</item>
+        <item>Après la réinitialisation, ce code deviendra votre code principal et la réinitialisation sécurisée sera désactivée.</item>
     </string-array>
-    <string name="delete_all_contacts_terms_agreement"><![CDATA[Accord d’utilisation pour configurer un code PIN permettant de supprimer le carnet d’adresses crypto<br/><br/>En configurant un code PIN, vous confirmez comprendre sa finalité en tant que mécanisme de protection de votre confidentialité.<br/><b>1. Fonction de protection du code PIN</b><br/>Ce code PIN est destiné à la suppression d’urgence du carnet d’adresses crypto de l’appareil afin d’éviter une possible compromission de vos liens financiers et des adresses enregistrées par des tiers.<br/><b>2. Mécanisme de fonctionnement</b><br/>La saisie du code PIN configuré entraînera la suppression immédiate de votre carnet d’adresses crypto stocké sur cet appareil.<br/><b>3. Caractère irréversible de la suppression</b><br/>La suppression du carnet d’adresses après la saisie du code PIN est définitive et irréversible.<br/><b>4. Absence de restauration</b><br/>En cas de suppression du carnet d’adresses, les données ne peuvent pas être restaurées, sauf si une sauvegarde a été créée au préalable.<br/><b>5. Stockage local</b><br/>Le carnet d’adresses est stocké exclusivement localement sur votre appareil et n’est transmis ni aux développeurs ni à des serveurs externes.]]></string>
+    <string name="delete_all_contacts_terms_agreement"><![CDATA[Accord d’utilisation pour configurer un code permettant de supprimer le carnet d’adresses crypto<br/><br/>En configurant un code, vous confirmez comprendre sa finalité en tant que mécanisme de protection de votre confidentialité.<br/><b>1. Fonction de protection du code</b><br/>Ce code est destiné à la suppression d’urgence du carnet d’adresses crypto de l’appareil afin d’éviter une possible compromission de vos liens financiers et des adresses enregistrées par des tiers.<br/><b>2. Mécanisme de fonctionnement</b><br/>La saisie du code configuré sur l’écran de déverrouillage entraînera la suppression immédiate de votre carnet d’adresses crypto stocké sur cet appareil.<br/><b>3. Caractère irréversible de la suppression</b><br/>La suppression du carnet d’adresses après la saisie du code est définitive et irréversible.<br/><b>4. Absence de restauration</b><br/>En cas de suppression du carnet d’adresses, les données ne peuvent pas être restaurées, sauf si une sauvegarde a été créée au préalable.<br/><b>5. Stockage local</b><br/>Le carnet d’adresses est stocké exclusivement localement sur votre appareil et n’est transmis ni aux développeurs ni à des serveurs externes.]]></string>
     <string-array name="delete_all_contacts_terms_checkboxes">
-        <item>Je comprends que le code PIN est utilisé pour supprimer immédiatement le carnet d\u0027adresses crypto.</item>
-        <item>Je comprends qu\u0027après la saisie du code PIN, le carnet d\u0027adresses sera supprimé sans possibilité de restauration sans sauvegarde.</item>
+        <item>Je comprends que le code est utilisé pour supprimer immédiatement le carnet d\u0027adresses crypto.</item>
+        <item>Je comprends qu\u0027après la saisie du code sur l’écran de déverrouillage, le carnet d\u0027adresses sera supprimé sans possibilité de restauration sans sauvegarde.</item>
     </string-array>
 
     <!--Premium Screens-->
@@ -1827,8 +1841,8 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <string name="pin_set_for_login_logging_passcode">Définir un code pour protéger le journal de connexion</string>
     <string name="confirm_pin_to_disable_login_logging_passcode">Entrer le code pour désactiver le journal de connexion</string>
     <string name="pin_set_for_delete_all_contacts">Définir un code pour supprimer tous les contacts</string>
-    <string name="confirm_pin_to_disable_delete_all_contacts_passcode">Entrez le code pour désactiver Supprimer tous les contacts</string>
-    <string name="disable_delete_contacts_passcode_warning">Par mesure de sécurité, nous vous recommandons de ne pas utiliser l\u0027action de copie pour cette valeur.</string>
+    <string name="confirm_pin_to_disable_delete_all_contacts_passcode">Entrez le code de suppression des contacts</string>
+    <string name="disable_delete_contacts_passcode_warning">Saisir ce code sur l’écran de déverrouillage ne supprimera plus votre carnet d’adresses.</string>
     <string name="confirm_pin_to_access_login_logging">Entrer le code pour accéder au journal de connexion</string>
     <string name="PinSet_ErrorPinInUse">Ce mot de passe est déjà utilisé.</string>
     <!--Edit Pin-->
@@ -2690,14 +2704,6 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <string name="desktop_journal_password_set_description">Définissez un mot de passe qui protège le journal des connexions. Il doit être différent des mots de passe qui déverrouillent vos portefeuilles</string>
     <string name="desktop_journal_password_access_description">Saisissez le mot de passe du journal pour ouvrir le journal des connexions</string>
     <string name="desktop_journal_password_disable_description">Saisissez le mot de passe du journal pour le désactiver</string>
-    <string name="desktop_delete_contacts_password_title">Mot de passe de suppression des contacts</string>
-    <string name="desktop_delete_contacts_password_set_description">Saisir ce mot de passe sur l\u0027écran de déverrouillage supprime immédiatement votre carnet d\u0027adresses de cet ordinateur. Il doit être différent de vos autres mots de passe</string>
-    <string name="desktop_delete_contacts_password_disable_description">Saisissez le mot de passe de suppression des contacts pour le désactiver</string>
-    <string name="desktop_delete_contacts_terms_warning">En définissant ce mot de passe, vous confirmez comprendre son rôle : protéger votre vie privée. Le saisir sur l\u0027écran de déverrouillage supprime immédiatement et de façon irréversible le carnet d\u0027adresses crypto stocké sur cet ordinateur. Le carnet d\u0027adresses n\u0027est conservé qu\u0027en local et ne peut pas être restauré sans sauvegarde.</string>
-    <string-array name="desktop_delete_contacts_terms">
-        <item>Je comprends que ce mot de passe sert à supprimer immédiatement le carnet d\u0027adresses crypto.</item>
-        <item>Je comprends qu\u0027après la saisie de ce mot de passe, le carnet d\u0027adresses sera supprimé et ne pourra pas être restauré sans sauvegarde.</item>
-    </string-array>
     <string name="sign_message_title">Signer un message</string>
     <string name="sign_message_intro">La signature prouve que l\u0027adresse vous appartient. Les plateformes d\u0027échange la demandent lorsque vous ajoutez une adresse de retrait. Elle ne donne aucun accès à vos fonds.</string>
     <string name="sign_message_message">Message</string>

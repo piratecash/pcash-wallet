@@ -14,7 +14,6 @@ import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.navigateUpSafely
 import cash.p.terminal.resources.Res
-import cash.p.terminal.resources.desktop_delete_contacts_password_disable_description
 import cash.p.terminal.resources.desktop_journal_password_disable_description
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -36,17 +35,7 @@ class DesktopLoginLoggingPage : HSPage() {
             Res.string.desktop_journal_password_disable_description,
             viewModel::disablePasscodeLoggingPin,
         )
-        val openDeleteContactsTerms = navigation.rememberPremiumAction(
-            navigation.rememberEnsurePasswordSet({ navigation.slideFromRight(DesktopDeleteContactsTermsPage()) })
-        )
-        val disableDeleteContacts = {
-            navigation.slideFromRight(
-                ConfirmJournalSecretPage(
-                    JournalSecretKind.DELETE_CONTACTS,
-                    Res.string.desktop_delete_contacts_password_disable_description,
-                )
-            )
-        }
+        val toggleDeleteContacts = navigation.rememberDeleteContactsToggle()
 
         LoggingSettingsScreen(
             uiState = viewModel.uiState,
@@ -63,9 +52,7 @@ class DesktopLoginLoggingPage : HSPage() {
             onSelfieOnDuressLoginToggle =
                 navigation.rememberLoginLoggingToggle(viewModel::onSelfieOnDuressLoginEnabled),
             onPasscodeToggle = { enabled -> if (enabled) enableJournalPassword() else disableJournalPassword() },
-            onDeleteAllContactsPasscodeToggle = { enabled ->
-                if (enabled) openDeleteContactsTerms() else disableDeleteContacts()
-            },
+            onDeleteAllContactsPasscodeToggle = toggleDeleteContacts,
             onSendLoginNotificationClick = null,
             onDeleteAllAuthDataOnDuressToggle =
                 navigation.rememberLoginLoggingToggle(viewModel::setDeleteAllAuthDataOnDuressEnabled),

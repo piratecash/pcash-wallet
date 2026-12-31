@@ -1,7 +1,5 @@
 package cash.p.terminal.shared.desktop
 
-import cash.p.terminal.core.IFeeRateProvider
-import cash.p.terminal.core.adapters.BitcoinBaseAdapter
 import cash.p.terminal.core.managers.EvmKitWrapper
 import cash.p.terminal.entities.transactionrecords.bitcoin.BitcoinTransactionRecord
 import cash.p.terminal.modules.coin.page.CoinPageKey
@@ -14,13 +12,13 @@ import cash.p.terminal.modules.market.home.RankLimit
 import cash.p.terminal.modules.market.picker.CoinPickerViewModel
 import cash.p.terminal.modules.market.picker.PickerPurpose
 import cash.p.terminal.modules.transactionInfo.options.SpeedUpCancelType
+import cash.p.terminal.modules.transactionInfo.resendbitcoin.ResendBitcoinService
 import cash.p.terminal.modules.transactionInfo.resendbitcoin.ResendBitcoinViewModel
 import cash.p.terminal.modules.zcashmigration.ZcashMigrationViewModel
 import cash.p.terminal.modules.emergencytransfer.ui.EmergencyReportInput
 import cash.p.terminal.modules.emergencytransfer.ui.EmergencyReportViewModel
 import cash.p.terminal.modules.emergencytransfer.ui.EmergencyTransferInput
 import cash.p.terminal.modules.emergencytransfer.ui.EmergencyTransferViewModel
-import io.horizontalsystems.bitcoincore.rbf.ReplacementTransactionInfo
 import androidx.lifecycle.viewmodel.CreationExtras
 import cash.p.terminal.core.AppearanceSettingsStore
 import cash.p.terminal.core.ICoinManager
@@ -70,6 +68,14 @@ import cash.p.terminal.core.managers.TrezorMoneroHeightStore
 import cash.p.terminal.trezor.domain.usecase.ICreateTrezorWalletUseCase
 import cash.p.terminal.core.managers.MoneroKitManager
 import cash.p.terminal.shared.desktop.vault.DesktopBeamKitDatabaseKeyProvider
+import cash.p.terminal.shared.desktop.vault.IncompleteResetHandler
+import cash.p.terminal.core.managers.BalanceHiddenManager
+import cash.p.terminal.core.managers.BaseTokenManager
+import cash.p.terminal.core.managers.SpamManager
+import cash.p.terminal.core.managers.TermsManager
+import cash.p.terminal.core.managers.TransactionHiddenManager
+import cash.p.terminal.modules.multiswap.providers.SwapProvidersRepository
+import cash.p.terminal.modules.multiswap.providers.backendswap.BackendSwapProvidersRepository
 import cash.p.terminal.wallet.AccountDeletionPreflight
 import cash.p.terminal.core.managers.NetworkErrorTracker
 import cash.p.terminal.core.managers.OfflineModeManager
@@ -310,6 +316,8 @@ import cash.p.terminal.modules.restoreaccount.restoreprivatekey.RestorePrivateKe
 import cash.p.terminal.modules.settings.terms.TermsViewModel
 import cash.p.terminal.modules.unlinkaccount.UnlinkAccountViewModel
 import cash.p.terminal.modules.zcashconfigure.ZcashConfigureViewModel
+import cash.p.terminal.modules.settings.advancedsecurity.securereset.SecureResetTermsViewModel
+import cash.p.terminal.modules.settings.advancedsecurity.terms.DeleteContactsTermsViewModel
 import cash.p.terminal.modules.settings.advancedsecurity.terms.HiddenWalletTermsViewModel
 import cash.p.terminal.shared.desktop.lock.ChangePasswordViewModel
 import cash.p.terminal.feature.logging.detail.LoggingDetailViewModel
@@ -330,6 +338,7 @@ import cash.p.terminal.shared.desktop.settings.DesktopAutoLockIntervalsViewModel
 import cash.p.terminal.shared.desktop.settings.DesktopLanguageSettingsViewModel
 import cash.p.terminal.shared.desktop.qrscanner.DesktopQrScannerViewModel
 import cash.p.terminal.modules.qrscanner.QRScannerViewModel
+import cash.p.terminal.shared.desktop.settings.DesktopAdvancedSecurityViewModel
 import cash.p.terminal.shared.desktop.settings.DesktopSecurityViewModel
 import cash.p.terminal.modules.settings.displaytransactions.DisplayTransactionsViewModel
 import com.google.gson.Gson
@@ -415,10 +424,13 @@ class DesktopKoinGraphTest {
         }
 
         desktopGraph.verify(
-            extraTypes = providedOutsideTheGraph + builtFromInjectedParameters + stakingPageParameters,
+            extraTypes = providedOutsideTheGraph + builtFromInjectedParameters + stakingPageParameters +
+                listedInTheDefinitions,
             injections = listOf(
                 definition<PassphraseTermsViewModel>(Array<String>::class),
                 definition<HiddenWalletTermsViewModel>(Array<String>::class),
+                definition<SecureResetTermsViewModel>(Array<String>::class),
+                definition<DeleteContactsTermsViewModel>(Array<String>::class),
                 definition<DuressPasswordViewModel>(List::class),
                 definition<ConfirmPasswordViewModel>(ConfirmPasswordPage.Check::class),
                 definition<LoggingDetailViewModel>(Long::class),
@@ -695,8 +707,7 @@ class DesktopKoinGraphTest {
         definition<EmergencyTransferViewModel>(EmergencyTransferInput::class),
         definition<EmergencyReportViewModel>(EmergencyReportInput::class),
         definition<ResendBitcoinViewModel>(
-            SpeedUpCancelType::class, BitcoinTransactionRecord::class, ReplacementTransactionInfo::class,
-            BitcoinBaseAdapter::class, IFeeRateProvider::class,
+            SpeedUpCancelType::class, BitcoinTransactionRecord::class, ResendBitcoinService::class,
         ),
         ParameterTypeInjection(
             internalClass("transactionInfo.options.TransactionSpeedUpCancelViewModel"),
@@ -754,6 +765,7 @@ class DesktopKoinGraphTest {
             JournalSecretCheckViewModel::class to { parametersOf(JournalSecretKind.JOURNAL_PASSWORD) },
             JournalSecretPasswordViewModel::class to { parametersOf(JournalSecretKind.DELETE_CONTACTS) },
             DesktopSecurityViewModel::class to null,
+            DesktopAdvancedSecurityViewModel::class to null,
             DesktopAutoLockIntervalsViewModel::class to null,
             DesktopLanguageSettingsViewModel::class to null,
             QRScannerViewModel::class to null,
@@ -840,11 +852,20 @@ class DesktopKoinGraphTest {
             // Built at startup, before any unlock.
             DesktopWalletSession::class,
             DesktopWipeCoordinator::class,
+            IncompleteResetHandler::class,
             DesktopAppExit::class,
             DesktopAppRelauncher::class,
         )
 
         val lookedUpAfterTheFirstUnlock = listOf(
+            // What the wallet session reloads after a secure reset.
+            TransactionHiddenManager::class,
+            BalanceHiddenManager::class,
+            SpamManager::class,
+            SwapProvidersRepository::class,
+            BackendSwapProvidersRepository::class,
+            BaseTokenManager::class,
+            TermsManager::class,
             // Through the Monero device wallet runtime, built over the Monero kit.
             HardwareWalletKeyProvisioner::class,
             ScanToAddUseCase::class,
@@ -955,5 +976,8 @@ class DesktopKoinGraphTest {
 
         /** The staking view model is internal; its optional initial tab comes as a parameter. */
         val stakingPageParameters = listOf(StackingType::class)
+
+        /** verify() unwraps a `Lazy` but not the `List` inside it; its items are resolved after the first unlock. */
+        val listedInTheDefinitions = listOf(List::class)
     }
 }

@@ -34,7 +34,7 @@ import cash.p.terminal.entities.Address
 import cash.p.terminal.entities.CoinValue
 import cash.p.terminal.modules.amount.AmountInputType
 import cash.p.terminal.modules.amount.AmountValidator
-import cash.p.terminal.modules.evmfee.EvmSettingsInput
+import cash.p.terminal.modules.fee.BtcFeeRateInput
 import cash.p.terminal.modules.fee.HSFeeRaw
 import cash.p.terminal.modules.multiswap.sendtransaction.ISendTransactionService
 import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionData
@@ -59,13 +59,13 @@ import cash.p.terminal.strings.helpers.TranslatableString
 import cash.p.terminal.ui_compose.components.AppBar
 import cash.p.terminal.ui_compose.components.CellUniversalLawrenceSection
 import cash.p.terminal.ui_compose.components.HsIconButton
-import cash.p.terminal.ui_compose.components.InfoText
 import cash.p.terminal.ui_compose.components.MenuItem
 import cash.p.terminal.ui_compose.components.VSpacer
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import cash.p.terminal.wallet.MarketKitWrapper
 import cash.p.terminal.wallet.Token
 import io.horizontalsystems.core.collectWith
+import io.horizontalsystems.bitcoincore.models.FeeRate
 import io.horizontalsystems.bitcoincore.storage.UnspentOutputInfo
 import io.horizontalsystems.bitcoincore.storage.UtxoFilters
 import kotlinx.coroutines.CoroutineScope
@@ -79,9 +79,6 @@ import org.koin.compose.koinInject
 import org.koin.java.KoinJavaComponent.inject
 import java.math.BigDecimal
 import kotlin.getValue
-import cash.p.terminal.resources.FeeSettings_FeeRate
-import cash.p.terminal.resources.FeeSettings_FeeRate_Info
-import cash.p.terminal.resources.FeeSettings_FeeRate_RecommendedInfo
 import cash.p.terminal.resources.SendEvmSettings_Title
 import cash.p.terminal.resources.ic_back
 import cash.p.terminal.core.getKoinInstance
@@ -93,7 +90,7 @@ class SendTransactionServiceBitcoin(
 
     private val feeService = SendBitcoinFeeService(adapter)
     private val provider = FeeRateProviderFactory.provider(token.blockchainType)!!
-    private val feeRateService = SendBitcoinFeeRateService(provider)
+    private val feeRateService = SendBitcoinFeeRateService(provider, getKoinInstance(), speedsEnabled = false)
     private var bitcoinFeeInfo = feeService.bitcoinFeeInfoFlow.value
     private val amountService =
         SendBitcoinAmountService(
@@ -258,7 +255,8 @@ class SendTransactionServiceBitcoin(
         utxoFilters = data.utxoFilters
 
         data.recommendedGasRate?.let {
-            feeRateService.setRecommendedAndMin(data.recommendedGasRate, data.recommendedGasRate)
+            val feeRate = FeeRate.perVByte(it)
+            feeRateService.setRecommendedAndMin(recommended = feeRate, minimum = feeRate)
         }
 
         feeService.setMemo(memo, false)
@@ -372,25 +370,11 @@ fun SendBtcFeeSettingsScreen(
 
         if (viewModel.feeRateChangeable) {
             VSpacer(24.dp)
-            EvmSettingsInput(
-                title = stringResource(Res.string.FeeSettings_FeeRate),
-                info = stringResource(Res.string.FeeSettings_FeeRate_Info),
-                value = uiState.feeRate?.toBigDecimal() ?: BigDecimal.ZERO,
-                decimals = 0,
+            BtcFeeRateInput(
+                feeRate = uiState.feeRate,
                 caution = uiState.feeRateCaution,
                 navigation = navigation,
-                onValueChange = {
-                    viewModel.updateFeeRate(it.toInt())
-                },
-                onClickIncrement = {
-                    viewModel.incrementFeeRate()
-                },
-                onClickDecrement = {
-                    viewModel.decrementFeeRate()
-                }
-            )
-            InfoText(
-                text = stringResource(Res.string.FeeSettings_FeeRate_RecommendedInfo),
+                onFeeRateChange = viewModel::updateFeeRate,
             )
         }
 

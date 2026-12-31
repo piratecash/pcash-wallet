@@ -15,6 +15,7 @@ import cash.p.terminal.wallet.IReceiveAdapter
 import cash.p.terminal.core.managers.MoneroSubaddressInfo
 import cash.p.terminal.data.repository.EvmTransactionRepository
 import io.horizontalsystems.bitcoincore.core.IPluginData
+import io.horizontalsystems.bitcoincore.models.FeeRate
 import io.horizontalsystems.bitcoincore.storage.UnspentOutputInfo
 import io.horizontalsystems.ethereumkit.models.Address
 import io.horizontalsystems.ethereumkit.models.GasPrice
@@ -168,7 +169,7 @@ interface ISendBitcoinAdapter {
     val balanceData: BalanceData
     val blockchainType: BlockchainType
     fun availableBalance(
-        feeRate: Int,
+        feeRate: FeeRate,
         address: String?,
         memo: String?,
         unspentOutputs: List<UnspentOutputInfo>?,
@@ -180,7 +181,7 @@ interface ISendBitcoinAdapter {
     fun minimumSendAmount(address: String?): BigDecimal?
     fun bitcoinFeeInfo(
         amount: BigDecimal,
-        feeRate: Int,
+        feeRate: FeeRate,
         address: String?,
         memo: String?,
         unspentOutputs: List<UnspentOutputInfo>?,
@@ -195,7 +196,7 @@ interface ISendBitcoinAdapter {
         amount: BigDecimal,
         address: String,
         memo: String?,
-        feeRate: Int,
+        feeRate: FeeRate,
         unspentOutputs: List<UnspentOutputInfo>?,
         pluginData: Map<Byte, IPluginData>?,
         transactionSorting: TransactionDataSortMode?,
@@ -266,7 +267,7 @@ data class OfflineBitcoinSignRequest(
     val amount: BigDecimal,
     val address: String,
     val memo: String?,
-    val feeRate: Int,
+    val feeRate: FeeRate,
     val unspentOutputs: List<UnspentOutputInfo>?,
     val pluginData: Map<Byte, IPluginData>?,
     val transactionSorting: TransactionDataSortMode?,

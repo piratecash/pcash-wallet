@@ -2,7 +2,7 @@ package cash.p.terminal.network.data
 
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
-import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.logging.Logger
@@ -15,7 +15,9 @@ import io.ktor.http.HttpHeaders
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
 
-internal fun buildNetworkClient(debug: Boolean) = HttpClient(OkHttp) {
+internal expect fun networkEngine(): HttpClientEngine
+
+internal fun buildNetworkClient(debug: Boolean) = HttpClient(networkEngine()) {
     install(HttpTimeout) {
         connectTimeoutMillis = 5_000
         requestTimeoutMillis = 60_000

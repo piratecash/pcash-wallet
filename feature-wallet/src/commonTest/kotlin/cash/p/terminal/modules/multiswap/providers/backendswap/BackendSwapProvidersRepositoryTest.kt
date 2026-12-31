@@ -84,6 +84,18 @@ class BackendSwapProvidersRepositoryTest {
         assertEquals(emptyList<BackendSwapProviderInfo>(), createRepository().providers.value)
     }
 
+    @Test
+    fun reload_storageCleared_dropsTheCachedList() = runTest(dispatcher) {
+        coEvery { backendSwapRepository.getProviders() } returns listOf(changelly)
+        val repository = createRepository()
+        repository.refresh()
+        storage.backendProviders = null
+
+        repository.reload()
+
+        assertEquals(emptyList<BackendSwapProviderInfo>(), repository.providers.value)
+    }
+
     private fun createRepository() = BackendSwapProvidersRepository(
         backendSwapRepository = backendSwapRepository,
         storage = storage,

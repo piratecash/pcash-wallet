@@ -14,6 +14,7 @@ import cash.p.terminal.entities.transactionrecords.TransactionRecordType
 import cash.p.terminal.entities.transactionrecords.monero.MoneroTransactionRecord
 import cash.p.terminal.modules.balance.token.addresspoisoning.AddressPoisoningViewMode
 import cash.p.terminal.modules.multiswap.providers.AndroidUnstoppableProviderTitles
+import cash.p.terminal.modules.transactionInfo.noSpeedUp
 import cash.p.terminal.modules.transactions.poison_status.PoisonStatus
 import cash.p.terminal.network.swaprepository.SwapProvider
 import cash.p.terminal.ui_compose.ColorName
@@ -64,8 +65,10 @@ class TransactionViewItemFactoryMoneroTest {
             balanceHiddenManager = mockk<BalanceHiddenManager>(relaxed = true) {
                 every { balanceHidden } returns false
             },
-            swapProviderTransactionsStorage = mockk<SwapProviderTransactionsStorage>(relaxed = true),
-            swapTransactionMatcher = mockk<SwapTransactionMatcher> { every { findMatchingSwap(any()) } returns null },
+            swapProviderRecordResolver = SwapProviderRecordResolver(
+                mockk<SwapProviderTransactionsStorage>(relaxed = true),
+                mockk<SwapTransactionMatcher> { every { findMatchingSwap(any()) } returns null },
+            ),
             coinAmountFormatter = testCoinAmountFormatter(mockk<IAppNumberFormatter>(relaxed = true)),
             marketKit = mockk(relaxed = true),
             localStorage = mockk<TransactionSettingsStorage> {
@@ -76,6 +79,7 @@ class TransactionViewItemFactoryMoneroTest {
                 coEvery { getPoisonStatus(any<TransactionRecord>()) } returns PoisonStatus.BLOCKCHAIN
             },
             unstoppableProviderTitles = AndroidUnstoppableProviderTitles(),
+            speedUpAvailability = noSpeedUp(),
         )
     }
 
