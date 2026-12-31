@@ -73,9 +73,14 @@ class MarketHomeSettings(
         metricsRevision++
     }
 
+    /** After the store was cleared under it. */
+    fun reload() {
+        _values.value = read()
+    }
+
     private fun write(change: () -> Unit) {
         change()
-        _values.value = read()
+        reload()
     }
 
     private fun read(): MarketListSettings {

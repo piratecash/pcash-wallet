@@ -6,6 +6,7 @@ import cash.p.terminal.modules.pin.core.LockoutState
 import cash.p.terminal.shared.desktop.vault.DesktopStorageSession
 import cash.p.terminal.shared.desktop.vault.DesktopVault
 import cash.p.terminal.vault.PasswordVault
+import cash.p.terminal.vault.VaultAction
 import cash.p.terminal.wallet.managers.ITransactionHiddenManager
 import co.touchlab.kermit.Logger
 import io.horizontalsystems.core.DispatcherProvider
@@ -17,8 +18,9 @@ import kotlinx.coroutines.withContext
 enum class JournalSecretOutcome { SUCCESS, WRONG_PASSWORD, LOCKED_OUT, PASSWORD_IN_USE, FAILED }
 
 /**
- * The journal password and the delete-contacts password of the session root. Neither may equal a vault password,
- * and a wrong one counts into the lockout of the lock screen. Every operation wipes the passwords handed to it.
+ * The journal password, the delete-contacts password and the secure-reset password of the session root. None may equal
+ * a vault password, and a wrong one counts into the lockout of the lock screen. Every operation wipes the passwords
+ * handed to it.
  */
 class DesktopLoginJournalSecrets(
     private val vault: DesktopVault,
@@ -33,15 +35,19 @@ class DesktopLoginJournalSecrets(
 
     override fun isJournalSecretSet(): Boolean = vault.openSession()?.rootSafe?.let(JournalPassword::isSet) ?: false
 
-    /** Read from what the lock screen acts on: on exactly while the published tag is one this level put there. */
-    override fun isDeleteContactsSecretSet(): Boolean = vault.openSession()?.let(::tagsInForce)?.isNotEmpty() ?: false
+    override fun isDeleteContactsSecretSet(): Boolean = isSet(VaultAction.ERASE_CONTACTS)
+
+    fun isSecureResetSet(): Boolean = isSet(VaultAction.SECURE_RESET)
 
     override fun disableJournalSecret() = change { JournalPassword.clear(it.rootSafe) }
 
-    override fun disableDeleteContactsSecret() = change(::disableErase)
+    override fun disableDeleteContactsSecret() = change { disable(it, VaultAction.ERASE_CONTACTS) }
+
+    /** The caller has already confirmed the wallet password, as Android does. */
+    fun disableSecureReset() = change { disable(it, VaultAction.SECURE_RESET) }
 
     suspend fun setJournalPassword(password: CharArray) = operation(password) { session ->
-        unlessTaken(session, password, eraseSetter = false) {
+        unlessTaken(session, password, owner = null) {
             JournalPassword.set(session.rootSafe, password, passwordVault)
         }
     }
@@ -51,53 +57,70 @@ class DesktopLoginJournalSecrets(
     }
 
     suspend fun setDeleteContactsPassword(password: CharArray) = operation(password) { session ->
-        unlessTaken(session, password, eraseSetter = true) { installEraseTag(session, password) }
+        installUnlessTaken(session, VaultAction.ERASE_CONTACTS, password)
+    }
+
+    suspend fun setSecureResetPassword(password: CharArray) = operation(password) { session ->
+        installUnlessTaken(session, VaultAction.SECURE_RESET, password)
+    }
+
+    suspend fun verifyDeleteContactsPassword(password: CharArray) = operation(password) { session ->
+        checkedDeleteContacts(session, password) ?: JournalSecretOutcome.SUCCESS
     }
 
     /** As on Android, turning it off takes the delete-contacts password itself. */
     suspend fun disableDeleteContactsPassword(password: CharArray) = operation(password) { session ->
-        checked { passwordVault.matchesEraseTag(password, session.rootSlot) } ?: run {
-            disableErase(session)
+        checkedDeleteContacts(session, password) ?: run {
+            disable(session, VaultAction.ERASE_CONTACTS)
             JournalSecretOutcome.SUCCESS
         }
     }
 
     suspend fun changeDeleteContactsPassword(current: CharArray, new: CharArray) = operation(current, new) { session ->
-        checked { passwordVault.matchesEraseTag(current, session.rootSlot) }
-            ?: unlessTaken(session, new, eraseSetter = true) { installEraseTag(session, new) }
+        checkedDeleteContacts(session, current) ?: installUnlessTaken(session, VaultAction.ERASE_CONTACTS, new)
     }
+
+    private fun checkedDeleteContacts(session: DesktopStorageSession, password: CharArray) =
+        checked { passwordVault.matchesEraseTag(VaultAction.ERASE_CONTACTS, password, session.rootSlot) }
+
+    /** Read from what the lock screen acts on: on exactly while the published tag is one this level put there. */
+    private fun isSet(action: VaultAction): Boolean =
+        vault.openSession()?.let { tagsInForce(it, action) }?.isNotEmpty() ?: false
+
+    private fun installUnlessTaken(session: DesktopStorageSession, action: VaultAction, password: CharArray) =
+        unlessTaken(session, password, TagOwner(session.chain.root, action)) { install(session, action, password) }
 
     /**
      * The copy goes in beside the one in force before the tag is published, so after a failure at any step the
      * switch still shows what the lock screen does with the old password or the new one.
      */
-    private fun installEraseTag(session: DesktopStorageSession, password: CharArray) {
-        val tag = passwordVault.eraseTag(password, session.rootSlot)
-        EraseTagCopies.write(session.rootSafe, tagsInForce(session) + tag)
-        passwordVault.publishEraseTag(session.rootSlot, tag)
-        tidying { EraseTagCopies.write(session.rootSafe, listOf(tag)) }
+    private fun install(session: DesktopStorageSession, action: VaultAction, password: CharArray) {
+        val tag = passwordVault.eraseTag(action, password, session.rootSlot)
+        EraseTagCopies.write(session.rootSafe, action, tagsInForce(session, action) + tag)
+        passwordVault.publishEraseTag(action, session.rootSlot, tag)
+        tidying { EraseTagCopies.write(session.rootSafe, action, listOf(tag)) }
     }
 
     /** Off the moment the tag is noise; a copy left behind matches nothing. */
-    private fun disableErase(session: DesktopStorageSession) {
-        passwordVault.clearEraseTag(session.rootSlot)
-        tidying { EraseTagCopies.clear(session.rootSafe) }
+    private fun disable(session: DesktopStorageSession, action: VaultAction) {
+        passwordVault.clearEraseTag(action, session.rootSlot)
+        tidying { EraseTagCopies.clear(session.rootSafe, action) }
     }
 
-    private fun tagsInForce(session: DesktopStorageSession): List<ByteArray> =
-        EraseTagCopies.read(session.rootSafe).filter { passwordVault.eraseTagEquals(session.rootSlot, it) }
+    private fun tagsInForce(session: DesktopStorageSession, action: VaultAction): List<ByteArray> =
+        EraseTagCopies.read(session.rootSafe, action)
+            .filter { passwordVault.eraseTagEquals(action, session.rootSlot, it) }
 
     private inline fun unlessTaken(
         session: DesktopStorageSession,
         password: CharArray,
-        eraseSetter: Boolean,
+        owner: TagOwner?,
         apply: () -> Unit,
     ): JournalSecretOutcome {
         // A level that did not open could hold a verifier of the password.
         if (!session.chain.isComplete) return JournalSecretOutcome.FAILED
-        val eraseOwner = session.chain.root.takeIf { eraseSetter }
         if (passwordVault.opensAny(password) ||
-            session.levels.matchesStoredVerifier(password, eraseOwner) ||
+            session.levels.matchesStoredVerifier(password, owner) ||
             isTransactionsHidePassword(password)
         ) {
             return JournalSecretOutcome.PASSWORD_IN_USE
@@ -161,5 +184,5 @@ private val logger = Logger.withTag("LoginJournalSecrets")
 private inline fun tidying(block: () -> Unit) = try {
     block()
 } catch (e: Exception) {
-    logger.w(e) { "Removing a stale erase tag copy failed" }
+    logger.w(e) { "Removing a stale action tag copy failed" }
 }

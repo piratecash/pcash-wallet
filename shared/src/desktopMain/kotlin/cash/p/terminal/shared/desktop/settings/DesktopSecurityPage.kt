@@ -12,10 +12,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import cash.p.terminal.core.rememberPremiumAction
 import cash.p.terminal.feature.wallet.rememberSecretAction
 import cash.p.terminal.modules.pin.SetDuressPinIntroPage
-import cash.p.terminal.modules.settings.advancedsecurity.HiddenWalletTermsPage
 import cash.p.terminal.modules.settings.security.tor.SecurityTorSettingsViewModel
 import cash.p.terminal.modules.settings.security.ui.TorBlock
 import cash.p.terminal.modules.settings.security.autolock.AutoLockInterval
@@ -25,7 +23,6 @@ import cash.p.terminal.navigation.PageResumeEffect
 import cash.p.terminal.navigation.navigateUpSafely
 import cash.p.terminal.resources.Appearance_BalanceAutoHide
 import cash.p.terminal.resources.Appearance_BalanceAutoHide_Description
-import cash.p.terminal.resources.AdvancedSecurity_CreateHiddenWallet
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.SettingsSecurity_DuressPinDescription
 import cash.p.terminal.resources.Settings_AutoLock
@@ -58,6 +55,7 @@ import cash.p.terminal.ui_compose.components.body_brand
 import cash.p.terminal.ui_compose.components.body_lucian
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -102,9 +100,6 @@ class DesktopSecurityPage : HSPage() {
             authorized = { manageDuress(duressViewModel.uiState.set) },
         )
         val disableDuress = navigation.rememberSecretAction(duressViewModel::onDisableClick)
-        val openHiddenWalletTerms = navigation.rememberPremiumAction(
-            navigation.rememberEnsurePasswordSet({ navigation.slideFromRight(HiddenWalletTermsPage()) })
-        )
         val transactionsHideActions = rememberTransactionsHideActions(navigation, viewModel)
         // The interval and the duress state are changed on other pages, so they are re-read when this one comes back.
         PageResumeEffect(
@@ -127,7 +122,6 @@ class DesktopSecurityPage : HSPage() {
                 onLockClick = viewModel::onLockClick,
                 onDuressManageClick = openDuress,
                 onDuressDisableClick = disableDuress,
-                onHiddenWalletClick = openHiddenWalletTerms,
             ),
             torSection = { TorBlock(torViewModel, navigation) },
             onBack = navigation::navigateUpSafely,
@@ -183,7 +177,6 @@ internal class DesktopSecurityActions(
     val onLockClick: () -> Unit,
     val onDuressManageClick: () -> Unit,
     val onDuressDisableClick: () -> Unit,
-    val onHiddenWalletClick: () -> Unit,
 )
 
 @Composable
@@ -235,14 +228,6 @@ internal fun DesktopSecurityContent(
             if (duressState.available) {
                 VSpacer(20.dp)
                 DuressSection(duressState.set, actions.onDuressManageClick, actions.onDuressDisableClick)
-            }
-            VSpacer(20.dp)
-            CellUniversalLawrenceSection {
-                HsSettingCell(
-                    title = stringResource(Res.string.AdvancedSecurity_CreateHiddenWallet),
-                    arrowPainter = painterResource(Res.drawable.ic_arrow_right),
-                    onClick = actions.onHiddenWalletClick,
-                )
             }
             VSpacer(24.dp)
         }
@@ -298,27 +283,45 @@ private fun AccessSection(uiState: DesktopSecurityUiState, actions: DesktopSecur
 
 @Composable
 private fun DuressSection(set: Boolean, onManageClick: () -> Unit, onDisableClick: () -> Unit) {
+    ManageSecretSection(
+        set = set,
+        icon = Res.drawable.ic_switch_wallet_24,
+        setText = Res.string.desktop_duress_password_set,
+        editText = Res.string.desktop_duress_password_edit,
+        disableText = Res.string.desktop_duress_password_disable,
+        onManageClick = onManageClick,
+        onDisableClick = onDisableClick,
+    )
+    InfoText(text = stringResource(Res.string.SettingsSecurity_DuressPinDescription))
+}
+
+/** Set/edit cell and, once set, the disable cell: the pair every optional secret of this page has. */
+@Composable
+internal fun ManageSecretSection(
+    set: Boolean,
+    icon: DrawableResource,
+    setText: StringResource,
+    editText: StringResource,
+    disableText: StringResource,
+    onManageClick: () -> Unit,
+    onDisableClick: () -> Unit,
+) {
     CellUniversalLawrenceSection(
         buildList<@Composable () -> Unit> {
             add {
-                DuressCell(Res.drawable.ic_switch_wallet_24, ComposeAppTheme.colors.brandDefault, onManageClick) {
-                    body_brand(
-                        text = stringResource(
-                            if (set) Res.string.desktop_duress_password_edit else Res.string.desktop_duress_password_set
-                        )
-                    )
+                DuressCell(icon, ComposeAppTheme.colors.brandDefault, onManageClick) {
+                    body_brand(text = stringResource(if (set) editText else setText))
                 }
             }
             if (set) {
                 add {
                     DuressCell(Res.drawable.ic_delete_20, ComposeAppTheme.colors.statusError, onDisableClick) {
-                        body_lucian(text = stringResource(Res.string.desktop_duress_password_disable))
+                        body_lucian(text = stringResource(disableText))
                     }
                 }
             }
         }
     )
-    InfoText(text = stringResource(Res.string.SettingsSecurity_DuressPinDescription))
 }
 
 @Composable
@@ -374,7 +377,7 @@ private fun DesktopSecurityContentPreview(passwordEmpty: Boolean) {
                 passwordEmpty = passwordEmpty,
             ),
             duressState = DuressSectionUiState(available = true, set = !passwordEmpty),
-            actions = DesktopSecurityActions({}, TransactionsHideActions({}, {}, {}, {}), {}, {}, {}, {}, {}, {}, {}),
+            actions = DesktopSecurityActions({}, TransactionsHideActions({}, {}, {}, {}), {}, {}, {}, {}, {}, {}),
             torSection = {},
             onBack = {},
         )

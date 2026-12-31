@@ -16,8 +16,6 @@ import cash.p.terminal.modules.calculator.autolock.CalculatorAutoLockViewModel
 import cash.p.terminal.modules.calculator.lockscreen.CalculatorLockScreenViewModel
 import cash.p.terminal.modules.calculator.pinsettings.CalculatorPinSettingsViewModel
 import cash.p.terminal.modules.settings.advancedsecurity.AdvancedSecurityViewModel
-import cash.p.terminal.modules.settings.advancedsecurity.terms.DeleteContactsTermsViewModel
-import cash.p.terminal.modules.settings.advancedsecurity.securereset.SecureResetTermsViewModel
 import cash.p.terminal.modules.settings.guides.GuidesViewModel
 import cash.p.terminal.modules.settings.main.MainSettingsViewModel
 import cash.p.terminal.modules.settings.privacy.PrivacyViewModel
@@ -54,6 +52,4 @@ val viewModelModule = module {
     viewModelOf(::CalculatorPinSettingsViewModel)
     viewModelOf(::CalculatorAutoLockViewModel)
     viewModel { CalculatorLockScreenViewModel(get(), get(), get()) }
-    viewModelOf(::DeleteContactsTermsViewModel)
-    viewModelOf(::SecureResetTermsViewModel)
 }

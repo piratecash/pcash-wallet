@@ -1,6 +1,7 @@
 package cash.p.terminal.shared.desktop
 
 import cash.p.terminal.shared.desktop.vault.DesktopVault
+import cash.p.terminal.shared.desktop.vault.IncompleteResetHandler
 import cash.p.terminal.shared.desktop.vault.WipeOutcome
 import io.horizontalsystems.core.DispatcherProvider
 import kotlinx.coroutines.CoroutineScope
@@ -29,7 +30,7 @@ class DesktopWipeCoordinator(
     private val relauncher: DesktopAppRelauncher,
     private val appExit: DesktopAppExit,
     private val dispatcherProvider: DispatcherProvider,
-) {
+) : IncompleteResetHandler {
     private val requests = Channel<Unit>(Channel.CONFLATED)
     private val _progress = MutableStateFlow<WipeProgress>(WipeProgress.Idle)
     val progress: StateFlow<WipeProgress> = _progress.asStateFlow()
@@ -42,8 +43,14 @@ class DesktopWipeCoordinator(
         if (_progress.compareAndSet(WipeProgress.Idle, WipeProgress.InProgress)) requests.trySend(Unit)
     }
 
-    private suspend fun wipeAndRestart() {
-        val outcome = vault.wipe()
+    /** The reset already erased everything; only the restart is left, and no wipe may follow it. */
+    override fun restartAfterIncompleteReset() {
+        if (_progress.compareAndSet(WipeProgress.Idle, WipeProgress.InProgress)) restart(WipeOutcome.SUCCESS)
+    }
+
+    private suspend fun wipeAndRestart() = restart(vault.wipe())
+
+    private fun restart(outcome: WipeOutcome) {
         if (relauncher.relaunch(wipeFailed = outcome == WipeOutcome.FAILED)) {
             appExit.request()
         } else {

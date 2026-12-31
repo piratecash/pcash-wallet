@@ -68,9 +68,8 @@ object WCDelegate : WalletKit.WalletDelegate, CoreClient.CoreDelegate {
     override fun onConnectionStateChange(state: Wallet.Model.ConnectionState) {
         logger.d { "onConnectionStateChange" }
         if (state.isAvailable) tracker.retryFailedRejections()
-        scope.launch {
-            _connectionAvailableEvent.emit(state.isAvailable)
-        }
+        // Not from a coroutine: it could come after [onSdkClosed].
+        _connectionAvailableEvent.value = state.isAvailable
         scope.launch {
             _walletEvents.emit(state)
         }
@@ -168,6 +167,13 @@ object WCDelegate : WalletKit.WalletDelegate, CoreClient.CoreDelegate {
                 logger.w { "Failed to reject the dropped proposal: ${error.throwable::class.simpleName}" }
             },
         )
+    }
+
+    /** In memory only: the SDK is stopped, and nobody waits for an answer. */
+    fun onSdkClosed() {
+        sessionProposalEvent = null
+        sessionRequestEvent = null
+        _connectionAvailableEvent.value = null
     }
 
     fun getActiveSessions(): List<Wallet.Model.Session> {

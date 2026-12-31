@@ -57,6 +57,8 @@ import cash.p.terminal.modules.settings.appcache.AppCacheViewModel
 import cash.p.terminal.modules.settings.appstatus.AppStatusViewModel
 import cash.p.terminal.modules.pin.SetDuressPinIntroViewModel
 import cash.p.terminal.modules.pin.SetDuressPinSelectAccountsViewModel
+import cash.p.terminal.modules.settings.advancedsecurity.securereset.SecureResetTermsViewModel
+import cash.p.terminal.modules.settings.advancedsecurity.terms.DeleteContactsTermsViewModel
 import cash.p.terminal.modules.settings.advancedsecurity.terms.HiddenWalletTermsViewModel
 import cash.p.terminal.modules.settings.appearance.AppearanceViewModel
 import cash.p.terminal.modules.settings.terms.TermsViewModel
@@ -600,6 +602,8 @@ val featureWalletModule = module {
     viewModelOf(::SetDuressPinIntroViewModel)
     viewModelOf(::SetDuressPinSelectAccountsViewModel)
     viewModelOf(::HiddenWalletTermsViewModel)
+    viewModelOf(::SecureResetTermsViewModel)
+    viewModelOf(::DeleteContactsTermsViewModel)
     viewModelOf(::AppearanceViewModel)
     viewModelOf(::AboutViewModel)
     viewModelOf(::AppStatusViewModel)

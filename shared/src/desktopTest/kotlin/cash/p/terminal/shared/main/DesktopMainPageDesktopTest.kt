@@ -255,9 +255,17 @@ class DesktopMainPageDesktopTest {
         showApp()
         onNodeWithContentDescription(SETTINGS).performClick()
 
-        listOf("Mini App", "Advanced Security", "Rate Us")
+        listOf("Mini App", "Rate Us")
             .forEach { onNodeWithText(it).assertDoesNotExist() }
         onNodeWithText("About App").performScrollTo().assertExists()
+    }
+
+    @Test
+    fun settings_advancedSecurity_isShown() = runDesktopComposeUiTest {
+        showApp()
+        onNodeWithContentDescription(SETTINGS).performClick()
+
+        onNodeWithText("Advanced Security").performScrollTo().assertExists()
     }
 
     @Test

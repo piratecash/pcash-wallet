@@ -72,6 +72,41 @@ class DesktopWipeCoordinatorTest {
         coVerify(exactly = 1) { vault.wipe() }
     }
 
+    @Test
+    fun restartAfterIncompleteReset_relaunchPossible_relaunchesWithoutAWipeAndExits() = runTest {
+        every { relauncher.relaunch(wipeFailed = false) } returns true
+
+        startCoordinator().restartAfterIncompleteReset()
+
+        verify(exactly = 1) { relauncher.relaunch(wipeFailed = false) }
+        assertTrue(appExit.requested.value)
+        coVerify(exactly = 0) { vault.wipe() }
+    }
+
+    @Test
+    fun restartAfterIncompleteReset_relaunchImpossible_asksToRestartManuallyAsAfterASuccessfulWipe() = runTest {
+        every { relauncher.relaunch(any()) } returns false
+        val coordinator = startCoordinator()
+
+        coordinator.restartAfterIncompleteReset()
+
+        assertEquals(WipeProgress.RestartManually(WipeOutcome.SUCCESS), coordinator.progress.value)
+        assertFalse(appExit.requested.value)
+    }
+
+    @Test
+    fun restartAfterIncompleteReset_followedByAWipeRequest_neitherRestartsTwiceNorWipes() = runTest {
+        every { relauncher.relaunch(any()) } returns false
+        val coordinator = startCoordinator()
+
+        coordinator.restartAfterIncompleteReset()
+        coordinator.restartAfterIncompleteReset()
+        coordinator.wipe()
+
+        verify(exactly = 1) { relauncher.relaunch(any()) }
+        coVerify(exactly = 0) { vault.wipe() }
+    }
+
     private fun TestScope.startCoordinator(): DesktopWipeCoordinator {
         val dispatcher = UnconfinedTestDispatcher(testScheduler)
         return DesktopWipeCoordinator(vault, relauncher, appExit, TestDispatcherProvider(dispatcher, backgroundScope))

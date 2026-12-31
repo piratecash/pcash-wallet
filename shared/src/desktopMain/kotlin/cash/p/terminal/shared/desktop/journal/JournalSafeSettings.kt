@@ -16,6 +16,7 @@ internal object JournalSetting {
     const val PASSWORD = "journal.password"
     const val SELFIE_PROBLEM = "selfie.problem"
     const val ERASE_TAG = "contacts.eraseTag"
+    const val SECURE_RESET_TAG = "secureReset.tag"
 
     const val LOG_SUCCESSFUL = "log.successful"
     const val SELFIE_ON_SUCCESSFUL = "log.successfulSelfie"

@@ -43,6 +43,7 @@ import cash.p.terminal.shared.desktop.qrscanner.DesktopWebcamSettings
 import cash.p.terminal.shared.desktop.settings.DesktopAutoLockIntervalsViewModel
 import cash.p.terminal.shared.desktop.settings.DesktopLanguageSettingsViewModel
 import cash.p.terminal.shared.desktop.settings.DesktopDuressSectionViewModel
+import cash.p.terminal.shared.desktop.settings.DesktopAdvancedSecurityViewModel
 import cash.p.terminal.shared.desktop.settings.DesktopSecurityViewModel
 import cash.p.terminal.shared.desktop.settings.DesktopSettingsPages
 import cash.p.terminal.shared.desktop.vault.DefaultSqlCipherDriverFactory
@@ -51,6 +52,7 @@ import cash.p.terminal.shared.desktop.vault.DesktopSecretFieldsEncryption
 import cash.p.terminal.shared.desktop.vault.DesktopUptimeProvider
 import cash.p.terminal.shared.desktop.vault.DesktopVault
 import cash.p.terminal.shared.desktop.vault.DesktopWalletLayer
+import cash.p.terminal.shared.desktop.vault.IncompleteResetHandler
 import cash.p.terminal.shared.desktop.vault.NoStorageCheckpoints
 import cash.p.terminal.shared.desktop.vault.StorageCheckpoints
 import cash.p.terminal.shared.desktop.vault.DesktopVaultFiles
@@ -192,12 +194,13 @@ val desktopFeatureModule = module {
             get(), get(), get(), get(), get(), get(), get(), get(),
             lazy { get<DesktopWalletLayer>() },
             lazy { get<VaultLoginEvents>() },
+            lazy { get<IncompleteResetHandler>() },
             get(),
         )
     }
     singleOf(::DesktopAppExit)
     singleOf(::ProcessAppRelauncher) bind DesktopAppRelauncher::class
-    singleOf(::DesktopWipeCoordinator)
+    singleOf(::DesktopWipeCoordinator) bind IncompleteResetHandler::class
     singleOf(::DesktopSecretFieldsEncryption) bind IEncryptionManager::class
     singleOf(::DesktopInactivityLock)
     singleOf(::DesktopSettingsPages) bind SettingsPages::class
@@ -211,6 +214,7 @@ val desktopFeatureModule = module {
     viewModelOf(::ChangePasswordViewModel)
     viewModel { (check: ConfirmPasswordPage.Check) -> ConfirmPasswordViewModel(check, get(), get(), get()) }
     viewModelOf(::DesktopSecurityViewModel)
+    viewModelOf(::DesktopAdvancedSecurityViewModel)
     viewModelOf(::SecurityTorSettingsViewModel)
     viewModelOf(::DesktopDuressSectionViewModel)
     viewModel { (accountIds: List<String>) -> DuressPasswordViewModel(accountIds, get(), get(), get(), get()) }
