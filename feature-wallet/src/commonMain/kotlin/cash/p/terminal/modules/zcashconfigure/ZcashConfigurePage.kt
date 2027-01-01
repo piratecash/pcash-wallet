@@ -1,6 +1,7 @@
 package cash.p.terminal.modules.zcashconfigure
 
 import cash.p.terminal.ui_compose.components.SheetButtons
+import cash.p.terminal.ui_compose.rememberExpandedSheetState
 import io.horizontalsystems.core.common.CommonParcelable
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.NavigationBarDefaults
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -105,7 +105,7 @@ fun ZcashConfigureScreen(
     var showSlowSyncWarning by remember { mutableStateOf(false) }
     var showDatePicker by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberExpandedSheetState()
 
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current

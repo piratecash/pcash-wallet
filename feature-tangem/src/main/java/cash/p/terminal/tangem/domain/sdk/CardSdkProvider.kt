@@ -49,7 +49,7 @@ class CardSdkProvider(
 
     /** Foreground-dispatch fallback: the OS re-applies reader mode around this delivery, so the tag itself is not used. */
     fun consumeNfcIntent(intent: Intent): Boolean {
-        if (intent.action !in NFC_ACTIONS) return false
+        if (!intent.hasExtra(NfcAdapter.EXTRA_TAG)) return false
         logger.i { "NFC tag reached foreground dispatch: reader mode was dropped and is re-applied on resume" }
         return true
     }
@@ -164,11 +164,6 @@ class CardSdkProvider(
     }
 
     private companion object {
-        val NFC_ACTIONS = setOf(
-            NfcAdapter.ACTION_NDEF_DISCOVERED,
-            NfcAdapter.ACTION_TECH_DISCOVERED,
-            NfcAdapter.ACTION_TAG_DISCOVERED,
-        )
         val logger = Logger.withTag("CardSdkProvider")
     }
 

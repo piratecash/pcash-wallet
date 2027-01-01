@@ -6,13 +6,13 @@ import cash.p.terminal.strings.helpers.TranslatableString
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
+import cash.p.terminal.ui_compose.rememberExpandedSheetState
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -103,7 +103,7 @@ internal fun DeclinedTokensInfoBottomSheet(
 ) {
     TransparentModalBottomSheet(
         onDismissRequest = onClose,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = rememberExpandedSheetState(),
     ) {
         BottomSheetHeader(
             iconPainter = painterResource(Res.drawable.ic_attention_24),
@@ -195,7 +195,7 @@ fun DeclinedTokensSelectBottomSheet(
 
     TransparentModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = rememberExpandedSheetState(),
         closeOnClickOutside = false,
     ) {
         BottomSheetSelectorMultiple(

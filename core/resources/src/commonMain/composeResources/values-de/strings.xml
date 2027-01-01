@@ -719,7 +719,7 @@
     <string name="swap_fixed_rate_unavailable_amount">Für diesen Betrag nicht verfügbar</string>
     <string name="swap_fixed_rate_info">Bei einem variablen Kurs kann sich der Empfangsbetrag bis zum Abschluss des Swaps ändern. Ein fixer Kurs sichert den Betrag für begrenzte Zeit, meist zu einem etwas schlechteren Preis.</string>
     <string name="swap_fixed_rate_warning">Der Empfangsbetrag ist fixiert, aber %1$s führt den Swap zu eigenen Bedingungen aus.</string>
-    <string name="swap_fixed_rate_warning_difference">Der Kurs ist %1$s% ungünstiger als der variable.</string>
+    <string name="swap_fixed_rate_warning_difference">Der Kurs ist %1$s ungünstiger als der variable.</string>
     <string name="swap_fixed_rate_term_time">Ich verstehe, dass der Kurs nur begrenzte Zeit gilt: Erreichen die Mittel %1$s später, kann der Swap angehalten werden</string>
     <string name="swap_fixed_rate_term_support">Ich verstehe, dass der Swap hängen bleiben kann und nur der Support von %1$s die Mittel zurücksenden oder den Swap fortsetzen kann</string>
     <string name="swap_fixed_rate_term_no_cancel">Ich verstehe, dass P.CASH den Swap weder stornieren noch erstatten kann</string>

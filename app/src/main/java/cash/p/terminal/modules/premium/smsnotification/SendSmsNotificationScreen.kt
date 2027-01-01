@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
@@ -28,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalView
+import cash.p.terminal.ui_compose.components.AppTextField
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -392,7 +392,7 @@ private fun MemoInputField(
             .background(ComposeAppTheme.colors.surfacePrimary),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        BasicTextField(
+        AppTextField(
             modifier = Modifier
                 .padding(horizontal = 16.dp, vertical = 12.dp)
                 .weight(1f),
@@ -403,7 +403,7 @@ private fun MemoInputField(
             ),
             cursorBrush = SolidColor(ComposeAppTheme.colors.brandDefault),
             singleLine = true,
-            decorationBox = { innerTextField ->
+            decorator = { innerTextField ->
                 Box {
                     if (value.isEmpty()) {
                         body_disabled(text = stringResource(Res.string.Send_DialogMemoHint))

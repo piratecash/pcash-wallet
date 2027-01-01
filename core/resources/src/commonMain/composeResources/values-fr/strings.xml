@@ -721,7 +721,7 @@
     <string name="swap_fixed_rate_unavailable_amount">Indisponible pour ce montant</string>
     <string name="swap_fixed_rate_info">Avec un taux variable, le montant reçu peut changer avant la fin du swap. Un taux fixe bloque le montant pour une durée limitée, généralement à un prix un peu moins avantageux.</string>
     <string name="swap_fixed_rate_warning">Le montant reçu est bloqué, mais %1$s exécute le swap selon ses propres conditions.</string>
-    <string name="swap_fixed_rate_warning_difference">Le taux est %1$s% moins avantageux que le taux variable.</string>
+    <string name="swap_fixed_rate_warning_difference">Le taux est %1$s moins avantageux que le taux variable.</string>
     <string name="swap_fixed_rate_term_time">Je comprends que le taux est valable pour une durée limitée : si les fonds arrivent plus tard chez %1$s, le swap peut s\u0027arrêter</string>
     <string name="swap_fixed_rate_term_support">Je comprends que le swap peut rester bloqué et que seul le support de %1$s peut restituer les fonds ou poursuivre le swap</string>
     <string name="swap_fixed_rate_term_no_cancel">Je comprends que P.CASH ne peut ni annuler ni rembourser le swap</string>

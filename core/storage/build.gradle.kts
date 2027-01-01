@@ -22,6 +22,8 @@ kotlin {
                 "plugin:org.jetbrains.kotlin.parcelize:additionalAnnotation=io.horizontalsystems.core.common.CommonParcelize",
             )
         }
+
+        withHostTest { }
     }
 
     jvm("desktop") {

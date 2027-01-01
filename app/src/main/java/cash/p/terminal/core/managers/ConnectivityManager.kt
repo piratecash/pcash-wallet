@@ -273,7 +273,6 @@ class ConnectivityManager(
                 }
             }
         }
-        Unit
     }
 
     private fun unregisterCallbackSafely() {

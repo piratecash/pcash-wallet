@@ -21,7 +21,7 @@ import org.koin.dsl.module
 import java.io.File
 
 internal actual fun platformMarketModule(): Module = module {
-    single(named(RETROFIT_OK_HTTP_CLIENT)) { marketOkHttpClient(httpCache(get())) }
+    single(named(MARKET_OK_HTTP_CLIENT)) { marketOkHttpClient(httpCache(get())) }
 
     single<InitialCoinsSource> { AssetInitialCoinsSource(get()) }
 
@@ -36,7 +36,7 @@ internal actual fun platformMarketModule(): Module = module {
         Room.databaseBuilder(get<Context>(), MarketDatabase::class.java, MARKET_DATABASE_NAME)
             .addCallback(InitialCoinsCallback(get()))
             .addMigrations(MarketMigration18To19)
-            .fallbackToDestructiveMigration()
+            .fallbackToDestructiveMigration(dropAllTables = false)
             .allowMainThreadQueries()
             .build()
             .forceCreation()

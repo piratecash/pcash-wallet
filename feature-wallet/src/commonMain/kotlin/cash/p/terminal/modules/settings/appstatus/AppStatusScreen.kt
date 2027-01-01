@@ -16,18 +16,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cash.p.terminal.modules.blockchainstatus.StatusReportExporter
 import cash.p.terminal.modules.blockchainstatus.StatusSectionBlock
 import cash.p.terminal.modules.blockchainstatus.logSection
+import cash.p.terminal.modules.manageaccount.ui.rememberCopyWithHud
 import cash.p.terminal.modules.settings.appstatus.AppStatusModule.BlockContent
 import cash.p.terminal.resources.Button_Copy
 import cash.p.terminal.resources.Button_Share
-import cash.p.terminal.resources.Hud_Text_Copied
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.Settings_AppStatus
 import cash.p.terminal.resources.blockchain_status_file_saved
@@ -62,14 +60,13 @@ internal fun AppStatusScreen(
     onCacheClick: () -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val clipboardManager = LocalClipboardManager.current
+    val copyWithHud = rememberCopyWithHud()
     val hudMessenger = rememberHudMessenger()
     val coroutineScope = rememberCoroutineScope()
     val exporter: StatusReportExporter = koinInject()
     val shareReport = exporter.rememberShareReport()
     val fileSaved = stringResource(Res.string.blockchain_status_file_saved)
     val cannotCreateFile = stringResource(Res.string.error_cannot_create_log_file)
-    val copied = stringResource(Res.string.Hud_Text_Copied)
     val saveReport = exporter.rememberSaveReport(
         fileName = uiState.report?.fileName,
         buildReport = { checkNotNull(uiState.report) },
@@ -93,8 +90,7 @@ internal fun AppStatusScreen(
                 uiState = uiState,
                 onCopy = {
                     uiState.appStatusAsText?.let {
-                        clipboardManager.setText(AnnotatedString(it))
-                        hudMessenger.showSuccess(copied)
+                        copyWithHud(it)
                     }
                 },
                 onShare = shareReport?.let { share ->

@@ -9,7 +9,6 @@ import cash.p.terminal.wallet.models.RankMultiValue
 import io.horizontalsystems.core.entities.BlockchainType
 import io.reactivex.Observable
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.rx2.await
 import kotlinx.coroutines.withContext
 import java.math.BigDecimal
 
@@ -132,7 +131,7 @@ class MarketKitWrapper(
 
     suspend fun cexVolumeRanks(currencyCode: String): List<RankMultiValue> =
         withContext(Dispatchers.IO) {
-            marketKit.cexVolumeRanksSingle(currencyCode).await()
+            marketKit.cexVolumeRanks(currencyCode)
         }
 
     // Misc

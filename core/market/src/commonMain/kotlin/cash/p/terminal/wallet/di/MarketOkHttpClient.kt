@@ -1,11 +1,17 @@
 package cash.p.terminal.wallet.di
 
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.HttpClientEngine
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.serialization.kotlinx.json.json
+import kotlinx.serialization.json.Json
 import okhttp3.Cache
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import java.util.concurrent.TimeUnit
 
-internal const val RETROFIT_OK_HTTP_CLIENT = "retrofitOkHttpClient"
+internal const val MARKET_OK_HTTP_CLIENT = "marketOkHttpClient"
+internal const val MARKET_HTTP_CLIENT = "marketHttpClient"
 
 /** Qualifier of the desktop HTTP [Cache], exposed so the app-cache screen can evict it. */
 const val MARKET_HTTP_CACHE = "marketHttpCache"
@@ -22,4 +28,15 @@ internal fun marketOkHttpClient(cache: Cache?): OkHttpClient {
         .addInterceptor(loggingInterceptor)
         .cache(cache)
         .build()
+}
+
+internal fun marketHttpClient(engine: HttpClientEngine) = HttpClient(engine) {
+    expectSuccess = true
+    install(ContentNegotiation) {
+        json(Json {
+            ignoreUnknownKeys = true
+            isLenient = true
+            coerceInputValues = true
+        })
+    }
 }

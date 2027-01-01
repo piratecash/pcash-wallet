@@ -20,6 +20,8 @@ kotlin {
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_11)
         }
+
+        withHostTest { }
     }
 
     jvm("desktop") {
@@ -101,6 +103,11 @@ kotlin {
                 implementation(libs.ktor.client.mock)
                 implementation(libs.ktor.client.content.negotiation)
                 implementation(libs.ktor.kotlinx.serialization)
+            }
+        }
+        getByName("androidHostTest") {
+            dependencies {
+                runtimeOnly(libs.secp256k1.jni.jvm)
             }
         }
         getByName("desktopTest") {

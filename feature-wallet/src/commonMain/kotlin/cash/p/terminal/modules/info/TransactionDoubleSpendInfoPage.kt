@@ -12,15 +12,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import cash.p.terminal.modules.info.ui.InfoPage
+import cash.p.terminal.modules.manageaccount.ui.rememberCopyWithHud
 import cash.p.terminal.navigation.DesktopPresentation
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
 import cash.p.terminal.navigation.navigateUpSafely
-import cash.p.terminal.resources.Hud_Text_Copied
 import cash.p.terminal.resources.Info_DoubleSpend_ConflictingTx
 import cash.p.terminal.resources.Info_DoubleSpend_Description
 import cash.p.terminal.resources.Info_DoubleSpend_ThisTx
@@ -29,7 +27,6 @@ import cash.p.terminal.resources.Res
 import cash.p.terminal.strings.helpers.shorten
 import cash.p.terminal.ui_compose.components.ButtonSecondaryDefault
 import cash.p.terminal.ui_compose.components.CellSingleLineLawrence
-import cash.p.terminal.ui_compose.components.rememberHudMessenger
 import cash.p.terminal.ui_compose.components.TextImportantWarning
 import cash.p.terminal.ui_compose.components.subhead2_grey
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
@@ -93,9 +90,7 @@ fun ConflictingTransactions(transactionHash: String, conflictingHash: String) {
 
 @Composable
 private fun TransactionHashCell(titleRes: StringResource, transactionHash: String) {
-    val hudMessenger = rememberHudMessenger()
-    val copiedText = stringResource(Res.string.Hud_Text_Copied)
-    val clipboardManager = LocalClipboardManager.current
+    val copyWithHud = rememberCopyWithHud()
     CellSingleLineLawrence() {
         Row(verticalAlignment = Alignment.CenterVertically) {
             subhead2_grey(
@@ -108,8 +103,7 @@ private fun TransactionHashCell(titleRes: StringResource, transactionHash: Strin
                 modifier = Modifier.padding(horizontal = 16.dp),
                 title = transactionHash.shorten(),
                 onClick = {
-                    clipboardManager.setText(AnnotatedString(transactionHash))
-                    hudMessenger.showSuccess(copiedText)
+                    copyWithHud(transactionHash)
                 }
             )
         }

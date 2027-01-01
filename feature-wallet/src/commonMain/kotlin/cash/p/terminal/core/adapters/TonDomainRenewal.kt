@@ -2,11 +2,11 @@ package cash.p.terminal.core.adapters
 
 import com.tonapps.blockchain.ton.extensions.toByteArray
 import io.horizontalsystems.tonkit.core.TonKit
-import io.ktor.util.encodeBase64
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 import org.ton.cell.CellBuilder
 import java.math.BigInteger
+import kotlin.io.encoding.Base64
 import kotlin.time.Duration.Companion.seconds
 
 /** 0.02 TON in nanotons. */
@@ -19,11 +19,14 @@ private val SEQNO_WAIT_TIMEOUT = 90.seconds
 class DomainRenewalTimeoutException : Exception("Wallet seqno did not advance in time")
 
 /** `change_dns_record` with an empty key and no value: the DNS item contract treats it as a renewal. */
-internal fun domainRenewalPayload(queryId: Long): String = CellBuilder.createCell {
-    storeUInt(CHANGE_DNS_RECORD_OP, 32)
-    storeUInt(queryId, 64)
-    storeUInt(0, 256)
-}.toByteArray().encodeBase64()
+internal fun domainRenewalPayload(queryId: Long): String {
+    val cell = CellBuilder.createCell {
+        storeUInt(CHANGE_DNS_RECORD_OP, 32)
+        storeUInt(queryId, 64)
+        storeUInt(0, 256)
+    }
+    return Base64.encode(cell.toByteArray())
+}
 
 /** Waits until the previous chunk is applied: the wallet seqno exceeds the one it was signed with. */
 internal suspend fun TonKit.awaitSeqnoAbove(seqno: Int) {

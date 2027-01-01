@@ -47,7 +47,7 @@ import io.horizontalsystems.core.storage.LogEntry
 const val APP_DATABASE_NAME = "db_p_cash"
 
 @Database(
-    version = 131,
+    version = 132,
     exportSchema = false,
     entities = [
         EnabledWallet::class,

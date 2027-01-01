@@ -26,7 +26,7 @@ data class TokenQuery(
             val chunks = id.split("|")
             if (chunks.size != 2) return null
 
-            val tokenType = TokenType.fromId(chunks[1]) ?: return null
+            val tokenType = TokenType.fromId(chunks[1])
 
             return TokenQuery(
                 BlockchainType.fromUid(chunks[0]),

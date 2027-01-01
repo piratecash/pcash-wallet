@@ -25,7 +25,6 @@ import io.horizontalsystems.core.entities.Blockchain
 import io.horizontalsystems.core.entities.BlockchainType
 import io.reactivex.Observable
 import kotlinx.coroutines.CancellationException
-import io.reactivex.Single
 import cash.p.terminal.wallet.managers.CoinManager
 import org.koin.java.KoinJavaComponent.get
 import java.math.BigDecimal
@@ -139,11 +138,8 @@ class MarketKit(
 
     // Pro Data
 
-    fun cexVolumeRanksSingle(
-        currencyCode: String
-    ): Single<List<RankMultiValue>> {
-        return hsProvider.rankMultiValueSingle("cex_volume", currencyCode)
-    }
+    suspend fun cexVolumeRanks(currencyCode: String): List<RankMultiValue> =
+        hsProvider.rankMultiValues("cex_volume", currencyCode)
 
     //Misc
 

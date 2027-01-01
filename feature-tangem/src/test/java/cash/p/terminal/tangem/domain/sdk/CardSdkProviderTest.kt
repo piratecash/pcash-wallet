@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.nfc.NfcAdapter
+import android.os.Bundle
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
@@ -121,9 +122,10 @@ class CardSdkProviderTest {
         listOf(
             NfcAdapter.ACTION_NDEF_DISCOVERED,
             NfcAdapter.ACTION_TECH_DISCOVERED,
-            NfcAdapter.ACTION_TAG_DISCOVERED,
+            "android.nfc.action.TAG_DISCOVERED",
         ).forEach { action ->
-            assertTrue(action, provider.consumeNfcIntent(Intent(action)))
+            val intent = Intent(action).putExtra(NfcAdapter.EXTRA_TAG, Bundle())
+            assertTrue(action, provider.consumeNfcIntent(intent))
         }
     }
 

@@ -192,7 +192,7 @@ sealed class AccountType : CommonParcelable {
                 return BitcoinAddress(
                     split[0],
                     BlockchainType.fromUid(split[1]),
-                    TokenType.fromId(split[2])!!
+                    TokenType.fromId(split[2])
                 )
             }
         }

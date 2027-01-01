@@ -723,7 +723,7 @@
     <string name="swap_fixed_rate_unavailable_amount">이 금액은 이용 불가</string>
     <string name="swap_fixed_rate_info">변동 환율에서는 교환이 완료되기 전에 받는 금액이 달라질 수 있습니다. 고정 환율은 제한된 시간 동안 금액을 고정하며, 보통 가격이 조금 더 불리합니다.</string>
     <string name="swap_fixed_rate_warning">받는 금액은 고정되지만, %1$s에서 자체 조건에 따라 교환을 진행합니다.</string>
-    <string name="swap_fixed_rate_warning_difference">이 환율은 변동 환율보다 %1$s% 불리합니다.</string>
+    <string name="swap_fixed_rate_warning_difference">이 환율은 변동 환율보다 %1$s 불리합니다.</string>
     <string name="swap_fixed_rate_term_time">환율은 제한된 시간 동안만 유효하며, 자금이 %1$s에 늦게 도착하면 교환이 중단될 수 있음을 이해합니다</string>
     <string name="swap_fixed_rate_term_support">교환이 멈출 수 있으며, %1$s 고객지원만 자금을 반환하거나 교환을 이어갈 수 있음을 이해합니다</string>
     <string name="swap_fixed_rate_term_no_cancel">P.CASH는 교환을 취소하거나 환불할 수 없음을 이해합니다</string>

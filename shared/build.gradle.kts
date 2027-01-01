@@ -18,6 +18,8 @@ kotlin {
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_17)
         }
+
+        withHostTest { }
     }
 
     jvm("desktop") {
@@ -103,6 +105,5 @@ kotlin {
 }
 
 dependencies {
-    add("desktopTestImplementation", compose.desktop.uiTestJUnit4)
-    add("desktopTestRuntimeOnly", compose.desktop.currentOs)
+    add("desktopTestImplementation", libs.compose.multiplatform.ui.test.junit4)
 }

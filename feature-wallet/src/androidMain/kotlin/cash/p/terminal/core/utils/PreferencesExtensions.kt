@@ -2,7 +2,6 @@ package cash.p.terminal.core.utils
 
 import android.content.SharedPreferences
 import androidx.core.content.edit
-import java.lang.Enum.*
 import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
 
@@ -24,9 +23,7 @@ inline fun <reified T : Any> SharedPreferences.delegate(
             else -> {
                 if (T::class.java.isEnum) {
                     val enumName = getString(key, (default as Enum<*>).name)
-                    enumName?.let { name ->
-                        valueOf(T::class.java as Class<out Enum<*>>, name) as T
-                    } ?: default
+                    T::class.java.enumConstants?.firstOrNull { (it as Enum<*>).name == enumName } ?: default
                 } else {
                     throw IllegalArgumentException("Unsupported type ${T::class}")
                 }

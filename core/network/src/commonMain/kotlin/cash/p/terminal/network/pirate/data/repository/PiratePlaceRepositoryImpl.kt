@@ -1,6 +1,5 @@
 package cash.p.terminal.network.pirate.data.repository
 
-import cash.p.terminal.network.data.NetworkLogger
 import cash.p.terminal.network.data.entity.ChartPeriod
 import cash.p.terminal.network.pirate.api.PlaceApi
 import cash.p.terminal.network.pirate.data.database.CacheChangeNowCoinAssociationDao
@@ -12,6 +11,7 @@ import cash.p.terminal.network.pirate.domain.enity.MarketTicker
 import cash.p.terminal.network.pirate.domain.enity.PriceChangeCoinInfo
 import cash.p.terminal.network.pirate.domain.enity.TrialPremiumResult
 import cash.p.terminal.network.pirate.domain.repository.PiratePlaceRepository
+import co.touchlab.kermit.Logger
 import io.ktor.client.call.body
 import io.ktor.client.statement.HttpResponse
 import io.ktor.http.HttpStatusCode
@@ -20,6 +20,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+
+private val logger = Logger.withTag("PiratePlaceRepository")
 
 internal class PiratePlaceRepositoryImpl(
     private val placeApi: PlaceApi,
@@ -130,7 +132,8 @@ internal class PiratePlaceRepositoryImpl(
             val response = block(walletAddress)
             response.toPremiumResult()
         } catch (e: Exception) {
-            NetworkLogger.debug("Error checking premium status", e)
+            // The message of a failed request holds the URL with the wallet address
+            logger.d { "Error checking premium status: ${e::class.simpleName}" }
             null
         }
     }

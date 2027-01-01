@@ -719,7 +719,7 @@
     <string name="swap_fixed_rate_unavailable_amount">该金额不支持</string>
     <string name="swap_fixed_rate_info">使用浮动汇率时，您收到的金额可能在兑换完成前发生变化。固定汇率可在限定时间内锁定金额，价格通常略差。</string>
     <string name="swap_fixed_rate_warning">您收到的金额已锁定，但兑换由 %1$s 按其自身条款执行。</string>
-    <string name="swap_fixed_rate_warning_difference">该汇率比浮动汇率差 %1$s%。</string>
+    <string name="swap_fixed_rate_warning_difference">该汇率比浮动汇率差 %1$s。</string>
     <string name="swap_fixed_rate_term_time">我了解汇率仅在限定时间内有效：如果资金到达 %1$s 的时间过晚，兑换可能会中止</string>
     <string name="swap_fixed_rate_term_support">我了解兑换可能会卡住，且只有 %1$s 客服能退还资金或继续兑换</string>
     <string name="swap_fixed_rate_term_no_cancel">我了解 P.CASH 无法取消或退款此次兑换</string>

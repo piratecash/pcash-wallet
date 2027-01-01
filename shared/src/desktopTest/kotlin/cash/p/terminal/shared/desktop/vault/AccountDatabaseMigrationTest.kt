@@ -6,6 +6,7 @@ import cash.p.terminal.entities.EmergencyTransfer
 import cash.p.terminal.entities.EmergencyTransferAsset
 import cash.p.terminal.entities.EmergencyTransferAttempt
 import cash.p.terminal.entities.EmergencyTransferWithDetails
+import cash.p.terminal.entities.EnabledWalletCache
 import cash.p.terminal.entities.ExcludedFromTotalWallet
 import cash.p.terminal.entities.SwapProviderTransaction
 import cash.p.terminal.modules.walletconnect.storage.WalletConnectSentTransaction
@@ -33,17 +34,17 @@ class AccountDatabaseMigrationTest {
     fun tearDown() = runBlocking { fixture.tearDown() }
 
     @Test
-    fun unlock_version1AccountDatabaseWithoutExcludedTable_migratesTo5AndKeepsRows() = runBlocking {
+    fun unlock_version1AccountDatabaseWithoutExcludedTable_migratesToLatestAndKeepsRows() = runBlocking {
         verifyMigrationFromVersion1(dropExcludedTable = true)
     }
 
     @Test
-    fun unlock_version1AccountDatabaseWithExistingTable_migratesTo5AndKeepsRows() = runBlocking {
+    fun unlock_version1AccountDatabaseWithExistingTable_migratesToLatestAndKeepsRows() = runBlocking {
         verifyMigrationFromVersion1(dropExcludedTable = false)
     }
 
     @Test
-    fun relogin_version2AccountStore_migratesTo5AndKeepsRows() = runBlocking {
+    fun relogin_version2AccountStore_migratesToLatestAndKeepsRows() = runBlocking {
         fixture.create()
         fixture.addAccount(ACCOUNT)
         fixture.writeSwap(ACCOUNT)
@@ -69,7 +70,7 @@ class AccountDatabaseMigrationTest {
     }
 
     @Test
-    fun relogin_version4AccountStore_migratesTo5AndKeepsSwapAsFloating() = runBlocking {
+    fun relogin_version4AccountStore_migratesToLatestAndKeepsSwapAsFloating() = runBlocking {
         fixture.create()
         fixture.addAccount(ACCOUNT)
         fixture.store(ACCOUNT).swapProviderTransactionsDao().insert(SWAP.copy(fixedRate = true))
@@ -80,6 +81,22 @@ class AccountDatabaseMigrationTest {
         fixture.reloginOk()
 
         assertEquals(listOf(SWAP), fixture.store(ACCOUNT).swapProviderTransactionsDao().getAllRows())
+    }
+
+    /** Room checks the indexes against the entity when the store opens. */
+    @Test
+    fun relogin_version5AccountStore_addsCacheIndexAndKeepsCachedBalance() = runBlocking {
+        fixture.create()
+        fixture.addAccount(ACCOUNT)
+        val cachedBalance = EnabledWalletCache(TOKEN_QUERY_ID, ACCOUNT, BigDecimal.TEN, BigDecimal.ONE, BigDecimal.ZERO)
+        fixture.store(ACCOUNT).enabledWalletsCacheDao().insertAll(listOf(cachedBalance))
+        val (file, key) = storeFileAndKey()
+        fixture.restart()
+        downgrade(file, key, version = 5, missingTables = emptyList())
+
+        fixture.reloginOk()
+
+        assertEquals(listOf(cachedBalance), fixture.store(ACCOUNT).enabledWalletsCacheDao().getAll())
     }
 
     @Test
@@ -136,7 +153,7 @@ class AccountDatabaseMigrationTest {
             fixture.vault.close()
             assertEquals(1L, readUserVersion(sharedFile, sharedKey))
             assertEquals(1L, readUserVersion(safeFile, safeKey))
-            assertEquals(5L, readUserVersion(storeFile, storeKey))
+            assertEquals(6L, readUserVersion(storeFile, storeKey))
             assertCascadingForeignKey(storeFile, storeKey)
         } finally {
             sharedKey.fill(0)
@@ -203,6 +220,7 @@ class AccountDatabaseMigrationTest {
                 connection.execSQL("DROP TABLE ExcludedFromTotalWallet")
             }
             connection.execSQL(DROP_FIXED_RATE)
+            connection.execSQL(DROP_CACHE_INDEX)
             connection.execSQL("PRAGMA user_version = 1")
         }
     }
@@ -215,7 +233,8 @@ class AccountDatabaseMigrationTest {
     private fun downgrade(file: File, key: ByteArray, version: Int, missingTables: List<String>) {
         withStoreDatabase(file, key) { connection ->
             missingTables.forEach { connection.execSQL("DROP TABLE $it") }
-            connection.execSQL(DROP_FIXED_RATE)
+            if (version < 5) connection.execSQL(DROP_FIXED_RATE)
+            connection.execSQL(DROP_CACHE_INDEX)
             connection.execSQL("PRAGMA user_version = $version")
         }
     }
@@ -245,6 +264,7 @@ class AccountDatabaseMigrationTest {
         const val TOKEN_QUERY_ID = "bitcoin|native"
         const val ACCOUNT = "account"
         const val DROP_FIXED_RATE = "ALTER TABLE SwapProviderTransaction DROP COLUMN fixedRate"
+        const val DROP_CACHE_INDEX = "DROP INDEX index_EnabledWalletCache_accountId"
         // A pre-release build reached 2 without ExcludedFromTotalWallet.
         val PRE_RELEASE_MISSING_TABLES = listOf(
             "EmergencyTransfer", "EmergencyTransferAsset", "EmergencyTransferAttempt", "ExcludedFromTotalWallet",

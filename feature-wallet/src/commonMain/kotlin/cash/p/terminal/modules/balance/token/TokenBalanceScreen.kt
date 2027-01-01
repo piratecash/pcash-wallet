@@ -40,7 +40,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -79,6 +78,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cash.p.terminal.core.Caution
 import cash.p.terminal.core.MoneroSpendReadiness
 import cash.p.terminal.core.rememberPremiumToggle
+import cash.p.terminal.ui_compose.rememberExpandedSheetState
 import cash.p.terminal.wallet.StackingType
 import cash.p.terminal.feature.wallet.WalletSendPages
 import cash.p.terminal.modules.balance.BackupRequiredError
@@ -2055,7 +2055,7 @@ private fun ShieldingConfirmationSheet(
     onDismiss: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberExpandedSheetState()
 
     TransparentModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -2102,7 +2102,7 @@ fun MoneroSendPreparationBottomSheet(
     onFullWalletRecovery: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberExpandedSheetState()
 
     TransparentModalBottomSheet(
         onDismissRequest = onDismiss,

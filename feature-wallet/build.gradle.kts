@@ -126,9 +126,10 @@ kotlin {
                 implementation(libs.compose.multiplatform.resources)
                 implementation(libs.compose.multiplatform.ui.tooling.preview)
                 implementation(libs.qrose)
-                implementation(libs.richtext.markdown)
-                implementation(libs.richtext.ui.material3)
-                implementation(libs.richtext.commonmark)
+                // Published from a Mac: it would bring an old Compose Desktop and the Mac graphics to every system.
+                listOf(libs.richtext.markdown, libs.richtext.ui.material3, libs.richtext.commonmark).forEach {
+                    implementation(it.get().toString()) { exclude(group = "org.jetbrains.compose.desktop") }
+                }
                 implementation(libs.zxing.core)
                 implementation(libs.jetbrains.lifecycle.viewmodel)
                 implementation(libs.jetbrains.lifecycle.viewmodel.compose)
@@ -231,8 +232,7 @@ kotlin {
         getByName("desktopTest") {
             dependencies {
                 runtimeOnly(libs.secp256k1.jni.jvm)
-                runtimeOnly(compose.desktop.currentOs)
-                implementation(compose.desktop.uiTestJUnit4)
+                implementation(libs.compose.multiplatform.ui.test.junit4)
             }
         }
         getByName("androidHostTest") {

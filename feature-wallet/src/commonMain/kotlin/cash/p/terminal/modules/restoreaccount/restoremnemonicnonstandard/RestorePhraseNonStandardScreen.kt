@@ -1,6 +1,11 @@
 package cash.p.terminal.modules.restoreaccount.restoremnemonicnonstandard
 
+import cash.p.terminal.core.IClipboardManager
+import cash.p.terminal.core.copiedTextOrNull
+import cash.p.terminal.core.getKoinInstance
 import cash.p.terminal.modules.restoreaccount.restoremnemonic.ScanQrButton
+import cash.p.terminal.modules.restoreaccount.restoremnemonic.invalidWordsHighlight
+import cash.p.terminal.ui_compose.components.AppTextField
 import cash.p.terminal.ui_compose.components.rememberHudMessenger
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -18,7 +23,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -35,22 +39,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import org.koin.compose.viewmodel.koinViewModel
 import cash.p.terminal.resources.Button_Next
 import cash.p.terminal.resources.Res
@@ -174,14 +171,7 @@ fun RestorePhraseNonStandard(
                         .background(ComposeAppTheme.colors.surfacePrimary),
                 ) {
 
-                    val style = SpanStyle(
-                        color = ComposeAppTheme.colors.statusError,
-                        fontWeight = FontWeight.Normal,
-                        fontSize = 16.sp,
-                        letterSpacing = 0.sp
-                    )
-
-                    BasicTextField(
+                    AppTextField(
                         modifier = Modifier
                             .fillMaxWidth()
                             .secureKeyboardEntry()
@@ -204,23 +194,9 @@ fun RestorePhraseNonStandard(
                         ),
                         maxLines = 6,
                         cursorBrush = SolidColor(ComposeAppTheme.colors.brandDefault),
-                        visualTransformation = {
-                            try {
-                                val annotatedString = buildAnnotatedString {
-                                    append(it.text)
-
-                                    uiState.invalidWordRanges.forEach { range ->
-                                        addStyle(style = style, range.first, range.last + 1)
-                                    }
-                                }
-                                TransformedText(annotatedString, OffsetMapping.Identity)
-                            } catch (error: Throwable) {
-                                error.printStackTrace()
-                                TransformedText(it, OffsetMapping.Identity)
-                            }
-                        },
+                        outputTransformation = invalidWordsHighlight(uiState.invalidWordRanges),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                        decorationBox = { innerTextField ->
+                        decorator = { innerTextField ->
                             if (textState.text.isEmpty()) {
                                 body_disabled(
                                     stringResource(Res.string.Restore_PhraseHint),
@@ -255,12 +231,11 @@ fun RestorePhraseNonStandard(
                                 }
                             }
 
-                            val clipboardManager = LocalClipboardManager.current
                             ButtonSecondaryDefault(
                                 modifier = Modifier.padding(end = 16.dp),
                                 title = stringResource(Res.string.Send_Button_Paste),
                                 onClick = {
-                                    clipboardManager.getText()?.text?.let { textInClipboard ->
+                                    getKoinInstance<IClipboardManager>().copiedTextOrNull()?.let { textInClipboard ->
                                         textState = textState.copy(
                                             text = textInClipboard,
                                             selection = TextRange(textInClipboard.length)

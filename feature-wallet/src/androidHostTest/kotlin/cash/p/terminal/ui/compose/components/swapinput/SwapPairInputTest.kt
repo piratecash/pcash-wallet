@@ -250,8 +250,10 @@ class SwapPairInputTest {
         val layouts = mutableListOf<TextLayoutResult>()
         field.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
 
-        assertEquals("2,100,000,000,000,000 sats", layouts.single().layoutInput.text.text)
-        assertTrue(layouts.single().size.width <= field.size.width)
+        val unit = composeRule.onNodeWithText(" sats", useUnmergedTree = true).fetchSemanticsNode()
+
+        assertEquals("2,100,000,000,000,000", layouts.single().layoutInput.text.text)
+        assertTrue(layouts.single().size.width + unit.size.width <= field.size.width)
     }
 
     @Test

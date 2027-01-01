@@ -18,7 +18,7 @@ class SolanaWalletManager(
     private val mutex = Mutex()
 
     suspend fun add(tokenAccounts: List<FullTokenAccount>) = mutex.withLock {
-        val account = accountManager.activeAccount ?: return
+        val account = accountManager.activeAccount ?: return@withLock
         val queries = tokenAccounts
                 .filter { !it.mintAccount.isNft }
                 .map { TokenQuery(BlockchainType.Solana, TokenType.Spl(it.mintAccount.address)) }

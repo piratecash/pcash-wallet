@@ -213,7 +213,8 @@ class HSAmountInputDesktopTest {
     private fun ComposeUiTest.assertField(raw: String, shown: String) {
         assertEquals(raw, rawText())
         val config = onNode(hasSetTextAction()).fetchSemanticsNode().config
-        assertEquals(shown, config.getOrNull(SemanticsProperties.EditableText)?.text)
+        val unit = config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }.filter { it == " sats" }
+        assertEquals(shown, config.getOrNull(SemanticsProperties.EditableText)?.text + unit.joinToString(""))
     }
 
     private fun showInput(

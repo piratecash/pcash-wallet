@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.Divider
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -32,14 +30,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -313,22 +309,18 @@ private fun AmountTextField(
         AmountInputType.COIN -> ComposeAppTheme.colors.textPrimary
         AmountInputType.CURRENCY -> ComposeAppTheme.colors.brandDefault
     }
-    BasicTextField(
+    val textStyle = ColoredTextStyle(color = textColor, textStyle = ComposeAppTheme.typography.headline2)
+    AmountField(
         modifier = modifier.shake(
             enabled = field.refused,
             onAnimationFinish = { field.refused = false }
         ),
         value = field.text,
-        singleLine = true,
         onValueChange = { if (field.enter(it)) onAmountChange() },
-        textStyle = ColoredTextStyle(
-            color = textColor,
-            textStyle = ComposeAppTheme.typography.headline2
-        ),
-        visualTransformation = sats ?: VisualTransformation.None,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        cursorBrush = SolidColor(ComposeAppTheme.colors.brandDefault),
-        decorationBox = { innerTextField ->
+        textStyle = textStyle,
+        sats = sats,
+        keyboardType = KeyboardType.Number,
+        decorator = { innerTextField ->
             Row {
                 field.prefix?.let {
                     Text(

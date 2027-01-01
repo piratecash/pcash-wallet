@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
@@ -662,13 +661,11 @@ private fun LargeNumericInputPad(
             keyboardType = KeyboardType.NumberPassword,
             enabled = !isReady,
             imeAction = ImeAction.Done,
-            keyboardActions = KeyboardActions(
-                onDone = {
-                    if (parsed != null && !isReady) {
-                        onAction(CollectInputAction.SubmitNumeric(targetBits))
-                    }
-                },
-            ),
+            onKeyboardAction = {
+                if (parsed != null && !isReady) {
+                    onAction(CollectInputAction.SubmitNumeric(targetBits))
+                }
+            },
             secureEntry = true,
         )
         VSpacer(12.dp)

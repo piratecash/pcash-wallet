@@ -36,7 +36,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import co.touchlab.kermit.Logger
 import java.math.BigInteger
-import java.net.URL
+import java.net.URI
 import java.util.concurrent.atomic.AtomicInteger
 
 private val logger = Logger.withTag("ThorchainKitManager")
@@ -298,8 +298,8 @@ class ThorchainKitManager(
 
         // The kit fails over in list order.
         val THORCHAIN_THORNODE_URLS = listOf(
-            URL("https://lcd-thorchain.keplr.app/"),
-            URL("https://gateway.liquify.com/chain/thorchain_api/"),
+            URI("https://lcd-thorchain.keplr.app/").toURL(),
+            URI("https://gateway.liquify.com/chain/thorchain_api/").toURL(),
         )
     }
 }

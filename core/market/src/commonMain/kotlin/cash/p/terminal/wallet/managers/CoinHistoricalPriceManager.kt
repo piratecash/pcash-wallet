@@ -25,12 +25,13 @@ class CoinHistoricalPriceManager(
         }
 
         val response = hsProvider.historicalCoinPriceSingle(coinGeckoUid, currencyCode, timestamp)
-        if (abs(timestamp - response.timestamp) < 24 * 60 * 60) {
+        val price = response.price
+        if (price != null && abs(timestamp - response.timestamp) < 24 * 60 * 60) {
             val coinHistoricalPrice =
-                CoinHistoricalPrice(coinGeckoUid, currencyCode, response.price, timestamp)
+                CoinHistoricalPrice(coinGeckoUid, currencyCode, price, timestamp)
             logger.d { "Saving coinHistoricalPrice: $coinHistoricalPrice" }
             storage.save(coinHistoricalPrice)
-            return response.price
+            return price
         }
         throw ProviderError.ReturnedTimestampIsVeryInaccurate()
     }

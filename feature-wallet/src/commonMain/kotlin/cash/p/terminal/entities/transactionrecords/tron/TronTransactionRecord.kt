@@ -84,13 +84,12 @@ class TronTransactionRecord(
             }
 
             blockHeight != null && lastBlockHeight != null -> {
-                val threshold = confirmationsThreshold ?: 1
-                val confirmations = lastBlockHeight - blockHeight.toInt() + 1
+                val confirmations = lastBlockHeight - blockHeight + 1
 
-                return if (confirmations >= threshold) {
+                return if (confirmations >= confirmationsThreshold) {
                     TransactionStatus.Completed
                 } else {
-                    TransactionStatus.Processing(confirmations.toFloat() / threshold.toFloat())
+                    TransactionStatus.Processing(confirmations.toFloat() / confirmationsThreshold.toFloat())
                 }
             }
 

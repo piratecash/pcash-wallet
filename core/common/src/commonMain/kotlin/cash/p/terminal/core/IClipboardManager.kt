@@ -11,3 +11,6 @@ interface IClipboardManager {
     fun getCopiedText(): String
     val hasPrimaryClip: Boolean
 }
+
+/** `null` when there is no text to paste, so that "Paste" keeps what is already typed. */
+fun IClipboardManager.copiedTextOrNull(): String? = getCopiedText().ifEmpty { null }

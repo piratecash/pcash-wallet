@@ -41,15 +41,8 @@ object TextHelper : IClipboardManager {
         secretCleaner?.check()
     }
 
-    override fun getCopiedText(): String {
-        return clipboard?.primaryClip?.itemCount?.let { count ->
-            if (count > 0) {
-                clipboard?.primaryClip?.getItemAt(0)?.text?.toString()
-            } else {
-                null
-            }
-        } ?: ""
-    }
+    override fun getCopiedText(): String =
+        clipboard?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString().orEmpty()
 
     private val clipboard: ClipboardManager?
         get() = App.instance.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager

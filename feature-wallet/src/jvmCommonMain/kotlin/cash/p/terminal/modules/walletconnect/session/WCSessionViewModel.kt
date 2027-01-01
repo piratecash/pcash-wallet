@@ -159,7 +159,7 @@ class WCSessionViewModel(
                 it.name,
                 it.url,
                 it.description,
-                it.icons.lastOrNull()?.toString(),
+                it.icons.lastOrNull(),
                 account?.name,
             )
         }

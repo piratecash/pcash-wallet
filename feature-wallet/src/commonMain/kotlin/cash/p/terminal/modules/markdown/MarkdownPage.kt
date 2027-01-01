@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import cash.p.terminal.core.tryOrNull
 import cash.p.terminal.feature.wallet.WalletPlatformPages
 import cash.p.terminal.navigation.HSNavigation
 import cash.p.terminal.navigation.HSPage
@@ -16,11 +17,10 @@ import cash.p.terminal.ui_compose.components.AppBar
 import cash.p.terminal.ui_compose.components.HsBackButton
 import cash.p.terminal.ui_compose.components.MenuItem
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
+import io.ktor.http.Url
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
-import java.net.MalformedURLException
-import java.net.URL
 
 class MarkdownPage(val input: Input) : HSPage() {
 
@@ -41,6 +41,8 @@ class MarkdownPage(val input: Input) : HSPage() {
     )
 }
 
+private val WebScheme = Regex("^(https?|ftp|file|mailto):", RegexOption.IGNORE_CASE)
+
 fun isMarkdownLink(link: String): Boolean {
     val url = validUrlOrNull(link) ?: return false
     return url.endsWith(".md", ignoreCase = true) || url.endsWith(".markdown", ignoreCase = true)
@@ -48,14 +50,18 @@ fun isMarkdownLink(link: String): Boolean {
 
 /** Returns [urlString] as a valid URL, adding the https scheme when it has none. */
 fun validUrlOrNull(urlString: String): String? {
-    if (urlString.isBlank()) return null
-    return (urlOrNull(urlString) ?: urlOrNull("https://$urlString"))?.toString()
+    val link = urlString.trim()
+    if (link.isEmpty()) return null
+    val scheme = WebScheme.find(link)?.value
+    // Lower case: Android matches the scheme of an intent case-sensitively.
+    val url = if (scheme == null) "https://$link" else scheme.lowercase() + link.removePrefix(scheme)
+    return url.takeIf(::hasValidHost)
 }
 
-private fun urlOrNull(urlString: String): URL? = try {
-    URL(urlString)
-} catch (e: MalformedURLException) {
-    null
+/** The rest of the link may hold anything, such as a stray percent sign, which [Url] would reject. */
+private fun hasValidHost(url: String): Boolean {
+    val schemeAndHost = url.split('/', '?', '#').take(3).joinToString("/")
+    return tryOrNull { Url(schemeAndHost).host.none(Char::isWhitespace) } == true
 }
 
 @Composable

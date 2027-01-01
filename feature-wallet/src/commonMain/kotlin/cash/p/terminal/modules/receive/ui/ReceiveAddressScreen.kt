@@ -1,5 +1,7 @@
 package cash.p.terminal.modules.receive.ui
 
+import cash.p.terminal.modules.amount.AmountField
+import cash.p.terminal.ui_compose.rememberExpandedSheetState
 import org.jetbrains.compose.resources.DrawableResource
 import cash.p.terminal.modules.manageaccount.ui.rememberCopyWithHud
 import cash.p.terminal.ui_compose.components.rememberTextShare
@@ -50,14 +52,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SheetState
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -74,12 +73,10 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -218,8 +215,8 @@ fun ReceiveAddressScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TronActivationSheets(showAlert: Boolean, isInfoVisible: Boolean, onInfoDismiss: () -> Unit) {
-    val alertSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val infoSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val alertSheetState = rememberExpandedSheetState()
+    val infoSheetState = rememberExpandedSheetState()
     val scope = rememberCoroutineScope()
     var isAlertVisible by remember { mutableStateOf(false) }
 
@@ -287,7 +284,7 @@ private fun ReceiveAddressContent(
                     // BEAM card sizes the panel for the type's token instead.
                     val qrEncodable = remember(uiState.uri, beamPending, beamType) {
                         if (beamPending) {
-                            beamType?.addressType != BeamAddressType.Offline
+                            beamType.addressType != BeamAddressType.Offline
                         } else {
                             canEncodeAsPcashQrCode(uiState.uri)
                         }
@@ -772,7 +769,11 @@ private fun ReceiveAmountField(
     onTextChange: (TextFieldValue) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    BasicTextField(
+    val textStyle = ColoredTextStyle(
+        color = ComposeAppTheme.colors.textPrimary,
+        textStyle = ComposeAppTheme.typography.body
+    )
+    AmountField(
         modifier = Modifier
             .padding(horizontal = 24.dp)
             .fillMaxWidth()
@@ -780,20 +781,15 @@ private fun ReceiveAmountField(
             .then(modifier),
         value = text,
         onValueChange = onTextChange,
-        singleLine = true,
-        textStyle = ColoredTextStyle(
-            color = ComposeAppTheme.colors.textPrimary,
-            textStyle = ComposeAppTheme.typography.body
-        ),
-        visualTransformation = sats ?: VisualTransformation.None,
-        decorationBox = { innerTextField ->
+        sats = sats,
+        keyboardType = KeyboardType.Number,
+        textStyle = textStyle,
+        decorator = { innerTextField ->
             if (text.text.isEmpty()) {
                 body_disabled(sats?.placeholder ?: "0")
             }
             innerTextField()
         },
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        cursorBrush = SolidColor(ComposeAppTheme.colors.brandDefault),
     )
 }
 

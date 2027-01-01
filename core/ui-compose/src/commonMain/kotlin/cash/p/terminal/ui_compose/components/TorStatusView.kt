@@ -7,6 +7,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,7 +24,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.intl.Locale
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.text.toUpperCase
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -68,72 +69,74 @@ internal fun TorStatusView(
         animationSpec = tween(durationMillis = 250, easing = LinearOutSlowInEasing)
     )
 
-    HorizontalDivider(
-        thickness = 1.dp,
-        color = ComposeAppTheme.colors.borderDivider,
-        modifier = modifier.fillMaxWidth()
-    )
+    Column(modifier) {
+        HorizontalDivider(
+            thickness = 1.dp,
+            color = ComposeAppTheme.colors.borderDivider,
+            modifier = Modifier.fillMaxWidth()
+        )
 
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(animatedSize),
-        contentAlignment = Alignment.Center
-    ) {
-        if (torViewState.torIsActive) {
-            val startColor = ComposeAppTheme.colors.statusSuccess
-            val endColor = ComposeAppTheme.colors.surfacePrimary
-            val color = remember { Animatable(startColor) }
-            val startTextColor = ComposeAppTheme.colors.contentOnColor
-            val endTextColor = ComposeAppTheme.colors.textPrimary
-            val textColor = remember { Animatable(startTextColor) }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(animatedSize),
+            contentAlignment = Alignment.Center
+        ) {
+            if (torViewState.torIsActive) {
+                val startColor = ComposeAppTheme.colors.statusSuccess
+                val endColor = ComposeAppTheme.colors.surfacePrimary
+                val color = remember { Animatable(startColor) }
+                val startTextColor = ComposeAppTheme.colors.contentOnColor
+                val endTextColor = ComposeAppTheme.colors.textPrimary
+                val textColor = remember { Animatable(startTextColor) }
 
-            LaunchedEffect(Unit) {
-                delay(1000)
-                color.animateTo(endColor, animationSpec = tween(250, easing = LinearEasing))
-                textColor.animateTo(endTextColor, animationSpec = tween(250, easing = LinearEasing))
-            }
+                LaunchedEffect(Unit) {
+                    delay(1000)
+                    color.animateTo(endColor, animationSpec = tween(250, easing = LinearEasing))
+                    textColor.animateTo(endTextColor, animationSpec = tween(250, easing = LinearEasing))
+                }
 
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .fillMaxSize()
-                    .background(color.value),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = stringResource(Res.string.Tor_TorIsActive),
-                    style = ComposeAppTheme.typography.micro,
-                    color = textColor.value,
-                )
-            }
-        } else {
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(ComposeAppTheme.colors.surfacePrimary)
-                    .padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TorStateText(torViewState, Modifier.weight(1f))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .fillMaxSize()
+                        .background(color.value),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = stringResource(Res.string.Tor_TorIsActive),
+                        style = ComposeAppTheme.typography.micro,
+                        color = textColor.value,
+                    )
+                }
+            } else {
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(ComposeAppTheme.colors.surfacePrimary)
+                        .padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TorStateText(torViewState, Modifier.weight(1f))
 
-                if (torViewState.showRetryButton) {
-                    ButtonSecondaryTransparent(
-                        title = stringResource(Res.string.Button_Retry).toUpperCase(Locale.current),
-                        onClick = {
-                            scope.launch {
-                                when (torConnectionUseCase.restartTor()) {
-                                    RestartResult.Success -> {
-                                        // Reload started, no action needed
-                                    }
+                    if (torViewState.showRetryButton) {
+                        ButtonSecondaryTransparent(
+                            title = stringResource(Res.string.Button_Retry).toUpperCase(LocalLocale.current),
+                            onClick = {
+                                scope.launch {
+                                    when (torConnectionUseCase.restartTor()) {
+                                        RestartResult.Success -> {
+                                            // Reload started, no action needed
+                                        }
 
-                                    RestartResult.NoNetworkConnection -> {
-                                        showNetworkError = true
+                                        RestartResult.NoNetworkConnection -> {
+                                            showNetworkError = true
+                                        }
                                     }
                                 }
                             }
-                        }
-                    )
+                        )
+                    }
                 }
             }
         }

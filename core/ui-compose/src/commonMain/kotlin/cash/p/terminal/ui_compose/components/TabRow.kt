@@ -6,12 +6,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.material3.SecondaryScrollableTabRow
+import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
+import androidx.compose.material3.TabIndicatorScope
 import androidx.compose.material3.TabRowDefaults
-import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -49,7 +49,7 @@ fun <T> Tabs(tabs: List<TabItem<T>>, modifier: Modifier = Modifier, onClick: (T)
             modifier = Modifier.align(Alignment.BottomCenter)
         )
 
-        TabRow(
+        SecondaryTabRow(
             modifier = Modifier
                 .padding(horizontal = 16.dp)
                 .height(TabsHeight),
@@ -57,15 +57,7 @@ fun <T> Tabs(tabs: List<TabItem<T>>, modifier: Modifier = Modifier, onClick: (T)
             containerColor = ComposeAppTheme.colors.transparent,
             contentColor = ComposeAppTheme.colors.backgroundBase,
             divider = {},
-            indicator = @Composable { tabPositions ->
-                TabRowDefaults.SecondaryIndicator(
-                    modifier = Modifier
-                        .tabIndicatorOffset(tabPositions[selectedIndex])
-                        .clip(RoundedCornerShape(topStart = 2.dp, topEnd = 2.dp)),
-                    height = TabIndicatorHeight,
-                    color = ComposeAppTheme.colors.brandDefault
-                )
-            }
+            indicator = { SelectedTabIndicator(selectedIndex) }
         ) {
             tabs.forEachIndexed { index, tab ->
                 Tab(
@@ -112,21 +104,13 @@ fun <T> ScrollableTabs(tabs: List<TabItem<T>>, onClick: (T) -> Unit) {
             color = ComposeAppTheme.colors.borderDivider,
         )
 
-        ScrollableTabRow(
+        SecondaryScrollableTabRow(
             selectedTabIndex = selectedIndex,
             containerColor = ComposeAppTheme.colors.transparent,
             contentColor = ComposeAppTheme.colors.backgroundBase,
             edgePadding = 16.dp,
             divider = {},
-            indicator = @Composable { tabPositions ->
-                TabRowDefaults.SecondaryIndicator(
-                    modifier = Modifier
-                        .tabIndicatorOffset(tabPositions[selectedIndex])
-                        .clip(RoundedCornerShape(topStart = 2.dp, topEnd = 2.dp)),
-                    height = TabIndicatorHeight,
-                    color = ComposeAppTheme.colors.brandDefault
-                )
-            }
+            indicator = { SelectedTabIndicator(selectedIndex) }
         ) {
             tabs.forEach { tab ->
                 Tab(
@@ -155,4 +139,15 @@ fun <T> ScrollableTabs(tabs: List<TabItem<T>>, onClick: (T) -> Unit) {
             }
         }
     }
+}
+
+@Composable
+private fun TabIndicatorScope.SelectedTabIndicator(selectedIndex: Int) {
+    TabRowDefaults.SecondaryIndicator(
+        modifier = Modifier
+            .tabIndicatorOffset(selectedIndex)
+            .clip(RoundedCornerShape(topStart = 2.dp, topEnd = 2.dp)),
+        height = TabIndicatorHeight,
+        color = ComposeAppTheme.colors.brandDefault
+    )
 }

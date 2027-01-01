@@ -25,13 +25,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import cash.p.terminal.core.IClipboardManager
+import cash.p.terminal.core.getKoinInstance
 import cash.p.terminal.featureStacking.ui.StakingChartDisplayMode
 import cash.p.terminal.wallet.StackingType
 import cash.p.terminal.premium.domain.usecase.PremiumType
@@ -94,11 +94,10 @@ internal fun StackingCoinScreen(
         onPauseOrDispose { viewModel.cancelLoad() }
     }
     val hud = LocalHudMessenger.current
-    val clipboard = LocalClipboardManager.current
     val urlOpener = LocalUrlOpener.current
     val copiedText = stringResource(Res.string.Hud_Text_Copied)
     val actions = remember(
-        viewModel, onBuyClicked, onCalculatorClicked, onChartClicked, hud, clipboard, urlOpener, copiedText
+        viewModel, onBuyClicked, onCalculatorClicked, onChartClicked, hud, urlOpener, copiedText
     ) {
         object : StackingCoinActions {
             override fun onBuy(token: Token) = onBuyClicked(token)
@@ -119,7 +118,7 @@ internal fun StackingCoinScreen(
             override fun onSelectChartWindow(window: StakingChartWindow) = viewModel.selectChartWindow(window)
             override fun onSelectChartUnit(unit: StakingChartDisplayMode) = viewModel.selectChartUnit(unit)
             override fun onCopy(text: String) {
-                clipboard.setText(AnnotatedString(text))
+                getKoinInstance<IClipboardManager>().copyText(text)
                 hud.showSuccess(copiedText)
             }
 

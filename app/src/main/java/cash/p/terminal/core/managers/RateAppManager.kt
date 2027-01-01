@@ -7,7 +7,6 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import androidx.annotation.VisibleForTesting
-import androidx.core.content.ContextCompat
 import cash.p.terminal.wallet.IAdapterManager
 import cash.p.terminal.core.ILocalStorage
 import cash.p.terminal.core.IRateAppManager
@@ -108,7 +107,7 @@ class RateAppManager(
 
         fun openPlayMarket(context: Context) {
             try {
-                ContextCompat.startActivity(context, getPlayMarketAppIntent(), null)
+                context.startActivity(getPlayMarketAppIntent())
             } catch (e: ActivityNotFoundException) {
                 val appPlayStoreLink =
                     "http://play.google.com/store/apps/details?id=cash.p.terminal"

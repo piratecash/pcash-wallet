@@ -323,7 +323,7 @@ private fun PromoContent(
     if (hasTrial) TrialHoldings(content, state, formatter) else PromoHoldings(content, state, formatter)
     VSpacer(12.dp)
     if (hasTrial) {
-        state.trial?.let {
+        state.trial.let {
             TextImportantWarning(
                 modifier = Modifier.padding(horizontal = 16.dp),
                 title = stringResource(Res.string.premium_trial_ends_title, formatter.day(it.end)),

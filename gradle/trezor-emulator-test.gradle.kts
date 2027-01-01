@@ -27,11 +27,16 @@ val desktopEmulatorTest = tasks.register<Test>("desktopEmulatorTest") {
     testLogging.events("passed", "skipped", "failed")
 
     val executed = mutableListOf<String>()
-    afterTest(KotlinClosure2<TestDescriptor, TestResult, Unit>({ test, result ->
-        if (result.resultType != TestResult.ResultType.SKIPPED) {
-            executed += "${test.className?.substringAfterLast('.')}.${test.name}"
+    addTestListener(object : TestListener {
+        override fun beforeSuite(suite: TestDescriptor) = Unit
+        override fun afterSuite(suite: TestDescriptor, result: TestResult) = Unit
+        override fun beforeTest(testDescriptor: TestDescriptor) = Unit
+        override fun afterTest(testDescriptor: TestDescriptor, result: TestResult) {
+            if (result.resultType != TestResult.ResultType.SKIPPED) {
+                executed += "${testDescriptor.className?.substringAfterLast('.')}.${testDescriptor.name}"
+            }
         }
-    }))
+    })
     doLast {
         val missing = expectedScenarios - executed.toSet()
         logger.lifecycle("Trezor emulator scenarios executed: ${executed.size} of ${expectedScenarios.size}")

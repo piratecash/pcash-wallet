@@ -1335,7 +1335,7 @@ class MoneroKitWrapper(
     }
 
     /** Runs while the Ledger channel is registered; returns the synced height. */
-    internal open fun refreshProxyWalletLeaseOwned(): Long {
+    internal fun refreshProxyWalletLeaseOwned(): Long {
         val wallet = requireNotNull(moneroWalletService.wallet) { "Monero Ledger wallet is not initialized" }
         val rescanHeight = restoreSettingsManager.settings(account, BlockchainType.Monero).birthdayHeight
             ?.takeIf { it >= 0 && it != wallet.restoreHeight }
@@ -1478,7 +1478,7 @@ class MoneroKitWrapper(
     }
 
     /** One native pass; stores what it changed before the device is released. */
-    internal open fun refreshHardwareKeyImagesLeaseOwned(
+    internal fun refreshHardwareKeyImagesLeaseOwned(
         attended: Boolean,
         forcedMode: HardwareKeyImageRefreshResult.Mode?,
     ): HardwareKeyImageRefreshResult {
@@ -2534,7 +2534,7 @@ class MoneroKitWrapper(
             withInterruptingLock(block)
         }
 
-    internal open fun prepareAndSendTransaction(amount: BigDecimal, address: String, memo: String?): String {
+    internal fun prepareAndSendTransaction(amount: BigDecimal, address: String, memo: String?): String {
         val wallet = moneroWalletService.wallet ?: throw IllegalStateException("Monero wallet not initialized")
         moneroWalletService.prepareTransaction(buildTxData(amount, address, memo, wallet))
         return sendPrepared(memo)
