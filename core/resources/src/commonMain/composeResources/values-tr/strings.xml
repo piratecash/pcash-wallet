@@ -2225,6 +2225,8 @@ Uygulama, kolaylık sağlaması için basit bir şifreyle yedek oluşturmanıza 
     <string name="zcash_shield_confirm_text">%1$s Unified adresinize taşınacak.\nCoin sayısı: %2$d\nÜcret: %3$s\nAlacağınız: %4$s</string>
     <string name="zcash_receive_post_quantum_server_unsupported">Sunucu kuantum sonrası adresleri desteklemiyor — gelen ödemeler, destekleyen bir sunucuya geçtikten sonra görünecek.</string>
     <string name="send_zcash_sapling_pool_closed">Sapling havuzu NU8 yükseltmesinden sonra artık yeni yatırmaları kabul etmiyor. Bir unified adres veya şeffaf adres kullanın ya da bir Sapling cüzdanından gönderin.</string>
+    <string name="send_zcash_public_transfer">Bu transfer herkese açık olacak: tutarı ve alıcı adresini herkes görebilir.</string>
+    <string name="send_zcash_memo_rejected">Bu transfere not eklenemez. Devam etmek için notu kaldırın.</string>
     <string name="send_failed_offline_prompt_title">İşlem gönderilmedi</string>
     <string name="send_failed_offline_prompt_message">İşlemi çevrimdışı imzalayıp daha sonra göndermek ister misiniz?</string>
 

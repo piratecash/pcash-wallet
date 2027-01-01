@@ -2224,6 +2224,8 @@
     <string name="zcash_shield_confirm_text">%1$s será movido para o seu endereço Unified.\nMoedas: %2$d\nTaxa: %3$s\nIrá receber: %4$s</string>
     <string name="zcash_receive_post_quantum_server_unsupported">O servidor não suporta endereços pós-quânticos — os pagamentos recebidos aparecerão depois de mudar para um servidor que os suporte.</string>
     <string name="send_zcash_sapling_pool_closed">O pool Sapling já não aceita novos depósitos após a atualização NU8. Utilize um endereço unificado ou transparente, ou envie a partir de uma carteira Sapling.</string>
+    <string name="send_zcash_public_transfer">Esta transferência será pública: qualquer pessoa poderá ver o montante e o endereço do destinatário.</string>
+    <string name="send_zcash_memo_rejected">Esta transferência não pode incluir um memo. Remova-o para continuar.</string>
     <string name="send_failed_offline_prompt_title">Transação não enviada</string>
     <string name="send_failed_offline_prompt_message">Assinar a transação offline e enviá-la mais tarde?</string>
 

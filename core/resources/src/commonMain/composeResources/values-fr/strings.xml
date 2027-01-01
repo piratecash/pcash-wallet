@@ -2222,6 +2222,8 @@ La aplicación permite crear una copia de seguridad con una contraseña sencilla
     <string name="zcash_shield_confirm_text">%1$s sera transféré vers votre adresse Unified.\nPièces : %2$d\nFrais : %3$s\nVous recevrez : %4$s</string>
     <string name="zcash_receive_post_quantum_server_unsupported">Le serveur ne prend pas en charge les adresses post-quantiques : les paiements entrants apparaîtront après le passage à un serveur compatible.</string>
     <string name="send_zcash_sapling_pool_closed">Le pool Sapling n’accepte plus de nouveaux dépôts après la mise à niveau NU8. Utilisez une adresse unifiée ou transparente, ou envoyez depuis un portefeuille Sapling.</string>
+    <string name="send_zcash_public_transfer">Ce transfert sera public : tout le monde pourra voir le montant et l’adresse du destinataire.</string>
+    <string name="send_zcash_memo_rejected">Ce transfert ne peut pas contenir de mémo. Supprimez-le pour continuer.</string>
     <string name="send_failed_offline_prompt_title">Transaction non envoyée</string>
     <string name="send_failed_offline_prompt_message">Signer la transaction hors ligne et envoyer plus tard ?</string>
 

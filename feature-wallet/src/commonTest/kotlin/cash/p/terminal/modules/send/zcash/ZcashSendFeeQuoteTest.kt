@@ -567,6 +567,23 @@ class ZcashSendFeeQuoteTest {
         assertQuote(quote, ADAPTER_FEE, isCurrent = false)
     }
 
+    @Test
+    fun update_recipientBecomesPublic_plansTheFeeAndTheMaximumAgain() = runTest(dispatcher) {
+        coEvery { adapter.estimateFee(any(), any(), any(), allowPublicOutput = true) } returns
+            ZcashFeeEstimate.Planned(OTHER_ESTIMATE)
+        coEvery { adapter.maxSendable(any(), any(), allowPublicOutput = true) } returns max(OTHER_AMOUNT)
+        val quote = startedQuote()
+        quote.send(AMOUNT, ADDRESS)
+        settle()
+
+        quote.send(AMOUNT, ADDRESS, paysPublicly = true)
+        assertFalse(quote.quote.value.isCurrent)
+        settle()
+
+        assertQuote(quote, OTHER_ESTIMATE, isCurrent = true)
+        assertEquals(OTHER_AMOUNT, quote.maxSendable.value.amount)
+    }
+
     private fun max(amount: BigDecimal) = ZcashMaxSendable(amount, limitedBySize = false)
 
     private fun TestScope.startedQuote() = ZcashSendFeeQuote(adapter).also {
@@ -579,13 +596,19 @@ class ZcashSendFeeQuoteTest {
         runCurrent()
     }
 
-    private fun ZcashSendFeeQuote.send(amount: BigDecimal?, address: String?, memo: String = "") = update(
+    private fun ZcashSendFeeQuote.send(
+        amount: BigDecimal?,
+        address: String?,
+        memo: String = "",
+        paysPublicly: Boolean = false,
+    ) = update(
         amount = SendAmountService.State(amount, null, BigDecimal.TEN, canBeSend = amount != null),
         address = SendZCashAddressService.State(
             address = address?.let(::Address),
             addressType = null,
             addressError = null,
             canBeSend = address != null,
+            paysPublicly = paysPublicly,
         ),
         memo = memo,
     )

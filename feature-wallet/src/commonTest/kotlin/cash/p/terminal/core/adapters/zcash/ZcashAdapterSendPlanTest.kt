@@ -6,6 +6,7 @@ import cash.p.terminal.core.ZcashFeeEstimate
 import cash.p.terminal.core.ZcashMaxSendable
 import cash.p.terminal.core.managers.NotBroadcastException
 import cash.p.terminal.wallet.entities.TokenType.AddressSpecType
+import cash.p.zcash.AddressReceivers
 import cash.p.zcash.BroadcastResult
 import cash.p.zcash.MaxSendable
 import cash.p.zcash.PaymentOptions
@@ -14,12 +15,16 @@ import cash.p.zcash.PoolSet
 import cash.p.zcash.PreparedTransaction
 import cash.p.zcash.Recipient
 import cash.p.zcash.TransactionPlan
+import cash.p.zcash.ZcashAddressKind
 import cash.p.zcash.ZcashException
 import cash.p.zcash.ZcashSdk
 import cash.p.zcash.ZcashWallet
+import cash.p.zcash.addressKind
+import cash.p.zcash.addressReceivers
 import cash.p.zcash.deriveSpendingKey
 import cash.p.zcash.transactionId
 import io.mockk.coEvery
+import io.mockk.every
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -64,6 +69,7 @@ class ZcashAdapterSendPlanTest : ZcashAdapterTestFixture() {
     fun stubSdkKeyDerivation() {
         coEvery { ZcashSdk.deriveSpendingKey(any(), any(), any(), any()) } returns ByteArray(32)
         coEvery { ZcashSdk.transactionId(any()) } returns TX_ID
+        stubUnifiedRecipient(hasOrchard = true)
     }
 
     @Test
@@ -103,6 +109,33 @@ class ZcashAdapterSendPlanTest : ZcashAdapterTestFixture() {
         startAdapter(RecordingSigner())
 
         assertEquals(TRANSPARENT_POOL, quotedPools())
+    }
+
+    @Test
+    fun everyPlan_saplingUnifiedAddress_isPinnedToSapling() = runTest(dispatcher) {
+        stubUnifiedRecipient(hasOrchard = false)
+        startAdapter()
+
+        assertEquals(PoolsOfEveryPlan(quoted = SAPLING_POOL, paid = SAPLING_POOL), poolsOfEveryPlan(false))
+    }
+
+    @Test
+    fun everyPlan_saplingUnifiedAddressWithPublicOutputAllowed_leavesTheRecipientPoolOpen() = runTest(dispatcher) {
+        stubUnifiedRecipient(hasOrchard = false)
+        startAdapter()
+
+        assertEquals(PoolsOfEveryPlan(quoted = null, paid = null), poolsOfEveryPlan(true))
+    }
+
+    @Test
+    fun everyPlan_trezorAccount_staysTransparentWhateverIsAllowed() = runTest(dispatcher) {
+        stubTrezorAccount()
+        stubUnifiedRecipient(hasOrchard = false)
+        startAdapter(RecordingSigner())
+        val transparent = PoolsOfEveryPlan(quoted = TRANSPARENT_POOL, paid = TRANSPARENT_POOL)
+
+        assertEquals(transparent, poolsOfEveryPlan(false))
+        assertEquals(transparent, poolsOfEveryPlan(true))
     }
 
     @Test
@@ -501,6 +534,34 @@ class ZcashAdapterSendPlanTest : ZcashAdapterTestFixture() {
         return pools
     }
 
+    private fun stubUnifiedRecipient(hasOrchard: Boolean) {
+        every { ZcashSdk.addressKind(RECIPIENT, any()) } returns ZcashAddressKind.UNIFIED
+        every { ZcashSdk.addressReceivers(RECIPIENT, any()) } returns
+            AddressReceivers(hasTransparent = true, hasSapling = true, hasOrchard = hasOrchard)
+    }
+
+    private data class PoolsOfEveryPlan(val quoted: PoolSet?, val paid: PoolSet?)
+
+    private suspend fun poolsOfEveryPlan(allowPublicOutput: Boolean): PoolsOfEveryPlan {
+        val quoted = mutableListOf<PoolSet?>()
+        coEvery { zcashWallet.maxSendable(any(), any(), any(), any(), any()) } coAnswers {
+            quoted += arg<PoolSet?>(4)
+            SWEEP
+        }
+        planned.clear()
+        val amount = zec(40_000)
+        adapter.maxSendable(RECIPIENT, memo = "", allowPublicOutput)
+        adapter.estimateFee(amount, RECIPIENT, memo = "", allowPublicOutput)
+        adapter.send(amount, RECIPIENT, memo = "", allowPublicOutput)
+        adapter.signOffline(OfflineZcashSignRequest(amount, RECIPIENT, memo = "", allowPublicOutput))
+
+        assertEquals(3, planned.size)
+        return PoolsOfEveryPlan(
+            quoted = quoted.distinct().single(),
+            paid = planned.map { it.first.pools }.distinct().single(),
+        )
+    }
+
     private fun assertPlainSendSigned(recipient: Recipient, signer: RecordingSigner, options: PaymentOptions) {
         assertEquals(recipient to options, planned.last())
         assertArrayEquals(PLAIN_TX.bytes, signer.signed.single().bytes)
@@ -568,6 +629,7 @@ class ZcashAdapterSendPlanTest : ZcashAdapterTestFixture() {
         val SWEEP = MaxSendable(amount = 65_000, fee = 15_000, limitedBySize = false)
         val UNIFIED_POOLS = PoolSet.of(Pool.ORCHARD, Pool.IRONWOOD)
         val TRANSPARENT_POOL = PoolSet.of(Pool.TRANSPARENT)
+        val SAPLING_POOL = PoolSet.of(Pool.SAPLING)
         val BOUNDARY_MAX = MaxSendable(amount = 70_000, fee = 10_000, limitedBySize = false)
         val BOUNDARY_RECIPIENT = Recipient(RECIPIENT, BOUNDARY_MAX.amount, memo = null)
         val PREPARED = PreparedTransaction(byteArrayOf(1))

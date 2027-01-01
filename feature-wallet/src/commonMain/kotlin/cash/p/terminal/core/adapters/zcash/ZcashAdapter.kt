@@ -350,10 +350,6 @@ class ZcashAdapter(
 
     override val spendsPostQuantum: Boolean = Pool.POST_QUANTUM in sourcePools
 
-    // A Trezor account can only sign a transparent bundle, so a UA recipient must be paid
-    // into its transparent receiver rather than a shielded one.
-    private val recipientPools = if (isTrezorAccount) PoolSet.of(Pool.TRANSPARENT) else null
-
     private val balance: Balance
         get() = poolBalance?.forSpec(addressSpecTyped) ?: Balance()
 
@@ -803,27 +799,33 @@ class ZcashAdapter(
 
     // region send
 
-    override suspend fun validate(address: String): ZCashAddressType {
+    override suspend fun validate(address: String, allowPublicOutput: Boolean): ZCashAddressType {
         val trimmed = address.trim()
         val kind = zcashAddressKind(trimmed) ?: throw ZcashError.InvalidAddress
-        recipientRefusal(kind, trimmed)?.let { throw it }
+        recipientRefusal(kind, trimmed, allowPublicOutput)?.let { throw it }
         return kind.toZCashAddressType()
     }
 
     /** Why this wallet would refuse to pay [address], as [validate] reports it; null when it would pay. */
-    fun recipientRefusal(address: String): ZcashError? {
+    fun recipientRefusal(address: String, allowPublicOutput: Boolean = false): ZcashError? {
         val trimmed = address.trim()
         val kind = zcashAddressKind(trimmed) ?: return ZcashError.InvalidAddress
-        return recipientRefusal(kind, trimmed)
+        return recipientRefusal(kind, trimmed, allowPublicOutput)
     }
 
-    private fun recipientRefusal(kind: ZcashAddressKind, trimmed: String): ZcashError? = when {
+    private fun recipientRefusal(
+        kind: ZcashAddressKind,
+        trimmed: String,
+        allowPublicOutput: Boolean,
+    ): ZcashError? = when {
         isOwnReceiveAddress(trimmed, kind) -> ZcashError.SendToSelfNotAllowed
         isTrezorAccount -> trezorRecipientRefusal(kind, trimmed)
         isLedgerAccount -> ledgerRecipientRefusal(kind, trimmed)
         else -> null
     } ?: texRefusal()?.takeIf { kind == ZcashAddressKind.TEX }
-        ?: ZcashError.SaplingPoolClosed.takeIf { isClosedSaplingRecipient(trimmed, kind) }
+        ?: ZcashError.SaplingPoolClosed.takeIf {
+            isClosedSaplingRecipient(trimmed, kind) && !(allowPublicOutput && paysPublicly(trimmed))
+        }
 
     private fun isOwnReceiveAddress(trimmed: String, kind: ZcashAddressKind): Boolean =
         if (kind == ZcashAddressKind.TRANSPARENT) trimmed == receiveAddress
@@ -833,6 +835,24 @@ class ZcashAdapter(
         if (!saplingPoolClosedFlow.value || sourcePools.contains(Pool.SAPLING)) return false
         return kind == ZcashAddressKind.SAPLING ||
             (kind == ZcashAddressKind.UNIFIED && !isTrezorAccount && isSaplingOnlyZcashRecipient(trimmed))
+    }
+
+    override fun paysPublicly(address: String): Boolean {
+        val trimmed = address.trim()
+        return !isLedgerAccount &&
+            zcashAddressKind(trimmed) == ZcashAddressKind.UNIFIED &&
+            isClosedSaplingRecipient(trimmed, ZcashAddressKind.UNIFIED) &&
+            zcashAddressReceivers(trimmed)?.hasTransparent == true
+    }
+
+    /**
+     * A Trezor signs a transparent bundle only, so it pays the transparent receiver of a UA. For the others the SDK
+     * may pay that receiver once Sapling is closed: pinning Sapling makes it refuse instead.
+     */
+    private fun recipientPools(address: String, allowPublicOutput: Boolean): PoolSet? = when {
+        isTrezorAccount -> PoolSet.of(Pool.TRANSPARENT)
+        !allowPublicOutput && isSaplingOnlyZcashRecipient(address) -> PoolSet.of(Pool.SAPLING)
+        else -> null
     }
 
     private fun ZcashAddressKind.toZCashAddressType(): ZCashAddressType = when (this) {
@@ -892,17 +912,28 @@ class ZcashAdapter(
         return if (supported) null else ZcashError.TrezorFirmwareRequired(trezorDevice?.model)
     }
 
-    override suspend fun send(amount: BigDecimal, address: String, memo: String): BroadcastResult {
+    override suspend fun send(
+        amount: BigDecimal,
+        address: String,
+        memo: String,
+        allowPublicOutput: Boolean,
+    ): BroadcastResult {
         val trimmedAddress = address.trim()
         zcashLogger.d { "Send started" }
         val summary = beforeBroadcast { SendSummary(listOf(trimmedAddress), amount.convertZecToZatoshi()) }
-        return broadcastSigned(summary) { zcash, id -> zcash.preparePayment(id, amount, trimmedAddress, memo) }
+        return broadcastSigned(summary) { zcash, id ->
+            zcash.preparePayment(id, recipient(amount, trimmedAddress, memo, allowPublicOutput))
+        }
     }
 
-    override suspend fun estimateFee(amount: BigDecimal, address: String, memo: String): ZcashFeeEstimate = try {
-        val trimmedAddress = address.trim()
+    override suspend fun estimateFee(
+        amount: BigDecimal,
+        address: String,
+        memo: String,
+        allowPublicOutput: Boolean,
+    ): ZcashFeeEstimate = try {
         walletOrNull { zcash, id ->
-            val prepared = zcash.preparePayment(id, amount, trimmedAddress, memo)
+            val prepared = zcash.preparePayment(id, recipient(amount, address, memo, allowPublicOutput))
             ZcashFeeEstimate.Planned(zcash.plan(prepared).fee.convertZatoshiToZec())
         } ?: ZcashFeeEstimate.Unavailable
     } catch (e: CancellationException) {
@@ -916,10 +947,20 @@ class ZcashAdapter(
         ZcashFeeEstimate.Unavailable
     }
 
-    override suspend fun maxSendable(address: String, memo: String): ZcashMaxSendable? = walletOrNull { zcash, id ->
+    override suspend fun maxSendable(
+        address: String,
+        memo: String,
+        allowPublicOutput: Boolean,
+    ): ZcashMaxSendable? = walletOrNull { zcash, id ->
         val trimmed = address.trim()
         try {
-            val max = zcash.maxSendable(id, trimmed, memo.takeIf { it.isNotBlank() }, sendOptions, recipientPools)
+            val max = zcash.maxSendable(
+                account = id,
+                address = trimmed,
+                memo = memo.takeIf { it.isNotBlank() },
+                options = sendOptions,
+                pools = recipientPools(trimmed, allowPublicOutput),
+            )
             ZcashMaxSendable(max.amount.convertZatoshiToZec(), max.limitedBySize)
         } catch (e: ZcashException) {
             zcashLogger.d { "Max sendable failed error=${e.zcashErrorName}" }
@@ -932,14 +973,8 @@ class ZcashAdapter(
      * A plain plan for the maximum may leave a note behind, so it is sent as amount + fee paid by the
      * recipient. The SDK charges its own fee on that form: only the same fee delivers exactly [amount].
      */
-    private suspend fun ZcashWallet.preparePayment(
-        account: Int,
-        amount: BigDecimal,
-        address: String,
-        memo: String,
-    ): PreparedTransaction {
-        val recipient = recipient(amount, address, memo)
-        val max = maxSendableOrNull(account, address, recipient.memo)
+    private suspend fun ZcashWallet.preparePayment(account: Int, recipient: Recipient): PreparedTransaction {
+        val max = maxSendableOrNull(account, recipient)
         if (max != null && max.amount > 0 && max.amount == recipient.amount) {
             val sweep = prepareOrInsufficient(
                 account,
@@ -952,9 +987,9 @@ class ZcashAdapter(
     }
 
     /** Spending every note can fail where spending some would not, so this never blocks a send. */
-    private suspend fun ZcashWallet.maxSendableOrNull(account: Int, address: String, memo: String?): MaxSendable? =
+    private suspend fun ZcashWallet.maxSendableOrNull(account: Int, recipient: Recipient): MaxSendable? =
         try {
-            maxSendable(account, address, memo, sendOptions, recipientPools)
+            maxSendable(account, recipient.address, recipient.memo, sendOptions, recipient.pools)
         } catch (e: ZcashException) {
             zcashLogger.d { "Max sendable failed error=${e.zcashErrorName}" }
             null
@@ -1054,9 +1089,9 @@ class ZcashAdapter(
 
     override suspend fun signOffline(request: OfflineSignRequest): SignedOfflineZcashTransaction {
         require(request is OfflineZcashSignRequest) { "OfflineZcashSignRequest is required" }
-        val trimmedAddress = request.address.trim()
         return requireWallet { zcash, id ->
-            val prepared = zcash.preparePayment(id, request.amount, trimmedAddress, request.memo)
+            val recipient = recipient(request.amount, request.address, request.memo, request.allowPublicOutput)
+            val prepared = zcash.preparePayment(id, recipient)
             val plan = zcash.plan(prepared)
             if (plan.steps > 1) throw ZcashError.TexOfflineNotSupported
             val raw = zcash.extract(sign(zcash, id, prepared))
@@ -1087,7 +1122,12 @@ class ZcashAdapter(
         }.toBroadcastResult(txHash)
     }
 
-    private fun recipient(amount: BigDecimal, address: String, memo: String): Recipient {
+    private fun recipient(
+        amount: BigDecimal,
+        address: String,
+        memo: String,
+        allowPublicOutput: Boolean,
+    ): Recipient {
         val trimmed = address.trim()
         // A memo rides in a shielded output the planner silently drops for a transparent one.
         if (isTrezorAccount && memo.isNotBlank()) {
@@ -1098,7 +1138,7 @@ class ZcashAdapter(
             address = trimmed,
             amount = amount.convertZecToZatoshi(),
             memo = memo.takeIf { it.isNotBlank() },
-            pools = recipientPools,
+            pools = recipientPools(trimmed, allowPublicOutput),
         )
     }
 

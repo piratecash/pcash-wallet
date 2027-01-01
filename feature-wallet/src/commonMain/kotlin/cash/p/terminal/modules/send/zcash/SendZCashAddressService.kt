@@ -13,7 +13,8 @@ import cash.p.terminal.resources.Send_Error_SendToSelf
 import cash.p.terminal.resources.SwapSettings_Error_InvalidAddress
 
 class SendZCashAddressService(
-    private val adapter: ISendZcashAdapter
+    private val adapter: ISendZcashAdapter,
+    private val allowPublicOutput: Boolean = false,
 ) {
     var address: Address? = null
         private set
@@ -40,7 +41,7 @@ class SendZCashAddressService(
         val address = this.address ?: return
 
         try {
-            addressType = adapter.validate(address.hex)
+            addressType = adapter.validate(address.hex, allowPublicOutput)
             postQuantumUnseen = adapter.isUnseenOwnPostQuantum(address.hex)
         } catch (e: Exception) {
             addressError = getError(e)
@@ -73,6 +74,8 @@ class SendZCashAddressService(
         addressError = addressError,
         canBeSend = address != null && addressError == null,
         postQuantumUnseen = postQuantumUnseen,
+        paysPublicly = allowPublicOutput && addressError == null &&
+            address?.hex?.let(adapter::paysPublicly) == true,
     )
 
     data class State(
@@ -81,5 +84,6 @@ class SendZCashAddressService(
         val addressError: Throwable?,
         val canBeSend: Boolean,
         val postQuantumUnseen: Boolean = false,
+        val paysPublicly: Boolean = false,
     )
 }

@@ -23,7 +23,7 @@ internal fun Scope.sendZCashViewModel(
         coinCode = wallet.coin.code,
         availableBalance = availableBalance
     )
-    val addressService = SendZCashAddressService(adapter)
+    val addressService = SendZCashAddressService(adapter, allowPublicOutput = true)
     val memoService = SendZCashMemoService(
         memoSupportedByAccount = wallet.account.type !is AccountType.TrezorDevice
     )

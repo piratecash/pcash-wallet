@@ -17,8 +17,6 @@ class AddressParserViewModel(
     prefilledData: PrefilledData?
 ) :
     ViewModel(), TextPreprocessor {
-    private var lastEnteredText: String? = null
-
     var amountUnique by mutableStateOf(prefilledData?.amount?.let { AmountUnique(it) })
         private set
     var memoUnique by mutableStateOf(prefilledData?.memo?.let {
@@ -30,17 +28,9 @@ class AddressParserViewModel(
         get() = AddressInputState(this, amountUnique, MemoPrefill(memoUnique, ::acknowledgeMemo))
 
     override fun process(text: String): String {
-        var processed = text
-        if (lastEnteredText.isNullOrBlank()) {
-            // Full address validation is still handled in AddressViewModel.
-            val addressData = parser.parse(text)
-            val addressUri = (addressData as? AddressUriResult.Uri)?.addressUri
-            processed = addressUri?.applyPrefill() ?: processed
-        }
-
-        lastEnteredText = text
-
-        return processed
+        // Full address validation is still handled in AddressViewModel.
+        val addressUri = (parser.parse(text.trim()) as? AddressUriResult.Uri)?.addressUri
+        return addressUri?.applyPrefill() ?: text
     }
 
     fun acknowledgeMemo(id: Long) {

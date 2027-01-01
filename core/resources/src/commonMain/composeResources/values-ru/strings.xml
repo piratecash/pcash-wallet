@@ -2410,6 +2410,8 @@
     <string name="zcash_shield_confirm_text">%1$s переместится на ваш Unified-адрес.\nМонет: %2$d\nКомиссия: %3$s\nПоступит: %4$s</string>
     <string name="zcash_receive_post_quantum_server_unsupported">Сервер не поддерживает постквантовые адреса — входящие платежи появятся после переключения на сервер с поддержкой.</string>
     <string name="send_zcash_sapling_pool_closed">Пул Sapling больше не принимает новые пополнения после обновления NU8. Используйте unified-адрес или прозрачный адрес, либо отправьте из кошелька Sapling.</string>
+    <string name="send_zcash_public_transfer">Этот перевод будет публичным: сумму и адрес получателя увидит любой.</string>
+    <string name="send_zcash_memo_rejected">К этому переводу нельзя добавить memo. Удалите его, чтобы продолжить.</string>
     <string name="send_failed_offline_prompt_title">Транзакция не отправлена</string>
     <string name="send_failed_offline_prompt_message">Подписать транзакцию офлайн и отправить позже?</string>
 
