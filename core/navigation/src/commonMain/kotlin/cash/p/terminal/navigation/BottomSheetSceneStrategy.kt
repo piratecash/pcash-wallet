@@ -8,7 +8,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SheetState
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -47,7 +48,10 @@ internal class BottomSheetScene<T : Any>(
         // The sheet's own window would sit above the lock overlay: keep the entry on the stack but
         // do not compose the sheet while locked.
         if (!isLocked.value) {
-            val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+            val state = rememberBottomSheetState(
+                initialValue = SheetValue.Hidden,
+                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+            )
             DisposableEffect(state) {
                 sheetState = state
                 onDispose {

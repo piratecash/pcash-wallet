@@ -46,7 +46,7 @@ internal class SessionBeamReceiveAddressProvider(
             (session?.wallet?.state ?: flowOf(null)).map { matchingSession(account) to initializing }
         }
         .distinctUntilChanged()
-        .map { Unit }
+        .map { }
 
     override suspend fun receiveAddress(account: Account, type: BeamAddressType): BeamReceiveAddress =
         withContext(dispatcherProvider.io) {

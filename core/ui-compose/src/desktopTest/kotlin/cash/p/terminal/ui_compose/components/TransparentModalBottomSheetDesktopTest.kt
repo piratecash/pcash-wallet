@@ -2,7 +2,6 @@ package cash.p.terminal.ui_compose.components
 
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -11,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.runComposeUiTest
 import cash.p.terminal.ui_compose.ModalOverlayTracker
 import cash.p.terminal.ui_compose.TransparentModalBottomSheet
+import cash.p.terminal.ui_compose.rememberExpandedSheetState
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import kotlin.test.Test
 import kotlin.test.assertFalse
@@ -27,7 +27,7 @@ class TransparentModalBottomSheetDesktopTest {
                 if (open) {
                     TransparentModalBottomSheet(
                         onDismissRequest = { open = false },
-                        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                        sheetState = rememberExpandedSheetState(),
                     ) {
                         Text("Sheet body")
                     }

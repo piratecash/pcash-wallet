@@ -1,11 +1,13 @@
 package cash.p.terminal.network.binance.api
 
 import cash.p.terminal.network.binance.data.TokenBalance
-import cash.p.terminal.network.data.NetworkLogger
+import co.touchlab.kermit.Logger
 import java.math.BigInteger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+
+private val logger = Logger.withTag("BinanceApi")
 
 internal class BinanceApiImpl(
     private val ethereumRpcApi: EthereumRpcApi
@@ -90,7 +92,7 @@ internal class BinanceApiImpl(
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (throwable: Throwable) {
-                NetworkLogger.debug("BinanceApi error for url: $url", throwable)
+                logger.d(throwable) { "Error for url: $url" }
             }
         }
         return null

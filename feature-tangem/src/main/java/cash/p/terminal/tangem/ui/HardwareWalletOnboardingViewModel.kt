@@ -178,12 +178,9 @@ internal class HardwareWalletOnboardingViewModel(
                 if (backupHardwareWalletUseCase.isBackupFinished() && lastScanResponse != null && accountName != null) {
                     createHardwareWalletUseCase(
                         accountName = accountName!!,
-                        // added backup count to response
-                        scanResponse = lastScanResponse.copy(
-                            card = lastScanResponse.card.copy(
-                                backupStatus = result.data.backupStatus
-                            )
-                        )
+                        scanResponse = lastScanResponse,
+                        // The card was scanned before the backup, so its own status is outdated.
+                        backupStatus = result.data.backupStatus
                     )
                     _uiState.value = _uiState.value.copy(
                         success = true

@@ -725,7 +725,7 @@
     <string name="swap_fixed_rate_unavailable_amount">Indisponível para este valor</string>
     <string name="swap_fixed_rate_info">Com uma taxa variável, o valor a receber pode mudar antes de o swap terminar. Uma taxa fixa trava o valor por tempo limitado, geralmente a um preço um pouco pior.</string>
     <string name="swap_fixed_rate_warning">O valor a receber fica travado, mas %1$s executa o swap de acordo com as próprias condições.</string>
-    <string name="swap_fixed_rate_warning_difference">A taxa é %1$s% pior que a variável.</string>
+    <string name="swap_fixed_rate_warning_difference">A taxa é %1$s pior que a variável.</string>
     <string name="swap_fixed_rate_term_time">Entendo que a taxa vale por tempo limitado: se os fundos chegarem a %1$s mais tarde, o swap pode parar</string>
     <string name="swap_fixed_rate_term_support">Entendo que o swap pode travar e que somente o suporte de %1$s pode devolver os fundos ou continuar o swap</string>
     <string name="swap_fixed_rate_term_no_cancel">Entendo que a P.CASH não pode cancelar nem reembolsar o swap</string>

@@ -85,6 +85,5 @@ kotlin {
 }
 
 dependencies {
-    add("desktopTestRuntimeOnly", compose.desktop.currentOs)
-    add("desktopTestImplementation", compose.desktop.uiTestJUnit4)
+    add("desktopTestImplementation", libs.compose.multiplatform.ui.test.junit4)
 }

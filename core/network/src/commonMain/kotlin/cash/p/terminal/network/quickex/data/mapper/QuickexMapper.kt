@@ -1,6 +1,5 @@
 package cash.p.terminal.network.quickex.data.mapper
 
-import cash.p.terminal.network.data.NetworkLogger
 import cash.p.terminal.network.quickex.data.entity.NewTransactionQuickexResponseDto
 import cash.p.terminal.network.quickex.data.entity.QuickexInstrumentDto
 import cash.p.terminal.network.quickex.data.entity.QuickexRatesDto
@@ -17,6 +16,9 @@ import cash.p.terminal.network.quickex.domain.entity.QuickexInstrument
 import cash.p.terminal.network.quickex.domain.entity.QuickexRates
 import cash.p.terminal.network.quickex.domain.entity.Rules
 import cash.p.terminal.network.quickex.domain.entity.TransactionQuickexStatus
+import co.touchlab.kermit.Logger
+
+private val logger = Logger.withTag("QuickexMapper")
 
 internal class QuickexMapper {
     fun mapCurrencyDtoToCurrency(list: List<QuickexInstrumentDto>) =
@@ -103,7 +105,7 @@ internal class QuickexMapper {
         return try {
             OrderEventKind.valueOf(kind)
         } catch (e: IllegalArgumentException) {
-            NetworkLogger.error("Unknown OrderEventKind: $kind", e)
+            logger.e(e) { "Unknown OrderEventKind: $kind" }
             null
         }
     }

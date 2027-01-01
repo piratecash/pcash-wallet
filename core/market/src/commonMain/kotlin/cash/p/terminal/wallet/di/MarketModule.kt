@@ -3,7 +3,7 @@ package cash.p.terminal.wallet.di
 import cash.p.terminal.wallet.MarketKitWrapper
 import cash.p.terminal.wallet.favorites.MarketFavoritesManager
 import cash.p.terminal.wallet.managers.VirtualCoinMapper
-import cash.p.terminal.wallet.providers.RetrofitUtils
+import io.ktor.client.engine.okhttp.OkHttp
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.singleOf
 import org.koin.core.qualifier.named
@@ -15,7 +15,9 @@ internal const val MARKET_FAVORITES_DATA_STORE = "marketFavoritesDataStore"
 internal const val MARKET_FAVORITES_FILE_NAME = "market_favorites.preferences_pb"
 
 private val commonMarketModule = module {
-    single { RetrofitUtils(get(named(RETROFIT_OK_HTTP_CLIENT))) }
+    single(named(MARKET_HTTP_CLIENT)) {
+        marketHttpClient(OkHttp.create { preconfigured = get(named(MARKET_OK_HTTP_CLIENT)) })
+    }
 
     single { MarketFavoritesManager(get(named(MARKET_FAVORITES_DATA_STORE)), get()) }
 

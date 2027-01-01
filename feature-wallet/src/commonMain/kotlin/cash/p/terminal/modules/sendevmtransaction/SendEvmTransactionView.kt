@@ -156,7 +156,7 @@ fun SectionView(viewItems: List<ViewItem>, navigation: HSNavigation) {
             is ViewItem.Input -> TitleValueHex(item.title, item.value.shorten(), item.value)
             is ViewItem.TokenItem -> Token(item)
             is ViewItem.Fee -> DataFieldFee(
-                item.networkFee.primary.getFormattedPlain() ?: "---",
+                item.networkFee.primary.getFormattedPlain(),
                 item.networkFee.secondary?.getFormattedPlain() ?: "---"
             )
             is ViewItem.Alert -> Unit // drawn above the card

@@ -32,7 +32,6 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import cash.p.terminal.resources.Button_Understand
 import cash.p.terminal.resources.Res
@@ -132,7 +131,7 @@ internal fun DesktopPasswordField(
                 pasteEnabled = false,
                 showDeleteButton = false,
                 state = state,
-                visualTransformation = PasswordVisualTransformation(),
+                isMasked = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 onValueChange = onValueChange,
             )

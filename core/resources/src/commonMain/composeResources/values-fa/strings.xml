@@ -725,7 +725,7 @@
     <string name="swap_fixed_rate_unavailable_amount">برای این مبلغ در دسترس نیست</string>
     <string name="swap_fixed_rate_info">با نرخ شناور، مبلغ دریافتی ممکن است پیش از تکمیل مبادله تغییر کند. نرخ ثابت مبلغ را برای مدتی محدود قفل می‌کند، معمولاً با قیمتی کمی نامطلوب‌تر.</string>
     <string name="swap_fixed_rate_warning">مبلغ دریافتی قفل می‌شود، اما %1$s مبادله را طبق شرایط خود انجام می‌دهد.</string>
-    <string name="swap_fixed_rate_warning_difference">این نرخ %1$s% بدتر از نرخ شناور است.</string>
+    <string name="swap_fixed_rate_warning_difference">این نرخ %1$s بدتر از نرخ شناور است.</string>
     <string name="swap_fixed_rate_term_time">می‌دانم که نرخ برای مدتی محدود معتبر است: اگر وجوه دیرتر به %1$s برسد، ممکن است مبادله متوقف شود</string>
     <string name="swap_fixed_rate_term_support">می‌دانم که ممکن است مبادله گیر کند و فقط پشتیبانی %1$s می‌تواند وجوه را بازگرداند یا مبادله را ادامه دهد</string>
     <string name="swap_fixed_rate_term_no_cancel">می‌دانم که P.CASH نمی‌تواند مبادله را لغو یا وجه آن را بازگرداند</string>

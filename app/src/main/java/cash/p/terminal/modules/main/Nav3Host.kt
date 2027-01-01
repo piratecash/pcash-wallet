@@ -65,6 +65,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import org.jetbrains.compose.resources.StringResource
 import org.koin.core.context.GlobalContext
+import kotlin.coroutines.resume
 
 /** Root of the app's navigation; [isLocked] keeps sheets from drawing above the lock overlay. */
 @Composable
@@ -161,7 +162,7 @@ private suspend fun CustomSnackbar.awaitDismissEvent(): Int = suspendCancellable
     val callback = object : BaseTransientBottomBar.BaseCallback<CustomSnackbar?>() {
         override fun onDismissed(transientBottomBar: CustomSnackbar?, event: Int) {
             removeCallback(this)
-            if (continuation.isActive) continuation.resume(event, null)
+            if (continuation.isActive) continuation.resume(event)
         }
     }
     addCallback(callback)

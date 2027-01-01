@@ -16,7 +16,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -48,6 +47,7 @@ import cash.p.terminal.resources.ic_search
 import cash.p.terminal.resources.ic_calendar_24
 import cash.p.terminal.resources.transactions_calendar_period_selected
 import cash.p.terminal.resources.transactions_calendar_title
+import cash.p.terminal.ui_compose.rememberExpandedSheetState
 import cash.p.terminal.wallet.amount.BitcoinUnit
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -278,7 +278,7 @@ internal fun TransactionCalendarBottomSheet(
 ) {
     if (!period.sheetVisible) return
     val scope = rememberCoroutineScope()
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberExpandedSheetState()
     val hideThen: (() -> Unit) -> Unit = { action ->
         scope.launch { sheetState.hide() }.invokeOnCompletion { action() }
     }

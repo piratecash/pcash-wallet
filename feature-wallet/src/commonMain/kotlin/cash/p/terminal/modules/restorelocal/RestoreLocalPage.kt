@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.ExperimentalMaterialApi
@@ -239,12 +238,10 @@ private fun RestoreLocalScreen(
                         keyboardType = KeyboardType.Password,
                         imeAction = ImeAction.Done
                     ),
-                    keyboardActions = KeyboardActions(
-                        onDone = {
-                            keyboardController?.hide()
-                            viewModel.onImportClick()
-                        }
-                    ),
+                    onKeyboardAction = {
+                        keyboardController?.hide()
+                        viewModel.onImportClick()
+                    },
                     enabled = uiState.showButtonSpinner.not(),
                 )
                 VSpacer(32.dp)

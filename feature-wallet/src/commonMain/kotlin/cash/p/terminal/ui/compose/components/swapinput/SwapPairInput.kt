@@ -17,8 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
@@ -36,22 +34,18 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.SubcomposeLayout
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -59,7 +53,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import cash.p.terminal.modules.amount.AmountField
 import cash.p.terminal.modules.amount.SatsVisualTransformation
+import cash.p.terminal.modules.amount.textFieldWidth
 import cash.p.terminal.modules.amount.previewSatsTransformation
 import cash.p.terminal.modules.multiswap.FixedRateOffer
 import cash.p.terminal.modules.multiswap.FixedRateRowState
@@ -123,7 +119,7 @@ data class PairInputSide(
     val sats: SatsVisualTransformation? = null,
 ) {
     val shownCoinText: String
-        get() = sats?.filter(AnnotatedString(coinText))?.text?.text ?: coinText
+        get() = sats?.takeIf { coinText.isNotEmpty() }?.run { grouped(coinText) + unitSuffix } ?: coinText
 }
 
 data class SwapPairInputCallbacks(
@@ -433,7 +429,7 @@ private fun CoinField(
         minHeight = COIN_FIELD_HEIGHT,
         callbacks = callbacks,
         modifier = modifier,
-        visualTransformation = model.sats ?: VisualTransformation.None,
+        sats = model.sats,
     )
 }
 
@@ -459,12 +455,11 @@ private fun FiatField(model: PairInputSide, focused: Boolean, callbacks: FieldCa
             description = stringResource(Res.string.swap_amount_field_description, model.label, model.fiatCode),
             minHeight = FIAT_FIELD_HEIGHT,
             callbacks = callbacks,
-            // A text field is ~10 chars wide by default: sized to the amount, the percent follows it.
-            // On a narrow slot the amount keeps its width and the percent shrinks instead.
+            // The percent follows the amount. On a narrow slot the amount keeps its width and the percent shrinks instead.
             modifier = if (model.fiatPriceImpact == null) {
                 Modifier.weight(1f)
             } else {
-                Modifier.width(textWidth(model.fiatText, textStyle) + CURSOR_WIDTH)
+                Modifier.width(textFieldWidth(model.fiatText, textStyle))
             },
         )
         model.fiatPriceImpact?.let { impact ->
@@ -481,13 +476,6 @@ private fun FiatField(model: PairInputSide, focused: Boolean, callbacks: FieldCa
     }
 }
 
-@Composable
-private fun textWidth(text: String, style: TextStyle): Dp {
-    val measurer = rememberTextMeasurer()
-    return with(LocalDensity.current) { measurer.measure(text, style, maxLines = 1).size.width.toDp() }
-}
-
-private val CURSOR_WIDTH = 2.dp
 private val COIN_FIELD_HEIGHT = 40.dp
 private val FIAT_FIELD_HEIGHT = 34.dp
 
@@ -504,14 +492,14 @@ private fun AmountTextField(
     minHeight: Dp,
     callbacks: FieldCallbacks,
     modifier: Modifier = Modifier,
-    visualTransformation: VisualTransformation = VisualTransformation.None,
+    sats: SatsVisualTransformation? = null,
 ) {
     var value by remember { mutableStateOf(TextFieldValue(text = text)) }
     if (value.text != text) {
         value = TextFieldValue(text = text, selection = TextRange(text.length))
     }
     var cursorToEndOnFocus by remember { mutableStateOf(false) }
-    BasicTextField(
+    AmountField(
         modifier = modifier
             .semantics { contentDescription = description }
             .onFocusChanged {
@@ -533,11 +521,9 @@ private fun AmountTextField(
             if (textChanged) callbacks.onText(newValue.text)
         },
         textStyle = textStyle,
-        visualTransformation = visualTransformation,
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        cursorBrush = SolidColor(ComposeAppTheme.colors.brandDefault),
-        decorationBox = { innerTextField ->
+        sats = sats,
+        keyboardType = KeyboardType.Decimal,
+        decorator = { innerTextField ->
             Box(modifier = Modifier.defaultMinSize(minHeight = minHeight), contentAlignment = Alignment.CenterStart) {
                 if (value.text.isEmpty()) {
                     Text(text = placeholder, style = textStyle, color = ComposeAppTheme.colors.textSecondary)

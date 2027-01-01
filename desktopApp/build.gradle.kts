@@ -47,7 +47,8 @@ dependencies {
     implementation(enforcedPlatform(libs.okhttp.bom))
     implementation(platform(libs.koin.bom))
     implementation(libs.koin.core)
-    implementation(compose.desktop.currentOs)
+    implementation(libs.compose.multiplatform.foundation)
+    implementation(libs.compose.multiplatform.ui)
     testImplementation(kotlin("test"))
     testImplementation(libs.ledger.kit)
 }

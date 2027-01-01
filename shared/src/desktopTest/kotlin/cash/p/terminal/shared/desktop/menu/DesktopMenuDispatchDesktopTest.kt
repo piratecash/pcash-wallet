@@ -2,7 +2,6 @@ package cash.p.terminal.shared.desktop.menu
 
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -25,6 +24,7 @@ import cash.p.terminal.shared.main.DesktopMainPage
 import cash.p.terminal.shared.main.MainDestination
 import cash.p.terminal.ui_compose.ModalOverlayTracker
 import cash.p.terminal.ui_compose.TransparentModalBottomSheet
+import cash.p.terminal.ui_compose.rememberExpandedSheetState
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.IAccountManager
@@ -93,7 +93,7 @@ class DesktopMenuDispatchDesktopTest {
                 if (sheetOpen) {
                     TransparentModalBottomSheet(
                         onDismissRequest = { sheetOpen = false },
-                        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                        sheetState = rememberExpandedSheetState(),
                     ) { Text("Sheet") }
                 }
             }

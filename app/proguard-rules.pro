@@ -17,7 +17,6 @@
 -keep class cash.p.terminal.modules.contacts.ContactsRepository$ContactJson** { <fields>; <init>(...); }
 -keep class cash.p.terminal.entities.** { <fields>; <init>(...); }
 -keep class cash.p.terminal.wallet.models.** { <fields>; <init>(...); }
--keep class cash.p.terminal.wallet.providers.HistoricalCoinPriceResponse { <fields>; <init>(...); }
 -keep class cash.p.terminal.modules.multiswap.providers.AllBridgeAPI$Response$** { <fields>; <init>(...); }
 -keep class cash.p.terminal.modules.multiswap.providers.ThornodeAPI$Response$** { <fields>; <init>(...); }
 -keep class cash.p.terminal.widgets.MarketWidgetState { <fields>; <init>(...); }

@@ -10,7 +10,7 @@ plugins {
 }
 
 kotlin {
-    androidLibrary {
+    android {
         namespace = "cash.p.terminal.network"
         compileSdk = rootProject.ext.get("compile_sdk_version") as Int
         minSdk = rootProject.ext.get("min_sdk_version") as Int
@@ -26,6 +26,10 @@ kotlin {
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_11)
         }
+    }
+
+    compilerOptions {
+        freeCompilerArgs.add("-Xexpect-actual-classes")
     }
 
     // jvmCommon: settings of the OkHttp engine, shared by both JVM targets.
@@ -57,7 +61,6 @@ kotlin {
         }
         androidMain {
             dependencies {
-                implementation(libs.timber)
                 implementation(libs.koin.android)
             }
         }

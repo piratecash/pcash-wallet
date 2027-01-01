@@ -1,20 +1,25 @@
 package cash.p.terminal.wallet.models
 
-import com.google.gson.annotations.SerializedName
+import cash.p.terminal.network.data.serializers.FlexibleBigDecimalSerializer
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 import java.math.BigDecimal
 
+@Serializable
 data class MarketTicker(
     val base: String,
     val target: String,
-    @SerializedName("market_name")
+    @SerialName("market_name")
     val marketName: String,
-    @SerializedName("market_logo")
+    @SerialName("market_logo")
     val marketImageUrl: String?,
+    @Serializable(with = FlexibleBigDecimalSerializer::class)
     val volume: BigDecimal,
-    @SerializedName("volume_in_currency")
+    @SerialName("volume_in_currency")
+    @Serializable(with = FlexibleBigDecimalSerializer::class)
     val fiatVolume: BigDecimal,
-    @SerializedName("trade_url")
+    @SerialName("trade_url")
     val tradeUrl: String?,
-    @SerializedName("whitelisted")
+    @SerialName("whitelisted")
     val verified: Boolean
 )

@@ -28,12 +28,12 @@ import cash.p.terminal.wallet.entities.tonAsset
 import cash.p.terminal.wallet.useCases.WalletUseCase
 import com.tonapps.blockchain.ton.extensions.toByteArray
 import io.horizontalsystems.core.entities.BlockchainType
-import io.ktor.util.encodeBase64
 import org.ton.block.AddrStd
 import org.ton.cell.Cell
 import java.math.BigDecimal
 import java.math.BigInteger
 import co.touchlab.kermit.Logger
+import kotlin.io.encoding.Base64
 
 private val logger = Logger.withTag("StonFiProvider")
 
@@ -329,7 +329,7 @@ class StonFiProvider(
         destinationAddress = destinationAddress,
         queryId = queryId,
         slippage = slippage,
-        payload = payload.cell.toByteArray().encodeBase64(),
+        payload = Base64.encode(payload.cell.toByteArray()),
         gasBudget = payload.gasBudget,
     )
 

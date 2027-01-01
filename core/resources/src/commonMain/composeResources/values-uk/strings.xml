@@ -689,7 +689,7 @@
     <string name="swap_fixed_rate_unavailable_amount">Недоступний для цієї суми</string>
     <string name="swap_fixed_rate_info">За плаваючого курсу сума отримання може змінитися до завершення обміну. Фіксований курс закріплює суму на обмежений час, зазвичай трохи дорожче.</string>
     <string name="swap_fixed_rate_warning">Сума отримання фіксується, але обмін виконує %1$s на своїх умовах.</string>
-    <string name="swap_fixed_rate_warning_difference">Курс гірший за плаваючий на %1$s%.</string>
+    <string name="swap_fixed_rate_warning_difference">Курс гірший за плаваючий на %1$s.</string>
     <string name="swap_fixed_rate_term_time">Я розумію, що курс діє обмежений час: якщо кошти надійдуть до %1$s пізніше, обмін може зупинитися</string>
     <string name="swap_fixed_rate_term_support">Я розумію, що обмін може зависнути, і повернути кошти або продовжити обмін може лише підтримка %1$s</string>
     <string name="swap_fixed_rate_term_no_cancel">Я розумію, що P.CASH не може скасувати або повернути обмін</string>
@@ -1579,8 +1579,8 @@
     <string name="private_keys_zec_transparent_key_error">Не вдалося отримати прозорий ключ ZCash</string>
     <string name="private_key_conversion_monero_description">
 
-        &lt;p&gt;&lt;b&gt;Ми перетворили вашу сід-фразу з %d слів на стандарт Monero — 25 слів.&lt;/b&gt;&lt;/p&gt;
-        &lt;p&gt;Для відновлення гаманця в нашому додатку використовуйте вихідну фразу з &lt;b&gt;%d слів.&lt;/b&gt;&lt;/p&gt;
+        &lt;p&gt;&lt;b&gt;Ми перетворили вашу сід-фразу з %1$d слів на стандарт Monero — 25 слів.&lt;/b&gt;&lt;/p&gt;
+        &lt;p&gt;Для відновлення гаманця в нашому додатку використовуйте вихідну фразу з &lt;b&gt;%2$d слів.&lt;/b&gt;&lt;/p&gt;
         &lt;/p&gt;Якщо ж ви хочете відновити цей же гаманець в іншому додатку або сервісі, який не підтримує нестандартну кількість слів, використовуйте &lt;b&gt;25-слівну фразу у форматі Monero&lt;/b&gt;, яка вказана нижче.
 
     </string>

@@ -23,12 +23,12 @@ import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import cash.p.terminal.ui_compose.BottomSheetHeader
 import cash.p.terminal.ui_compose.TransparentModalBottomSheet
+import cash.p.terminal.ui_compose.rememberExpandedSheetState
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import kotlinx.coroutines.launch
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import androidx.compose.material3.rememberModalBottomSheetState as rememberM3SheetState
 
 @OptIn(ExperimentalTestApi::class)
 class WindowDesktopTest {
@@ -126,7 +126,7 @@ class WindowDesktopTest {
     @Composable
     private fun ScrollingHeaderSheetContent(sheet: ScrollingHeaderSheet) {
         if (!sheet.open) return
-        val state = rememberM3SheetState(skipPartiallyExpanded = true)
+        val state = rememberExpandedSheetState()
         val scope = rememberCoroutineScope()
         TransparentModalBottomSheet(
             onDismissRequest = {
@@ -173,7 +173,7 @@ class WindowDesktopTest {
         setWindowContent(host) {
             TransparentModalBottomSheet(
                 onDismissRequest = { dismissed++ },
-                sheetState = rememberM3SheetState(skipPartiallyExpanded = true),
+                sheetState = rememberExpandedSheetState(),
                 properties = ModalBottomSheetProperties(shouldDismissOnClickOutside = false),
             ) { Text("Fee warning") }
         }

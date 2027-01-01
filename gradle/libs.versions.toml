@@ -21,7 +21,7 @@ preferenceKtx = "1.2.1"
 qrose = "1.1.2"
 relinker = "1.4.5"
 reown = "v1.4.8-pcash.5"
-androidGradlePlugin = "9.1.1"
+androidGradlePlugin = "9.3.3"
 # web3j: 4.9.x hashes EIP-712 string[]/bytes[] wrongly, so stay on 5.x; but its abi TypeDecoder needs Java 9
 # BigInteger constructors (Android 13+), so ABI decoding that runs on every device must use ethereum-kit.
 coreVersion = "5.0.2"
@@ -46,8 +46,8 @@ profileinstaller = "1.4.1"
 benchmark = "1.5.0-alpha07"
 uiautomator = "2.3.0"
 recyclerview = "1.4.0"
-coil = "3.4.0"
-compottie = "2.3.3"
+coil = "3.7.0"
+compottie = "2.4.0"
 annotation = "1.9.1"
 lifecycle-viewmodel-compose = "2.10.0"
 resolutionJava = "v7.1.0"
@@ -177,6 +177,7 @@ compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
 compose-multiplatform-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "composeMultiplatform" }
 compose-multiplatform-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "composeMultiplatform" }
 compose-multiplatform-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "composeMultiplatform" }
+compose-multiplatform-ui-test-junit4 = { module = "org.jetbrains.compose.ui:ui-test-junit4", version.ref = "composeMultiplatform" }
 compose-multiplatform-ui-tooling-preview = { module = "org.jetbrains.compose.ui:ui-tooling-preview", version.ref = "composeMultiplatform" }
 compose-multiplatform-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "composeResources" }
 compose-multiplatform-material = { module = "org.jetbrains.compose.material:material", version.ref = "composeMultiplatform" }

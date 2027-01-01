@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -63,6 +62,7 @@ import cash.p.terminal.resources.coin_unit_price
 import cash.p.terminal.resources.ic_market_arrow_down_up
 import cash.p.terminal.resources.ic_market_chevron_down
 import cash.p.terminal.resources.ic_market_wallet
+import cash.p.terminal.ui_compose.components.AppTextField
 import cash.p.terminal.ui_compose.components.HSCircularProgressIndicator
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import cash.p.terminal.wallet.coinImageUrl
@@ -237,7 +237,7 @@ internal fun AmountTextField(
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    BasicTextField(
+    AppTextField(
         value = text,
         onValueChange = { if (it != text) onValueChange(it) },
         modifier = modifier,
@@ -247,7 +247,7 @@ internal fun AmountTextField(
         singleLine = true,
         cursorBrush = SolidColor(ComposeAppTheme.colors.brandDefault),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        decorationBox = { field ->
+        decorator = { field ->
             Box(Modifier.height(44.dp), contentAlignment = Alignment.CenterStart) {
                 if (text.isEmpty()) {
                     MarketText("0", ComposeAppTheme.typography.title3, ComposeAppTheme.colors.textSecondary, 32)

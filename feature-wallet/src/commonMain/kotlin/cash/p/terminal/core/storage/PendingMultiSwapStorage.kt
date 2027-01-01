@@ -3,6 +3,7 @@ package cash.p.terminal.core.storage
 import cash.p.terminal.entities.PendingMultiSwap
 import cash.p.terminal.wallet.ActiveAccountState
 import io.horizontalsystems.core.DispatcherProvider
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -26,6 +27,7 @@ class PendingMultiSwapStorage(
     fun getByAccountId(accountId: String): Flow<List<PendingMultiSwap>> =
         router.account(accountId)?.pendingMultiSwapDao()?.getByAccountId(accountId) ?: flowOf(emptyList())
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     fun observeForActiveAccount(
         activeAccountStateFlow: Flow<ActiveAccountState>
     ): Flow<List<PendingMultiSwap>> =

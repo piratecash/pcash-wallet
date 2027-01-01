@@ -6,7 +6,7 @@ plugins {
 }
 
 kotlin {
-    androidLibrary {
+    android {
         namespace = "cash.p.terminal.qr.multipart"
         compileSdk = rootProject.ext.get("compile_sdk_version") as Int
         minSdk = rootProject.ext.get("min_sdk_version") as Int

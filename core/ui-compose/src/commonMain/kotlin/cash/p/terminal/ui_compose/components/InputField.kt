@@ -10,9 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -44,7 +43,7 @@ fun InputField(
     enabled: Boolean = true,
     textStyle: TextStyle = ComposeAppTheme.typography.headline2,
     imeAction: ImeAction = ImeAction.Default,
-    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    onKeyboardAction: KeyboardActionHandler? = null,
     secureEntry: Boolean = false,
 ) {
     Column(modifier = modifier) {
@@ -64,7 +63,7 @@ fun InputField(
                     enabled = enabled,
                     textStyle = textStyle,
                     imeAction = imeAction,
-                    keyboardActions = keyboardActions,
+                    onKeyboardAction = onKeyboardAction,
                     secureEntry = secureEntry,
                 ),
             )
@@ -78,7 +77,7 @@ private data class InputFieldStyle(
     val enabled: Boolean,
     val textStyle: TextStyle,
     val imeAction: ImeAction,
-    val keyboardActions: KeyboardActions,
+    val onKeyboardAction: KeyboardActionHandler?,
     val secureEntry: Boolean,
 )
 
@@ -97,7 +96,7 @@ private fun InputFieldRow(
             .fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BasicTextField(
+        AppTextField(
             modifier = Modifier
                 .padding(start = 16.dp, end = if (showDeleteButton) 0.dp else 16.dp)
                 .weight(1f)
@@ -113,9 +112,9 @@ private fun InputFieldRow(
                 imeAction = style.imeAction,
                 autoCorrectEnabled = !style.secureEntry,
             ),
-            keyboardActions = style.keyboardActions,
+            onKeyboardAction = style.onKeyboardAction,
             cursorBrush = SolidColor(ComposeAppTheme.colors.brandDefault),
-            decorationBox = { innerTextField ->
+            decorator = { innerTextField ->
                 Box {
                     if (value.isEmpty()) {
                         body_disabled(

@@ -725,7 +725,7 @@
     <string name="swap_fixed_rate_unavailable_amount">Bu tutar için kullanılamıyor</string>
     <string name="swap_fixed_rate_info">Değişken kurda alacağınız tutar, swap tamamlanmadan değişebilir. Sabit kur tutarı sınırlı bir süre için kilitler; fiyat genellikle biraz daha kötüdür.</string>
     <string name="swap_fixed_rate_warning">Alacağınız tutar sabitlenir, ancak swap işlemini %1$s kendi koşullarıyla gerçekleştirir.</string>
-    <string name="swap_fixed_rate_warning_difference">Bu kur, değişken kurdan %1$s% kötü.</string>
+    <string name="swap_fixed_rate_warning_difference">Bu kur, değişken kurdan %1$s kötü.</string>
     <string name="swap_fixed_rate_term_time">Kurun sınırlı süre geçerli olduğunu anlıyorum: fonlar %1$s tarafına geç ulaşırsa swap durabilir</string>
     <string name="swap_fixed_rate_term_support">Swap işleminin takılabileceğini ve fonları yalnızca %1$s desteğinin iade edebileceğini veya işlemi sürdürebileceğini anlıyorum</string>
     <string name="swap_fixed_rate_term_no_cancel">P.CASH\u0027in swap işlemini iptal veya iade edemeyeceğini anlıyorum</string>

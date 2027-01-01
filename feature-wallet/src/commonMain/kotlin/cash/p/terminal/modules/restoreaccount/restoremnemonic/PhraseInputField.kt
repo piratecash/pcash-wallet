@@ -13,9 +13,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -24,20 +26,19 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import cash.p.terminal.core.IClipboardManager
+import cash.p.terminal.core.copiedTextOrNull
+import cash.p.terminal.core.getKoinInstance
 import cash.p.terminal.core.launchAfterClearingFocus
 import cash.p.terminal.modules.restoreaccount.restoremnemonic.RestoreMnemonicModule.WordItem
 import cash.p.terminal.modules.restoreaccount.restoremnemonic.RestoreMnemonicModule.WordSuggestions
@@ -47,6 +48,7 @@ import cash.p.terminal.resources.Send_Button_Paste
 import cash.p.terminal.resources.ic_delete_20
 import cash.p.terminal.ui.compose.Keyboard
 import cash.p.terminal.ui.compose.observeKeyboardState
+import cash.p.terminal.ui_compose.components.AppTextField
 import cash.p.terminal.ui_compose.components.ButtonSecondaryCircle
 import cash.p.terminal.ui_compose.components.ButtonSecondaryDefault
 import cash.p.terminal.ui_compose.components.body_disabled
@@ -93,14 +95,7 @@ private fun PhraseTextField(
     onValueChange: (TextFieldValue) -> Unit,
     onFocusChange: (Boolean) -> Unit,
 ) {
-    val style = SpanStyle(
-        color = ComposeAppTheme.colors.statusError,
-        fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        letterSpacing = 0.sp
-    )
-
-    BasicTextField(
+    AppTextField(
         modifier = Modifier
             .fillMaxWidth()
             .secureKeyboardEntry()
@@ -116,23 +111,9 @@ private fun PhraseTextField(
         ),
         maxLines = 6,
         cursorBrush = SolidColor(ComposeAppTheme.colors.brandDefault),
-        visualTransformation = {
-            try {
-                val annotatedString = buildAnnotatedString {
-                    append(it.text)
-
-                    invalidWordRanges.forEach { range ->
-                        addStyle(style = style, range.first, range.last + 1)
-                    }
-                }
-                TransformedText(annotatedString, OffsetMapping.Identity)
-            } catch (error: Throwable) {
-                error.printStackTrace()
-                TransformedText(it, OffsetMapping.Identity)
-            }
-        },
+        outputTransformation = invalidWordsHighlight(invalidWordRanges),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-        decorationBox = { innerTextField ->
+        decorator = { innerTextField ->
             if (textState.text.isEmpty()) {
                 body_disabled(
                     hint,
@@ -142,6 +123,26 @@ private fun PhraseTextField(
             innerTextField()
         },
     )
+}
+
+@Composable
+internal fun invalidWordsHighlight(wordRanges: List<IntRange>): OutputTransformation {
+    val ranges by rememberUpdatedState(wordRanges)
+    val style by rememberUpdatedState(
+        SpanStyle(
+            color = ComposeAppTheme.colors.statusError,
+            fontWeight = FontWeight.Normal,
+            fontSize = 16.sp,
+            letterSpacing = 0.sp
+        )
+    )
+    // One instance for all ranges: with a new one the field restarts the keyboard.
+    return remember {
+        OutputTransformation {
+            // The ranges of the previous text may not fit a text that was just made shorter.
+            ranges.filter { it.last < length }.forEach { addStyle(style, it.first, it.last + 1) }
+        }
+    }
 }
 
 @Composable
@@ -170,12 +171,11 @@ private fun PhraseInputActions(
                 coroutineScope.launchAfterClearingFocus(focusManager, onScanClick)
             }
 
-            val clipboardManager = LocalClipboardManager.current
             ButtonSecondaryDefault(
                 modifier = Modifier.padding(end = 16.dp),
                 title = stringResource(Res.string.Send_Button_Paste),
                 onClick = {
-                    clipboardManager.getText()?.text?.let { textInClipboard ->
+                    getKoinInstance<IClipboardManager>().copiedTextOrNull()?.let { textInClipboard ->
                         onTextReplace(TextFieldValue(textInClipboard, TextRange(textInClipboard.length)))
                     }
                 },

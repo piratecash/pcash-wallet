@@ -2,6 +2,7 @@ package cash.p.terminal.entities
 
 import androidx.room.Entity
 import androidx.room.ForeignKey
+import androidx.room.Index
 import cash.p.terminal.wallet.entities.AccountRecord
 import java.math.BigDecimal
 
@@ -14,7 +15,8 @@ import java.math.BigDecimal
         onUpdate = ForeignKey.CASCADE,
         onDelete = ForeignKey.CASCADE,
         deferred = true
-    )]
+    )],
+    indices = [Index("accountId")]
 )
 data class EnabledWalletCache(
     val tokenQueryId: String,

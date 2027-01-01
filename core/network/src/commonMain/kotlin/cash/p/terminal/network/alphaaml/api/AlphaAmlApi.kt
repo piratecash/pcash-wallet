@@ -2,13 +2,15 @@ package cash.p.terminal.network.alphaaml.api
 
 import cash.p.terminal.network.alphaaml.data.AlphaAmlResponse
 import cash.p.terminal.network.api.parseResponse
-import cash.p.terminal.network.data.NetworkLogger
+import co.touchlab.kermit.Logger
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.client.request.url
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+
+private val logger = Logger.withTag("AlphaAmlApi")
 
 class AlphaAmlApi(
     private val httpClient: HttpClient,
@@ -23,7 +25,8 @@ class AlphaAmlApi(
                 parameter("apiKey", apiKey)
             }.parseResponse<AlphaAmlResponse>()
         } catch (e: Exception) {
-            NetworkLogger.debug("AlphaAmlApi getRiskGrade error", e)
+            // The message of a failed request holds the URL with the address and the key
+            logger.d { "getRiskGrade error: ${e::class.simpleName}" }
             null
         }
     }

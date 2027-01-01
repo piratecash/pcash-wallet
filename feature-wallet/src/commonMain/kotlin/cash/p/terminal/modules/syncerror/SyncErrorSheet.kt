@@ -9,10 +9,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import cash.p.terminal.core.IClipboardManager
+import cash.p.terminal.core.getKoinInstance
 import cash.p.terminal.core.isEvm
 import cash.p.terminal.modules.btcblockchainsettings.BtcBlockchainSettingsPage
 import cash.p.terminal.modules.evmnetwork.EvmNetworkPage
@@ -274,11 +275,10 @@ internal expect fun rememberMailComposer(): (email: String, body: String) -> Boo
 internal fun rememberSupportMailAction(): (email: String, body: String) -> Unit {
     val sendMail = rememberMailComposer()
     val hudMessenger = rememberHudMessenger()
-    val clipboardManager = LocalClipboardManager.current
     val emailCopiedText = stringResource(Res.string.Hud_Text_EmailAddressCopied)
     return { email, body ->
         if (!sendMail(email, body)) {
-            clipboardManager.setText(AnnotatedString(email))
+            getKoinInstance<IClipboardManager>().copyText(email)
             hudMessenger.showSuccess(emailCopiedText)
         }
     }

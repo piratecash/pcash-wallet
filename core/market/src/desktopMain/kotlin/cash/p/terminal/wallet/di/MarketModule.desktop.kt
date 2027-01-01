@@ -35,7 +35,7 @@ internal actual fun platformMarketModule(): Module = module {
         Cache(desktopAppDataFile("market-http-cache"), HTTP_CACHE_SIZE_BYTES)
     }
 
-    single(named(RETROFIT_OK_HTTP_CLIENT)) {
+    single(named(MARKET_OK_HTTP_CLIENT)) {
         marketOkHttpClient(get<Cache>(named(MARKET_HTTP_CACHE)))
     }
 

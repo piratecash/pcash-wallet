@@ -55,6 +55,11 @@ subprojects {
             if (details.requested.group == 'org.bouncycastle' && matcher) {
                 details.useTarget("org.bouncycastle:${matcher.group(1)}-jdk15to18:$bouncycastleVersion")
             }
+            // A library built with a newer Kotlin must not raise the stdlib: R8 cannot read its metadata.
+            if (details.requested.group == 'org.jetbrains.kotlin' && details.requested.name == 'kotlin-stdlib'
+                    && details.requested.version > kotlin_version) {
+                details.useVersion(kotlin_version)
+            }
         }
     }
 
@@ -102,17 +107,7 @@ allprojects {
     repositories {
         google()
         mavenCentral()
-        maven { url "https://jitpack.io" }
-    }
-}
-
-gradle.projectsEvaluated {
-    subprojects.each { project ->
-        project.tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
-            compilerOptions {
-                freeCompilerArgs.add("-Xannotation-default-target=param-property")
-            }
-        }
+        maven { url = "https://jitpack.io" }
     }
 }
 

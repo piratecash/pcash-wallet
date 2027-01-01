@@ -13,9 +13,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import cash.p.terminal.ui_compose.rememberExpandedSheetState
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -137,7 +137,7 @@ private fun StatusInfoEntry(status: PoisonStatus) {
 fun AddressPoisoningInfoDialog(onDismiss: () -> Unit) {
     TransparentModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = rememberExpandedSheetState(),
     ) {
         BottomSheetSurface {
             AddressPoisoningInfoScreen(onClose = onDismiss)

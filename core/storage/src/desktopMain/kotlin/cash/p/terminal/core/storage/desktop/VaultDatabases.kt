@@ -10,6 +10,7 @@ import cash.p.terminal.core.storage.FavoriteCoin
 import cash.p.terminal.core.storage.LevelDaos
 import cash.p.terminal.core.storage.SharedDaos
 import cash.p.terminal.core.storage.migrations.EmergencyTransferTables
+import cash.p.terminal.core.storage.migrations.addEnabledWalletCacheAccountIndex
 import cash.p.terminal.core.storage.migrations.addSwapFixedRateColumn
 import cash.p.terminal.core.storage.migrations.createExcludedFromTotalWalletTable
 import cash.p.terminal.core.storage.migrations.createWalletConnectSentTransactionTable
@@ -54,7 +55,7 @@ import io.horizontalsystems.core.storage.LogEntry
 
 /** One account's data: it never moves, whichever level the account is visible from. */
 @Database(
-    version = 5,
+    version = 6,
     exportSchema = false,
     entities = [
         AccountRecord::class,
@@ -110,6 +111,9 @@ val ACCOUNT_DATABASE_MIGRATIONS: List<Migration> = listOf(
     },
     object : Migration(4, 5) {
         override fun migrate(connection: SQLiteConnection) = addSwapFixedRateColumn(connection)
+    },
+    object : Migration(5, 6) {
+        override fun migrate(connection: SQLiteConnection) = addEnabledWalletCacheAccountIndex(connection)
     },
 )
 

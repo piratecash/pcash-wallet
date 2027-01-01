@@ -1,7 +1,6 @@
 package cash.p.terminal.modules.contacts
 
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,6 +25,7 @@ import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.pin_set_for_delete_all_contacts
 import cash.p.terminal.ui_compose.TransparentModalBottomSheet
 import cash.p.terminal.ui_compose.components.InfoText
+import cash.p.terminal.ui_compose.rememberExpandedSheetState
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import io.horizontalsystems.core.IPinComponent
 import kotlinx.coroutines.flow.map
@@ -70,7 +70,7 @@ class AndroidDeleteContactsPinSettings(private val pinComponent: IPinComponent) 
         if (showDisableConfirmation) {
             TransparentModalBottomSheet(
                 onDismissRequest = { showDisableConfirmation = false },
-                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                sheetState = rememberExpandedSheetState(),
             ) {
                 ConfirmationBottomSheet(
                     title = stringResource(R.string.SettingsSecurity_DisablePin),

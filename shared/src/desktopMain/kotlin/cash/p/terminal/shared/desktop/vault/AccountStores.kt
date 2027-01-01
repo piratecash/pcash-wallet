@@ -217,7 +217,7 @@ internal class AccountStores(
             throw e
         }
         if (hasAccount) return store
-        store?.close()
+        store.close()
         chain.deletePointers(listOf(pointer.accountId))
         deleteStoreFiles(pointer.storageId)
         return null

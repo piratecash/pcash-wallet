@@ -69,11 +69,8 @@ kotlin {
         getByName("desktopTest") {
             dependencies {
                 implementation(libs.kotlin.test.junit)
+                runtimeOnly(libs.compose.multiplatform.ui)
             }
         }
     }
-}
-
-dependencies {
-    add("desktopTestRuntimeOnly", compose.desktop.currentOs)
 }

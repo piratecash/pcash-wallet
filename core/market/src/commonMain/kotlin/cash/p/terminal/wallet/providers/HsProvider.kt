@@ -1,29 +1,30 @@
 package cash.p.terminal.wallet.providers
 
+import cash.p.terminal.network.data.serializers.FlexibleNullableBigDecimalSerializer
 import cash.p.terminal.network.pirate.domain.enity.PriceChangeCoinInfo
 import cash.p.terminal.network.pirate.domain.repository.PiratePlaceRepository
+import cash.p.terminal.wallet.di.MARKET_HTTP_CLIENT
 import cash.p.terminal.wallet.models.CoinPrice
 import cash.p.terminal.wallet.models.MarketTicker
 import cash.p.terminal.wallet.models.RankMultiValue
-import io.reactivex.Single
-import kotlinx.coroutines.rx2.await
+import io.ktor.client.HttpClient
+import io.ktor.client.call.body
+import io.ktor.client.request.HttpRequestBuilder
+import io.ktor.client.request.get
+import io.ktor.client.request.header
+import io.ktor.client.request.parameter
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.Serializable
+import org.koin.core.qualifier.named
 import org.koin.java.KoinJavaComponent.inject
-import retrofit2.http.GET
-import retrofit2.http.Path
-import retrofit2.http.Query
 import java.math.BigDecimal
 
-class HsProvider(baseUrl: String, apiKey: String) {
+class HsProvider(private val baseUrl: String, private val apiKey: String) {
 
     private val piratePlaceRepository: PiratePlaceRepository by inject(PiratePlaceRepository::class.java)
-    private val retrofitUtils: RetrofitUtils by inject(RetrofitUtils::class.java)
 
     // TODO Remove old base URL https://api-dev.blocksdecoded.com/v1 and switch it to new servers
-    private val service by lazy {
-        retrofitUtils.build("${baseUrl}/v1/", mapOf("apikey" to apiKey))
-            .create(MarketService::class.java)
-    }
+    private val httpClient: HttpClient by inject(HttpClient::class.java, named(MARKET_HTTP_CLIENT))
 
     suspend fun getCoinPrices(
         coinUids: List<String>,
@@ -57,7 +58,7 @@ class HsProvider(baseUrl: String, apiKey: String) {
     ): HistoricalCoinPriceResponse {
         return try {
             withTimeout(2000) {
-                service.getHistoricalCoinPrice(coinGeckoUid, currencyCode, timestamp).await()
+                get("coins/$coinGeckoUid/price_history", currencyCode) { parameter("timestamp", timestamp) }
             }
         } catch (e: Exception) {
             val response = piratePlaceRepository.getCoinInfo(coinGeckoUid)
@@ -72,7 +73,7 @@ class HsProvider(baseUrl: String, apiKey: String) {
 
     suspend fun marketTickers(coinGeckoUid: String, currencyCode: String): List<MarketTicker> {
         return try {
-            service.getMarketTickers(coinGeckoUid, currencyCode).await()
+            get("exchanges/tickers/$coinGeckoUid", currencyCode)
         } catch (e: Exception) {
             piratePlaceRepository.getMarketTickers(coinGeckoUid).map {
                 MarketTicker(
@@ -89,36 +90,24 @@ class HsProvider(baseUrl: String, apiKey: String) {
         }
     }
 
-    fun rankMultiValueSingle(
-        type: String,
-        currencyCode: String
-    ): Single<List<RankMultiValue>> {
-        return service.getRankMultiValue(type, currencyCode)
-    }
+    suspend fun rankMultiValues(type: String, currencyCode: String): List<RankMultiValue> =
+        get("analytics/ranks", currencyCode) { parameter("type", type) }
 
-    internal interface MarketService {
-        @GET("coins/{coinUid}/price_history")
-        fun getHistoricalCoinPrice(
-            @Path("coinUid") coinUid: String,
-            @Query("currency") currencyCode: String,
-            @Query("timestamp") timestamp: Long,
-        ): Single<HistoricalCoinPriceResponse>
-
-        @GET("analytics/ranks")
-        fun getRankMultiValue(
-            @Query("type") type: String,
-            @Query("currency") currencyCode: String,
-        ): Single<List<RankMultiValue>>
-
-        @GET("exchanges/tickers/{coinUid}")
-        fun getMarketTickers(
-            @Path("coinUid") coinGeckoUid: String,
-            @Query("currency") currencyCode: String,
-        ): Single<List<MarketTicker>>
-    }
+    private suspend inline fun <reified T> get(
+        path: String,
+        currencyCode: String,
+        block: HttpRequestBuilder.() -> Unit = {},
+    ): T = httpClient.get("$baseUrl/v1/$path") {
+        header("apikey", apiKey)
+        parameter("currency", currencyCode)
+        block()
+    }.body()
 }
 
+/** An answer without a time or a price is not a failed request: it must not be replaced with the current price. */
+@Serializable
 data class HistoricalCoinPriceResponse(
-    val timestamp: Long,
-    val price: BigDecimal,
+    val timestamp: Long = 0,
+    @Serializable(with = FlexibleNullableBigDecimalSerializer::class)
+    val price: BigDecimal? = null,
 )

@@ -25,8 +25,6 @@ import kotlinx.coroutines.launch
 object WCDelegate : WalletKit.WalletDelegate, CoreClient.CoreDelegate {
     private val logger = Logger.withTag("WCDelegate")
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val _coreEvents: MutableSharedFlow<Core.Model> = MutableSharedFlow()
-    val coreEvents: SharedFlow<Core.Model> = _coreEvents.asSharedFlow()
 
     private val _walletEvents: MutableSharedFlow<Wallet.Model> = MutableSharedFlow()
     val walletEvents: SharedFlow<Wallet.Model> = _walletEvents.asSharedFlow()
@@ -146,13 +144,6 @@ object WCDelegate : WalletKit.WalletDelegate, CoreClient.CoreDelegate {
     override fun onSessionUpdateResponse(sessionUpdateResponse: Wallet.Model.SessionUpdateResponse) {
         scope.launch {
             _walletEvents.emit(sessionUpdateResponse)
-        }
-    }
-
-    override fun onPairingDelete(deletedPairing: Core.Model.DeletedPairing) {
-        // not working during pairing delete
-        scope.launch {
-            _coreEvents.emit(deletedPairing)
         }
     }
 

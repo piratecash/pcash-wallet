@@ -6,6 +6,7 @@ import cash.p.terminal.network.swaprepository.SwapProvider
 import cash.p.terminal.wallet.ActiveAccountState
 import cash.p.terminal.wallet.Token
 import io.horizontalsystems.core.DispatcherProvider
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -113,6 +114,7 @@ class SwapProviderTransactionsStorage(
     ): Flow<List<SwapProviderTransaction>> =
         dao(accountId)?.observeAllByAccount(accountId, limit) ?: flowOf(emptyList())
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     fun observeForActiveAccount(
         activeAccountStateFlow: Flow<ActiveAccountState>
     ): Flow<List<SwapProviderTransaction>> =

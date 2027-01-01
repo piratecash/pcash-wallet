@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace 'cash.p.terminal.baselineprofile'
+    namespace = 'cash.p.terminal.baselineprofile'
     compileSdk compile_sdk_version
 
     compileOptions {

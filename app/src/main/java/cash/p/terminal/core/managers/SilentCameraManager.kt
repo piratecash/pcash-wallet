@@ -70,13 +70,13 @@ class SilentCameraManager(
                     object : ImageCapture.OnImageSavedCallback {
                         override fun onImageSaved(output: ImageCapture.OutputFileResults) {
                             cameraProvider?.unbindAll()
-                            lifecycleOwner?.destroy()
+                            lifecycleOwner.destroy()
                             continuation.resume(Result.success(photoFile.absolutePath))
                         }
 
                         override fun onError(exception: ImageCaptureException) {
                             cameraProvider?.unbindAll()
-                            lifecycleOwner?.destroy()
+                            lifecycleOwner.destroy()
                             photoFile.delete()
                             continuation.resume(Result.failure(exception))
                         }

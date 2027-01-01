@@ -720,7 +720,7 @@
     <string name="swap_fixed_rate_unavailable_amount">No disponible para este importe</string>
     <string name="swap_fixed_rate_info">Con una tasa variable, el importe que recibes puede cambiar antes de que termine el intercambio. Una tasa fija bloquea el importe por tiempo limitado, normalmente a un precio algo peor.</string>
     <string name="swap_fixed_rate_warning">El importe que recibes queda fijado, pero %1$s ejecuta el intercambio según sus propias condiciones.</string>
-    <string name="swap_fixed_rate_warning_difference">La tasa es un %1$s% peor que la variable.</string>
+    <string name="swap_fixed_rate_warning_difference">La tasa es un %1$s peor que la variable.</string>
     <string name="swap_fixed_rate_term_time">Entiendo que la tasa es válida por tiempo limitado: si los fondos llegan a %1$s más tarde, el intercambio puede detenerse</string>
     <string name="swap_fixed_rate_term_support">Entiendo que el intercambio puede quedarse atascado y que solo el soporte de %1$s puede devolver los fondos o continuarlo</string>
     <string name="swap_fixed_rate_term_no_cancel">Entiendo que P.CASH no puede cancelar ni reembolsar el intercambio</string>

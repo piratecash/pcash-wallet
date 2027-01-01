@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -28,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import cash.p.terminal.ui_compose.components.AppTextField
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.TextRange
@@ -281,7 +281,7 @@ private fun NumberInputWithButtons(
         verticalAlignment = Alignment.CenterVertically
     ) {
 
-        BasicTextField(
+        AppTextField(
             modifier = Modifier
                 .padding(horizontal = 16.dp, vertical = 12.dp)
                 .weight(1f)

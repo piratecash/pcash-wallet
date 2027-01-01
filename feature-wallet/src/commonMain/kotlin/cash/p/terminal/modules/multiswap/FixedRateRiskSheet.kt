@@ -3,7 +3,6 @@ package cash.p.terminal.modules.multiswap
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,6 +38,7 @@ import cash.p.terminal.ui_compose.components.SheetButtons
 import cash.p.terminal.ui_compose.components.TextImportantWarning
 import cash.p.terminal.ui_compose.components.VSpacer
 import cash.p.terminal.ui_compose.components.subhead2_leah
+import cash.p.terminal.ui_compose.rememberExpandedSheetState
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import io.horizontalsystems.core.IAppNumberFormatter
 import kotlinx.coroutines.flow.Flow
@@ -106,7 +106,7 @@ internal fun roundedRateDifference(percent: BigDecimal): BigDecimal? = percent
 @Composable
 internal fun FixedRateRiskSheet(state: FixedRateSheetState, onEnable: () -> Unit, onDismiss: () -> Unit) {
     val scope = rememberCoroutineScope()
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberExpandedSheetState()
     val formatter = remember { getKoinInstance<IAppNumberFormatter>() }
     var checkedTerms by remember(state.providerTitle) { mutableStateOf(emptySet<Int>()) }
 
@@ -154,7 +154,7 @@ private fun FixedRateRiskContent(
 @Composable
 private fun FixedRateWarning(providerTitle: String, difference: String?) {
     val warning = stringResource(Res.string.swap_fixed_rate_warning, providerTitle)
-    val differenceText = difference?.let { stringResource(Res.string.swap_fixed_rate_warning_difference, it) }
+    val differenceText = difference?.let { stringResource(Res.string.swap_fixed_rate_warning_difference, "$it%") }
     TextImportantWarning(
         modifier = Modifier.padding(horizontal = 16.dp),
         title = stringResource(Res.string.common_attention),

@@ -15,11 +15,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -56,6 +54,7 @@ import cash.p.terminal.resources.zec_address_search_title
 import cash.p.terminal.resources.zec_address_search_total
 import cash.p.terminal.ui_compose.BottomSheetHeader
 import cash.p.terminal.ui_compose.TransparentModalBottomSheet
+import cash.p.terminal.ui_compose.components.AppTextField
 import cash.p.terminal.ui_compose.components.ButtonPrimaryTransparent
 import cash.p.terminal.ui_compose.components.ButtonPrimaryYellow
 import cash.p.terminal.ui_compose.components.ButtonSecondaryTransparent
@@ -67,6 +66,7 @@ import cash.p.terminal.ui_compose.components.VSpacer
 import cash.p.terminal.ui_compose.components.body_grey
 import cash.p.terminal.ui_compose.components.subhead2_grey
 import cash.p.terminal.ui_compose.components.subhead2_warning
+import cash.p.terminal.ui_compose.rememberExpandedSheetState
 import cash.p.terminal.ui_compose.theme.ColoredTextStyle
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import kotlinx.coroutines.launch
@@ -160,7 +160,7 @@ private fun AddressSearchBottomSheet(
     content: @Composable (close: () -> Unit) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberExpandedSheetState()
     val close: () -> Unit = { scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() } }
     TransparentModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -333,7 +333,7 @@ private fun BodyPrimary(text: String, modifier: Modifier = Modifier) {
 @Composable
 private fun CountInput(value: String, onValueChange: (String) -> Unit) {
     val shape = RoundedCornerShape(10.dp)
-    BasicTextField(
+    AppTextField(
         value = value,
         onValueChange = onValueChange,
         singleLine = true,
@@ -350,7 +350,7 @@ private fun CountInput(value: String, onValueChange: (String) -> Unit) {
             .clip(shape)
             .border(1.dp, ComposeAppTheme.colors.borderDefault, shape)
             .background(ComposeAppTheme.colors.backgroundBase),
-        decorationBox = { innerTextField ->
+        decorator = { innerTextField ->
             Box(
                 modifier = Modifier.fillMaxHeight().padding(horizontal = 12.dp),
                 contentAlignment = Alignment.CenterEnd,

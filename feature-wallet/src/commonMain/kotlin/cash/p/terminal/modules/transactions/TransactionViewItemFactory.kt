@@ -1025,7 +1025,7 @@ class TransactionViewItemFactory(
             getColoredValue(record.mainValue!!, ColorName.Lucian)
         }
         val secondaryValue =
-            singleValueSecondaryValue(record.mainValue!!, currencyValue)
+            singleValueSecondaryValue(record.mainValue, currencyValue)
 
         val subtitleResult = record.to?.let { to ->
             mappedSubtitle(to.first(), record.blockchainType, Res.string.Transactions_To)
@@ -1044,7 +1044,7 @@ class TransactionViewItemFactory(
             formattedTime = formatTime(record.timestamp),
             sentToSelf = record.sentToSelf,
             spam = record.spam,
-            icon = icon ?: singleValueIconType(record.mainValue!!)
+            icon = icon ?: singleValueIconType(record.mainValue)
         )
     }
 
@@ -1091,7 +1091,7 @@ class TransactionViewItemFactory(
     ): TransactionViewItem {
         val primaryValue = getColoredValue(record.mainValue!!, ColorName.Remus)
         val secondaryValue =
-            singleValueSecondaryValue(record.mainValue!!, currencyValue)
+            singleValueSecondaryValue(record.mainValue, currencyValue)
 
         val subtitleResult = record.from?.let { from ->
             mappedSubtitle(from, record.blockchainType, Res.string.Transactions_From)
@@ -1109,7 +1109,7 @@ class TransactionViewItemFactory(
             date = Date(record.timestamp * 1000),
             formattedTime = formatTime(record.timestamp),
             spam = record.spam,
-            icon = icon ?: singleValueIconType(record.mainValue!!)
+            icon = icon ?: singleValueIconType(record.mainValue)
         )
     }
 

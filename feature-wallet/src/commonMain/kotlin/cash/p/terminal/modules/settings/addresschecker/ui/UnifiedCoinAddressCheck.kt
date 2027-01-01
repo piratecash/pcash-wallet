@@ -25,7 +25,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -94,6 +93,7 @@ import cash.p.terminal.ui_compose.components.body_leah
 import cash.p.terminal.ui_compose.components.placeholderPainter
 import cash.p.terminal.ui.compose.components.coinIconPlate
 import cash.p.terminal.ui_compose.entities.DataState
+import cash.p.terminal.ui_compose.rememberExpandedSheetState
 import cash.p.terminal.ui_compose.theme.ComposeAppTheme
 import cash.p.terminal.wallet.imageUrl
 import coil3.compose.rememberAsyncImagePainter
@@ -115,7 +115,7 @@ fun UnifiedAddressCheckScreen(
 
     val coroutineScope = rememberCoroutineScope()
     val infoModalBottomSheetState =
-        rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        rememberExpandedSheetState()
     var bottomCheckInfo by remember { mutableStateOf<BottomCheckInfo?>(null) }
 
     val uiState = viewModel.uiState

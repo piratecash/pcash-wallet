@@ -15,7 +15,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
@@ -26,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import cash.p.terminal.ui_compose.components.SheetButtons
+import cash.p.terminal.ui_compose.rememberExpandedSheetState
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -146,8 +146,7 @@ fun NetworkFeeWarningOverlay(
 
     // Like the former dialog: only Back or the buttons close it, never a stray tap or swipe.
     val hideAllowed = remember { mutableStateOf(false) }
-    val sheetState = rememberModalBottomSheetState(
-        skipPartiallyExpanded = true,
+    val sheetState = rememberExpandedSheetState(
         confirmValueChange = remember { { value: SheetValue -> value != SheetValue.Hidden || hideAllowed.value } },
     )
     // While the sheet slides out, a second tap must not confirm the send again.

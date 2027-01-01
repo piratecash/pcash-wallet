@@ -2,6 +2,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     kotlin("multiplatform")
+    kotlin("plugin.serialization")
     id("com.android.kotlin.multiplatform.library")
     id(libs.plugins.kotlin.parcelize.get().pluginId)
     id(libs.plugins.devtools.ksp.get().pluginId)
@@ -49,12 +50,11 @@ kotlin {
 
                 implementation(libs.rxjava)
                 implementation(libs.kotlinx.coroutines.core)
-                implementation(libs.kotlinx.coroutines.rx2)
 
-                implementation(libs.retrofit)
-                implementation(libs.retrofit.gson)
-                implementation(libs.retrofit.scalars)
-                implementation(libs.retrofit.rxjava2)
+                implementation(libs.ktor.client.core)
+                implementation(libs.ktor.client.okhttp)
+                implementation(libs.ktor.client.content.negotiation)
+                implementation(libs.ktor.kotlinx.serialization)
                 implementation(libs.gson)
                 implementation(libs.okhttp.logging.interceptor)
 
@@ -92,6 +92,7 @@ kotlin {
                 implementation(libs.androidx.test.core)
                 implementation(libs.kotlin.test.junit)
                 implementation(libs.koin.android)
+                implementation(libs.ktor.client.mock)
             }
         }
     }

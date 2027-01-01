@@ -1,6 +1,10 @@
 package cash.p.terminal.ui.compose.components
 
 import androidx.compose.foundation.background
+import cash.p.terminal.core.IClipboardManager
+import cash.p.terminal.core.copiedTextOrNull
+import cash.p.terminal.core.getKoinInstance
+import cash.p.terminal.ui_compose.components.AppTextField
 import cash.p.terminal.ui_compose.components.plateBackground
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
@@ -12,7 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material.Text
@@ -26,11 +29,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalFocusManager
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cash.p.terminal.entities.Address
@@ -109,7 +110,7 @@ fun FormsInputAddress(
             verticalAlignment = Alignment.CenterVertically
         ) {
 
-            BasicTextField(
+            AppTextField(
                 modifier = Modifier
                     .focusRequester(focusRequester)
                     .padding(horizontal = 16.dp, vertical = 12.dp)
@@ -129,7 +130,7 @@ fun FormsInputAddress(
                 // scrolling; BEAM's offline tokens run into the thousands and scroll inside the field.
                 maxLines = ADDRESS_INPUT_MAX_LINES,
                 cursorBrush = SolidColor(ComposeAppTheme.colors.brandDefault),
-                decorationBox = { innerTextField ->
+                decorator = { innerTextField ->
                     if (value.isEmpty()) {
                         Text(
                             hint,
@@ -141,7 +142,6 @@ fun FormsInputAddress(
                     }
                     innerTextField()
                 },
-                visualTransformation = VisualTransformation.None,
                 keyboardOptions = KeyboardOptions.Default,
             )
 
@@ -220,14 +220,13 @@ fun FormsInputAddress(
                     )
                 }
 
-                val clipboardManager = LocalClipboardManager.current
                 ButtonSecondaryDefault(
                     modifier = Modifier
                         .padding(end = 16.dp)
                         .height(28.dp),
                     title = stringResource(Res.string.Send_Button_Paste),
                     onClick = {
-                        clipboardManager.getText()?.text?.let { textInClipboard ->
+                        getKoinInstance<IClipboardManager>().copiedTextOrNull()?.let { textInClipboard ->
                             val textProcessed = textPreprocessor.process(textInClipboard)
                             onValueChange.invoke(textProcessed)
                         }

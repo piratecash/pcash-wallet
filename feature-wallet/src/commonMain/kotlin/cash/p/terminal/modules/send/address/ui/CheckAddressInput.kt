@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -23,11 +22,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import cash.p.terminal.core.IClipboardManager
+import cash.p.terminal.core.copiedTextOrNull
+import cash.p.terminal.core.getKoinInstance
 import cash.p.terminal.core.launchAfterClearingFocus
 import cash.p.terminal.entities.Address
 import cash.p.terminal.navigation.HSNavigation
@@ -37,6 +37,7 @@ import cash.p.terminal.resources.Send_Button_Paste
 import cash.p.terminal.resources.ic_delete_20
 import cash.p.terminal.resources.ic_qr_scan_20
 import cash.p.terminal.resources.qr_scanner_title_smart_scan
+import cash.p.terminal.ui_compose.components.AppTextField
 import cash.p.terminal.ui_compose.components.ButtonSecondaryCircle
 import cash.p.terminal.ui_compose.components.ButtonSecondaryDefault
 import cash.p.terminal.ui_compose.entities.DataState
@@ -83,7 +84,7 @@ fun CheckAddressInput(
             verticalAlignment = Alignment.CenterVertically
         ) {
 
-            BasicTextField(
+            AppTextField(
                 modifier = Modifier
                     .focusRequester(focusRequester)
                     .padding(horizontal = 16.dp, vertical = 12.dp)
@@ -99,7 +100,7 @@ fun CheckAddressInput(
                 ),
                 singleLine = false,
                 cursorBrush = SolidColor(ComposeAppTheme.colors.brandDefault),
-                decorationBox = { innerTextField ->
+                decorator = { innerTextField ->
                     if (value.isEmpty()) {
                         Text(
                             hint,
@@ -111,7 +112,6 @@ fun CheckAddressInput(
                     }
                     innerTextField()
                 },
-                visualTransformation = VisualTransformation.None,
                 keyboardOptions = KeyboardOptions.Default,
             )
 
@@ -137,14 +137,13 @@ fun CheckAddressInput(
                     }
                 )
 
-                val clipboardManager = LocalClipboardManager.current
                 ButtonSecondaryDefault(
                     modifier = Modifier
                         .padding(end = 16.dp)
                         .height(28.dp),
                     title = stringResource(Res.string.Send_Button_Paste),
                     onClick = {
-                        clipboardManager.getText()?.text?.let { textInClipboard ->
+                        getKoinInstance<IClipboardManager>().copiedTextOrNull()?.let { textInClipboard ->
                             onValueChange.invoke(textInClipboard)
                         }
                     },

@@ -274,7 +274,6 @@ import cash.p.terminal.core.managers.PendingTransactionRegistrar
 import cash.p.terminal.network.pirate.domain.repository.PiratePlaceRepository
 import io.horizontalsystems.core.PriceChangeIntervalProvider
 import cash.p.terminal.core.managers.PriceManager
-import cash.p.terminal.wallet.providers.RetrofitUtils
 import cash.p.terminal.shared.settings.SettingsPages
 import cash.p.terminal.modules.blockchainstatus.StatusReportExporter
 import cash.p.terminal.core.storage.SwapProviderTransactionsStorage
@@ -852,7 +851,6 @@ class DesktopKoinGraphTest {
             PiratePlaceRepository::class,
             PriceChangeIntervalProvider::class,
             PriceManager::class,
-            RetrofitUtils::class,
             SettingsPages::class,
             StatusReportExporter::class,
             SwapProviderTransactionsStorage::class,

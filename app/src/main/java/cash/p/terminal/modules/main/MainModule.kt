@@ -1,6 +1,7 @@
 package cash.p.terminal.modules.main
 
 import android.app.Activity
+import android.app.ActivityOptions
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -32,8 +33,7 @@ object MainModule {
     fun startAsNewTask(context: Activity) {
         val intent = Intent.makeRestartActivityTask(launcherComponent(context))
         context.finishAndRemoveTask()
-        context.startActivity(intent)
-        context.overridePendingTransition(0, 0)
+        context.startActivity(intent, ActivityOptions.makeCustomAnimation(context, 0, 0).toBundle())
     }
 
     private fun launcherComponent(context: Context): ComponentName {

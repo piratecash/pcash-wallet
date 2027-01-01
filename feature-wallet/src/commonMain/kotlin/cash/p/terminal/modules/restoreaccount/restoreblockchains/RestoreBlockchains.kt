@@ -1,5 +1,6 @@
 package cash.p.terminal.modules.restoreaccount.restoreblockchains
 
+import cash.p.terminal.ui_compose.rememberExpandedSheetState
 import org.jetbrains.compose.resources.getString
 import cash.p.terminal.ui_compose.components.rememberHudMessenger
 import androidx.compose.foundation.Image
@@ -16,7 +17,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -125,7 +125,7 @@ fun ManageWalletsScreen(
     }
 
     val coroutineScope = rememberCoroutineScope()
-    val bottomSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val bottomSheetState = rememberExpandedSheetState()
 
     var showBottomSheet by remember {
         mutableStateOf(false)

@@ -10,7 +10,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import java.math.BigDecimal
 
-internal class FlexibleBigDecimalSerializer : KSerializer<BigDecimal> {
+class FlexibleBigDecimalSerializer : KSerializer<BigDecimal> {
     override val descriptor = PrimitiveSerialDescriptor("FlexibleBigDecimal", PrimitiveKind.STRING)
 
     override fun serialize(encoder: Encoder, value: BigDecimal) {
@@ -25,7 +25,7 @@ internal class FlexibleBigDecimalSerializer : KSerializer<BigDecimal> {
     }
 }
 
-internal class FlexibleNullableBigDecimalSerializer : KSerializer<BigDecimal?> {
+class FlexibleNullableBigDecimalSerializer : KSerializer<BigDecimal?> {
     override val descriptor = PrimitiveSerialDescriptor("FlexibleNullableBigDecimal", PrimitiveKind.STRING)
 
     override fun serialize(encoder: Encoder, value: BigDecimal?) {

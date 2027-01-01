@@ -14,6 +14,7 @@ import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.IHardwarePublicKeyStorage
 import cash.p.terminal.wallet.entities.TokenQuery
+import com.tangem.common.card.Card
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -28,11 +29,12 @@ internal class CreateHardwareWalletUseCase(
     @OptIn(ExperimentalStdlibApi::class)
     override suspend operator fun invoke(
         accountName: String,
-        scanResponse: ScanResponse
+        scanResponse: ScanResponse,
+        backupStatus: Card.BackupStatus?,
     ): AccountType.HardwareCard {
         val accountType = AccountType.HardwareCard(
             cardId = scanResponse.card.cardId,
-            backupCardsCount = scanResponse.card.backupStatus?.linkedCardsCount ?: 0,
+            backupCardsCount = backupStatus?.linkedCardsCount ?: 0,
             walletPublicKey = scanResponse.card.cardPublicKey.toHexString(),
             signedHashes = scanResponse.card.totalSignedHashes()
         )
