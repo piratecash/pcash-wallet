@@ -24,16 +24,25 @@ import io.horizontalsystems.core.entities.Blockchain
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.core.entities.Currency
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.unmockkAll
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -49,7 +58,11 @@ import java.math.BigDecimal
 class SwapSelectCoinViewModelTest {
 
     private val dispatcher = UnconfinedTestDispatcher()
-    private val dispatcherProvider = TestDispatcherProvider(dispatcher, CoroutineScope(dispatcher))
+    private val dispatcherProvider = TestDispatcherProvider(
+        dispatcher = dispatcher,
+        applicationScope = CoroutineScope(dispatcher),
+        io = StandardTestDispatcher(dispatcher.scheduler),
+    )
 
     private val marketKit = mockk<MarketKitWrapper>(relaxed = true)
     private val walletManager = mockk<IWalletManager>(relaxed = true)
@@ -218,12 +231,118 @@ class SwapSelectCoinViewModelTest {
         assertFalse(item.balanceClickToggles)
     }
 
+    @Test
+    fun setQuery_typedQuickly_searchesOnlyLastQueryAfterDebounce() = runTest(dispatcher) {
+        givenSearchResult("usdt", usdt)
+        val viewModel = createViewModel()
+
+        listOf("u", "us", "usdt").forEach { query ->
+            advanceTimeBy(200)
+            viewModel.setQuery(query)
+        }
+        advanceTimeBy(299)
+        runCurrent()
+        coVerify(exactly = 0) { marketKit.fullCoins(any<String>(), any()) }
+
+        advanceTimeBy(1)
+        runCurrent()
+
+        coVerify(exactly = 1) { marketKit.fullCoins(any<String>(), any()) }
+        assertEquals(listOf(usdt), viewModel.tokens())
+    }
+
+    @Test
+    fun setQuery_previousSearchFinishesDuringDebounce_neverShowsIt() = runTest(dispatcher) {
+        givenWallets()
+        val firstSearch = givenSlowSearchResult("u", trx)
+        givenSearchResult("usdt", usdt)
+        val viewModel = createViewModel()
+        val walletTokens = viewModel.tokens()
+        viewModel.setQuery("u")
+        advanceUntilIdle()
+
+        viewModel.setQuery("usdt")
+        firstSearch.complete(Unit)
+        runCurrent()
+        balanceHiddenManager.setBalanceHidden(true)
+        runCurrent()
+        assertEquals(walletTokens, viewModel.tokens())
+
+        advanceUntilIdle()
+        assertEquals(listOf(usdt), viewModel.tokens())
+    }
+
+    @Test
+    fun setQuery_previousSearchFinishesLast_keepsLastResult() = runTest(dispatcher) {
+        val firstSearch = givenSlowSearchResult("u", trx)
+        givenSearchResult("usdt", usdt)
+        val viewModel = createViewModel()
+        viewModel.setQuery("u")
+        advanceUntilIdle()
+        viewModel.setQuery("usdt")
+        advanceUntilIdle()
+
+        firstSearch.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(listOf(usdt), viewModel.tokens())
+    }
+
+    @Test
+    fun setQuery_initialLoadStillRunning_keepsSearchResult() = runTest(dispatcher) {
+        val initialLoad = givenSlowSearchResult("", trx)
+        givenSearchResult("usdt", usdt)
+        val viewModel = createViewModel(otherSelectedToken = noBalance)
+        viewModel.setQuery("usdt")
+        advanceUntilIdle()
+
+        initialLoad.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(listOf(usdt), viewModel.tokens())
+        assertFalse(viewModel.uiState.loading)
+    }
+
+    @Test
+    fun setQuery_clearedWhileSearching_showsFullList() = runTest(dispatcher) {
+        givenWallets()
+        givenSearchResult("usdt", usdt)
+        val search = givenSlowSearchResult("u", trx)
+        val viewModel = createViewModel()
+        val walletTokens = viewModel.tokens()
+        viewModel.setQuery("usdt")
+        advanceUntilIdle()
+        assertEquals(listOf(usdt), viewModel.tokens())
+        viewModel.setQuery("u")
+        advanceUntilIdle()
+
+        viewModel.setQuery("")
+        search.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(walletTokens, viewModel.tokens())
+    }
+
     private fun createViewModel(otherSelectedToken: Token? = null) = SwapSelectCoinViewModel(
         otherSelectedToken = otherSelectedToken,
         activeAccount = mnemonicAccount,
         dispatcherProvider = dispatcherProvider,
         balanceHiddenManager = balanceHiddenManager,
-    )
+    ).also { dispatcher.scheduler.runCurrent() }
+
+    private fun givenSearchResult(query: String, token: Token) {
+        coEvery { marketKit.fullCoins(query, any()) } returns listOf(FullCoin(token.coin, listOf(token)))
+    }
+
+    // The real database query cannot be interrupted, so the fake ignores cancellation too.
+    private fun givenSlowSearchResult(query: String, token: Token) = CompletableDeferred<Unit>().also { gate ->
+        coEvery { marketKit.fullCoins(query, any()) } coAnswers {
+            withContext(NonCancellable) { gate.await() }
+            listOf(FullCoin(token.coin, listOf(token)))
+        }
+    }
+
+    private fun SwapSelectCoinViewModel.tokens() = uiState.coinBalanceItems.map { it.token }
 
     private fun givenWallets() {
         val withBalance = listOf(trx, usdt).map { token ->

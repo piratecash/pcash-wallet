@@ -92,7 +92,7 @@ abstract class BaseThorChainProvider(
         "LTC" to BlockchainType.Litecoin,
         "BASE" to BlockchainType.Base,
         "DASH" to BlockchainType.Dash,
-//        "ZEC" to BlockchainType.Zcash,
+        "ZEC" to BlockchainType.Zcash,
         "THOR" to BlockchainType.Thorchain,
         "MAYA" to BlockchainType.Mayachain,
     )
@@ -142,7 +142,7 @@ abstract class BaseThorChainProvider(
                 BlockchainType.Bitcoin,
                 BlockchainType.Litecoin,
                 BlockchainType.Dash,
-//                BlockchainType.Zcash,
+                BlockchainType.Zcash,
                     -> {
                     var nativeTokenQueries = blockchainType.nativeTokenQueries
 
@@ -154,6 +154,7 @@ abstract class BaseThorChainProvider(
                     }
 
                     val tokens = getKoinInstance<MarketKitWrapper>().tokens(nativeTokenQueries)
+                        .filterNot { it.isZcashNonTransparent }
                     assets.addAll(tokens.map { Asset(pool.asset, it) })
                 }
 
@@ -200,6 +201,8 @@ abstract class BaseThorChainProvider(
     }
 
     override suspend fun supports(tokenFrom: Token, tokenTo: Token): Boolean {
+        // A ZEC payment to a transparent vault loses the swap memo, so ZEC can only be received.
+        if (tokenFrom.blockchainType == BlockchainType.Zcash) return false
         return assets.any { it.token == tokenFrom } && assets.any { it.token == tokenTo }
     }
 
@@ -262,7 +265,7 @@ abstract class BaseThorChainProvider(
             amountOut = quoteSwap.expected_amount_out.movePointLeft(protocolDecimals(asset(tokenOut))),
             priceImpact = null,
             fields = fields,
-            settings = listOf(settingRecipient, settingSlippage),
+            settings = listOfNotNull(settingRecipient.takeIf { tokenOut.acceptsCustomRecipient }, settingSlippage),
             tokenIn = tokenIn,
             tokenOut = tokenOut,
             amountIn = amountIn,
@@ -272,6 +275,10 @@ abstract class BaseThorChainProvider(
             estimationTime = quoteSwap.total_swap_seconds,
         )
     }
+
+    // A two-step swap pays its second step to the own wallet, so a custom ZEC recipient would be lost there.
+    private val Token.acceptsCustomRecipient: Boolean
+        get() = blockchainType != BlockchainType.Zcash
 
     private fun getSlippageThreshold(quoteSwap: Response.QuoteSwap): BigDecimal {
         return quoteSwap.fees.total
