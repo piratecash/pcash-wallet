@@ -123,6 +123,66 @@ class HSMemoInputTest {
         input.assertTextEquals("abcd")
         assertEquals(listOf("abcd"), values)
     }
+    @Test fun externalMemo_hiddenFieldThatReports_isReportedAndAcknowledged() {
+        val values = mutableListOf<String>()
+        var event by mutableStateOf<MemoUnique?>(MemoUnique("memo", 1))
+        composeTestRule.setContent {
+            HSMemoInput(
+                maxLength = 20,
+                memoPrefill = MemoPrefill(event) { event = null },
+                onValueChange = values::add,
+                visible = false,
+                reportWhenHidden = true,
+            )
+        }
+
+        composeTestRule.runOnIdle {
+            assertEquals(listOf("memo"), values)
+            assertEquals(null, event)
+        }
+    }
+    @Test fun typedMemo_hiddenFieldThatReportsRestored_isReportedAgain() {
+        val values = mutableListOf<String>()
+        var visible by mutableStateOf(true)
+        val stateRestorationTester = StateRestorationTester(composeTestRule)
+        stateRestorationTester.setContent {
+            ComposeAppTheme {
+                HSMemoInput(
+                    maxLength = 20,
+                    memoPrefill = MemoPrefill(null) {},
+                    onValueChange = values::add,
+                    visible = visible,
+                    reportWhenHidden = true,
+                )
+            }
+        }
+        composeTestRule.onNode(hasSetTextAction()).performTextReplacement("typed")
+        composeTestRule.runOnIdle { visible = false }
+        composeTestRule.runOnIdle { values.clear() }
+
+        stateRestorationTester.emulateSavedInstanceStateRestore()
+
+        composeTestRule.runOnIdle { assertEquals(listOf("typed"), values) }
+    }
+    @Test fun memo_rejectedWithAnError_showsItAndCanBeRemoved() {
+        val values = mutableListOf<String>()
+        composeTestRule.setContent {
+            ComposeAppTheme {
+                HSMemoInput(
+                    maxLength = 20,
+                    memoPrefill = MemoPrefill(null) {},
+                    initial = "memo",
+                    onValueChange = values::add,
+                    error = "No memo here",
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("No memo here").assertExists()
+        composeTestRule.onNode(hasSetTextAction()).performTextReplacement("")
+
+        assertEquals("", values.last())
+    }
     private fun setMemoInput(
         maxBytes: Int,
         memoPrefill: @Composable () -> MemoPrefill,

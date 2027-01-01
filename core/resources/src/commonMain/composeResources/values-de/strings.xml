@@ -2221,6 +2221,8 @@ Die App ermöglicht es Ihnen, aus Bequemlichkeit ein Backup mit einem einfachen 
     <string name="zcash_shield_confirm_text">%1$s wird an Ihre Unified-Adresse übertragen.\nCoins: %2$d\nGebühr: %3$s\nSie erhalten: %4$s</string>
     <string name="zcash_receive_post_quantum_server_unsupported">Der Server unterstützt keine Post-Quanten-Adressen – eingehende Zahlungen erscheinen nach dem Wechsel zu einem Server, der sie unterstützt.</string>
     <string name="send_zcash_sapling_pool_closed">Der Sapling-Pool akzeptiert nach dem NU8-Upgrade keine neuen Einzahlungen mehr. Verwenden Sie eine Unified- oder eine transparente Adresse, oder senden Sie aus einer Sapling-Wallet.</string>
+    <string name="send_zcash_public_transfer">Diese Überweisung wird öffentlich sein: Jeder kann den Betrag und die Empfängeradresse sehen.</string>
+    <string name="send_zcash_memo_rejected">Diese Überweisung kann kein Memo enthalten. Entfernen Sie es, um fortzufahren.</string>
     <string name="send_failed_offline_prompt_title">Transaktion nicht gesendet</string>
     <string name="send_failed_offline_prompt_message">Transaktion offline signieren und später senden?</string>
 

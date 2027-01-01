@@ -104,7 +104,7 @@ class ZcashAddressValidator(
         val adapter = sendAdapter ?: throw AddressValidationError.NoAdapter()
 
         try {
-            adapter.validate(address.hex)
+            adapter.validate(address.hex, allowPublicOutput = true)
         } catch (e: ZcashAdapter.ZcashError.SendToSelfNotAllowed) {
             throw AddressValidationError.SendToSelfForbidden(
                 Translator.getString(Res.string.Send_Error_SendToSelf, "ZEC")

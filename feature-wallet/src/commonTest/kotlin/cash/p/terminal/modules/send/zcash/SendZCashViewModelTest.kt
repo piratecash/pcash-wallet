@@ -1,5 +1,6 @@
 package cash.p.terminal.modules.send.zcash
 
+import cash.p.terminal.core.HSCaution
 import cash.p.terminal.core.ZcashMaxSendable
 import cash.p.terminal.core.ISendZcashAdapter
 import cash.p.terminal.core.OfflineZcashSignRequest
@@ -31,6 +32,8 @@ import cash.p.terminal.modules.send.offline.OfflineTransactionFormat
 import cash.p.terminal.modules.xrate.XRateService
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.Swap_ErrorInsufficientBalance
+import cash.p.terminal.resources.send_zcash_memo_rejected
+import cash.p.terminal.resources.send_zcash_public_transfer
 import cash.p.terminal.resources.zcash_sapling_paused_queued
 import cash.p.terminal.strings.helpers.TranslatableString
 import cash.p.terminal.wallet.Account
@@ -98,38 +101,38 @@ import org.koin.test.KoinTestRule
 import cash.p.terminal.wallet.MnemonicScheme
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class SendZCashViewModelTest : KoinTest {
+abstract class SendZCashViewModelTestFixture : KoinTest {
 
-    private val dispatcher = UnconfinedTestDispatcher()
-    private val adapter = mockk<ISendZcashAdapter>(relaxed = true)
+    protected val dispatcher = UnconfinedTestDispatcher()
+    protected val adapter = mockk<ISendZcashAdapter>(relaxed = true)
     private val xRateService = mockk<XRateService>(relaxed = true)
-    private val contactsRepository = mockk<ContactsRepository>(relaxed = true)
-    private val pendingRegistrar = mockk<PendingTransactionRegistrar>(relaxed = true)
+    protected val contactsRepository = mockk<ContactsRepository>(relaxed = true)
+    protected val pendingRegistrar = mockk<PendingTransactionRegistrar>(relaxed = true)
     private val adapterManager = mockk<IAdapterManager>(relaxed = true)
-    private val payloadEncoder = mockk<OfflineTransactionPayloadEncoder>()
-    private val offlineSignedTransactionRepository = mockk<OfflineSignedTransactionRepository>(relaxed = true)
+    protected val payloadEncoder = mockk<OfflineTransactionPayloadEncoder>()
+    protected val offlineSignedTransactionRepository = mockk<OfflineSignedTransactionRepository>(relaxed = true)
     private val balanceHiddenManager = mockk<IBalanceHiddenManager>(relaxed = true)
     private val marketKit = mockk<MarketKitWrapper>(relaxed = true)
-    private val poisonAddressManager = mockk<PoisonAddressManager>(relaxed = true)
+    protected val poisonAddressManager = mockk<PoisonAddressManager>(relaxed = true)
     private val locallyCreatedTransactionRepository = mockk<LocallyCreatedTransactionRepository>(relaxed = true)
 
-    private val feeFlow = MutableStateFlow(FEE)
-    private val balanceUpdatedFlow = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
-    private val saplingPoolClosedFlow = MutableStateFlow(false)
+    protected val feeFlow = MutableStateFlow(FEE)
+    protected val balanceUpdatedFlow = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    protected val saplingPoolClosedFlow = MutableStateFlow(false)
     private val walletFactory = WalletFactory(object : HardwareWalletTokenPolicy {
         override fun isSupported(blockchainType: BlockchainType, tokenType: TokenType) = true
     })
-    private val zcash = Blockchain(BlockchainType.Zcash, "Zcash", null)
-    private val zcashToken = Token(
+    protected val zcash = Blockchain(BlockchainType.Zcash, "Zcash", null)
+    protected val zcashToken = Token(
         coin = Coin(uid = "zcash", name = "Zcash", code = "ZEC"),
         blockchain = zcash,
         type = TokenType.AddressSpecTyped(TokenType.AddressSpecType.Shielded),
         decimals = 8,
     )
-    private val account = account(AccountType.Mnemonic(List(12) { "word$it" }, "", MnemonicScheme.Standard))
-    private val wallet = createWallet(zcashToken, account)
-    private val amount = BigDecimal("1.2")
-    private val address = Address(ZCASH_ADDRESS)
+    protected val account = account(AccountType.Mnemonic(List(12) { "word$it" }, "", MnemonicScheme.Standard))
+    protected val wallet = createWallet(zcashToken, account)
+    protected val amount = BigDecimal("1.2")
+    protected val address = Address(ZCASH_ADDRESS)
 
     @get:Rule
     val koinRule = KoinTestRule.create {
@@ -179,6 +182,87 @@ class SendZCashViewModelTest : KoinTest {
         Dispatchers.resetMain()
         unmockkAll()
     }
+
+    protected fun TestScope.enteredViewModel(
+        memo: String = "memo",
+        allowPublicOutput: Boolean = false,
+        memoSupportedByAccount: Boolean = true,
+    ) = createViewModel(
+        allowPublicOutput = allowPublicOutput,
+        memoSupportedByAccount = memoSupportedByAccount,
+    ).also {
+        it.onEnterAddress(address)
+        it.onEnterAmount(amount)
+        it.onEnterMemo(memo)
+        advanceUntilIdle()
+    }
+
+    protected fun createViewModel(
+        wallet: Wallet = this.wallet,
+        seededAvailableBalance: BigDecimal = BigDecimal.TEN,
+        allowPublicOutput: Boolean = false,
+        memoSupportedByAccount: Boolean = true,
+    ) = SendZCashViewModel(
+        adapter = adapter,
+        wallet = wallet,
+        xRateService = xRateService,
+        amountService = SendAmountService(AmountValidator(), wallet.coin.code, seededAvailableBalance),
+        addressService = SendZCashAddressService(adapter, allowPublicOutput),
+        memoService = SendZCashMemoService(memoSupportedByAccount),
+        contactsRepo = contactsRepository,
+        address = null,
+        showAddressInput = true,
+        pendingRegistrar = pendingRegistrar,
+        adapterManager = adapterManager,
+        dispatcherProvider = TestDispatcherProvider(dispatcher, CoroutineScope(dispatcher)),
+        offlineTransactionPayloadEncoder = payloadEncoder,
+        offlineSignedTransactionRepository = offlineSignedTransactionRepository,
+    )
+
+    private fun signedTransaction() = SignedOfflineZcashTransaction(
+        rawHex = "deadbeefdeadbeefdead",
+        txHash = ZCASH_TX_HASH,
+        fee = FEE,
+    )
+
+    protected fun assertSigned(viewModel: SendZCashViewModel) {
+        when (val state = viewModel.offlineSignState) {
+            is OfflineSignState.Signed -> Unit
+            is OfflineSignState.Failed -> fail(state.caution.s.toString())
+            else -> fail(state.toString())
+        }
+    }
+
+    protected fun createWallet(token: Token, account: Account) =
+        checkNotNull(walletFactory.create(token, account, null))
+
+    protected fun account(type: AccountType) = Account(
+        id = "account-${type::class.simpleName}",
+        name = "Account",
+        type = type,
+        origin = AccountOrigin.Created,
+        level = 0,
+        isBackedUp = true,
+    )
+
+    protected companion object {
+        const val SETTLE_MS = 5_000L
+        const val RETRY_MS = 15_000L
+        const val ZCASH_ADDRESS = "zs1recipient000000000000000000000000000000000000000000000000000000000000"
+        const val DEVICE_FORM = "u1orchardonly"
+        const val TRANSPARENT_ADDRESS = "t1recipient0000000000000000000000000"
+        const val TEX_ADDRESS = "tex1recipient000000000000000000000000000"
+        const val ZCASH_TX_HASH = "456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123"
+        val ACCEPTED = BroadcastResult(errorCode = 0, message = ZCASH_TX_HASH)
+        val FEE: BigDecimal = BigDecimal("0.0001")
+        val RECALCULATED_FEE: BigDecimal = BigDecimal("0.0003")
+        val ESTIMATED_FEE: BigDecimal = BigDecimal("0.00015")
+        val STALE_MAXIMUM: BigDecimal = BigDecimal("0.5")
+        val FRESH_MAXIMUM: BigDecimal = BigDecimal("7.25")
+    }}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class SendZCashViewModelTest : SendZCashViewModelTestFixture() {
 
     @Test
     fun onClickSignOffline_validTransaction_savesDraft() = runTest(dispatcher) {
@@ -695,13 +779,6 @@ class SendZCashViewModelTest : KoinTest {
         runCurrent()
     }
 
-    private fun TestScope.enteredViewModel() = createViewModel().also {
-        it.onEnterAddress(address)
-        it.onEnterAmount(amount)
-        it.onEnterMemo("memo")
-        advanceUntilIdle()
-    }
-
     private fun TestScope.canBeSendWithMemo(address: Address, memo: String): Boolean {
         every { adapter.maxSpendableBalance } returns BigDecimal.TEN
         val viewModel = createViewModel()
@@ -711,66 +788,156 @@ class SendZCashViewModelTest : KoinTest {
         advanceUntilIdle()
         return viewModel.uiState.canBeSend
     }
+}
 
-    private fun createViewModel(
-        wallet: Wallet = this.wallet,
-        seededAvailableBalance: BigDecimal = BigDecimal.TEN,
-    ) = SendZCashViewModel(
-        adapter = adapter,
-        wallet = wallet,
-        xRateService = xRateService,
-        amountService = SendAmountService(AmountValidator(), wallet.coin.code, seededAvailableBalance),
-        addressService = SendZCashAddressService(adapter),
-        memoService = SendZCashMemoService(memoSupportedByAccount = true),
-        contactsRepo = contactsRepository,
-        address = null,
-        showAddressInput = true,
-        pendingRegistrar = pendingRegistrar,
-        adapterManager = adapterManager,
-        dispatcherProvider = TestDispatcherProvider(dispatcher, CoroutineScope(dispatcher)),
-        offlineTransactionPayloadEncoder = payloadEncoder,
-        offlineSignedTransactionRepository = offlineSignedTransactionRepository,
-    )
+@OptIn(ExperimentalCoroutinesApi::class)
+class SendZCashPublicRecipientTest : SendZCashViewModelTestFixture() {
 
-    private fun signedTransaction() = SignedOfflineZcashTransaction(
-        rawHex = "deadbeefdeadbeefdead",
-        txHash = ZCASH_TX_HASH,
-        fee = FEE,
-    )
+    @Test
+    fun confirmationCaution_recipientPaidPublicly_warnsWithoutBlockingSend() = runTest(dispatcher) {
+        stubPublicRecipient()
 
-    private fun assertSigned(viewModel: SendZCashViewModel) {
-        when (val state = viewModel.offlineSignState) {
-            is OfflineSignState.Signed -> Unit
-            is OfflineSignState.Failed -> fail(state.caution.s.toString())
-            else -> fail(state.toString())
+        val viewModel = enteredViewModel(memo = "", allowPublicOutput = true)
+
+        assertTrue(viewModel.uiState.paysPublicly)
+        assertTrue(viewModel.confirmationSendEnabled)
+        assertTrue(viewModel.canSignOffline)
+        assertPublicTransferWarning(viewModel.confirmationCaution)
+        assertPublicTransferWarning(viewModel.offlineSignCaution)
+    }
+
+    @Test
+    fun canBeSend_memoToARecipientPaidPublicly_isFalseUntilTheMemoIsRemoved() = runTest(dispatcher) {
+        stubPublicRecipient()
+        val viewModel = enteredViewModel(memo = "memo", allowPublicOutput = true)
+
+        assertMemoRejected(viewModel)
+
+        viewModel.onEnterMemo("")
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.memoRejected)
+        assertTrue(viewModel.uiState.canBeSend)
+        assertPublicTransferWarning(viewModel.confirmationCaution)
+    }
+
+    @Test
+    fun onEnterAddress_clearedWhileTheMemoIsRejected_dropsTheMemoError() = runTest(dispatcher) {
+        stubPublicRecipient()
+        val viewModel = enteredViewModel(memo = "memo", allowPublicOutput = true)
+        assertMemoRejected(viewModel)
+
+        viewModel.onEnterAddress(null)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.memoRejected)
+        assertFalse(viewModel.uiState.canBeSend)
+    }
+
+    @Test
+    fun canBeSend_memoOnAnAccountWithoutMemoSupport_isFalse() = runTest(dispatcher) {
+        every { adapter.maxSpendableBalance } returns BigDecimal.TEN
+
+        assertMemoRejected(enteredViewModel(memo = "memo", memoSupportedByAccount = false))
+    }
+
+    @Test
+    fun onClickSend_recipientPaidPublicly_allowsThePublicOutput() = runTest(dispatcher) {
+        stubPublicRecipient()
+        coEvery { adapter.send(any(), any(), any(), any()) } returns ACCEPTED
+        val viewModel = enteredViewModel(memo = "", allowPublicOutput = true)
+
+        viewModel.onClickSend()
+        advanceUntilIdle()
+
+        assertEquals(SendResult.Sent(ZCASH_TX_HASH), viewModel.sendResult)
+        coVerify(exactly = 1) { adapter.send(amount, ZCASH_ADDRESS, "", allowPublicOutput = true) }
+    }
+
+    @Test
+    fun offlineSignCaution_anEarlierOnlineSendFromTheSameForm_stillWarnsAboutThePublicTransfer() = runTest(dispatcher) {
+        stubPublicRecipient()
+        coEvery { adapter.send(any(), any(), any(), any()) } returns ACCEPTED
+        val viewModel = enteredViewModel(memo = "", allowPublicOutput = true)
+
+        viewModel.onClickSend()
+        advanceUntilIdle()
+
+        assertEquals(SendResult.Sent(ZCASH_TX_HASH), viewModel.sendResult)
+        assertNull(viewModel.confirmationCaution)
+        assertTrue(viewModel.canSignOffline)
+        assertPublicTransferWarning(viewModel.offlineSignCaution)
+    }
+
+    @Test
+    fun onClickSignOffline_recipientPaidPublicly_allowsThePublicOutput() = runTest(dispatcher) {
+        stubPublicRecipient()
+        val viewModel = enteredViewModel(memo = "", allowPublicOutput = true)
+
+        viewModel.onClickSignOffline(OfflineTransactionFormat.Pcash)
+        advanceUntilIdle()
+
+        assertSigned(viewModel)
+        coVerify(exactly = 1) {
+            adapter.signOffline(OfflineZcashSignRequest(amount, ZCASH_ADDRESS, "", allowPublicOutput = true))
         }
     }
 
-    private fun createWallet(token: Token, account: Account) =
-        checkNotNull(walletFactory.create(token, account, null))
+    @Test
+    fun saplingPoolClosedFlow_flipsWhileAMemoIsEntered_warnsAndRejectsTheMemo() = runTest(dispatcher) {
+        stubPublicRecipient(paysPublicly = saplingPoolClosedFlow::value)
+        val viewModel = enteredViewModel(memo = "memo", allowPublicOutput = true)
+        assertTrue(viewModel.uiState.canBeSend)
+        assertNull(viewModel.confirmationCaution)
 
-    private fun account(type: AccountType) = Account(
-        id = "account-${type::class.simpleName}",
-        name = "Account",
-        type = type,
-        origin = AccountOrigin.Created,
-        level = 0,
-        isBackedUp = true,
-    )
+        saplingPoolClosedFlow.value = true
+        advanceUntilIdle()
 
-    private companion object {
-        const val SETTLE_MS = 5_000L
-        const val RETRY_MS = 15_000L
-        const val ZCASH_ADDRESS = "zs1recipient000000000000000000000000000000000000000000000000000000000000"
-        const val DEVICE_FORM = "u1orchardonly"
-        const val TRANSPARENT_ADDRESS = "t1recipient0000000000000000000000000"
-        const val TEX_ADDRESS = "tex1recipient000000000000000000000000000"
-        const val ZCASH_TX_HASH = "456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123"
-        val ACCEPTED = BroadcastResult(errorCode = 0, message = ZCASH_TX_HASH)
-        val FEE: BigDecimal = BigDecimal("0.0001")
-        val RECALCULATED_FEE: BigDecimal = BigDecimal("0.0003")
-        val ESTIMATED_FEE: BigDecimal = BigDecimal("0.00015")
-        val STALE_MAXIMUM: BigDecimal = BigDecimal("0.5")
-        val FRESH_MAXIMUM: BigDecimal = BigDecimal("7.25")
+        assertTrue(viewModel.uiState.paysPublicly)
+        assertMemoRejected(viewModel)
+    }
+
+    @Test
+    fun onClickSend_recipientBecomesPublicWhileThePendingRowIsRegistered_keepsThePressedPayment() =
+        runTest(dispatcher) {
+            stubPublicRecipient(paysPublicly = saplingPoolClosedFlow::value)
+            val row = CompletableDeferred<String>()
+            coEvery { pendingRegistrar.register(any()) } coAnswers { row.await() }
+            coEvery { adapter.send(any(), any(), any(), any()) } returns ACCEPTED
+            val viewModel = enteredViewModel(memo = "memo", allowPublicOutput = true)
+
+            viewModel.onClickSend()
+            saplingPoolClosedFlow.value = true
+            advanceUntilIdle()
+            assertTrue(viewModel.uiState.memoRejected)
+            row.complete("draft")
+            advanceUntilIdle()
+
+            coVerify(exactly = 1) { adapter.send(any(), any(), any(), any()) }
+            coVerify(exactly = 1) { adapter.send(amount, ZCASH_ADDRESS, "memo", allowPublicOutput = false) }
+        }
+
+    private fun stubPublicRecipient(paysPublicly: () -> Boolean = { true }) {
+        every { adapter.maxSpendableBalance } returns BigDecimal.TEN
+        every { adapter.paysPublicly(ZCASH_ADDRESS) } answers { paysPublicly() }
+        coEvery { adapter.validate(any(), allowPublicOutput = true) } returns ZcashAdapter.ZCashAddressType.Unified
+        coEvery { adapter.estimateFee(any(), any(), any(), any()) } returns ZcashFeeEstimate.Planned(FEE)
+        coEvery { adapter.maxSendable(any(), any(), any()) } returns
+            ZcashMaxSendable(BigDecimal.TEN, limitedBySize = false)
+    }
+
+    private fun assertPublicTransferWarning(caution: HSCaution?) {
+        assertEquals(HSCaution.Type.Warning, caution?.type)
+        assertEquals(Res.string.send_zcash_public_transfer, (caution?.s as? TranslatableString.ResString)?.id)
+    }
+
+    private fun assertMemoRejected(viewModel: SendZCashViewModel) {
+        assertTrue(viewModel.uiState.memoRejected)
+        assertFalse(viewModel.uiState.canBeSend)
+        assertFalse(viewModel.confirmationSendEnabled)
+        assertFalse(viewModel.canSignOffline)
+        val caution = viewModel.confirmationCaution
+        assertEquals(HSCaution.Type.Error, caution?.type)
+        assertEquals(Res.string.send_zcash_memo_rejected, (caution?.s as? TranslatableString.ResString)?.id)
     }
 }

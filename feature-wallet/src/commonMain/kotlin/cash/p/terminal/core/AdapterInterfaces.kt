@@ -60,7 +60,13 @@ interface ISendZcashAdapter : IBalanceAdapter, OfflineTransactionAdapter<SignedO
 
     val saplingPoolClosedFlow: StateFlow<Boolean>
 
-    suspend fun validate(address: String): ZcashAdapter.ZCashAddressType
+    /**
+     * This wallet can pay [address] only in public, into its transparent receiver. Every call below refuses such
+     * a recipient unless it is told to `allowPublicOutput`, which takes a warning the user has seen.
+     */
+    fun paysPublicly(address: String): Boolean
+
+    suspend fun validate(address: String, allowPublicOutput: Boolean = false): ZcashAdapter.ZCashAddressType
     /** The form of [address] the signing device will show, so the user can compare the two. */
     fun addressShownOnDevice(address: String): String
     /** A payment to [address] is two transactions (ZIP 320): no generic fee quote covers it. */
@@ -68,11 +74,21 @@ interface ISendZcashAdapter : IBalanceAdapter, OfflineTransactionAdapter<SignedO
     /** Post-quantum inputs weigh kilobytes each, so no generic fee quote covers a payment from them either. */
     val spendsPostQuantum: Boolean
     /** Tells a payment a node accepted from one the SDK only keeps and resends; its message is the txid. */
-    suspend fun send(amount: BigDecimal, address: String, memo: String): BroadcastResult
+    suspend fun send(
+        amount: BigDecimal,
+        address: String,
+        memo: String,
+        allowPublicOutput: Boolean = false,
+    ): BroadcastResult
     /** What [send] would charge. */
-    suspend fun estimateFee(amount: BigDecimal, address: String, memo: String): ZcashFeeEstimate
+    suspend fun estimateFee(
+        amount: BigDecimal,
+        address: String,
+        memo: String,
+        allowPublicOutput: Boolean = false,
+    ): ZcashFeeEstimate
     /** What [address] receives from the whole balance; null when it cannot be planned right now. */
-    suspend fun maxSendable(address: String, memo: String): ZcashMaxSendable?
+    suspend fun maxSendable(address: String, memo: String, allowPublicOutput: Boolean = false): ZcashMaxSendable?
     suspend fun getOwnAddresses(): List<String>
     /** [address] is this account's post-quantum address and the server refused its history, so a payment there goes unseen. */
     suspend fun isUnseenOwnPostQuantum(address: String): Boolean
@@ -390,6 +406,7 @@ data class OfflineZcashSignRequest(
     val amount: BigDecimal,
     val address: String,
     val memo: String,
+    val allowPublicOutput: Boolean = false,
 ) : OfflineSignRequest
 
 data class SignedOfflineZcashTransaction(

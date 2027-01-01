@@ -49,6 +49,56 @@ class SendZCashMemoServiceTest {
     }
 
     @Test
+    fun setAddress_paidPublicly_rejectsTheMemoUntilItIsRemoved() {
+        val service = SendZCashMemoService(memoSupportedByAccount = true)
+        service.setMemo("order-42")
+        assertFalse(service.stateFlow.value.memoRejected)
+
+        service.setAddress("u1recipient", paysPublicly = true)
+        assertEquals(
+            SendZCashMemoService.State(memo = "", memoIsAllowed = false, memoRejected = true),
+            service.stateFlow.value,
+        )
+
+        service.setMemo(" ")
+        assertFalse(service.stateFlow.value.memoRejected)
+    }
+
+    @Test
+    fun setAddress_shieldedAddressAfterAPublicOne_sendsTheMemo() {
+        val service = SendZCashMemoService(memoSupportedByAccount = true)
+        service.setMemo("order-42")
+        service.setAddress("u1recipient", paysPublicly = true)
+
+        service.setAddress("u1other")
+
+        assertEquals(
+            SendZCashMemoService.State(memo = "order-42", memoIsAllowed = true, memoRejected = false),
+            service.stateFlow.value,
+        )
+    }
+
+    @Test
+    fun setMemo_accountWithoutMemoSupport_rejectsIt() {
+        val service = SendZCashMemoService(memoSupportedByAccount = false)
+        service.setAddress("u1recipient")
+
+        service.setMemo("order-42")
+
+        assertTrue(service.stateFlow.value.memoRejected)
+    }
+
+    @Test
+    fun setMemo_transparentAddress_hidesTheMemoWithoutRejectingIt() {
+        val service = SendZCashMemoService(memoSupportedByAccount = true)
+        service.setAddress("t1recipient")
+
+        service.setMemo("order-42")
+
+        assertFalse(service.stateFlow.value.memoRejected)
+    }
+
+    @Test
     fun setAddress_accountWithoutMemoSupportOnSaplingAddress_forbidsMemo() {
         val service = SendZCashMemoService(memoSupportedByAccount = false)
 

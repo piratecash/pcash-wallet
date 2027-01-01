@@ -46,6 +46,8 @@ import java.math.BigDecimal
 import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.Send_DialogProceed
 import cash.p.terminal.resources.send_encrypt_comment_private
+import cash.p.terminal.resources.send_zcash_memo_rejected
+import cash.p.terminal.resources.send_zcash_public_transfer
 import cash.p.terminal.resources.SettingsAddressChecker_RecipientCheck
 import cash.p.terminal.resources.zcash_receive_post_quantum_server_unsupported
 import org.koin.compose.viewmodel.koinViewModel
@@ -93,6 +95,7 @@ private fun SendZCashScreen(
     val fee = uiState.fee
     val proceedEnabled = uiState.canBeSend
     val memoIsAllowed = uiState.memoIsAllowed
+    val memoIsVisible = memoIsAllowed || uiState.memoRejected
     val amountInputType = amountInputModeViewModel.inputType
 
     val paymentAddressViewModel = koinViewModel<AddressParserViewModel> { parametersOf(wallet.token, prefilledData) }
@@ -161,6 +164,14 @@ private fun SendZCashScreen(
                 Spacer(modifier = Modifier.height(12.dp))
             }
 
+            if (uiState.paysPublicly) {
+                TextImportantWarning(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    text = stringResource(Res.string.send_zcash_public_transfer),
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+            }
+
             val displayedAmountCaution = if (uiState.showAddressInput) {
                 amountCaution
             } else {
@@ -188,15 +199,17 @@ private fun SendZCashScreen(
                 percentageAmountUnique = percentageAmountUnique,
             )
 
-            if (memoIsAllowed) {
+            if (memoIsVisible) {
                 VSpacer(12.dp)
             }
             HSMemoInput(
                 maxLength = viewModel.memoMaxBytes,
                 memoPrefill = paymentAddressViewModel.addressInputState.memoPrefill,
                 onValueChange = viewModel::onEnterMemo,
-                visible = memoIsAllowed,
+                visible = memoIsVisible,
                 maxBytes = viewModel.memoMaxBytes,
+                reportWhenHidden = true,
+                error = stringResource(Res.string.send_zcash_memo_rejected).takeIf { uiState.memoRejected },
             )
             if (memoIsAllowed) {
                 InfoText(text = stringResource(Res.string.send_encrypt_comment_private), paddingBottom = 0.dp)

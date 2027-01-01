@@ -29,6 +29,7 @@ import io.horizontalsystems.bitcoincore.storage.UtxoFilters
 import io.horizontalsystems.core.CurrencyManager
 import io.horizontalsystems.core.DispatcherProvider
 import io.horizontalsystems.core.IAppNumberFormatter
+import io.horizontalsystems.core.Translator
 import io.horizontalsystems.core.entities.Blockchain
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.core.entities.Currency
@@ -36,6 +37,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
 import io.mockk.unmockkAll
 import kotlin.test.assertFails
 import kotlinx.coroutines.CompletableDeferred
@@ -48,6 +50,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
+import org.jetbrains.compose.resources.StringResource
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -160,6 +163,21 @@ class SendTransactionServiceZCashTest : KoinTest {
         val service = startedService(address = "invalid")
 
         assertEquals("bad address", service.stateFlow.value.cautions.single().title)
+    }
+
+    @Test
+    fun sendable_recipientPayableOnlyInPublic_isFalseWithTheSaplingClosedError() = runTest(dispatcher) {
+        mockkObject(Translator)
+        every { Translator.getString(any(), *anyVararg()) } answers { firstArg<StringResource>().key }
+        every { adapter.paysPublicly(any()) } returns true
+        coEvery { adapter.validate(any(), allowPublicOutput = true) } returns ZcashAdapter.ZCashAddressType.Unified
+        coEvery { adapter.validate(any(), allowPublicOutput = false) } throws
+            ZcashAdapter.ZcashError.SaplingPoolClosed
+
+        val service = startedService(address = "u1saplingAndTransparent")
+
+        assertFalse(service.stateFlow.value.sendable)
+        assertEquals("send_zcash_sapling_pool_closed", service.stateFlow.value.cautions.single().title)
     }
 
     @Test

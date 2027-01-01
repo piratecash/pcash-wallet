@@ -85,6 +85,18 @@ class ZcashEmergencySenderTest {
     }
 
     @Test
+    fun quoteAndSend_neverAllowAPublicOutput() = runTest {
+        coEvery { adapter.send(any(), any(), any()) } returns
+            BroadcastResult(errorCode = 0, message = TXID, status = BroadcastStatus.ACCEPTED)
+
+        sender.send(sender.quote(wallet, DESTINATION, FeeLevel.High) as Quote.Ready, mockk(relaxed = true))
+
+        coVerify(exactly = 1) { adapter.maxSendable(DESTINATION, "", allowPublicOutput = false) }
+        coVerify(exactly = 1) { adapter.estimateFee(any(), DESTINATION, "", allowPublicOutput = false) }
+        coVerify(exactly = 1) { adapter.send(any(), DESTINATION, "", allowPublicOutput = false) }
+    }
+
+    @Test
     fun send_accepted_sentWithTxId() = runTest {
         val quote = sender.quote(wallet, DESTINATION, FeeLevel.High) as Quote.Ready
         coEvery { adapter.send(any(), any(), any()) } returns

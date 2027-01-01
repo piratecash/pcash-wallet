@@ -30,7 +30,7 @@ import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
-import cash.p.terminal.core.CautionErrorBlock
+import cash.p.terminal.core.CautionBlock
 import cash.p.terminal.core.HSCaution
 import cash.p.terminal.modules.send.SendConfirmationData
 import cash.p.terminal.ui_compose.annotatedHtmlStringResource
@@ -335,7 +335,7 @@ private fun OfflineSignBottomActions(
             .windowInsetsPadding(windowInsets)
             .padding(horizontal = 16.dp, vertical = 16.dp),
     ) {
-        caution?.let { CautionErrorBlock(it, Modifier.padding(bottom = 12.dp)) }
+        caution?.let { CautionBlock(it, Modifier.padding(bottom = 12.dp)) }
         ButtonPrimaryYellow(
             modifier = Modifier
                 .fillMaxWidth()

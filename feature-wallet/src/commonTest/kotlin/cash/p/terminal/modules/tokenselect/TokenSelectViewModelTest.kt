@@ -187,7 +187,7 @@ class TokenSelectViewModelTest {
             every { token.blockchainType } returns BlockchainType.Zcash
         }
         every { adapterManager.getAdapterForWallet<IAdapter>(wallet) } returns mockk<ZcashAdapter> {
-            every { recipientRefusal(TEX_ADDRESS) } returns refusal
+            every { recipientRefusal(TEX_ADDRESS, allowPublicOutput = true) } returns refusal
         }
         return BalanceItem(
             wallet = wallet,

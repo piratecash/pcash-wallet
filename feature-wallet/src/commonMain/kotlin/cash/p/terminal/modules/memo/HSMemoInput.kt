@@ -20,6 +20,10 @@ import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.Send_DialogMemoHint
 import cash.p.terminal.resources.send_memo_too_long
 
+/**
+ * With [reportWhenHidden] the form also learns the text of a field it hides.
+ * [error] is why no memo can be sent, so it goes before the error about the length.
+ */
 @Composable
 fun HSMemoInput(
     maxLength: Int,
@@ -28,36 +32,33 @@ fun HSMemoInput(
     initial: String = "",
     visible: Boolean = true,
     maxBytes: Int? = null,
+    reportWhenHidden: Boolean = false,
+    error: String? = null,
 ) {
+    val reports = visible || reportWhenHidden
     var memo by rememberSaveable { mutableStateOf(initial) }
     var isInitialized by rememberSaveable { mutableStateOf(initial.isNotEmpty()) }
     var handledEventInComposition by remember { mutableStateOf(false) }
     val currentMemoPrefill by rememberUpdatedState(memoPrefill)
     val currentOnValueChange by rememberUpdatedState(onValueChange)
-    LaunchedEffect(memoPrefill.event?.id, visible) {
+    LaunchedEffect(memoPrefill.event?.id, reports) {
         val event = currentMemoPrefill.event
         if (event != null) {
             if (!event.isNavigationPrefill || !isInitialized) {
                 memo = event.memo.takeIf { maxBytes != null || it.length <= maxLength }.orEmpty()
                 isInitialized = true
             }
-            if (visible) currentOnValueChange(memo)
+            if (reports) currentOnValueChange(memo)
             handledEventInComposition = true
             currentMemoPrefill.handled(event.id)
-        } else if (visible && isInitialized && !handledEventInComposition) {
+        } else if (reports && isInitialized && !handledEventInComposition) {
             currentOnValueChange(memo)
         }
-        if (!visible) handledEventInComposition = false
+        if (!reports) handledEventInComposition = false
     }
 
     if (!visible) return
     val fits = if (maxBytes == null) memo.length <= maxLength else memo.fitsMemoBytes(maxBytes)
-    val tooLongError = if (!fits && maxBytes != null) {
-        val message = stringResource(Res.string.send_memo_too_long, memo.encodeToByteArray().size, maxBytes)
-        DataState.Error(Exception(message))
-    } else {
-        null
-    }
     FormsInput(
             modifier = Modifier.padding(horizontal = 16.dp),
             enabled = fits,
@@ -71,13 +72,23 @@ fun HSMemoInput(
             singleLine = true,
             maxLength = maxLength,
             maxBytes = maxBytes,
-            state = tooLongError,
+            state = memoError(memo, maxBytes, error),
             onValueChange = {
                 memo = it
                 isInitialized = true
                 onValueChange(it)
             }
     )
+}
+
+@Composable
+private fun memoError(memo: String, maxBytes: Int?, error: String?): DataState.Error? {
+    val message = when {
+        error != null -> error
+        maxBytes == null || memo.fitsMemoBytes(maxBytes) -> return null
+        else -> stringResource(Res.string.send_memo_too_long, memo.encodeToByteArray().size, maxBytes)
+    }
+    return DataState.Error(Exception(message))
 }
 
 /** Blank counts as no memo: every consumer drops it before sending. */

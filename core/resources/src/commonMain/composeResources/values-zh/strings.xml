@@ -2212,6 +2212,8 @@
     <string name="zcash_shield_confirm_text">%1$s 将转移到您的 Unified 地址。\n币数：%2$d\n手续费：%3$s\n到账：%4$s</string>
     <string name="zcash_receive_post_quantum_server_unsupported">服务器不支持后量子地址。切换到支持的服务器后，收款才会显示。</string>
     <string name="send_zcash_sapling_pool_closed">NU8 升级后，Sapling 资金池不再接收新的存入。请使用统一地址或透明地址，或从 Sapling 钱包发送。</string>
+    <string name="send_zcash_public_transfer">此转账将是公开的：任何人都能看到金额和收款地址。</string>
+    <string name="send_zcash_memo_rejected">此转账无法附带备注。请删除备注后继续。</string>
     <string name="send_failed_offline_prompt_title">交易未发送</string>
     <string name="send_failed_offline_prompt_message">离线签署交易并稍后发送？</string>
 
