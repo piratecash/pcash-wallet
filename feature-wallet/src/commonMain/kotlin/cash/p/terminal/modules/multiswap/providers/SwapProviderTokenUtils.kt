@@ -28,8 +28,8 @@ internal val Token.isZcashUnified: Boolean
     get() = blockchainType == BlockchainType.Zcash &&
             type == TokenType.AddressSpecTyped(TokenType.AddressSpecType.Unified)
 
-// ChangeNow and Quickex settle ZEC only to transparent (t...) addresses; their APIs reject
-// unified (u1...), shielded (z...) and post-quantum payout addresses, so ZEC can be received through them
+// ChangeNow, Quickex, Maya and THORChain settle ZEC only to transparent (t...) addresses; their APIs reject
+// shielded (z...), post-quantum and most unified (u1...) payout addresses, so ZEC can be received through them
 // only via the transparent token.
 internal val Token.isZcashNonTransparent: Boolean
     get() = isZcashShielded || isZcashUnified || isZcashPostQuantum

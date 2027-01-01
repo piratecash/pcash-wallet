@@ -15,12 +15,15 @@ import cash.p.terminal.modules.receive.FullCoinsProvider
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.Token
+import cash.p.terminal.wallet.Wallet
 import cash.p.terminal.wallet.amount.CoinAmountFormatter
 import cash.p.terminal.wallet.badge
 import cash.p.terminal.wallet.entities.TokenQuery
 import io.horizontalsystems.core.DispatcherProvider
 import io.horizontalsystems.core.entities.BlockchainType
 import io.horizontalsystems.core.entities.CurrencyValue
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.math.BigDecimal
@@ -48,7 +51,7 @@ class SwapSelectCoinViewModel(
     private val marketKit = getKoinInstance<MarketKitWrapper>()
     private val numberFormatter = getKoinInstance<IAppNumberFormatter>()
     private val coinAmountFormatter = getKoinInstance<CoinAmountFormatter>()
-    private var query = ""
+    private var reloadJob: Job? = null
 
     private var coinBalanceItems = listOf<CoinBalanceItem>()
 
@@ -65,10 +68,7 @@ class SwapSelectCoinViewModel(
 
     init {
         coinsProvider.setActiveWallets(getKoinInstance<IWalletManager>().activeWallets)
-        viewModelScope.launch {
-            reloadItems()
-            emitState(loading = false)
-        }
+        reloadItems()
         viewModelScope.launch {
             balanceHiddenManager.anyWalletVisibilityChangedFlow.collect {
                 emitState(loading = uiState.loading)
@@ -87,113 +87,90 @@ class SwapSelectCoinViewModel(
         balanceHiddenManager.toggleWalletBalanceHidden(id)
     }
 
-    fun setQuery(q: String) {
-        query = q
-        coinsProvider.setQuery(q)
-        viewModelScope.launch {
-            reloadItems()
+    fun setQuery(q: String) = reloadItems(q, SEARCH_DEBOUNCE_MS)
+
+    private fun reloadItems(query: String = "", delayMs: Long = 0) {
+        reloadJob?.cancel()
+        reloadJob = viewModelScope.launch {
+            delay(delayMs)
+            coinsProvider.setQuery(query)
+            coinBalanceItems = loadItems(query)
             emitState()
         }
     }
 
-    private suspend fun reloadItems() = withContext(dispatcherProvider.io) {
+    private suspend fun loadItems(query: String): List<CoinBalanceItem> = withContext(dispatcherProvider.io) {
         val activeWallets = getKoinInstance<IWalletManager>().activeWallets
-        val resultTokens = mutableListOf<CoinBalanceItem>()
+        if (query.isNotEmpty()) return@withContext searchItems(activeWallets)
 
-        if (query.isEmpty()) {
-            //Enabled Tokens
-            activeWallets.map { wallet ->
-                val balance =
-                    adapterManager.getBalanceAdapterForWallet(wallet)?.balanceData?.total
-                CoinBalanceItem(wallet.token, balance, getFiatValue(wallet.token, balance))
-            }.sortedWith(
-                if (otherSelectedToken != null) {
-                    compareBy<CoinBalanceItem> { it.token.blockchainType != otherSelectedToken.blockchainType }
-                        .thenByDescending { it.fiatBalanceValue?.value }
-                } else {
-                    compareByDescending { it.fiatBalanceValue?.value }
-                }
-                    .thenBy { it.token.coin.code }
-                    .thenBy { it.token.blockchainType.order }
-                    .thenBy { it.token.badge }
+        val walletItems = walletItems(activeWallets)
+        val listedItems = walletItems + suggestedItems(walletItems)
+        listedItems + featuredItems(listedItems)
+    }
+
+    private fun walletItems(activeWallets: List<Wallet>): List<CoinBalanceItem> =
+        activeWallets.map { wallet ->
+            val balance = adapterManager.getBalanceAdapterForWallet(wallet)?.balanceData?.total
+            CoinBalanceItem(wallet.token, balance, getFiatValue(wallet.token, balance))
+        }.sortedWith(
+            if (otherSelectedToken != null) {
+                compareBy<CoinBalanceItem> { it.token.blockchainType != otherSelectedToken.blockchainType }
+                    .thenByDescending { it.fiatBalanceValue?.value }
+            } else {
+                compareByDescending { it.fiatBalanceValue?.value }
+            }
+                .thenBy { it.token.coin.code }
+                .thenBy { it.token.blockchainType.order }
+                .thenBy { it.token.badge }
+        )
+
+    private suspend fun suggestedItems(listedItems: List<CoinBalanceItem>): List<CoinBalanceItem> {
+        val otherToken = otherSelectedToken ?: return emptyList()
+        return marketKit.fullCoins("", limit = 100)
+            .flatMap { it.eligibleTokens(activeAccount.type) }
+            .filter { token ->
+                token.blockchainType == otherToken.blockchainType && listedItems.none { it.token == token }
+            }
+            .sortedWith(
+                compareBy<Token> { it.coin.marketCapRank }
+                    .thenBy { it.blockchainType.order }
+                    .thenBy { it.badge }
             )
-                .let {
-                    resultTokens.addAll(it)
-                }
+            .map { CoinBalanceItem(it, null, null) }
+    }
 
-            // Suggested Tokens
-            otherSelectedToken?.let { otherToken ->
-                val topFullCoins = marketKit.fullCoins("", limit = 100)
-                val tokens =
-                    topFullCoins.flatMap { fullCoin ->
-                        fullCoin.eligibleTokens(activeAccount.type)
-                    }
-                        .filter { it.blockchainType == otherToken.blockchainType }
-                val suggestedTokens = tokens.filter { tokenToFilter ->
-                    resultTokens.none { tokenToFilter == it.token }
-                }
-
-                suggestedTokens
-                    .sortedWith(
-                        compareBy<Token> { it.coin.marketCapRank }
-                            .thenBy { it.blockchainType.order }
-                            .thenBy { it.badge }
-                    )
-                    .map { CoinBalanceItem(it, null, null) }
-                    .let {
-                        resultTokens.addAll(it)
-                    }
-            }
-
-            // Featured Tokens
-            val tokenQueries: List<TokenQuery> = when (activeAccount.type) {
-                is AccountType.HdExtendedKey -> {
-                    BlockchainType.supported.map { it.nativeTokenQueries }.flatten()
-                }
-
-                else -> {
-                    BlockchainType.supported.map { it.defaultTokenQuery }
-                }
-            }
-
-            val supportedNativeTokens = marketKit.tokens(tokenQueries)
-            supportedNativeTokens.filter { token ->
+    private fun featuredItems(listedItems: List<CoinBalanceItem>): List<CoinBalanceItem> {
+        val tokenQueries: List<TokenQuery> = when (activeAccount.type) {
+            is AccountType.HdExtendedKey -> BlockchainType.supported.flatMap { it.nativeTokenQueries }
+            else -> BlockchainType.supported.map { it.defaultTokenQuery }
+        }
+        return marketKit.tokens(tokenQueries)
+            .filter { token ->
                 token.blockchainType.supports(activeAccount.type) &&
                     token.supports(activeAccount.type) &&
-                    resultTokens.none { it.token == token }
+                    listedItems.none { it.token == token }
             }
-                .sortedWith(
-                    compareBy<Token> { it.blockchainType.order }
-                        .thenBy { it.badge }
-                ).map {
-                    CoinBalanceItem(it, null, null)
-                }.let {
-                    resultTokens.addAll(it)
-                }
-
-            coinBalanceItems = resultTokens
-            return@withContext
-        }
-
-        val searchResults =
-            coinsProvider.getItems()
-                .flatMap { it.eligibleTokens(activeAccount.type) }
-                .map {
-                    val balance: BigDecimal? =
-                        activeWallets.firstOrNull { wallet ->
-                            wallet.coin.uid == it.coin.uid &&
-                                    wallet.token.blockchainType == it.blockchainType &&
-                                    wallet.token.type == it.type
-                        }
-                            ?.let { wallet ->
-                                adapterManager.getBalanceAdapterForWallet(wallet)?.balanceData?.total
-                            }
-                    CoinBalanceItem(it, balance, getFiatValue(it, balance))
-                }
-                .sortedWith(compareByDescending { it.balance })
-
-        coinBalanceItems = searchResults
+            .sortedWith(
+                compareBy<Token> { it.blockchainType.order }
+                    .thenBy { it.badge }
+            )
+            .map { CoinBalanceItem(it, null, null) }
     }
+
+    private suspend fun searchItems(activeWallets: List<Wallet>): List<CoinBalanceItem> =
+        coinsProvider.getItems()
+            .flatMap { it.eligibleTokens(activeAccount.type) }
+            .map { token ->
+                val balance = activeWallets.firstOrNull { wallet ->
+                    wallet.coin.uid == token.coin.uid &&
+                        wallet.token.blockchainType == token.blockchainType &&
+                        wallet.token.type == token.type
+                }?.let { wallet ->
+                    adapterManager.getBalanceAdapterForWallet(wallet)?.balanceData?.total
+                }
+                CoinBalanceItem(token, balance, getFiatValue(token, balance))
+            }
+            .sortedWith(compareByDescending { it.balance })
 
     private fun emitState(loading: Boolean = false) {
         uiState = SwapSelectCoinUiState(
@@ -233,6 +210,9 @@ class SwapSelectCoinViewModel(
         return marketKit.coinPrice(token.coin.uid, currency.code)?.value
     }
 
+    private companion object {
+        const val SEARCH_DEBOUNCE_MS = 300L
+    }
 }
 
 data class SwapSelectCoinUiState(
