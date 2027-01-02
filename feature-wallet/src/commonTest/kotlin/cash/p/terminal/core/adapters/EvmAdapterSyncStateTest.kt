@@ -1,6 +1,7 @@
 package cash.p.terminal.core.adapters
 
 import cash.p.terminal.core.ICoinManager
+import cash.p.terminal.core.TestDispatcherProvider
 import cash.p.terminal.data.repository.EvmTransactionRepository
 import cash.p.terminal.wallet.AdapterState
 import io.horizontalsystems.core.entities.BlockchainType
@@ -10,6 +11,8 @@ import io.horizontalsystems.ethereumkit.core.EthereumKit.SyncError
 import io.horizontalsystems.ethereumkit.core.EthereumKit.SyncState
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -33,7 +36,11 @@ class EvmAdapterSyncStateTest {
         every { repository.historicalSyncState } returns MutableStateFlow(historicalSyncState)
         every { repository.forwardSyncState } returns MutableStateFlow(forwardSyncState)
         every { repository.getBlockchainType() } returns blockchainType
-        return EvmAdapter(repository, coinManager)
+        return EvmAdapter(
+            repository,
+            coinManager,
+            TestDispatcherProvider(Dispatchers.Unconfined, CoroutineScope(Dispatchers.Unconfined)),
+        )
     }
 
     // --- Regression: native adapter must ignore ERC20 discovery sync ---

@@ -6,11 +6,11 @@ import cash.p.terminal.core.tryOrNull
 import cash.p.terminal.data.repository.EvmTransactionRepository
 import cash.p.terminal.wallet.AdapterState
 import cash.p.terminal.wallet.entities.BalanceData
+import io.horizontalsystems.core.DispatcherProvider
 import io.horizontalsystems.ethereumkit.core.EthereumKit
 import io.horizontalsystems.ethereumkit.models.Address
 import io.horizontalsystems.ethereumkit.models.TransactionData
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
@@ -21,10 +21,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.reactive.asFlow
 import java.math.BigDecimal
 
-class EvmAdapter(evmTransactionRepository: EvmTransactionRepository, coinManager: ICoinManager) : IBalanceFetchState,
-    BaseEvmAdapter(evmTransactionRepository, decimal, coinManager) {
+class EvmAdapter(
+    evmTransactionRepository: EvmTransactionRepository,
+    coinManager: ICoinManager,
+    dispatcherProvider: DispatcherProvider,
+) : IBalanceFetchState, BaseEvmAdapter(evmTransactionRepository, decimal, coinManager) {
 
-    private val coroutineScope = CoroutineScope(Dispatchers.Default)
+    // The kit blocks the calling thread until the node answers
+    private val coroutineScope = CoroutineScope(dispatcherProvider.io)
     private val _fee = MutableStateFlow(BigDecimal.ZERO)
     override val fee: StateFlow<BigDecimal> = _fee.asStateFlow()
     private var accountStateJob: Job? = null

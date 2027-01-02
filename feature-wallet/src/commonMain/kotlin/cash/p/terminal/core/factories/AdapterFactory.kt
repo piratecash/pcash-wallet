@@ -219,7 +219,7 @@ class AdapterFactory(
             blockchainType = blockchainType
         )
 
-        return EvmAdapter(evmTransactionRepository, coinManager)
+        return EvmAdapter(evmTransactionRepository, coinManager, dispatcherProvider)
     }
 
     private suspend fun getEip20Adapter(wallet: Wallet, address: String): IAdapter? {
