@@ -17,18 +17,23 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.NavigationBarDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
 import cash.p.terminal.wallet.amount.CoinAmountFormatter
 import org.jetbrains.compose.resources.StringResource
@@ -92,8 +97,7 @@ import cash.p.terminal.resources.send_confirmation_sync_error_warning
 import cash.p.terminal.resources.send_confirmation_syncing_warning
 import cash.p.terminal.resources.send_failed_offline_prompt_message
 import cash.p.terminal.resources.send_failed_offline_prompt_title
-import cash.p.terminal.core.CautionErrorBlock
-import cash.p.terminal.core.CautionWarningBlock
+import cash.p.terminal.core.CautionBlock
 import cash.p.terminal.core.HSCaution
 import cash.p.terminal.core.getKoinInstance
 
@@ -167,13 +171,15 @@ fun SendConfirmationScreen(
             },
             menuItems = listOf()
         )
+        var bottomBlockHeight by remember { mutableStateOf(0.dp) }
+        val density = LocalDensity.current
         Box(
             modifier = Modifier.fillMaxSize()
         ) {
             Column(
                 modifier = Modifier
                     .verticalScroll(rememberScrollState())
-                    .padding(bottom = 106.dp)
+                    .padding(bottom = maxOf(106.dp, bottomBlockHeight + 12.dp))
             ) {
                 Spacer(modifier = Modifier.height(12.dp))
                 val topSectionItems = buildList<@Composable () -> Unit> {
@@ -286,6 +292,7 @@ fun SendConfirmationScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .align(Alignment.BottomCenter)
+                    .onSizeChanged { bottomBlockHeight = with(density) { it.height.toDp() } }
                     .padding(start = 16.dp, end = 16.dp)
                     .navigationBarsPadding()
                     .padding(bottom = 16.dp)
@@ -312,8 +319,11 @@ fun SendConfirmationScreen(
                     }
                 }
                 sendCaution?.let {
-                    val modifier = Modifier.padding(bottom = 12.dp)
-                    if (it.isWarning()) CautionWarningBlock(it, modifier) else CautionErrorBlock(it, modifier)
+                    Surface(
+                        modifier = Modifier.padding(bottom = 12.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        color = ComposeAppTheme.colors.backgroundBase,
+                    ) { CautionBlock(it) }
                 }
                 SendButton(
                     modifier = Modifier.fillMaxWidth(),

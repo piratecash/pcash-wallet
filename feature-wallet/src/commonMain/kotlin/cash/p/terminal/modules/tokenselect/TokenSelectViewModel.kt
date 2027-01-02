@@ -159,7 +159,7 @@ class TokenSelectViewModel(
         return items.mapNotNull { item ->
             val adapter = adapterManager.getAdapterForWallet<IAdapter>(item.wallet) as? ZcashAdapter
             // Not a Zcash address at all: the blockchain filter already decided which wallets fit it.
-            adapter?.recipientRefusal(address)
+            adapter?.recipientRefusal(address, allowPublicOutput = true)
                 ?.takeIf { it != ZcashAdapter.ZcashError.InvalidAddress }
                 ?.let { item.wallet to it }
         }.toMap()

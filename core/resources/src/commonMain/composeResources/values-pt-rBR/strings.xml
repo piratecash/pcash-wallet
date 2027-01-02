@@ -2224,6 +2224,8 @@ O aplicativo permite que você crie um backup com uma senha simples para sua con
     <string name="zcash_shield_confirm_text">%1$s será movido para o seu endereço Unified.\nMoedas: %2$d\nTaxa: %3$s\nVocê receberá: %4$s</string>
     <string name="zcash_receive_post_quantum_server_unsupported">O servidor não é compatível com endereços pós-quânticos — os pagamentos recebidos aparecerão depois de trocar para um servidor compatível.</string>
     <string name="send_zcash_sapling_pool_closed">O pool Sapling não aceita mais novos depósitos após a atualização NU8. Use um endereço unificado ou transparente, ou envie a partir de uma carteira Sapling.</string>
+    <string name="send_zcash_public_transfer">Esta transferência será pública: qualquer pessoa poderá ver o valor e o endereço do destinatário.</string>
+    <string name="send_zcash_memo_rejected">Esta transferência não pode incluir um memo. Remova-o para continuar.</string>
     <string name="send_failed_offline_prompt_title">Transação não enviada</string>
     <string name="send_failed_offline_prompt_message">Assinar a transação off-line e enviá-la mais tarde?</string>
 

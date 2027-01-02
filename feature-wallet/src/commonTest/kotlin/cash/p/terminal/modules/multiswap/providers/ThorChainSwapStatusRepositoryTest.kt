@@ -194,6 +194,79 @@ class ThorChainSwapStatusRepositoryTest {
         assertEquals(0, BigDecimal("1.5").compareTo(result.amountOutReal))
     }
 
+    @Test
+    fun mapTxStatus_fullRefund_hasNoReceivedAmount() {
+        val txStatus = nativeOutputStatus(outTxs = listOf(zecRefundOutTx()), plannedOutTxs = listOf(zecRefundPlan()))
+
+        val result = mapTxStatus(txStatus, destinationAddress)
+
+        assertEquals(TransactionStatusEnum.REFUNDED, result.status)
+        assertNull(result.amountOutReal)
+    }
+
+    @Test
+    fun mapTxStatus_partialRefund_keepsThePayoutToTheRecipient() {
+        val txStatus = nativeOutputStatus(
+            outTxs = listOf(zecRefundOutTx(), runeOutTx()),
+            plannedOutTxs = listOf(zecRefundPlan()),
+        )
+
+        assertEquals(0, BigDecimal.ONE.compareTo(mapTxStatus(txStatus, destinationAddress).amountOutReal))
+    }
+
+    @Test
+    fun mapTxStatus_partialRefundWithAChecksummedPayout_matchesTheLowercaseRecipient() {
+        val payout = runeOutTx().copy(toAddress = "0x52908400098527886E0F7030069857D2E4169EE7")
+        val txStatus = nativeOutputStatus(
+            outTxs = listOf(zecRefundOutTx(), payout),
+            plannedOutTxs = listOf(zecRefundPlan()),
+        )
+
+        val result = mapTxStatus(txStatus, "0x52908400098527886e0f7030069857d2e4169ee7")
+
+        assertEquals(0, BigDecimal.ONE.compareTo(result.amountOutReal))
+    }
+
+    @Test
+    fun mapTxStatus_finishedWithUnknownRecipient_takesTheFirstPayout() {
+        val result = mapTxStatus(nativeOutputStatus(outTxs = listOf(runeOutTx())), "other")
+
+        assertEquals(TransactionStatusEnum.FINISHED, result.status)
+        assertEquals(0, BigDecimal.ONE.compareTo(result.amountOutReal))
+    }
+
+    @Test
+    fun mapTxStatus_onlyTheAffiliateFeeIsPaidOut_hasNoReceivedAmount() {
+        val fee = ThornodeAPI.Response.TxStatus.Coin(asset = "MAYA.CACAO", amount = BigDecimal(2_041_413_663))
+        val txStatus = nativeOutputStatus(
+            outTxs = listOf(ThornodeAPI.Response.TxStatus.OutTx("MAYA", "maya1affiliate", listOf(fee))),
+            plannedOutTxs = listOf(
+                ThornodeAPI.Response.TxStatus.PlannedOutTx(
+                    refund = false,
+                    chain = "THOR",
+                    toAddress = destinationAddress,
+                    coin = ThornodeAPI.Response.TxStatus.Coin(asset = "THOR.RUNE", amount = BigDecimal(823_751_914)),
+                ),
+                ThornodeAPI.Response.TxStatus.PlannedOutTx(false, "MAYA", "maya1affiliate", fee),
+            ),
+        )
+
+        assertNull(mapTxStatus(txStatus, destinationAddress).amountOutReal)
+    }
+
+    private fun zecRefundOutTx() = ThornodeAPI.Response.TxStatus.OutTx(
+        chain = "ZEC",
+        toAddress = "t1sender",
+        coins = listOf(ThornodeAPI.Response.TxStatus.Coin(asset = "ZEC.ZEC", amount = BigDecimal(4_000_000))),
+    )
+
+    private fun zecRefundPlan() = ThornodeAPI.Response.TxStatus.PlannedOutTx(
+        refund = true,
+        chain = "ZEC",
+        toAddress = "t1sender",
+        coin = ThornodeAPI.Response.TxStatus.Coin(asset = "ZEC.ZEC", amount = BigDecimal(4_000_000)),
+    )
+
     private fun runeOutTx() = ThornodeAPI.Response.TxStatus.OutTx(
         chain = "THOR",
         toAddress = destinationAddress,

@@ -24,6 +24,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.math.BigDecimal
@@ -525,6 +526,78 @@ class ZcashAdapterValidateTest : ZcashAdapterTestFixture() {
     }
 
     @Test
+    fun validate_publicOutputAllowed_saplingOnlyUnifiedAddress_returnsUnified() = runTest(dispatcher) {
+        stubSaplingUnifiedAddress()
+        adapter = createAdapter(AddressSpecType.Unified)
+        activateNu8()
+
+        assertTrue(adapter.paysPublicly(" $UNIFIED_ADDRESS\n"))
+        assertNull(adapter.recipientRefusal(UNIFIED_ADDRESS, allowPublicOutput = true))
+        assertEquals(
+            ZcashAdapter.ZCashAddressType.Unified,
+            adapter.validate(UNIFIED_ADDRESS, allowPublicOutput = true),
+        )
+    }
+
+    @Test
+    fun validate_publicOutputAllowed_recipientWithoutTransparentReceiver_throwsSaplingPoolClosed() =
+        runTest(dispatcher) {
+            stubSaplingUnifiedAddress(hasTransparent = false)
+            every { ZcashSdk.addressKind(SAPLING_ADDRESS, any()) } returns ZcashAddressKind.SAPLING
+            adapter = createAdapter(AddressSpecType.Unified)
+            activateNu8()
+
+            listOf(UNIFIED_ADDRESS, SAPLING_ADDRESS).forEach { address ->
+                assertFalse(adapter.paysPublicly(address))
+                assertFailsWith<ZcashAdapter.ZcashError.SaplingPoolClosed> {
+                    adapter.validate(address, allowPublicOutput = true)
+                }
+            }
+        }
+
+    @Test
+    fun validate_publicOutputAllowedOnLedger_saplingOnlyUnifiedAddress_throwsLedgerSaplingRecipient() =
+        runTest(dispatcher) {
+            stubLedgerAccount()
+            stubSaplingUnifiedAddress()
+            every { ZcashSdk.orchardOnlyAddress(UNIFIED_ADDRESS, any()) } returns null
+            adapter = createAdapter(AddressSpecType.Unified)
+            activateNu8()
+
+            assertFalse(adapter.paysPublicly(UNIFIED_ADDRESS))
+            assertFailsWith<ZcashAdapter.ZcashError.LedgerSaplingRecipient> {
+                adapter.validate(UNIFIED_ADDRESS, allowPublicOutput = true)
+            }
+        }
+
+    @Test
+    fun paysPublicly_shieldedWalletAfterNu8_isFalse() = runTest(dispatcher) {
+        stubSaplingUnifiedAddress()
+        adapter = createAdapter(AddressSpecType.Shielded)
+        activateNu8()
+
+        assertFalse(adapter.paysPublicly(UNIFIED_ADDRESS))
+    }
+
+    @Test
+    fun paysPublicly_trezorWalletAfterNu8_isFalse() = runTest(dispatcher) {
+        stubTrezorAccount()
+        stubSaplingUnifiedAddress()
+        adapter = createAdapter(AddressSpecType.Transparent)
+        activateNu8()
+
+        assertFalse(adapter.paysPublicly(UNIFIED_ADDRESS))
+    }
+
+    @Test
+    fun paysPublicly_unifiedWalletBeforeNu8_isFalse() = runTest(dispatcher) {
+        stubSaplingUnifiedAddress()
+        adapter = createAdapter(AddressSpecType.Unified)
+
+        assertFalse(adapter.paysPublicly(UNIFIED_ADDRESS))
+    }
+
+    @Test
     fun validate_unifiedWalletAfterNu8_combinedOrchardAndSaplingUnifiedAddress_returnsUnified() = runTest(dispatcher) {
         every { ZcashSdk.addressKind(UNIFIED_ADDRESS, any()) } returns ZcashAddressKind.UNIFIED
         every { ZcashSdk.addressReceivers(UNIFIED_ADDRESS, ZcashNetwork.MAIN) } returns
@@ -605,6 +678,12 @@ class ZcashAdapterValidateTest : ZcashAdapterTestFixture() {
 
         coEvery { zcashWallet.postQuantumHistoryAvailable() } throws IllegalStateException("wallet closed")
         assertFalse(adapter.isUnseenOwnPostQuantum(PQ_ADDRESS))
+    }
+
+    private fun stubSaplingUnifiedAddress(hasTransparent: Boolean = true) {
+        every { ZcashSdk.addressKind(UNIFIED_ADDRESS, any()) } returns ZcashAddressKind.UNIFIED
+        every { ZcashSdk.addressReceivers(UNIFIED_ADDRESS, any()) } returns
+            AddressReceivers(hasTransparent = hasTransparent, hasSapling = true, hasOrchard = false)
     }
 
     private fun TestScope.activateNu8() {

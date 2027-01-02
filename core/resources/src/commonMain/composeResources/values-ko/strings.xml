@@ -2221,6 +2221,8 @@
     <string name="zcash_shield_confirm_text">%1$s이(가) Unified 주소로 이동됩니다.\n코인: %2$d개\n수수료: %3$s\n받을 금액: %4$s</string>
     <string name="zcash_receive_post_quantum_server_unsupported">서버가 양자 내성 주소를 지원하지 않습니다. 지원하는 서버로 전환하면 수신 결제가 표시됩니다.</string>
     <string name="send_zcash_sapling_pool_closed">NU8 업그레이드 이후 Sapling 풀은 더 이상 새로운 입금을 받지 않습니다. 유니파이드(Unified) 주소나 투명 주소를 사용하거나 Sapling 지갑에서 보내세요.</string>
+    <string name="send_zcash_public_transfer">이 송금은 공개됩니다. 누구나 금액과 받는 사람의 주소를 볼 수 있습니다.</string>
+    <string name="send_zcash_memo_rejected">이 송금에는 메모를 첨부할 수 없습니다. 계속하려면 메모를 삭제하세요.</string>
     <string name="send_failed_offline_prompt_title">거래가 전송되지 않음</string>
     <string name="send_failed_offline_prompt_message">거래를 오프라인으로 서명하고 나중에 전송하시겠습니까?</string>
 

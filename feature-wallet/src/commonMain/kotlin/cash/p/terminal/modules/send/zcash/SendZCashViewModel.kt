@@ -33,6 +33,9 @@ import cash.p.terminal.resources.Res
 import cash.p.terminal.resources.offline_broadcast_unsupported_blockchain
 import cash.p.terminal.resources.send_error_address_unavailable
 import cash.p.terminal.resources.send_error_amount_unavailable
+import cash.p.terminal.resources.send_zcash_memo_rejected
+import cash.p.terminal.resources.send_zcash_public_transfer
+import cash.p.terminal.strings.helpers.TranslatableString
 import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.IAdapterManager
 import cash.p.terminal.wallet.Wallet
@@ -68,6 +71,9 @@ class SendZCashViewModel(
         val confirmationData: SendConfirmationData,
     )
 
+    /** Read once in the press: while the payment is being built the height may make its recipient public. */
+    private class Payment(val amount: BigDecimal, val address: Address, val memo: String, val paysPublicly: Boolean)
+
     val blockchainType = wallet.token.blockchainType
     override val coinMaxAllowedDecimals = wallet.token.decimals
     override val feeCoinMaxAllowedDecimals = wallet.token.decimals
@@ -101,6 +107,10 @@ class SendZCashViewModel(
     private val destinationAddress: Address
         get() = addressState.address ?: throw LocalizedException(Res.string.send_error_address_unavailable)
 
+    // uiState, not addressState: the output may be public only when the screen has said so.
+    private val enteredPayment: Payment
+        get() = Payment(decimalAmount, destinationAddress, memoState.memo, uiState.paysPublicly)
+
     private val accountSignsOffline = offlineSignAdapter != null && wallet.account.type is AccountType.Mnemonic
 
     override val offlineSignSupported: Boolean
@@ -112,7 +122,7 @@ class SendZCashViewModel(
         get() = uiState.canBeSend
 
     override val offlineSignCaution: HSCaution?
-        get() = confirmationCaution
+        get() = paymentCaution
 
     init {
         xRateService.getRateFlow(wallet.coin.uid).collectWith(viewModelScope) {
@@ -153,8 +163,20 @@ class SendZCashViewModel(
 
     /** A sent transaction spends the balance, which must not read as an error on its own screen. */
     val confirmationCaution: HSCaution?
-        get() = (uiState.amountCaution ?: uiState.addressError?.let(::zcashSendCaution))
-            .takeIf { sendResult == null || sendResult is SendResult.Failed }
+        get() = paymentCaution.takeIf { sendResult == null || sendResult is SendResult.Failed }
+
+    private val paymentCaution: HSCaution?
+        get() = uiState.amountCaution ?: uiState.addressError?.let(::zcashSendCaution) ?: recipientCaution
+
+    private val recipientCaution: HSCaution?
+        get() = when {
+            uiState.memoRejected -> HSCaution(TranslatableString.ResString(Res.string.send_zcash_memo_rejected))
+            uiState.paysPublicly -> HSCaution(
+                TranslatableString.ResString(Res.string.send_zcash_public_transfer),
+                HSCaution.Type.Warning,
+            )
+            else -> null
+        }
 
     override fun createState(): SendZCashUiState {
         val poison = isAddressSuspicious(addressState.address?.hex)
@@ -166,14 +188,16 @@ class SendZCashViewModel(
             addressError = addressState.addressError,
             amountCaution = amountState.amountCaution ?: planCaution,
             memoIsAllowed = memoState.memoIsAllowed && addressState.addressError == null,
+            memoRejected = memoState.memoRejected && addressState.canBeSend,
             canBeSend = amountState.canBeSend && addressState.canBeSend &&
-                quote.isCurrent && planCaution == null &&
+                quote.isCurrent && planCaution == null && !memoState.memoRejected &&
                 memoState.memo.fitsMemoBytes(memoMaxBytes) && (!poison || riskAccepted),
             showAddressInput = showAddressInput,
             address = addressState.address,
             isPoisonAddress = poison,
             riskAccepted = riskAccepted,
             postQuantumRecipientUnseen = addressState.postQuantumUnseen,
+            paysPublicly = addressState.paysPublicly,
         )
     }
 
@@ -208,7 +232,7 @@ class SendZCashViewModel(
         this.addressState = addressState
 
         addressState.address?.hex?.let {
-            memoService.setAddress(it)
+            memoService.setAddress(it, addressState.paysPublicly)
         }
 
         updateFeeQuote()
@@ -226,55 +250,59 @@ class SendZCashViewModel(
 
     // The screen shows the recipient as the signing device will, so the user can compare the two.
     override fun getConfirmationData(): SendConfirmationData {
-        val address = destinationAddress
+        val payment = enteredPayment
+        val address = payment.address
         val shown = Address(adapter.addressShownOnDevice(address.hex), address.domain, address.blockchainType)
-        return confirmationData(address).copy(address = shown)
+        return confirmationData(payment).copy(address = shown)
     }
 
-    private fun confirmationData(address: Address): SendConfirmationData {
+    private fun confirmationData(payment: Payment): SendConfirmationData {
+        val address = payment.address
         val contact = contactsRepo.getContactsFiltered(
             blockchainType,
             addressQuery = address.hex
         ).firstOrNull()
         return SendConfirmationData(
-            amount = decimalAmount,
+            amount = payment.amount,
             fee = feeQuote.quote.value.fee,
             address = address,
             contact = contact,
             coin = wallet.coin,
             feeCoin = wallet.coin,
-            memo = memoState.memo
+            memo = payment.memo
         )
     }
 
     fun onClickSend() {
         if (!startSending()) return
+        val payment = enteredPayment
         viewModelScope.launch {
-            send()
+            send(payment)
         }
     }
 
     override fun onClickSignOffline(format: OfflineTransactionFormat) {
+        val payment = enteredPayment
         offlineSigningController.sign(
             format = format,
-            producer = ::signedOfflineTransaction,
+            producer = { signedOfflineTransaction(payment) },
             draftBuilder = ::offlineSignedTransactionDraft,
         )
     }
 
-    private suspend fun signedOfflineTransaction(): OfflineSignResult {
-        val confirmationData = confirmationData(destinationAddress)
+    private suspend fun signedOfflineTransaction(payment: Payment): OfflineSignResult {
         val signingAdapter = offlineSignAdapter
             ?: throw LocalizedException(Res.string.offline_broadcast_unsupported_blockchain)
         return OfflineSignResult(
             signedTransaction = signingAdapter.signOffline(
                 OfflineZcashSignRequest(
-                    amount = confirmationData.amount,
-                    address = confirmationData.address.hex,
-                    memo = confirmationData.memo.orEmpty(),
+                    amount = payment.amount,
+                    address = payment.address.hex,
+                    memo = payment.memo,
+                    allowPublicOutput = payment.paysPublicly,
                 )
             ),
-            confirmationData = confirmationData,
+            confirmationData = confirmationData(payment),
         )
     }
 
@@ -293,25 +321,24 @@ class SendZCashViewModel(
         )
     }
 
-    private suspend fun send() = withContext(dispatcherProvider.io) {
+    private suspend fun send(payment: Payment) = withContext(dispatcherProvider.io) {
         zcashLogger.i { "Send requested" }
 
-        val amount = decimalAmount
-        val address = destinationAddress
+        val address = payment.address.hex
         try {
             val draft = adapterManager.zcashPendingDraft(
                 wallet = wallet,
-                amount = amount,
+                amount = payment.amount,
                 fee = feeQuote.quote.value.fee,
-                toAddress = address.hex,
-                memo = memoState.memo,
+                toAddress = address,
+                memo = payment.memo,
                 availableBalance = amountState.availableBalance,
             )
             val result = pendingRegistrar.broadcasting(draft, BroadcastResult::message) {
-                adapter.send(amount, address.hex, memoState.memo)
+                adapter.send(payment.amount, address, payment.memo, payment.paysPublicly)
             }
 
-            onSendSuccess(address.hex)
+            onSendSuccess(address)
             sendResult = result.toSendResult()
             zcashLogger.i { "Send completed" }
         } catch (e: Throwable) {
@@ -338,4 +365,6 @@ data class SendZCashUiState(
     val isPoisonAddress: Boolean = false,
     val riskAccepted: Boolean = false,
     val postQuantumRecipientUnseen: Boolean = false,
+    val memoRejected: Boolean = false,
+    val paysPublicly: Boolean = false,
 )

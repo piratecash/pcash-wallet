@@ -34,6 +34,10 @@ open class HSCaution(
     fun isWarning() = type == Type.Warning
 }
 
+@Composable
+fun CautionBlock(caution: HSCaution, modifier: Modifier = Modifier) =
+    if (caution.isWarning()) CautionWarningBlock(caution, modifier) else CautionErrorBlock(caution, modifier)
+
 /** [HSCaution.s] alone, or as the title over [HSCaution.description]. */
 @Composable
 fun CautionErrorBlock(caution: HSCaution, modifier: Modifier = Modifier) {

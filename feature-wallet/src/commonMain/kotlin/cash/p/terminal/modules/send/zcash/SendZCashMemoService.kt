@@ -11,6 +11,7 @@ class SendZCashMemoService(private val memoSupportedByAccount: Boolean) {
 
     private var memo: String = ""
     private var memoIsAllowed = false
+    private var paysPublicly = false
 
     private val _stateFlow = MutableStateFlow(
         State(memo = memo, memoIsAllowed = false)
@@ -22,8 +23,9 @@ class SendZCashMemoService(private val memoSupportedByAccount: Boolean) {
         emitState()
     }
 
-    fun setAddress(address: String) {
-        memoIsAllowed = isMemoAllowedForAddress(address)
+    fun setAddress(address: String, paysPublicly: Boolean = false) {
+        memoIsAllowed = !paysPublicly && isMemoAllowedForAddress(address)
+        this.paysPublicly = paysPublicly
         emitState()
     }
 
@@ -31,7 +33,8 @@ class SendZCashMemoService(private val memoSupportedByAccount: Boolean) {
         _stateFlow.update {
             State(
                 memo = if (memoIsAllowed) memo else "",
-                memoIsAllowed = memoIsAllowed
+                memoIsAllowed = memoIsAllowed,
+                memoRejected = (paysPublicly || !memoSupportedByAccount) && memo.isNotBlank(),
             )
         }
     }
@@ -52,6 +55,8 @@ class SendZCashMemoService(private val memoSupportedByAccount: Boolean) {
 
     data class State(
         val memo: String,
-        val memoIsAllowed: Boolean
+        val memoIsAllowed: Boolean,
+        /** The address looks like one that takes a memo, but this payment cannot carry it. */
+        val memoRejected: Boolean = false,
     )
 }

@@ -33,10 +33,13 @@ import cash.p.zcash.BroadcastResult
 import io.horizontalsystems.core.collectWith
 import io.horizontalsystems.core.entities.CurrencyValue
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.koin.java.KoinJavaComponent.inject
 import java.math.BigDecimal
 import cash.p.terminal.core.getKoinInstance
@@ -70,6 +73,9 @@ class SendTransactionServiceZCash(
     private var amountState = amountService.stateFlow.value
     private var addressState = addressService.stateFlow.value
     private var memo: String = ""
+    private var opReturn: String? = null
+    private var installingData = false
+    private val installMutex = Mutex()
 
     var coinRate by mutableStateOf(xRateService.getRate(wallet.coin.uid))
         private set
@@ -138,22 +144,33 @@ class SendTransactionServiceZCash(
     )
 
     override suspend fun setSendTransactionData(data: SendTransactionData) {
-        check(data is SendTransactionData.Btc)
-        memo = data.memo
-        feeQuote.update(amountState, addressState, memo)
+        when (data) {
+            is SendTransactionData.Btc -> installData(data.address, data.amount, memo = data.memo, opReturn = null)
+            is SendTransactionData.ZcashVault ->
+                installData(data.address, data.amount, memo = "", opReturn = data.opReturn)
 
-        amountService.setAmount(data.amount)
-        coroutineScope.launch {
-            addressService.setAddress(
-                Address(
-                    hex = data.address,
-                    blockchainType = blockchainType
-                )
-            )
-            // Until now the error of the failed send kept the previous address from being paid again.
-            sendCaution = null
-            handleUpdatedAddressState(addressService.stateFlow.value)
+            else -> error("Unsupported ZEC transaction data")
         }
+    }
+
+    /** Returns once the address is checked: a new amount or text must never go with the previous address. */
+    private suspend fun installData(address: String, amount: BigDecimal, memo: String, opReturn: String?) {
+        // Queues in the order of the calls and outlives a cancelled one: the next data waits for a whole installation.
+        coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            installMutex.withLock {
+                installingData = true
+                refreshSendability()
+                this@SendTransactionServiceZCash.memo = memo
+                this@SendTransactionServiceZCash.opReturn = opReturn
+                amountService.setAmount(amount)
+                amountState = amountService.stateFlow.value
+                addressService.setAddress(Address(hex = address, blockchainType = blockchainType))
+                // Until now the error of the failed send kept the previous address from being paid again.
+                sendCaution = null
+                installingData = false
+                handleUpdatedAddressState(addressService.stateFlow.value)
+            }
+        }.join()
     }
 
     override fun hasSettings() = false
@@ -163,26 +180,30 @@ class SendTransactionServiceZCash(
 
     private fun handleUpdatedAmountState(amountState: SendAmountService.State) {
         this.amountState = amountState
-        feeQuote.update(amountState, addressState, memo)
+        feeQuote.update(amountState, addressState, memo, opReturn)
         refreshSendability()
     }
 
     private fun handleUpdatedAddressState(addressState: SendZCashAddressService.State) {
         this.addressState = addressState
         loading = false
-        feeQuote.update(amountState, addressState, memo)
+        feeQuote.update(amountState, addressState, memo, opReturn)
         refreshSendability()
     }
 
     private fun refreshSendability() {
         val quote = feeQuote.quote.value
-        sendable = amountState.canBeSend && addressState.canBeSend && quote.isCurrent && quote.planCaution == null
+        sendable = !installingData && amountState.canBeSend && addressState.canBeSend &&
+            quote.isCurrent && quote.planCaution == null
         emitState()
     }
 
     override suspend fun sendTransaction(mevProtectionEnabled: Boolean): SendTransactionResult {
         val amount = checkNotNull(amountState.amount)
         val address = checkNotNull(addressState.address).hex
+        // A newer quote may be installed while the draft is saved: its text must not go with this address and amount.
+        val memo = memo
+        val opReturn = opReturn
         try {
             val draft = adapterManager.zcashPendingDraft(
                 wallet = wallet,
@@ -193,7 +214,7 @@ class SendTransactionServiceZCash(
                 availableBalance = amountState.availableBalance,
             )
             val result = pendingRegistrar.broadcasting(draft, BroadcastResult::message) {
-                adapter.send(amount = amount, address = address, memo = memo)
+                adapter.send(amount = amount, address = address, memo = memo, opReturn = opReturn)
             }
 
             return SendTransactionResult.ZCash(result.toSendResult())

@@ -4,14 +4,18 @@ import cash.p.terminal.core.AccountTokenSupport
 import cash.p.terminal.core.testAccount
 import cash.p.terminal.core.testAccountTokenSupport
 import cash.p.terminal.core.testBtc
+import cash.p.terminal.core.testZec
 import cash.p.terminal.entities.Address
+import cash.p.terminal.modules.multiswap.ISwapFinalQuote
 import cash.p.terminal.modules.multiswap.SwapQuoteThorChain
 import cash.p.terminal.modules.multiswap.action.ActionCreate
 import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionData
+import cash.p.terminal.modules.multiswap.settings.SwapSettingRecipient
 import cash.p.terminal.wallet.Account
 import cash.p.terminal.wallet.AccountType
 import cash.p.terminal.wallet.IAccountManager
 import cash.p.terminal.wallet.IAdapterManager
+import cash.p.terminal.wallet.IReceiveAdapter
 import cash.p.terminal.wallet.MarketKitWrapper
 import cash.p.terminal.wallet.MnemonicScheme
 import cash.p.terminal.wallet.Token
@@ -27,6 +31,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.unmockkAll
 import kotlinx.coroutines.test.runTest
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -36,8 +41,11 @@ import org.junit.Test
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
+import retrofit2.HttpException
+import retrofit2.Response
 import java.io.IOException
 import java.math.BigDecimal
+import kotlin.test.assertFailsWith
 
 class BaseThorChainProviderTest {
 
@@ -63,8 +71,10 @@ class BaseThorChainProviderTest {
     private val btcBip86 = testBtc(TokenType.Derivation.Bip86)
     private val ltcBip84 = token(BlockchainType.Litecoin, TokenType.Derived(TokenType.Derivation.Bip84), "LTC", 8)
     private val ltcMweb = token(BlockchainType.Litecoin, TokenType.Mweb, "LTC", 8)
-    private val tokens = listOf(
-        rune, tcy, securedBtc, cacao, eth, btcBip84, btcBip86, ltcBip84, ltcMweb,
+    private val zecTransparent = testZec(TokenType.AddressSpecType.Transparent)
+    private val zecTokens = TokenType.AddressSpecType.entries.map(::testZec)
+    private val tokens = (
+        listOf(rune, tcy, securedBtc, cacao, eth, btcBip84, btcBip86, ltcBip84, ltcMweb) + zecTokens
     ).associateBy { it.tokenQuery }
     private val providers = listOf(ThorChainProvider, MayaProvider)
     private val originalApis = providers.map { it.thornodeAPI }
@@ -137,6 +147,135 @@ class BaseThorChainProviderTest {
 
         assertTrue(ThorChainProvider.supports(ltcBip84, rune))
         assertFalse(ThorChainProvider.supports(ltcMweb, rune))
+    }
+
+    @Test
+    fun supports_zecPool_onlyTransparentInBothDirections() = runTest {
+        pools("THOR.RUNE", "ZEC.ZEC")
+
+        providers.forEach { provider ->
+            provider.start()
+
+            assertEquals(listOf(zecTransparent), zecTokens.filter { provider.supports(rune, it) })
+            assertEquals(listOf(zecTransparent), zecTokens.filter { provider.supports(it, rune) })
+        }
+    }
+
+    @Test
+    fun supports_zecOnHardwareWallet_onlyAsOutput() = runTest {
+        pools("THOR.RUNE", "ZEC.ZEC")
+        activeAccount = testAccount(AccountType.HardwareCard("card-id", 0, "pub", 0))
+
+        providers.forEach { provider ->
+            provider.start()
+
+            assertTrue(provider.supports(rune, zecTransparent))
+            assertFalse(provider.supports(zecTransparent, rune))
+        }
+    }
+
+    @Test
+    fun fetchFinalQuote_zecInput_paysTheVaultWithTheText() = runTest {
+        pools("THOR.RUNE", "ZEC.ZEC")
+
+        listOf(MayaProvider to "t1vault", ThorChainProvider to "tex1vault").forEach { (provider, vault) ->
+            provider.start()
+            stubQuote(inboundAddress = vault, recommendedGasRate = "90000")
+
+            val quote = finalQuote(provider, zecTransparent, rune, BigDecimal("0.05"))
+
+            assertEquals(
+                SendTransactionData.ZcashVault(vault, BigDecimal("0.05"), MEMO),
+                quote.sendTransactionData,
+            )
+        }
+    }
+
+    @Test
+    fun fetchFinalQuote_zecInputTextOf80Bytes_isPaid() = runTest {
+        val text = "é".repeat(40)
+
+        assertEquals(text, (zecFinalQuote(memo = text).sendTransactionData as SendTransactionData.ZcashVault).opReturn)
+    }
+
+    @Test
+    fun fetchFinalQuote_zecInputTextBlankOrOver80Bytes_isRefused() = runTest {
+        listOf("", " ", "x".repeat(81), "é".repeat(41)).forEach { text ->
+            assertFailsWith<SwapDepositMemoUnsupported> { zecFinalQuote(memo = text) }
+        }
+    }
+
+    @Test
+    fun fetchFinalQuote_zecVaultNotPayableWithText_fails() = runTest {
+        listOf("u1vault", "t3vault", "zs1vault").forEach { vault ->
+            assertFailsWith<IllegalStateException> { zecFinalQuote(vault = vault) }
+        }
+    }
+
+    @Test
+    fun fetchFinalQuote_protocolRefusesTheTextLength_isMemoUnsupported() = runTest {
+        pools("THOR.RUNE", "BTC.BTC")
+        ThorChainProvider.start()
+        stubQuoteRefusal("generated memo too long for source chain: invalid request")
+
+        assertFailsWith<SwapDepositMemoUnsupported> {
+            finalQuote(ThorChainProvider, btcBip84, rune, BigDecimal.ONE)
+        }
+    }
+
+    @Test
+    fun fetchFinalQuote_otherRefusal_isKept() = runTest {
+        pools("THOR.RUNE", "BTC.BTC")
+        ThorChainProvider.start()
+        stubQuoteRefusal("amount less than min swap amount: invalid request")
+
+        assertFailsWith<HttpException> { finalQuote(ThorChainProvider, btcBip84, rune, BigDecimal.ONE) }
+    }
+
+    @Test
+    fun fetchQuote_zecOutput_offersNoCustomRecipient() = runTest {
+        pools("THOR.RUNE", "ETH.ETH", "ZEC.ZEC")
+        stubQuote(inboundAddress = VAULT)
+
+        providers.forEach { provider ->
+            provider.start()
+            val (zecSettings, ethSettings) = listOf(zecTransparent, eth).map { tokenOut ->
+                provider.fetchQuote(rune, tokenOut, BigDecimal.ONE, emptyMap()).settings
+            }
+
+            assertEquals(listOf("slippage"), zecSettings.map { it.id })
+            assertTrue(ethSettings.any { it is SwapSettingRecipient })
+        }
+    }
+
+    @Test
+    fun fetchFinalQuote_zecOutputWithoutRecipient_sendsToWalletAddress() = runTest {
+        pools("THOR.RUNE", "ZEC.ZEC")
+        stubQuote(inboundAddress = VAULT, expectedAmountOut = BigDecimal(4_546_603))
+        every { adapterManager.getAdapterForToken<IReceiveAdapter>(zecTransparent) } returns mockk {
+            every { receiveAddress } returns ZEC_ADDRESS
+        }
+
+        providers.forEach { provider ->
+            provider.start()
+
+            val quote = finalQuote(provider, rune, zecTransparent, BigDecimal.ONE, recipient = null)
+
+            assertEquals(0, BigDecimal("0.04546603").compareTo(quote.amountOut))
+        }
+        coVerify(exactly = providers.size) {
+            api.quoteSwap(
+                fromAsset = "THOR.RUNE",
+                toAsset = "ZEC.ZEC",
+                amount = any(),
+                streamingInterval = any(),
+                streamingQuantity = any(),
+                destination = ZEC_ADDRESS,
+                affiliate = any(),
+                affiliateBps = any(),
+                toleranceBps = any(),
+            )
+        }
     }
 
     @Test
@@ -302,6 +441,19 @@ class BaseThorChainProviderTest {
         coEvery { api.pools() } returns assets.map { ThornodeAPI.Response.Pool(it, "Available") }
     }
 
+    private suspend fun zecFinalQuote(vault: String = "t1vault", memo: String = MEMO): ISwapFinalQuote {
+        pools("THOR.RUNE", "ZEC.ZEC")
+        MayaProvider.start()
+        stubQuote(inboundAddress = vault, recommendedGasRate = "90000", memo = memo)
+        return finalQuote(MayaProvider, zecTransparent, rune, BigDecimal.ONE)
+    }
+
+    private fun stubQuoteRefusal(message: String) {
+        coEvery {
+            api.quoteSwap(any(), any(), any(), any(), any(), any(), any(), any(), any())
+        } throws HttpException(Response.error<Any>(400, """{"code":3,"message":"$message"}""".toResponseBody()))
+    }
+
     private fun stubQuote(
         inboundAddress: String?,
         expectedAmountOut: BigDecimal = BigDecimal(100_000_000),
@@ -333,11 +485,12 @@ class BaseThorChainProviderTest {
         tokenIn: Token,
         tokenOut: Token,
         amountIn: BigDecimal,
+        recipient: String? = RECIPIENT,
     ) = provider.fetchFinalQuote(
         tokenIn = tokenIn,
         tokenOut = tokenOut,
         amountIn = amountIn,
-        swapSettings = mapOf("recipient" to Address(RECIPIENT)),
+        swapSettings = mapOf("recipient" to recipient?.let(::Address)),
         sendTransactionSettings = null,
         swapQuote = SwapQuoteThorChain(
             amountOut = BigDecimal.ONE,
@@ -363,6 +516,7 @@ class BaseThorChainProviderTest {
     private companion object {
         const val MEMO = "=:ETH.ETH:0xrecipient"
         const val VAULT = "thor1vault"
+        const val ZEC_ADDRESS = "t1recipient"
         const val RECIPIENT = "0x1111111111111111111111111111111111111111"
     }
 }

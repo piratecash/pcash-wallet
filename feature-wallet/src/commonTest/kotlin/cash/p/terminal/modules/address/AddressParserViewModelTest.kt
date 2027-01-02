@@ -177,6 +177,34 @@ class AddressParserViewModelTest {
         assertEquals(BigDecimal("2"), viewModel.amountUnique?.amount)
     }
 
+    @Test
+    fun process_linkOverExistingText_appliesItsAmountAndMemo() {
+        val viewModel = createViewModel(BlockchainType.Dash)
+        viewModel.process("Xprevious")
+
+        assertEquals("Xaddress", viewModel.process("dash:Xaddress?amount=2&memo=note"))
+        assertEquals(BigDecimal("2"), viewModel.amountUnique?.amount)
+        assertEquals("note", viewModel.memoUnique?.memo)
+    }
+
+    @Test
+    fun process_linkWithSpacesAndLineBreakAround_appliesItsMemo() {
+        val viewModel = createViewModel(BlockchainType.Dash)
+
+        assertEquals("Xaddress", viewModel.process("  dash:Xaddress?memo=note\n"))
+        assertEquals("note", viewModel.memoUnique?.memo)
+    }
+
+    @Test
+    fun process_plainAddressWithSpacesOverExistingText_isLeftUntouched() {
+        val viewModel = createViewModel(BlockchainType.Dash)
+        viewModel.process("Xprevious")
+
+        assertEquals(" Xaddress\n", viewModel.process(" Xaddress\n"))
+        assertNull(viewModel.amountUnique)
+        assertNull(viewModel.memoUnique)
+    }
+
     @Test fun constructor_prefilledMemo_exposesMemoEvent() {
         val viewModel = AddressParserViewModel(
             AddressUriParser(BlockchainType.Dash, TokenType.Native),

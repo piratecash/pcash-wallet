@@ -37,9 +37,15 @@ class ZcashSendFeeQuote(private val adapter: ISendZcashAdapter) {
             get() = if (insufficientBalance) zcashInsufficientBalanceCaution() else refusal?.let(::zcashSendCaution)
     }
 
-    private data class Request(val amount: BigDecimal?, val address: String?, val memo: String)
+    private data class Request(
+        val amount: BigDecimal? = null,
+        val address: String? = null,
+        val memo: String = "",
+        val allowPublicOutput: Boolean = false,
+        val opReturn: String? = null,
+    )
 
-    private val request = MutableStateFlow(Request(amount = null, address = null, memo = ""))
+    private val request = MutableStateFlow(Request())
     private val _quote = MutableStateFlow(Quote(adapter.fee.value, isCurrent = true))
     private val _maxSendable = MutableStateFlow(balanceMax())
 
@@ -60,11 +66,18 @@ class ZcashSendFeeQuote(private val adapter: ISendZcashAdapter) {
         scope.launch { quoteAvailableBalance() }
     }
 
-    fun update(amount: SendAmountService.State, address: SendZCashAddressService.State, memo: String) {
+    fun update(
+        amount: SendAmountService.State,
+        address: SendZCashAddressService.State,
+        memo: String,
+        opReturn: String? = null,
+    ) {
         val next = Request(
             amount = amount.amount?.takeIf { amount.canBeSend },
             address = address.address?.hex?.takeIf { address.canBeSend },
             memo = memo,
+            allowPublicOutput = address.paysPublicly,
+            opReturn = opReturn,
         )
         if (next == request.value) return
         _quote.update { it.copy(isCurrent = false) }
@@ -85,15 +98,15 @@ class ZcashSendFeeQuote(private val adapter: ISendZcashAdapter) {
                 _quote.update { it.copy(isCurrent = false) }
                 delay(DEBOUNCE_MS)
                 publishUntilAvailable(
-                    // The generic fee is far below a two-step or post-quantum payment's, so it must not enable Send.
-                    fallback = {
-                        Quote(adapterFee, isCurrent = !adapter.paysInTwoSteps(address) && !adapter.spendsPostQuantum)
-                    },
+                    fallback = { Quote(adapterFee, isCurrent = current.isCoveredByGenericFee(address)) },
                     publish = { if (request.value == current) _quote.value = it },
                     // Sync can finish without changing any input, so only asking again lifts it.
                     isFinal = { it.refusal != ZcashAdapter.ZcashError.TexNotReady },
                 ) {
-                    when (val estimate = adapter.estimateFee(amount, address, current.memo)) {
+                    val estimate = with(current) {
+                        adapter.estimateFee(amount, address, memo, allowPublicOutput, opReturn)
+                    }
+                    when (estimate) {
                         is ZcashFeeEstimate.Planned -> Quote(estimate.fee, isCurrent = true)
                         ZcashFeeEstimate.InsufficientBalance ->
                             Quote(adapterFee, isCurrent = true, insufficientBalance = true)
@@ -105,9 +118,10 @@ class ZcashSendFeeQuote(private val adapter: ISendZcashAdapter) {
     }
 
     private suspend fun quoteAvailableBalance() {
-        val recipient = request.map { it.address to it.memo }.distinctUntilChanged()
+        val recipient = request.map { it.copy(amount = null) }.distinctUntilChanged()
         combine(recipient, adapter.fee, balanceChanges, saplingClosedChanges) { current, _, _, _ -> current }
-            .collectLatest { (address, memo) ->
+            .collectLatest { current ->
+                val address = current.address
                 if (address == null) {
                     _maxSendable.value = balanceMax()
                     return@collectLatest
@@ -119,7 +133,8 @@ class ZcashSendFeeQuote(private val adapter: ISendZcashAdapter) {
                     isFinal = { true },
                 ) {
                     try {
-                        adapter.maxSendable(address, memo)?.let(AvailableQuote::Value)
+                        adapter.maxSendable(address, current.memo, current.allowPublicOutput, current.opReturn)
+                            ?.let(AvailableQuote::Value)
                     } catch (_: ZcashAdapter.ZcashError) {
                         // validate() reports the same refusal; the last maximum stays on screen.
                         AvailableQuote.TerminalRefusal
@@ -127,6 +142,10 @@ class ZcashSendFeeQuote(private val adapter: ISendZcashAdapter) {
                 }
             }
     }
+
+    /** The generic fee is far below that of the payments excluded here, so it must not enable Send for them. */
+    private fun Request.isCoveredByGenericFee(address: String): Boolean =
+        opReturn == null && !adapter.paysInTwoSteps(address) && !adapter.spendsPostQuantum
 
     private fun balanceMax() = ZcashMaxSendable(adapter.maxSpendableBalance, limitedBySize = false)
 

@@ -36,6 +36,15 @@ sealed class SendTransactionData {
         override val recipientAddress: String = address
     }
 
+    /** A deposit to a swap protocol's vault: without [opReturn] on chain the protocol does not know the swap. */
+    data class ZcashVault(
+        val address: String,
+        val amount: BigDecimal,
+        val opReturn: String,
+    ) : SendTransactionData() {
+        override val recipientAddress: String = address
+    }
+
     sealed class Tron : SendTransactionData() {
         data class Regular(
             val address: String,

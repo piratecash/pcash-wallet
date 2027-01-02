@@ -12,11 +12,14 @@ import cash.p.zcash.BroadcastResult
 import cash.p.zcash.BroadcastStatus
 import cash.p.zcash.PreparedTransaction
 import cash.p.zcash.TransactionPlan
+import cash.p.zcash.ZcashAddressKind
 import cash.p.zcash.ZcashException
 import cash.p.zcash.ZcashSdk
+import cash.p.zcash.addressKind
 import cash.p.zcash.transactionId
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -157,6 +160,7 @@ class ZcashAdapterBroadcastReservationTest : ZcashAdapterTestFixture() {
     private val draft = mockk<PendingTransactionDraft>(relaxed = true)
 
     private fun TestScope.startSendingAdapter() {
+        every { ZcashSdk.addressKind(any(), any()) } returns ZcashAddressKind.SAPLING
         coEvery { zcashWallet.prepare(any(), any(), any()) } returns PREPARED
         coEvery { zcashWallet.plan(any()) } returns TransactionPlan(
             height = HEIGHT,

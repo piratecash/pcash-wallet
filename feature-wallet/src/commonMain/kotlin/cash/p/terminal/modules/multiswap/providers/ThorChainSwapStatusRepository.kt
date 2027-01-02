@@ -6,6 +6,7 @@ import cash.p.terminal.network.swaprepository.SwapProviderTransactionStatusRepos
 import cash.p.terminal.network.swaprepository.SwapProviderTransactionStatusResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.math.BigDecimal
 
 /**
  * Status repository shared by THORChain and Maya Protocol swaps: both chains expose an
@@ -48,13 +49,6 @@ fun mapTxStatus(
         else -> TransactionStatusEnum.FINISHED
     }
 
-    // Prefer the out_tx actually addressed to the recipient; fall back to the first one
-    // if the response doesn't let us disambiguate.
-    val outTx = txStatus.outTxs.orEmpty().firstOrNull { it.toAddress == destinationAddress }
-        ?: txStatus.outTxs?.firstOrNull()
-    val coin = outTx?.coins?.firstOrNull()
-    val amountOutReal = coin?.amount?.movePointLeft(protocolDecimals(coin.asset))
-
     val finishedAt = if (status == TransactionStatusEnum.FINISHED || status == TransactionStatusEnum.REFUNDED) {
         System.currentTimeMillis()
     } else {
@@ -63,7 +57,19 @@ fun mapTxStatus(
 
     return SwapProviderTransactionStatusResult(
         status = status,
-        amountOutReal = amountOutReal,
+        amountOutReal = txStatus.receivedAmount(destinationAddress, isRefund),
         finishedAt = finishedAt,
     )
+}
+
+/**
+ * The payout addressed to the recipient, else the only planned one. In a refund an unmatched payout is the returned
+ * deposit, and among several planned ones it may be Maya's affiliate fee, which is paid first.
+ */
+private fun ThornodeAPI.Response.TxStatus.receivedAmount(destinationAddress: String, isRefund: Boolean): BigDecimal? {
+    val isAmbiguous = isRefund || plannedOutTxs.orEmpty().size > 1
+    val payout = outTxs.orEmpty().firstOrNull { it.toAddress.equals(destinationAddress, ignoreCase = true) }
+        ?: outTxs?.firstOrNull()?.takeUnless { isAmbiguous }
+    val coin = payout?.coins?.firstOrNull()
+    return coin?.amount?.movePointLeft(protocolDecimals(coin.asset))
 }
