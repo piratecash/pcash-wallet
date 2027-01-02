@@ -12,7 +12,6 @@ import cash.p.terminal.resources.Res
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.windowInsetsPadding
 import cash.p.terminal.ui_compose.components.AppModalBottomSheetLayout
 import androidx.compose.material.ModalBottomSheetValue
 import androidx.compose.material.rememberModalBottomSheetState
@@ -102,6 +101,7 @@ fun TonConnectMainScreen(
     ) {
         Scaffold(
             containerColor = ComposeAppTheme.colors.backgroundBase,
+            contentWindowInsets = windowInsets,
             topBar = {
                 AppBar(
                     title = stringResource(Res.string.TonConnect_Title),
@@ -112,9 +112,7 @@ fun TonConnectMainScreen(
             }
         ) {
             Column(
-                modifier = Modifier
-                    .padding(it)
-                    .windowInsetsPadding(windowInsets)
+                modifier = Modifier.padding(it)
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     val dapps = uiState.dapps

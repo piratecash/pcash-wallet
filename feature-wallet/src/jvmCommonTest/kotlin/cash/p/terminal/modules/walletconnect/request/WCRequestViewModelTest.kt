@@ -89,11 +89,15 @@ class WCRequestViewModelTest {
     }
 
     @Test
-    fun approve_genericFailure_showsItsMessage() = runTest {
+    fun approve_submittingActionFails_showsItsMessageAndAnswersNothing() = runTest {
+        every { wcAction.submitsTransaction } returns true
+
         val viewModel = approveFailingWith(IllegalStateException("Network down"))
 
         assertEquals("Network down", viewModel.uiState.errorText)
         assertTrue(viewModel.uiState.runnable)
+        verify(exactly = 0) { sessionManager.onSubmitted(any()) }
+        verify(exactly = 0) { WCDelegate.respondPendingRequest(any(), any(), any(), any(), any()) }
     }
 
     @Test

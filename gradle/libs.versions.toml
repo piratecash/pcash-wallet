@@ -20,7 +20,7 @@ portmapper = "2.0.6"
 preferenceKtx = "1.2.1"
 qrose = "1.1.2"
 relinker = "1.4.5"
-reown = "v1.4.8-pcash.5"
+reown = "v1.4.8-pcash.7"
 androidGradlePlugin = "9.1.1"
 # web3j: 4.9.x hashes EIP-712 string[]/bytes[] wrongly, so stay on 5.x; but its abi TypeDecoder needs Java 9
 # BigInteger constructors (Android 13+), so ABI decoding that runs on every device must use ethereum-kit.
@@ -84,7 +84,7 @@ jna = "5.17.0"
 piratecash-bitcoin = "v0.1.0-pcash.65"
 
 hd-wallet-kit = "1.0.2"
-stellar-kit = "v2.0.0-pcash.11"
+stellar-kit = "v2.0.0-pcash.12"
 thorchain-kit = "1.4.1"
 trezor-kit = "1.5.1"
 ledger-kit = "0.6.10"
