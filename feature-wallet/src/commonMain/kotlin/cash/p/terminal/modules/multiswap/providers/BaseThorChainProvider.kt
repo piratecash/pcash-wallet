@@ -61,7 +61,9 @@ private val logger = Logger.withTag("BaseThorChainProvider")
 
 private const val QUOTE_RETRY_ATTEMPTS = 3
 private const val HTTP_SERVER_ERROR = 500
+private const val HTTP_BAD_REQUEST = 400
 private const val PROTOCOL_DECIMALS = 8
+private const val MAX_OP_RETURN_BYTES = 80
 
 private val settlementNetworks = listOf(BlockchainType.Thorchain, BlockchainType.Mayachain).map { it.thorchainNetwork }
 
@@ -75,8 +77,8 @@ internal fun protocolDecimals(asset: String?): Int =
 
 abstract class BaseThorChainProvider(
     baseUrl: String,
-    private val affiliate: String?,
-    private val affiliateBps: Int?,
+    private val affiliate: String,
+    private val affiliateBps: Int,
 ) : IMultiSwapProvider {
 
     val thornodeAPI =
@@ -201,8 +203,8 @@ abstract class BaseThorChainProvider(
     }
 
     override suspend fun supports(tokenFrom: Token, tokenTo: Token): Boolean {
-        // A ZEC payment to a transparent vault loses the swap memo, so ZEC can only be received.
-        if (tokenFrom.blockchainType == BlockchainType.Zcash) return false
+        // The signing devices cannot sign a ZEC payment that carries the swap memo.
+        if (tokenFrom.blockchainType == BlockchainType.Zcash && isHardwareWalletActive) return false
         return assets.any { it.token == tokenFrom } && assets.any { it.token == tokenTo }
     }
 
@@ -276,6 +278,9 @@ abstract class BaseThorChainProvider(
         )
     }
 
+    private val isHardwareWalletActive: Boolean
+        get() = getKoinInstance<IAccountManager>().activeAccount?.isHardwareWalletAccount == true
+
     // A two-step swap pays its second step to the own wallet, so a custom ZEC recipient would be lost there.
     private val Token.acceptsCustomRecipient: Boolean
         get() = blockchainType != BlockchainType.Zcash
@@ -345,7 +350,11 @@ abstract class BaseThorChainProvider(
         }
 
         val destination = settingRecipient.value?.hex ?: SwapHelper.getReceiveAddressForToken(tokenOut)
-        val quoteSwap = quoteSwap(tokenIn, tokenOut, amountIn, finalSlippage, destination)
+        val quoteSwap = try {
+            quoteSwap(tokenIn, tokenOut, amountIn, finalSlippage, destination)
+        } catch (e: HttpException) {
+            throw if (e.isMemoTooLong()) SwapDepositMemoUnsupported() else e
+        }
 
         val amountOut = quoteSwap.expected_amount_out.movePointLeft(protocolDecimals(asset(tokenOut)))
 
@@ -392,6 +401,9 @@ abstract class BaseThorChainProvider(
             swapProviderTransaction = swapProviderTransaction,
         )
     }
+
+    private fun HttpException.isMemoTooLong(): Boolean =
+        code() == HTTP_BAD_REQUEST && response()?.errorBody()?.string()?.contains("memo too long") == true
 
     private fun getSendTransactionData(
         tokenIn: Token,
@@ -488,8 +500,20 @@ abstract class BaseThorChainProvider(
                 )
             }
 
+            BlockchainType.Zcash -> zcashSendTransactionData(inboundAddress, amountIn, memo)
+
             else -> throw IllegalArgumentException()
         }
+    }
+
+    private fun zcashSendTransactionData(
+        inboundAddress: String,
+        amountIn: BigDecimal,
+        memo: String,
+    ): SendTransactionData.ZcashVault {
+        if (memo.isBlank() || memo.encodeToByteArray().size > MAX_OP_RETURN_BYTES) throw SwapDepositMemoUnsupported()
+        check(inboundAddress.startsWith("t1") || inboundAddress.startsWith("tex1")) { "Unexpected ZEC vault address" }
+        return SendTransactionData.ZcashVault(inboundAddress, amountIn, memo)
     }
 
     // A protocol-native input has no inbound vault on its own chain (MsgDeposit); a vault on another

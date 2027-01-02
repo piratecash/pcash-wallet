@@ -5,7 +5,7 @@ import cash.p.terminal.resources.thorchain
 
 object ThorChainProvider : BaseThorChainProvider(
     baseUrl = "https://gateway.liquify.com/chain/thorchain_api/thorchain/",
-    affiliate = "piratecash",
+    affiliate = "pc",
     affiliateBps = 50,
 ) {
     override val id = "thorchain"

@@ -73,12 +73,16 @@ interface ISendZcashAdapter : IBalanceAdapter, OfflineTransactionAdapter<SignedO
     fun paysInTwoSteps(address: String): Boolean
     /** Post-quantum inputs weigh kilobytes each, so no generic fee quote covers a payment from them either. */
     val spendsPostQuantum: Boolean
-    /** Tells a payment a node accepted from one the SDK only keeps and resends; its message is the txid. */
+    /**
+     * Tells a payment a node accepted from one the SDK only keeps and resends; its message is the txid.
+     * [opReturn] is a public text for the transparent [address], put on chain or the payment fails; a memo is not.
+     */
     suspend fun send(
         amount: BigDecimal,
         address: String,
         memo: String,
         allowPublicOutput: Boolean = false,
+        opReturn: String? = null,
     ): BroadcastResult
     /** What [send] would charge. */
     suspend fun estimateFee(
@@ -86,9 +90,15 @@ interface ISendZcashAdapter : IBalanceAdapter, OfflineTransactionAdapter<SignedO
         address: String,
         memo: String,
         allowPublicOutput: Boolean = false,
+        opReturn: String? = null,
     ): ZcashFeeEstimate
     /** What [address] receives from the whole balance; null when it cannot be planned right now. */
-    suspend fun maxSendable(address: String, memo: String, allowPublicOutput: Boolean = false): ZcashMaxSendable?
+    suspend fun maxSendable(
+        address: String,
+        memo: String,
+        allowPublicOutput: Boolean = false,
+        opReturn: String? = null,
+    ): ZcashMaxSendable?
     suspend fun getOwnAddresses(): List<String>
     /** [address] is this account's post-quantum address and the server refused its history, so a payment there goes unseen. */
     suspend fun isUnseenOwnPostQuantum(address: String): Boolean

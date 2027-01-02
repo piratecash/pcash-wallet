@@ -93,7 +93,7 @@ abstract class SwapConfirmViewModelTestBase {
         startKoin {
             modules(module {
                 single<IConnectivityManager> { mockConnectivityManager() }
-                single<UptimeProvider> { mockk(relaxed = true) }
+                single<UptimeProvider> { uptimeProvider }
                 single<TransactionSettingsStorage> { localStorage }
                 single<PendingMultiSwapStorage> { pendingMultiSwapStorage }
                 single<SwapProviderTransactionsStorage> { swapProviderTransactionsStorage }

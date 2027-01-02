@@ -57,6 +57,7 @@ import cash.p.terminal.modules.multiswap.sendtransaction.services.SendTransactio
 import cash.p.terminal.modules.multiswap.sendtransaction.SwapTransactionServiceFactory
 import cash.p.terminal.modules.multiswap.sendtransaction.isBeforeBroadcast
 import cash.p.terminal.modules.multiswap.ui.DataField
+import cash.p.terminal.modules.pin.core.UptimeProvider
 import cash.p.terminal.modules.send.BaseSendViewModel
 import cash.p.terminal.modules.send.hardwareWalletErrorMessage
 import cash.p.terminal.modules.send.hardwareWalletUserMessageRes
@@ -143,6 +144,7 @@ class SwapConfirmViewModel(
 
     private val premiumSpendGuard: PremiumSpendGuard by inject(PremiumSpendGuard::class.java)
     private val balanceHiddenManager: IBalanceHiddenManager by inject(IBalanceHiddenManager::class.java)
+    private val uptimeProvider: UptimeProvider by inject(UptimeProvider::class.java)
 
     val otherPremiumBalanceHidden: Boolean
         get() = tokenIn.isOtherPremiumBalanceHidden(balanceHiddenManager)
@@ -180,6 +182,7 @@ class SwapConfirmViewModel(
     private var swapProviderTransaction: SwapProviderTransaction? = null
     private var swapRecipientAddress: String? = null
     private var orderDeadlineMillis: Long? = null
+    private var quoteAge: OnChainQuoteAge? = null
     private var settingsChangedWhileSending = false
     private var isAdvancedSettingsAvailable: Boolean = sendTransactionService.hasSettings()
     private var fetchJob: Job? = null
@@ -323,7 +326,7 @@ class SwapConfirmViewModel(
         return SwapConfirmUiState(
             // Expiry matters only until the send starts: a long signature may cross the deadline.
             expiresIn = timerState.remaining.takeIf { hasCountdown && !(sending && timerState.timeout) },
-            expired = timerState.timeout && !sending,
+            expired = (timerState.timeout || quoteAge?.isOutdated == true) && !sending,
             sending = sending,
             fixedRate = request.fixedRate,
             support = swapProviderTransaction?.support,
@@ -411,10 +414,10 @@ class SwapConfirmViewModel(
 
     /**
      * The fee warning can be confirmed after the order was replaced, failed or expired.
-     * On-chain quotes stay sendable: their timer tracks freshness, not a deadline.
+     * On-chain quotes stay sendable past their short timer, which tracks freshness, until they are outdated.
      */
     private fun canSendHeldOrder(): Boolean {
-        if (!swapProvider.isOffChain) return true
+        if (!swapProvider.isOffChain) return quoteAge?.isOutdated != true
         val deadlinePassed = orderDeadlineMillis?.let { it <= Clock.System.now().toEpochMilliseconds() } == true
         val orderHeld = !fetchingFinalQuote && criticalError == null && !finalQuoteCancelled
         return orderHeld && !timerState.timeout && !deadlinePassed
@@ -489,9 +492,10 @@ class SwapConfirmViewModel(
         val shrinkCount = amountInShrinkCount
         fetchJob = viewModelScope.launch(dispatcherProvider.io) {
             try {
+                val age = if (swapProvider.isOffChain) null else OnChainQuoteAge(uptimeProvider)
                 val finalQuote = fetchFinalQuoteByExecutionMode()
                 // On main, so a request cancelled by a newer one cannot publish its order over it.
-                withContext(dispatcherProvider.main) { applyFinalQuote(finalQuote) }
+                withContext(dispatcherProvider.main) { applyFinalQuote(finalQuote, age) }
                 sendTransactionService.setSendTransactionData(finalQuote.sendTransactionData)
                 installedTransactionShrinkCount.accumulateAndGet(shrinkCount, ::maxOf)
 
@@ -520,7 +524,8 @@ class SwapConfirmViewModel(
         }
     }
 
-    private fun applyFinalQuote(finalQuote: ISwapFinalQuote) {
+    private fun applyFinalQuote(finalQuote: ISwapFinalQuote, age: OnChainQuoteAge?) {
+        quoteAge = age
         amountIn = finalQuote.amountIn
         amountInMax = finalQuote.amountInMax
         amountOut = finalQuote.amountOut
@@ -776,16 +781,6 @@ class SwapConfirmViewModel(
             HSCaution(TranslatableString.PlainString(caution.text.ifBlank { caution.title }))
         }
 
-    private sealed interface HardwareWalletError {
-        data object Cancelled : HardwareWalletError
-        class Failed(val message: String) : HardwareWalletError
-    }
-
-    private fun Throwable.toHardwareWalletError(): HardwareWalletError? = when {
-        isHardwareWalletCancelled() || HardwareWalletSupport.isReportedBySdk(this) -> HardwareWalletError.Cancelled
-        else -> hardwareWalletErrorMessage()?.let(HardwareWalletError::Failed)
-    }
-
     private suspend fun completeMultiSwap(leg1Swap: PendingMultiSwap?, result: SendTransactionResult) {
         when (val legInfo = multiSwapLegInfo) {
             is MultiSwapLegInfo.Leg1 -> leg1Swap?.let {
@@ -996,6 +991,16 @@ private val BackendYiFiResponseError.yiFiCriticalError: String
             Translator.getString(Res.string.swap_provider_order_failed)
         }
     }
+
+private sealed interface HardwareWalletError {
+    data object Cancelled : HardwareWalletError
+    class Failed(val message: String) : HardwareWalletError
+}
+
+private fun Throwable.toHardwareWalletError(): HardwareWalletError? = when {
+    isHardwareWalletCancelled() || HardwareWalletSupport.isReportedBySdk(this) -> HardwareWalletError.Cancelled
+    else -> hardwareWalletErrorMessage()?.let(HardwareWalletError::Failed)
+}
 
 private class StartedPremiumCheck(
     val deferred: Deferred<PremiumLossSheetState?>,

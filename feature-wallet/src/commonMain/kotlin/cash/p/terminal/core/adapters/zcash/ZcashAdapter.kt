@@ -917,12 +917,13 @@ class ZcashAdapter(
         address: String,
         memo: String,
         allowPublicOutput: Boolean,
+        opReturn: String?,
     ): BroadcastResult {
         val trimmedAddress = address.trim()
         zcashLogger.d { "Send started" }
         val summary = beforeBroadcast { SendSummary(listOf(trimmedAddress), amount.convertZecToZatoshi()) }
         return broadcastSigned(summary) { zcash, id ->
-            zcash.preparePayment(id, recipient(amount, trimmedAddress, memo, allowPublicOutput))
+            zcash.preparePayment(id, recipient(amount, trimmedAddress, memo, allowPublicOutput, opReturn))
         }
     }
 
@@ -931,9 +932,10 @@ class ZcashAdapter(
         address: String,
         memo: String,
         allowPublicOutput: Boolean,
+        opReturn: String?,
     ): ZcashFeeEstimate = try {
         walletOrNull { zcash, id ->
-            val prepared = zcash.preparePayment(id, recipient(amount, address, memo, allowPublicOutput))
+            val prepared = zcash.preparePayment(id, recipient(amount, address, memo, allowPublicOutput, opReturn))
             ZcashFeeEstimate.Planned(zcash.plan(prepared).fee.convertZatoshiToZec())
         } ?: ZcashFeeEstimate.Unavailable
     } catch (e: CancellationException) {
@@ -951,6 +953,7 @@ class ZcashAdapter(
         address: String,
         memo: String,
         allowPublicOutput: Boolean,
+        opReturn: String?,
     ): ZcashMaxSendable? = walletOrNull { zcash, id ->
         val trimmed = address.trim()
         try {
@@ -960,6 +963,7 @@ class ZcashAdapter(
                 memo = memo.takeIf { it.isNotBlank() },
                 options = sendOptions,
                 pools = recipientPools(trimmed, allowPublicOutput),
+                opReturn = opReturn,
             )
             ZcashMaxSendable(max.amount.convertZatoshiToZec(), max.limitedBySize)
         } catch (e: ZcashException) {
@@ -989,7 +993,7 @@ class ZcashAdapter(
     /** Spending every note can fail where spending some would not, so this never blocks a send. */
     private suspend fun ZcashWallet.maxSendableOrNull(account: Int, recipient: Recipient): MaxSendable? =
         try {
-            maxSendable(account, recipient.address, recipient.memo, sendOptions, recipient.pools)
+            maxSendable(account, recipient.address, recipient.memo, sendOptions, recipient.pools, recipient.opReturn)
         } catch (e: ZcashException) {
             zcashLogger.d { "Max sendable failed error=${e.zcashErrorName}" }
             null
@@ -1127,6 +1131,7 @@ class ZcashAdapter(
         address: String,
         memo: String,
         allowPublicOutput: Boolean,
+        opReturn: String? = null,
     ): Recipient {
         val trimmed = address.trim()
         // A memo rides in a shielded output the planner silently drops for a transparent one.
@@ -1139,6 +1144,7 @@ class ZcashAdapter(
             amount = amount.convertZecToZatoshi(),
             memo = memo.takeIf { it.isNotBlank() },
             pools = recipientPools(trimmed, allowPublicOutput),
+            opReturn = opReturn,
         )
     }
 

@@ -6,8 +6,8 @@ import io.horizontalsystems.core.entities.BlockchainType
 
 object MayaProvider : BaseThorChainProvider(
     baseUrl = "https://mayanode.mayachain.info/mayachain/",
-    affiliate = null,
-    affiliateBps = null,
+    affiliate = "pc",
+    affiliateBps = 50,
 ) {
     override val id = "mayachain"
     override val title = "Maya Protocol"

@@ -44,6 +44,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
@@ -122,7 +123,7 @@ class SendTransactionServiceZCashTest : KoinTest {
         every { adapter.balanceUpdatedFlow } returns emptyFlow()
         every { adapter.saplingPoolClosedFlow } returns MutableStateFlow(false)
         coEvery { adapter.estimateFee(any(), any(), any()) } returns ZcashFeeEstimate.Unavailable
-        coEvery { adapter.maxSendable(any(), any()) } returns null
+        coEvery { adapter.maxSendable(any(), any(), any(), any()) } returns null
 
         coEvery { walletUseCase.createWalletIfNotExists(any()) } returns testWallet
         coEvery { adapterManager.awaitAdapterForWallet<ISendZcashAdapter>(any(), any()) } returns adapter
@@ -286,7 +287,9 @@ class SendTransactionServiceZCashTest : KoinTest {
         val nextAddressType = CompletableDeferred<ZcashAdapter.ZCashAddressType>()
         coEvery { adapter.validate("t1next") } coAnswers { nextAddressType.await() }
 
-        service.setSendTransactionData(sendData(amount = BigDecimal("1"), address = "t1next"))
+        backgroundScope.launch {
+            service.setSendTransactionData(sendData(amount = BigDecimal("1"), address = "t1next"))
+        }
         settle()
         assertEquals(CautionViewItem.Type.Error, service.stateFlow.value.cautions.single().type)
 
@@ -295,6 +298,99 @@ class SendTransactionServiceZCashTest : KoinTest {
         assertTrue(service.stateFlow.value.cautions.isEmpty())
         assertFails { service.send() }
         coVerify(exactly = 1) { adapter.send(any(), "t1next", any()) }
+    }
+
+    @Test
+    fun setSendTransactionData_addressBeingChecked_isNotSendableWithThePreviousOne() = runTest(dispatcher) {
+        coEvery { adapter.validate(any()) } returns ZcashAdapter.ZCashAddressType.Transparent
+        val service = startedService(address = "t1valid")
+        assertTrue(service.stateFlow.value.sendable)
+        val nextAddressType = CompletableDeferred<ZcashAdapter.ZCashAddressType>()
+        coEvery { adapter.validate("t1next") } coAnswers { nextAddressType.await() }
+
+        val installing = backgroundScope.launch {
+            service.setSendTransactionData(sendData(amount = BigDecimal("2"), address = "t1next"))
+        }
+        settle()
+        assertTrue(installing.isActive)
+        assertFalse(service.stateFlow.value.sendable)
+
+        nextAddressType.complete(ZcashAdapter.ZCashAddressType.Transparent)
+        settle()
+        assertTrue(installing.isCompleted)
+        assertTrue(service.stateFlow.value.sendable)
+    }
+
+    @Test
+    fun setSendTransactionData_previousDataStillBeingInstalled_isNotSendableUntilItsOwnAddressIsChecked() =
+        runTest(dispatcher) {
+            val checks = listOf("t1first", "t1next").associateWith {
+                CompletableDeferred<ZcashAdapter.ZCashAddressType>()
+            }
+            coEvery { adapter.validate(any()) } coAnswers { checks.getValue(firstArg()).await() }
+            val service = createService().apply { start(backgroundScope) }
+            val abandoned = backgroundScope.launch {
+                service.setSendTransactionData(sendData(amount = BigDecimal("1"), address = "t1first"))
+            }
+            settle()
+            abandoned.cancel()
+            backgroundScope.launch {
+                service.setSendTransactionData(sendData(amount = BigDecimal("2"), address = "t1next"))
+            }
+
+            checks.getValue("t1first").complete(ZcashAdapter.ZCashAddressType.Transparent)
+            settle()
+            assertFalse(service.stateFlow.value.sendable)
+
+            checks.getValue("t1next").complete(ZcashAdapter.ZCashAddressType.Transparent)
+            settle()
+            assertTrue(service.stateFlow.value.sendable)
+        }
+
+    @Test
+    fun send_vaultDeposit_carriesTheTextOutsideTheMemo() = runTest(dispatcher) {
+        coEvery { adapter.validate(any()) } returns ZcashAdapter.ZCashAddressType.Transparent
+        coEvery { adapter.estimateFee(any(), any(), any(), any(), any()) } returns
+            ZcashFeeEstimate.Planned(ESTIMATED_FEE)
+        val service = startedService(SendTransactionData.ZcashVault("t1vault", BigDecimal("1"), SWAP_TEXT))
+
+        service.send()
+
+        coVerify(exactly = 1) { adapter.estimateFee(BigDecimal("1"), "t1vault", "", opReturn = SWAP_TEXT) }
+        coVerify(exactly = 1) { adapter.maxSendable("t1vault", "", opReturn = SWAP_TEXT) }
+        coVerify(exactly = 1) { adapter.send(BigDecimal("1"), "t1vault", "", opReturn = SWAP_TEXT) }
+    }
+
+    @Test
+    fun send_ordinaryDepositAfterAVaultOne_keepsItsMemoAndHasNoText() = runTest(dispatcher) {
+        coEvery { adapter.validate(any()) } returns ZcashAdapter.ZCashAddressType.Transparent
+        coEvery { adapter.estimateFee(any(), any(), any(), any(), any()) } returns
+            ZcashFeeEstimate.Planned(ESTIMATED_FEE)
+        val service = startedService(SendTransactionData.ZcashVault("t1vault", BigDecimal("1"), SWAP_TEXT))
+
+        service.setSendTransactionData(sendData(BigDecimal("1"), "u1deposit").copy(memo = "order"))
+        settle()
+        service.send()
+
+        coVerify(exactly = 1) { adapter.send(BigDecimal("1"), "u1deposit", "order", opReturn = null) }
+    }
+
+    @Test
+    fun send_newQuoteInstalledWhileTheDraftIsSaved_paysTheConfirmedOne() = runTest(dispatcher) {
+        coEvery { adapter.validate(any()) } returns ZcashAdapter.ZCashAddressType.Transparent
+        coEvery { adapter.estimateFee(any(), any(), any(), any(), any()) } returns
+            ZcashFeeEstimate.Planned(ESTIMATED_FEE)
+        val draftSaved = CompletableDeferred<String>()
+        coEvery { pendingRegistrar.register(any()) } coAnswers { draftSaved.await() }
+        val service = startedService(SendTransactionData.ZcashVault("t1vault", BigDecimal("1"), SWAP_TEXT))
+
+        val sending = launch { service.send() }
+        service.setSendTransactionData(SendTransactionData.ZcashVault("t1next", BigDecimal("2"), "=:r:other"))
+        draftSaved.complete("draft")
+        sending.join()
+
+        coVerify(exactly = 1) { adapter.send(any(), any(), any(), any(), any()) }
+        coVerify(exactly = 1) { adapter.send(BigDecimal("1"), "t1vault", "", opReturn = SWAP_TEXT) }
     }
 
     @Test
@@ -338,9 +434,12 @@ class SendTransactionServiceZCashTest : KoinTest {
         feesMap = emptyMap()
     )
 
-    private suspend fun TestScope.startedService(address: String) = createService().apply {
+    private suspend fun TestScope.startedService(address: String) =
+        startedService(sendData(amount = BigDecimal("1"), address = address))
+
+    private suspend fun TestScope.startedService(data: SendTransactionData) = createService().apply {
         start(backgroundScope)
-        setSendTransactionData(sendData(amount = BigDecimal("1"), address = address))
+        setSendTransactionData(data)
         settle()
     }
 
@@ -351,6 +450,7 @@ class SendTransactionServiceZCashTest : KoinTest {
     }
 
     private companion object {
+        const val SWAP_TEXT = "=:r:thor1recipient:0/1/0"
         val ESTIMATED_FEE: BigDecimal = BigDecimal("0.00015")
     }
 }

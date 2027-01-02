@@ -6,6 +6,7 @@ import cash.p.terminal.core.testAccountTokenSupport
 import cash.p.terminal.core.testBtc
 import cash.p.terminal.core.testZec
 import cash.p.terminal.entities.Address
+import cash.p.terminal.modules.multiswap.ISwapFinalQuote
 import cash.p.terminal.modules.multiswap.SwapQuoteThorChain
 import cash.p.terminal.modules.multiswap.action.ActionCreate
 import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionData
@@ -30,6 +31,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.unmockkAll
 import kotlinx.coroutines.test.runTest
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -39,8 +41,11 @@ import org.junit.Test
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
+import retrofit2.HttpException
+import retrofit2.Response
 import java.io.IOException
 import java.math.BigDecimal
+import kotlin.test.assertFailsWith
 
 class BaseThorChainProviderTest {
 
@@ -145,15 +150,86 @@ class BaseThorChainProviderTest {
     }
 
     @Test
-    fun supports_zecPool_onlyTransparentAndOnlyAsOutput() = runTest {
+    fun supports_zecPool_onlyTransparentInBothDirections() = runTest {
         pools("THOR.RUNE", "ZEC.ZEC")
 
         providers.forEach { provider ->
             provider.start()
 
             assertEquals(listOf(zecTransparent), zecTokens.filter { provider.supports(rune, it) })
-            assertTrue(zecTokens.none { provider.supports(it, rune) })
+            assertEquals(listOf(zecTransparent), zecTokens.filter { provider.supports(it, rune) })
         }
+    }
+
+    @Test
+    fun supports_zecOnHardwareWallet_onlyAsOutput() = runTest {
+        pools("THOR.RUNE", "ZEC.ZEC")
+        activeAccount = testAccount(AccountType.HardwareCard("card-id", 0, "pub", 0))
+
+        providers.forEach { provider ->
+            provider.start()
+
+            assertTrue(provider.supports(rune, zecTransparent))
+            assertFalse(provider.supports(zecTransparent, rune))
+        }
+    }
+
+    @Test
+    fun fetchFinalQuote_zecInput_paysTheVaultWithTheText() = runTest {
+        pools("THOR.RUNE", "ZEC.ZEC")
+
+        listOf(MayaProvider to "t1vault", ThorChainProvider to "tex1vault").forEach { (provider, vault) ->
+            provider.start()
+            stubQuote(inboundAddress = vault, recommendedGasRate = "90000")
+
+            val quote = finalQuote(provider, zecTransparent, rune, BigDecimal("0.05"))
+
+            assertEquals(
+                SendTransactionData.ZcashVault(vault, BigDecimal("0.05"), MEMO),
+                quote.sendTransactionData,
+            )
+        }
+    }
+
+    @Test
+    fun fetchFinalQuote_zecInputTextOf80Bytes_isPaid() = runTest {
+        val text = "é".repeat(40)
+
+        assertEquals(text, (zecFinalQuote(memo = text).sendTransactionData as SendTransactionData.ZcashVault).opReturn)
+    }
+
+    @Test
+    fun fetchFinalQuote_zecInputTextBlankOrOver80Bytes_isRefused() = runTest {
+        listOf("", " ", "x".repeat(81), "é".repeat(41)).forEach { text ->
+            assertFailsWith<SwapDepositMemoUnsupported> { zecFinalQuote(memo = text) }
+        }
+    }
+
+    @Test
+    fun fetchFinalQuote_zecVaultNotPayableWithText_fails() = runTest {
+        listOf("u1vault", "t3vault", "zs1vault").forEach { vault ->
+            assertFailsWith<IllegalStateException> { zecFinalQuote(vault = vault) }
+        }
+    }
+
+    @Test
+    fun fetchFinalQuote_protocolRefusesTheTextLength_isMemoUnsupported() = runTest {
+        pools("THOR.RUNE", "BTC.BTC")
+        ThorChainProvider.start()
+        stubQuoteRefusal("generated memo too long for source chain: invalid request")
+
+        assertFailsWith<SwapDepositMemoUnsupported> {
+            finalQuote(ThorChainProvider, btcBip84, rune, BigDecimal.ONE)
+        }
+    }
+
+    @Test
+    fun fetchFinalQuote_otherRefusal_isKept() = runTest {
+        pools("THOR.RUNE", "BTC.BTC")
+        ThorChainProvider.start()
+        stubQuoteRefusal("amount less than min swap amount: invalid request")
+
+        assertFailsWith<HttpException> { finalQuote(ThorChainProvider, btcBip84, rune, BigDecimal.ONE) }
     }
 
     @Test
@@ -363,6 +439,19 @@ class BaseThorChainProviderTest {
 
     private fun pools(vararg assets: String) {
         coEvery { api.pools() } returns assets.map { ThornodeAPI.Response.Pool(it, "Available") }
+    }
+
+    private suspend fun zecFinalQuote(vault: String = "t1vault", memo: String = MEMO): ISwapFinalQuote {
+        pools("THOR.RUNE", "ZEC.ZEC")
+        MayaProvider.start()
+        stubQuote(inboundAddress = vault, recommendedGasRate = "90000", memo = memo)
+        return finalQuote(MayaProvider, zecTransparent, rune, BigDecimal.ONE)
+    }
+
+    private fun stubQuoteRefusal(message: String) {
+        coEvery {
+            api.quoteSwap(any(), any(), any(), any(), any(), any(), any(), any(), any())
+        } throws HttpException(Response.error<Any>(400, """{"code":3,"message":"$message"}""".toResponseBody()))
     }
 
     private fun stubQuote(
