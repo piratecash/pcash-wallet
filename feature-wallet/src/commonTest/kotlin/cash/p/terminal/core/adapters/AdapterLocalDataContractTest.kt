@@ -1,6 +1,7 @@
 package cash.p.terminal.core.adapters
 
 import cash.p.terminal.core.ICoinManager
+import cash.p.terminal.core.TestDispatcherProvider
 import cash.p.terminal.core.adapters.stellar.StellarAdapter
 import cash.p.terminal.core.adapters.stellar.StellarAssetAdapter
 import cash.p.terminal.core.adapters.zcash.ZcashAdapterTestFixture
@@ -61,10 +62,15 @@ class AdapterLocalDataContractTest : ZcashAdapterTestFixture() {
     @Test
     fun attachLocalData_evmAdapter_doesNotTouchNetwork() {
         val repository = mockk<EvmTransactionRepository>(relaxed = true)
-        val adapter = EvmAdapter(repository, mockk<ICoinManager>(relaxed = true))
+        val adapter = EvmAdapter(
+            repository,
+            mockk<ICoinManager>(relaxed = true),
+            TestDispatcherProvider(dispatcher, appScope),
+        )
         clearMocks(repository, answers = false)
 
         adapter.attachLocalData()
+        dispatcher.scheduler.advanceUntilIdle()
 
         verify { repository wasNot Called }
     }
