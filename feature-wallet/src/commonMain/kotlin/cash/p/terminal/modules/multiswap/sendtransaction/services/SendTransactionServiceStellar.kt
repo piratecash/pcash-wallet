@@ -28,8 +28,16 @@ import org.koin.java.KoinJavaComponent.inject
 import org.stellar.sdk.responses.TransactionResponse
 import java.math.BigDecimal
 
-class SendTransactionServiceStellar(account: Account, token: Token) :
-    ISendTransactionService<ISendMemoAdapter>(token) {
+/** Asked between signing, which may wait for a hardware wallet, and the broadcast; throws to stop it. */
+fun interface StellarBroadcastGuard {
+    fun beforeBroadcast()
+}
+
+class SendTransactionServiceStellar(
+    account: Account,
+    token: Token,
+    private val broadcastGuard: StellarBroadcastGuard? = null,
+) : ISendTransactionService<ISendMemoAdapter>(token) {
     private val stellarKitManager: StellarKitManager by inject(StellarKitManager::class.java)
     private val stellarKit: StellarKit = runBlocking { stellarKitManager.getStellarKitWrapper(account) }.stellarKit
 
@@ -107,7 +115,7 @@ class SendTransactionServiceStellar(account: Account, token: Token) :
     private suspend fun submit(): TransactionResponse =
         if (transactionEnvelope != null) {
             val transactionEnvelope = requireNotNull(transactionEnvelope)
-            stellarKit.sendTransaction(transactionEnvelope)
+            stellarKit.sendTransaction(transactionEnvelope) { broadcastGuard?.beforeBroadcast() }
         } else if (recipient != null && amount != null && memo != null) {
             val recipient = requireNotNull(recipient)
             val amount = requireNotNull(amount)

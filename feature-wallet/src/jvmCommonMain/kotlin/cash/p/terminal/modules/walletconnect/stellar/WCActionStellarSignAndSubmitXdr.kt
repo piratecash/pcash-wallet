@@ -3,6 +3,7 @@ package cash.p.terminal.modules.walletconnect.stellar
 import cash.p.terminal.core.managers.StellarKitManager
 import cash.p.terminal.modules.multiswap.sendtransaction.SendTransactionData
 import cash.p.terminal.modules.multiswap.sendtransaction.services.SendTransactionServiceStellar
+import cash.p.terminal.modules.multiswap.sendtransaction.services.StellarBroadcastGuard
 import cash.p.terminal.modules.sendevmtransaction.SectionViewItem
 import cash.p.terminal.modules.sendevmtransaction.ViewItem
 import cash.p.terminal.modules.walletconnect.request.AbstractWCAction
@@ -27,12 +28,13 @@ class WCActionStellarSignAndSubmitXdr(
     private val account: Account,
     private val stellarKitManager: StellarKitManager,
     token: Token,
+    broadcastGuard: StellarBroadcastGuard,
 ) : AbstractWCAction() {
 
     override val submitsTransaction = true
 
     // Links the kit that release() unlinks.
-    private val sendTransactionService = SendTransactionServiceStellar(account, token)
+    private val sendTransactionService = SendTransactionServiceStellar(account, token, broadcastGuard)
     private var sendTransactionState = try {
         sendTransactionService.stateFlow.value
     } catch (e: Exception) {

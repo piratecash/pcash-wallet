@@ -3,10 +3,8 @@ package cash.p.terminal.modules.walletconnect.list.ui
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.ModalBottomSheetValue
 import androidx.compose.material.rememberModalBottomSheetState
-import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -155,9 +153,7 @@ private fun WCSessionsContent(
         }
     ) { innerPaddings ->
         Column(
-            modifier = Modifier
-                .windowInsetsPadding(NavigationBarDefaults.windowInsets)
-                .padding(innerPaddings)
+            modifier = Modifier.padding(innerPaddings)
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 if (uiState.sessionViewItems.isEmpty()) {

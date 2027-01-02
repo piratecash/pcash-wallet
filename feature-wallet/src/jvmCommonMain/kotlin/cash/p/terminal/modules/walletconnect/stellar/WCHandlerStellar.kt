@@ -2,6 +2,7 @@ package cash.p.terminal.modules.walletconnect.stellar
 
 import cash.p.terminal.core.managers.StellarKitManager
 import cash.p.terminal.core.tryOrNull
+import cash.p.terminal.modules.walletconnect.WCSessionManager
 import cash.p.terminal.modules.walletconnect.handler.IWCHandler
 import cash.p.terminal.modules.walletconnect.handler.MethodData
 import cash.p.terminal.modules.walletconnect.handler.UnsupportedMethodException
@@ -15,6 +16,7 @@ import cash.p.terminal.wallet.entities.TokenQuery
 import cash.p.terminal.wallet.entities.TokenType
 import co.touchlab.kermit.Logger
 import io.horizontalsystems.core.entities.BlockchainType
+import org.koin.java.KoinJavaComponent.inject
 
 class WCHandlerStellar(
     private val stellarKitManager: StellarKitManager,
@@ -22,6 +24,9 @@ class WCHandlerStellar(
     private val marketKit: MarketKitWrapper,
 ) : IWCHandler {
     private val logger = Logger.withTag("WCHandlerStellar")
+
+    // Lazy: the session manager depends on the WCManager that owns this handler.
+    private val sessionManager: WCSessionManager by inject(WCSessionManager::class.java)
 
     override val chainNamespace = "stellar"
 
@@ -44,6 +49,7 @@ class WCHandlerStellar(
                 account,
                 stellarKitManager,
                 checkNotNull(marketKit.token(TokenQuery(BlockchainType.Stellar, TokenType.Native))),
+                broadcastGuard = { sessionManager.ensureRequestValid(request) },
             )
 
             "stellar_signXDR" -> WCActionStellarSignXdr(

@@ -212,8 +212,23 @@ class SendTransactionServiceStellarTest : KoinTest {
     fun send_envelopeOfUnknownContent_keepsNoRow() = runTest {
         sendEnvelope(SendTransactionData.Stellar.WithTransactionEnvelope("envelope"))
 
-        coVerify { stellarKit.sendTransaction("envelope") }
+        coVerify { stellarKit.sendTransaction("envelope", any()) }
         coVerify(exactly = 0) { pendingRegistrar.register(any()) }
+    }
+
+    @Test
+    fun send_guardStopsSignedEnvelope_throwsItsReasonAndFailsTheRow() = runTest {
+        val expired = IllegalStateException("expired")
+
+        val error = assertFailsWith<IllegalStateException> {
+            sendEnvelope(
+                SendTransactionData.Stellar.WithTransactionEnvelope("envelope", amount, recipient),
+                broadcastGuard = { throw expired },
+            )
+        }
+
+        assertSame(expired, error)
+        coVerify { pendingRegistrar.deleteFailed("row") }
     }
 
     @Test
@@ -232,14 +247,16 @@ class SendTransactionServiceStellarTest : KoinTest {
     private suspend fun sendEnvelope(
         data: SendTransactionData.Stellar.WithTransactionEnvelope,
         failure: Throwable? = null,
+        broadcastGuard: StellarBroadcastGuard? = null,
     ) {
         mockkObject(StellarKit.Companion)
         every { StellarKit.estimateFee(any()) } returns BigDecimal("0.00001")
-        coEvery { stellarKit.sendTransaction(any()) } answers {
+        coEvery { stellarKit.sendTransaction(any(), any()) } answers {
+            secondArg<() -> Unit>().invoke()
             failure?.let { throw it }
             mockk { every { hash } returns "tx-hash" }
         }
-        val service = SendTransactionServiceStellar(account, nativeToken)
+        val service = SendTransactionServiceStellar(account, nativeToken, broadcastGuard)
         service.setSendTransactionData(data)
         service.send()
     }
